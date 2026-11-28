@@ -528,7 +528,7 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
 /// tower makes it untakeable, so it pays nothing there; in 1,204 games
 /// against zasmu, our level 1 units stood still 7.4 points more often than
 /// his, on the border and on a joint above all.
-pub const STUCK_STEP: i64 = 0;
+pub const STUCK_STEP: i64 = 1;
 
 /// The game turn from which [`stuck`] counts (E121).
 pub const STUCK_FROM: u32 = 9;
