@@ -1612,9 +1612,10 @@ mod search {
         /// E120: today's search keeps its whole limits (`share` is not used) and
         /// the deep step runs only in the time it leaves before the hard limit
         /// (with `CG_FIXED_ITERS`, in [`FREE_TRIES_PCT`]% more tries), only when
-        /// it ended before its time limit, its tries or the climb cap. A
-        /// `Think` leaf that would get less than [`MIN_THINK_US`] is skipped,
-        /// and its candidate not compared.
+        /// it ended before its time limit and its tries (at the climb cap or out
+        /// of first actions). A `Think` leaf that would get less than
+        /// [`MIN_THINK_US`] is skipped, and its candidate not compared; when
+        /// today's choice cannot be checked in full, it is played.
         pub free: bool,
     }
 
@@ -2425,8 +2426,9 @@ mod search {
             } else {
                 u128::from(full.max_evals) * u128::from(100 - lean.share.min(100)) / 100
             };
-            let min_think =
-                Duration::from_secs_f64(MIN_THINK_US / 1e6 * crate::cg_core::time::time_scale());
+            let min_think = Duration::from_secs_f64(
+                MIN_THINK_US / 1e6 * crate::cg_core::time::time_scale().min(100.0),
+            );
             let each = (tries / total.max(1) as u128).max(1) as u64;
             let mut left = total;
             let mut best: Option<(i64, bool, usize)> = None;
@@ -2451,6 +2453,9 @@ mod search {
                 if lean.free && kind == Leaf::Think && !leaves[rank].is_empty() && !fits(left) {
                     if lean.leaf == Leaf::Fit {
                         kind = Leaf::Climb;
+                    } else if rank == 0 {
+                        // Today's choice cannot be checked: nothing is compared.
+                        return None;
                     } else {
                         left -= leaves[rank].len();
                         continue;
@@ -2486,6 +2491,10 @@ mod search {
                     deep = deep.min(value);
                 }
                 if !complete {
+                    if rank == 0 {
+                        // Today's choice cannot be checked: nothing is compared.
+                        return None;
+                    }
                     continue;
                 }
                 let key = (deep, index == today, std::cmp::Reverse(rank));
@@ -2790,6 +2799,8 @@ mod search {
                 started.elapsed().as_secs_f64() * 1000.0
             );
         }
+        // After the deep step, whose leaf searches observe theirs first: the
+        // turn's own search is the one recorded.
         thought.score = best.map(|(score, _)| score);
         if let Some((_, index)) = best {
             thought.strategic = search

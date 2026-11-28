@@ -1,7 +1,7 @@
 ---
 id: E120
 date: 2026-11-28
-pull_request: "#NN"
+pull_request: "#413"
 parent: ice-and-fire-v034
 hypothesis: About half of the middle game's turns end before their time, at the cap of climbs or out of first actions to start from; using that time to re-rank the two best plans by a whole turn search of ours after each of their two worst replies looks one turn further at no cost to today's search, and beats v035's weights alone (E116) and ice-and-fire-v034.
 change: After today's search stops on its own with time left, its two best plans, today's choice first, are each searched again after their two worst replies by a whole turn search of ours (with its own replies from the opponent) in the time left, and the plan with the better worst leaf is played; a plan whose leaves cannot all be searched is not compared. Released with E116's weights (ADR 0062).
@@ -60,6 +60,11 @@ off), the time left divided by the leaves left. A leaf with less than
 `MIN_THINK_US` (1 ms at CodinGame's speed) is skipped and its plan not
 compared. The plan played is today's unless the other one's worst leaf
 scores strictly better. The bot answers by its usual deadline.
+
+Fixed after the screening, before the SPRT (the review of #413): when
+today's choice could not have all its leaves searched, the next plan could
+be played without a comparison (3 to 4% of deep steps in 12 local games);
+today's choice is now played then. The release is the fixed bot.
 
 With the switch off, the bot's answers are those of E116's
 `ice-and-fire-v035` (`judge --tries 600` on 2,031 positions, byte for
