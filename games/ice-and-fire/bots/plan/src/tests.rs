@@ -1972,3 +1972,66 @@ fn the_bitwise_weakness_is_the_depth_first_one() {
     }
     assert!(checked > 1000, "{checked}");
 }
+
+/// [`position`] on [`CORRIDOR`]-like rows with towers: `towers` are lines
+/// `owner 2 x y` of the buildings, after the two HQs.
+fn position_with_towers(
+    rows: [&str; 12],
+    towers: &[&str],
+    units: &[(u8, u32, u8, u8, u8)],
+) -> State {
+    let mut text = String::from("20\n1\n20\n1\n");
+    for row in rows {
+        text.push_str(row);
+        text.push('\n');
+    }
+    text.push_str(&format!("{}\n0 0 0 0\n1 0 11 11\n", 2 + towers.len()));
+    for line in towers {
+        text.push_str(line);
+        text.push('\n');
+    }
+    text.push_str(&format!("{}\n", units.len()));
+    for (owner, id, level, x, y) in units {
+        text.push_str(&format!("{owner} {id} {level} {x} {y}\n"));
+    }
+    State::read("0\n", &text, League::Bronze, 10).expect("a valid position")
+}
+
+#[test]
+fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
+    use crate::eval::stuck_with;
+    // E121: step 1, from game turn 9, up to 3 steps, guard on.
+    let on = (1, 9, 3, true);
+    // (11, 10) is free: a unit on (11, 9) is next to it and pays nothing; one
+    // on (11, 8) is 2 steps from it (1); one on (11, 7) is 3 (2).
+    let at = |y| position(CORRIDOR, [0, 20], &[(0, 1, 1, 11, y)]);
+    assert_eq!(stuck_with(&at(9), 0, on), 0);
+    assert_eq!(stuck_with(&at(8), 0, on), 1);
+    assert_eq!(stuck_with(&at(7), 0, on), 2);
+    assert_eq!(stuck_with(&at(5), 0, on), 2);
+    // Before the game turn it counts, and off, it costs nothing.
+    assert_eq!(stuck_with(&at(7), 0, (1, 11, 3, true)), 0);
+    assert_eq!(stuck_with(&at(7), 0, (0, 9, 3, true)), 0);
+    // A unit of level 2 is not counted.
+    let two = position(CORRIDOR, [0, 20], &[(0, 1, 2, 11, 7)]);
+    assert_eq!(stuck_with(&two, 0, on), 0);
+
+    // Blue's tower on (11, 9) bars it, and nothing else is free: the unit on
+    // (11, 8) next to it has nothing to take, whatever its step.
+    let mut rows = CORRIDOR;
+    rows[9] = "###########X";
+    rows[10] = "###########X";
+    let tower = ["1 2 11 9"];
+    let barred = position_with_towers(rows, &tower, &[(0, 1, 1, 11, 8)]);
+    assert_eq!(stuck_with(&barred, 0, on), 2);
+    assert_eq!(stuck_with(&barred, 0, (2, 9, 3, true)), 4);
+    // Without the tower, the cell is an enemy's to take.
+    let open = position_with_towers(rows, &[], &[(0, 1, 1, 11, 8)]);
+    assert_eq!(stuck_with(&open, 0, on), 0);
+
+    // An enemy unit within 2 steps of the unit: it guards, unless the guard
+    // exemption is off. The enemy's unit on (11, 10) is 2 steps from (11, 8).
+    let guarding = position_with_towers(rows, &tower, &[(0, 1, 1, 11, 8), (1, 2, 1, 11, 10)]);
+    assert_eq!(stuck_with(&guarding, 0, on), 0);
+    assert_eq!(stuck_with(&guarding, 0, (1, 9, 3, false)), 2);
+}
