@@ -528,7 +528,7 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
 /// tower makes it untakeable, so it pays nothing there; in 1,204 games
 /// against zasmu, our level 1 units stood still 7.4 points more often than
 /// his, on the border and on a joint above all.
-pub const STUCK_STEP: i64 = 2;
+pub const STUCK_STEP: i64 = 0;
 
 /// The game turn from which [`stuck`] counts (E121).
 pub const STUCK_FROM: u32 = 9;
@@ -539,7 +539,7 @@ pub const STUCK_CAP: i64 = 3;
 
 /// Whether a unit with an enemy unit within 2 steps pays nothing in
 /// [`stuck`], since it guards (E121).
-pub const STUCK_GUARD: bool = false;
+pub const STUCK_GUARD: bool = true;
 
 /// What the level 1 units of `seat` on its active cells cost it for standing
 /// away from a cell they could take (E121), by the switches above.
