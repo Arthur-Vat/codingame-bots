@@ -1,0 +1,137 @@
+# Level-1 units: ours against zasmu's (2026-11-28)
+
+The owner (2026-11-28) asked two questions before any experiment: how do we
+use our level-1 units, and do we train them far from the fight? The study
+replays 1,204 games against zasmu on the data branch `claude/codingame-games`
+(one agent id; our releases v014 to v034): 213 in v033 and later, 274 in
+v030 to v032, 636 older, 81 unlabelled. Zasmu won 1,095 and lost 109. There
+are 36,032 level-1 units (zasmu 19,306 trained, us 16,726) and 241,905
+unit-turns. Each log is replayed with our engine; all 152,166 level-1 move
+destinations match CodinGame's summary frames, training counts match in all
+1,204 games, and no replay problem was reported.
+
+## Method
+
+- **Distance bands:** steps over non-void cells from a cell or unit to the
+  nearest enemy active cell: 0-1, 2-3, 4-5, 6+. A training is measured just
+  before its command.
+- **Frontier:** an own active cell with an enemy-owned neighbour. **Joint:** an
+  own active cell, not the HQ, whose loss cuts another own active cell off the
+  HQ.
+- **Stands:** the unit has no command that turn. **Takes a cell:** the move
+  enters a neutral (or enemy) cell; a level-1 unit never kills.
+
+Bias controls:
+
+- **Availability:** the legal cells of each training are counted per band.
+- **Matched strata:** both sides' rates are averaged inside strata (phase x
+  land lead x distance band; trainings: phase x gold x land lead), weighted by
+  the pooled counts; strata with under 20 rows a side are left out.
+- **Outcome:** games zasmu won, lost and level at turn 8 are separate columns.
+- **Seat:** reported, no claim made (108 games with zasmu in seat 0).
+- **Release groups:** v033+, v030-v032 and older; a result counts when it
+  holds in each.
+- **Survivorship:** per-training denominators and fixed horizons; units that die stay in.
+- **Uncertainty:** 95% intervals by resampling whole games (1,000 resamples).
+
+All figures are zasmu minus us, matched, in points unless stated.
+
+## Training far from the fight
+
+| Matched | zasmu | us | difference |
+| --- | ---: | ---: | --- |
+| Trained 6+ steps away | 31.0 | 28.2 | +2.8 [1.6, 4.0] |
+| Preference excess, band 6+ | | | +2.2 [0.2, 3.9] |
+| Preference excess, band 0-1 | | | +1.2 [-0.3, 3.0] |
+| Trained on an enemy cell | 47.3 | 41.2 | +6.1 [4.4, 7.9] |
+| Turns 5-8, 6+ steps away | 33.5 | 21.5 | +12.0 [9.7, 14.1] |
+
+Zasmu has more legal cells (30.6 per training, 50.9% of them 6+ steps away;
+us 24.4 and 39.3%), so its raw share overstates its taste for far cells
+(raw 31.9% against 28.4%). Given availability the gap is small (+2.2). Far
+trainings are normal for both sides: a far-trained unit gains 2.51 cells in
+3 turns (zasmu) and 2.70 (us) and dies within 3 turns in 2.3% and 1.6%; a
+0-1 step unit gains 0.63 and 0.56 and dies in 54.2% and 56.6%.
+
+The one placement difference is turns 5 to 8 (+12.0; +19.1 in v033+, +27.4
+in v030-v032, +8.1 older). Zasmu's units trained then take 3.59 cells each
+against our 2.53 (raw), and it captures by training more on enemy cells.
+
+## Standing still
+
+| Zasmu minus us, matched | pooled | v033+ | v030-v032 | older |
+| --- | --- | --- | --- | --- |
+| Stands, all turns | -10.6 [-11.7, -9.6] | -7.4 [-9.4, -5.6] | -7.4 [-9.1, -5.7] | -13.9 [-15.9, -11.9] |
+| Stands, turns 9-20 | | -9.7 [-12.1, -7.5] | -9.3 [-11.1, -7.2] | -19.3 [-22.0, -16.6] |
+| On the frontier | -10.3 [-11.6, -8.9] | -7.0 [-9.8, -4.6] | -7.0 [-8.9, -4.1] | -12.2 [-15.7, -9.2] |
+| On a joint | -15.1 [-17.2, -12.8] | -10.8 [-14.7, -7.0] | -11.0 [-13.0, -6.3] | -17.3 [-19.6, -9.3] |
+| Free neutral neighbour | -3.6 [-4.6, -2.7] | -1.8 [-3.4, -0.7] | -1.8 [-3.0, -0.5] | -5.7 [-7.9, -3.0] |
+
+Overall zasmu's units stand 33.6% of unit-turns and ours 44.2%. On the
+frontier 57.2% against 67.5%; on a joint 23.9% against 38.9%. By phase the
+gap is -13.1 in turns 9-14 and -14.8 in turns 15-20 (-3.2 in 5-8). The gap
+is smaller in v033+ than in older releases, and v033+ looks like
+v030-v032: v033 and v034 did not close it further. With a capturable
+neighbour, zasmu stands 22.5% and we 34.8% (-12.3 [-14.9, -9.1]).
+
+## Deaths to units
+
+| Zasmu minus us, matched | pooled | v033+ | v030-v032 | older |
+| --- | --- | --- | --- | --- |
+| Killed by a unit, per unit trained | -4.7 [-6.0, -3.6] | -3.6 [-6.0, -0.6] | -3.7 [-5.9, -1.2] | -5.0 [-7.2, -2.9] |
+| Killed after a unit-turn | -1.0 [-1.3, -0.7] | -0.7 [-1.1, -0.2] | -1.1 [-1.7, -0.7] | -0.9 [-1.6, -0.4] |
+| Cells taken per unit | +0.44 [0.39, 0.50] | +0.15 [0.03, 0.29] | +0.15 [0.06, 0.25] | +0.72 [0.62, 0.82] |
+
+16.7% of zasmu's units are killed by a unit against 21.4% of ours. The
+gap per unit-turn is -0.5 to -0.7 in turns 5 to 20 and -3.0 from turn 21.
+
+## Wipe-outs: a symptom
+
+Gold below zero kills the whole army. Zasmu has 6 wipe-outs in 1,204 games
+(23 units); we have 135 (951 units). One per game and seat.
+
+| Ours | wipe-outs | median game turn | median turns left | within 3 turns of the end (%) | in lost games (%) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All | 135 | 25 | 0 | 66 | 94 |
+| v033+ | 20 | 24 | 0 | 75 | 95 |
+| v030-v032 | 25 | 27 | 0 | 72 | 96 |
+| Older | 83 | 24 | 1 | 63 | 94 |
+
+Wipe-outs come when the game is already lost, in every release group: 94%
+in lost games, two thirds in the last 3 turns. They are rare for zasmu
+because it rarely collapses, not because it avoids them.
+
+## What did not survive
+
+- **Seat.** The 108 games with zasmu in seat 0 reverse the far-training results
+  (turns 5-8: -32.3 against +18.5 in seat 1). We play seat 0 in test games, so seat and game kind go together; no claim.
+- **Cut deaths.** Died when land was cut, per unit: -0.7 [-2.7, 1.3] pooled, but
+  -9.1 in games zasmu won and +30.8 in games it lost. It follows who wins.
+- **The idle share in v030+.** The 3-turn idle share of trained units is
+  -0.9 [-3.4, 1.5] in v030-v032 but -4.4 [-6.6, -1.7] in v033+, and the
+  standing gap holds in both (-7.4), so the gap did not vanish.
+
+## What it suggests
+
+- **Border and joint units stand too often** (frontier -10.3, joint -15.1,
+  all release groups). Test: move or reassign such units unless they guard a
+  joint; measure cut losses first (they do not differ, +0.3 [-0.3, 0.8] per
+  unit-turn). The owner chose this as the first experiment (E121).
+- **Idle units in turns 9-20** (-9.7 in v033+, -9.3 in v030-v032, -19.3 older).
+  Test: a unit next to a free neutral or capturable cell moves.
+- **Early expansion in turns 5-8** (+12.0; 3.59 against 2.53 cells per unit).
+  Test: train the second wave on far neutral land.
+- **Training on enemy cells** (+6.1, all release groups). Weak: near-trained
+  units die within 3 turns in over half the cases on both sides.
+- Wipe-out avoidance is dropped: a wipe-out in a lost game changes little.
+
+## Sources
+
+Scripts: `games/ice-and-fire/research/codingame/2026-11-28-level-one-units/`
+(`lib.py` loading, bootstrap and matching; `q1.py` units; `q2.py` trainings;
+`check.py` replay check against CodinGame's frames; `newgroup.py` release
+groups), run with `LEVELONE_ROOT` set to a folder holding `data2/` (the
+data branch `claude/codingame-games`) and `levelone/out/` (the replay's
+output). The replay code is `levelone.rs` beside them, an example of the
+`ice-and-fire-review` crate (`games/ice-and-fire/review/examples/`) when
+copied there; it writes `out/*.csv`.
