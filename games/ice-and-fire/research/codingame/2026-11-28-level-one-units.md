@@ -3,7 +3,7 @@
 The owner (2026-11-28) asked two questions before any experiment: how do we
 use our level-1 units, and do we train them far from the fight? The study
 replays 1,204 games against zasmu on the data branch `claude/codingame-games`
-(one agent id; our releases v014 to v034): 213 in v033 and later, 274 in
+(one agent id; our releases v014 to v034 and e069-k1): 213 in v033 and later, 274 in
 v030 to v032, 636 older, 81 unlabelled. Zasmu won 1,095 and lost 109. There
 are 36,032 level-1 units (zasmu 19,306 trained, us 16,726) and 241,905
 unit-turns. Each log is replayed with our engine; all 152,166 level-1 move
@@ -48,7 +48,10 @@ All figures are zasmu minus us, matched, in points unless stated.
 
 Zasmu has more legal cells (30.6 per training, 50.9% of them 6+ steps away;
 us 24.4 and 39.3%), so its raw share overstates its taste for far cells
-(raw 31.9% against 28.4%). Given availability the gap is small (+2.2). Far
+(raw 31.9% against 28.4%). Given availability the gap is small (+2.2), and
+it is not one-sided: in the 1,095 games zasmu won, the 6+ preference excess
+is -1.5 [-3.0, -0.1], so there we pick far cells slightly more than zasmu;
+the pooled +2.2 comes from the games it lost (+12.2). Far
 trainings are normal for both sides: a far-trained unit gains 2.51 cells in
 3 turns (zasmu) and 2.70 (us) and dies within 3 turns in 2.3% and 1.6%; a
 0-1 step unit gains 0.63 and 0.56 and dies in 54.2% and 56.6%.
@@ -84,6 +87,9 @@ neighbour, zasmu stands 22.5% and we 34.8% (-12.3 [-14.9, -9.1]).
 
 16.7% of zasmu's units are killed by a unit against 21.4% of ours. The
 gap per unit-turn is -0.5 to -0.7 in turns 5 to 20 and -3.0 from turn 21.
+It follows who wins, though: per unit trained, -7.5 in games zasmu won and
++5.9 [0.7, 9.6] in games it lost, so it is not counted among the robust
+results.
 
 ## Wipe-outs: a symptom
 
@@ -97,9 +103,11 @@ Gold below zero kills the whole army. Zasmu has 6 wipe-outs in 1,204 games
 | v030-v032 | 25 | 27 | 0 | 72 | 96 |
 | Older | 83 | 24 | 1 | 63 | 94 |
 
-Wipe-outs come when the game is already lost, in every release group: 94%
-in lost games, two thirds in the last 3 turns. They are rare for zasmu
-because it rarely collapses, not because it avoids them.
+Wipe-outs come mostly at the end of games already lost, in every release
+group: 94% in lost games, two thirds in the last 3 turns. In lost games we
+still wipe out more often than zasmu does in its own (127 of our 1,095
+losses, 11.6%; zasmu 4 of 109, 3.7%), so collapse explains most of them,
+not all; whether they change any result was not tested.
 
 ## What did not survive
 
@@ -107,14 +115,16 @@ because it rarely collapses, not because it avoids them.
   (turns 5-8: -32.3 against +18.5 in seat 1). We play seat 0 in test games, so seat and game kind go together; no claim.
 - **Cut deaths.** Died when land was cut, per unit: -0.7 [-2.7, 1.3] pooled, but
   -9.1 in games zasmu won and +30.8 in games it lost. It follows who wins.
-- **The idle share in v030+.** The 3-turn idle share of trained units is
-  -0.9 [-3.4, 1.5] in v030-v032 but -4.4 [-6.6, -1.7] in v033+, and the
-  standing gap holds in both (-7.4), so the gap did not vanish.
+- **Deaths to units.** They follow who wins (above).
+- **The idle share of trained units.** Its 3-turn gap is -0.9 [-3.4, 1.5]
+  in v030-v032 and -4.4 [-6.6, -1.7] in v033+: it moves between groups, so
+  no claim. The standing gap, measured per unit-turn, holds in both (-7.4).
 
 ## What it suggests
 
 - **Border and joint units stand too often** (frontier -10.3, joint -15.1,
-  all release groups). Test: move or reassign such units unless they guard a
+  all release groups; the frontier gap does not hold in the games zasmu
+  lost, -3.5 [-8.3, 0.6]). Test: move or reassign such units unless they guard a
   joint; measure cut losses first (they do not differ, +0.3 [-0.3, 0.8] per
   unit-turn). The owner chose this as the first experiment (E121).
 - **Idle units in turns 9-20** (-9.7 in v033+, -9.3 in v030-v032, -19.3 older).
@@ -123,7 +133,9 @@ because it rarely collapses, not because it avoids them.
   Test: train the second wave on far neutral land.
 - **Training on enemy cells** (+6.1, all release groups). Weak: near-trained
   units die within 3 turns in over half the cases on both sides.
-- Wipe-out avoidance is dropped: a wipe-out in a lost game changes little.
+- Wipe-out avoidance is set aside: most wipe-outs come in games already
+  lost. The rest (11.6% of our losses against 3.7% of zasmu's) is a lead
+  for later.
 
 ## Sources
 
@@ -134,4 +146,5 @@ groups), run with `LEVELONE_ROOT` set to a folder holding `data2/` (the
 data branch `claude/codingame-games`) and `levelone/out/` (the replay's
 output). The replay code is `levelone.rs` beside them, an example of the
 `ice-and-fire-review` crate (`games/ice-and-fire/review/examples/`) when
-copied there; it writes `out/*.csv`.
+copied there: `levelone OUTDIR THREADS LOG.json...` writes the CSVs to
+`OUTDIR`, the logs being the data branch's `ice-and-fire/logs/<id>.json`.

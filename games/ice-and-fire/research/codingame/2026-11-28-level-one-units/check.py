@@ -2,7 +2,7 @@
 are independent of our engine: every L1 move's destination, and every training's cell."""
 import json, csv, collections, re, sys
 import os
-S=os.environ.get('LEVELONE_ROOT', './')
+S=os.path.join(os.environ.get('LEVELONE_ROOT', '.'), '')
 OUT=S+'levelone/out/'
 idx={}
 for l in open(S+'data2/ice-and-fire/index.jsonl'):

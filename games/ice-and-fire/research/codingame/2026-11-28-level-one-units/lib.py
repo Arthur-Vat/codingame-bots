@@ -6,7 +6,7 @@ import json
 import numpy as np
 
 import os
-S = os.environ.get('LEVELONE_ROOT', './')
+S = os.path.join(os.environ.get('LEVELONE_ROOT', '.'), '')
 OUT = S + 'levelone/out/'
 INDEX = S + 'data2/ice-and-fire/index.jsonl'
 B = 1000
@@ -61,7 +61,7 @@ class Meta:
         self.zseat = np.zeros(G, int)
         self.zwon = np.zeros(G, int)       # 1 zasmu won, 0 lost, -1 draw
         self.release = []
-        self.group = np.zeros(G, int)      # 0 older (labelled < v030), 1 v030+, 2 unlabelled
+        self.group = np.zeros(G, int)      # 0 older (labelled < v030), 1 v030-v032, 2 unlabelled, 3 v033+
         self.kind = []
         self.turns = np.zeros(G, int)
         for i, gid in enumerate(self.ids):
