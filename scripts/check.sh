@@ -17,8 +17,8 @@
 #                and checked
 #   ice-and-fire or framework
 #                the plan bot's analysis mode and unit types, built with its
-#                feature "analysis" (the `analysis::` and `types::` tests, as
-#                games/ice-and-fire/ci.sh runs them on CI)
+#                feature "analysis" (the `analysis::` and `types::` tests, the
+#                filter of games/ice-and-fire/ci.sh, in a debug build)
 #   studio       cargo test of the packages under studio/ and games/*/studio/
 #   studio or framework
 #                the Ultimate Tic-Tac-Toe adapter's tests built alone,
@@ -33,7 +33,7 @@
 #
 # A framework change, a workflow, the workspace's configuration or an unknown
 # path select everything, as in CI. Not run here: games/<game>/ci.sh (arena
-# games), the release checks (scripts/check-releases.sh, determinism, the
+# games; apart from its plan bot analysis tests, above), the release checks (scripts/check-releases.sh, determinism, the
 # readable copies), the front end's checks and the SPRT; play bots with the
 # game's arena for bot or engine changes (CLAUDE.md).
 #
@@ -242,6 +242,8 @@ fi
 
 # No crate turns the plan bot's feature "analysis" on, so neither test run
 # above builds its analysis tests; CI runs them in games/ice-and-fire/ci.sh.
+# A framework change selects every game (scripts/ci-scopes.sh), so the loop
+# below finds ice-and-fire then too; the framework flag is only a guard.
 plan_analysis=$framework
 for game in ${games[@]+"${games[@]}"}; do
   [[ $game == ice-and-fire ]] && plan_analysis=true
