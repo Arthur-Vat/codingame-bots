@@ -6,11 +6,11 @@ parent: ice-and-fire-v036
 hypothesis: The same search with about a quarter fewer instructions, and every answer unchanged, gets more tries and more free time for E120's deep step in each turn of CodinGame's time, and with E122's earlier stop of that deep step beats ice-and-fire-v036.
 change: Three changes that leave every answer as it was (the units of a level read as one bitboard, each side's chain to the enemy HQ and the cells it can take next turn found by one search, each such search stopped where its answer can no longer change), and E122's `m4`, the free-time deep step ending 4 ms before the turn's limit.
 release: ice-and-fire-v037
-sprt: pending
-elo: pending
-pairs: pending
-full_time: pending
-decision: pending
+sprt: accepted
+elo: +8.2 [+2.1, +14.3]
+pairs: 3440
+full_time: +8.2 [+2.1, +14.3]
+decision: waiting
 cg_rank: not reported
 ---
 
@@ -65,4 +65,38 @@ fewer CodinGame timeouts; [E122](E122-budget.md)).
 
 ## SPRT
 
-Pending.
+Accepted on the pull request against `ice-and-fire-v036`
+([run 46269457433](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46269457433),
+at 8edd7b8), each runner calibrated to CodinGame's speed and real limit, in
+blocks of 10 pairs over 8 runners:
+
+```
+Smoke test against ice-and-fire-random: 200 wins in 200 games, no fault.
+ice-and-fire-v037 vs ice-and-fire-v036: 6880 games, 3440 complete pairs
+  ice-and-fire-v037: 3521 wins, 0 draws, 3359 losses (score 51.2%)
+  Elo of ice-and-fire-v037 over ice-and-fire-v036: +8.2 [+2.1, +14.3] (95%, from pairs)
+  pairs by ice-and-fire-v037's points (0, 1/2, 1, 3/2, 2): [432, 0, 2495, 0, 513]
+  ice-and-fire-v037 faults: 8 timeouts, 0 crashes, 0 invalid answers
+  ice-and-fire-v036 faults: 2 timeouts, 0 crashes, 0 invalid answers
+  slowest answer: ice-and-fire-v037 425.0 ms, ice-and-fire-v036 427.9 ms
+SPRT elo0=0 elo1=10 alpha=0.05 beta=0.05: LLR 3.31 (bounds -2.94, 2.94) after 3440 pairs
+Verdict: ACCEPTED: ice-and-fire-v037 is stronger than ice-and-fire-v036
+```
+
+A first run at 81877e3, with the same release file (the later commits
+changed a test, a doc comment and so the readable copy), had accepted
+after 880 pairs: +19.8 [+7.7, +31.8], with 3 timeouts of v037 and 1 of
+v036
+([run 46267173946](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46267173946)).
+Over both runs v037 timed out 11 times and v036 3 times, in about 8,600
+games each: within the 1% the SPRT allows, but the wrong way for a change
+that includes `m4`; the owner chose (2026-11-29, "Find the timeouts, then
+E125") to find why before the next experiment.
+
+## Waiting
+
+Below +15 Elo, so not released alone ([ADR 0062](../../../docs/adr/0062-small-gains-wait-for-the-next-release.md)):
+the SPRT above tested `ice-and-fire-v037` as built by pull request #423
+at its head commit `8edd7b8`; the next experiment (E125, walls in the
+opponent's reply model) builds on it, and a combined release takes that
+number.
