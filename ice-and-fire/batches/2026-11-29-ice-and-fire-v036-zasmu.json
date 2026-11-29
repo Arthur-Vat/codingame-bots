@@ -1180,11 +1180,11 @@
       "opponent": "zasmu",
       "agent_id": 6803523,
       "game_options": "seed=-6532647858317816000",
-      "status": "planned",
-      "attempts": 0,
-      "test_game_id": null,
-      "game_id": null,
-      "seconds": null,
+      "status": "done",
+      "attempts": 1,
+      "test_game_id": 930825662,
+      "game_id": 930825662,
+      "seconds": 12,
       "failure": null
     },
     {
