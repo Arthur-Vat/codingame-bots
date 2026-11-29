@@ -41,6 +41,7 @@ mod surprise;
 mod test_util;
 mod trace;
 mod units;
+mod wall;
 
 use std::fs;
 use std::path::{Path, PathBuf};
