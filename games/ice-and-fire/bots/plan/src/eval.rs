@@ -73,7 +73,9 @@
 
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
-use ice_and_fire_tactics::eval::{evaluate_with_movers, pressure, side_parts};
+use ice_and_fire_tactics::eval::{
+    evaluate_with, evaluate_with_movers, margin_and_reach, pressure, side_parts,
+};
 
 /// The lowest level of a unit whose moves count in [`exposed`] (E037): 1 to
 /// 3, or 4 for none (v016). Level 2 won the screening.
@@ -832,7 +834,20 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         movers_from(state, seat, MARGIN_MOVER_LEVEL),
         movers_from(state, 1 - seat, MARGIN_MOVER_LEVEL),
     ];
-    let (score, margins) = evaluate_with_movers(state, seat, movers);
+    // E124: with the same movers, each side's margin and the cells it can
+    // take come from one search.
+    let fused = MOVER_LEVEL == MARGIN_MOVER_LEVEL;
+    let mut reaches = [Bits::EMPTY; 2];
+    let (score, margins) = if fused {
+        evaluate_with(state, seat, || {
+            let (ours, ours_reach) = margin_and_reach(state, seat, movers[0]);
+            let (theirs, theirs_reach) = margin_and_reach(state, 1 - seat, movers[1]);
+            reaches = [ours_reach, theirs_reach];
+            [ours, theirs]
+        })
+    } else {
+        evaluate_with_movers(state, seat, movers)
+    };
     let standing_diff = standing(margins[0]) - standing(margins[1]);
     if state.outcome().is_some() {
         return score + standing_diff;
@@ -850,8 +865,14 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     }
     #[cfg(feature = "analysis")]
     let score = score - crate::analysis::removed(state, seat);
-    let ours = exposed(state, seat);
-    let theirs = exposed(state, 1 - seat);
+    let (ours, theirs) = if fused {
+        (
+            reaches[1] & state.active(seat),
+            reaches[0] & state.active(1 - seat),
+        )
+    } else {
+        (exposed(state, seat), exposed(state, 1 - seat))
+    };
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
     score - stuck(state, seat)
         + stuck(state, 1 - seat)
