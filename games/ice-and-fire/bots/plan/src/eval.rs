@@ -544,7 +544,7 @@ pub const STUCK_GUARD: bool = false;
 /// What a level-1 unit of the side to act pays when it ends the turn next
 /// to a takeable cell while it could still have moved (E121): it waited
 /// beside land it could take. 0 for nothing.
-pub const STUCK_PARK: i64 = 0;
+pub const STUCK_PARK: i64 = 1;
 
 /// What the level 1 units of `seat` on its active cells cost it for standing
 /// away from a cell they could take (E121), by the switches above.
