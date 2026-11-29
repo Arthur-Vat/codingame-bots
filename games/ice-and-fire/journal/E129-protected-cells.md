@@ -147,7 +147,7 @@ The owner chose cover2-near3-fwd2 as the candidate (2026-11-27).
 ### SPRT
 
 The combination's SPRT against `ice-and-fire-v032`, on #389 at c6f7beb
-([run 45965638874](https://github.com/Arthur-Vat/codingame-bots/)),
+([run 45965638874](https://github.com/Arthur-Vat/codingame-bots/actions/runs/45965638874)),
 was rejected:
 
 ```
