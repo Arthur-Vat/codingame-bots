@@ -123,7 +123,7 @@ const FREE_TRIES_PCT: u128 = 50;
 /// CodinGame's time scale, the free-time deep step stops, so that a stall of
 /// CodinGame's machine near the end of a turn is less likely to time it out.
 /// 0 for none.
-const LEAN_MARGIN_US: f64 = 4000.0;
+const LEAN_MARGIN_US: f64 = 0.0;
 
 /// The lean deep step (E119): after today's search, which has `share`% of the
 /// turn, the candidates' leaves are searched one candidate after the other,
