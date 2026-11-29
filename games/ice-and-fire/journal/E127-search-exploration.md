@@ -1,5 +1,5 @@
 ---
-id: E090
+id: E127
 date: 2026-11-26
 pull_request: "#388"
 parent: ice-and-fire-v032
@@ -13,6 +13,8 @@ full_time: none
 decision: dropped
 cg_rank: none
 ---
+
+*Numbered E090 when it was run on 2026-11-26; renumbered E127 when it was recorded, since main had given E090 to another experiment.*
 
 ## Why
 
@@ -105,7 +107,7 @@ stronger.
 
 ## Result
 
-Dropped (the owner, 2026-11-26), for E091: a repair of the latest plan
+Dropped (the owner, 2026-11-26), for E128: a repair of the latest plan
 against its worst reply, with a fresh reply search after each repair.
 
 The code, with the tower study's tools (`arena/examples/tower_bank.rs`, the

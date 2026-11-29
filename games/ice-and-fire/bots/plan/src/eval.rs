@@ -63,10 +63,19 @@
 //!   search takes over at game turn 7 without it. Until game turn
 //!   [`GOAL_UNTIL`], band cells near a side's land, held by it, guarded by
 //!   its towers, and the middle chokes it holds count for it ([`goal`]).
+//! - **Both flanks** (E095): in v032's CodinGame games we hold as much land
+//!   as the top players to game turn 10, but on one flank: both flanks by
+//!   game turn 8 in 12 to 14% of our games against 33 to 41% of theirs.
+//!   Until game turn [`FLANK_UNTIL`], a side's active cells on its weaker
+//!   flank, up to [`FLANK_CAP`], count [`FLANK`] each for it ([`flank`]):
+//!   off, since it lost the screening at every weight tried (4, 8, 16);
+//!   E095's opening order holds both flanks instead.
 
-use ice_and_fire_engine::{Bits, State, CELLS, HQ};
+use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
-use ice_and_fire_tactics::eval::evaluate_with_movers;
+use ice_and_fire_tactics::eval::{
+    evaluate_with, evaluate_with_movers, margin_and_reach, pressure, side_parts,
+};
 
 /// The lowest level of a unit whose moves count in [`exposed`] (E037): 1 to
 /// 3, or 4 for none (v016). Level 2 won the screening.
@@ -89,12 +98,10 @@ pub(crate) fn movers_from(state: &State, seat: usize, from: u8) -> Bits {
     if from > 3 {
         return movers;
     }
-    for cell in (state.units(seat) & state.active(seat)).iter() {
-        if state.unit_level(cell).is_some_and(|level| level >= from) {
-            movers |= Bits::cell(cell);
-        }
+    for level in from.max(1)..=3 {
+        movers |= state.units_of_level(level);
     }
-    movers
+    movers & state.units(seat) & state.active(seat)
 }
 
 /// The cells, other than its active cells, that `side` can take at its next
@@ -216,6 +223,15 @@ fn weakness(state: &State, seat: usize) -> i64 {
         }
         let value = if SHAPE_REACH == 0 {
             weakness_of(active, HQ[seat])
+        } else if SHAPE_REACH == 1 {
+            // The cells within SHAPE_NEAR steps of the enemy's land, as
+            // `econ::distances` counts steps (through cells of the map).
+            let valid = state.map().valid;
+            let mut near = enemy & valid;
+            for _ in 0..SHAPE_NEAR {
+                near = (near | near.neighbours()) & valid;
+            }
+            weakness_near(active, HQ[seat], near)
         } else {
             let d = ice_and_fire_opening::econ::distances(state, enemy);
             let mut weights = [0u8; CELLS];
@@ -230,7 +246,7 @@ fn weakness(state: &State, seat: usize) -> i64 {
 }
 
 /// Slots of the cache of [`weakness`], a power of two.
-const WEAKNESS_SLOTS: usize = 1 << 12;
+const WEAKNESS_SLOTS: usize = 1 << 15;
 
 thread_local! {
     /// [`weakness`] by territory, the enemy's active land (empty when
@@ -242,6 +258,85 @@ thread_local! {
     /// map with the same two lands.
     static WEAKNESS: std::cell::RefCell<Vec<(Bits, Bits, u8, i64)>> =
         std::cell::RefCell::new(vec![(Bits::EMPTY, Bits::EMPTY, 0, 0); WEAKNESS_SLOTS]);
+}
+
+/// The cells of `active` whose removal might cut off others, for all cells
+/// at once, with bitwise operations only. Around a cell, its held
+/// neighbours (north, east, south, west) and the 4 corners between them
+/// form a ring; two neighbours a quarter-turn apart are joined on the ring
+/// when the corner between them is held. If the held neighbours make one
+/// piece on the ring (or none), taking the cell away cuts nothing off: a
+/// path through it can go round it (digital topology's test of a cell that
+/// can be removed without changing the connectivity). The held neighbours
+/// make one piece or none exactly when their number less the number of
+/// joined pairs is at most 1 (a ring held all round: 4 less 4). Both
+/// numbers are added on bit planes, three bits each, and subtracted the
+/// same way; the cells left are those where the difference is 2 or more.
+fn possibly_cut(active: Bits) -> Bits {
+    // The planes: `n` holds the cells whose northern neighbour is held.
+    let n = active.shift_down();
+    let s = active.shift_up();
+    let e = active.shift_left();
+    let w = active.shift_right();
+    let ne = e.shift_down();
+    let nw = w.shift_down();
+    let se = e.shift_up();
+    let sw = w.shift_up();
+    let joined = [n & ne & e, e & se & s, s & sw & w, w & nw & n];
+    let xor = |a: Bits, b: Bits| (a | b).and_not(a & b);
+    // Three-bit sums of four one-bit planes.
+    let add4 = |[a, b, c, d]: [Bits; 4]| {
+        let (s1, c1) = (xor(a, b), a & b);
+        let (s2, c2) = (xor(c, d), c & d);
+        let t = s1 & s2;
+        let c12 = xor(c1, c2);
+        (xor(s1, s2), xor(c12, t), (c1 & c2) | (t & c12))
+    };
+    let (h0, h1, h2) = add4([n, e, s, w]);
+    let (e0, e1, e2) = add4(joined);
+    // h - e, which is never negative: at least 2 when bit 1 or bit 2 is set.
+    let b0 = e0.and_not(h0);
+    let x1 = xor(h1, e1);
+    let d1 = xor(x1, b0);
+    let b1 = e1.and_not(h1) | b0.and_not(x1);
+    let d2 = xor(xor(h2, e2), b1);
+    active & (d1 | d2)
+}
+
+/// [`weakness_weighted`] when every joint near the enemy weighs 4 quarters
+/// and the others nothing ([`SHAPE_REACH`] 1), with bitwise operations:
+/// the joints are looked for only among the cells of `near` that
+/// [`possibly_cut`] leaves (about 4 of the 17 cells of our land near the
+/// enemy's in v033's CodinGame games); each one left is taken away and the
+/// land flooded again from the HQ, the cells it no longer reaches being
+/// those the joint cuts off. The same value as the depth-first search.
+pub fn weakness_near(active: Bits, root: usize, near: Bits) -> i64 {
+    if !active.test(root) {
+        return 0;
+    }
+    let total = active.count();
+    let mut joints = 0i64;
+    let mut most = 0i64;
+    for v in (possibly_cut(active) & near).iter() {
+        if v == root {
+            continue;
+        }
+        let rest = active.and_not(Bits::cell(v));
+        let mut region = Bits::cell(root);
+        loop {
+            let next = (region | region.neighbours()) & rest;
+            if next == region {
+                break;
+            }
+            region = next;
+        }
+        let cut = i64::from(total - 1 - region.count());
+        if cut > 0 {
+            joints += 4;
+            most = most.max(4 * cut);
+        }
+    }
+    (joints + most) / 4
 }
 
 /// [`weakness`] of the territory `active` whose HQ is `root`, every joint
@@ -320,11 +415,7 @@ pub(crate) fn debt(state: &State, seat: usize) -> i64 {
     if state.gold(seat) + state.income(seat) >= 0 {
         return 0;
     }
-    (state.units(seat) & state.active(seat))
-        .iter()
-        .filter_map(|cell| state.unit_level(cell))
-        .map(|level| 10 * i64::from(level))
-        .sum()
+    ice_and_fire_tactics::eval::unit_cost(state, state.units(seat) & state.active(seat))
 }
 
 /// How much less than its training cost a level-2 unit is worth (E020).
@@ -339,15 +430,8 @@ const UPKEEP: [i64; 2] = [4, 20];
 
 /// The level-2 and level-3 units of `seat` on active cells.
 fn strong(state: &State, seat: usize) -> [i64; 2] {
-    let mut count = [0; 2];
-    for cell in (state.units(seat) & state.active(seat)).iter() {
-        match state.unit_level(cell) {
-            Some(2) => count[0] += 1,
-            Some(3) => count[1] += 1,
-            _ => {}
-        }
-    }
-    count
+    let units = state.units(seat) & state.active(seat);
+    [2, 3].map(|level| i64::from((units & state.units_of_level(level)).count()))
 }
 
 /// What the level-2 and level-3 units of `seat` count beyond the shared
@@ -405,14 +489,10 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
     }
     let valid = state.map().valid;
     let mut units = Bits::EMPTY;
-    for cell in (state.units(seat) & state.active(seat)).iter() {
-        if state
-            .unit_level(cell)
-            .is_some_and(|level| level <= IDLE_LEVEL)
-        {
-            units |= Bits::cell(cell);
-        }
+    for level in 1..=IDLE_LEVEL.min(3) {
+        units |= state.units_of_level(level);
     }
+    let units = units & state.units(seat) & state.active(seat);
     let mut within = valid.and_not(state.owned(seat));
     let mut counted = Bits::EMPTY;
     let mut steps = 0;
@@ -424,6 +504,87 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
     }
     steps += IDLE_CAP * i64::from(units.and_not(counted).count());
     IDLE_STEP * steps
+}
+
+/// What each step of a level 1 unit's distance to the nearest cell it could
+/// take, beyond the first, costs its side (E121): 0 for nothing (v035).
+/// [`idle`] counts the distance to the nearest cell that is not the side's,
+/// and a unit on the border is next to an enemy cell even when a unit or a
+/// tower makes it untakeable, so it pays nothing there; in 1,204 games
+/// against zasmu, our level 1 units stood still 7.4 points more often than
+/// his, on the border and on a joint above all.
+pub const STUCK_STEP: i64 = 2;
+
+/// The game turn from which [`stuck`] counts (E121).
+pub const STUCK_FROM: u32 = 9;
+
+/// The farthest distance [`stuck`] counts (E121): a unit farther, or with no
+/// takeable cell over its side's land, is at this distance.
+pub const STUCK_CAP: i64 = 3;
+
+/// Whether a unit with an enemy unit within 2 steps pays nothing in
+/// [`stuck`], since it guards (E121).
+pub const STUCK_GUARD: bool = false;
+
+/// What a level-1 unit of the side to act pays when it ends the turn next
+/// to a takeable cell while it could still have moved (E121): it waited
+/// beside land it could take. 0 for nothing.
+pub const STUCK_PARK: i64 = 0;
+
+/// What the level 1 units of `seat` on its active cells cost it for standing
+/// away from a cell they could take (E121), by the switches above.
+pub(crate) fn stuck(state: &State, seat: usize) -> i64 {
+    stuck_with(
+        state,
+        seat,
+        (STUCK_STEP, STUCK_FROM, STUCK_CAP, STUCK_GUARD, STUCK_PARK),
+    )
+}
+
+/// [`stuck`] with the switches `(step, from, cap, guard)`: from game turn
+/// `from`, each level 1 unit of `seat` on its active cells costs `step` for
+/// every step of its distance, beyond the first, to the nearest cell that a
+/// level 1 unit of `seat` may enter and that is not its own (a free neutral
+/// cell, or an enemy cell with no unit, no tower and no tower beside it),
+/// counted over its side's land and those cells, up to `cap`; with `guard`,
+/// a unit with an enemy unit within 2 steps costs nothing.
+pub(crate) fn stuck_with(
+    state: &State,
+    seat: usize,
+    (step, from, cap, guard, park): (i64, u32, i64, bool, i64),
+) -> i64 {
+    if step == 0 || state.game_turn() < from {
+        return 0;
+    }
+    let valid = state.map().valid;
+    let mut units = state.units(seat) & state.active(seat) & state.units_of_level(1);
+    if guard {
+        let mut near = state.units(1 - seat);
+        for _ in 0..2 {
+            near = (near | near.neighbours()) & valid;
+        }
+        units = units.and_not(near);
+    }
+    if units == Bits::EMPTY {
+        return 0;
+    }
+    let takeable = state.enterable(seat, 1).and_not(state.owned(seat));
+    let road = state.owned(seat) | takeable;
+    let mut within = takeable;
+    let mut counted = Bits::EMPTY;
+    let mut steps = 0;
+    let mut parked = 0;
+    for distance in 1..cap {
+        within = (within | within.neighbours()) & road;
+        let here = (units & within).and_not(counted);
+        steps += (distance - 1) * i64::from(here.count());
+        if distance == 1 && park != 0 && seat == state.to_act() {
+            parked = i64::from((here & state.movable_units()).count());
+        }
+        counted |= here;
+    }
+    steps += (cap - 1) * i64::from(units.and_not(counted).count());
+    step * steps + park * parked
 }
 
 /// What each frontier cell of a side guarded by one of its towers counts
@@ -582,34 +743,153 @@ pub fn goal(state: &State, seat: usize) -> i64 {
     total
 }
 
+/// The flanks (E095): the cells this many columns or more off the diagonal
+/// between the HQs, (0, 0) to (11, 11), on either side of it: toward
+/// (11, 0) for the first flank, toward (0, 11) for the second.
+pub const FLANK_OFF: i64 = 4;
+/// Each active cell of a side on its weaker flank (the flank where it holds
+/// fewer), up to [`FLANK_CAP`], counts this much for it, net of the enemy's,
+/// until game turn [`FLANK_UNTIL`]; 0 for nothing (v032, v033: E095's
+/// screening, 4 −5.6, 8 −15.6 and 16 −37.1 Elo).
+pub const FLANK: i64 = 0;
+/// See [`FLANK`].
+pub const FLANK_CAP: i64 = 4;
+/// See [`FLANK`].
+pub const FLANK_UNTIL: u32 = 12;
+
+/// The two flanks of [`FLANK_OFF`], as cells of the board, computed once.
+pub fn flanks() -> [Bits; 2] {
+    static FLANKS: std::sync::OnceLock<[Bits; 2]> = std::sync::OnceLock::new();
+    *FLANKS.get_or_init(flanks_of)
+}
+
+/// [`flanks`], computed.
+fn flanks_of() -> [Bits; 2] {
+    let mut out = [Bits::EMPTY; 2];
+    for c in 0..CELLS {
+        let (x, y) = ((c % SIZE) as i64, (c / SIZE) as i64);
+        if x - y >= FLANK_OFF {
+            out[0].set(c);
+        } else if y - x >= FLANK_OFF {
+            out[1].set(c);
+        }
+    }
+    out
+}
+
+/// The active cells of `seat` on its weaker flank, at most [`FLANK_CAP`].
+pub fn weaker_flank(state: &State, seat: usize) -> i64 {
+    let [a, b] = flanks();
+    let active = state.active(seat);
+    i64::from((active & a).count().min((active & b).count())).min(FLANK_CAP)
+}
+
+/// [`FLANK`] for `seat`: its weight times our [`weaker_flank`] less the
+/// enemy's; 0 after [`FLANK_UNTIL`].
+pub fn flank(state: &State, seat: usize) -> i64 {
+    if FLANK == 0 || state.game_turn() > FLANK_UNTIL {
+        return 0;
+    }
+    FLANK * (weaker_flank(state, seat) - weaker_flank(state, 1 - seat))
+}
+
+/// The number of terms of the score that [`WEIGHTS`] weighs.
+pub const TERMS: usize = 17;
+
+/// The weight of each term of the score, in percent (E116): 100 is the
+/// evaluation as it was, `term * weight / 100` what a term counts. In order,
+/// each term being ours less theirs: the shared evaluation's five parts of
+/// material (`ice_and_fire_tactics::eval::side_parts`): gold, 3 × income,
+/// 4 × active cells, units by training cost, 10 × active towers; its
+/// pressure term; the standing threat ([`standing`]); the debt of a side
+/// that cannot pay its upkeep, twice; [`shape`]; [`strong_units`]; the idle
+/// units ([`idle`]); the threatened cells (`THREAT_QUARTERS * threats / 4`);
+/// the [`mines`]; the [`wall`]; the [`goal`]; the [`voronoi`] term; the
+/// [`flank`] term. The threat of losing the HQ (`-WIN / 2`) and the finished
+/// games are not weighed. A quarter of the way from 100 to the weights
+/// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
+/// fit itself lost, a quarter, a half and three quarters of the way won.
+pub const WEIGHTS: [i64; TERMS] = [
+    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+];
+
+/// `term` at `weight` percent.
+fn scaled(term: i64, weight: i64) -> i64 {
+    if weight == 100 {
+        term
+    } else {
+        term * weight / 100
+    }
+}
+
 /// The score of `state` for `seat`, higher is better for it.
 pub fn eval(state: &State, seat: usize) -> i64 {
+    eval_with(state, seat, &WEIGHTS)
+}
+
+/// [`eval`] with the term weights `w` rather than [`WEIGHTS`].
+#[inline(always)]
+pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     let movers = [
         movers_from(state, seat, MARGIN_MOVER_LEVEL),
         movers_from(state, 1 - seat, MARGIN_MOVER_LEVEL),
     ];
-    let (score, margins) = evaluate_with_movers(state, seat, movers);
-    let score = score + standing(margins[0]) - standing(margins[1]);
+    // E124: with the same movers, each side's margin and the cells it can
+    // take come from one search.
+    let fused = MOVER_LEVEL == MARGIN_MOVER_LEVEL;
+    let mut reaches = [Bits::EMPTY; 2];
+    let (score, margins) = if fused {
+        evaluate_with(state, seat, || {
+            let (ours, ours_reach) = margin_and_reach(state, seat, movers[0]);
+            let (theirs, theirs_reach) = margin_and_reach(state, 1 - seat, movers[1]);
+            reaches = [ours_reach, theirs_reach];
+            [ours, theirs]
+        })
+    } else {
+        evaluate_with_movers(state, seat, movers)
+    };
+    let standing_diff = standing(margins[0]) - standing(margins[1]);
     if state.outcome().is_some() {
-        return score;
+        return score + standing_diff;
+    }
+    let mut score = score + scaled(standing_diff, w[6]);
+    if w[..6].iter().any(|&x| x != 100) {
+        let ours = side_parts(state, seat);
+        let theirs = side_parts(state, 1 - seat);
+        for i in 0..5 {
+            let part = ours[i] - theirs[i];
+            score += scaled(part, w[i]) - part;
+        }
+        let press = pressure(margins[0]) - pressure(margins[1]);
+        score += scaled(press, w[5]) - press;
     }
     #[cfg(feature = "analysis")]
     let score = score - crate::analysis::removed(state, seat);
-    let ours = exposed(state, seat);
-    let theirs = exposed(state, 1 - seat);
+    let (ours, theirs) = if fused {
+        (
+            reaches[1] & state.active(seat),
+            reaches[0] & state.active(1 - seat),
+        )
+    } else {
+        (exposed(state, seat), exposed(state, 1 - seat))
+    };
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
-    score - 2 * debt(state, seat)
-        + 2 * debt(state, 1 - seat)
-        + shape(state, seat)
-        + strong_units(state, seat)
-        - strong_units(state, 1 - seat)
-        - idle(state, seat)
-        + idle(state, 1 - seat)
-        + THREAT_QUARTERS * threats / 4
-        + mines(state, seat, ours)
-        - mines(state, 1 - seat, theirs)
-        + wall(state, seat)
-        - wall(state, 1 - seat)
-        + goal(state, seat)
-        + voronoi(state, seat)
+    score - stuck(state, seat)
+        + stuck(state, 1 - seat)
+        + scaled(-2 * debt(state, seat) + 2 * debt(state, 1 - seat), w[7])
+        + scaled(shape(state, seat), w[8])
+        + scaled(
+            strong_units(state, seat) - strong_units(state, 1 - seat),
+            w[9],
+        )
+        + scaled(-idle(state, seat) + idle(state, 1 - seat), w[10])
+        + scaled(THREAT_QUARTERS * threats / 4, w[11])
+        + scaled(
+            mines(state, seat, ours) - mines(state, 1 - seat, theirs),
+            w[12],
+        )
+        + scaled(wall(state, seat) - wall(state, 1 - seat), w[13])
+        + scaled(goal(state, seat), w[14])
+        + scaled(voronoi(state, seat), w[15])
+        + scaled(flank(state, seat), w[16])
 }

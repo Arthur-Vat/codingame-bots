@@ -9,6 +9,12 @@ use ice_and_fire_referee::{IceAndFireReferee, League as RefereeLeague};
 use crate::actions::{generate as actions_of, Action};
 use crate::search::{think, Limit};
 
+/// The evaluation with every term at its full weight (E116's `WEIGHTS` all
+/// 100): the terms' own formulas, which the tests below check.
+fn eval100(state: &State, seat: usize) -> i64 {
+    crate::eval::eval_with(state, seat, &[100; crate::eval::TERMS])
+}
+
 /// The bot's opening, new for each call, with narrow beams: the tests'
 /// limits have no deadline.
 fn opening() -> ice_and_fire_opening::planned::Planned {
@@ -22,6 +28,7 @@ fn evals(max_evals: u64) -> Limit {
         soft: None,
         hard: None,
         max_evals,
+        deep: None,
     }
 }
 
@@ -265,6 +272,7 @@ fn the_search_respects_its_deadline_on_a_heavy_position() {
             soft: Some(start + budget.mul_f64(0.75)),
             hard: Some(start + budget),
             max_evals: u64::MAX,
+            deep: None,
         };
         let thought = think(&state, limit, &mut opening());
         let elapsed = start.elapsed();
@@ -516,7 +524,7 @@ fn a_level_two_unit_counts_less_than_its_cost() {
     for (level, discount) in [(1, 0), (2, crate::eval::LEVEL2_DISCOUNT)] {
         let state = position(rows, [30, 20], &[(0, 1, level, 2, 0)]);
         let shared = bot_shared(&state, 0) + crate::eval::shape(&state, 0);
-        assert_eq!(crate::eval::eval(&state, 0), shared - discount);
+        assert_eq!(eval100(&state, 0), shared - discount);
     }
 }
 
@@ -548,8 +556,8 @@ fn a_level_three_unit_is_charged_one_turn_of_upkeep() {
     // Each side's term counts for it and against the other.
     let state = units(3);
     let shared = ice_and_fire_tactics::eval::evaluate(&state, 0) + crate::eval::shape(&state, 0);
-    assert_eq!(crate::eval::eval(&state, 0) - shared, 2 * 20);
-    assert_eq!(crate::eval::eval(&state, 1) + shared, -2 * 20);
+    assert_eq!(eval100(&state, 0) - shared, 2 * 20);
+    assert_eq!(eval100(&state, 1) + shared, -2 * 20);
     // Only units on active cells pay upkeep (RULES.md, "Income"), so a
     // level-3 unit on a cell cut off from the HQ gets nothing back.
     let mut cut = rows;
@@ -583,11 +591,11 @@ fn a_side_that_cannot_pay_its_upkeep_counts_its_units_as_lost() {
     let state = position(rows, [5, 20], &[(0, 1, 3, 2, 0)]);
     assert_eq!(state.income(0), -17);
     let shared = bot_shared(&state, 0) + crate::eval::shape(&state, 0);
-    assert_eq!(crate::eval::eval(&state, 0), shared - 2 * 30 + back);
+    assert_eq!(eval100(&state, 0), shared - 2 * 30 + back);
     // With the gold to pay it, nothing is taken.
     let state = position(rows, [17, 20], &[(0, 1, 3, 2, 0)]);
     let shared = bot_shared(&state, 0) + crate::eval::shape(&state, 0);
-    assert_eq!(crate::eval::eval(&state, 0), shared + back);
+    assert_eq!(eval100(&state, 0), shared + back);
     // Blue's debt counts for red; so does the discount of its level-2 unit
     // (E020).
     rows[0] = "O...........";
@@ -595,7 +603,7 @@ fn a_side_that_cannot_pay_its_upkeep_counts_its_units_as_lost() {
     assert_eq!(state.income(1), 2 - 4);
     let shared = bot_shared(&state, 0) + crate::eval::shape(&state, 0);
     assert_eq!(
-        crate::eval::eval(&state, 0),
+        eval100(&state, 0),
         shared + 2 * 20 + crate::eval::LEVEL2_DISCOUNT
     );
 }
@@ -638,7 +646,7 @@ fn a_cell_that_cuts_others_off_weakens_its_side() {
 
 #[test]
 fn cells_the_enemy_can_take_next_turn_count_less() {
-    use crate::eval::{eval, threatened};
+    use crate::eval::threatened;
     // E023: blue's chains along the corridor cost 10 for (11, 10), then 10
     // a cell of red's from (11, 9) up. With gold 20 and income 1 blue can
     // pay 20: it threatens (11, 9).
@@ -655,9 +663,10 @@ fn cells_the_enemy_can_take_next_turn_count_less() {
     let shared = ice_and_fire_tactics::eval::evaluate(&state, 0)
         + crate::eval::shape(&state, 0)
         + standing_term(&state, 0)
-        + crate::eval::goal(&state, 0);
+        + crate::eval::goal(&state, 0)
+        + crate::eval::flank(&state, 0);
     assert_eq!(
-        eval(&state, 0),
+        eval100(&state, 0),
         shared + crate::eval::THREAT_QUARTERS * (1 - 2) / 4
     );
     // Far from each other, nothing is threatened.
@@ -712,7 +721,7 @@ fn an_enemy_unit_of_level_two_threatens_the_cells_it_can_step_onto() {
 
 #[test]
 fn a_mine_counts_more_with_a_larger_territory() {
-    use crate::eval::{eval, mine_bonus, threatened};
+    use crate::eval::{mine_bonus, threatened};
     // E033: a mine counts one more than its income for every 4 active cells
     // of its side.
     assert_eq!(
@@ -723,11 +732,12 @@ fn a_mine_counts_more_with_a_larger_territory() {
     // What the bot's evaluation adds to the shared one, the shape term and
     // the opening's goal (E073, early turns).
     let own = |state: &State, seat: usize| {
-        eval(state, seat)
+        eval100(state, seat)
             - ice_and_fire_tactics::eval::evaluate(state, seat)
             - crate::eval::shape(state, seat)
             - standing_term(state, seat)
             - crate::eval::goal(state, seat)
+            - crate::eval::flank(state, seat)
     };
     // Red holds 21 cells of the corridor and blue its HQ alone. Blue (20
     // gold, income 1) reaches (11, 9) for 20, and red blue's HQ: one
@@ -1039,7 +1049,7 @@ fn a_side_that_can_pay_for_its_chain_to_the_enemy_hq_holds_a_threat() {
 
 #[test]
 fn an_enemy_unit_of_level_two_moves_toward_our_hq() {
-    use crate::eval::{eval, shape, strong_units, threatened, THREAT_QUARTERS};
+    use crate::eval::{shape, strong_units, threatened, THREAT_QUARTERS};
     use ice_and_fire_engine::{Bits, SIZE};
     use ice_and_fire_tactics::eval::{margin, margin_moving};
     // E043: blue's level-2 unit on (6, 11) steps first onto red's (5, 11),
@@ -1070,8 +1080,9 @@ fn an_enemy_unit_of_level_two_moves_toward_our_hq() {
     let expected = bot_shared(&state, 0) + shape(&state, 0) + strong_units(&state, 0)
         - strong_units(&state, 1)
         + THREAT_QUARTERS * (threatened(&state, 1) - threatened(&state, 0)) / 4
-        + crate::eval::goal(&state, 0);
-    assert_eq!(eval(&state, 0), expected);
+        + crate::eval::goal(&state, 0)
+        + crate::eval::flank(&state, 0);
+    assert_eq!(eval100(&state, 0), expected);
 }
 
 #[test]
@@ -1187,7 +1198,7 @@ fn the_opening_buys_units_that_pay_back_by_turn_18() {
 
 #[test]
 fn a_safe_mine_counts_more_early_in_the_middle_game() {
-    use crate::eval::{eval, threatened, EARLY_MINE_BONUS, EARLY_MINE_PER_CELLS, EARLY_MINE_TURN};
+    use crate::eval::{threatened, EARLY_MINE_BONUS, EARLY_MINE_PER_CELLS, EARLY_MINE_TURN};
     // E058: until game turn 15 a safe mine counts 6 more than E033's bonus.
     assert_eq!((EARLY_MINE_TURN, EARLY_MINE_BONUS), (15, 6));
     assert_eq!(EARLY_MINE_PER_CELLS, crate::eval::MINE_PER_CELLS);
@@ -1195,7 +1206,7 @@ fn a_safe_mine_counts_more_early_in_the_middle_game() {
     // out of blue's reach, with red's 21 cells: 21 / 4 + 6 = 11 until game
     // turn 15, E033's 21 / 4 = 5 alone from turn 16.
     let own = |state: &State, seat: usize| {
-        eval(state, seat)
+        eval100(state, seat)
             - ice_and_fire_tactics::eval::evaluate(state, seat)
             - crate::eval::shape(state, seat)
             - standing_term(state, seat)
@@ -1236,7 +1247,7 @@ fn a_safe_mine_counts_more_early_in_the_middle_game() {
 
 #[test]
 fn a_unit_far_from_land_to_take_costs_its_side() {
-    use crate::eval::{eval, IDLE_CAP, IDLE_LEVEL, IDLE_STEP};
+    use crate::eval::{IDLE_CAP, IDLE_LEVEL, IDLE_STEP};
     // E060: each unit costs its side 2 for every step beyond the first to
     // the nearest cell that is not its side's, counted up to 4 steps.
     assert_eq!((IDLE_STEP, IDLE_CAP, IDLE_LEVEL), (2, 4, 3));
@@ -1246,8 +1257,8 @@ fn a_unit_far_from_land_to_take_costs_its_side() {
     // anything else the evaluation counts.
     let near = position(CORRIDOR, [0, 20], &[(0, 1, 1, 11, 7)]);
     let far = position(CORRIDOR, [0, 20], &[(0, 1, 1, 5, 0)]);
-    assert_eq!(eval(&near, 0) - eval(&far, 0), 8 - 4);
-    assert_eq!(eval(&near, 1) - eval(&far, 1), -(8 - 4));
+    assert_eq!(eval100(&near, 0) - eval100(&far, 0), 8 - 4);
+    assert_eq!(eval100(&near, 1) - eval100(&far, 1), -(8 - 4));
 }
 
 #[test]
@@ -1479,6 +1490,44 @@ fn the_opening_goal_counts_the_band_cells_each_side_holds() {
     // After GOAL_UNTIL it counts nothing.
     let later = position_at(GOAL_UNTIL + 1, "0\n", rows, [20, 20], &[]);
     assert_eq!(goal(&later, 0), 0);
+}
+
+#[test]
+fn the_weaker_flank_counts_until_flank_until() {
+    use crate::eval::{flank, flanks, weaker_flank, FLANK, FLANK_CAP, FLANK_OFF, FLANK_UNTIL};
+    // E095: the flanks are the cells FLANK_OFF columns or more off the
+    // diagonal between the HQs, one on each side, and hold no HQ.
+    let [a, b] = flanks();
+    assert_eq!(a.count(), b.count());
+    assert!((a & b).is_empty());
+    assert!(a.test(11) && b.test(11 * SIZE), "(11, 0) and (0, 11)");
+    assert!(!a.test(FLANK_OFF as usize - 1) && a.test(FLANK_OFF as usize));
+    assert!(!a.test(0) && !b.test(0) && !a.test(SIZE * SIZE - 1));
+    // Red holds 6 cells of the first flank (row 0, x 4 to 9) and 3 of the
+    // second ((0, 4), (0, 5), (1, 5)); blue holds its corner, on neither flank but
+    // for (11, 7) on the first.
+    let rows = [
+        "OOOOOOOOOO..",
+        "OO..........",
+        "OO..........",
+        "OO..........",
+        "OO..........",
+        "OO..........",
+        "............",
+        "...........X",
+        "........XXXX",
+        "........XXXX",
+        "........XXXX",
+        "........XXXX",
+    ];
+    let state = position_at(FLANK_UNTIL, "0\n", rows, [20, 20], &[]);
+    assert_eq!(weaker_flank(&state, 0), 3.min(FLANK_CAP));
+    assert_eq!(weaker_flank(&state, 1), 0);
+    assert_eq!(flank(&state, 0), FLANK * 3.min(FLANK_CAP));
+    assert_eq!(flank(&state, 1), -flank(&state, 0));
+    // After FLANK_UNTIL it counts nothing.
+    let later = position_at(FLANK_UNTIL + 1, "0\n", rows, [20, 20], &[]);
+    assert_eq!(flank(&later, 0), 0);
 }
 
 #[test]
@@ -1868,4 +1917,129 @@ fn only_joints_near_the_enemy_count_from_v032() {
         crate::eval::weakness_of(state.active(0), ice_and_fire_engine::HQ[0]),
         2 + 2
     );
+}
+
+#[test]
+fn the_bitwise_weakness_is_the_depth_first_one() {
+    // The joints near the enemy found with bitwise operations
+    // (`possibly_cut`, then a flood from the HQ without each cell left)
+    // weigh what the depth-first search finds, on the lands of many
+    // positions and on parts of them cut by random holes.
+    let mut rng = Rng::new(7);
+    let mut checked = 0;
+    for state in many_positions() {
+        for seat in 0..2 {
+            let enemy = state.active(1 - seat);
+            let d = ice_and_fire_opening::econ::distances(&state, enemy);
+            let mut w = [0u8; ice_and_fire_engine::CELLS];
+            for (w, &steps) in w.iter_mut().zip(d.iter()) {
+                *w = crate::eval::joint_weight(1, crate::eval::SHAPE_NEAR, 6, steps);
+            }
+            let valid = state.map().valid;
+            let mut near = enemy & valid;
+            for _ in 0..crate::eval::SHAPE_NEAR {
+                near = (near | near.neighbours()) & valid;
+            }
+            let hq = ice_and_fire_engine::HQ[seat];
+            let mut land = state.active(seat);
+            for _ in 0..4 {
+                assert_eq!(
+                    crate::eval::weakness_near(land, hq, near),
+                    crate::eval::weakness_weighted(land, hq, &w)
+                );
+                checked += 1;
+                // A random hole, and the part still joined to the HQ.
+                let cells: Vec<usize> = land.iter().collect();
+                if cells.len() < 3 {
+                    break;
+                }
+                let hole = cells[rng.below(cells.len() as u64) as usize];
+                if hole == hq {
+                    continue;
+                }
+                let rest = land.and_not(Bits::cell(hole));
+                let mut part = Bits::cell(hq);
+                loop {
+                    let next = (part | part.neighbours()) & rest;
+                    if next == part {
+                        break;
+                    }
+                    part = next;
+                }
+                land = part;
+            }
+        }
+    }
+    assert!(checked > 1000, "{checked}");
+}
+
+/// [`position`] on [`CORRIDOR`]-like rows with towers: `towers` are lines
+/// `owner 2 x y` of the buildings, after the two HQs.
+fn position_with_towers(
+    rows: [&str; 12],
+    towers: &[&str],
+    units: &[(u8, u32, u8, u8, u8)],
+) -> State {
+    let mut text = String::from("20\n1\n20\n1\n");
+    for row in rows {
+        text.push_str(row);
+        text.push('\n');
+    }
+    text.push_str(&format!("{}\n0 0 0 0\n1 0 11 11\n", 2 + towers.len()));
+    for line in towers {
+        text.push_str(line);
+        text.push('\n');
+    }
+    text.push_str(&format!("{}\n", units.len()));
+    for (owner, id, level, x, y) in units {
+        text.push_str(&format!("{owner} {id} {level} {x} {y}\n"));
+    }
+    State::read("0\n", &text, League::Bronze, 10).expect("a valid position")
+}
+
+#[test]
+fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
+    use crate::eval::stuck_with;
+    // E121: step 1, from game turn 9, up to 3 steps, guard on.
+    let on = (1, 9, 3, true, 0);
+    // (11, 10) is free: a unit on (11, 9) is next to it and pays nothing; one
+    // on (11, 8) is 2 steps from it (1); one on (11, 7) is 3 (2).
+    let at = |y| position(CORRIDOR, [0, 20], &[(0, 1, 1, 11, y)]);
+    assert_eq!(stuck_with(&at(9), 0, on), 0);
+    assert_eq!(stuck_with(&at(8), 0, on), 1);
+    assert_eq!(stuck_with(&at(7), 0, on), 2);
+    assert_eq!(stuck_with(&at(5), 0, on), 2);
+    // Before the game turn it counts, and off, it costs nothing.
+    assert_eq!(stuck_with(&at(7), 0, (1, 11, 3, true, 0)), 0);
+    assert_eq!(stuck_with(&at(7), 0, (0, 9, 3, true, 0)), 0);
+    // A unit of level 2 is not counted.
+    let two = position(CORRIDOR, [0, 20], &[(0, 1, 2, 11, 7)]);
+    assert_eq!(stuck_with(&two, 0, on), 0);
+
+    // Blue's tower on (11, 9) bars it, and nothing else is free: the unit on
+    // (11, 8) next to it has nothing to take, whatever its step.
+    let mut rows = CORRIDOR;
+    rows[9] = "###########X";
+    rows[10] = "###########X";
+    let tower = ["1 2 11 9"];
+    let barred = position_with_towers(rows, &tower, &[(0, 1, 1, 11, 8)]);
+    assert_eq!(stuck_with(&barred, 0, on), 2);
+    assert_eq!(stuck_with(&barred, 0, (2, 9, 3, true, 0)), 4);
+    // Without the tower, the cell is an enemy's to take.
+    let open = position_with_towers(rows, &[], &[(0, 1, 1, 11, 8)]);
+    assert_eq!(stuck_with(&open, 0, on), 0);
+
+    // An enemy unit within 2 steps of the unit: it guards, unless the guard
+    // exemption is off. The enemy's unit on (11, 10) is 2 steps from (11, 8).
+    let guarding = position_with_towers(rows, &tower, &[(0, 1, 1, 11, 8), (1, 2, 1, 11, 10)]);
+    assert_eq!(stuck_with(&guarding, 0, on), 0);
+    assert_eq!(stuck_with(&guarding, 0, (1, 9, 3, false, 0)), 2);
+
+    // Parking: a unit of the side to act next to a takeable cell that could
+    // still move pays `park`; with parking off it pays nothing, and a unit 2
+    // steps away pays only its distance.
+    let parked = (1, 9, 3, true, 3);
+    assert_eq!(stuck_with(&at(9), 0, parked), 3);
+    assert_eq!(stuck_with(&at(9), 0, on), 0);
+    assert_eq!(stuck_with(&at(8), 0, parked), 1);
 }

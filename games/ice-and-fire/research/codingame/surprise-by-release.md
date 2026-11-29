@@ -17,7 +17,10 @@ The opponents differ from one release to the next (a release's ranking games, th
 | ice-and-fire-v025 | 157 | 47% | 2015 | 1760 | 41 (2.3%) | 64 (3.6%) | 13 (0.6%) | 0992ae7 | v026 (main at 6a22ae3) |
 | ice-and-fire-v026 | 220 | 51% | 2992 | 2636 | 50 (1.9%) | 62 (2.4%) | 7 (0.2%) | 0992ae7 | v026 (main at 6a22ae3) |
 | ice-and-fire-v028 | 158 | 38% | 2184 | 1982 | 48 (2.4%) | 66 (3.3%) | 16 (0.7%) | e3b20fa | v028 (its tag) |
+| ice-and-fire-v036 | 80 | 82% | 1181 | 998 | 30 (3.0%) | 23 (2.3%) | 17 (1.4%) | 27a4175 | v036 (its tag) |
 
 *Games* are those with a judged ply (a game that ends before the middle game has none). *Data* is the commit of the data branch read; *Judge* the release whose search judged the plies: these four rows by main's build at 6a22ae3, whose search is v026's (the bot's mode `surprise` came after the tag `ice-and-fire-v026`, and v023 to v025 were judged by v026's search in the note too); from v027 on, each release by the build of its own tag.
 
 v028's row reads its 158 ranking games only (1 left out as unusable): the collection had played no test games with it yet. It lost fewer of them (38%) than the earlier releases lost of theirs, with about as many large misses and foreseen large removals as v025, and more HQ threats not foreseen than v026 (0.7% against 0.2%, 16 plies).
+
+v036's row reads 80 games, all against zasmu (the data branch holds 61 test games and 20 replays of v036, none of its ranking games; one game has no judged ply): since [ADR 0061](../../../../docs/adr/0061-daily-collection-against-zasmu.md) the collection plays the leader. Against the strongest player, it is not comparable with the rows above, which read mostly ranking games against the whole league; the releases from v029 to v035 have no row.

@@ -4,10 +4,11 @@
 #
 #   fetch GAME [--submission ID] [--backfill-releases] [--data DIR] [--push]
 #   batch GAME RELEASE.rs [--top N] [--opponents NAME,...] [--games-per-opponent K]
-#         [--seeds FILE] [--name NAME] [--keep N] [--max-hours H] [--max-games N]
-#         [--until-newer-release]
+#         [--seeds FILE] [--fresh-maps] [--name NAME] [--keep N] [--max-hours H]
+#         [--max-games N] [--until-newer-release]
 #         [--play] [--data DIR] [--push]
-#   replay GAME RELEASE.rs [--opponents NAME,...] [--all] [--limit N] [--play]
+#   replay GAME RELEASE.rs [--opponents NAME,...] [--all] [--seat N]
+#         [--since DATE] [--limit N] [--keep N] [--max-hours H] [--play]
 #         [--data DIR] [--push]
 #   fetch-ids GAME [--kind ranking|test|replay] ID... [--data DIR] [--push]
 #
@@ -22,7 +23,9 @@
 # batch plays test games of a frozen release (a file of games/GAME/releases/)
 # against the leaderboard's top players, on the fixed maps of
 # games/GAME/codingame-seeds.txt, one game at a time; replay plays our lost
-# ranking games again with a release; fetch-ids stores the logs of given game
+# ranking games again with a release (--seat N: only those where our seat was
+# N; --since DATE: only those that ended on that day or later; --keep N and
+# --max-hours H as for batch); fetch-ids stores the logs of given game
 # ids. batch and replay play nothing without --play (the only commands that
 # write to CodinGame); a test game never touches the owner's IDE (show_in_ide,
 # overwrite_ide_code and overwrite_ide_game_parameters are false) and no
@@ -73,11 +76,12 @@ usage() {
 Usage: scripts/codingame.sh fetch GAME [--submission ID] [--backfill-releases]
                 [--data DIR] [--push]
        scripts/codingame.sh batch GAME RELEASE.rs [--top N] [--opponents NAME,...]
-                [--games-per-opponent K] [--seeds FILE] [--name NAME] [--keep N]
-                [--max-hours H] [--max-games N] [--until-newer-release]
+                [--games-per-opponent K] [--seeds FILE] [--fresh-maps] [--name NAME]
+                [--keep N] [--max-hours H] [--max-games N] [--until-newer-release]
                 [--play] [--data DIR] [--push]
        scripts/codingame.sh replay GAME RELEASE.rs [--opponents NAME,...] [--all]
-                [--limit N] [--play] [--data DIR] [--push]
+                [--seat N] [--since DATE] [--limit N] [--keep N] [--max-hours H]
+                [--play] [--data DIR] [--push]
        scripts/codingame.sh fetch-ids GAME [--kind ranking|test|replay] ID...
                 [--data DIR] [--push]
 
@@ -91,11 +95,15 @@ Usage: scripts/codingame.sh fetch GAME [--submission ID] [--backfill-releases]
                    batch: games against each opponent, on the first K maps of
                    the seeds file, cycled if it has fewer (10)
   --seeds FILE     batch: game options, one line a map (games/GAME/codingame-seeds.txt)
+  --fresh-maps     batch: the games beyond the seeds file's maps get fresh random
+                   maps (seed=N, 0 <= N < 2^53), drawn when the batch is made and
+                   kept in its file, rather than the file's maps again
   --name NAME      batch: name of the batch (DATE-RELEASE-topN); a batch of
                    that name that exists is resumed, only planned games played
-  --keep N         batch: stop (exit 0, games left planned) before a test game that
-                   would leave fewer than N of the 600 of the last 24 hours (0: no floor)
-  --max-hours H    batch: stop (exit 0, resumable) after H hours (decimals allowed)
+  --keep N         batch, replay: stop (exit 0, games left planned) before a test
+                   game that would leave fewer than N of the 600 of the last 24
+                   hours (0: no floor)
+  --max-hours H    batch, replay: stop (exit 0, resumable) after H hours (decimals allowed)
   --max-games N    batch: stop (exit 0, resumable) after N test games started in
                    this run, played or failed (a trial run)
   --until-newer-release
@@ -105,6 +113,8 @@ Usage: scripts/codingame.sh fetch GAME [--submission ID] [--backfill-releases]
                    fetch: only add "release" to the ranking games of the index
                    from the game's file of releases; no request
   --all            replay: the games we won too, not only the lost ones
+  --seat N         replay: only the games where our seat was N (0 or 1)
+  --since DATE     replay: only the games that ended on DATE (YYYY-MM-DD) or later
   --limit N        replay: at most N games, newest first (20)
   --kind K         fetch-ids: the kind of the games in the index (ranking)
   --play           batch, replay: really play the test games; without it they
@@ -148,8 +158,8 @@ submission=""
 data_dir=""
 push=false
 top=10 per_opp=10 limit=20
-opp_names="" seeds_file="" batch_name="" kind="ranking"
-play=false all=false keep=0 max_hours="" max_games=0 backfill=false until_newer=false
+opp_names="" seeds_file="" batch_name="" kind="ranking" seat=-1 since=""
+play=false all=false keep=0 max_hours="" max_games=0 backfill=false until_newer=false fresh_maps=false
 while (($#)); do
   case "$1" in
     -h | --help)
@@ -187,13 +197,13 @@ while (($#)); do
       shift 2
       ;;
     --keep)
-      only batch
+      only "batch replay"
       [[ ${2:-} =~ ^[0-9]+$ ]] || bad_usage
       keep="$2"
       shift 2
       ;;
     --max-hours)
-      only batch
+      only "batch replay"
       [[ ${2:-} =~ ^([0-9]+\.?[0-9]*|\.[0-9]+)$ ]] || bad_usage
       max_hours="$2"
       shift 2
@@ -207,6 +217,11 @@ while (($#)); do
     --until-newer-release)
       only batch
       until_newer=true
+      shift
+      ;;
+    --fresh-maps)
+      only batch
+      fresh_maps=true
       shift
       ;;
     --backfill-releases)
@@ -241,6 +256,18 @@ while (($#)); do
       only replay
       all=true
       shift
+      ;;
+    --seat)
+      only replay
+      [[ ${2:-} =~ ^[01]$ ]] || bad_usage
+      seat="$2"
+      shift 2
+      ;;
+    --since)
+      only replay
+      [[ ${2:-} =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || bad_usage
+      since="$2"
+      shift 2
       ;;
     --data)
       [[ -n ${2:-} ]] || bad_usage
@@ -872,15 +899,30 @@ batch_totals() {
   done < <(jq -r '.opponents[].name' "$scratch/batch.json")
 }
 
+# A fresh map's seed, uniform in [0, 2^53): within a double's exact integers,
+# so that CodinGame takes and shows it unrounded.
+fresh_seed() {
+  local hex
+  hex="$(od -An -N8 -tx8 /dev/urandom | tr -d ' \n')"
+  echo $((0x$hex & ((1 << 53) - 1)))
+}
+
 # The batch of the leaderboard's top players (or the named ones) on the fixed
-# maps, in $scratch/batch.json; the snapshot in $scratch/snapshot.json.
+# maps (and, with --fresh-maps, fresh ones beyond them), in $scratch/batch.json;
+# the snapshot in $scratch/snapshot.json.
 new_batch() { # new_batch <name> <sha256>
   local seed_lines=() cycled=() i n now opps="[]" row nm names=()
   if [[ ! -f $seeds_file ]]; then die 2 "no seeds file $seeds_file"; fi
   mapfile -t seed_lines < <(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$seeds_file" | grep -v '^#' | grep -v '^$' || true)
   n=${#seed_lines[@]}
   ((n > 0)) || die 2 "no map in $seeds_file"
-  for ((i = 0; i < per_opp; i++)); do cycled+=("${seed_lines[i % n]}"); done
+  for ((i = 0; i < per_opp; i++)); do
+    if ((i < n)) || [[ $fresh_maps != true ]]; then
+      cycled+=("${seed_lines[i % n]}")
+    else
+      cycled+=("seed=$(fresh_seed)")
+    fi
+  done
 
   open_session
   now="$(now_utc)"
@@ -921,8 +963,8 @@ new_batch() { # new_batch <name> <sha256>
 # INVALID_OPPONENT, which a retry would meet again).
 playable_jq='(.status == "planned" or (.status == "failed" and ((.failure // "") | test("^[A-Z][A-Z0-9_]*$") | not)))'
 
-# The name of the newest unfinished batch of this release (file) and maps
-# with the same opponents (the named ones, or as many as --top), if any.
+# The name of the newest unfinished batch of this release (file) and number of
+# maps with the same opponents (the named ones, or as many as --top), if any.
 find_resumable() { # find_resumable <release sha256>
   local f names_json="[]" names_arr=()
   if [[ -n $opp_names ]]; then
@@ -1120,15 +1162,21 @@ run_batch() {
 
 run_replay() {
   local names_json="[]" names_arr=() count i gid opp result stored=0 failed_games=0 streak=0
+  if [[ -n $max_hours ]]; then
+    deadline=$(($(now_epoch) + $(awk -v h="$max_hours" 'BEGIN { printf "%d", h * 3600 }')))
+  fi
   if [[ -n $opp_names ]]; then
     IFS=, read -ra names_arr <<<"$opp_names"
     names_json="$(jq -cn '$ARGS.positional' --args "${names_arr[@]}")"
   fi
   if [[ -s $index ]]; then
-    jq -sc --arg rel "$release" --argjson names "$names_json" --argjson all "$all" --argjson limit "$limit" '
+    jq -sc --arg rel "$release" --argjson names "$names_json" --argjson all "$all" --argjson limit "$limit" \
+      --argjson seat "$seat" --arg since "$since" '
       ([.[] | select(.replay_of != null and .release == $rel) | .replay_of]) as $done
       | [.[] | select(.kind == "ranking" and .our_seat != null)
          | select($all or .ranking[0] != .our_seat)
+         | select($seat < 0 or .our_seat == $seat)
+         | select($since == "" or (.ended_at // "") >= $since)
          | select(([.players[] | select(.me != true) | .name]) as $opp
                   | ($names | length) == 0 or any($opp[]; IN($names[])))
          | select(.game_id as $g | ($done | index($g)) == null)]

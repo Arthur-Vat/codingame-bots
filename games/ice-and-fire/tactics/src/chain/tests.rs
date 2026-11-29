@@ -544,3 +544,36 @@ fn cost_to_moving_is_cost_to_without_movers_and_never_more_with_them() {
     }
     assert!(cheaper > 20, "{cheaper} chains made cheaper by moves");
 }
+
+#[test]
+fn the_bounded_and_joint_searches_give_the_separate_answers() {
+    // E124: cost_to_moving_within is cost_to_moving below its limit, and
+    // reach_and_cost is reach_within_moving and cost_to_moving_within at once.
+    let mut found = 0;
+    for seed in 0..20 {
+        for state in random_positions(seed, League::Bronze, &[0, 5, 15, 30]) {
+            for seat in 0..2 {
+                let movers = state.units(seat) & state.active(seat);
+                for target in [HQ[1 - seat], HQ[seat], 70] {
+                    let cost = cost_to_moving(&state, seat, movers, target);
+                    for limit in [-10, 0, 10, 30, 45, 60, 150, 207, 400, 2_000] {
+                        let bounded = if cost <= limit { cost } else { UNREACHABLE };
+                        assert_eq!(
+                            cost_to_moving_within(&state, seat, movers, target, limit),
+                            bounded
+                        );
+                        for budget in [-10, 0, 20, 25, 50, 55, 120, 403] {
+                            assert_eq!(
+                                reach_and_cost(&state, seat, movers, budget, target, limit),
+                                (reach_within_moving(&state, seat, movers, budget), bounded),
+                                "seat {seat} target {target} budget {budget} limit {limit}"
+                            );
+                        }
+                        found += usize::from(bounded != UNREACHABLE);
+                    }
+                }
+            }
+        }
+    }
+    assert!(found > 500, "{found} costs within their limit");
+}

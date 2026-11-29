@@ -159,6 +159,11 @@ impl Planner<'_> {
             let Some(cell) = next else {
                 break;
             };
+            // Every cell left costs at least this much: beyond the gold, the
+            // target does too.
+            if cost[cell] > self.s.gold(self.seat) {
+                break;
+            }
             done[cell] = true;
             if cell == self.target {
                 break;

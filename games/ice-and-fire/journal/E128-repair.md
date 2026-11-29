@@ -1,5 +1,5 @@
 ---
-id: E091
+id: E128
 date: 2026-11-26
 pull_request: "#388"
 parent: ice-and-fire-v032
@@ -14,9 +14,11 @@ decision: dropped
 cg_rank: none
 ---
 
+*Numbered E091 when it was run on 2026-11-26; renumbered E128 when it was recorded, since main had given E091 to another experiment.*
+
 ## Why
 
-The owner (2026-11-26), after E090: the search should place its towers,
+The owner (2026-11-26), after E127: the search should place its towers,
 and its turn, by the opponent's reply to it: our turn, the reply, our turn
 changed to counter it, and so on. v032 already searches the replies to each
 plan and keeps the most damaging in a memory against which every later plan
@@ -24,7 +26,7 @@ is scored, but it counters them only by climbing a new plan from the start
 of the turn (and, for one cell, E044's blocker towers); it never changes the
 plan the reply was found against.
 
-E090's spending splits found plans the search scored higher, yet lost
+E127's spending splits found plans the search scored higher, yet lost
 games: they were judged against the replies of the first climb only. So
 here every repaired plan has its replies searched afresh before it can be
 repaired again or chosen (the final choice scores each plan by the worst of

@@ -71,10 +71,54 @@ pub struct State {
     pub(crate) game_turn: u32,
     pub(crate) next_id: u32,
     pub(crate) outcome: Option<Outcome>,
+    /// Whether `active` is known to hold exactly the cells joined to each
+    /// HQ: from [`State::new`] and every start of turn on, which mark them,
+    /// and every capture, which keeps them marked. A position read from
+    /// text keeps the marks it was given until its next start of turn, as
+    /// the referee's protocol states them; if they are not those, the
+    /// cells are flooded from the HQs as before (`apply`, `start_turn`).
+    pub(crate) marked: bool,
+}
+
+impl State {
+    /// Whether `other` is the same position of the same game: every field
+    /// but the marks of the active cells, which only say how they were
+    /// found.
+    pub fn same_position(&self, other: &State) -> bool {
+        Arc::ptr_eq(&self.map, &other.map)
+            && self.league == other.league
+            && self.own == other.own
+            && self.active == other.active
+            && self.mine == other.mine
+            && self.tower == other.tower
+            && self.units == other.units
+            && self.level == other.level
+            && self.movable == other.movable
+            && self.unit_id == other.unit_id
+            && self.gold == other.gold
+            && self.income == other.income
+            && self.to_act == other.to_act
+            && self.game_turn == other.game_turn
+            && self.next_id == other.next_id
+            && self.outcome == other.outcome
+    }
+}
+
+/// The cells of `own` joined to `region`, which `own` holds: [`flood`]
+/// from cells already known to be joined to the HQ, so that it ends in a
+/// step or two when `own` only grew by a cell.
+fn grow(mut region: Bits, own: Bits) -> Bits {
+    loop {
+        let next = (region | region.neighbours()) & own;
+        if next == region {
+            return region;
+        }
+        region = next;
+    }
 }
 
 /// The cells joined to `hq` through the cells of `own`.
-fn flood(own: Bits, hq: usize) -> Bits {
+pub(crate) fn flood(own: Bits, hq: usize) -> Bits {
     if !own.test(hq) {
         return Bits::EMPTY;
     }
@@ -133,7 +177,9 @@ impl State {
             game_turn: 1,
             next_id: 1,
             outcome: None,
+            marked: true,
         };
+        state.active = [flood(state.own[0], HQ[0]), flood(state.own[1], HQ[1])];
         state.start_turn(0);
         state
     }
@@ -236,6 +282,14 @@ impl State {
         (cell < CELLS && (self.units[0] | self.units[1]).test(cell)).then(|| self.level_at(cell))
     }
 
+    /// The units of either seat whose level is `level` (1 to 3), as one
+    /// bitboard: the same as testing [`State::unit_level`] on each unit, at
+    /// the cost of one read.
+    pub fn units_of_level(&self, level: u8) -> Bits {
+        debug_assert!((1..=3).contains(&level), "unit level {level} is not 1 to 3");
+        self.level[usize::from(level) - 1]
+    }
+
     /// The id of the unit on `cell`, if there is one.
     pub fn unit_id(&self, cell: usize) -> Option<u32> {
         (cell < CELLS && (self.units[0] | self.units[1]).test(cell)).then(|| self.unit_id[cell])
@@ -245,8 +299,18 @@ impl State {
 
     /// A player's start of turn (RULES.md, "Start of a player's turn").
     fn start_turn(&mut self, seat: usize) {
-        // 1. Mark the cells.
-        self.active = [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])];
+        // 1. Mark the cells: `apply` keeps them marked after every capture,
+        // so they are marked already (a debug build checks it), unless the
+        // position was read with other marks.
+        if self.marked {
+            debug_assert_eq!(
+                self.active,
+                [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])]
+            );
+        } else {
+            self.active = [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])];
+            self.marked = true;
+        }
         // 2. Units on inactive cells die.
         let dead = self.units[seat].and_not(self.active[seat]);
         self.remove_units(dead);
@@ -265,15 +329,19 @@ impl State {
 
     fn compute_incomes(&mut self) {
         for seat in 0..2 {
-            let active = self.active[seat];
-            let units = active & self.units[seat];
-            let mut income =
-                i64::from(active.count()) + 4 * i64::from((active & self.mine).count());
-            for (level, upkeep) in UPKEEP.iter().enumerate() {
-                income -= upkeep * i64::from((units & self.level[level]).count());
-            }
-            self.income[seat] = income;
+            self.compute_income(seat);
         }
+    }
+
+    /// [`State::compute_incomes`] for `seat` alone.
+    fn compute_income(&mut self, seat: usize) {
+        let active = self.active[seat];
+        let units = active & self.units[seat];
+        let mut income = i64::from(active.count()) + 4 * i64::from((active & self.mine).count());
+        for (level, upkeep) in UPKEEP.iter().enumerate() {
+            income -= upkeep * i64::from((units & self.level[level]).count());
+        }
+        self.income[seat] = income;
     }
 
     /// Ends the turn of the player to act: the next start of turn, or the end
@@ -436,12 +504,32 @@ impl State {
         };
         match capture {
             Capture::Same => {}
+            // The seat's cells only grew: its marked land grows from where it
+            // was (the HQ's land holds it). The opponent's may have split.
+            Capture::Neutral if self.marked => {
+                self.active[seat] = grow(self.active[seat], self.own[seat]);
+            }
+            Capture::Opponent if self.marked => {
+                self.active[seat] = grow(self.active[seat], self.own[seat]);
+                self.active[1 - seat] = flood(self.own[1 - seat], HQ[1 - seat]);
+            }
             Capture::Neutral => self.active[seat] = flood(self.own[seat], HQ[seat]),
             Capture::Opponent => {
                 self.active = [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])];
             }
         }
-        self.compute_incomes();
+        debug_assert!(
+            !self.marked || self.active == [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])]
+        );
+        // A cell taken from the opponent changes its land and units too;
+        // any other command leaves the opponent's income as it was. A
+        // position read from text keeps the opponent's income it was given
+        // until then, which is the rules' for every input CodinGame sends.
+        if capture == Capture::Opponent {
+            self.compute_incomes();
+        } else {
+            self.compute_income(seat);
+        }
         if !self.own[0].test(HQ[0]) {
             self.outcome = Some(Outcome::Win(1));
         } else if !self.own[1].test(HQ[1]) {
