@@ -33,8 +33,9 @@
 #
 # A framework change, a workflow, the workspace's configuration or an unknown
 # path select everything, as in CI. Not run here: games/<game>/ci.sh (arena
-# games; apart from its plan bot analysis tests, above), the release checks (scripts/check-releases.sh, determinism, the
-# readable copies), the front end's checks and the SPRT; play bots with the
+# games; apart from its plan bot analysis tests, above), the release checks
+# (scripts/check-releases.sh, determinism, the readable copies), the front
+# end's checks and the SPRT; play bots with the
 # game's arena for bot or engine changes (CLAUDE.md).
 #
 # The files are those changed since the merge base with BASE (committed,
