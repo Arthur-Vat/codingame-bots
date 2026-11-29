@@ -83,6 +83,22 @@ class Meta:
             else:
                 self.group[i] = 0
         self.kind = np.array(self.kind)
+        # ADR 0063: exact copies of an earlier game (both sides' moves) are left
+        # out, and the bootstrap resamples maps (game_options).
+        import hashlib
+        global BASE, MAPOF
+        seen, maps = set(), {}
+        BASE = np.ones(G)
+        MAPOF = np.zeros(G, int)
+        for i, gid in enumerate(self.ids):
+            d = idx[int(gid)]
+            MAPOF[i] = maps.setdefault(d['game_options'], len(maps))
+            g = json.load(open(S + 'data2/ice-and-fire/logs/%d.json' % int(gid)))
+            h = hashlib.sha1('\n'.join(str(f.get('agent')) + ':' + f['stdout'] for f in g['frames'] if 'stdout' in f).encode()).hexdigest()
+            if h in seen:
+                BASE[i] = 0
+            seen.add(h)
+        print('# games', G, 'maps', len(maps), 'exact copies left out', int(G - BASE.sum()))
         self.lead8 = np.full(G, 999)       # red's land lead at the start of game turn 8 (red's turn)
 
     def set_lead8(self, plies):
@@ -104,10 +120,17 @@ _rng = np.random.default_rng(SEED)
 _W = None
 
 
+BASE = None    # 1 for a game kept, 0 for an exact copy of an earlier game (set by Meta, ADR 0063)
+MAPOF = None   # each game's map index (set by Meta)
+
+
 def weights(G):
+    """Bootstrap weights resampling whole maps (all the games on a map together), copies left out."""
     global _W
     if _W is None or _W.shape[1] != G:
-        _W = _rng.multinomial(G, np.full(G, 1.0 / G), size=B).astype(np.float64)
+        M = int(MAPOF.max()) + 1
+        Wm = _rng.multinomial(M, np.full(M, 1.0 / M), size=B).astype(np.float64)
+        _W = Wm[:, MAPOF] * BASE[None, :]
     return _W
 
 
@@ -147,8 +170,8 @@ def compare(G, gi, side, stratum, K, num, den=None, mask=None, minc=MIN_CELL):
         arr[s] = (agg(gi[m], stratum[m], K, np.ones(m.sum()), G),
                   agg(gi[m], stratum[m], K, num[m], G),
                   agg(gi[m], stratum[m], K, den[m], G))
-        res['n%d' % s] = int(m.sum())
-        res['g%d' % s] = int((arr[s][0].sum(1) > 0).sum())
+        res['n%d' % s] = int((BASE @ arr[s][0]).sum())
+        res['g%d' % s] = int(((arr[s][0].sum(1) > 0) & (BASE > 0)).sum())
     out = {}
     raw = {}
     for s in (0, 1):
@@ -156,7 +179,7 @@ def compare(G, gi, side, stratum, K, num, den=None, mask=None, minc=MIN_CELL):
         bx = (W @ x).sum(1)
         bd = (W @ d).sum(1)
         raw[s] = ratio(bx, bd)
-        out['raw%d' % s] = float(ratio(x.sum(), d.sum()))
+        out['raw%d' % s] = float(ratio((BASE @ x).sum(), (BASE @ d).sum()))
     out['rawdiff'] = out['raw1'] - out['raw0']
     bd_raw = raw[1] - raw[0]
     out['rawdiff_ci'] = tuple(ci(bd_raw[~np.isnan(bd_raw)])) if np.isfinite(bd_raw).any() else (np.nan, np.nan)
@@ -177,7 +200,7 @@ def compare(G, gi, side, stratum, K, num, den=None, mask=None, minc=MIN_CELL):
         return z, u, cover, w, r
 
     z, u, cover, w, r = std(W)
-    z0, u0, c0, w0, r0 = std(np.ones((1, G)))
+    z0, u0, c0, w0, r0 = std(BASE[None, :].astype(np.float64))
     out['std1'], out['std0'], out['cover'] = float(z0[0]), float(u0[0]), float(c0[0])
     out['stddiff'] = out['std1'] - out['std0']
     dd = z - u
