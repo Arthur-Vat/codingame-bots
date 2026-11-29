@@ -6,11 +6,11 @@ parent: ice-and-fire-v035
 hypothesis: Our level-1 units stand still more than zasmu's, on the border and on a joint above all; charging, from game turn 9, each level-1 unit for its distance to the nearest cell it could take makes them walk to land they can take and beats ice-and-fire-v035.
 change: From game turn 9, the evaluation charges each side, for each of its level-1 units on its active land, 2 for every step beyond the first to the nearest cell a level-1 unit could take (a free neutral cell, or an enemy cell with no unit and no tower guarding it), walking over its own land, 4 at most, ours less the enemy's; units near an enemy unit are not exempted.
 release: ice-and-fire-v036
-sprt: pending
-elo: pending
-pairs: pending
-full_time: pending
-decision: pending
+sprt: accepted
+elo: +15.2 [+4.0, +26.4]
+pairs: 1280
+full_time: +15.2 [+4.0, +26.4]
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -80,4 +80,36 @@ often level-1 units are trained did not change.
 
 ## SPRT
 
-Pending.
+Accepted on the pull request against `ice-and-fire-v035`
+([run 46242208904](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46242208904),
+at c762fe5), each runner calibrated to CodinGame's speed and real limit, in
+blocks of 10 pairs over 8 runners:
+
+```
+Smoke test against ice-and-fire-random: 200 wins in 200 games, no fault.
+ice-and-fire-v036 vs ice-and-fire-v035: 2560 games, 1280 complete pairs
+  ice-and-fire-v036: 1336 wins, 0 draws, 1224 losses (score 52.2%)
+  Elo of ice-and-fire-v036 over ice-and-fire-v035: +15.2 [+4.0, +26.4] (95%, from pairs)
+  pairs by ice-and-fire-v036's points (0, 1/2, 1, 3/2, 2): [193, 0, 838, 0, 249]
+  ice-and-fire-v036 faults: 4 timeouts, 0 crashes, 0 invalid answers
+  ice-and-fire-v035 faults: 4 timeouts, 0 crashes, 0 invalid answers
+  slowest answer: ice-and-fire-v036 427.9 ms, ice-and-fire-v035 428.2 ms
+SPRT elo0=0 elo1=10 alpha=0.05 beta=0.05: LLR 3.15 (bounds -2.94, 2.94) after 1280 pairs
+Verdict: ACCEPTED: ice-and-fire-v036 is stronger than ice-and-fire-v035
+```
+
+A first run at 1484153, with the same release file (the commit after it
+changed only analysis code), had accepted after 560 pairs: +29.2 [+12.7,
++45.9]
+([run 46208216587](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46208216587)).
+Over both runs the gain is about +19, as in the screenings.
+
+## What was learned
+
+- Charging level-1 units for standing far from land they can take gains,
+  without exempting units near an enemy unit: the exemption made units
+  drift towards enemy units, and lost.
+- It does not close the standing gap to zasmu overall: units stand about
+  as often, but less on the border and on a joint and more next to land
+  they can take. A charge for that parking gained nothing.
+- The gain sits at the ADR 0062 line (+15.2 against +15), so it ships.
