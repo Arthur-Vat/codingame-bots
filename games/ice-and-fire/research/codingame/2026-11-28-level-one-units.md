@@ -10,6 +10,27 @@ unit-turns. Each log is replayed with our engine; all 152,166 level-1 move
 destinations match CodinGame's summary frames, training counts match in all
 1,204 games, and no replay problem was reported.
 
+## Correction (2026-11-29)
+
+91 of the 1,204 games repeat an earlier game move for move, both sides', on
+316 maps in all. Redone without them and resampling whole maps rather than
+games ([ADR 0063](../../../../docs/adr/0063-fresh-maps-and-copies-left-out.md);
+the scripts of this folder now do so), the estimates move by 0.1 point at
+the median (1.9 at most), and the intervals widen by about 40%. The counts
+above and the figures below are the first run's, copies included (the
+scripts' sample table still counts all 1,204 games); what changes:
+
+- **Far training given availability no longer excludes 0:** preference
+  excess, band 6+, +1.9 [-0.1, 4.1] (was +2.2 [0.2, 3.9]); in the games
+  zasmu won, -1.9 [-3.6, 0.2] (was -1.5 [-3.0, -0.1]).
+- **Turns 5-8, 6+ steps away, holds:** +10.9 [6.5, 15.9] pooled, +18.8
+  [12.9, 24.8] in v033+, +26.2 in v030-v032; older +6.7 [-3.8, 13.2], no
+  longer clear.
+- **Killed by a unit, per unit trained, v030-v032:** -2.5 [-6.5, 1.0].
+- **Standing still holds in every release group:** pooled -10.9 [-12.2, -9.5], v033+
+  -7.4 [-9.6, -5.2], turns 9-20 in v033+ -9.7 [-12.4, -7.2]; on the frontier
+  -10.3 [-12.3, -7.9], on a joint -14.9 [-17.0, -12.2].
+
 ## Method
 
 - **Distance bands:** steps over non-void cells from a cell or unit to the
@@ -32,7 +53,8 @@ Bias controls:
 - **Release groups:** v033+, v030-v032 and older; a result counts when it
   holds in each.
 - **Survivorship:** per-training denominators and fixed horizons; units that die stay in.
-- **Uncertainty:** 95% intervals by resampling whole games (1,000 resamples).
+- **Uncertainty:** 95% intervals by resampling whole games (1,000 resamples);
+  since the correction above, whole maps, with exact copies left out.
 
 All figures are zasmu minus us, matched, in points unless stated.
 
