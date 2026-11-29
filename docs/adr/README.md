@@ -62,8 +62,9 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0058](0058-codingame-collection-on-github-actions.md) | The daily collection of CodinGame games runs on GitHub Actions | Accepted; decision 1 completed by 0059 |
 | [0059](0059-collection-follows-the-newest-release.md) | The CodinGame collection follows the newest release | Accepted |
 | [0060](0060-probe-submissions.md) | Probe submissions: an experiment's bot judged on CodinGame | Accepted |
-| [0061](0061-daily-collection-against-zasmu.md) | The daily collection plays zasmu only | Accepted |
+| [0061](0061-daily-collection-against-zasmu.md) | The daily collection plays zasmu only | Accepted; decision 2 superseded by 0063 |
 | [0062](0062-small-gains-wait-for-the-next-release.md) | Small gains wait for the next release | Accepted |
+| [0063](0063-fresh-maps-and-copies-left-out.md) | Fresh maps for the daily collection, and copies left out of analyses | Accepted |
 
 ## Ultimate Tic-Tac-Toe (`uttt`)
 

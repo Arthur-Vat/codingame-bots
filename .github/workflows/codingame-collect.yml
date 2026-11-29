@@ -5,9 +5,9 @@ name: CodinGame collection
 # current release those against the opponent where it had seat 0 (since
 # REPLAY_SINCE, not yet replayed with that release, 20 a run at most), and
 # plays the day's batch of test games, the current release against one player
-# (ADR 0061: zasmu, 500 games on the 250 maps of codingame-seeds-250.txt), with
-# scripts/codingame.sh, which keeps 100 of the
-# 600 test games of 24 hours for the owner and stops by itself before the
+# (ADR 0061: zasmu, 500 games; ADR 0063: the 50 maps of codingame-seeds-50.txt,
+# then fresh maps each day), with scripts/codingame.sh, which keeps 100 of
+# the 600 test games of 24 hours for the owner and stops by itself before the
 # job's time runs out (--max-hours 5.25 of the job's 350 minutes), or when a
 # newer release reaches main (--until-newer-release, ADR 0059): the Release
 # workflow then dispatches a run, which plays that release. What it
@@ -142,7 +142,7 @@ jobs:
             exit "$status"
           fi
           args=(batch "$GAME" "games/$GAME/releases/$release.rs" --opponents "$OPPONENT"
-            --games-per-opponent 500 --seeds "games/$GAME/codingame-seeds-250.txt" --keep 100
+            --games-per-opponent 500 --seeds "games/$GAME/codingame-seeds-50.txt" --fresh-maps --keep 100
             --max-hours "$hours" --name "$day-$release-$OPPONENT" --until-newer-release)
           if [ -n "$MAX_GAMES" ]; then args+=(--max-games "$MAX_GAMES"); fi
           if [ "$PLAY" = true ]; then args+=(--play --push); fi

@@ -379,6 +379,20 @@ expect "dry run writes nothing" "$(find "$tmp_dir/dry" -mindepth 1 2>/dev/null |
 run batch toy "$release_file" --top 2 --name tdry --push
 expect "push without play" "$rc" 2
 
+# --fresh-maps: the file's maps first, then fresh ones, distinct and below 2^53.
+run batch toy "$release_file" --top 2 --games-per-opponent 5 --fresh-maps --name tfresh --data "$tmp_dir/dry"
+expect "fresh maps exit" "$rc" 0
+contains "fresh maps start with the file's" "$out" "maps: seed=1 seed=2 seed="
+fresh="$(sed -n 's/.*maps: seed=1 seed=2 //p' <<<"$out")"
+expect "three fresh maps" "$(wc -w <<<"$fresh" | tr -d ' ')" 3
+expect "fresh maps are seeds below 2^53" \
+  "$(for m in $fresh; do [[ $m =~ ^seed=[0-9]+$ ]] && ((${m#seed=} < (1 << 53))) && echo ok; done | sort -u)" ok
+expect "fresh maps distinct" "$(tr ' ' '\n' <<<"$fresh" | sort -u | wc -l | tr -d ' ')" 3
+contains "fresh maps total" "$out" "games: 10 to play of 10"
+expect "fresh dry run writes nothing" "$(find "$tmp_dir/dry" -mindepth 1 2>/dev/null | wc -l | tr -d ' ')" 0
+run fetch toy --fresh-maps
+expect "fresh maps only with batch" "$rc" 2
+
 # 2 opponents x 2 maps: a done game at once, a 202 then a poll, a 409 then
 # success, a failed game then success; the first answer used up the quota.
 enqueue "$post_name" 01 200 "$(done_reply 5001 "$(tglog 9001 seed=1 Alpha 11 0 '[300,100]')" 0 37)"
@@ -790,6 +804,20 @@ enqueue "$post_name" 01 200 "$(done_reply 5403 "$(tglog 9403 seed=1 Gamma 33 0 '
 enqueue "$post_name" 02 200 "$(done_reply 5404 "$(tglog 9404 seed=2 Gamma 33 0 '[300,100]')" 4 10)"
 run batch toy "$release_file" --opponents Gamma --games-per-opponent 4 --name tkeep --play --data "$bdata"
 expect "keep resume statuses" "$(jq -r '[.games[].status] | join(",")' "$bdata/toy/batches/tkeep.json")" "done,done,done,done"
+
+# A batch with fresh maps, resumed, plays the maps its file holds.
+enqueue "$post_name" 01 200 "$(done_reply 5405 "$(tglog 9405 seed=1 Gamma 33 0 '[300,100]')" 5 20)"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 3 --fresh-maps --name tfr --max-games 1 --play --data "$bdata"
+expect "fresh batch first run" "$rc" 0
+seeds1="$(jq -c '.seeds' "$bdata/toy/batches/tfr.json")"
+fresh3="$(jq -r '.seeds[2]' "$bdata/toy/batches/tfr.json")"
+enqueue "$post_name" 01 200 "$(done_reply 5406 "$(tglog 9406 seed=2 Gamma 33 0 '[300,100]')" 5 20)"
+enqueue "$post_name" 02 200 "$(done_reply 5407 "$(tglog 9407 "$fresh3" Gamma 33 0 '[300,100]')" 4 10)"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 3 --fresh-maps --name tfr --play --data "$bdata"
+expect "fresh batch resumed" "$rc" 0
+expect "fresh batch keeps its maps" "$(jq -c '.seeds' "$bdata/toy/batches/tfr.json")" "$seeds1"
+expect "resumed game on the stored fresh map" "$(jq -r '.game_options' "$STUB_DIR/post-$(posts).json")" "$fresh3"
+expect "fresh batch done" "$(jq -r '[.games[].status] | join(",")' "$bdata/toy/batches/tfr.json")" "done,done,done"
 
 # A limit that cannot be read stops the batch, with status 1, before any game.
 echo 500 >"$STUB_DIR/$lim_name.status"
