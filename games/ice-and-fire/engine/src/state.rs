@@ -305,15 +305,19 @@ impl State {
 
     fn compute_incomes(&mut self) {
         for seat in 0..2 {
-            let active = self.active[seat];
-            let units = active & self.units[seat];
-            let mut income =
-                i64::from(active.count()) + 4 * i64::from((active & self.mine).count());
-            for (level, upkeep) in UPKEEP.iter().enumerate() {
-                income -= upkeep * i64::from((units & self.level[level]).count());
-            }
-            self.income[seat] = income;
+            self.compute_income(seat);
         }
+    }
+
+    /// [`State::compute_incomes`] for `seat` alone.
+    fn compute_income(&mut self, seat: usize) {
+        let active = self.active[seat];
+        let units = active & self.units[seat];
+        let mut income = i64::from(active.count()) + 4 * i64::from((active & self.mine).count());
+        for (level, upkeep) in UPKEEP.iter().enumerate() {
+            income -= upkeep * i64::from((units & self.level[level]).count());
+        }
+        self.income[seat] = income;
     }
 
     /// Ends the turn of the player to act: the next start of turn, or the end
@@ -493,7 +497,13 @@ impl State {
         debug_assert!(
             !self.marked || self.active == [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])]
         );
-        self.compute_incomes();
+        // A cell taken from the opponent changes its land and units too;
+        // any other command leaves the opponent's income as it was.
+        if capture == Capture::Opponent {
+            self.compute_incomes();
+        } else {
+            self.compute_income(seat);
+        }
         if !self.own[0].test(HQ[0]) {
             self.outcome = Some(Outcome::Win(1));
         } else if !self.own[1].test(HQ[1]) {

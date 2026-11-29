@@ -246,7 +246,7 @@ fn weakness(state: &State, seat: usize) -> i64 {
 }
 
 /// Slots of the cache of [`weakness`], a power of two.
-const WEAKNESS_SLOTS: usize = 1 << 12;
+const WEAKNESS_SLOTS: usize = 1 << 15;
 
 thread_local! {
     /// [`weakness`] by territory, the enemy's active land (empty when
