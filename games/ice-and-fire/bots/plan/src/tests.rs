@@ -1998,6 +1998,21 @@ fn position_with_towers(
 }
 
 #[test]
+fn far_land_counts_the_active_cells_four_steps_from_the_enemy() {
+    use crate::eval::{far, far_cells, FAR};
+    // E123: red holds row 0 and column 11 down to row 9, blue (11, 11). Of
+    // red's 21 active cells, (11, 9) and (11, 8) are within 3 steps of blue's
+    // land; blue's one cell is 2 steps from red's.
+    let state = position(CORRIDOR, [0, 20], &[]);
+    assert_eq!(far_cells(&state, 0), 19);
+    assert_eq!(far_cells(&state, 1), 0);
+    // Off in the release: it adds nothing.
+    if FAR == 0 {
+        assert_eq!(far(&state, 0), 0);
+    }
+}
+
+#[test]
 fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     use crate::eval::stuck_with;
     // E121: step 1, from game turn 9, up to 3 steps, guard on.

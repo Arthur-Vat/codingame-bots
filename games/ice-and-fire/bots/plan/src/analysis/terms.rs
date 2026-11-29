@@ -14,8 +14,9 @@
 //! theirs. At weights of 100, for a position neither finished nor with the
 //! threat, the terms and `fixed` add up to `eval`: `fixed` is the part of
 //! the evaluation no weight touches (E121's charge for level-1 units standing
-//! far from land they can take, `crate::eval::stuck`). A position that cannot
-//! be read is reported on stderr and left out.
+//! far from land they can take, `crate::eval::stuck`, and E123's land far
+//! from the enemy, `crate::eval::far`). A position that cannot be read is
+//! reported on stderr and left out.
 
 use std::fmt::Write as _;
 
@@ -78,9 +79,10 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
 }
 
 /// The part of the score of `seat` in a game not over that no weight
-/// touches, besides the threat to the HQ: E121's [`stuck`], ours less theirs.
+/// touches, besides the threat to the HQ: E121's [`stuck`] and E123's
+/// [`far`], ours less theirs.
 pub fn fixed(state: &State, seat: usize) -> i64 {
-    -stuck(state, seat) + stuck(state, 1 - seat)
+    -stuck(state, seat) + stuck(state, 1 - seat) + far(state, seat)
 }
 
 /// Runs `terms` with its arguments (after the word `terms`).

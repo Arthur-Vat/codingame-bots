@@ -547,6 +547,40 @@ pub const STUCK_GUARD: bool = false;
 pub const STUCK_PARK: i64 = 0;
 
 /// What the level 1 units of `seat` on its active cells cost it for standing
+/// What each active cell of a side at least [`FAR_STEPS`] steps (over valid
+/// cells) from the enemy's land adds to its score, from game turn
+/// [`FAR_FROM`] to [`FAR_UNTIL`] (E123): land claimed away from the fight, as
+/// zasmu's trainings far from the front in turns 5 to 8 claim it. 0 for
+/// nothing.
+pub const FAR: i64 = 0;
+/// See [`FAR`].
+pub const FAR_STEPS: u32 = 4;
+/// See [`FAR`].
+pub const FAR_FROM: u32 = 7;
+/// See [`FAR`].
+pub const FAR_UNTIL: u32 = 14;
+
+/// [`FAR`] for `seat`: its weight times `seat`'s active cells at least
+/// [`FAR_STEPS`] steps from the enemy's land, less the enemy's such cells.
+pub(crate) fn far(state: &State, seat: usize) -> i64 {
+    let turn = state.game_turn();
+    if FAR == 0 || !(FAR_FROM..=FAR_UNTIL).contains(&turn) {
+        return 0;
+    }
+    FAR * (far_cells(state, seat) - far_cells(state, 1 - seat))
+}
+
+/// The active cells of `seat` at least [`FAR_STEPS`] steps from the enemy's
+/// land.
+pub(crate) fn far_cells(state: &State, seat: usize) -> i64 {
+    let valid = state.map().valid;
+    let mut near = state.owned(1 - seat);
+    for _ in 1..FAR_STEPS {
+        near = (near | near.neighbours()) & valid;
+    }
+    i64::from(state.active(seat).and_not(near).count())
+}
+
 /// away from a cell they could take (E121), by the switches above.
 pub(crate) fn stuck(state: &State, seat: usize) -> i64 {
     stuck_with(
@@ -876,6 +910,7 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     let theirs = exposed(state, 1 - seat);
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
     score - stuck(state, seat)
+        + far(state, seat)
         + stuck(state, 1 - seat)
         + scaled(-2 * debt(state, seat) + 2 * debt(state, 1 - seat), w[7])
         + scaled(shape(state, seat), w[8])

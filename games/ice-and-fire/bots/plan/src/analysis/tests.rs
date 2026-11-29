@@ -323,7 +323,7 @@ fn unweighted(state: &State, seat: usize) -> i64 {
     let ours = exposed(state, seat);
     let theirs = exposed(state, 1 - seat);
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
-    score - stuck(state, seat) + stuck(state, 1 - seat) - 2 * debt(state, seat)
+    score - stuck(state, seat) + stuck(state, 1 - seat) + far(state, seat) - 2 * debt(state, seat)
         + 2 * debt(state, 1 - seat)
         + shape(state, seat)
         + strong_units(state, seat)
