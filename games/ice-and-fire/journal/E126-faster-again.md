@@ -60,7 +60,13 @@ tower variants of the chain to the HQ (it never cut one).
 
 - The same answers (`speed --expect`, 600 tries) on all 2,000 positions of
   E124's bank, against v037's own build, after each change.
-- The engine's, the policy's, the tactics' and the plan bot's tests.
+- The engine's, the policy's, the tactics' and the plan bot's tests, and
+  two new engine tests after the rules review: both incomes against the
+  rules' formula after every command that succeeds in random games of every
+  league, with random commands added, and blue's income right after red's
+  cut in `a_capture_that_cuts_territory_kills_the_units_there_at_their_owners_turn`.
+  Both fail when the opponent's income is never recomputed, which no test
+  caught before.
 
 ## Release
 

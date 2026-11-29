@@ -6523,7 +6523,9 @@ mod ice_and_fire_engine {
                         || self.active == [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])]
                 );
                 // A cell taken from the opponent changes its land and units too;
-                // any other command leaves the opponent's income as it was.
+                // any other command leaves the opponent's income as it was. A
+                // position read from text keeps the opponent's income it was given
+                // until then, which is the rules' for every input CodinGame sends.
                 if capture == Capture::Opponent {
                     self.compute_incomes();
                 } else {
@@ -10805,15 +10807,15 @@ mod ice_and_fire_tactics {
 
         /// What a side holds that a cut can take from it.
         #[derive(Clone, Copy)]
-        struct Holdings {
-            cells: i64,
-            units: i64,
-            buildings: i64,
+        pub struct Holdings {
+            pub cells: i64,
+            pub units: i64,
+            pub buildings: i64,
         }
 
         /// The active cells of `seat`, the training cost of its units on them, and its
         /// mines and towers on them.
-        fn holdings(state: &State, seat: usize) -> Holdings {
+        pub fn holdings(state: &State, seat: usize) -> Holdings {
             let active = state.active(seat);
             let units = state.units(seat) & active;
             let value = crate::ice_and_fire_tactics::eval::unit_cost(state, units);

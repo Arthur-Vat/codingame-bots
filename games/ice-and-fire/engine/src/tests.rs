@@ -563,6 +563,9 @@ fn a_capture_that_cuts_territory_kills_the_units_there_at_their_owners_turn() {
     // The cut takes effect at once, the unit dies at blue's start of turn.
     assert_eq!(state.unit_count(1), 1);
     assert_eq!(state.active(1).count(), 1);
+    // Blue's income at once: its HQ's cell, and no upkeep for the unit
+    // left on a cell that is no longer active.
+    assert_eq!(state.income(1), 1);
     state.end_turn();
     assert_eq!(state.to_act(), 1);
     assert_eq!(state.unit_count(1), 0);
@@ -679,6 +682,70 @@ fn a_command_that_fails_changes_nothing() {
         }
     }
     assert!(failures > 1_000);
+}
+
+/// Each seat's income from its active cells, mines and units, as RULES.md
+/// ("Income") gives it.
+fn income_by_the_rules(state: &State, seat: usize) -> i64 {
+    let active = state.active[seat];
+    let units = active & state.units[seat];
+    let mut income = i64::from(active.count()) + 4 * i64::from((active & state.mine).count());
+    // Upkeep 1, 4 and 20 by level (RULES.md, "Income").
+    for (level, upkeep) in [1, 4, 20].into_iter().enumerate() {
+        income -= upkeep * i64::from((units & state.level[level]).count());
+    }
+    income
+}
+
+#[test]
+fn both_incomes_are_those_of_the_rules_after_every_command() {
+    // The engine recomputes only the mover's income after a command that
+    // takes no cell of the opponent's (E126): both must still be those of
+    // the rules after every command that succeeds, random or not.
+    let mut rng = Rng::new(12);
+    let mut commands = Vec::new();
+    let mut checked = 0;
+    for league in LEAGUES {
+        for seed in 0..15 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                state.random_turn(&mut rng, &mut commands);
+                for &command in &commands {
+                    assert!(state.apply(command));
+                    for seat in 0..2 {
+                        assert_eq!(state.income(seat), income_by_the_rules(&state, seat));
+                    }
+                    checked += 1;
+                }
+                for _ in 0..6 {
+                    let command = match rng.below(3) {
+                        0 => Command::Move {
+                            id: rng.below(u64::from(state.next_unit_id()) + 2) as u32,
+                            x: rng.below(12) as u8,
+                            y: rng.below(12) as u8,
+                        },
+                        1 => Command::Train {
+                            level: 1 + rng.below(3) as u8,
+                            x: rng.below(12) as u8,
+                            y: rng.below(12) as u8,
+                        },
+                        _ => Command::BuildMine {
+                            x: rng.below(12) as u8,
+                            y: rng.below(12) as u8,
+                        },
+                    };
+                    if state.apply(command) {
+                        for seat in 0..2 {
+                            assert_eq!(state.income(seat), income_by_the_rules(&state, seat));
+                        }
+                        checked += 1;
+                    }
+                }
+                state.end_turn();
+            }
+        }
+    }
+    assert!(checked > 10_000, "{checked} commands");
 }
 
 #[test]

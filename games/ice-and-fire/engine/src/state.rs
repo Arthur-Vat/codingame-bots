@@ -522,7 +522,9 @@ impl State {
             !self.marked || self.active == [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])]
         );
         // A cell taken from the opponent changes its land and units too;
-        // any other command leaves the opponent's income as it was.
+        // any other command leaves the opponent's income as it was. A
+        // position read from text keeps the opponent's income it was given
+        // until then, which is the rules' for every input CodinGame sends.
         if capture == Capture::Opponent {
             self.compute_incomes();
         } else {
