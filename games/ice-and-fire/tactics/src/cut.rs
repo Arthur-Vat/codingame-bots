@@ -38,15 +38,15 @@ pub struct Cut {
 
 /// What a side holds that a cut can take from it.
 #[derive(Clone, Copy)]
-struct Holdings {
-    cells: i64,
-    units: i64,
-    buildings: i64,
+pub struct Holdings {
+    pub cells: i64,
+    pub units: i64,
+    pub buildings: i64,
 }
 
 /// The active cells of `seat`, the training cost of its units on them, and its
 /// mines and towers on them.
-fn holdings(state: &State, seat: usize) -> Holdings {
+pub fn holdings(state: &State, seat: usize) -> Holdings {
     let active = state.active(seat);
     let units = state.units(seat) & active;
     let value = crate::eval::unit_cost(state, units);
