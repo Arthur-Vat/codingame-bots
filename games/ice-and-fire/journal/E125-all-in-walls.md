@@ -6,12 +6,12 @@ parent: ice-and-fire-v037
 hypothesis: The cuts that surprise our search are mostly walls, lines of trainings across our land to an edge or the void that spend most of the opponent's gold; adding the most damaging such wall to the modeled replies, only when it spends 60% or more of the opponent's gold, makes the search guard against them and beats ice-and-fire-v037.
 change: In the reply model (`Search::replies`), after the cuts, the best wall that spends at least `WALL_SPEND_PCT` (60) percent of the opponent's gold, found by `ice_and_fire_tactics::wall::walls_spending` with trainings only, after a move of a front unit, or after a move of any unit, either always or only when the opponent has under 60 gold.
 release: none
-sprt: pending
+sprt: not run: no variant gained in two screenings
 elo: none
 pairs: none
 full_time: none
-decision: pending
-cg_rank: not reported
+decision: dropped
+cg_rank: none
 ---
 
 ## Why
@@ -124,3 +124,36 @@ at 50, a wall 40 worse than every other reply costs the plan 20. Below 100
 the deep steps (E118, E120) leave walls out, as they would count them in
 full. With `WALLS` off the answers are the control's (`judge`, 300
 positions, identical).
+
+Against `ice-and-fire-v037`, 3,200 pairs a variant, 4 shards, at
+CodinGame's real limits
+([run 46277984208](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46277984208)):
+
+| Variant | Weight | Opponent's gold | Elo over v037 [95%] |
+| --- | ---: | --- | ---: |
+| `control` | off | | +6.3 [+1.5, +11.1] |
+| `f50` | 50% | any | −3.5 [−10.2, +3.3] |
+| `f25` | 25% | any | −0.2 [−6.8, +6.4] |
+| `f50g60` | 50% | under 60 | +0.7 [−6.1, +7.4] |
+| `f25g60` | 25% | under 60 | +1.2 [−5.4, +7.8] |
+
+Commits: `control` `9517643`, `f50` `0e75a5f`, `f25` `4cc9bf3`, `f50g60`
+`05a4cff`, `f25g60` `03546b6`. Faults: one timeout of `f50` and three of
+`f25g60` (one of v037 in `f25`'s games) in 6,400 games each.
+
+The control, which plays as v037, scored +6.3 here and −3.0 in the first
+screening: the noise of one 3,200-pair run. No variant beats it; the
+lighter the weight, the closer to it, which is what removing the walls
+would give.
+
+## What was learned
+
+- The search misses walls, and when it models them it finds plans that
+  hold them: in two missed cuts out of three, another plan, which takes a
+  quarter of the real reply's damage. The plans were not the gap.
+- But modeling them costs as much as it saves, whatever the weight, the
+  moves before the wall or the opponent's gold: the wall changes the plan
+  in 30% of ordinary turns, and the games where a miss decides are about
+  13% of all. As E064 found for wider cuts, a threat added to the reply
+  model pays for itself only if it is both likely and rare, and no wall
+  found here is both.
