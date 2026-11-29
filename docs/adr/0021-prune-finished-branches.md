@@ -1,6 +1,6 @@
 # 0021. Delete finished branches, keeping their content
 
-- Status: accepted (owner, 2026-10-09)
+- Status: accepted (owner, 2026-10-09); decision 2's weekly schedule and decision 3's rule for `claude/` branches with no pull request superseded by [0065](0065-archive-finished-branches.md)
 - Date: 2026-10-09
 - Completes: decision 2 of [ADR 0016](0016-self-play-training.md), on where training results end up
 - Scope: framework
