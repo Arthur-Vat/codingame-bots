@@ -31,6 +31,29 @@ scripts' sample table still counts all 1,204 games); what changes:
   -7.4 [-9.6, -5.2], turns 9-20 in v033+ -9.7 [-12.4, -7.2]; on the frontier
   -10.3 [-12.3, -7.9], on a joint -14.9 [-17.0, -12.2].
 
+## Correction: seat (2026-11-29)
+
+The turn 5-8 result above is the seat, not zasmu. The second seat (blue)
+has one more income from game turn 1 (2 against 1, for both bots) and
+trains its fourth wave at turn 5, before any contact, when every training
+is far from a front that does not exist yet; the first seat (red) waits
+until turn 7. In v033+, level-1 trainings per game at turns 4, 5, 6, 7:
+
+| Seat | Who | Games | Turn 4 | Turn 5 | Turn 6 | Turn 7 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 0 (red) | zasmu | 30 | 1.00 | 0.00 | 1.00 | 1.30 |
+| 0 (red) | us | 174 | 0.98 | 0.02 | 0.99 | 1.59 |
+| 1 (blue) | zasmu | 174 | 1.00 | 0.99 | 0.99 | 0.10 |
+| 1 (blue) | us | 30 | 1.00 | 1.00 | 0.37 | 0.83 |
+
+Zasmu was blue in 174 of the 204 games (test games seat us first), so the
+gap is mostly the seat; the Seat bullet below had flagged that the result
+reverses with zasmu in seat 0. Within each seat, matched as above (copies
+left out, maps resampled), the standing-still gap holds in v033+ (all turns
+-9.6 [-12.6, -5.9] in seat 0, -7.0 [-11.9, -1.8] in seat 1; on the frontier
+-10.1 and -7.4), but the joint gap does not (+0.0 and -0.1, with wide
+intervals). The other far-training figures were not checked by seat.
+
 ## Method
 
 - **Distance bands:** steps over non-void cells from a cell or unit to the
@@ -145,14 +168,16 @@ not all; whether they change any result was not tested.
 ## What it suggests
 
 - **Border and joint units stand too often** (frontier -10.3, joint -15.1,
-  all release groups; the frontier gap does not hold in the games zasmu
+  all release groups; the joint gap does not hold within a seat, see the
+  correction; the frontier gap does not hold in the games zasmu
   lost, -3.5 [-8.3, 0.6]). Test: move or reassign such units unless they guard a
   joint; measure cut losses first (they do not differ, +0.3 [-0.3, 0.8] per
   unit-turn). The owner chose this as the first experiment (E121).
 - **Idle units in turns 9-20** (-9.7 in v033+, -9.3 in v030-v032, -19.3 older).
   Test: a unit next to a free neutral or capturable cell moves.
 - **Early expansion in turns 5-8** (+12.0; 3.59 against 2.53 cells per unit).
-  Test: train the second wave on far neutral land.
+  Test: train the second wave on far neutral land. (Withdrawn: a seat effect,
+  see the correction above.)
 - **Training on enemy cells** (+6.1, all release groups). Weak: near-trained
   units die within 3 turns in over half the cases on both sides.
 - Wipe-out avoidance is set aside: most wipe-outs come in games already

@@ -33,6 +33,12 @@ gained +15.2 at weight 1 in one combination; E095 made the opening hold
 both flanks (+49.8), but from game turn 7 the search's evaluation has no
 term for land far from the enemy.
 
+Correction (2026-11-29, after the screening): the turn 5-8 gap is a seat
+effect, not zasmu's play; the blue seat trains at turn 5, whoever plays it,
+and zasmu was blue in most of these games
+([the level-1 note](../research/codingame/2026-11-28-level-one-units.md),
+"Correction: seat").
+
 ## The change
 
 On the branch `claude/ice-and-fire-e123-far-land`, in
