@@ -160,11 +160,11 @@ const WALLS: Option<Moves> = Some(Moves::Front);
 const WALL_SPEND_PCT: i64 = 60;
 /// E125: walls are modeled only when the opponent has less gold than this
 /// at the start of its reply; `i64::MAX` for always.
-const WALL_GOLD_BELOW: i64 = i64::MAX;
+const WALL_GOLD_BELOW: i64 = 60;
 /// E125: the share, in percent, of a wall's damage beyond the plan's other
 /// replies that lowers its score; at 100 the wall counts as any reply.
 /// Below 100 the deep steps leave walls out.
-const WALL_WEIGHT_PCT: i64 = 25;
+const WALL_WEIGHT_PCT: i64 = 50;
 /// Most climbs in one turn.
 const MAX_CLIMBS: usize = 32 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
