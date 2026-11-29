@@ -43,6 +43,7 @@ use ice_and_fire_policy::greedy_turn;
 use ice_and_fire_tactics::chain::{chain_to, cost_to, cost_to_moving, UNREACHABLE};
 use ice_and_fire_tactics::cut::cuts;
 use ice_and_fire_tactics::eval::WIN;
+use ice_and_fire_tactics::wall::{walls_spending, Moves};
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH};
 use crate::eval::eval;
@@ -145,6 +146,18 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
+
+/// E125: the opponent's best wall (`ice_and_fire_tactics::wall`), a line of
+/// trainings across our land that cuts it off from our HQ, among its
+/// replies, found with these units moving first; `None` for none (v037).
+/// v036's 57 missed cuts were mostly walls, which the cut finder does not
+/// build.
+const WALLS: Option<Moves> = None;
+/// E125: the least share of the opponent's gold, in percent, a wall must
+/// cost to be modeled: an all-in cut. In v036's CodinGame games the
+/// opponent played at least half of a 10-cell wall 65 to 94% of the time
+/// with under 60 gold, and 6 to 20% with 60 or more.
+const WALL_SPEND_PCT: i64 = 60;
 /// Most climbs in one turn.
 const MAX_CLIMBS: usize = 32 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
@@ -673,6 +686,12 @@ impl Search {
         }
         for cut in cuts(&next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
             out.push(cut.commands);
+        }
+        if let Some(moves) = WALLS {
+            let least = gold * WALL_SPEND_PCT / 100;
+            for wall in walls_spending(&next, gold, 1, moves, least) {
+                out.push(wall.commands);
+            }
         }
         let mut greedy = Vec::new();
         greedy_turn(&next, &mut greedy);
