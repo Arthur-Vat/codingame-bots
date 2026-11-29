@@ -32,6 +32,7 @@ use ice_and_fire_opening::econ::distances;
 use ice_and_fire_opening::middle;
 use ice_and_fire_tactics::cut::cuts;
 use ice_and_fire_tactics::eval::WIN;
+use ice_and_fire_tactics::wall::walls;
 
 /// What `codingame-surprise` is asked.
 pub struct Request {
@@ -157,6 +158,10 @@ pub struct Effect {
     /// the reply's start with the opponent's gold: as the search models
     /// replies ([`NARROW`]), and wider ([`WIDE`]).
     pub finder: [i64; 2],
+    /// The most cells (taken or cut off) of a wall the wall finder finds
+    /// (`ice_and_fire_tactics::wall::walls`) with the opponent's gold:
+    /// trainings alone, and after one move of one of its units.
+    pub wall: [i64; 2],
     /// The training cost (10 a level) of our units it killed or cut off.
     pub units_lost: i64,
     /// The reply's trainings by level.
@@ -235,6 +240,13 @@ pub fn effect(start: &State, reply: &[Command], me: usize) -> Effect {
     e.without_moves = i64::from(active.and_not(alone.active(me)).count());
     for (slot, (length, limit)) in [NARROW, WIDE].into_iter().enumerate() {
         e.finder[slot] = cuts(start, length, gold, limit)
+            .iter()
+            .map(|c| c.cells)
+            .max()
+            .unwrap_or(0);
+    }
+    for (slot, moves) in [false, true].into_iter().enumerate() {
+        e.wall[slot] = walls(start, gold, 1_000, moves)
             .iter()
             .map(|c| c.cells)
             .max()
@@ -710,13 +722,13 @@ pub fn run(request: &Request) -> Result<String, String> {
 
 /// One row a ply.
 pub fn rows_csv(rows: &[Row]) -> String {
-    let mut out = String::from("game_id,ply,turn,seat,opponent,top,won,turns_left,expected,actual,pass,surprise,modeled,modeled_best,same_reply,taken,cut,units_lost,train1,train2,train3,moves,towers,mines,spent,hq,hq_margin,without_moves,finder,finder_wide,gold,income,cells,units,opp_gold,opp_income,opp_cells,opp_units,new_lost,joints,joint_max,joint_hit,depth,hq_steps,gold_left,opp_gold_before,towers_held,towers_lost,move_captures,captured_depth,captured_hq_steps,towers_captured,cheap_cut,cheap_cut_links,cheap_joint,reach_cut,reach_cut_links,lambda1,several_target1,several_lambda1,target2,lambda2,several_lambda2,reply\n");
+    let mut out = String::from("game_id,ply,turn,seat,opponent,top,won,turns_left,expected,actual,pass,surprise,modeled,modeled_best,same_reply,taken,cut,units_lost,train1,train2,train3,moves,towers,mines,spent,hq,hq_margin,without_moves,finder,finder_wide,wall,wall_moves,gold,income,cells,units,opp_gold,opp_income,opp_cells,opp_units,new_lost,joints,joint_max,joint_hit,depth,hq_steps,gold_left,opp_gold_before,towers_held,towers_lost,move_captures,captured_depth,captured_hq_steps,towers_captured,cheap_cut,cheap_cut_links,cheap_joint,reach_cut,reach_cut_links,lambda1,several_target1,several_lambda1,target2,lambda2,several_lambda2,reply\n");
     for r in rows {
         let e = &r.effect;
         let j = &r.judged;
         let _ = writeln!(
             out,
-            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},\"{}\"",
+            "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},\"{}\"",
             r.game_id,
             r.ply,
             r.turn,
@@ -747,6 +759,8 @@ pub fn rows_csv(rows: &[Row]) -> String {
             e.without_moves,
             e.finder[0],
             e.finder[1],
+            e.wall[0],
+            e.wall[1],
             e.material
                 .iter()
                 .flatten()
