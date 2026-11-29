@@ -68,7 +68,7 @@ limit:
 | v035 | 1,369 | 0.80% | 2,060 | 0.78% |
 | v036 | 457 | 0.88% | 658 | 0.76% |
 
-Over both kinds of turn, 0.39% of v034's turns took 50 ms or more (26 of
+Over both kinds of turn, 0.39% of v034's turns took 50 ms or more (28 of
 7,251) and 0.79% of v035's (27 of 3,429): about twice as many, as the ranking
 timeouts were (4 of 159 games, then 7 of 160). The rise is in the turns
 that stopped at the cap, where the deep step runs, which fits the deep step
