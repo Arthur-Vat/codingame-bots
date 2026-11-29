@@ -1,6 +1,6 @@
 # 0048. A Code of Ice and Fire: evaluations at CodinGame's speed and real limit, calibrated on each machine
 
-- Status: accepted (owner, 2026-10-31)
+- Status: accepted (owner, 2026-10-31); the tolerance's formula in decision 1 superseded by [0064](0064-ice-and-fire-tolerance-floor.md)
 - Date: 2026-10-31
 - Supersedes: [0042](0042-official-time-limits-and-800-pairs.md), for A Code of Ice and Fire only: decision 1 (time scale 1 and no tolerance, and a result that decides a candidate or a rating never played with them) and, in decision 6, the order of this game's replay (release after release); [0038](0038-incremental-league.md), decision 8 for this replay only (the history replayed release after release)
 - Scope: ice-and-fire
