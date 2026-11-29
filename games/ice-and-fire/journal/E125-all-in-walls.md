@@ -1,7 +1,7 @@
 ---
 id: E125
 date: 2026-11-29
-pull_request: "#NN"
+pull_request: "#424"
 parent: ice-and-fire-v037
 hypothesis: The cuts that surprise our search are mostly walls, lines of trainings across our land to an edge or the void that spend most of the opponent's gold; adding the most damaging such wall to the modeled replies, only when it spends 60% or more of the opponent's gold, makes the search guard against them and beats ice-and-fire-v037.
 change: In the reply model (`Search::replies`), after the cuts, the best wall that spends at least `WALL_SPEND_PCT` (60) percent of the opponent's gold, found by `ice_and_fire_tactics::wall::walls_spending` with trainings only, after a move of a front unit, or after a move of any unit, either always or only when the opponent has under 60 gold.
