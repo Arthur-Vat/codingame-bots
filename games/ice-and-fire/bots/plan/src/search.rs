@@ -158,6 +158,9 @@ const WALLS: Option<Moves> = None;
 /// opponent played at least half of a 10-cell wall 65 to 94% of the time
 /// with under 60 gold, and 6 to 20% with 60 or more.
 const WALL_SPEND_PCT: i64 = 60;
+/// E125: walls are modeled only when the opponent has less gold than this
+/// at the start of its reply; `i64::MAX` for always.
+const WALL_GOLD_BELOW: i64 = i64::MAX;
 /// Most climbs in one turn.
 const MAX_CLIMBS: usize = 32 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
@@ -687,7 +690,7 @@ impl Search {
         for cut in cuts(&next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
             out.push(cut.commands);
         }
-        if let Some(moves) = WALLS {
+        if let Some(moves) = WALLS.filter(|_| gold < WALL_GOLD_BELOW) {
             let least = gold * WALL_SPEND_PCT / 100;
             for wall in walls_spending(&next, gold, 1, moves, least) {
                 out.push(wall.commands);

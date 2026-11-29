@@ -4,7 +4,7 @@ date: 2026-11-29
 pull_request: "#NN"
 parent: ice-and-fire-v037
 hypothesis: The cuts that surprise our search are mostly walls, lines of trainings across our land to an edge or the void that spend most of the opponent's gold; adding the most damaging such wall to the modeled replies, only when it spends 60% or more of the opponent's gold, makes the search guard against them and beats ice-and-fire-v037.
-change: In the reply model (`Search::replies`), after the cuts, the best wall that spends at least `WALL_SPEND_PCT` (60) percent of the opponent's gold, found by `ice_and_fire_tactics::wall::walls_spending` with trainings only, after a move of a front unit, or after a move of any unit.
+change: In the reply model (`Search::replies`), after the cuts, the best wall that spends at least `WALL_SPEND_PCT` (60) percent of the opponent's gold, found by `ice_and_fire_tactics::wall::walls_spending` with trainings only, after a move of a front unit, or after a move of any unit, either always or only when the opponent has under 60 gold.
 release: none
 sprt: pending
 elo: none
@@ -15,6 +15,7 @@ cg_rank: not reported
 ---
 
 ## Why
+## Why
 
 The owner asked (2026-11-29) whether our search misses devastating cuts.
 In v036's 201 collected CodinGame games (its ranking games and test
@@ -22,9 +23,10 @@ games; `codingame-surprise` judged by v036's own search, with the wall
 columns added on the branch `claude/ice-and-fire-wall-finder`; scratch
 work of the session, not committed: the figures of this section are its),
 57 replies of the opponent were worse for us than every modeled reply by
-50 or more and cut our land or killed our units. They spent a median 83% of
-the opponent's gold. Most were walls: a line of trainings across our land
-to an edge or the void, often after a unit's move or a tower taken first.
+50 or more and cut 5 or more of our cells or killed units worth 20 or
+more (10 a level). They spent a median 83% of the opponent's gold. Most were
+walls: a line of trainings across our land to an edge or the void, often
+after a unit's move or a tower taken first.
 
 A wall finder (`tactics/src/wall.rs`: the cheapest chain of trainings from
 the opponent's active land to each cell, one bucket queue, a tower taken
@@ -46,13 +48,25 @@ step gained nothing), so this experiment adds one reply only, and only a
 wall that spends most of the opponent's gold, the kind the misses were.
 The owner chose (2026-11-29, "All-in walls") to screen it.
 
+The owner then asked whether the experiment can gain much. The 57 misses
+came in 47 games, of which we won 14 (30%), against 73 of the other 150
+(49%); but in 21 of the 47 we were already behind before the first miss
+(the search's expected value below 0) and lost all 21, and where we were
+level or ahead we won 14 of 26. So the gain, if any, lies in those 26
+games, some 13% of all: perhaps +5 to +15 Elo. The owner chose
+(2026-11-29, "Add a poor-opponent variant") to screen, besides the
+variants by moves, the wall after a front unit's move only against an
+opponent with under 60 gold, where its guess is right most often.
+
 ## The change
 
 On the branch `claude/ice-and-fire-e125-walls` (E124's branch, the wall
 finder merged): in `bots/plan/src/search.rs`, the switches `WALLS` (`None`
 leaves every answer as v037's; `Some(Moves::None)`, `Some(Moves::Front)`
-or `Some(Moves::All)` add the wall) and `WALL_SPEND_PCT` (the least share
-of the opponent's gold a wall spends to be added).
+or `Some(Moves::All)` add the wall), `WALL_SPEND_PCT` (the least share of
+the opponent's gold a wall spends to be added) and `WALL_GOLD_BELOW`
+(walls are added only when the opponent has less gold than this; always
+by default).
 
 ## Screening
 
