@@ -23,7 +23,8 @@ scripts' sample table still counts all 1,204 games); what changes:
 - **Far training given availability no longer excludes 0:** preference
   excess, band 6+, +1.9 [-0.1, 4.1] (was +2.2 [0.2, 3.9]); in the games
   zasmu won, -1.9 [-3.6, 0.2] (was -1.5 [-3.0, -0.1]).
-- **Turns 5-8, 6+ steps away, holds:** +10.9 [6.5, 15.9] pooled, +18.8
+- **Turns 5-8, 6+ steps away, holds** (but see the seat correction below:
+  it does not hold within a seat): +10.9 [6.5, 15.9] pooled, +18.8
   [12.9, 24.8] in v033+, +26.2 in v030-v032; older +6.7 [-3.8, 13.2], no
   longer clear.
 - **Killed by a unit, per unit trained, v030-v032:** -2.5 [-6.5, 1.0].
@@ -35,9 +36,9 @@ scripts' sample table still counts all 1,204 games); what changes:
 
 The turn 5-8 result above is the seat, not zasmu. The second seat (blue)
 has one more income from game turn 1 (2 against 1, for both bots) and
-trains its fourth wave at turn 5, before any contact, when every training
-is far from a front that does not exist yet; the first seat (red) waits
-until turn 7. In v033+, level-1 trainings per game at turns 4, 5, 6, 7:
+trains a level-1 unit at turn 5, before any contact; the first seat (red)
+does not train at turn 5 and trains more at turn 7. In v033+, level-1
+trainings per game at turns 4, 5, 6, 7:
 
 | Seat | Who | Games | Turn 4 | Turn 5 | Turn 6 | Turn 7 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -46,13 +47,23 @@ until turn 7. In v033+, level-1 trainings per game at turns 4, 5, 6, 7:
 | 1 (blue) | zasmu | 174 | 1.00 | 0.99 | 0.99 | 0.10 |
 | 1 (blue) | us | 30 | 1.00 | 1.00 | 0.37 | 0.83 |
 
-Zasmu was blue in 174 of the 204 games (test games seat us first), so the
-gap is mostly the seat; the Seat bullet below had flagged that the result
-reverses with zasmu in seat 0. Within each seat, matched as above (copies
-left out, maps resampled), the standing-still gap holds in v033+ (all turns
--9.6 [-12.6, -5.9] in seat 0, -7.0 [-11.9, -1.8] in seat 1; on the frontier
--10.1 and -7.4), but the joint gap does not (+0.0 and -0.1, with wide
-intervals). The other far-training figures were not checked by seat.
+Zasmu was blue in 174 of the 204 games (test games seat us first). Within
+each seat, matched as above (copies left out, maps resampled), zasmu does
+not train farther in turns 5-8; in seat 1 it trains less far:
+
+| Turns 5-8, trained 6+ steps away | v033+ | pooled |
+| --- | --- | --- |
+| Both seats (as above) | +18.8 [12.9, 24.8] | +10.9 [6.5, 15.9] |
+| Seat 0 only | +2.5 [-5.2, 12.5] | -11.2 [-15.8, -6.0] |
+| Seat 1 only | -21.6 [-33.0, -11.5] | -15.1 [-21.6, -9.5] |
+
+The Seat bullet below had flagged the reversal. Within each seat, the
+standing-still gap holds in v033+ (all turns -9.6 [-12.6, -5.9] in seat 0,
+-7.0 [-11.9, -1.8] in seat 1; on the frontier -10.1 [-15.4, -5.1] and -7.4
+[-14.1, -0.5]), but the joint gap does not (+0.0 [-10.3, 0.0] and -0.1
+[-12.8, 4.1]). Each seat comparison has one small side: zasmu was red in 30
+of these games and we blue in 30. The other far-training figures were not
+checked by seat.
 
 ## Method
 
@@ -72,7 +83,8 @@ Bias controls:
   land lead x distance band; trainings: phase x gold x land lead), weighted by
   the pooled counts; strata with under 20 rows a side are left out.
 - **Outcome:** games zasmu won, lost and level at turn 8 are separate columns.
-- **Seat:** reported, no claim made (108 games with zasmu in seat 0).
+- **Seat:** reported, no claim made (108 games with zasmu in seat 0); see the
+  seat correction above.
 - **Release groups:** v033+, v030-v032 and older; a result counts when it
   holds in each.
 - **Survivorship:** per-training denominators and fixed horizons; units that die stay in.
@@ -101,7 +113,8 @@ trainings are normal for both sides: a far-trained unit gains 2.51 cells in
 3 turns (zasmu) and 2.70 (us) and dies within 3 turns in 2.3% and 1.6%; a
 0-1 step unit gains 0.63 and 0.56 and dies in 54.2% and 56.6%.
 
-The one placement difference is turns 5 to 8 (+12.0; +19.1 in v033+, +27.4
+The one placement difference is turns 5 to 8 (a seat effect, see the
+correction above; +12.0; +19.1 in v033+, +27.4
 in v030-v032, +8.1 older). Zasmu's units trained then take 3.59 cells each
 against our 2.53 (raw), and it captures by training more on enemy cells.
 
@@ -157,7 +170,8 @@ not all; whether they change any result was not tested.
 ## What did not survive
 
 - **Seat.** The 108 games with zasmu in seat 0 reverse the far-training results
-  (turns 5-8: -32.3 against +18.5 in seat 1). We play seat 0 in test games, so seat and game kind go together; no claim.
+  (turns 5-8: -32.3 against +18.5 in seat 1). We play seat 0 in test games, so seat and game kind go together; no claim. (Checked
+  since: within a seat, zasmu does not train farther; see the seat correction.)
 - **Cut deaths.** Died when land was cut, per unit: -0.7 [-2.7, 1.3] pooled, but
   -9.1 in games zasmu won and +30.8 in games it lost. It follows who wins.
 - **Deaths to units.** They follow who wins (above).
@@ -176,8 +190,8 @@ not all; whether they change any result was not tested.
 - **Idle units in turns 9-20** (-9.7 in v033+, -9.3 in v030-v032, -19.3 older).
   Test: a unit next to a free neutral or capturable cell moves.
 - **Early expansion in turns 5-8** (+12.0; 3.59 against 2.53 cells per unit).
-  Test: train the second wave on far neutral land. (Withdrawn: a seat effect,
-  see the correction above.)
+  Test: train the second wave on far neutral land. (Not supported within a
+  seat: see the correction above.)
 - **Training on enemy cells** (+6.1, all release groups). Weak: near-trained
   units die within 3 turns in over half the cases on both sides.
 - Wipe-out avoidance is set aside: most wipe-outs come in games already
