@@ -541,13 +541,18 @@ pub const STUCK_CAP: i64 = 3;
 /// [`stuck`], since it guards (E121).
 pub const STUCK_GUARD: bool = true;
 
+/// What a level-1 unit of the side to act pays when it ends the turn next
+/// to a takeable cell while it could still have moved (E121): it waited
+/// beside land it could take. 0 for nothing.
+pub const STUCK_PARK: i64 = 0;
+
 /// What the level 1 units of `seat` on its active cells cost it for standing
 /// away from a cell they could take (E121), by the switches above.
 pub(crate) fn stuck(state: &State, seat: usize) -> i64 {
     stuck_with(
         state,
         seat,
-        (STUCK_STEP, STUCK_FROM, STUCK_CAP, STUCK_GUARD),
+        (STUCK_STEP, STUCK_FROM, STUCK_CAP, STUCK_GUARD, STUCK_PARK),
     )
 }
 
@@ -561,7 +566,7 @@ pub(crate) fn stuck(state: &State, seat: usize) -> i64 {
 pub(crate) fn stuck_with(
     state: &State,
     seat: usize,
-    (step, from, cap, guard): (i64, u32, i64, bool),
+    (step, from, cap, guard, park): (i64, u32, i64, bool, i64),
 ) -> i64 {
     if step == 0 || state.game_turn() < from {
         return 0;
@@ -588,14 +593,18 @@ pub(crate) fn stuck_with(
     let mut within = takeable;
     let mut counted = Bits::EMPTY;
     let mut steps = 0;
+    let mut parked = 0;
     for distance in 1..cap {
         within = (within | within.neighbours()) & road;
         let here = (units & within).and_not(counted);
         steps += (distance - 1) * i64::from(here.count());
+        if distance == 1 && park != 0 && seat == state.to_act() {
+            parked = i64::from((here & state.movable_units()).count());
+        }
         counted |= here;
     }
     steps += (cap - 1) * i64::from(units.and_not(counted).count());
-    step * steps
+    step * steps + park * parked
 }
 
 /// What each frontier cell of a side guarded by one of its towers counts

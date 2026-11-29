@@ -2001,7 +2001,7 @@ fn position_with_towers(
 fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     use crate::eval::stuck_with;
     // E121: step 1, from game turn 9, up to 3 steps, guard on.
-    let on = (1, 9, 3, true);
+    let on = (1, 9, 3, true, 0);
     // (11, 10) is free: a unit on (11, 9) is next to it and pays nothing; one
     // on (11, 8) is 2 steps from it (1); one on (11, 7) is 3 (2).
     let at = |y| position(CORRIDOR, [0, 20], &[(0, 1, 1, 11, y)]);
@@ -2010,8 +2010,8 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     assert_eq!(stuck_with(&at(7), 0, on), 2);
     assert_eq!(stuck_with(&at(5), 0, on), 2);
     // Before the game turn it counts, and off, it costs nothing.
-    assert_eq!(stuck_with(&at(7), 0, (1, 11, 3, true)), 0);
-    assert_eq!(stuck_with(&at(7), 0, (0, 9, 3, true)), 0);
+    assert_eq!(stuck_with(&at(7), 0, (1, 11, 3, true, 0)), 0);
+    assert_eq!(stuck_with(&at(7), 0, (0, 9, 3, true, 0)), 0);
     // A unit of level 2 is not counted.
     let two = position(CORRIDOR, [0, 20], &[(0, 1, 2, 11, 7)]);
     assert_eq!(stuck_with(&two, 0, on), 0);
@@ -2024,7 +2024,7 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     let tower = ["1 2 11 9"];
     let barred = position_with_towers(rows, &tower, &[(0, 1, 1, 11, 8)]);
     assert_eq!(stuck_with(&barred, 0, on), 2);
-    assert_eq!(stuck_with(&barred, 0, (2, 9, 3, true)), 4);
+    assert_eq!(stuck_with(&barred, 0, (2, 9, 3, true, 0)), 4);
     // Without the tower, the cell is an enemy's to take.
     let open = position_with_towers(rows, &[], &[(0, 1, 1, 11, 8)]);
     assert_eq!(stuck_with(&open, 0, on), 0);
@@ -2033,5 +2033,13 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     // exemption is off. The enemy's unit on (11, 10) is 2 steps from (11, 8).
     let guarding = position_with_towers(rows, &tower, &[(0, 1, 1, 11, 8), (1, 2, 1, 11, 10)]);
     assert_eq!(stuck_with(&guarding, 0, on), 0);
-    assert_eq!(stuck_with(&guarding, 0, (1, 9, 3, false)), 2);
+    assert_eq!(stuck_with(&guarding, 0, (1, 9, 3, false, 0)), 2);
+
+    // Parking: a unit of the side to act next to a takeable cell that could
+    // still move pays `park`; with parking off it pays nothing, and a unit 2
+    // steps away pays only its distance.
+    let parked = (1, 9, 3, true, 3);
+    assert_eq!(stuck_with(&at(9), 0, parked), 3);
+    assert_eq!(stuck_with(&at(9), 0, on), 0);
+    assert_eq!(stuck_with(&at(8), 0, parked), 1);
 }
