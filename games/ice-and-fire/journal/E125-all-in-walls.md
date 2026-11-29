@@ -113,3 +113,14 @@ the control's own model scores the new plan a little lower (worse in 44,
 better in 31). A real reply replayed against a plan it was not aimed at
 flatters any changed plan, so these figures cannot weigh the two sides;
 the screening does, and finds them even.
+
+## Walls at part weight
+
+The owner chose (2026-11-29, "Screen walls at part weight") one last
+screening: the wall after a front unit's move counted at part of its
+damage. The switch `WALL_WEIGHT_PCT` (100 by default) is the share of a
+wall's damage beyond the plan's other replies that lowers the plan's score:
+at 50, a wall 40 worse than every other reply costs the plan 20. Below 100
+the deep steps (E118, E120) leave walls out, as they would count them in
+full. With `WALLS` off the answers are the control's (`judge`, 300
+positions, identical).
