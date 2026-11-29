@@ -33,7 +33,7 @@ Every bot change is judged by CI: unit tests, a check that the bot compiles on C
   - `release.yml`: a GitHub release for each new release file.
   - `train.yml`: self-play and training, started by hand.
   - `study.yml`: a research computation too long for a session (one of `scripts/study.sh`'s studies), split over runners and dispatched by a session; the results go to a branch `claude/study/<run id>`.
-  - `prune-branches.yml`: weekly deletion of finished `claude/` branches.
+  - `prune-branches.yml`: by hand, archives and deletes finished `claude/` branches (ADR 0065).
   - `codingame-collect.yml`: every 3 hours, fetches our CodinGame ranking games and plays the day's test games, with the owner's token kept as a secret (ADR 0058).
   - `archive.yml`: keeps each game's arena games in one artifact, and rebuilds the site ([ADR 0031](docs/adr/0031-arena-games-archive.md)).
   - `pr-hygiene.yml`: labels each pull request and checks its title.

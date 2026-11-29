@@ -12,7 +12,7 @@ The session reaches GitHub through a proxy. GitHub's GraphQL API is refused, so 
 - The clone may fetch only some branches. Fetch any branch with an explicit refspec: `git fetch origin +refs/heads/B:refs/remotes/origin/B`.
 - Push with `git push -u origin <claude/...>`. Never push to `main`, never force-push.
 - After a push, refresh the remote-tracking branch with the same explicit fetch: with the clone's narrow fetch settings, `git status` and the session's stop check otherwise report pushed commits as unpushed.
-- Deleting a branch and pushing a tag are refused; do not retry. Merged branches are deleted by GitHub; other finished `claude/` branches by the Prune branches workflow (ADR 0021).
+- Deleting a branch and pushing a tag are refused; do not retry. Merged branches are deleted by GitHub; other finished `claude/` branches are archived and deleted by the Prune branches workflow, run by hand (ADR 0021, [ADR 0065](../../../docs/adr/0065-archive-finished-branches.md)).
 
 ## Pull requests
 

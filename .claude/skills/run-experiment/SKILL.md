@@ -32,4 +32,4 @@ The steps and rules are in `docs/WORKFLOW.md` ("An experiment, step by step") an
 
 ## Keep
 
-Code worth keeping from a dropped experiment stays reachable: a closed pull request keeps its commits (ADR 0021). Name it in the entry.
+Code worth keeping from a dropped experiment stays reachable: a closed pull request keeps its commits (ADR 0021), and `claude/archive` keeps those of a branch with no pull request (ADR 0065). Name it in the entry. Once the pull request that carries an experiment's last record is merged (its release, its dropped entry or a combined release), dispatch the Prune branches workflow with `dry_run` unchecked and `archive` set to the experiment's branches, and tell the owner what it archived and deleted (ADR 0065, decision 4).

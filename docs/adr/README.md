@@ -25,7 +25,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0015](0015-tolerate-rare-timeouts.md) | Tolerate rare timeouts: up to 1% of games, counted as losses | Accepted |
 | [0016](0016-self-play-training.md) | Train from self-play on GitHub Actions, with a pure-Rust tool | Accepted; decision 2 completed by 0021, decision 4 by 0045 |
 | [0020](0020-full-time-sprt-in-legend.md) | In Legend, the SPRT plays at CodinGame's time limits | Accepted; the league's part of decision 5 superseded by 0038; decisions 2, 3 and 5 by 0042 |
-| [0021](0021-prune-finished-branches.md) | Delete finished branches, keeping their content | Accepted |
+| [0021](0021-prune-finished-branches.md) | Delete finished branches, keeping their content | Accepted; decision 2's weekly schedule and decision 3's rule for `claude/` branches with no pull request superseded by 0065 |
 | [0022](0022-scopes-and-names.md) | Scopes for decision records and pull requests | Accepted; decision 2 completed by 0025 |
 | [0023](0023-chat-approved-merges.md) | The owner approves merges in the conversation; Claude carries them out | Accepted |
 | [0024](0024-handoff-branch.md) | A handoff file on a standing branch carries state between sessions | Accepted; the usage line of decision 3 superseded by 0034 |
@@ -65,6 +65,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0061](0061-daily-collection-against-zasmu.md) | The daily collection plays zasmu only | Accepted; decision 2 superseded by 0063 |
 | [0062](0062-small-gains-wait-for-the-next-release.md) | Small gains wait for the next release | Accepted |
 | [0063](0063-fresh-maps-and-copies-left-out.md) | Fresh maps for the daily collection, and copies left out of analyses | Accepted |
+| [0065](0065-archive-finished-branches.md) | Finished branches archived into one branch, then deleted, by hand | Accepted |
 
 ## Ultimate Tic-Tac-Toe (`uttt`)
 

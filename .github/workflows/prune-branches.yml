@@ -1,20 +1,34 @@
 name: Prune branches
 
-# Deletes finished claude/ branches (ADR 0021, scripts/prune-branches.sh):
-# training results whose report is on main, and branches whose pull
-# requests are all closed, whose commits GitHub keeps. Merged branches are
-# deleted on merge by the repository's settings. Weekly, and by hand; a run
-# by hand only lists what it would delete unless dry_run is unchecked.
+# Deletes finished claude/ branches (ADR 0021, amended by ADR 0065,
+# scripts/prune-branches.sh): training results whose report is on main, and
+# branches whose pull requests are all closed, whose commits GitHub keeps.
+# Branches with no pull request that hold old experiments are archived first:
+# merged into claude/archive by a merge that changes no files, then deleted.
+# Merged branches are deleted on merge by the repository's settings. Only by
+# hand: a run lists what it would do unless dry_run is unchecked; archive
+# names branches (separated by spaces) and idle_days a number of days since
+# the last commit, above which every branch with no open pull request is
+# archived.
 on:
-  schedule:
-    # Mondays, early, off the hour.
-    - cron: "17 5 * * 1"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Only list what would be deleted"
+        description: "Only list what would be deleted and archived"
         type: boolean
         default: true
+      archive:
+        description: "Branches to archive, then delete, separated by spaces"
+        type: string
+        default: ""
+      idle_days:
+        description: "Archive every branch with no open pull request whose last commit is older than this many days"
+        type: string
+        default: ""
+
+concurrency:
+  group: prune-branches
+  cancel-in-progress: false
 
 permissions:
   contents: write # to delete branches
@@ -26,15 +40,20 @@ defaults:
 
 jobs:
   prune:
-    name: Delete finished branches
+    name: Archive and delete finished branches
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      # main, to see which training reports it holds.
+      # main, to see which training reports it holds, and every commit, for
+      # the archive's merges.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Delete finished branches
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          ARCHIVE_BRANCHES: ${{ inputs.archive }}
+          ARCHIVE_IDLE_DAYS: ${{ inputs.idle_days }}
         run: scripts/prune-branches.sh
