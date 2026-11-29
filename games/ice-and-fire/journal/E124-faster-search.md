@@ -99,4 +99,6 @@ Below +15 Elo, so not released alone ([ADR 0062](../../../docs/adr/0062-small-ga
 the SPRT above tested `ice-and-fire-v037` as built by pull request #423
 at its head commit `8edd7b8`; the next experiment (E125, walls in the
 opponent's reply model) builds on it, and a combined release takes that
-number.
+number. E125 was dropped; E126 (the search a further tenth cheaper, every
+answer unchanged) followed and remade `ice-and-fire-v037` with E124
+([E126](E126-faster-again.md)).

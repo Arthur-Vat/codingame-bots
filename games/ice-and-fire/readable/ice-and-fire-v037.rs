@@ -879,7 +879,7 @@ mod eval {
     }
 
     /// Slots of the cache of [`weakness`], a power of two.
-    const WEAKNESS_SLOTS: usize = 1 << 12;
+    const WEAKNESS_SLOTS: usize = 1 << 15;
 
     thread_local! {
         /// [`weakness`] by territory, the enemy's active land (empty when
@@ -2640,6 +2640,16 @@ mod search {
         }
     }
 
+    /// The replies already found for a plan that ends in the same position as
+    /// `end` (E126): plans whose commands differ only in their order often do,
+    /// and the replies depend on the position alone.
+    fn known_answers(plans: &[Plan], end: &State) -> Option<Vec<Reply>> {
+        plans
+            .iter()
+            .find(|p| p.own.is_some() && p.end.same_position(end))
+            .and_then(|p| p.own.clone())
+    }
+
     /// Adds the replies `found` that the memory does not hold, then keeps the
     /// [`MEMORY_CAP`] most damaging. Whether the memory changed.
     fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
@@ -2786,7 +2796,8 @@ mod search {
             let mut plan = plan;
             let mut more = false;
             if !stop && !same {
-                let found = search.answers(&plan.end);
+                let found =
+                    known_answers(&plans, &plan.end).unwrap_or_else(|| search.answers(&plan.end));
                 more = remember(&found, &mut memory);
                 plan.own = Some(found);
             }
@@ -2868,7 +2879,8 @@ mod search {
             if !VERIFY || plans[index].own.is_some() || late() {
                 break;
             }
-            let found = search.answers(&plans[index].end);
+            let found = known_answers(&plans, &plans[index].end)
+                .unwrap_or_else(|| search.answers(&plans[index].end));
             plans[index].own = Some(found);
             thought.checks += 1;
             scores[index] = Some(search.final_score(&plans[index], &memory));
@@ -6058,6 +6070,30 @@ mod ice_and_fire_engine {
             pub(crate) marked: bool,
         }
 
+        impl State {
+            /// Whether `other` is the same position of the same game: every field
+            /// but the marks of the active cells, which only say how they were
+            /// found.
+            pub fn same_position(&self, other: &State) -> bool {
+                Arc::ptr_eq(&self.map, &other.map)
+                    && self.league == other.league
+                    && self.own == other.own
+                    && self.active == other.active
+                    && self.mine == other.mine
+                    && self.tower == other.tower
+                    && self.units == other.units
+                    && self.level == other.level
+                    && self.movable == other.movable
+                    && self.unit_id == other.unit_id
+                    && self.gold == other.gold
+                    && self.income == other.income
+                    && self.to_act == other.to_act
+                    && self.game_turn == other.game_turn
+                    && self.next_id == other.next_id
+                    && self.outcome == other.outcome
+            }
+        }
+
         /// The cells of `own` joined to `region`, which `own` holds: [`flood`]
         /// from cells already known to be joined to the HQ, so that it ends in a
         /// step or two when `own` only grew by a cell.
@@ -6289,15 +6325,20 @@ mod ice_and_fire_engine {
 
             fn compute_incomes(&mut self) {
                 for seat in 0..2 {
-                    let active = self.active[seat];
-                    let units = active & self.units[seat];
-                    let mut income =
-                        i64::from(active.count()) + 4 * i64::from((active & self.mine).count());
-                    for (level, upkeep) in UPKEEP.iter().enumerate() {
-                        income -= upkeep * i64::from((units & self.level[level]).count());
-                    }
-                    self.income[seat] = income;
+                    self.compute_income(seat);
                 }
+            }
+
+            /// [`State::compute_incomes`] for `seat` alone.
+            fn compute_income(&mut self, seat: usize) {
+                let active = self.active[seat];
+                let units = active & self.units[seat];
+                let mut income =
+                    i64::from(active.count()) + 4 * i64::from((active & self.mine).count());
+                for (level, upkeep) in UPKEEP.iter().enumerate() {
+                    income -= upkeep * i64::from((units & self.level[level]).count());
+                }
+                self.income[seat] = income;
             }
 
             /// Ends the turn of the player to act: the next start of turn, or the end
@@ -6481,7 +6522,13 @@ mod ice_and_fire_engine {
                     !self.marked
                         || self.active == [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])]
                 );
-                self.compute_incomes();
+                // A cell taken from the opponent changes its land and units too;
+                // any other command leaves the opponent's income as it was.
+                if capture == Capture::Opponent {
+                    self.compute_incomes();
+                } else {
+                    self.compute_income(seat);
+                }
                 if !self.own[0].test(HQ[0]) {
                     self.outcome = Some(Outcome::Win(1));
                 } else if !self.own[1].test(HQ[1]) {
@@ -9958,6 +10005,11 @@ mod ice_and_fire_policy {
                     let Some(cell) = next else {
                         break;
                     };
+                    // Every cell left costs at least this much: beyond the gold, the
+                    // target does too.
+                    if cost[cell] > self.s.gold(self.seat) {
+                        break;
+                    }
                     done[cell] = true;
                     if cell == self.target {
                         break;
