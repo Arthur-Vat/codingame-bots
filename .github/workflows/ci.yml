@@ -628,6 +628,10 @@ jobs:
         if: ${{ !cancelled() }}
         # jq and git are preinstalled on ubuntu-latest.
         run: scripts/annotate.sh run "Study test" scripts/tests/study-test.sh
+      - name: Test the prune branches script
+        if: ${{ !cancelled() }}
+        # git is preinstalled on ubuntu-latest; gh is replaced by a stand-in.
+        run: scripts/annotate.sh run "Prune branches test" scripts/tests/prune-branches-test.sh
       - name: Test the CodinGame fetch script
         if: ${{ !cancelled() }}
         # jq and git are preinstalled on ubuntu-latest.

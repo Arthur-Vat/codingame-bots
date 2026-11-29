@@ -143,7 +143,7 @@ The trace and the rebuild come from the game's review binary (A Code of Ice and 
 
 ## Stored data
 
-The branch `claude/codingame-games` has no pull request and is never merged, like `claude/handoff` (ADR 0024): sessions may push only to `claude/` branches (ADR 0021), and the pruning keeps a branch that has no pull request. It holds:
+The branch `claude/codingame-games` has no pull request and is never merged, like `claude/handoff` (ADR 0024): sessions may push only to `claude/` branches (ADR 0021), and the pruning keeps `claude/codingame-games` because it is a standing branch (ADR 0065). It holds:
 
 ```
 <game>/logs/<game_id>.json        the log as the API gave it (JSON), without the response's rate limits

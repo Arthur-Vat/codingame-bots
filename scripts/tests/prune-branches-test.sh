@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests scripts/prune-branches.sh (ADR 0021, 0065) with a local bare
 # repository as origin and a stand-in gh that answers from fixtures and
-# records the DELETE calls: the dry run does nothing; the idle rule and the
+# lets the script push its deletions to the origin: the dry run does nothing; the idle rule and the
 # named branches archive; standing branches and open pull requests stay; the
 # archive branch is created empty, holds every archived head and is not
 # merged into twice; a closed pull request's branch is deleted with no
@@ -31,21 +31,21 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com
 export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
 
 # The stand-in gh: lists origin's branches, answers the pulls query from
-# $FIXTURE (branch, count, open, number, head; tab separated), records the
-# DELETE calls in $DELETES. It ignores --jq.
+# $FIXTURE (branch, count, open, number, head; tab separated). It ignores
+# --jq. The branch named in $STALE is listed at the sha in $STALE_SHA instead
+# of its head, as if it had moved after the listing.
 mkdir -p "$tmp_dir/bin"
 cat >"$tmp_dir/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 [[ $1 == api ]] || exit 1
 shift
-if [[ $1 == -X && $2 == DELETE ]]; then
-  echo "${3#repos/o/r/git/refs/heads/}" >>"$DELETES"
-  exit 0
-fi
 [[ $1 == --paginate ]] && shift
 case "$1" in
   repos/o/r/branches*)
-    git -C "$ORIGIN" for-each-ref --format='%(refname:short)	%(objectname)' refs/heads
+    git -C "$ORIGIN" for-each-ref --format='%(refname:short)	%(objectname)' refs/heads |
+      while IFS=$'\t' read -r name sha; do
+        printf '%s\t%s\n' "$name" "$([[ $name == "${STALE:-}" ]] && echo "$STALE_SHA" || echo "$sha")"
+      done
     ;;
   repos/o/r/pulls*)
     branch="${1#*head=o:}"
@@ -62,11 +62,10 @@ esac
 STUB
 chmod +x "$tmp_dir/bin/gh"
 
-# A fresh origin and checkout; sets ORIGIN, FIXTURE, DELETES, repo.
+# A fresh origin and checkout; sets ORIGIN, FIXTURE, repo.
 setup() {
   rm -rf "$tmp_dir/origin.git" "$tmp_dir/seed" "$tmp_dir/repo"
-  export ORIGIN="$tmp_dir/origin.git" FIXTURE="$tmp_dir/fixture" DELETES="$tmp_dir/deletes"
-  : >"$DELETES"
+  export ORIGIN="$tmp_dir/origin.git" FIXTURE="$tmp_dir/fixture"
   git init -q --bare -b main "$ORIGIN"
   git init -q -b main "$tmp_dir/seed"
   (
@@ -107,7 +106,12 @@ run() {
   out="$(cd "$tmp_dir/repo" && env PATH="$tmp_dir/bin:$PATH" REPO=o/r "$@" scripts/prune-branches.sh 2>&1)" || status=$?
 }
 head_of() { git -C "$ORIGIN" rev-parse "$1"; }
-deletes() { sort "$DELETES" | tr '\n' ' '; }
+# The test branches gone from the origin, sorted.
+deletes() {
+  for b in archive closed handoff old open recent; do
+    git -C "$ORIGIN" rev-parse -q --verify "refs/heads/claude/$b" >/dev/null || echo "claude/$b"
+  done | grep -v '^claude/archive$' | tr '\n' ' '
+}
 is_ancestor() { git -C "$ORIGIN" merge-base --is-ancestor "$1" "$2" && echo yes || echo no; }
 
 # Dry run: nothing pushed, nothing deleted, the report lists the plan.
@@ -140,16 +144,16 @@ grep -q 'claude/handoff: standing branch' <<<"$out" || fail "handoff should be k
 
 # A second run does not merge an archived branch again, and does not push.
 before="$(head_of claude/archive)"
-: >"$DELETES"
 run DRY_RUN=false ARCHIVE_IDLE_DAYS=30
 expect_equal "second run status" 0 "$status"
 expect_equal "second run leaves the archive" "$before" "$(head_of claude/archive)"
-expect_equal "second run deletes again" "claude/closed claude/old " "$(deletes)"
+expect_equal "second run deletes nothing more" "claude/closed claude/old " "$(deletes)"
 
 # Named branches: the recent one is archived; standing and open ones stay.
+recent_sha="$(head_of claude/recent)"
 run DRY_RUN=false "ARCHIVE_BRANCHES=claude/recent claude/handoff claude/open claude/archive main"
 expect_equal "named status" 0 "$status"
-expect_equal "archive holds recent" yes "$(is_ancestor "$(head_of claude/recent)" claude/archive)"
+expect_equal "archive holds recent" yes "$(is_ancestor "$recent_sha" claude/archive)"
 expect_equal "archive does not hold handoff" no "$(is_ancestor "$(head_of claude/handoff)" claude/archive)"
 expect_equal "archive does not hold open" no "$(is_ancestor "$(head_of claude/open)" claude/archive)"
 grep -q 'claude/handoff: standing branch' <<<"$out" || fail "named handoff should be kept: $out"
@@ -170,6 +174,44 @@ run DRY_RUN=false
 expect_equal "plain status" 0 "$status"
 expect_equal "plain deletes" "claude/closed " "$(deletes)"
 expect_equal "plain archive branch" "" "$(git -C "$ORIGIN" branch --list claude/archive)"
+
+# A branch that moved after the listing is not deleted (the lease fails).
+setup
+git -C "$tmp_dir/repo" fetch -q origin
+closed_sha="$(head_of claude/closed)"
+git clone -q "$ORIGIN" "$tmp_dir/mover" 2>/dev/null
+(
+  cd "$tmp_dir/mover"
+  git checkout -q claude/closed
+  echo more >more.txt
+  git add more.txt
+  git commit -q -m more
+  git push -q origin claude/closed
+)
+rm -rf "$tmp_dir/mover"
+printf 'claude/closed\t1\t0\t5\t%s\n' "$closed_sha" >"$FIXTURE"
+run DRY_RUN=false STALE=claude/closed "STALE_SHA=$closed_sha"
+expect_equal "moved branch status" 0 "$status"
+expect_equal "moved branch is kept" "" "$(deletes)"
+
+# A rejected archive push deletes nothing and fails.
+setup
+# shellcheck disable=SC2016 # the hook's text, not ours
+printf '#!/bin/sh\nwhile read -r old new ref; do [ "$ref" = refs/heads/claude/archive ] && exit 1; done\nexit 0\n' \
+  >"$ORIGIN/hooks/pre-receive"
+chmod +x "$ORIGIN/hooks/pre-receive"
+run DRY_RUN=false ARCHIVE_IDLE_DAYS=30
+expect_equal "rejected push status" 1 "$status"
+expect_equal "rejected push keeps the archived branch" yes "$(git -C "$ORIGIN" rev-parse -q --verify refs/heads/claude/old >/dev/null && echo yes)"
+grep -q '^Kept:' <<<"$out" || fail "the report should be written on failure: $out"
+
+# A training branch named in ARCHIVE_BRANCHES is kept.
+setup
+git -C "$ORIGIN" branch claude/train/x main
+run DRY_RUN=false ARCHIVE_BRANCHES=claude/train/x
+expect_equal "train status" 0 "$status"
+expect_equal "train branch kept" yes "$(git -C "$ORIGIN" rev-parse -q --verify refs/heads/claude/train/x >/dev/null && echo yes)"
+grep -q 'claude/train/x: a training branch' <<<"$out" || fail "train branch should be kept: $out"
 
 # A bad idle number is refused before anything happens.
 setup

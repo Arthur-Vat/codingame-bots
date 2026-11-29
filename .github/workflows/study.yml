@@ -29,8 +29,9 @@ name: Study
 # collect: gathers the shards' files and commits them to claude/study/<run id>.
 # A shard stops its study after 300 minutes, so that its rows so far are still
 # uploaded; collect reports it as partial. The claude/study/<run id> branches
-# have no pull request, so the Prune branches workflow keeps them: delete one
-# by hand once its results are in a pull request.
+# have no pull request, so the Prune branches workflow keeps them unless it is
+# run by hand to archive them: delete one by hand once its results are in a
+# pull request.
 
 on:
   workflow_dispatch:

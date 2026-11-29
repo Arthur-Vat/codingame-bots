@@ -26,6 +26,10 @@ on:
         type: string
         default: ""
 
+concurrency:
+  group: prune-branches
+  cancel-in-progress: false
+
 permissions:
   contents: write # to delete branches
   pull-requests: read
