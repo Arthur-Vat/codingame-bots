@@ -152,7 +152,7 @@ const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// replies, found with these units moving first; `None` for none (v037).
 /// v036's 57 missed cuts were mostly walls, which the cut finder does not
 /// build.
-const WALLS: Option<Moves> = Some(Moves::Front);
+const WALLS: Option<Moves> = None;
 /// E125: the least share of the opponent's gold, in percent, a wall must
 /// cost to be modeled: an all-in cut. In v036's CodinGame games the
 /// opponent played at least half of a 10-cell wall 65 to 94% of the time
@@ -160,7 +160,7 @@ const WALLS: Option<Moves> = Some(Moves::Front);
 const WALL_SPEND_PCT: i64 = 60;
 /// E125: walls are modeled only when the opponent has less gold than this
 /// at the start of its reply; `i64::MAX` for always.
-const WALL_GOLD_BELOW: i64 = 60;
+const WALL_GOLD_BELOW: i64 = i64::MAX;
 /// Most climbs in one turn.
 const MAX_CLIMBS: usize = 32 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
