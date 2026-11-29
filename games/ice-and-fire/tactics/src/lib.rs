@@ -20,6 +20,7 @@
 pub mod chain;
 pub mod cut;
 pub mod eval;
+pub mod wall;
 
 #[cfg(test)]
 mod test_util;
