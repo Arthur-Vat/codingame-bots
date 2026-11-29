@@ -164,7 +164,7 @@ const WALL_GOLD_BELOW: i64 = i64::MAX;
 /// E125: the share, in percent, of a wall's damage beyond the plan's other
 /// replies that lowers its score; at 100 the wall counts as any reply.
 /// Below 100 the deep steps leave walls out.
-const WALL_WEIGHT_PCT: i64 = 50;
+const WALL_WEIGHT_PCT: i64 = 25;
 /// Most climbs in one turn.
 const MAX_CLIMBS: usize = 32 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
