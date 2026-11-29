@@ -161,6 +161,10 @@ const WALL_SPEND_PCT: i64 = 60;
 /// E125: walls are modeled only when the opponent has less gold than this
 /// at the start of its reply; `i64::MAX` for always.
 const WALL_GOLD_BELOW: i64 = i64::MAX;
+/// E125: the share, in percent, of a wall's damage beyond the plan's other
+/// replies that lowers its score; at 100 the wall counts as any reply.
+/// Below 100 the deep steps leave walls out.
+const WALL_WEIGHT_PCT: i64 = 100;
 /// Most climbs in one turn.
 const MAX_CLIMBS: usize = 32 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
@@ -252,6 +256,14 @@ const VERIFY: bool = true;
 struct Reply {
     commands: Vec<Command>,
     damage: i64,
+    /// A wall of E125, counted at [`WALL_WEIGHT_PCT`].
+    wall: bool,
+}
+
+/// Whether the deep steps leave out `reply`: a wall counted at part weight
+/// (E125), which they would count in full.
+fn deep_skips(reply: &Reply) -> bool {
+    reply.wall && WALL_WEIGHT_PCT < 100
 }
 
 /// A plan: the commands and the state after them.
@@ -495,13 +507,25 @@ impl Search {
             return self.value(end);
         }
         let mut worst = i64::MAX;
+        let mut wall = i64::MAX;
         for reply in memory {
-            worst = worst.min(self.value(&after_reply(end, &reply.commands)));
+            let value = self.value(&after_reply(end, &reply.commands));
+            if reply.wall && WALL_WEIGHT_PCT < 100 {
+                wall = wall.min(value);
+                continue;
+            }
+            worst = worst.min(value);
             if worst <= bound {
                 break;
             }
         }
-        worst
+        if worst == i64::MAX {
+            wall
+        } else if wall < worst {
+            worst - (worst - wall) * WALL_WEIGHT_PCT / 100
+        } else {
+            worst
+        }
     }
 
     /// The evaluation of `state` for us, with the objectives' term of the
@@ -675,7 +699,7 @@ impl Search {
     /// The replies of the opponent to the plan that ends in `end`: its
     /// lethal chain, its best cuts, bronze's greedy turn and its own plan
     /// (one climb), on the state after our turn ends.
-    fn replies(&self, end: &State) -> Vec<Vec<Command>> {
+    fn replies(&self, end: &State) -> Vec<(Vec<Command>, bool)> {
         let mut next = end.clone();
         next.end_turn();
         let mut out = Vec::new();
@@ -685,20 +709,20 @@ impl Search {
         let opponent = next.to_act();
         let gold = next.gold(opponent);
         if let Some(chain) = chain_to(&next, HQ[self.me], gold) {
-            out.push(chain.commands);
+            out.push((chain.commands, false));
         }
         for cut in cuts(&next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
-            out.push(cut.commands);
+            out.push((cut.commands, false));
         }
         if let Some(moves) = WALLS.filter(|_| gold < WALL_GOLD_BELOW) {
             let least = gold * WALL_SPEND_PCT / 100;
             for wall in walls_spending(&next, gold, 1, moves, least) {
-                out.push(wall.commands);
+                out.push((wall.commands, true));
             }
         }
         let mut greedy = Vec::new();
         greedy_turn(&next, &mut greedy);
-        out.push(greedy);
+        out.push((greedy, false));
         // The opponent's own plan (E019): a climb from its seat, with moves,
         // trainings and cuts, scored by the evaluation from its side.
         let mut theirs = Search {
@@ -716,8 +740,8 @@ impl Search {
             guide: None,
             deep_stats: (0, 0),
         };
-        out.push(theirs.climb(&next, &[], &[], true).commands);
-        out.retain(|commands| !commands.is_empty());
+        out.push((theirs.climb(&next, &[], &[], true).commands, false));
+        out.retain(|(commands, _)| !commands.is_empty());
         out
     }
 
@@ -725,9 +749,13 @@ impl Search {
     fn answers(&self, end: &State) -> Vec<Reply> {
         self.replies(end)
             .into_iter()
-            .map(|commands| {
+            .map(|(commands, wall)| {
                 let damage = self.value(&after_reply(end, &commands));
-                Reply { commands, damage }
+                Reply {
+                    commands,
+                    damage,
+                    wall,
+                }
             })
             .collect()
     }
@@ -797,7 +825,7 @@ impl Search {
             if plan.end.outcome().is_none() {
                 let mut seen: Vec<&[Command]> = Vec::new();
                 let own = plan.own.iter().flatten();
-                for reply in memory.iter().chain(own) {
+                for reply in memory.iter().chain(own).filter(|r| !deep_skips(r)) {
                     if !seen.contains(&reply.commands.as_slice()) {
                         seen.push(&reply.commands);
                         states.push(after_reply(&plan.end, &reply.commands));
@@ -928,7 +956,7 @@ impl Search {
             if plan.end.outcome().is_none() {
                 let mut seen: Vec<&[Command]> = Vec::new();
                 let own = plan.own.iter().flatten();
-                for reply in memory.iter().chain(own) {
+                for reply in memory.iter().chain(own).filter(|r| !deep_skips(r)) {
                     if !seen.contains(&reply.commands.as_slice()) {
                         seen.push(&reply.commands);
                         let after = after_reply(&plan.end, &reply.commands);
