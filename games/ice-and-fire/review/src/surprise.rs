@@ -32,7 +32,7 @@ use ice_and_fire_opening::econ::distances;
 use ice_and_fire_opening::middle;
 use ice_and_fire_tactics::cut::cuts;
 use ice_and_fire_tactics::eval::WIN;
-use ice_and_fire_tactics::wall::walls;
+use ice_and_fire_tactics::wall::{walls, Moves};
 
 /// What `codingame-surprise` is asked.
 pub struct Request {
@@ -160,7 +160,7 @@ pub struct Effect {
     pub finder: [i64; 2],
     /// The most cells (taken or cut off) of a wall the wall finder finds
     /// (`ice_and_fire_tactics::wall::walls`) with the opponent's gold:
-    /// trainings alone, and after one move of one of its units.
+    /// trainings alone, and after one move of any of its units.
     pub wall: [i64; 2],
     /// The training cost (10 a level) of our units it killed or cut off.
     pub units_lost: i64,
@@ -245,7 +245,7 @@ pub fn effect(start: &State, reply: &[Command], me: usize) -> Effect {
             .max()
             .unwrap_or(0);
     }
-    for (slot, moves) in [false, true].into_iter().enumerate() {
+    for (slot, moves) in [Moves::None, Moves::All].into_iter().enumerate() {
         e.wall[slot] = walls(start, gold, 1_000, moves)
             .iter()
             .map(|c| c.cells)
