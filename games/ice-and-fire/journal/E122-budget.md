@@ -70,3 +70,10 @@ limit:
 So the deep step about doubled the turns exposed to a stall (from 0.39% of
 turns at 50 ms or more with v034 to 0.79% with v035), as the ranking
 timeouts did (4 of 159 games, then 7 of 160).
+
+## Decision
+
+The owner chose (2026-11-29, "Carry m4 into next release") to drop the lower
+budgets and to build the next candidate with `m4` (`LEAN_MARGIN_US` 4,000)
+included, its SPRT judging both, and the next ranking's timeouts counted
+against v035's 7 of 160 and v036's.
