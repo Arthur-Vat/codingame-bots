@@ -112,7 +112,8 @@ pub fn evaluate(state: &State, seat: usize) -> i64 {
 }
 
 /// [`evaluate`], and the [`margin`] of `seat` and of the other seat, as the
-/// pressure term found them (both 0 for a finished game).
+/// pressure term found them (both 0 for a finished game): a margin below
+/// `-MAX_PRESSURE` is `i64::MIN`, as [`margin_moving`] gives it.
 pub fn evaluate_with_margins(state: &State, seat: usize) -> (i64, [i64; 2]) {
     evaluate_with_movers(state, seat, [Bits::EMPTY; 2])
 }

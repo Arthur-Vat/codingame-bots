@@ -60,7 +60,8 @@ fewer CodinGame timeouts; [E122](E122-budget.md)).
 - The same answers (`speed --expect`, 600 tries) on all 2,000 positions of
   the bank, after each change.
 - A new test compares the bounded and joint chain searches with the
-  separate ones on 320 random positions, every budget and limit.
+  separate ones on 80 random positions, for budgets and limits of every
+  kind (negative, multiples of 10 and not).
 
 ## SPRT
 

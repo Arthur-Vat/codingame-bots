@@ -556,13 +556,13 @@ fn the_bounded_and_joint_searches_give_the_separate_answers() {
                 let movers = state.units(seat) & state.active(seat);
                 for target in [HQ[1 - seat], HQ[seat], 70] {
                     let cost = cost_to_moving(&state, seat, movers, target);
-                    for limit in [-10, 0, 10, 30, 60, 150, 400, 2_000] {
+                    for limit in [-10, 0, 10, 30, 45, 60, 150, 207, 400, 2_000] {
                         let bounded = if cost <= limit { cost } else { UNREACHABLE };
                         assert_eq!(
                             cost_to_moving_within(&state, seat, movers, target, limit),
                             bounded
                         );
-                        for budget in [-10, 0, 20, 50, 120, 400] {
+                        for budget in [-10, 0, 20, 25, 50, 55, 120, 403] {
                             assert_eq!(
                                 reach_and_cost(&state, seat, movers, budget, target, limit),
                                 (reach_within_moving(&state, seat, movers, budget), bounded),
