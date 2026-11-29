@@ -70,4 +70,24 @@ by default).
 
 ## Screening
 
-Pending.
+Against `ice-and-fire-v037`, 3,200 pairs a variant, 4 shards, at
+CodinGame's real limits
+([run 46274941240](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46274941240)):
+
+| Variant | Moves before the wall | Opponent's gold | Elo over v037 [95%] |
+| --- | --- | --- | ---: |
+| `control` | off | | −3.0 [−7.8, +1.7] |
+| `none` | none | any | −10.1 [−16.1, −4.1] |
+| `front` | a front unit | any | −2.7 [−9.4, +4.0] |
+| `all` | any unit | any | −5.3 [−12.3, +1.7] |
+| `front60` | a front unit | under 60 | +0.9 [−5.8, +7.5] |
+
+Commits: `control` `c00cb0b`, `none` `3d757ff`, `front` `cd2866e`, `all`
+`0db9f08`, `front60` `53eaa07`. Faults: one timeout of the control and one
+of `none` (and one of v037 in `none`'s games) in 6,400 games each; no
+variant's answers were slower than v037's (99th percentile within 0.4 ms
+on every shard).
+
+No variant beats the control by more than the noise: `front60` is +3.9
+over it, inside both intervals; walls of trainings alone lose. As in E064,
+modeling one more threat, even a likely one, costs about what it saves.
