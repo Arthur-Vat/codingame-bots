@@ -4,7 +4,7 @@ date: 2026-11-28
 pull_request: "#415"
 parent: ice-and-fire-v034
 hypothesis: Our search given much more time, with its caps scaled with it, is a much stronger bot that later work can learn from (a teacher), and 1,000 climbs at CodinGame's time beat ice-and-fire-v034 by using the time the cap of 32 climbs leaves.
-change: Three switches, off in every release: `THINK_SCALE` (the turn's time multiplied; the first turn's at most 10 times), `CAP_SCALE` (the climbs, the reply tries, the reply memory and the reply cuts multiplied) and `REPLY_CUT_EXTRA` (the opponent's cuts in its replies longer by that many cells); and, on the experiment's branch only, a screening input `extra_tolerance_ms` that gives a slower bot room without telling the baseline.
+change: Three switches, off in every release: `THINK_SCALE` (the turn's time multiplied), `CAP_SCALE` (the climbs, the reply tries, the reply memory and the reply cuts multiplied) and `REPLY_CUT_EXTRA` (the opponent's cuts in its replies longer by that many cells); and, on the experiment's branch only, a screening input `extra_tolerance_ms` that gives a slower bot room without telling the baseline.
 release: none
 sprt: not run: a measure, the teacher offline
 elo: none
@@ -43,7 +43,8 @@ CodinGame's speed (time scale 0.548), from game turn 7:
 | 1 time | 63 | 25 | 6 | 32 | 25 | 758 |
 | 10 times | 93 | 70 | 21 | 2 | 32 | 1,056 |
 
-At 10 times the caps end 98% of the turns, so more time alone measures
+At 10 times the climb cap or the forced starts end 98% of the turns (the
+cap alone 70 of 93), so more time alone measures
 little; the reply memory (8) was full in 86 of the 93 turns.
 
 ## Screening

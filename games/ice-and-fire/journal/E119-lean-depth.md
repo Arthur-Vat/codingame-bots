@@ -3,7 +3,7 @@ id: E119
 date: 2026-11-28
 pull_request: "#415"
 parent: ice-and-fire-v034
-hypothesis: A lean version of E118's deep step inside CodinGame's 45 ms (today's search cut to part of the turn, a few candidates, their worst replies, and a cheap or short next-turn leaf) keeps part of depth's gain and beats ice-and-fire-v034.
+hypothesis: A lean version of E118's deep step inside our 45 ms of CodinGame's 50 (today's search cut to part of the turn, a few candidates, their worst replies, and a cheap or short next-turn leaf) keeps part of depth's gain and beats ice-and-fire-v034.
 change: A switch `LEAN_DEPTH: Option<Lean>` (`share` of the turn for today's search, `candidates`, `replies`, `leaf`: `Think`, a whole turn search, or `Climb`, one climb of ours scored by the evaluation), run in the turn after today's search, each leaf in the time left divided by the leaves left; a candidate with a leaf undone is not compared, and today's choice is played when none other is complete.
 release: none
 sprt: not run: no variant gained in screening
@@ -55,11 +55,12 @@ Commits: `control` `342c540`, `l3c` `ffd81e8`, `l6c` `d9ac9a0`, `l8c`
 ## What was learned
 
 Dropped. Cutting today's search to make room costs more than the shallow
-leaves give back, and the loss follows the cut (50% level, 40% −10, 30%
-−44). The climb variants answered about 30% faster than v034: their leaves
+leaves give back: the loss grows as the cut and the candidates grow together
+(50% level, 40% −10, 30% −44; they were not varied apart). The climb variants answered about 30% faster than v034: their leaves
 finished in about a millisecond and handed the rest of the turn back. A
 climb leaf is E065's form again (our next turn against no reply), which
-had gained nothing; whole-search leaves at about 3 ms each were too short.
+had gained nothing; whole-search leaves at about 3 ms each were likely too short.
 The way that worked was E120: today's search untouched, the deep step only
-in the time it leaves unused. The switches came to `main`, off, with E120
-(#413); the branch keeps the variants (commit `bb55b99c`, the switches off).
+in the time it leaves unused. The switch came to `main` with E120 (#413), set
+to E120's free-time configuration; the branch keeps the variants (commit
+`bb55b99c`, the switch off).

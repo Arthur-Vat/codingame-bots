@@ -56,7 +56,8 @@ in about 40 to 70 ms on its median turn, its time mostly unused.
 ## What was learned
 
 Dropped as a bot (it needs about 1 s a turn), but the strongest teacher
-measured: depth gains where width does not, at the same evaluation. The
+measured: depth gains far more than width at the same evaluation (+92.9
+against +16.5 to +23.3), though w44 used little of its time. The
 difference from E018 and E065 is a next turn that defends, a search with
 its own opponent replies. The owner chose next to bring depth within
 CodinGame's 50 ms (E119, then E120). The switches came to `main`, off, with

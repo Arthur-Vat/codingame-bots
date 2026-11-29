@@ -21,7 +21,9 @@ search, wider, does not make a teacher. It is also no use to the release
 The search is one turn deep: our plan, the opponent's replies, then the
 evaluation. What our next turn can do after a reply, a counter-cut, a
 recapture, a chain that the reply opened, is left to the evaluation's
-terms. Depth has never been measured. The owner chose (2026-11-28, "Design a
+terms. Depth has never been measured (2026-11-29: in this form; E018 and E065
+had looked one turn further with our next turn as fixed answers or a climb
+against no reply, see [E118](../../journal/E118-deep-teacher.md)). The owner chose (2026-11-28, "Design a
 deeper teacher") this note, for his review before any code.
 
 ## The design
