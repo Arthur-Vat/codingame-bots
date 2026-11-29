@@ -50,6 +50,64 @@ pub fn cost_to_moving(state: &State, seat: usize, movers: Bits, target: usize) -
     cost
 }
 
+/// [`cost_to_moving`] when it is at most `limit`, else [`UNREACHABLE`]: the
+/// search stops once the cost passes `limit` (E124), so a caller that only
+/// tells costs apart up to `limit` gets the same answer for less.
+pub fn cost_to_moving_within(
+    state: &State,
+    seat: usize,
+    movers: Bits,
+    target: usize,
+    limit: i64,
+) -> i64 {
+    let mut cost = UNREACHABLE;
+    flood_from(state, seat, movers, |step, new| {
+        if 10 * step as i64 > limit {
+            return true;
+        }
+        if new.test(target) {
+            cost = 10 * step as i64;
+        }
+        cost != UNREACHABLE
+    });
+    cost
+}
+
+/// [`reach_within_moving`]`(state, seat, movers, budget)` and
+/// [`cost_to_moving_within`]`(state, seat, movers, target, limit)` from one
+/// search (E124): the same two answers.
+pub fn reach_and_cost(
+    state: &State,
+    seat: usize,
+    movers: Bits,
+    budget: i64,
+    target: usize,
+    limit: i64,
+) -> (Bits, i64) {
+    let mut reached = Bits::EMPTY;
+    let mut cost = UNREACHABLE;
+    flood_from(state, seat, movers, |step, new| {
+        let at = 10 * step as i64;
+        if at > budget && (at > limit || cost != UNREACHABLE) {
+            return true;
+        }
+        if at <= budget {
+            reached |= new;
+        }
+        if at <= limit && cost == UNREACHABLE && new.test(target) {
+            cost = at;
+        }
+        cost != UNREACHABLE && at + 10 > budget
+    });
+    (reached.and_not(state.active(seat)), cost)
+}
+
+/// [`cost_to`] when it is at most `limit`, else [`UNREACHABLE`], as
+/// [`cost_to_moving_within`].
+pub fn cost_to_within(state: &State, seat: usize, moves: bool, target: usize, limit: i64) -> i64 {
+    cost_to_moving_within(state, seat, movers(state, seat, moves), target, limit)
+}
+
 /// The cells, other than its active cells, that `seat` can take with chains
 /// of trainings costing at most `budget`: those whose
 /// [`Reach::new`]`(state, seat, moves).cost` is at most `budget`, found on
@@ -97,18 +155,20 @@ fn flood_from(
     let max = state.league().max_level();
     // `entry[l - 1]`: the cells whose cheapest level to enter is `l`.
     let mut entry = [Bits::EMPTY; 3];
+    let mut enterable = [Bits::EMPTY; 3];
     let mut seen = Bits::EMPTY;
     for level in 1..=max {
         let bits = state.enterable(seat, level);
+        enterable[usize::from(level) - 1] = bits;
         entry[usize::from(level) - 1] = bits.and_not(seen);
         seen |= bits;
     }
     // `open[c % 4]`: cells first reached at the cost of `c` steps.
     let mut open = [state.active(seat), Bits::EMPTY, Bits::EMPTY, Bits::EMPTY];
-    for cell in (movers & state.units(seat)).iter() {
-        if let Some(level) = state.unit_level(cell).filter(|&level| level <= max) {
-            open[0] |= Bits::cell(cell).neighbours() & state.enterable(seat, level);
-        }
+    let moving = movers & state.units(seat);
+    for level in 1..=max {
+        let these = moving & state.units_of_level(level);
+        open[0] |= these.neighbours() & enterable[usize::from(level) - 1];
     }
     let mut done = Bits::EMPTY;
     for step in 0.. {

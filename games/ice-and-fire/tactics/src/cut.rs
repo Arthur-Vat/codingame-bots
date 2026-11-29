@@ -49,11 +49,7 @@ pub struct Holdings {
 pub fn holdings(state: &State, seat: usize) -> Holdings {
     let active = state.active(seat);
     let units = state.units(seat) & active;
-    let value = units
-        .iter()
-        .filter_map(|cell| state.unit_level(cell))
-        .map(|level| 10 * i64::from(level))
-        .sum();
+    let value = crate::eval::unit_cost(state, units);
     Holdings {
         cells: i64::from(active.count()),
         units: value,

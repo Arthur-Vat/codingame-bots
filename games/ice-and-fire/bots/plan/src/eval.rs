@@ -73,7 +73,9 @@
 
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
-use ice_and_fire_tactics::eval::{evaluate_with_movers, pressure, side_parts};
+use ice_and_fire_tactics::eval::{
+    evaluate_with, evaluate_with_movers, margin_and_reach, pressure, side_parts,
+};
 
 /// The lowest level of a unit whose moves count in [`exposed`] (E037): 1 to
 /// 3, or 4 for none (v016). Level 2 won the screening.
@@ -96,12 +98,10 @@ pub(crate) fn movers_from(state: &State, seat: usize, from: u8) -> Bits {
     if from > 3 {
         return movers;
     }
-    for cell in (state.units(seat) & state.active(seat)).iter() {
-        if state.unit_level(cell).is_some_and(|level| level >= from) {
-            movers |= Bits::cell(cell);
-        }
+    for level in from.max(1)..=3 {
+        movers |= state.units_of_level(level);
     }
-    movers
+    movers & state.units(seat) & state.active(seat)
 }
 
 /// The cells, other than its active cells, that `side` can take at its next
@@ -246,7 +246,7 @@ fn weakness(state: &State, seat: usize) -> i64 {
 }
 
 /// Slots of the cache of [`weakness`], a power of two.
-const WEAKNESS_SLOTS: usize = 1 << 12;
+const WEAKNESS_SLOTS: usize = 1 << 15;
 
 thread_local! {
     /// [`weakness`] by territory, the enemy's active land (empty when
@@ -415,11 +415,7 @@ pub(crate) fn debt(state: &State, seat: usize) -> i64 {
     if state.gold(seat) + state.income(seat) >= 0 {
         return 0;
     }
-    (state.units(seat) & state.active(seat))
-        .iter()
-        .filter_map(|cell| state.unit_level(cell))
-        .map(|level| 10 * i64::from(level))
-        .sum()
+    ice_and_fire_tactics::eval::unit_cost(state, state.units(seat) & state.active(seat))
 }
 
 /// How much less than its training cost a level-2 unit is worth (E020).
@@ -434,15 +430,8 @@ const UPKEEP: [i64; 2] = [4, 20];
 
 /// The level-2 and level-3 units of `seat` on active cells.
 fn strong(state: &State, seat: usize) -> [i64; 2] {
-    let mut count = [0; 2];
-    for cell in (state.units(seat) & state.active(seat)).iter() {
-        match state.unit_level(cell) {
-            Some(2) => count[0] += 1,
-            Some(3) => count[1] += 1,
-            _ => {}
-        }
-    }
-    count
+    let units = state.units(seat) & state.active(seat);
+    [2, 3].map(|level| i64::from((units & state.units_of_level(level)).count()))
 }
 
 /// What the level-2 and level-3 units of `seat` count beyond the shared
@@ -500,14 +489,10 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
     }
     let valid = state.map().valid;
     let mut units = Bits::EMPTY;
-    for cell in (state.units(seat) & state.active(seat)).iter() {
-        if state
-            .unit_level(cell)
-            .is_some_and(|level| level <= IDLE_LEVEL)
-        {
-            units |= Bits::cell(cell);
-        }
+    for level in 1..=IDLE_LEVEL.min(3) {
+        units |= state.units_of_level(level);
     }
+    let units = units & state.units(seat) & state.active(seat);
     let mut within = valid.and_not(state.owned(seat));
     let mut counted = Bits::EMPTY;
     let mut steps = 0;
@@ -572,12 +557,7 @@ pub(crate) fn stuck_with(
         return 0;
     }
     let valid = state.map().valid;
-    let mut units = Bits::EMPTY;
-    for cell in (state.units(seat) & state.active(seat)).iter() {
-        if state.unit_level(cell) == Some(1) {
-            units |= Bits::cell(cell);
-        }
-    }
+    let mut units = state.units(seat) & state.active(seat) & state.units_of_level(1);
     if guard {
         let mut near = state.units(1 - seat);
         for _ in 0..2 {
@@ -854,7 +834,20 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         movers_from(state, seat, MARGIN_MOVER_LEVEL),
         movers_from(state, 1 - seat, MARGIN_MOVER_LEVEL),
     ];
-    let (score, margins) = evaluate_with_movers(state, seat, movers);
+    // E124: with the same movers, each side's margin and the cells it can
+    // take come from one search.
+    let fused = MOVER_LEVEL == MARGIN_MOVER_LEVEL;
+    let mut reaches = [Bits::EMPTY; 2];
+    let (score, margins) = if fused {
+        evaluate_with(state, seat, || {
+            let (ours, ours_reach) = margin_and_reach(state, seat, movers[0]);
+            let (theirs, theirs_reach) = margin_and_reach(state, 1 - seat, movers[1]);
+            reaches = [ours_reach, theirs_reach];
+            [ours, theirs]
+        })
+    } else {
+        evaluate_with_movers(state, seat, movers)
+    };
     let standing_diff = standing(margins[0]) - standing(margins[1]);
     if state.outcome().is_some() {
         return score + standing_diff;
@@ -872,8 +865,14 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     }
     #[cfg(feature = "analysis")]
     let score = score - crate::analysis::removed(state, seat);
-    let ours = exposed(state, seat);
-    let theirs = exposed(state, 1 - seat);
+    let (ours, theirs) = if fused {
+        (
+            reaches[1] & state.active(seat),
+            reaches[0] & state.active(1 - seat),
+        )
+    } else {
+        (exposed(state, seat), exposed(state, 1 - seat))
+    };
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
     score - stuck(state, seat)
         + stuck(state, 1 - seat)

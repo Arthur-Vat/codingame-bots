@@ -119,6 +119,11 @@ const MIN_THINK_US: f64 = 1000.0;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
 /// percent of the tries of today's search.
 const FREE_TRIES_PCT: u128 = 50;
+/// E122: how long before the turn's hard limit, in microseconds at
+/// CodinGame's time scale, the free-time deep step stops, so that a stall of
+/// CodinGame's machine near the end of a turn is less likely to time it out.
+/// 0 for none.
+const LEAN_MARGIN_US: f64 = 4000.0;
 
 /// The lean deep step (E119): after today's search, which has `share`% of the
 /// turn, the candidates' leaves are searched one candidate after the other,
@@ -870,6 +875,15 @@ impl Search {
         (full, opening): (Limit, &mut Planned),
     ) -> Option<usize> {
         let today = today?;
+        // E122: the deep step's own hard limit, LEAN_MARGIN_US before the turn's.
+        let margin =
+            Duration::from_secs_f64(LEAN_MARGIN_US / 1e6 * cg_core::time::time_scale().min(100.0));
+        let full = Limit {
+            hard: full
+                .hard
+                .map(|hard| hard.checked_sub(margin).unwrap_or(hard)),
+            ..full
+        };
         // The leaf's kind, read from the switch.
         let kind = if lean.leaf == Leaf::Climb {
             Leaf::Climb
@@ -1023,6 +1037,16 @@ impl Search {
     }
 }
 
+/// The replies already found for a plan that ends in the same position as
+/// `end` (E126): plans whose commands differ only in their order often do,
+/// and the replies depend on the position alone.
+fn known_answers(plans: &[Plan], end: &State) -> Option<Vec<Reply>> {
+    plans
+        .iter()
+        .find(|p| p.own.is_some() && p.end.same_position(end))
+        .and_then(|p| p.own.clone())
+}
+
 /// Adds the replies `found` that the memory does not hold, then keeps the
 /// [`MEMORY_CAP`] most damaging. Whether the memory changed.
 fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
@@ -1169,7 +1193,8 @@ fn think_in(
         let mut plan = plan;
         let mut more = false;
         if !stop && !same {
-            let found = search.answers(&plan.end);
+            let found =
+                known_answers(&plans, &plan.end).unwrap_or_else(|| search.answers(&plan.end));
             more = remember(&found, &mut memory);
             plan.own = Some(found);
         }
@@ -1251,7 +1276,8 @@ fn think_in(
         if !VERIFY || plans[index].own.is_some() || late() {
             break;
         }
-        let found = search.answers(&plans[index].end);
+        let found = known_answers(&plans, &plans[index].end)
+            .unwrap_or_else(|| search.answers(&plans[index].end));
         plans[index].own = Some(found);
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));

@@ -80,6 +80,30 @@ pub struct State {
     pub(crate) marked: bool,
 }
 
+impl State {
+    /// Whether `other` is the same position of the same game: every field
+    /// but the marks of the active cells, which only say how they were
+    /// found.
+    pub fn same_position(&self, other: &State) -> bool {
+        Arc::ptr_eq(&self.map, &other.map)
+            && self.league == other.league
+            && self.own == other.own
+            && self.active == other.active
+            && self.mine == other.mine
+            && self.tower == other.tower
+            && self.units == other.units
+            && self.level == other.level
+            && self.movable == other.movable
+            && self.unit_id == other.unit_id
+            && self.gold == other.gold
+            && self.income == other.income
+            && self.to_act == other.to_act
+            && self.game_turn == other.game_turn
+            && self.next_id == other.next_id
+            && self.outcome == other.outcome
+    }
+}
+
 /// The cells of `own` joined to `region`, which `own` holds: [`flood`]
 /// from cells already known to be joined to the HQ, so that it ends in a
 /// step or two when `own` only grew by a cell.
@@ -258,6 +282,14 @@ impl State {
         (cell < CELLS && (self.units[0] | self.units[1]).test(cell)).then(|| self.level_at(cell))
     }
 
+    /// The units of either seat whose level is `level` (1 to 3), as one
+    /// bitboard: the same as testing [`State::unit_level`] on each unit, at
+    /// the cost of one read.
+    pub fn units_of_level(&self, level: u8) -> Bits {
+        debug_assert!((1..=3).contains(&level), "unit level {level} is not 1 to 3");
+        self.level[usize::from(level) - 1]
+    }
+
     /// The id of the unit on `cell`, if there is one.
     pub fn unit_id(&self, cell: usize) -> Option<u32> {
         (cell < CELLS && (self.units[0] | self.units[1]).test(cell)).then(|| self.unit_id[cell])
@@ -297,15 +329,19 @@ impl State {
 
     fn compute_incomes(&mut self) {
         for seat in 0..2 {
-            let active = self.active[seat];
-            let units = active & self.units[seat];
-            let mut income =
-                i64::from(active.count()) + 4 * i64::from((active & self.mine).count());
-            for (level, upkeep) in UPKEEP.iter().enumerate() {
-                income -= upkeep * i64::from((units & self.level[level]).count());
-            }
-            self.income[seat] = income;
+            self.compute_income(seat);
         }
+    }
+
+    /// [`State::compute_incomes`] for `seat` alone.
+    fn compute_income(&mut self, seat: usize) {
+        let active = self.active[seat];
+        let units = active & self.units[seat];
+        let mut income = i64::from(active.count()) + 4 * i64::from((active & self.mine).count());
+        for (level, upkeep) in UPKEEP.iter().enumerate() {
+            income -= upkeep * i64::from((units & self.level[level]).count());
+        }
+        self.income[seat] = income;
     }
 
     /// Ends the turn of the player to act: the next start of turn, or the end
@@ -485,7 +521,15 @@ impl State {
         debug_assert!(
             !self.marked || self.active == [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])]
         );
-        self.compute_incomes();
+        // A cell taken from the opponent changes its land and units too;
+        // any other command leaves the opponent's income as it was. A
+        // position read from text keeps the opponent's income it was given
+        // until then, which is the rules' for every input CodinGame sends.
+        if capture == Capture::Opponent {
+            self.compute_incomes();
+        } else {
+            self.compute_income(seat);
+        }
         if !self.own[0].test(HQ[0]) {
             self.outcome = Some(Outcome::Win(1));
         } else if !self.own[1].test(HQ[1]) {
