@@ -877,3 +877,50 @@ fn marks_read_otherwise_are_flooded_again_as_before() {
         );
     }
 }
+
+#[test]
+fn units_of_level_holds_the_units_of_that_level_after_every_command() {
+    // E124: the search reads the units of a level as one bitboard between
+    // the commands of a turn, so it must match each unit's level there too.
+    let check = |state: &State, context: &str| {
+        let units = state.units(0) | state.units(1);
+        for level in 1..=3u8 {
+            let mut expected = Bits::EMPTY;
+            for cell in units.iter() {
+                if state.unit_level(cell) == Some(level) {
+                    expected.set(cell);
+                }
+            }
+            assert_eq!(
+                state.units_of_level(level),
+                expected,
+                "{context} level {level}"
+            );
+        }
+    };
+    let mut rng = Rng::new(124);
+    let mut checked = 0;
+    for league in LEAGUES {
+        for seed in 0..20 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                let mut commands = Vec::new();
+                state.random_turn(&mut rng, &mut commands);
+                for &command in &commands {
+                    state.apply(command);
+                    check(
+                        &state,
+                        &format!("{seed} {league:?} turn {}", state.game_turn()),
+                    );
+                    checked += 1;
+                    if state.outcome().is_some() {
+                        break;
+                    }
+                }
+                state.end_turn();
+                check(&state, &format!("{seed} {league:?} end of turn"));
+            }
+        }
+    }
+    assert!(checked > 5_000, "{checked} commands checked");
+}
