@@ -10,7 +10,7 @@ sprt: accepted
 elo: +7.9 [+1.8, +14.0]
 pairs: 4400
 full_time: +7.9 [+1.8, +14.0]
-decision: waiting
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -133,8 +133,10 @@ gains ("Combine with E120 if it gains"). The SPRT above tested
 `3e124d07`; a combined release takes that number.
 
 It ships in the combined `ice-and-fire-v035` with E120 (the deep step in
-free time), whose pull request carries this entry; the owner chose it on
-2026-11-28 ("Combine weights + f2t").
+free time), whose pull request #413 carries this entry; the owner chose it
+on 2026-11-28 ("Combine weights + f2t"). The combined release's SPRT
+accepted against v034 at +29.4 [+13.2, +45.7] after 640 pairs (see
+[E120](E120-free-depth.md)).
 
 ## What was learned
 

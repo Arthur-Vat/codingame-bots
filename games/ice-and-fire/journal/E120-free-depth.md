@@ -6,11 +6,11 @@ parent: ice-and-fire-v034
 hypothesis: About half of the middle game's turns end before their time, at the cap of climbs or out of first actions to start from; using that time to re-rank the two best plans by a whole turn search of ours after each of their two worst replies looks one turn further at no cost to today's search, and beats v035's weights alone (E116) and ice-and-fire-v034.
 change: After today's search stops on its own with time left, its two best plans, today's choice first, are each searched again after their two worst replies by a whole turn search of ours (with its own replies from the opponent) in the time left, and the plan with the better worst leaf is played; a plan whose leaves cannot all be searched is not compared. Released with E116's weights (ADR 0062).
 release: ice-and-fire-v035
-sprt: pending
-elo: pending
-pairs: pending
-full_time: pending
-decision: pending
+sprt: accepted
+elo: +29.4 [+13.2, +45.7]
+pairs: 640
+full_time: +29.4 [+13.2, +45.7]
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -97,4 +97,38 @@ one candidate (ADR 0062), the SPRT judging the sum against v034.
 
 ## SPRT
 
-Pending.
+Accepted on the pull request, for the combined release (E116's weights
+and this deep step), against `ice-and-fire-v034`
+([run 46186331699](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46186331699),
+at 66f57ad), each runner calibrated to CodinGame's speed and real limit, in
+blocks of 10 pairs over 8 runners:
+
+```
+Smoke test against ice-and-fire-random: 200 wins in 200 games, no fault.
+ice-and-fire-v035 vs ice-and-fire-v034: 1280 games, 640 complete pairs
+  ice-and-fire-v035: 694 wins, 0 draws, 586 losses (score 54.2%)
+  Elo of ice-and-fire-v035 over ice-and-fire-v034: +29.4 [+13.2, +45.7] (95%, from pairs)
+  pairs by ice-and-fire-v035's points (0, 1/2, 1, 3/2, 2): [90, 0, 406, 0, 144]
+  ice-and-fire-v035 faults: 2 timeouts, 0 crashes, 0 invalid answers
+  ice-and-fire-v034 faults: 2 timeouts, 0 crashes, 0 invalid answers
+  slowest answer: ice-and-fire-v035 432.8 ms, ice-and-fire-v034 429.4 ms
+SPRT elo0=0 elo1=10 alpha=0.05 beta=0.05: LLR 3.60 (bounds -2.94, 2.94) after 640 pairs
+Verdict: ACCEPTED: ice-and-fire-v035 is stronger than ice-and-fire-v034
+```
+
+A first run at 1ffdb32, before the fix of the deep step's comparison, had
+also accepted: +21.4 [+8.2, +34.6] after 960 pairs
+([run 46184556814](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46184556814)).
+
+## What was learned
+
+- Looking one turn further pays at CodinGame's speed once it takes no time
+  from today's search: the time the search leaves unused (half the middle
+  game's turns) is enough for two plans and two replies each.
+- The sum came out above its parts' screenings (E116's SPRT +7.9, this
+  step's screenings +5 to +9 on top of it): the deep step may gain more
+  with the fitted weights than its screenings against them showed, or the
+  SPRT's early stop at 640 pairs reads high. Its interval (+13 to +46)
+  excludes the weights' own +7.9 only at its low end.
+- Depth in free time grows with every saving in today's search: a faster
+  search leaves more time to look further.
