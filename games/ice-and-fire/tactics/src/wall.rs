@@ -79,6 +79,19 @@ fn cheapest_chains(state: &State, budget: i64) -> Vec<Vec<(usize, u8)>> {
 /// of its units first when `moves`), for at most `budget` gold, that removes
 /// opponent cells or units. Scored as [`crate::cut::cuts`] scores its cuts.
 pub fn walls(state: &State, budget: i64, limit: usize, moves: bool) -> Vec<Cut> {
+    walls_spending(state, budget, limit, moves, 0)
+}
+
+/// [`walls`] whose chains cost `min_cost` gold or more: only the cuts that
+/// spend most of a budget, as the opponent's devastating cuts do (v036's 57
+/// missed cuts spent a median 83% of the opponent's gold), for less time.
+pub fn walls_spending(
+    state: &State,
+    budget: i64,
+    limit: usize,
+    moves: bool,
+    min_cost: i64,
+) -> Vec<Cut> {
     if state.outcome().is_some() || limit == 0 {
         return Vec::new();
     }
@@ -108,6 +121,10 @@ pub fn walls(state: &State, budget: i64, limit: usize, moves: bool) -> Vec<Cut> 
     let mut found: Vec<Cut> = Vec::new();
     for (start, prefix) in &starts {
         for chain in cheapest_chains(start, budget) {
+            let price: i64 = chain.iter().map(|&(_, level)| 10 * i64::from(level)).sum();
+            if price < min_cost {
+                continue;
+            }
             let mut after = start.clone();
             let mut commands = prefix.clone();
             let mut cost = 0;
