@@ -805,6 +805,20 @@ enqueue "$post_name" 02 200 "$(done_reply 5404 "$(tglog 9404 seed=2 Gamma 33 0 '
 run batch toy "$release_file" --opponents Gamma --games-per-opponent 4 --name tkeep --play --data "$bdata"
 expect "keep resume statuses" "$(jq -r '[.games[].status] | join(",")' "$bdata/toy/batches/tkeep.json")" "done,done,done,done"
 
+# A batch with fresh maps, resumed, plays the maps its file holds.
+enqueue "$post_name" 01 200 "$(done_reply 5405 "$(tglog 9405 seed=1 Gamma 33 0 '[300,100]')" 5 20)"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 3 --fresh-maps --name tfr --max-games 1 --play --data "$bdata"
+expect "fresh batch first run" "$rc" 0
+seeds1="$(jq -c '.seeds' "$bdata/toy/batches/tfr.json")"
+fresh3="$(jq -r '.seeds[2]' "$bdata/toy/batches/tfr.json")"
+enqueue "$post_name" 01 200 "$(done_reply 5406 "$(tglog 9406 seed=2 Gamma 33 0 '[300,100]')" 5 20)"
+enqueue "$post_name" 02 200 "$(done_reply 5407 "$(tglog 9407 "$fresh3" Gamma 33 0 '[300,100]')" 4 10)"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 3 --fresh-maps --name tfr --play --data "$bdata"
+expect "fresh batch resumed" "$rc" 0
+expect "fresh batch keeps its maps" "$(jq -c '.seeds' "$bdata/toy/batches/tfr.json")" "$seeds1"
+expect "resumed game on the stored fresh map" "$(jq -r '.game_options' "$STUB_DIR/post-$(posts).json")" "$fresh3"
+expect "fresh batch done" "$(jq -r '[.games[].status] | join(",")' "$bdata/toy/batches/tfr.json")" "done,done,done"
+
 # A limit that cannot be read stops the batch, with status 1, before any game.
 echo 500 >"$STUB_DIR/$lim_name.status"
 before="$(posts)"

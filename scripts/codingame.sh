@@ -963,8 +963,8 @@ new_batch() { # new_batch <name> <sha256>
 # INVALID_OPPONENT, which a retry would meet again).
 playable_jq='(.status == "planned" or (.status == "failed" and ((.failure // "") | test("^[A-Z][A-Z0-9_]*$") | not)))'
 
-# The name of the newest unfinished batch of this release (file) and maps
-# with the same opponents (the named ones, or as many as --top), if any.
+# The name of the newest unfinished batch of this release (file) and number of
+# maps with the same opponents (the named ones, or as many as --top), if any.
 find_resumable() { # find_resumable <release sha256>
   local f names_json="[]" names_arr=()
   if [[ -n $opp_names ]]; then
