@@ -38,6 +38,35 @@ it or `BUDGET_MS` in `bots/plan/src/main.rs`.
 
 ## Screening
 
-Pending. Screenings cannot reproduce CodinGame's stalls: they measure what
-the lost search costs, not the timeouts saved, which only a ranking on
-CodinGame shows.
+Screenings cannot reproduce CodinGame's stalls: they measure what the lost
+search costs, not the timeouts saved, which only CodinGame shows. Against
+`ice-and-fire-v036`, 3,200 pairs a variant, 5 shards, at CodinGame's real
+limits
+([run 46244767715](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46244767715)):
+
+| Variant | What | Elo over v036 [95%] | Median answer, variant / v036 |
+| --- | --- | ---: | --- |
+| `control` | off | +0.9 [−4.4, +6.1] | the same |
+| `b43` | budget 43 ms | −9.4 [−15.4, −3.5] | about 1.5 ms less |
+| `b41` | budget 41 ms | −9.1 [−15.4, −2.9] | about 2.5 ms less |
+| `m4` | deep step ends 4 ms before the limit | −2.4 [−8.3, +3.5] | about 0.5 ms less |
+
+Commits: `control` `644383d`, `b43` `3570cf4`, `b41` `409b800`, `m4`
+`76d304f`. Faults: two timeouts of v036 in `b43`'s games, none else.
+
+## Where CodinGame's long turns are
+
+In the collected CodinGame games (our stderr, from game turn 7), a turn whose
+search stopped at its 32-climb cap left time free; with v034 such a turn
+almost never ran long, with E120's deep step (v035, v036) it runs to the
+limit:
+
+| Release | Turns stopped at the cap | of them 50 ms or more | Turns stopped by the clock | of them 50 ms or more |
+| --- | ---: | ---: | ---: | ---: |
+| v034 | 3,527 | 0.06% | 3,724 | 0.70% |
+| v035 | 1,369 | 0.80% | 2,060 | 0.78% |
+| v036 | 457 | 0.88% | 658 | 0.76% |
+
+So the deep step about doubled the turns exposed to a stall (from 0.39% of
+turns at 50 ms or more with v034 to 0.79% with v035), as the ranking
+timeouts did (4 of 159 games, then 7 of 160).
