@@ -152,7 +152,7 @@ const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// replies, found with these units moving first; `None` for none (v037).
 /// v036's 57 missed cuts were mostly walls, which the cut finder does not
 /// build.
-const WALLS: Option<Moves> = Some(Moves::None);
+const WALLS: Option<Moves> = Some(Moves::Front);
 /// E125: the least share of the opponent's gold, in percent, a wall must
 /// cost to be modeled: an all-in cut. In v036's CodinGame games the
 /// opponent played at least half of a 10-cell wall 65 to 94% of the time
