@@ -80,6 +80,30 @@ pub struct State {
     pub(crate) marked: bool,
 }
 
+impl State {
+    /// Whether `other` is the same position of the same game: every field
+    /// but the marks of the active cells, which only say how they were
+    /// found.
+    pub fn same_position(&self, other: &State) -> bool {
+        Arc::ptr_eq(&self.map, &other.map)
+            && self.league == other.league
+            && self.own == other.own
+            && self.active == other.active
+            && self.mine == other.mine
+            && self.tower == other.tower
+            && self.units == other.units
+            && self.level == other.level
+            && self.movable == other.movable
+            && self.unit_id == other.unit_id
+            && self.gold == other.gold
+            && self.income == other.income
+            && self.to_act == other.to_act
+            && self.game_turn == other.game_turn
+            && self.next_id == other.next_id
+            && self.outcome == other.outcome
+    }
+}
+
 /// The cells of `own` joined to `region`, which `own` holds: [`flood`]
 /// from cells already known to be joined to the HQ, so that it ends in a
 /// step or two when `own` only grew by a cell.

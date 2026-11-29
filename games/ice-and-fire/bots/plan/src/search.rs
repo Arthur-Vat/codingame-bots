@@ -1037,6 +1037,16 @@ impl Search {
     }
 }
 
+/// The replies already found for a plan that ends in the same position as
+/// `end` (E126): plans whose commands differ only in their order often do,
+/// and the replies depend on the position alone.
+fn known_answers(plans: &[Plan], end: &State) -> Option<Vec<Reply>> {
+    plans
+        .iter()
+        .find(|p| p.own.is_some() && p.end.same_position(end))
+        .and_then(|p| p.own.clone())
+}
+
 /// Adds the replies `found` that the memory does not hold, then keeps the
 /// [`MEMORY_CAP`] most damaging. Whether the memory changed.
 fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
@@ -1183,7 +1193,8 @@ fn think_in(
         let mut plan = plan;
         let mut more = false;
         if !stop && !same {
-            let found = search.answers(&plan.end);
+            let found =
+                known_answers(&plans, &plan.end).unwrap_or_else(|| search.answers(&plan.end));
             more = remember(&found, &mut memory);
             plan.own = Some(found);
         }
@@ -1265,7 +1276,8 @@ fn think_in(
         if !VERIFY || plans[index].own.is_some() || late() {
             break;
         }
-        let found = search.answers(&plans[index].end);
+        let found = known_answers(&plans, &plans[index].end)
+            .unwrap_or_else(|| search.answers(&plans[index].end));
         plans[index].own = Some(found);
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));
