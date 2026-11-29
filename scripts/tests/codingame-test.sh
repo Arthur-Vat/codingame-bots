@@ -379,6 +379,20 @@ expect "dry run writes nothing" "$(find "$tmp_dir/dry" -mindepth 1 2>/dev/null |
 run batch toy "$release_file" --top 2 --name tdry --push
 expect "push without play" "$rc" 2
 
+# --fresh-maps: the file's maps first, then fresh ones, distinct and below 2^53.
+run batch toy "$release_file" --top 2 --games-per-opponent 5 --fresh-maps --name tfresh --data "$tmp_dir/dry"
+expect "fresh maps exit" "$rc" 0
+contains "fresh maps start with the file's" "$out" "maps: seed=1 seed=2 seed="
+fresh="$(sed -n 's/.*maps: seed=1 seed=2 //p' <<<"$out")"
+expect "three fresh maps" "$(wc -w <<<"$fresh" | tr -d ' ')" 3
+expect "fresh maps are seeds below 2^53" \
+  "$(for m in $fresh; do [[ $m =~ ^seed=[0-9]+$ ]] && ((${m#seed=} < (1 << 53))) && echo ok; done | sort -u)" ok
+expect "fresh maps distinct" "$(tr ' ' '\n' <<<"$fresh" | sort -u | wc -l | tr -d ' ')" 3
+contains "fresh maps total" "$out" "games: 10 to play of 10"
+expect "fresh dry run writes nothing" "$(find "$tmp_dir/dry" -mindepth 1 2>/dev/null | wc -l | tr -d ' ')" 0
+run fetch toy --fresh-maps
+expect "fresh maps only with batch" "$rc" 2
+
 # 2 opponents x 2 maps: a done game at once, a 202 then a poll, a 409 then
 # success, a failed game then success; the first answer used up the quota.
 enqueue "$post_name" 01 200 "$(done_reply 5001 "$(tglog 9001 seed=1 Alpha 11 0 '[300,100]')" 0 37)"

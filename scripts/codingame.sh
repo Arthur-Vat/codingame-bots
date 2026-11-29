@@ -4,8 +4,8 @@
 #
 #   fetch GAME [--submission ID] [--backfill-releases] [--data DIR] [--push]
 #   batch GAME RELEASE.rs [--top N] [--opponents NAME,...] [--games-per-opponent K]
-#         [--seeds FILE] [--name NAME] [--keep N] [--max-hours H] [--max-games N]
-#         [--until-newer-release]
+#         [--seeds FILE] [--fresh-maps] [--name NAME] [--keep N] [--max-hours H]
+#         [--max-games N] [--until-newer-release]
 #         [--play] [--data DIR] [--push]
 #   replay GAME RELEASE.rs [--opponents NAME,...] [--all] [--seat N]
 #         [--since DATE] [--limit N] [--keep N] [--max-hours H] [--play]
@@ -76,8 +76,8 @@ usage() {
 Usage: scripts/codingame.sh fetch GAME [--submission ID] [--backfill-releases]
                 [--data DIR] [--push]
        scripts/codingame.sh batch GAME RELEASE.rs [--top N] [--opponents NAME,...]
-                [--games-per-opponent K] [--seeds FILE] [--name NAME] [--keep N]
-                [--max-hours H] [--max-games N] [--until-newer-release]
+                [--games-per-opponent K] [--seeds FILE] [--fresh-maps] [--name NAME]
+                [--keep N] [--max-hours H] [--max-games N] [--until-newer-release]
                 [--play] [--data DIR] [--push]
        scripts/codingame.sh replay GAME RELEASE.rs [--opponents NAME,...] [--all]
                 [--seat N] [--since DATE] [--limit N] [--keep N] [--max-hours H]
@@ -95,6 +95,9 @@ Usage: scripts/codingame.sh fetch GAME [--submission ID] [--backfill-releases]
                    batch: games against each opponent, on the first K maps of
                    the seeds file, cycled if it has fewer (10)
   --seeds FILE     batch: game options, one line a map (games/GAME/codingame-seeds.txt)
+  --fresh-maps     batch: the games beyond the seeds file's maps get fresh random
+                   maps (seed=N, 0 <= N < 2^53), drawn when the batch is made and
+                   kept in its file, rather than the file's maps again
   --name NAME      batch: name of the batch (DATE-RELEASE-topN); a batch of
                    that name that exists is resumed, only planned games played
   --keep N         batch, replay: stop (exit 0, games left planned) before a test
@@ -156,7 +159,7 @@ data_dir=""
 push=false
 top=10 per_opp=10 limit=20
 opp_names="" seeds_file="" batch_name="" kind="ranking" seat=-1 since=""
-play=false all=false keep=0 max_hours="" max_games=0 backfill=false until_newer=false
+play=false all=false keep=0 max_hours="" max_games=0 backfill=false until_newer=false fresh_maps=false
 while (($#)); do
   case "$1" in
     -h | --help)
@@ -214,6 +217,11 @@ while (($#)); do
     --until-newer-release)
       only batch
       until_newer=true
+      shift
+      ;;
+    --fresh-maps)
+      only batch
+      fresh_maps=true
       shift
       ;;
     --backfill-releases)
@@ -891,15 +899,30 @@ batch_totals() {
   done < <(jq -r '.opponents[].name' "$scratch/batch.json")
 }
 
+# A fresh map's seed, uniform in [0, 2^53): within a double's exact integers,
+# so that CodinGame takes and shows it unrounded.
+fresh_seed() {
+  local hex
+  hex="$(od -An -N8 -tx8 /dev/urandom | tr -d ' \n')"
+  echo $((0x$hex & ((1 << 53) - 1)))
+}
+
 # The batch of the leaderboard's top players (or the named ones) on the fixed
-# maps, in $scratch/batch.json; the snapshot in $scratch/snapshot.json.
+# maps (and, with --fresh-maps, fresh ones beyond them), in $scratch/batch.json;
+# the snapshot in $scratch/snapshot.json.
 new_batch() { # new_batch <name> <sha256>
   local seed_lines=() cycled=() i n now opps="[]" row nm names=()
   if [[ ! -f $seeds_file ]]; then die 2 "no seeds file $seeds_file"; fi
   mapfile -t seed_lines < <(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$seeds_file" | grep -v '^#' | grep -v '^$' || true)
   n=${#seed_lines[@]}
   ((n > 0)) || die 2 "no map in $seeds_file"
-  for ((i = 0; i < per_opp; i++)); do cycled+=("${seed_lines[i % n]}"); done
+  for ((i = 0; i < per_opp; i++)); do
+    if ((i < n)) || [[ $fresh_maps != true ]]; then
+      cycled+=("${seed_lines[i % n]}")
+    else
+      cycled+=("seed=$(fresh_seed)")
+    fi
+  done
 
   open_session
   now="$(now_utc)"
