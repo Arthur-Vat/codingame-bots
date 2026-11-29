@@ -552,7 +552,7 @@ pub const STUCK_PARK: i64 = 0;
 /// [`FAR_FROM`] to [`FAR_UNTIL`] (E123): land claimed away from the fight, as
 /// zasmu's trainings far from the front in turns 5 to 8 claim it. 0 for
 /// nothing.
-pub const FAR: i64 = 2;
+pub const FAR: i64 = 0;
 /// See [`FAR`].
 pub const FAR_STEPS: u32 = 4;
 /// See [`FAR`].
@@ -694,7 +694,7 @@ pub const GOAL_BAND: i64 = 2;
 /// it): each cell of the map nearer to a side's active land than to the
 /// enemy's (in steps over valid cells, as `econ::distances`) counts this
 /// much for it, until game turn [`VORONOI_UNTIL`]; 0 for nothing (v030).
-pub const VORONOI: i64 = 0;
+pub const VORONOI: i64 = 1;
 /// See [`VORONOI`].
 pub const VORONOI_UNTIL: u32 = 14;
 
