@@ -11,7 +11,7 @@ elo: +7.9 [+1.8, +14.0]
 pairs: 4400
 full_time: +7.9 [+1.8, +14.0]
 decision: promoted
-cg_rank: not reported
+cg_rank: shipped in ice-and-fire-v035 with E120, whose entry records its rank (Legend, 2nd of 93, score 32.11, 2026-11-29)
 ---
 
 ## Why
