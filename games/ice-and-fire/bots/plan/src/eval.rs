@@ -521,6 +521,92 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
     IDLE_STEP * steps
 }
 
+/// What each step of a level 1 unit's distance to the nearest cell it could
+/// take, beyond the first, costs its side (E121): 0 for nothing (v035).
+/// [`idle`] counts the distance to the nearest cell that is not the side's,
+/// and a unit on the border is next to an enemy cell even when a unit or a
+/// tower makes it untakeable, so it pays nothing there; in 1,204 games
+/// against zasmu, our level 1 units stood still 7.4 points more often than
+/// his, on the border and on a joint above all.
+pub const STUCK_STEP: i64 = 2;
+
+/// The game turn from which [`stuck`] counts (E121).
+pub const STUCK_FROM: u32 = 9;
+
+/// The farthest distance [`stuck`] counts (E121): a unit farther, or with no
+/// takeable cell over its side's land, is at this distance.
+pub const STUCK_CAP: i64 = 3;
+
+/// Whether a unit with an enemy unit within 2 steps pays nothing in
+/// [`stuck`], since it guards (E121).
+pub const STUCK_GUARD: bool = false;
+
+/// What a level-1 unit of the side to act pays when it ends the turn next
+/// to a takeable cell while it could still have moved (E121): it waited
+/// beside land it could take. 0 for nothing.
+pub const STUCK_PARK: i64 = 0;
+
+/// What the level 1 units of `seat` on its active cells cost it for standing
+/// away from a cell they could take (E121), by the switches above.
+pub(crate) fn stuck(state: &State, seat: usize) -> i64 {
+    stuck_with(
+        state,
+        seat,
+        (STUCK_STEP, STUCK_FROM, STUCK_CAP, STUCK_GUARD, STUCK_PARK),
+    )
+}
+
+/// [`stuck`] with the switches `(step, from, cap, guard)`: from game turn
+/// `from`, each level 1 unit of `seat` on its active cells costs `step` for
+/// every step of its distance, beyond the first, to the nearest cell that a
+/// level 1 unit of `seat` may enter and that is not its own (a free neutral
+/// cell, or an enemy cell with no unit, no tower and no tower beside it),
+/// counted over its side's land and those cells, up to `cap`; with `guard`,
+/// a unit with an enemy unit within 2 steps costs nothing.
+pub(crate) fn stuck_with(
+    state: &State,
+    seat: usize,
+    (step, from, cap, guard, park): (i64, u32, i64, bool, i64),
+) -> i64 {
+    if step == 0 || state.game_turn() < from {
+        return 0;
+    }
+    let valid = state.map().valid;
+    let mut units = Bits::EMPTY;
+    for cell in (state.units(seat) & state.active(seat)).iter() {
+        if state.unit_level(cell) == Some(1) {
+            units |= Bits::cell(cell);
+        }
+    }
+    if guard {
+        let mut near = state.units(1 - seat);
+        for _ in 0..2 {
+            near = (near | near.neighbours()) & valid;
+        }
+        units = units.and_not(near);
+    }
+    if units == Bits::EMPTY {
+        return 0;
+    }
+    let takeable = state.enterable(seat, 1).and_not(state.owned(seat));
+    let road = state.owned(seat) | takeable;
+    let mut within = takeable;
+    let mut counted = Bits::EMPTY;
+    let mut steps = 0;
+    let mut parked = 0;
+    for distance in 1..cap {
+        within = (within | within.neighbours()) & road;
+        let here = (units & within).and_not(counted);
+        steps += (distance - 1) * i64::from(here.count());
+        if distance == 1 && park != 0 && seat == state.to_act() {
+            parked = i64::from((here & state.movable_units()).count());
+        }
+        counted |= here;
+    }
+    steps += (cap - 1) * i64::from(units.and_not(counted).count());
+    step * steps + park * parked
+}
+
 /// What each frontier cell of a side guarded by one of its towers counts
 /// (E068): 0 for nothing (v027).
 pub const WALL: i64 = 8;
@@ -789,7 +875,8 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     let ours = exposed(state, seat);
     let theirs = exposed(state, 1 - seat);
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
-    score
+    score - stuck(state, seat)
+        + stuck(state, 1 - seat)
         + scaled(-2 * debt(state, seat) + 2 * debt(state, 1 - seat), w[7])
         + scaled(shape(state, seat), w[8])
         + scaled(

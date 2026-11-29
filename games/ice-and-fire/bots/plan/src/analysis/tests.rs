@@ -307,7 +307,8 @@ fn speed_writes_answers_that_it_then_expects() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// The evaluation as it was before the term weights (E116), copied.
+/// The evaluation as it was before the term weights (E116), copied, with
+/// E121's unweighted charge for stuck level-1 units.
 fn unweighted(state: &State, seat: usize) -> i64 {
     use crate::eval::*;
     let movers = [
@@ -322,7 +323,7 @@ fn unweighted(state: &State, seat: usize) -> i64 {
     let ours = exposed(state, seat);
     let theirs = exposed(state, 1 - seat);
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
-    score - 2 * debt(state, seat)
+    score - stuck(state, seat) + stuck(state, 1 - seat) - 2 * debt(state, seat)
         + 2 * debt(state, 1 - seat)
         + shape(state, seat)
         + strong_units(state, seat)
@@ -365,7 +366,8 @@ fn the_terms_add_up_to_the_evaluation_and_each_weight_scales_its_own() {
         }
         let seat = state.to_act();
         let terms = terms::raw(&state, seat);
-        let sum: i64 = terms.iter().sum();
+        let rest = terms::fixed(&state, seat);
+        let sum: i64 = terms.iter().sum::<i64>() + rest;
         let threat = eval_with(&state, seat, &[100; TERMS]) - sum;
         assert!(threat == 0 || threat == -WIN / 2, "{threat}");
         let mut w = [100; TERMS];
@@ -373,7 +375,7 @@ fn the_terms_add_up_to_the_evaluation_and_each_weight_scales_its_own() {
             *x = 25 + rng.below(276) as i64;
         }
         let weighted: i64 = terms.iter().zip(w).map(|(t, w)| t * w / 100).sum();
-        assert_eq!(eval_with(&state, seat, &w), weighted + threat);
+        assert_eq!(eval_with(&state, seat, &w), weighted + rest + threat);
     }
 }
 

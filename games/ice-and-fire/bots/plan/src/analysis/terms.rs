@@ -12,8 +12,10 @@
 //! `-WIN / 2`, which no weight touches), `eval` (the bot's evaluation) and
 //! `terms`, the terms in the order of `crate::eval::WEIGHTS`, ours less
 //! theirs. At weights of 100, for a position neither finished nor with the
-//! threat, the terms add up to `eval`. A position that cannot be read is
-//! reported on stderr and left out.
+//! threat, the terms and `fixed` add up to `eval`: `fixed` is the part of
+//! the evaluation no weight touches (E121's charge for level-1 units standing
+//! far from land they can take, `crate::eval::stuck`). A position that cannot
+//! be read is reported on stderr and left out.
 
 use std::fmt::Write as _;
 
@@ -75,6 +77,12 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
     out
 }
 
+/// The part of the score of `seat` in a game not over that no weight
+/// touches, besides the threat to the HQ: E121's [`stuck`], ours less theirs.
+pub fn fixed(state: &State, seat: usize) -> i64 {
+    -stuck(state, seat) + stuck(state, 1 - seat)
+}
+
 /// Runs `terms` with its arguments (after the word `terms`).
 pub fn run(args: &[String]) -> Result<String, String> {
     let mut positions = None;
@@ -114,7 +122,8 @@ pub fn run(args: &[String]) -> Result<String, String> {
         } else {
             raw(&state, seat)
         };
-        let sum: i64 = terms.iter().sum();
+        let rest = if finished { 0 } else { fixed(&state, seat) };
+        let sum: i64 = terms.iter().sum::<i64>() + rest;
         let threat = !finished && value - sum == -WIN / 2;
         let mut fields = String::new();
         for (name, term) in NAMES.iter().zip(terms) {
@@ -125,7 +134,7 @@ pub fn run(args: &[String]) -> Result<String, String> {
         }
         let _ = writeln!(
             out,
-            "{{\"name\":\"{}\",\"ply\":{},\"seat\":{seat},\"turn\":{},\"finished\":{finished},\"threat\":{threat},\"eval\":{value},\"terms\":{{{fields}}}}}",
+            "{{\"name\":\"{}\",\"ply\":{},\"seat\":{seat},\"turn\":{},\"finished\":{finished},\"threat\":{threat},\"eval\":{value},\"fixed\":{rest},\"terms\":{{{fields}}}}}",
             position.name, position.ply, position.game_turn
         );
     }
