@@ -258,6 +258,14 @@ impl State {
         (cell < CELLS && (self.units[0] | self.units[1]).test(cell)).then(|| self.level_at(cell))
     }
 
+    /// The units of either seat whose level is `level` (1 to 3), as one
+    /// bitboard: the same as testing [`State::unit_level`] on each unit, at
+    /// the cost of one read.
+    pub fn units_of_level(&self, level: u8) -> Bits {
+        debug_assert!((1..=3).contains(&level), "unit level {level} is not 1 to 3");
+        self.level[usize::from(level) - 1]
+    }
+
     /// The id of the unit on `cell`, if there is one.
     pub fn unit_id(&self, cell: usize) -> Option<u32> {
         (cell < CELLS && (self.units[0] | self.units[1]).test(cell)).then(|| self.unit_id[cell])

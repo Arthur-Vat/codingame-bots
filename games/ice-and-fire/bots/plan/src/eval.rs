@@ -96,12 +96,10 @@ pub(crate) fn movers_from(state: &State, seat: usize, from: u8) -> Bits {
     if from > 3 {
         return movers;
     }
-    for cell in (state.units(seat) & state.active(seat)).iter() {
-        if state.unit_level(cell).is_some_and(|level| level >= from) {
-            movers |= Bits::cell(cell);
-        }
+    for level in from.max(1)..=3 {
+        movers |= state.units_of_level(level);
     }
-    movers
+    movers & state.units(seat) & state.active(seat)
 }
 
 /// The cells, other than its active cells, that `side` can take at its next
@@ -415,11 +413,7 @@ pub(crate) fn debt(state: &State, seat: usize) -> i64 {
     if state.gold(seat) + state.income(seat) >= 0 {
         return 0;
     }
-    (state.units(seat) & state.active(seat))
-        .iter()
-        .filter_map(|cell| state.unit_level(cell))
-        .map(|level| 10 * i64::from(level))
-        .sum()
+    ice_and_fire_tactics::eval::unit_cost(state, state.units(seat) & state.active(seat))
 }
 
 /// How much less than its training cost a level-2 unit is worth (E020).
@@ -434,15 +428,8 @@ const UPKEEP: [i64; 2] = [4, 20];
 
 /// The level-2 and level-3 units of `seat` on active cells.
 fn strong(state: &State, seat: usize) -> [i64; 2] {
-    let mut count = [0; 2];
-    for cell in (state.units(seat) & state.active(seat)).iter() {
-        match state.unit_level(cell) {
-            Some(2) => count[0] += 1,
-            Some(3) => count[1] += 1,
-            _ => {}
-        }
-    }
-    count
+    let units = state.units(seat) & state.active(seat);
+    [2, 3].map(|level| i64::from((units & state.units_of_level(level)).count()))
 }
 
 /// What the level-2 and level-3 units of `seat` count beyond the shared
@@ -500,14 +487,10 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
     }
     let valid = state.map().valid;
     let mut units = Bits::EMPTY;
-    for cell in (state.units(seat) & state.active(seat)).iter() {
-        if state
-            .unit_level(cell)
-            .is_some_and(|level| level <= IDLE_LEVEL)
-        {
-            units |= Bits::cell(cell);
-        }
+    for level in 1..=IDLE_LEVEL.min(3) {
+        units |= state.units_of_level(level);
     }
+    let units = units & state.units(seat) & state.active(seat);
     let mut within = valid.and_not(state.owned(seat));
     let mut counted = Bits::EMPTY;
     let mut steps = 0;
@@ -572,12 +555,7 @@ pub(crate) fn stuck_with(
         return 0;
     }
     let valid = state.map().valid;
-    let mut units = Bits::EMPTY;
-    for cell in (state.units(seat) & state.active(seat)).iter() {
-        if state.unit_level(cell) == Some(1) {
-            units |= Bits::cell(cell);
-        }
-    }
+    let mut units = state.units(seat) & state.active(seat) & state.units_of_level(1);
     if guard {
         let mut near = state.units(1 - seat);
         for _ in 0..2 {

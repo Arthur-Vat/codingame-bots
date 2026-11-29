@@ -19,11 +19,7 @@ const MAX_PRESSURE: i64 = 200;
 /// one by one (E116).
 pub fn side_parts(state: &State, seat: usize) -> [i64; 5] {
     let active = state.active(seat);
-    let units: i64 = (state.units(seat) & active)
-        .iter()
-        .filter_map(|cell| state.unit_level(cell))
-        .map(|level| 10 * i64::from(level))
-        .sum();
+    let units = unit_cost(state, state.units(seat) & active);
     [
         state.gold(seat),
         3 * state.income(seat),
@@ -31,6 +27,15 @@ pub fn side_parts(state: &State, seat: usize) -> [i64; 5] {
         units,
         10 * i64::from((state.towers() & active).count()),
     ]
+}
+
+/// The training cost of the units on `cells`: 10 a level.
+pub fn unit_cost(state: &State, cells: Bits) -> i64 {
+    (1..=3u8)
+        .map(|level| {
+            10 * i64::from(level) * i64::from((cells & state.units_of_level(level)).count())
+        })
+        .sum()
 }
 
 /// What a side has: the sum of [`side_parts`].
