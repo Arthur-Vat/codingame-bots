@@ -91,3 +91,25 @@ on every shard).
 No variant beats the control by more than the noise: `front60` is +3.9
 over it, inside both intervals; walls of trainings alone lose. As in E064,
 modeling one more threat, even a likely one, costs about what it saves.
+
+## The offline check
+
+The owner then asked why the walls did not gain, and chose (2026-11-29,
+"Offline check first") to replay the 57 missed positions, and 300 drawn
+from v036's other plies, with the analysis builds of `control` and
+`front` (`judge` and `surprise`, 600 tries, no deadline; scratch work of
+the session, not committed). The real reply is replayed against each
+build's own plan, as far as the rules accept its commands:
+
+| Positions | Plan changed by the walls | Real reply's damage, control's plan / front's (median) | Front's plan better / worse against the real reply |
+| --- | ---: | --- | --- |
+| The 57 misses | 37 | 167 / 43 (of the 37) | 27 / 9 |
+| 296 others (4 left out for an HQ-sized value) | 89 | | 48 / 27 |
+
+So the search is able to answer a wall: in two misses out of three it
+plays another plan, and that plan takes far less of the real reply's
+damage. But it also changes its plan in 30% of ordinary positions, where
+the control's own model scores the new plan a little lower (worse in 44,
+better in 31). A real reply replayed against a plan it was not aimed at
+flatters any changed plan, so these figures cannot weigh the two sides;
+the screening does, and finds them even.
