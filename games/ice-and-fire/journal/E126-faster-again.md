@@ -6,11 +6,11 @@ parent: ice-and-fire-v036
 hypothesis: v037's search (E124) a further tenth cheaper, every answer unchanged, gets more tries in each turn of CodinGame's time; with E124 in the same release (ADR 0062), it beats ice-and-fire-v036.
 change: Four changes that leave every answer as it was (the replies of a plan's end position found once for every plan that ends there, the greedy reply's lethal search stopped once every cell left costs more than the gold, a larger cache of the shape term, and only the mover's income recomputed after a command that leaves the opponent's land and units as they were), on E124's v037.
 release: ice-and-fire-v037
-sprt: pending
-elo: none
-pairs: none
-full_time: none
-decision: pending
+sprt: accepted
+elo: +10.9 [+2.2, +19.5]
+pairs: 2080
+full_time: +10.9 [+2.2, +19.5]
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -78,4 +78,40 @@ the combined release against `ice-and-fire-v036` on #423.
 
 ## SPRT
 
-Pending.
+The combined release (E124 and E126) against `ice-and-fire-v036`, accepted
+on the pull request
+([run 46298340627](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46298340627),
+second attempt, at 5d9bc9d), each runner calibrated to CodinGame's speed
+and real limit, in blocks of 10 pairs over 8 runners:
+
+```
+Smoke test against ice-and-fire-random: 200 wins in 200 games, no fault.
+ice-and-fire-v037 vs ice-and-fire-v036: 4160 games, 2080 complete pairs
+  ice-and-fire-v037: 2145 wins, 0 draws, 2015 losses (score 51.6%)
+  Elo of ice-and-fire-v037 over ice-and-fire-v036: +10.9 [+2.2, +19.5] (95%, from pairs)
+  pairs by ice-and-fire-v037's points (0, 1/2, 1, 3/2, 2): [319, 0, 1377, 0, 384]
+  ice-and-fire-v037 faults: 15 timeouts, 0 crashes, 0 invalid answers
+  ice-and-fire-v036 faults: 14 timeouts, 0 crashes, 0 invalid answers
+  slowest answer: ice-and-fire-v037 291.8 ms, ice-and-fire-v036 297.8 ms
+SPRT elo0=0 elo1=10 alpha=0.05 beta=0.05: LLR 2.99 (bounds -2.94, 2.94) after 2080 pairs
+Verdict: ACCEPTED: ice-and-fire-v037 is stronger than ice-and-fire-v036
+```
+
+Two runs before it passed the strength bound and were rejected for
+timeouts over the 1% cap, of both bots: at 273385e (the same minified
+release), +21.3 [+7.9, +34.9] after 880 pairs, with 33 timeouts of v037
+and 38 of v036 in 1,760 games
+([run 46296929595](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46296929595));
+at 5d9bc9d's first attempt, +26.7 [+10.4, +43.2] after 560 pairs, with 26
+and 17 in 1,120 games. GitHub's runners that evening were two to four
+times faster than those ADR 0048 measured (time scales 0.22 to 0.46 rather
+than about 0.82), which scales the tolerance down to 3 to 6 ms; in the
+second run's games the timeouts of both bots rose as the time scale fell
+(about 1% of games at 0.22, 0.3% at 0.46). The owner chose (2026-11-29,
+"Rerun, then look at calibration") to rerun once as it was and to study
+the calibration on fast runners apart. The accepted rerun drew slower
+runners (five of eight at 0.46).
+
+Over the three runs v037 scored +10.9 to +26.7; E124 alone had scored
++8.2 [+2.1, +14.3] and +19.8 [+7.7, +31.8]. A combined release ships once
+its SPRT accepts it, whatever its estimate (ADR 0062, decision 3).

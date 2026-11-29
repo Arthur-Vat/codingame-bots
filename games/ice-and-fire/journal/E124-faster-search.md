@@ -10,7 +10,7 @@ sprt: accepted
 elo: +8.2 [+2.1, +14.3]
 pairs: 3440
 full_time: +8.2 [+2.1, +14.3]
-decision: waiting
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -101,4 +101,6 @@ at its head commit `8edd7b8`; the next experiment (E125, walls in the
 opponent's reply model) builds on it, and a combined release takes that
 number. E125 was dropped; E126 (the search a further tenth cheaper, every
 answer unchanged) followed and remade `ice-and-fire-v037` with E124
-([E126](E126-faster-again.md)).
+([E126](E126-faster-again.md)). The combined release was accepted against
+`ice-and-fire-v036` at +10.9 [+2.2, +19.5] after 2,080 pairs and ships as
+`ice-and-fire-v037`.
