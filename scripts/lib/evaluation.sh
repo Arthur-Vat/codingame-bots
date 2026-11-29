@@ -43,7 +43,8 @@ releases() {
 # When TIME_SCALE and TIME_TOLERANCE_MS are `auto` (ADR 0048), measures
 # this machine with the game's CALIBRATION_BOT and sets them to give
 # CodinGame's speed and real limit: TIME_SCALE = CG_SPEED / the machine's
-# speed, TIME_TOLERANCE_MS = CG_EXTRA_MS x TIME_SCALE, rounded. Sets
+# speed, TIME_TOLERANCE_MS = CG_EXTRA_MS x TIME_SCALE, rounded, and at least
+# CG_MIN_TOLERANCE_MS when the game sets it (ADR 0064). Sets
 # MACHINE_SPEED (units a millisecond of the bot's workload), and
 # CALIBRATION_JOBS, to the empty string for fixed settings. $1 is the game,
 # $2 a working directory. The bot runs in CALIBRATION_JOBS copies at once
@@ -67,6 +68,10 @@ calibrate_settings() {
       exit 2
     fi
   done
+  if [[ -n ${CG_MIN_TOLERANCE_MS:-} && ! $CG_MIN_TOLERANCE_MS =~ ^[0-9]+$ ]]; then
+    echo "error: CG_MIN_TOLERANCE_MS must be a whole number of milliseconds (now $CG_MIN_TOLERANCE_MS)" >&2
+    exit 2
+  fi
   local dir="$2" stretch="${CALIBRATION_STRETCH_MS:-1000}" bin pids=() i
   CALIBRATION_JOBS="${CALIBRATION_JOBS:-$(nproc)}"
   if [[ ! $CALIBRATION_JOBS =~ ^[1-9][0-9]*$ || ! $stretch =~ ^[1-9][0-9]*$ ]]; then
@@ -101,7 +106,11 @@ calibrate_settings() {
   }
   rm -f "$dir"/calibration-*.txt
   TIME_SCALE="$(awk -v cg="$CG_SPEED" -v here="$MACHINE_SPEED" 'BEGIN { printf "%.3f", cg / here }')"
-  TIME_TOLERANCE_MS="$(awk -v extra="$CG_EXTRA_MS" -v scale="$TIME_SCALE" 'BEGIN { printf "%d", extra * scale + 0.5 }')"
+  TIME_TOLERANCE_MS="$(awk -v extra="$CG_EXTRA_MS" -v scale="$TIME_SCALE" -v floor="${CG_MIN_TOLERANCE_MS:-0}" 'BEGIN {
+    tolerance = int(extra * scale + 0.5)
+    if (tolerance < floor + 0) tolerance = floor + 0
+    printf "%d", tolerance
+  }')"
   if [[ ! $TIME_SCALE =~ ^[0-9]+\.[0-9]+$ ]] || ! awk -v scale="$TIME_SCALE" 'BEGIN { exit !(scale > 0) }'; then
     echo "error: the calibration gave a time scale of '$TIME_SCALE'" >&2
     exit 2

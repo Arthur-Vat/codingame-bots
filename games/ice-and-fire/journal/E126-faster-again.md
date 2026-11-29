@@ -110,7 +110,7 @@ second run's games the timeouts of both bots rose as the time scale fell
 (about 1% of games at 0.22, 0.3% at 0.46). The owner chose (2026-11-29,
 "Rerun, then look at calibration") to rerun once as it was and to study
 the calibration on fast runners apart. The accepted rerun drew slower
-runners (five of eight at 0.46).
+runners (four of eight at 0.46).
 
 Over the three runs v037 scored +10.9 to +26.7; E124 alone had scored
 +8.2 [+2.1, +14.3] and +19.8 [+7.7, +31.8]. A combined release ships once

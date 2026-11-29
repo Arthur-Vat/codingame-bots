@@ -6,7 +6,8 @@
 # Usage: scripts/calibrate.sh GAME [JOBS]
 #
 # The game's evaluation.env must set TIME_SCALE=auto and
-# TIME_TOLERANCE_MS=auto, its CALIBRATION_BOT, CG_SPEED and CG_EXTRA_MS. The
+# TIME_TOLERANCE_MS=auto, its CALIBRATION_BOT, CG_SPEED and CG_EXTRA_MS, and
+# may set CG_MIN_TOLERANCE_MS, the least tolerance (ADR 0064). The
 # calibration bot runs its workload in JOBS copies at once, as many as the
 # games the screening will play at a time (the number of CPUs by default, the
 # arena's default --jobs): a machine whose CPUs share physical cores is

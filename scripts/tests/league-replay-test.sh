@@ -58,13 +58,13 @@ chmod +x "$repo/target/release/cg-bundler" "$repo/scripts/cg-check.sh" "$tmp_dir
 
 # Runs calibrate_settings in the repository with the settings given and
 # prints scale, tolerance, speed and jobs.
-calibrate() { # calibrate <TIME_SCALE> <TIME_TOLERANCE_MS> <CALIBRATION_JOBS>
+calibrate() { # calibrate <TIME_SCALE> <TIME_TOLERANCE_MS> <CALIBRATION_JOBS> [CG_MIN_TOLERANCE_MS]
   (
     cd "$repo"
     # shellcheck source=/dev/null
     source scripts/lib/evaluation.sh
     export PROBE_BOT="$tmp_dir/probe" CALIBRATION_BOT=probe CG_SPEED=11 CG_EXTRA_MS=13
-    export CALIBRATION_STRETCH_MS=1
+    export CALIBRATION_STRETCH_MS=1 CG_MIN_TOLERANCE_MS="${4:-}"
     TIME_SCALE="$1" TIME_TOLERANCE_MS="$2" CALIBRATION_JOBS="$3"
     calibrate_settings toy target/calibration
     echo "$TIME_SCALE $TIME_TOLERANCE_MS $MACHINE_SPEED $CALIBRATION_JOBS"
@@ -76,6 +76,14 @@ calibrate() { # calibrate <TIME_SCALE> <TIME_TOLERANCE_MS> <CALIBRATION_JOBS>
 expect_equal "calibrated settings" "0.759 10 14.50 2" "$(calibrate auto auto 2 2>/dev/null)"
 # One copy gives the same 20 / 2 speeds' median.
 expect_equal "one copy" "0.759 10 14.50 1" "$(calibrate auto auto 1 2>/dev/null)"
+# A floor on the tolerance (ADR 0064) raises a smaller one, and leaves a
+# larger one as it is.
+expect_equal "tolerance floor above" "0.759 12 14.50 2" "$(calibrate auto auto 2 12 2>/dev/null)"
+expect_equal "tolerance floor below" "0.759 10 14.50 2" "$(calibrate auto auto 2 6 2>/dev/null)"
+checks=$((checks + 1))
+if calibrate auto auto 2 x >/dev/null 2>&1; then
+  fail "a floor that is not a number should be an error"
+fi
 # Fixed settings are left alone, with no speed.
 expect_equal "fixed settings" "1 0  " "$(calibrate 1 0 4 2>/dev/null)"
 checks=$((checks + 1))
