@@ -61,9 +61,10 @@ each.
 ## What was learned
 
 Every variant lost, and the more land away from the enemy counted, the
-more: valuing land on its own, rather than through what the search already
-counts (active cells, income, the shape), pulls the search away from the
-contact in turns 7 to 14, where v036 does better. Zasmu's far trainings in
-turns 5 to 8 may rather be a matter of the opening (our turns 1 to 6 are
-planned by E095's opening, the search plays from turn 7), not tested here. The Voronoi term, which gained +15.2 in one of E076's
+more. Valuing land on its own, beyond what the search already counts
+(active cells, income, the shape), probably pulls the search away from the
+contact in turns 7 to 14, where v036 does better; this was not measured.
+Zasmu's far trainings in turns 5 to 8 may rather be a matter of the opening
+(our turns 1 to 6 are planned by E095's opening, the search plays from turn
+7), not tested here. The Voronoi term, which gained +15.2 in one of E076's
 combinations, loses on v036.

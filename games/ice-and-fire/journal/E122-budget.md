@@ -17,7 +17,8 @@ cg_rank: not reported
 ## Why
 
 v035 lost 7 of its 160 CodinGame ranking games to a timeout of ours, v034 4
-of 159. A reproduction (2026-11-29) rebuilt 53 CodinGame and 38 arena
+of 159. A reproduction (2026-11-29, in a session's scratch work, not
+committed: the figures of this paragraph are its) rebuilt 53 CodinGame and 38 arena
 timeouts with our engine and timed each position 50 times: no step of the
 search overruns by itself (median 42 to 43 ms, 99th percentile 45 to 46,
 0.05 to 0.1% of runs above 50 ms at CodinGame's time scale), and the slow
@@ -67,9 +68,11 @@ limit:
 | v035 | 1,369 | 0.80% | 2,060 | 0.78% |
 | v036 | 457 | 0.88% | 658 | 0.76% |
 
-So the deep step about doubled the turns exposed to a stall (from 0.39% of
-turns at 50 ms or more with v034 to 0.79% with v035), as the ranking
-timeouts did (4 of 159 games, then 7 of 160).
+Over both kinds of turn, 0.39% of v034's turns took 50 ms or more (26 of
+7,251) and 0.79% of v035's (27 of 3,429): about twice as many, as the ranking
+timeouts were (4 of 159 games, then 7 of 160). The rise is in the turns
+that stopped at the cap, where the deep step runs, which fits the deep step
+as its cause, though nothing here proves it.
 
 ## Decision
 
