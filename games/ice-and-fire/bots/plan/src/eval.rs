@@ -552,7 +552,7 @@ pub const STUCK_PARK: i64 = 0;
 /// [`FAR_FROM`] to [`FAR_UNTIL`] (E123): land claimed away from the fight, as
 /// zasmu's trainings far from the front in turns 5 to 8 claim it. 0 for
 /// nothing.
-pub const FAR: i64 = 1;
+pub const FAR: i64 = 2;
 /// See [`FAR`].
 pub const FAR_STEPS: u32 = 4;
 /// See [`FAR`].
