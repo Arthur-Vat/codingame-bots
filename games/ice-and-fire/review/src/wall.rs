@@ -3,16 +3,16 @@
 //! cuts the opponent's land beyond it off from its HQ (the study of v036's
 //! missed cuts, 2026-11-29).
 //!
-//! [`ice_and_fire_tactics::cut::cuts`] grows chains depth-first and keeps every prefix that
-//! takes something, so it finds short cuts; a wall takes nothing until its
-//! last cell closes it, and is often 6 to 10 trainings long. [`walls`] finds
-//! instead the cheapest chain of trainings from the player's land to every
-//! cell it can reach (each next cell next to the one before, as trainings
-//! must be), plays each and keeps those that remove the opponent's cells. A
-//! chain may start after one move of one of the player's units, or after a
-//! level-3 training
-//! on one of the opponent's towers next to the player's land, which frees
-//! the cells the tower guarded.
+//! [`ice_and_fire_tactics::cut::cuts`] grows chains depth-first and keeps
+//! every prefix that takes something, so it finds short cuts; a wall takes
+//! nothing until its last cell closes it, and is often 6 to 10 trainings
+//! long. [`walls`] finds instead the cheapest chain of trainings from the
+//! player's land to every cell it can reach (each next cell next to the one
+//! before, as trainings must be), plays each and keeps those that remove the
+//! opponent's cells. A chain may start after one move of one of the
+//! player's units, or after a level-3 training on one of the opponent's
+//! towers next to the player's land, which frees the cells the tower
+//! guarded.
 
 use ice_and_fire_engine::{Bits, Command, Outcome, State, CELLS, SIZE};
 use ice_and_fire_tactics::cut::{holdings, Cut};
@@ -204,7 +204,9 @@ pub fn walls_spending(
             let now = holdings(&after, opp);
             let cells = before.cells - now.cells;
             let units = before.units - now.units;
-            if cells <= 0 && units <= 0 {
+            // A training refused on the way (after the HQ falls, say) can
+            // leave the wall cheaper than asked.
+            if (cells <= 0 && units <= 0) || spent < min_cost {
                 continue;
             }
             let buildings = before.buildings - now.buildings;

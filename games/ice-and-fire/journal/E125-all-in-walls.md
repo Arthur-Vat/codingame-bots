@@ -15,21 +15,20 @@ cg_rank: none
 ---
 
 ## Why
-## Why
 
 The owner asked (2026-11-29) whether our search misses devastating cuts.
 In v036's 201 collected CodinGame games (its ranking games and test
 games; `codingame-surprise` judged by v036's own search, with the wall
-columns `wall` and `wall_moves`; scratch
-work of the session, not committed: the figures of this section are its),
+columns `wall` and `wall_moves`; scratch work of the session, not committed: the figures of this section are its),
 57 replies of the opponent were worse for us than every modeled reply by
 50 or more and cut 5 or more of our cells or killed units worth 20 or
 more (10 a level). They spent a median 83% of the opponent's gold. Most were
 walls: a line of trainings across our land to an edge or the void, often
 after a unit's move or a tower taken first.
 
-A wall finder (`review/src/wall.rs`, then in the tactics crate: the cheapest chain of trainings from
-the opponent's active land to each cell, one bucket queue, a tower taken
+A wall finder (in the tactics crate on the experiment's branch, now
+`review/src/wall.rs`: the cheapest chain of trainings from the opponent's
+active land to each cell, one bucket queue, a tower taken
 first with a level-3 unit, optionally after one unit's move) explains them,
 counting a miss as found when a wall of 60% or more of the opponent's gold
 does as much damage:
@@ -50,7 +49,7 @@ The owner chose (2026-11-29, "All-in walls") to screen it.
 
 The owner then asked whether the experiment can gain much. The 57 misses
 came in 47 games, of which we won 14 (30%), against 73 of the other 150
-(49%); but in 21 of the 47 we were already behind before the first miss
+of the 197 games with a judged ply (49%); but in 21 of the 47 we were already behind before the first miss
 (the search's expected value below 0) and lost all 21, and where we were
 level or ahead we won 14 of 26. So the gain, if any, lies in those 26
 games, some 13% of all: perhaps +5 to +15 Elo. The owner chose
