@@ -1,7 +1,7 @@
 ---
 id: E118
 date: 2026-11-28
-pull_request: "#NN"
+pull_request: "#415"
 parent: ice-and-fire-v034
 hypothesis: Re-ranking today's best plans by a whole turn search of ours after each of the opponent's replies (four half-turns instead of two, the same evaluation) makes a much stronger offline teacher than wider search at the same time.
 change: An offline switch, `DEEP` (the number of candidates) and `DEEP_MS` (the deep turn's budget): after today's search, its N best plans and today's choice are each searched again after their replies (the memory's and their own) by `think` itself from the start of our next turn, the time left divided evenly over the leaves; a candidate's score is its worst leaf, and the best candidate is played, today's on a tie.
