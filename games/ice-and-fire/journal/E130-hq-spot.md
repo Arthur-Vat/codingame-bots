@@ -85,3 +85,35 @@ control, in 6,400 games each; v037 between 1 and 3 in each.
 Symmetric tie-breaks alone are level with v037. Taking the HQ's mine spot
 on the first turn loses (−15.5), and charging safe empty spots loses much
 more (−48.0).
+
+## The diagnosis
+
+The owner chose (2026-11-30, "Diagnose first") to look before deciding. In
+80 local games of each variant against v037 (time scale 0.5), `symhqm`
+built more mines (70 gold on buildings in game turns 7 to 12, against 61 for
+the control; 2.1 mines at game turn 12 against 1.5) and held as many spots,
+yet lost 51 of 80 games (the control 39), its material level with v037's
+(−5 at game turn 13). The charge, ours less the enemy's, counted spots
+held: taking an enemy cell with an empty spot lowered our evaluation by 4,
+and losing one of ours raised it by 4, which misled the search in fights.
+Taking the HQ spot on the first turn likely costs blue a step in the
+opening's race for land.
+
+## The retry
+
+The owner chose (2026-11-30, "Mine bonus + later HQ spot") to screen
+instead, all with `SYMMETRIC_TIES`:
+
+- `MINE_EXTRA` (evaluation): from game turn 7, each safe mine counts this
+  much more, a reward for mines built rather than a charge on spots held;
+- `HQ_SPOT_LATE` (evaluation): from game turn 7, after the opening, holding
+  the mine spot next to the side's own HQ counts this much.
+
+`EMPTY_SPOT_CHARGE` is removed; `HQ_SPOT_WEIGHT` stays at 0. With all off
+the answers are v037's (`speed --expect`, 2,000 positions). The variants:
+`control` (`6fee1fa`), `sym` (`29f02c3`), `symm2` (`MINE_EXTRA` 2,
+`5593952`), `symm4` (`MINE_EXTRA` 4, `c3ca63c`), `symhql` (`HQ_SPOT_LATE`
+10, `2635e32`), on a fresh seed, 20261130.
+
+Pending.
+
