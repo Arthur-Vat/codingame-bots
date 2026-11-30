@@ -342,13 +342,20 @@ fn unweighted(state: &State, seat: usize) -> i64 {
 
 #[test]
 fn weights_of_100_leave_the_evaluation_as_it_was() {
-    use crate::eval::{eval_with, TERMS, WEIGHTS};
+    use crate::eval::{eval_with, EARLY_WEIGHTS, EARLY_WEIGHTS_TURNS, TERMS, WEIGHTS};
     let mut seen = 0;
     for state in random_states(0..40) {
+        // E132: the weights of the first contact count at their turns.
+        let (first, last) = EARLY_WEIGHTS_TURNS;
+        let weights = if (first..=last).contains(&state.game_turn()) {
+            &EARLY_WEIGHTS
+        } else {
+            &WEIGHTS
+        };
         for seat in 0..2 {
             let before = unweighted(&state, seat);
             assert_eq!(eval_with(&state, seat, &[100; TERMS]), before);
-            assert_eq!(eval(&state, seat), eval_with(&state, seat, &WEIGHTS));
+            assert_eq!(eval(&state, seat), eval_with(&state, seat, weights));
             seen += 1;
         }
     }

@@ -2058,7 +2058,11 @@ fn the_early_weights_count_at_their_turns_only() {
             &WEIGHTS
         };
         for seat in 0..2 {
-            assert_eq!(eval(&state, seat), eval_with(&state, seat, w), "turn {turn}");
+            assert_eq!(
+                eval(&state, seat),
+                eval_with(&state, seat, w),
+                "turn {turn}"
+            );
         }
     }
 }
