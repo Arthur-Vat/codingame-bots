@@ -64,7 +64,7 @@ const REPLY_CUT_EXTRA: usize = 0;
 /// E131: the opponent's cuts in the reply model are the best by damage alone
 /// (without the gold they cost), so that an expensive level 3 cut that removes
 /// much is kept among the `REPLY_CUTS`. Off: the best by score, as in every release.
-const REPLY_RANK_BY_DAMAGE: bool = false;
+const REPLY_RANK_BY_DAMAGE: bool = true;
 /// E131: a chain of the opponent's cuts in the reply model may also go on from
 /// its own cut-off cells that a training reconnects. Off: only from the cell
 /// trained last, as in every release.
