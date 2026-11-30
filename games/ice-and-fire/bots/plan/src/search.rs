@@ -68,10 +68,10 @@ const REPLY_RANK_BY_DAMAGE: bool = false;
 /// E131: a chain of the opponent's cuts in the reply model may also go on from
 /// its own cut-off cells that a training reconnects. Off: only from the cell
 /// trained last, as in every release.
-const REPLY_THROUGH_OWN: bool = true;
+const REPLY_THROUGH_OWN: bool = false;
 /// E131: the cut length of the reply model when the opponent has at least
 /// `REPLY_LONG_GOLD` gold; 0 keeps `CUT_LENGTH + REPLY_CUT_EXTRA`.
-const REPLY_LONG_CUTS: usize = 0;
+const REPLY_LONG_CUTS: usize = 8;
 /// E131: the gold from which `REPLY_LONG_CUTS` applies.
 const REPLY_LONG_GOLD: i64 = 60;
 /// A deeper teacher (E118, `research/codingame/2026-11-28-deep-teacher.md`):
