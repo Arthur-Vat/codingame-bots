@@ -45,12 +45,12 @@ const SAFE_SPOT: u8 = 3;
 /// uses the index as seen from the side to act (blue's is the half-turn
 /// mirror, `CELLS - 1 - c`), so that blue's opening is red's mirrored on a
 /// mirrored position. Off: the raw cell index, as in v037 and before.
-pub const SYMMETRIC_TIES: bool = true;
+pub const SYMMETRIC_TIES: bool = false;
 
 /// E130: this much more for the mine spot next to the side's own HQ, (1, 0)
 /// for red and (10, 11) for blue, so that the opening takes it in its first
 /// turns. 0: no extra value.
-pub const HQ_SPOT_WEIGHT: i64 = 6;
+pub const HQ_SPOT_WEIGHT: i64 = 0;
 
 /// The mine spot next to the HQ of `seat`: (1, 0) for red, (10, 11) for blue.
 pub const fn hq_spot(seat: usize) -> usize {
