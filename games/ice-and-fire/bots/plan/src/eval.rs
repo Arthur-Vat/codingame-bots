@@ -837,6 +837,18 @@ pub const WEIGHTS: [i64; TERMS] = [
     82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 
+/// The weights of the first contact (E132): [`eval`] uses them rather than
+/// [`WEIGHTS`] at the game turns of [`EARLY_WEIGHTS_TURNS`]. The fit of E116
+/// used the positions from game turn 7, most of them later ones; fitted on
+/// the first contact's positions alone, the weights may differ. Equal to
+/// [`WEIGHTS`] they change nothing.
+pub const EARLY_WEIGHTS: [i64; TERMS] = WEIGHTS;
+
+/// The game turns, first and last inclusive, at which [`eval`] uses
+/// [`EARLY_WEIGHTS`] (E132): the turns of the first contact, from the one
+/// where the search takes over (7) to 12.
+pub const EARLY_WEIGHTS_TURNS: (u32, u32) = (7, 12);
+
 /// `term` at `weight` percent.
 fn scaled(term: i64, weight: i64) -> i64 {
     if weight == 100 {
@@ -848,7 +860,12 @@ fn scaled(term: i64, weight: i64) -> i64 {
 
 /// The score of `state` for `seat`, higher is better for it.
 pub fn eval(state: &State, seat: usize) -> i64 {
-    eval_with(state, seat, &WEIGHTS)
+    let turn = state.game_turn();
+    if turn >= EARLY_WEIGHTS_TURNS.0 && turn <= EARLY_WEIGHTS_TURNS.1 {
+        eval_with(state, seat, &EARLY_WEIGHTS)
+    } else {
+        eval_with(state, seat, &WEIGHTS)
+    }
 }
 
 /// [`eval`] with the term weights `w` rather than [`WEIGHTS`].

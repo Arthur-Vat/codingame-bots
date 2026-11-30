@@ -2043,3 +2043,22 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     assert_eq!(stuck_with(&at(9), 0, on), 0);
     assert_eq!(stuck_with(&at(8), 0, parked), 1);
 }
+
+#[test]
+fn the_early_weights_count_at_their_turns_only() {
+    use crate::eval::{eval, eval_with, EARLY_WEIGHTS, EARLY_WEIGHTS_TURNS, WEIGHTS};
+    // E132: `eval` weighs the terms with EARLY_WEIGHTS at the game turns of
+    // EARLY_WEIGHTS_TURNS (inclusive) and with WEIGHTS at every other.
+    let (first, last) = EARLY_WEIGHTS_TURNS;
+    for turn in first.saturating_sub(2)..=last + 2 {
+        let state = position_at(turn, "0\n", CORRIDOR, [20, 20], &[(0, 1, 1, 11, 7)]);
+        let w = if (first..=last).contains(&turn) {
+            &EARLY_WEIGHTS
+        } else {
+            &WEIGHTS
+        };
+        for seat in 0..2 {
+            assert_eq!(eval(&state, seat), eval_with(&state, seat, w), "turn {turn}");
+        }
+    }
+}
