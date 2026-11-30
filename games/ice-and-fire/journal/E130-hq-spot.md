@@ -1,0 +1,71 @@
+---
+id: E130
+date: 2026-11-30
+pull_request: "#NN"
+parent: ice-and-fire-v037
+hypothesis: As blue our opening leaves the mine spot next to our HQ to nobody, because its tie-breaks by cell index favour red's side of the map; tie-breaks that the half-turn keeps (blue plays red's mirror), a weight for that spot, and a charge for safe spots left without a mine make both seats own and build their HQ mine early and build sooner on held spots, and beat ice-and-fire-v037.
+change: In the opening, every tie-break by cell index uses the index as seen from the side to act (`SYMMETRIC_TIES`), and the mine spot next to the side's HQ gets an extra value (`HQ_SPOT_WEIGHT`); in the evaluation, from game turn 7, each mine spot on a side's active land with no mine that the enemy cannot take at its next turn costs that side `EMPTY_SPOT_CHARGE`.
+release: none
+sprt: pending
+elo: none
+pairs: none
+full_time: none
+decision: pending
+cg_rank: not reported
+---
+
+## Why
+
+The study of v037's 52 lost ranking games
+([2026-11-30-lost-games.md](../research/codingame/2026-11-30-lost-games.md))
+found:
+- As blue we build the mine next to our HQ in 33 to 43% of games, against
+  92% as red. In most blue games the spot is still nobody's at game turn 12.
+  The opening gives mine spots no weight, and breaks ties by cell index,
+  which favours (1, 0) for red and works against (10, 11) for blue.
+- A spot we hold waits a median 6 to 8 game turns for its mine. zasmu, in
+  the games it won against us, waited 5. A mine costs 15 gold and pays 4 a
+  turn.
+- Class A of the study (the first contact lost by game turn 12) holds 13
+  blue losses of 20.
+
+The owner agreed with the analysis, noted that "we do not always take the
+mine spot next to the HQ and it seems again more critical", and chose
+(2026-11-30, "Symmetric ties + HQ spot") to screen the three changes,
+added one at a time.
+
+## The change
+
+On the branch `claude/ice-and-fire-e130-hq-spot`, three switches, all off
+in v037:
+
+- `SYMMETRIC_TIES` (opening): every tie-break by cell index in the opening's
+  choices uses the half-turn's index for blue, so that blue's opening is
+  red's mirrored on a mirrored position.
+- `HQ_SPOT_WEIGHT` (opening): an extra value for the mine spot next to the
+  side's own HQ.
+- `EMPTY_SPOT_CHARGE` (evaluation): from game turn 7, a charge for each safe
+  mine spot of a side's active land that holds no mine, ours less the
+  enemy's.
+
+The tie-breaks routed are those of `opening/src/econ.rs` (`Turn::best`,
+the order of units in `moves`, the walk to the nearest cell, `mine_spot`)
+and of `opening/src/assign.rs` (the targets' sorts, `path_gains`, the
+units' order, the goals' sort, the move, fallback, training and fill
+choices). A new test (`opening/src/econ/tests.rs`) checks on 640 positions
+built half-turn symmetric (40 maps) that blue's opening is red's mirror
+with `SYMMETRIC_TIES` on, and not always with it off. A game's start is not
+itself symmetric: blue starts with one more cell, (11, 10), and one more
+gold. `HQ_SPOT_WEIGHT` 6 is twice the least weight with which both seats
+take their HQ spot by turn 2 on the test maps; in the bot's opening, both
+seats own it on their first turn on 40 maps of 40, against 0 of 40 for blue
+with it off. The opening builds no mine, so the search builds the HQ's.
+
+With all three off the answers are v037's (`speed --expect` on 200
+positions). The variants: `control` (`5abe4b1`), `sym` (`SYMMETRIC_TIES`,
+`bfb86e3`), `symhq` (and `HQ_SPOT_WEIGHT` 6, `f4c2e31`), `symhqm` (and
+`EMPTY_SPOT_CHARGE` 4, `7a843ad`).
+
+## Screening
+
+Pending.
