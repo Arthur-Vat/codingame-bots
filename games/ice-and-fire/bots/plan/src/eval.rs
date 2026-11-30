@@ -845,7 +845,7 @@ pub const WEIGHTS: [i64; TERMS] = [
 /// the way from [`WEIGHTS`] to the fit on the 71,807 positions of game turns 7
 /// to 12 of 6,000 games of E130's bot against itself.
 pub const EARLY_WEIGHTS: [i64; TERMS] = [
-    84, 122, 147, 89, 78, 94, 129, 92, 85, 113, 164, 117, 119, 91, 89, 100, 100,
+    85, 130, 162, 91, 76, 92, 133, 92, 78, 118, 189, 114, 126, 92, 82, 100, 100,
 ];
 
 /// The game turns, first and last inclusive, at which [`eval`] uses
