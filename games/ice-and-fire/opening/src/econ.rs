@@ -50,7 +50,7 @@ pub const SYMMETRIC_TIES: bool = true;
 /// E130: this much more for the mine spot next to the side's own HQ, (1, 0)
 /// for red and (10, 11) for blue, so that the opening takes it in its first
 /// turns. 0: no extra value.
-pub const HQ_SPOT_WEIGHT: i64 = 0;
+pub const HQ_SPOT_WEIGHT: i64 = 6;
 
 /// The mine spot next to the HQ of `seat`: (1, 0) for red, (10, 11) for blue.
 pub const fn hq_spot(seat: usize) -> usize {
