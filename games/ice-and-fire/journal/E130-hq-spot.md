@@ -115,5 +115,22 @@ the answers are v037's (`speed --expect`, 2,000 positions). The variants:
 `5593952`), `symm4` (`MINE_EXTRA` 4, `c3ca63c`), `symhql` (`HQ_SPOT_LATE`
 10, `2635e32`), on a fresh seed, 20261130.
 
-Pending.
+Against `ice-and-fire-v037`, 3,200 pairs a variant, 4 shards
+([run 46380409137](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46380409137)):
+
+| Variant | Adds | Elo over v037 [95%] |
+| --- | --- | ---: |
+| `control` | nothing | −3.0 [−8.3, +2.2] |
+| `sym` | `SYMMETRIC_TIES` | +6.6 [−1.7, +14.9] |
+| `symm2` | and `MINE_EXTRA` 2 | −6.3 [−14.6, +2.0] |
+| `symm4` | and `MINE_EXTRA` 4 | −14.4 [−22.6, −6.3] |
+| `symhql` | and `HQ_SPOT_LATE` 10 | +3.3 [−5.0, +11.6] |
+
+Faults: 1 or 2 timeouts of each variant, 0 to 2 of v037, in 6,400 games
+each.
+
+Valuing mines more loses, the more the worse: building sooner costs more
+than it earns in the game turns where the first fights are decided. Valuing
+the HQ spot after the opening adds nothing to `sym`. `sym` leans above
+v037 on both seeds, +3.7 and +6.6 (+2.4 and +9.6 over the controls).
 
