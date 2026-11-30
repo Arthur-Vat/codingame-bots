@@ -163,6 +163,13 @@ status=0
 (cd "$repo" && scripts/screen.sh play toy >/dev/null 2>&1) || status=$?
 expect "play without arguments" "$status" 2
 
+# The experiment's name is checked by plan, before any game is played.
+run "a=$first" EXPERIMENT=E131
+expect "plan: experiment" "$status" 0
+run "a=$first" EXPERIMENT='E1; rm'
+expect "plan: bad experiment name" "$status" 1
+contains "plan: bad experiment name" "$output" "bad experiment name"
+
 # ---- summary, with a stand-in arena ----
 mkdir -p "$repo/target/release" "$tmp_dir/results"
 cat >"$repo/target/release/toy-arena" <<'ARENA'
@@ -195,12 +202,34 @@ expect "summary: status" "$status" 0
 contains "summary" "$output" "::notice title=Screening a::Elo +30.2 [-5.0, +65.4] over toy-v002, 20 pairs"
 contains "summary" "$output" "| a | \`${first:0:7}\` | 20 | +30.2 [-5.0, +65.4] | 60.0% | 1/0/0 | 0/0/0 | 48.5 / 40.0 ms | 1.50, 1.51 |"
 contains "summary" "$(cat "$tmp_dir/step-summary")" "| a | 1 | 1.51 | 9.1 | 1.0, 20.0, 30.0 ms | 2.0, 21.0, 31.0 ms |"
+# The short table first: the experiment, each variant, its Elo over the baseline.
+contains "summary" "$output" "| Experiment | Variant | Elo over toy-v002 [95%] |"
+contains "summary" "$output" "| - | a | +30.2 [-5.0, +65.4] |"
+summary MATRIX="$sum_matrix" EXPERIMENT=E131
+contains "summary: experiment" "$output" "| E131 | a | +30.2 [-5.0, +65.4] |"
+# The short table comes before the details.
+short_at="$(grep -n '^| Experiment |' <<<"$output" | head -n 1 | cut -d: -f1)"
+details_at="$(grep -n '^### Details' <<<"$output" | head -n 1 | cut -d: -f1)"
+checks=$((checks + 1))
+if [[ -z $short_at || -z $details_at ]] || ((short_at >= details_at)); then
+  fail "summary: the short table comes before the details ($short_at, $details_at)"
+fi
+for bad in 'E1; rm' $'E1\n::warning::x' 'E1|x' "$(printf 'E%.0s' {1..41})" ''; do
+  [[ -n $bad ]] || continue
+  summary MATRIX="$sum_matrix" EXPERIMENT="$bad"
+  expect "summary: bad experiment name ${bad:0:12}" "$status" 1
+  contains "summary: bad experiment name ${bad:0:12}" "$output" "bad experiment name"
+done
 rm "$tmp_dir/results/a-1.jsonl"
 summary MATRIX="$sum_matrix"
 expect "missing shard: status" "$status" 1
 contains "missing shard" "$output" "::warning title=Screening a::shard 1 of a has no result"
 contains "missing shard" "$output" "::notice title=Screening a::"
 contains "missing shard" "$output" "| a (1 of 2 shards) |"
+contains "missing shard: short table" "$output" "| - | a (1 of 2 shards) | +30.2 [-5.0, +65.4] |"
+summary MATRIX="${sum_matrix%]},{\"variant\":\"b\",\"sha\":\"$first\",\"shard\":0}]"
+expect "no result: status" "$status" 1
+contains "no result: short table" "$output" "| - | b | no result |"
 summary
 expect "no matrix, one shard found: status" "$status" 0
 
