@@ -11,7 +11,7 @@ elo: +10.9 [+2.2, +19.5]
 pairs: 2080
 full_time: +10.9 [+2.2, +19.5]
 decision: promoted
-cg_rank: not reported
+cg_rank: Legend, 2nd of 93 (2nd of 936 overall), score 33.21, ranking ended 2026-11-30: submitted through the API on the owner's approval, after three test games against the default bot (submission 41852465); none of its 168 ranking games lost to a timeout of ours (v036: 3 of 160)
 ---
 
 ## Why
