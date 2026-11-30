@@ -68,4 +68,20 @@ positions). The variants: `control` (`5abe4b1`), `sym` (`SYMMETRIC_TIES`,
 
 ## Screening
 
-Pending.
+Against `ice-and-fire-v037`, 3,200 pairs a variant, 5 shards, at
+CodinGame's real limits
+([run 46375936102](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46375936102)):
+
+| Variant | Adds | Elo over v037 [95%] |
+| --- | --- | ---: |
+| `control` | nothing | +1.3 [−4.2, +6.8] |
+| `sym` | `SYMMETRIC_TIES` | +3.7 [−4.6, +12.0] |
+| `symhq` | and `HQ_SPOT_WEIGHT` 6 | −15.5 [−23.7, −7.4] |
+| `symhqm` | and `EMPTY_SPOT_CHARGE` 4 | −48.0 [−56.4, −39.6] |
+
+Faults: 4 timeouts of `sym`, 3 of `symhq`, 1 of `symhqm`, none of the
+control, in 6,400 games each; v037 between 1 and 3 in each.
+
+Symmetric tie-breaks alone are level with v037. Taking the HQ's mine spot
+on the first turn loses (−15.5), and charging safe empty spots loses much
+more (−48.0).
