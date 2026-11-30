@@ -17,6 +17,8 @@ mode `terms` on a bank of positions:
                       `ice-and-fire-review bank --all-plies`)
   --arena-records DIR the arena's records; a position's name is a record's
                       file name without .json, its label the winner's seat
+  --turns A-B         keep the positions of game turns A to B only (E132;
+                      default: game turn 7 and later)
 
 Model: P(the side to act wins) = sigmoid(k * sum_i w_i * term_i), the w_i
 fractions of today's weights (1.0 = 100). Positions of game turn 7 and later,
@@ -40,6 +42,7 @@ NAMES = ["gold", "income", "cells", "units", "towers", "pressure", "standing",
          "debt", "shape", "strong", "idle", "threatened", "mines", "wall",
          "goal", "voronoi", "flank"]
 FROM_TURN = 7
+TO_TURN = None  # no upper bound
 SEED = 116
 LAMBDAS = [0.0, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1]
 
@@ -51,7 +54,7 @@ def load(terms_path, labels):
     with open(terms_path) as f:
         for line in f:
             d = json.loads(line)
-            if d["turn"] < FROM_TURN:
+            if d["turn"] < FROM_TURN or (TO_TURN is not None and d["turn"] > TO_TURN):
                 left["early"] += 1
                 continue
             if d["finished"]:
@@ -202,7 +205,12 @@ def main():
     ap.add_argument("--top", type=int, default=10)
     ap.add_argument("--arena-terms")
     ap.add_argument("--arena-records")
+    ap.add_argument("--turns", help="A-B: keep the positions of game turns A to B only")
     args = ap.parse_args()
+    global FROM_TURN, TO_TURN
+    if args.turns:
+        a, b = args.turns.split("-")
+        FROM_TURN, TO_TURN = int(a), int(b)
 
     sources = {}
     if args.arena_terms:
@@ -221,7 +229,7 @@ def main():
         data[name] = (games, x, y, split(games))
         print(f"## {name}\n")
         print(f"{len(set(games))} games, {left['kept']} positions kept; left out: "
-              f"{left['early']} before turn {FROM_TURN}, {left['finished']} finished, "
+              f"{left['early']} outside turns {FROM_TURN}-{TO_TURN if TO_TURN is not None else 'end'}, {left['finished']} finished, "
               f"{left['threat']} with the -WIN/2 threat, {left['unlabelled']} unlabelled "
               f"(drawn, unknown or filtered games)\n")
         print(f"mean outcome of the side to act: {y.mean():.3f}; "
