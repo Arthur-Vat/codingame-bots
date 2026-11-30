@@ -1,7 +1,7 @@
 ---
 id: E132
 date: 2026-11-30
-pull_request: "#NN"
+pull_request: "none: the dropped entry lands from a branch of main (ADR 0062)"
 parent: ice-and-fire-v037
 hypothesis: In the losses decided at the first contact the search foresees the slide and finds no better plan even with 10 times the time, so the evaluation prefers the wrong positions in game turns 7 to 12; its weights fitted on the outcomes of positions of those turns alone, part of the way from today's, and used only in those turns, beat ice-and-fire-v037.
 change: In `bots/plan/src/eval.rs`, `EARLY_WEIGHTS`, a weight in percent for each of the evaluation's terms, used instead of `WEIGHTS` when the evaluated position's game turn is within `EARLY_WEIGHTS_TURNS` (7 to 12); the variants set it 15%, 25% and 50% of the way from `WEIGHTS` to a fit on self-play positions of those turns. On E130's branch, whose symmetric opening waits to ship.
@@ -11,7 +11,7 @@ elo: none
 pairs: none
 full_time: none
 decision: dropped
-cg_rank: not reported
+cg_rank: none
 ---
 
 ## Why
@@ -20,8 +20,10 @@ The owner asked (2026-11-30) whether our opening approaches the first
 contact as well as it could. Compared with 34 other openings on the same
 maps, in a replay of v037's CodinGame games and in self-play, ours was the
 best ([2026-11-30-opening-approach.md](../research/codingame/2026-11-30-opening-approach.md)).
-The owner chose (2026-11-30, "Drop E132; study first contact") to look next
-at game turns 7 to 12, which the search plays.
+A first proposal numbered E132, a term for units kept back in the opening's
+objective, was dropped before any run, and the number passed to this
+experiment. The owner chose (2026-11-30, "Drop E132; study first contact")
+to look next at game turns 7 to 12, which the search plays.
 
 That study (scratch work of the session, not committed; the figures are
 its) took the 20 of v037's 52 lost ranking games decided at the first
