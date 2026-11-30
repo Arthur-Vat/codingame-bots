@@ -163,7 +163,7 @@ pub const EMPTY_SPOT_FROM: u32 = 7;
 
 /// E130: what a safe empty mine spot costs its side from [`EMPTY_SPOT_FROM`];
 /// 0: nothing, as before.
-pub const EMPTY_SPOT_CHARGE: i64 = 0;
+pub const EMPTY_SPOT_CHARGE: i64 = 4;
 
 /// The last game turn on which a safe mine counts [`EARLY_MINE_BONUS`] more
 /// and one more per [`EARLY_MINE_PER_CELLS`] active cells (E058): 0 for
