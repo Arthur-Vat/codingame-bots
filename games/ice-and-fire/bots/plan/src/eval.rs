@@ -146,24 +146,32 @@ pub(crate) fn mines(state: &State, seat: usize, exposed: Bits) -> i64 {
     } else {
         mine_bonus(cells)
     };
-    let empty = if EMPTY_SPOT_CHARGE != 0 && state.game_turn() >= EMPTY_SPOT_FROM {
-        let spots = (state.map().spots & active).and_not(state.mines() | state.towers());
-        i64::from(spots.and_not(exposed).count())
+    let late = state.game_turn() >= MINE_EXTRA_FROM;
+    let extra = if late { MINE_EXTRA } else { 0 };
+    // The mine spot next to the side's own HQ, held (E130).
+    let hq_spot = if seat == 0 { 1 } else { CELLS - 2 };
+    let held = if late && HQ_SPOT_LATE != 0 && active.test(hq_spot) {
+        HQ_SPOT_LATE
     } else {
         0
     };
-    bonus * i64::from(mines.count()) - EMPTY_SPOT_CHARGE * empty
+    (bonus + extra) * i64::from(mines.count()) + held
 }
 
-/// E130: from this game turn, each mine spot on a side's active land that
-/// holds no mine and that the enemy cannot take at its next turn costs the
-/// side [`EMPTY_SPOT_CHARGE`] in [`mines`] (a mine costs 15 gold and pays 4 a
-/// turn), ours less the enemy's.
-pub const EMPTY_SPOT_FROM: u32 = 7;
+/// E130: from this game turn, [`MINE_EXTRA`] and [`HQ_SPOT_LATE`] apply.
+pub const MINE_EXTRA_FROM: u32 = 7;
 
-/// E130: what a safe empty mine spot costs its side from [`EMPTY_SPOT_FROM`];
-/// 0: nothing, as before.
-pub const EMPTY_SPOT_CHARGE: i64 = 0;
+/// E130: what each safe mine counts more from [`MINE_EXTRA_FROM`], so that
+/// the search builds on the spots it holds sooner (a mine costs 15 gold and
+/// pays 4 a turn); 0: nothing, as before. It rewards mines built, not spots
+/// held: a charge on held empty spots (E130's first screening) made taking
+/// the enemy's spots cost and losing ours pay.
+pub const MINE_EXTRA: i64 = 0;
+
+/// E130: what holding the mine spot next to the side's own HQ ((1, 0) for
+/// red, (10, 11) for blue) counts from [`MINE_EXTRA_FROM`], after the
+/// opening's race for land; 0: nothing, as before.
+pub const HQ_SPOT_LATE: i64 = 0;
 
 /// The last game turn on which a safe mine counts [`EARLY_MINE_BONUS`] more
 /// and one more per [`EARLY_MINE_PER_CELLS`] active cells (E058): 0 for
