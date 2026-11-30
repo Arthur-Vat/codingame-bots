@@ -166,7 +166,7 @@ pub const MINE_EXTRA_FROM: u32 = 7;
 /// pays 4 a turn); 0: nothing, as before. It rewards mines built, not spots
 /// held: a charge on held empty spots (E130's first screening) made taking
 /// the enemy's spots cost and losing ours pay.
-pub const MINE_EXTRA: i64 = 2;
+pub const MINE_EXTRA: i64 = 4;
 
 /// E130: what holding the mine spot next to the side's own HQ ((1, 0) for
 /// red, (10, 11) for blue) counts from [`MINE_EXTRA_FROM`], after the
