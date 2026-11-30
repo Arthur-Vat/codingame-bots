@@ -131,3 +131,52 @@ fn the_handover_is_for_good() {
     assert!(first <= 6);
     assert!(lines[first..].iter().all(|l| l == "CHILD"));
 }
+
+/// The alternative is made before the child's line is read: it would start
+/// after its deadline otherwise, the child answering at the end of its time.
+#[test]
+fn the_alternative_is_made_before_the_childs_line_is_read() {
+    use std::cell::RefCell;
+    use std::io::Read;
+
+    /// A child that gives one line per read and notes the reads.
+    struct Child<'a> {
+        events: &'a RefCell<Vec<&'static str>>,
+        lines: usize,
+    }
+    impl Read for Child<'_> {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            if self.lines == 0 {
+                return Ok(0);
+            }
+            self.lines -= 1;
+            self.events.borrow_mut().push("read");
+            let line = b"CHILD\n";
+            buf[..line.len()].copy_from_slice(line);
+            Ok(line.len())
+        }
+    }
+
+    let game = random_game(3);
+    let events = RefCell::new(Vec::new());
+    let mut output = Vec::new();
+    play(
+        Opening::Alternative(Source::Portfolio(0, true)),
+        &|_, _| {
+            events.borrow_mut().push("think");
+            None
+        },
+        input_of(&game, 3).as_bytes(),
+        &mut output,
+        Vec::new(),
+        BufReader::new(Child {
+            events: &events,
+            lines: 3,
+        }),
+    )
+    .expect("a game");
+    assert_eq!(
+        *events.borrow(),
+        ["think", "read", "think", "read", "think", "read"]
+    );
+}

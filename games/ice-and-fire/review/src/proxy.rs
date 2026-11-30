@@ -76,14 +76,23 @@ const OPENING_SHARE: f64 = 0.76;
 
 /// The instant the alternative's thinking ends in turn `turn` that started at
 /// `start`.
-fn deadline(start: Instant, turn: u32) -> Instant {
+fn deadline(start: Instant, turn: u32) -> Option<Instant> {
+    // As the bot reads it (`limit`): a number of tries and no deadline, so
+    // that a game replays exactly (ADR 0025); the widest beam here.
+    if std::env::var("CG_FIXED_ITERS")
+        .ok()
+        .and_then(|n| n.trim().parse::<u64>().ok())
+        .is_some_and(|n| n > 0)
+    {
+        return None;
+    }
     let scale = cg_core::time::time_scale().min(100.0);
     let ms = if turn == 1 {
         FIRST_BUDGET_MS
     } else {
         BUDGET_MS
     };
-    start + Duration::from_secs_f64(ms / 1000.0 * scale * OPENING_SHARE)
+    Some(start + Duration::from_secs_f64(ms / 1000.0 * scale * OPENING_SHARE))
 }
 
 /// Where the proxy is in a game.
@@ -134,7 +143,10 @@ pub fn play(
     let mut proxy = Proxy::new(opening);
     let mut first = true;
     turns(input, output, |initial, text, turn, start| {
-        let sent = (|| -> Result<String, String> {
+        // The input goes to the child first, so that it thinks while the
+        // alternative does; the child's line is read after our own answer is
+        // made (reading it first would use up the alternative's time).
+        let sent = (|| -> Result<(), String> {
             if first {
                 child_in
                     .write_all(initial.as_bytes())
@@ -144,27 +156,27 @@ pub fn play(
             child_in
                 .write_all(text.as_bytes())
                 .and_then(|()| child_in.flush())
-                .map_err(|e| e.to_string())?;
-            let mut line = String::new();
-            match child_out.read_line(&mut line) {
+                .map_err(|e| e.to_string())
+        })();
+        let ours = match State::read(initial, text, League::Bronze, turn) {
+            Ok(state) => proxy.answer(&state, deadline(start, turn)),
+            Err(err) => {
+                eprintln!("opening-proxy: cannot read the input: {err}");
+                None
+            }
+        };
+        let mut line = String::new();
+        let theirs = sent
+            .and_then(|()| match child_out.read_line(&mut line) {
                 Ok(0) => Err("the child ended".to_string()),
                 Ok(_) => Ok(line.trim_end_matches(['\r', '\n']).to_string()),
                 Err(e) => Err(e.to_string()),
-            }
-        })();
-        let theirs = sent.unwrap_or_else(|e| {
-            eprintln!("opening-proxy: turn {turn}: {e}");
-            "WAIT".to_string()
-        });
-        match State::read(initial, text, League::Bronze, turn) {
-            Ok(state) => proxy
-                .answer(&state, deadline(start, turn))
-                .unwrap_or(theirs),
-            Err(err) => {
-                eprintln!("opening-proxy: cannot read the input: {err}");
-                theirs
-            }
-        }
+            })
+            .unwrap_or_else(|e| {
+                eprintln!("opening-proxy: turn {turn}: {e}");
+                "WAIT".to_string()
+            });
+        ours.unwrap_or(theirs)
     })
 }
 
@@ -186,7 +198,7 @@ pub fn run(opening: Opening, command: &str) -> Result<(), String> {
     let stdout = std::io::stdout();
     let result = play(
         opening,
-        &|start, turn| Some(deadline(start, turn)),
+        &deadline,
         stdin.lock(),
         stdout.lock(),
         child_in,
