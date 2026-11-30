@@ -364,6 +364,7 @@ dependencies = [
  "ice-and-fire-early",
  "ice-and-fire-engine",
  "ice-and-fire-opening",
+ "ice-and-fire-policy",
  "ice-and-fire-referee",
  "ice-and-fire-tactics",
  "serde_json",
