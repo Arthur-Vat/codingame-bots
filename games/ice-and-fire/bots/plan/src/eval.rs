@@ -841,8 +841,12 @@ pub const WEIGHTS: [i64; TERMS] = [
 /// [`WEIGHTS`] at the game turns of [`EARLY_WEIGHTS_TURNS`]. The fit of E116
 /// used the positions from game turn 7, most of them later ones; fitted on
 /// the first contact's positions alone, the weights may differ. Equal to
-/// [`WEIGHTS`] they change nothing.
-pub const EARLY_WEIGHTS: [i64; TERMS] = WEIGHTS;
+/// [`WEIGHTS`] they change nothing; the variants `p15`, `p25` and `p50` of E132 set them 15%, 25% and 50% of
+/// the way from [`WEIGHTS`] to the fit on the 71,807 positions of game turns 7
+/// to 12 of 6,000 games of E130's bot against itself.
+pub const EARLY_WEIGHTS: [i64; TERMS] = [
+    84, 122, 147, 89, 78, 94, 129, 92, 85, 113, 164, 117, 119, 91, 89, 100, 100,
+];
 
 /// The game turns, first and last inclusive, at which [`eval`] uses
 /// [`EARLY_WEIGHTS`] (E132): the turns of the first contact, from the one
