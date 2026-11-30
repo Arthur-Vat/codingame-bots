@@ -18,6 +18,8 @@
 //! ice-and-fire-review codingame-style --data DIR --me NAME [--kinds ranking,test] [--release NAME] [--players A,B] [--top N] [--leaderboard FILE] [--jobs N] > style.md
 //! ice-and-fire-review codingame-early --data DIR --me NAME [--kinds ranking,test] [--turns T] > early.csv
 //! ice-and-fire-review codingame-approach --data DIR --me NAME [--release NAME] [--kinds ranking,test] [--jobs N] --out DIR
+//! ice-and-fire-review opening-proxy --opening NAME --child COMMAND
+//! ice-and-fire-review opening-study --dir DIR [--jobs N] > report.md
 //! ice-and-fire-review codingame-capability-suite --data DIR --me NAME [--reference PLAYER] [--per N] [--per-game N] [--seed S] [--mover PLAYER] [--kinds ranking,test] [--release NAME] [--jobs N] > suite.tsv
 //! ice-and-fire-review codingame-capabilities --data DIR --me NAME --suite FILE [--bot NAME=COMMAND...] [--tries N] [--reference PLAYER] [--csv FILE] [--jobs N] > capabilities.md
 //! ice-and-fire-review codingame-judge --data DIR --me NAME (--judge BIN --out DIR | --bank FILE) [--release NAME] [--players A,B | --top N] [--tries N] [--limit PLIES] [--jobs N]
@@ -33,6 +35,8 @@ mod mincut;
 mod opening;
 mod profiles;
 mod profiling;
+mod proxy;
+mod proxy_study;
 mod replay;
 mod roles;
 mod screening;
@@ -464,6 +468,29 @@ enum Command {
         /// The directory to write to, created if missing.
         #[arg(long)]
         out: PathBuf,
+    },
+    /// A bot for the arena: the plan bot (`--child`) plays, but before its
+    /// handover from the opening to the middle game the proxy answers with
+    /// an alternative opening's commands (`pass`, `bot-sym`, `bot-asym`,
+    /// `pfNN-sym`, `pfNN-asym`; `pass` is the control).
+    OpeningProxy {
+        /// The alternative opening.
+        #[arg(long)]
+        opening: String,
+        /// The command of the real bot, split on spaces.
+        #[arg(long)]
+        child: String,
+    },
+    /// Reports a self-play study of alternative openings: reads, in `--dir`,
+    /// each alternative's `NAME.jsonl` and `records-NAME/` (`arena match
+    /// --out` and `--records`), and writes `README.md` there.
+    OpeningStudy {
+        /// The study's directory.
+        #[arg(long)]
+        dir: PathBuf,
+        /// Records replayed at the same time.
+        #[arg(long, default_value_t = 4)]
+        jobs: usize,
     },
     /// Prints a suite of capability tests drawn from the CodinGame games
     /// (`games/ice-and-fire/capabilities/README.md`): positions where a side
@@ -1128,6 +1155,13 @@ fn run(cli: Cli) -> Result<(), String> {
                 out,
             })?;
             eprintln!("{text}");
+            Ok(())
+        }
+        Command::OpeningProxy { opening, child } => {
+            proxy::run(proxy::parse_opening(&opening)?, &child)
+        }
+        Command::OpeningStudy { dir, jobs } => {
+            print!("{}", proxy_study::run(&dir, jobs)?);
             Ok(())
         }
         Command::CodingameCapabilitySuite {

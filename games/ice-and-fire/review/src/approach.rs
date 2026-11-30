@@ -217,6 +217,36 @@ impl Replayer {
     }
 }
 
+/// The commands an alternative plays for the side to act in `state`: the
+/// bot's opening keeps its plan in `planned` between turns (`None` makes it
+/// on the first call) and thinks until `deadline` (`None`: its widest beam);
+/// a portfolio set is played with the payback rule. `Source::Real` has no
+/// commands here.
+pub fn alternative_commands(
+    state: &State,
+    source: Source,
+    planned: &mut Option<Planned>,
+    deadline: Option<std::time::Instant>,
+) -> Vec<Command> {
+    match source {
+        Source::Real => Vec::new(),
+        Source::Bot(symmetric) => planned
+            .get_or_insert_with(|| bot_opening(symmetric))
+            .turn(state, deadline),
+        Source::Portfolio(index, symmetric) => {
+            let params = Params {
+                symmetric,
+                ..PORTFOLIO[index]
+            };
+            let step = Step {
+                weights: 0,
+                buy: Buy::Payback,
+            };
+            solo::commands(state, &[params], step)
+        }
+    }
+}
+
 /// The game turn at which the alternatives are compared.
 pub fn compared_turn(game: &Game, seat: usize) -> u32 {
     let ours: Vec<&Ply> = game
@@ -253,10 +283,7 @@ pub fn play_alternative(game: &Game, seat: usize, turn: u32, source: Source) -> 
         .filter(|s| s.state.to_act() == seat)
         .collect();
     let (mut theirs, mut mine) = (Replayer::default(), Replayer::default());
-    let mut planned = match source {
-        Source::Bot(symmetric) => Some(bot_opening(symmetric)),
-        _ => None,
-    };
+    let mut planned = None;
     let (mut their_ply, mut our_ply, mut refused) = (0, 0, 0);
     while state.outcome().is_none() {
         if state.to_act() == seat {
@@ -271,22 +298,8 @@ pub fn play_alternative(game: &Game, seat: usize, turn: u32, source: Source) -> 
                         state.play_turn(&[]);
                     }
                 }
-                Source::Bot(_) => {
-                    let commands = planned
-                        .as_mut()
-                        .map_or(Vec::new(), |p| p.turn(&state, None));
-                    state.play_turn(&commands);
-                }
-                Source::Portfolio(index, symmetric) => {
-                    let params = Params {
-                        symmetric,
-                        ..PORTFOLIO[index]
-                    };
-                    let step = Step {
-                        weights: 0,
-                        buy: Buy::Payback,
-                    };
-                    let commands = solo::commands(&state, &[params], step);
+                Source::Bot(_) | Source::Portfolio(..) => {
+                    let commands = alternative_commands(&state, source, &mut planned, None);
                     state.play_turn(&commands);
                 }
             }
