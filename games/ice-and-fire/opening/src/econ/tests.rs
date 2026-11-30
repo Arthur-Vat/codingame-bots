@@ -430,7 +430,10 @@ fn with_symmetric_ties_blue_plays_the_mirror_of_red() {
 
 #[test]
 fn without_symmetric_ties_blue_differs_on_some_position() {
-    let params = Params::V003;
+    let params = Params {
+        symmetric: false,
+        ..Params::V003
+    };
     let differs = symmetric_positions()
         .iter()
         .any(|(_, red, blue)| !blue_mirrors_red(&params, red, blue));
