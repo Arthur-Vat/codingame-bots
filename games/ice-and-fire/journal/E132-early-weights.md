@@ -6,11 +6,11 @@ parent: ice-and-fire-v037
 hypothesis: In the losses decided at the first contact the search foresees the slide and finds no better plan even with 10 times the time, so the evaluation prefers the wrong positions in game turns 7 to 12; its weights fitted on the outcomes of positions of those turns alone, part of the way from today's, and used only in those turns, beat ice-and-fire-v037.
 change: In `bots/plan/src/eval.rs`, `EARLY_WEIGHTS`, a weight in percent for each of the evaluation's terms, used instead of `WEIGHTS` when the evaluated position's game turn is within `EARLY_WEIGHTS_TURNS` (7 to 12); the variants set it 15%, 25% and 50% of the way from `WEIGHTS` to a fit on self-play positions of those turns. On E130's branch, whose symmetric opening waits to ship.
 release: none
-sprt: pending
+sprt: "not run: every variant lost to the control in the screening"
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: not reported
 ---
 
@@ -107,5 +107,34 @@ valued more there as in every turn.
 ## Screening
 
 Against `ice-and-fire-v037`, 3,200 pairs a variant, 4 shards, at
-CodinGame's speed: [run 46443223738](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46443223738).
-Pending.
+CodinGame's speed ([run 46443223738](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46443223738)):
+
+| Experiment | Variant | Elo over ice-and-fire-v037 [95%] |
+| --- | --- | --- |
+| E132 | control | +12.7 [+4.4, +21.0] |
+| E132 | p15 | −4.5 [−12.9, +4.0] |
+| E132 | p25 | −9.3 [−17.6, −1.1] |
+| E132 | p50 | −24.3 [−32.6, −15.9] |
+
+Faults: 1, 3, 0 and 3 timeouts of `control`, `p15`, `p25` and `p50`, 0 to
+2 of v037 per variant; no crash or invalid answer.
+
+The control is E130's symmetric opening; its screenings against v037 so far
+read +3.7, +6.6, +16.1 (E131's control) and +12.7. Every refit lost to it,
+by 17, 22 and 37 Elo, the more the further from today's weights.
+
+## What was learned
+
+A fit on the first contact's turns predicts their outcomes better (held-out
+log-loss 0.599 to 0.579) but plays worse at every step towards it. E116's
+fit on every turn from game turn 7 gained from 15% to 75% of the way, so
+the loss belongs to these turns: the positions of game turns 7 to 12 tell
+the winner mostly through what both sides already hold (land, income,
+mines), which the search cannot change within a turn, while the terms the
+fit lowers (the goal, the shape, towers) steer what it does next. A better
+predictor of the outcome is not a better guide for the moves.
+
+The owner chose (2026-11-30, "Drop E132; study collapses") to drop E132.
+The symmetric opening keeps waiting for the next gain. The variants stay on
+`claude/ice-and-fire-e132-early-weights` (archived when this entry lands,
+ADR 0065), with `fit.py --turns`.
