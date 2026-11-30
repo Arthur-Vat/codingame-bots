@@ -66,6 +66,7 @@ struct Search {
     income: i64,
     max_len: usize,
     budget: i64,
+    through_own: bool,
     nodes: usize,
     path: Vec<Command>,
     /// The cuts found, in the order found.
@@ -91,11 +92,11 @@ impl Search {
     /// Extends the chain `self.path` (its last cell is `last`, the cells of
     /// `taken` in all, `cost` gold) on `scratch`. False when the node limit
     /// ends the search.
-    fn descend(&mut self, scratch: &State, last: Option<usize>, taken: Key, cost: i64) -> bool {
+    fn descend(&mut self, scratch: &State, last: Option<Bits>, taken: Key, cost: i64) -> bool {
         let me = self.me;
         let options = match last {
             None => scratch.near_active(me),
-            Some(cell) => Bits::cell(cell).neighbours(),
+            Some(from) => from.neighbours(),
         } & self.zone;
         let options = options.and_not(scratch.owned(me));
         let mut enter = [Bits::EMPTY; 3];
@@ -129,7 +130,14 @@ impl Search {
             let set = with_cell(taken, cell);
             self.record(&next, set, cost + price);
             let deeper = self.path.len() < self.max_len && next.outcome().is_none();
-            let go_on = !deeper || self.descend(&next, Some(cell), set, cost + price);
+            let from = if self.through_own {
+                // The cells the training made active (the attacker's own cells
+                // it reconnected) lead on as well as the trained cell.
+                Bits::cell(cell) | next.active(me).and_not(scratch.active(me))
+            } else {
+                Bits::cell(cell)
+            };
+            let go_on = !deeper || self.descend(&next, Some(from), set, cost + price);
             self.path.pop();
             if !go_on {
                 return false;
@@ -191,11 +199,40 @@ impl Search {
 /// [`MAX_NODES`] trainings are simulated. Ties in score go to the lower cost,
 /// then to the first found; the output is deterministic.
 pub fn cuts(state: &State, max_len: usize, budget: i64, limit: usize) -> Vec<Cut> {
-    search(state, max_len, budget, limit).0
+    cuts_with(state, max_len, budget, limit, CutOptions::default())
 }
 
-/// [`cuts`], and the number of trainings simulated.
-fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>, usize) {
+/// Options of [`cuts_with`] (E131); both off is [`cuts`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CutOptions {
+    /// Keep the best cuts by damage alone (3 × cells + units + 10 × buildings
+    /// plus 2 × income, without the cost), ties to the lower cost; a win still
+    /// ranks first.
+    pub rank_by_damage: bool,
+    /// After a training, the next cell may also be next to the attacker's own
+    /// cells the training made active (cut off before, reconnected by it).
+    pub through_own: bool,
+}
+
+/// [`cuts`] with `options`.
+pub fn cuts_with(
+    state: &State,
+    max_len: usize,
+    budget: i64,
+    limit: usize,
+    options: CutOptions,
+) -> Vec<Cut> {
+    search(state, max_len, budget, limit, options).0
+}
+
+/// [`cuts_with`], and the number of trainings simulated.
+fn search(
+    state: &State,
+    max_len: usize,
+    budget: i64,
+    limit: usize,
+    options: CutOptions,
+) -> (Vec<Cut>, usize) {
     if state.outcome().is_some() || max_len == 0 || limit == 0 {
         return (Vec::new(), 0);
     }
@@ -208,6 +245,7 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
         income: state.income(me),
         max_len,
         budget,
+        through_own: options.through_own,
         nodes: 0,
         path: Vec::new(),
         found: Vec::new(),
@@ -217,7 +255,18 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
     let nodes = run.nodes;
     let mut found = run.found;
     // The sort is stable: the first found stays first on a tie.
-    found.sort_by(|a, b| b.score.cmp(&a.score).then(a.cost.cmp(&b.cost)));
+    if options.rank_by_damage {
+        let rank = |cut: &Cut| {
+            if cut.score >= i64::MAX / 2 {
+                i64::MAX / 2
+            } else {
+                3 * cut.cells + cut.units + 10 * cut.buildings + 2 * cut.income
+            }
+        };
+        found.sort_by(|a, b| rank(b).cmp(&rank(a)).then(a.cost.cmp(&b.cost)));
+    } else {
+        found.sort_by(|a, b| b.score.cmp(&a.score).then(a.cost.cmp(&b.cost)));
+    }
     found.truncate(limit);
     (found, nodes)
 }

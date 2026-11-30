@@ -41,7 +41,7 @@ use ice_and_fire_engine::{Bits, Command, Outcome, State, HQ, SIZE};
 use ice_and_fire_opening::planned::Planned;
 use ice_and_fire_policy::greedy_turn;
 use ice_and_fire_tactics::chain::{chain_to, cost_to, cost_to_moving, UNREACHABLE};
-use ice_and_fire_tactics::cut::cuts;
+use ice_and_fire_tactics::cut::{cuts_with, CutOptions};
 use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH};
@@ -61,6 +61,19 @@ const CAP_SCALE: usize = 1;
 /// Cells added to the opponent's cuts in its replies, beyond our own
 /// `CUT_LENGTH` (E117's teacher).
 const REPLY_CUT_EXTRA: usize = 0;
+/// E131: the opponent's cuts in the reply model are the best by damage alone
+/// (without the gold they cost), so that an expensive level 3 cut that removes
+/// much is kept among the `REPLY_CUTS`. Off: the best by score, as in every release.
+const REPLY_RANK_BY_DAMAGE: bool = false;
+/// E131: a chain of the opponent's cuts in the reply model may also go on from
+/// its own cut-off cells that a training reconnects. Off: only from the cell
+/// trained last, as in every release.
+const REPLY_THROUGH_OWN: bool = false;
+/// E131: the cut length of the reply model when the opponent has at least
+/// `REPLY_LONG_GOLD` gold; 0 keeps `CUT_LENGTH + REPLY_CUT_EXTRA`.
+const REPLY_LONG_CUTS: usize = 0;
+/// E131: the gold from which `REPLY_LONG_CUTS` applies.
+const REPLY_LONG_GOLD: i64 = 60;
 /// A deeper teacher (E118, `research/codingame/2026-11-28-deep-teacher.md`):
 /// `Some(n)` makes the middle game's turn compare its `n` best plans, and the
 /// plan today's search would play, by what our next turn can do after each of
@@ -671,7 +684,16 @@ impl Search {
         if let Some(chain) = chain_to(&next, HQ[self.me], gold) {
             out.push(chain.commands);
         }
-        for cut in cuts(&next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
+        let length = if REPLY_LONG_CUTS != 0 && gold >= REPLY_LONG_GOLD {
+            REPLY_LONG_CUTS
+        } else {
+            CUT_LENGTH + REPLY_CUT_EXTRA
+        };
+        let options = CutOptions {
+            rank_by_damage: REPLY_RANK_BY_DAMAGE,
+            through_own: REPLY_THROUGH_OWN,
+        };
+        for cut in cuts_with(&next, length, gold, REPLY_CUTS, options) {
             out.push(cut.commands);
         }
         let mut greedy = Vec::new();

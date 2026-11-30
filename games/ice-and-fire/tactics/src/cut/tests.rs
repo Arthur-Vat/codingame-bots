@@ -178,7 +178,7 @@ fn the_search_stops_at_the_node_limit() {
     // anything: the search tree is far larger than the limit, so the search
     // must stop at it, return, and give deterministic cuts that apply.
     let state = heavy(100_000);
-    let (found, nodes) = search(&state, 10, 100_000, 8);
+    let (found, nodes) = search(&state, 10, 100_000, 8, CutOptions::default());
     assert_eq!(nodes, MAX_NODES, "the limit ends the search");
     assert_eq!(found.len(), 8);
     for cut in &found {
@@ -186,7 +186,7 @@ fn the_search_stops_at_the_node_limit() {
     }
     assert_eq!(found, cuts(&state, 10, 100_000, 8));
     // A short search does not reach the limit.
-    let (short, nodes) = search(&state, 2, 100_000, 8);
+    let (short, nodes) = search(&state, 2, 100_000, 8, CutOptions::default());
     assert!(nodes < MAX_NODES, "{nodes}");
     assert_eq!(short.len(), 8);
 }
@@ -266,4 +266,144 @@ fn the_cuts_of_late_positions_apply() {
             }
         }
     }
+}
+
+const OWN: CutOptions = CutOptions {
+    rank_by_damage: false,
+    through_own: true,
+};
+
+const DAMAGE: CutOptions = CutOptions {
+    rank_by_damage: true,
+    through_own: false,
+};
+
+/// Red holds (0, 0) and (1, 0), and (3, 0), which is cut off from its HQ by
+/// blue's (2, 0). Blue's (4, 0) joins a dead end to the east (a mine, two
+/// units) to its HQ through column 4. Training on (2, 0) joins (3, 0) to red,
+/// and (4, 0) is next to it only: a chain to (4, 0) passes through the cell
+/// the training reconnected.
+fn through_own_cell() -> State {
+    let column = "##X#X#######";
+    Position {
+        rows: [
+            "OOXoXXXXXX##",
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            "##XXXXXXXXXX",
+        ],
+        gold: [50, 20],
+        buildings: &[(1, 1, 5, 0)],
+        units: &[(1, 1, 2, 6, 0), (1, 2, 1, 7, 0)],
+    }
+    .state()
+}
+
+fn reaches(found: &[Cut], x: u8, y: u8) -> bool {
+    found.iter().any(|cut| {
+        cut.commands.iter().any(
+            |command| matches!(*command, Command::Train { x: cx, y: cy, .. } if (cx, cy) == (x, y)),
+        )
+    })
+}
+
+#[test]
+fn a_chain_passes_through_the_attackers_reconnected_cell_only_with_the_option() {
+    let state = through_own_cell();
+    let plain = cuts(&state, 3, 50, 1000);
+    assert!(!reaches(&plain, 4, 0));
+    let found = cuts_with(&state, 3, 50, 1000, OWN);
+    assert!(reaches(&found, 4, 0));
+    let cut = found
+        .iter()
+        .find(|cut| cut.commands == vec![train(1, 2, 0), train(1, 4, 0)])
+        .expect("the chain through (3, 0)");
+    assert_eq!(*cut, measure(&state, &cut.commands));
+    assert!(cut.cells >= 5, "{cut:?}");
+    // Everything the plain search found is still found.
+    for cut in &plain {
+        assert!(found.contains(cut) || found.iter().any(|f| f.commands == cut.commands));
+    }
+}
+
+/// Blue's (2, 0) holds a level 3 unit, and a long dead end lies behind it: a
+/// cut that costs 30 and removes ten cells and the unit. Behind (0, 2) there
+/// are three cells with two level 2 units: a cut that costs 10 and removes
+/// less, but scores higher.
+fn level_three_cut() -> State {
+    let mut rows = ["###########X"; 12];
+    rows[0] = "OOXXXXXXXXXX";
+    rows[1] = "O#X#########";
+    rows[2] = "XXXXXXXXXXXX";
+    rows[3] = "X##########X";
+    rows[4] = "X##########X";
+    rows[11] = "##XXXXXXXXXX";
+    Position {
+        rows,
+        gold: [50, 20],
+        buildings: &[],
+        units: &[
+            (1, 1, 3, 2, 0),
+            (1, 2, 2, 0, 3),
+            (1, 3, 2, 0, 4),
+            (1, 4, 2, 6, 0),
+            (1, 5, 2, 7, 0),
+        ],
+    }
+    .state()
+}
+
+#[test]
+fn ranking_by_damage_keeps_the_expensive_cut_that_removes_much() {
+    let state = level_three_cut();
+    let by_score = cuts(&state, 1, 50, 1);
+    let by_damage = cuts_with(&state, 1, 50, 1, DAMAGE);
+    assert_eq!(by_score.len(), 1);
+    assert_eq!(by_damage.len(), 1);
+    assert_eq!(by_score[0].commands, vec![train(1, 0, 2)], "{by_score:?}");
+    assert_eq!(by_damage[0].commands, vec![train(3, 2, 0)], "{by_damage:?}");
+    assert_eq!(by_damage[0].cost, 30);
+    assert!(by_damage[0].cells >= 10);
+    assert_eq!(by_damage[0], measure(&state, &by_damage[0].commands));
+}
+
+#[test]
+fn no_options_is_cuts_and_the_options_give_legal_cuts() {
+    let mut total = 0;
+    for seed in 0..SEEDS {
+        let league = LEAGUES[(seed % 4) as usize];
+        for state in random_positions(seed, league, &PLIES) {
+            let gold = state.gold(state.to_act());
+            assert_eq!(
+                cuts_with(&state, 3, gold, 8, CutOptions::default()),
+                cuts(&state, 3, gold, 8),
+                "seed {seed}"
+            );
+            let found = cuts_with(&state, 4, gold, 8, OWN);
+            for cut in &found {
+                total += 1;
+                assert!(cut.cost <= gold, "seed {seed}");
+                assert_eq!(*cut, measure(&state, &cut.commands), "seed {seed}");
+            }
+            let found = cuts_with(&state, 3, gold, 8, DAMAGE);
+            let damage = |c: &Cut| 3 * c.cells + c.units + 10 * c.buildings + 2 * c.income;
+            for pair in found.windows(2) {
+                if pair[0].score < i64::MAX / 2 {
+                    assert!(damage(&pair[0]) >= damage(&pair[1]), "seed {seed}");
+                }
+            }
+            for cut in &found {
+                assert_eq!(*cut, measure(&state, &cut.commands), "seed {seed}");
+            }
+        }
+    }
+    assert!(total > 100, "{total} cuts");
 }
