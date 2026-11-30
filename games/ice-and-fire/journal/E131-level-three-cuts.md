@@ -87,4 +87,22 @@ The variants: `control` (`23a89509`, E130's opening, no option), `rank`
 
 ## Screening
 
-Pending.
+Against `ice-and-fire-v037`, 3,200 pairs a variant, 4 shards
+([run 46391356544](https://github.com/Arthur-Vat/codingame-bots/actions/runs/46391356544)):
+
+| Variant | Adds to E130's opening | Elo over v037 [95%] | Over the control |
+| --- | --- | ---: | ---: |
+| `control` | nothing | +16.1 [+7.7, +24.5] | |
+| `rank` | `REPLY_RANK_BY_DAMAGE` | +3.3 [−5.1, +11.6] | −12.8 |
+| `path` | `REPLY_THROUGH_OWN` | +1.1 [−7.2, +9.4] | −15.0 |
+| `long` | `REPLY_LONG_CUTS` 8 | +2.1 [−6.3, +10.4] | −14.0 |
+| `all` | the three | −5.2 [−13.6, +3.2] | −21.3 |
+
+Faults: 12 timeouts of `all`, 0 to 2 of the other variants, 0 to 3 of v037,
+in 6,400 games each.
+
+Each fix loses to the control, and together they lose most, with
+timeouts: like E064's wider cuts and E125's walls, more or heavier threats
+in the reply model cost more than they save, even when they are the
+replies the search was missing. The control, E130's symmetric opening alone,
+measured +16.1 on this seed, after +3.7 and +6.6 in E130's two screenings.
