@@ -195,6 +195,14 @@ expect "summary: status" "$status" 0
 contains "summary" "$output" "::notice title=Screening a::Elo +30.2 [-5.0, +65.4] over toy-v002, 20 pairs"
 contains "summary" "$output" "| a | \`${first:0:7}\` | 20 | +30.2 [-5.0, +65.4] | 60.0% | 1/0/0 | 0/0/0 | 48.5 / 40.0 ms | 1.50, 1.51 |"
 contains "summary" "$(cat "$tmp_dir/step-summary")" "| a | 1 | 1.51 | 9.1 | 1.0, 20.0, 30.0 ms | 2.0, 21.0, 31.0 ms |"
+# The short table first: the experiment, each variant, its Elo over the baseline.
+contains "summary" "$output" "| Experiment | Variant | Elo over toy-v002 [95%] |"
+contains "summary" "$output" "| - | a | +30.2 [-5.0, +65.4] |"
+summary MATRIX="$sum_matrix" EXPERIMENT=E131
+contains "summary: experiment" "$output" "| E131 | a | +30.2 [-5.0, +65.4] |"
+summary MATRIX="$sum_matrix" EXPERIMENT='E1; rm'
+expect "summary: bad experiment name" "$status" 1
+contains "summary: bad experiment name" "$output" "bad experiment name"
 rm "$tmp_dir/results/a-1.jsonl"
 summary MATRIX="$sum_matrix"
 expect "missing shard: status" "$status" 1

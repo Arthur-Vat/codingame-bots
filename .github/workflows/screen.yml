@@ -88,6 +88,11 @@ on:
         type: string
         required: false
         default: ""
+      experiment:
+        description: "The experiment, such as E131, named in the summary's first table; empty: -"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -212,6 +217,7 @@ jobs:
           GAME: ${{ needs.plan.outputs.game }}
           MATRIX: ${{ needs.plan.outputs.matrix }}
           ARENA: ${{ needs.plan.outputs.arena }}
+          EXPERIMENT: ${{ inputs.experiment }}
         run: |
           mkdir -p target/screen-results
           scripts/screen.sh summary "$GAME" target/screen-results
