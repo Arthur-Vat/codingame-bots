@@ -24,14 +24,14 @@ The steps and rules are in `docs/WORKFLOW.md` ("An experiment, step by step") an
      -f 'inputs[game]=<game>' -f 'inputs[bot]=<bot>' -f 'inputs[variants]=a=<sha> b=<sha>' \
      -f 'inputs[pairs]=800' -f 'inputs[shards]=2' -f 'inputs[experiment]=ENNN'
    ```
-   Find the run with `gh api "repos/$R/actions/workflows/screen.yml/runs?per_page=3"`, then its jobs (`gh api repos/$R/actions/runs/<run>/jobs --jq '.jobs[] | {name, conclusion, id}'`), and read the results from the annotations of the job `Summary` (`gh api repos/$R/check-runs/<job id>/annotations`: one notice per variant with its Elo, interval, pairs and faults, a warning per shard without a result) or from that job's log; sessions cannot download the artifacts. The workflow's header lists the inputs. For a quick look, screen locally instead: `scripts/screen.sh play <game> <bot> <name> <ref> games/<game>/releases/<release>.rs <pairs> 0 1 <seed>` then `scripts/screen.sh summary <game> target/screen`, or the game's arena directly (`target/release/<game>-arena --help`). Say in the entry what was played. If a variant is clearly weaker, drop it; if all are, stop here (step 7) without a release.
+   Find the run with `gh api "repos/$R/actions/workflows/screen.yml/runs?per_page=3"`, then its jobs (`gh api repos/$R/actions/runs/<run>/jobs --jq '.jobs[] | {name, conclusion, id}'`), and read the results from the annotations of the job `Summary` (`gh api repos/$R/check-runs/<job id>/annotations`: one notice per variant with its Elo, interval, pairs and faults, a warning per shard without a result) or from that job's log; sessions cannot download the artifacts. The workflow's header lists the inputs. For a quick look, screen locally instead: `scripts/screen.sh play <game> <bot> <name> <ref> games/<game>/releases/<release>.rs <pairs> 0 1 <seed>` then `EXPERIMENT=ENNN scripts/screen.sh summary <game> target/screen`, or the game's arena directly (`target/release/<game>-arena --help`). Say in the entry what was played. If a variant is clearly weaker, drop it; if all are, stop here (step 7) without a release.
 
    **After each screening, tell the owner in one message** (the owner, 2026-11-30): the summary's first table, as the workflow writes it, the experiment, the variant and its Elo over the latest release:
 
    | Experiment | Variant | Elo over ice-and-fire-v037 [95%] |
-   | --- | --- | ---: |
+   |---|---|---|
    | E131 | control | +16.1 [+7.7, +24.5] |
-   | E131 | rank | +3.3 [−5.1, +11.6] |
+   | E131 | rank | +3.3 [-5.1, +11.6] |
 
    with the rows of the experiment's earlier screenings when there are any, nothing else in the table; then a short summary of the variants screened altogether, in plain words (what each changes, which hold up, what was learned); then always a form (skill `ask-decision`) with the next step and its options (an SPRT of a variant, a confirmation on a fresh seed, a retry changed, a drop), the recommended one first.
 4. **Freeze the candidate:** `scripts/new-release.sh <game> <bot>`, which writes the minified release and its readable copy (ADR 0045). In the same commit, point the game README's `**Current release:**` line and the root README's games table to the new release: `scripts/check-docs.sh` requires them.

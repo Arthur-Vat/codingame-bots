@@ -70,6 +70,8 @@ source scripts/lib/evaluation.sh
 
 readonly NAME_RE='^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$'
 readonly WORD_RE='^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$'
+# An experiment's name for the report, such as E131.
+readonly EXPERIMENT_RE='^[A-Za-z0-9._-]{1,40}$'
 readonly MAX_VARIANTS=8
 readonly MAX_SHARDS=8
 readonly MAX_RUNNERS=20
@@ -126,6 +128,9 @@ plan() {
   [[ $bot =~ $WORD_RE ]] || die "bot must be a folder of games/$game/bots (letters, digits, - and _)"
   [[ -f games/$game/bots/$bot/Cargo.toml ]] || die "games/$game/bots/$bot/Cargo.toml does not exist"
   [[ -z $arena || $arena == early ]] || die "arena must be empty or early"
+  # Checked again by summary, which reports it; a bad one is refused here,
+  # before any game is played.
+  [[ -z ${EXPERIMENT:-} || ${EXPERIMENT:-} =~ $EXPERIMENT_RE ]] || die "bad experiment name"
   if [[ $arena == early ]]; then
     [[ -f games/$game/arena/src/bin/$game-arena-early.rs ]] || die "games/$game has no early arena"
   fi
@@ -323,7 +328,7 @@ summary() {
   [[ -n $expected ]] || die "no shard to report on"
 
   local experiment="${EXPERIMENT:-}"
-  [[ -z $experiment || $experiment =~ ^[A-Za-z0-9._-]{1,40}$ ]] || die "bad experiment name"
+  [[ -z $experiment || $experiment =~ $EXPERIMENT_RE ]] || die "bad experiment name"
   local variants=() missing=0 failed=0 shard_rows="" short_rows="" short_baseline="the baseline"
   local md="| Variant | Ref | Pairs | Elo over the baseline [95%] | Score | Faults of the variant | Faults of the baseline | Slowest answer, variant / baseline | Time scales |
 |---|---|---|---|---|---|---|---|---|

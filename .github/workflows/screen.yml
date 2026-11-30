@@ -27,8 +27,11 @@ name: Screening
 #   seed      a decimal u64; empty: the game's SEED in evaluation.env
 #   arena     empty: whole games; `early`: games cut by the game's early arena
 #             (games/<game>/arena/src/bin/<game>-arena-early.rs)
+#   experiment  the experiment's name, such as E131, for the report's first
+#             table; letters, digits, `.`, `_` and `-`, up to 40; empty: -
 #
-# Results come back in the run's step summary (a table per variant), in the
+# Results come back in the run's step summary (a short table, experiment,
+# variant and Elo, then a table per variant), in the
 # summary job's log, and as annotations on its check run (a notice per variant,
 # a warning per missing shard): a session reads them with
 #   gh api repos/Arthur-Vat/codingame-bots/check-runs/<job id>/annotations
@@ -139,6 +142,7 @@ jobs:
           SHARDS: ${{ inputs.shards }}
           SEED: ${{ inputs.seed }}
           ARENA: ${{ inputs.arena }}
+          EXPERIMENT: ${{ inputs.experiment }}
         run: scripts/screen.sh plan
 
   play:
