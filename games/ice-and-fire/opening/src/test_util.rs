@@ -23,6 +23,12 @@ pub struct Position<'a> {
 impl Position<'_> {
     /// The state, as a bot reads it. The incomes come from the map.
     pub fn state(&self) -> State {
+        self.state_with_spots("0\n")
+    }
+
+    /// [`Position::state`] on a map with the mine spots `spots`, the initial
+    /// input's list: their count, then one `x y` line each.
+    pub fn state_with_spots(&self, spots: &str) -> State {
         let mut active = [Bits::EMPTY; 2];
         for (y, row) in self.rows.iter().enumerate() {
             assert_eq!(row.len(), SIZE, "row {y}: {row:?}");
@@ -67,7 +73,7 @@ impl Position<'_> {
         for (owner, id, level, x, y) in self.units {
             turn.push_str(&format!("{owner} {id} {level} {x} {y}\n"));
         }
-        State::read("0\n", &turn, League::Bronze, 10).expect("a valid position")
+        State::read(spots, &turn, League::Bronze, 10).expect("a valid position")
     }
 }
 

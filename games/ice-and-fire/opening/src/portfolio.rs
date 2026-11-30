@@ -4,7 +4,7 @@
 //! `fill` and `rush`, picked greedily from 120 candidates around v003's and
 //! the offline-tuned weights, S1). The planners' steps may use any of them.
 
-use crate::econ::Params;
+use crate::econ::{Params, HQ_SPOT_WEIGHT, SYMMETRIC_TIES};
 
 /// A set of weights; `horizon` etc. as in [`Params`].
 const fn set(w: [i64; 10]) -> Params {
@@ -25,6 +25,8 @@ const fn set(w: [i64; 10]) -> Params {
         inside: 0,
         toward: 0,
         crowd: 0,
+        symmetric: SYMMETRIC_TIES,
+        hq_spot: HQ_SPOT_WEIGHT,
     }
 }
 

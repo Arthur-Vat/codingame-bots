@@ -41,6 +41,46 @@ const UNIT_COST: i64 = 10;
 /// steps from it.
 const SAFE_SPOT: u8 = 3;
 
+/// E130: whether every tie-break on a cell index in the opening's choices
+/// uses the index as seen from the side to act (blue's is the half-turn
+/// mirror, `CELLS - 1 - c`), so that blue's opening is red's mirrored on a
+/// mirrored position. Off: the raw cell index, as in v037 and before.
+pub const SYMMETRIC_TIES: bool = false;
+
+/// E130: this much more for the mine spot next to the side's own HQ, (1, 0)
+/// for red and (10, 11) for blue, so that the opening takes it in its first
+/// turns. 0: no extra value.
+pub const HQ_SPOT_WEIGHT: i64 = 0;
+
+/// The mine spot next to the HQ of `seat`: (1, 0) for red, (10, 11) for blue.
+pub const fn hq_spot(seat: usize) -> usize {
+    if seat == 0 {
+        1
+    } else {
+        CELLS - 2
+    }
+}
+
+/// The index of `cell` as `seat` sees it for a tie-break: `cell` itself, or
+/// for blue (seat 1) with `symmetric` set its half-turn mirror (E130).
+pub const fn side_index(symmetric: bool, seat: usize, cell: usize) -> usize {
+    if symmetric && seat == 1 {
+        CELLS - 1 - cell
+    } else {
+        cell
+    }
+}
+
+/// The cells of `cells` in the order a tie-break by [`side_index`] visits
+/// them: ascending by the index `seat` sees.
+pub fn side_order(symmetric: bool, seat: usize, cells: Bits) -> Vec<usize> {
+    let mut out: Vec<usize> = cells.iter().collect();
+    if symmetric && seat == 1 {
+        out.reverse();
+    }
+    out
+}
+
 /// The opening's weights. [`Params::V003`] are those of `ice-and-fire-v003`,
 /// which [`turn`] plays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,6 +125,10 @@ pub struct Params {
     /// after this turn's moves and trainings so far (E051), so that units
     /// spread and each finds a free cell at its next turn.
     pub crowd: i64,
+    /// E130: [`SYMMETRIC_TIES`], for the tests to turn on.
+    pub symmetric: bool,
+    /// E130: [`HQ_SPOT_WEIGHT`], for the tests to change.
+    pub hq_spot: i64,
 }
 
 impl Params {
@@ -106,6 +150,8 @@ impl Params {
         inside: 0,
         toward: 0,
         crowd: 0,
+        symmetric: SYMMETRIC_TIES,
+        hq_spot: HQ_SPOT_WEIGHT,
     };
 
     /// These weights with the shape terms `group`, `thin` and `spot` (E010).
@@ -229,6 +275,11 @@ impl Turn<'_> {
         let own = i64::from((Bits::cell(cell).neighbours() & self.ours).count());
         let line = if own <= 1 { p.thin } else { 0 };
         let spot = if self.spots.test(cell) { p.spot } else { 0 };
+        let spot = if cell == hq_spot(self.me) && self.spots.test(cell) {
+            spot + p.hq_spot
+        } else {
+            spot
+        };
         let stuck = if open == 0 { p.inside } else { 0 };
         let toward = p.toward * (22 - i64::from(self.to_hq[cell].min(22)));
         let crowd = p.crowd * i64::from((Bits::cell(cell).neighbours() & self.units).count());
@@ -236,11 +287,16 @@ impl Turn<'_> {
             - crowd
     }
 
-    /// The cell of `cells` worth most, the lowest index on a tie.
+    /// The cell of `cells` worth most, the lowest index (as the side to act
+    /// sees it, E130) on a tie.
     fn best(&self, cells: Bits) -> Option<usize> {
-        cells
-            .iter()
-            .max_by_key(|&cell| (self.value(cell), std::cmp::Reverse(cell)))
+        let sym = self.params.symmetric;
+        cells.iter().max_by_key(|&cell| {
+            (
+                self.value(cell),
+                std::cmp::Reverse(side_index(sym, self.me, cell)),
+            )
+        })
     }
 
     fn claim(&mut self, cell: usize) {
@@ -331,7 +387,7 @@ fn moves(state: &mut State, turn: &mut Turn<'_>, out: &mut Vec<Command>) {
     loop {
         let enter = state.enterable(me, 1);
         let mut pick: Option<(u32, usize)> = None;
-        for from in state.movable_units().iter() {
+        for from in side_order(turn.params.symmetric, me, state.movable_units()) {
             if idle.contains(&from) {
                 continue;
             }
@@ -360,9 +416,12 @@ fn moves(state: &mut State, turn: &mut Turn<'_>, out: &mut Vec<Command>) {
             continue;
         }
         let target = [turn.side, turn.free].into_iter().find_map(|cells| {
-            cells
-                .iter()
-                .min_by_key(|&cell| (state.map().distance(from, cell), cell))
+            cells.iter().min_by_key(|&cell| {
+                (
+                    state.map().distance(from, cell),
+                    side_index(turn.params.symmetric, me, cell),
+                )
+            })
         });
         if let Some(target) = target {
             step(state, from, target, out);
@@ -415,7 +474,12 @@ fn mine_spot(state: &State, turn: &Turn<'_>) -> Option<usize> {
     (state.map().spots & state.active(me) & state.empty_cells())
         .iter()
         .filter(|&spot| turn.theirs[spot] > turn.params.safe_spot)
-        .min_by_key(|&spot| (state.map().distance(HQ[me], spot), spot))
+        .min_by_key(|&spot| {
+            (
+                state.map().distance(HQ[me], spot),
+                side_index(turn.params.symmetric, me, spot),
+            )
+        })
 }
 
 /// Up to `mines` mines, then up to `units` trainings, where the payback rule

@@ -1,8 +1,16 @@
-use ice_and_fire_engine::{Bits, Command, League, State, HQ, SIZE};
+use ice_and_fire_engine::{Bits, Command, League, State, CELLS, HQ, SIZE};
 use ice_and_fire_referee::map::generate;
 use ice_and_fire_referee::League as RefereeLeague;
 
-use super::{distances, gap, turn, turn_with, unit_return, Buy, Params, GAP};
+use crate::test_util::Position;
+
+use super::{
+    distances, gap, hq_spot, rules_turn_with, side_index, turn, turn_with, unit_return, Buy,
+    Params, GAP,
+};
+
+/// The HQ spot weight the test tries.
+const HQ_SPOT_TEST: i64 = 6;
 
 /// The start of the game on the referee's Bronze map of `seed`.
 fn start(seed: u64) -> State {
@@ -226,4 +234,231 @@ fn the_crowd_term_spreads_the_units() {
         spread * packed_units < packed * spread_units,
         "crowd 2: {spread} of {spread_units}, crowd 0: {packed} of {packed_units}"
     );
+}
+
+// --- E130: symmetric ties and the HQ spot ---
+
+/// `cell` after the half-turn of the map, (x, y) to (11 - x, 11 - y).
+fn mirror(cell: usize) -> usize {
+    CELLS - 1 - cell
+}
+
+fn mirrored(cells: Bits) -> Bits {
+    let mut out = Bits::EMPTY;
+    for c in cells.iter() {
+        out.set(mirror(c));
+    }
+    out
+}
+
+/// The positions after `turns` turns of the side `seat` alone, the other
+/// side passing, with the opening's `params`, from the start of the map.
+fn alone(seed: u64, seat: usize, params: &Params, turns: usize) -> Vec<State> {
+    let mut state = start(seed);
+    let mut out = Vec::new();
+    for _ in 0..turns {
+        for side in 0..2 {
+            let commands = if side == seat {
+                rules_turn_with(&state, params)
+            } else {
+                Vec::new()
+            };
+            state.play_turn(&commands);
+        }
+        out.push(state.clone());
+    }
+    out
+}
+
+/// A position of the referee's map of `seed` that its half-turn maps to
+/// itself with the seats swapped: red holds the cells within `radius` steps
+/// of its HQ along the rows (x + y at most `radius`) and blue the mirror,
+/// each with a unit on `unit` if it is not void, and the gold that makes
+/// blue's turn start with the same as red's, and the map's
+/// mine spots. Red is to act in the first state, blue in the second, after
+/// red passes: each sees the other's half-turn mirror.
+fn symmetric_position(seed: u64, radius: usize, unit: Option<(usize, usize)>) -> (State, State) {
+    let map = generate(seed, RefereeLeague::Bronze);
+    // The cells connected to the HQ within the radius.
+    let mut held = vec![0usize];
+    let mut next = 0;
+    while next < held.len() {
+        let (x, y) = (held[next] % SIZE, held[next] / SIZE);
+        next += 1;
+        let around = [
+            (x + 1, y),
+            (x, y + 1),
+            (x.wrapping_sub(1), y),
+            (x, y.wrapping_sub(1)),
+        ];
+        for (nx, ny) in around {
+            let cell = ny.wrapping_mul(SIZE).wrapping_add(nx);
+            if nx < SIZE
+                && ny < SIZE
+                && nx + ny <= radius
+                && !map.void[cell]
+                && !held.contains(&cell)
+            {
+                held.push(cell);
+            }
+        }
+    }
+    let mut rows = Vec::new();
+    for y in 0..SIZE {
+        let mut row = String::new();
+        for x in 0..SIZE {
+            let near = held.contains(&(y * SIZE + x));
+            let far = held.contains(&((SIZE - 1 - y) * SIZE + SIZE - 1 - x));
+            row.push(if map.void[y * SIZE + x] {
+                '#'
+            } else if near {
+                'O'
+            } else if far {
+                'X'
+            } else {
+                '.'
+            });
+        }
+        rows.push(row);
+    }
+    let mut units = Vec::new();
+    if let Some((x, y)) = unit {
+        if held.contains(&(y * SIZE + x)) {
+            units.push((0, 1, 1, x as u8, y as u8));
+            units.push((1, 2, 1, (SIZE - 1 - x) as u8, (SIZE - 1 - y) as u8));
+        }
+    }
+    let rows: [&str; 12] = std::array::from_fn(|i| rows[i].as_str());
+    let mut spots = format!("{}\n", map.mine_spots.len());
+    for &(x, y) in &map.mine_spots {
+        spots.push_str(&format!("{x} {y}\n"));
+    }
+    let make = |gold: [i64; 2]| {
+        Position {
+            rows,
+            gold,
+            buildings: &[],
+            units: &units,
+        }
+        .state_with_spots(&spots)
+    };
+    // Blue's income is added when its turn starts, so red, which passes,
+    // holds that much more.
+    let income = make([20, 20]).income(0);
+    let red = make([20 + income, 20]);
+    let mut blue = red.clone();
+    blue.play_turn(&[]);
+    (red, blue)
+}
+
+/// The positions of [`symmetric_position`] that the tests play from.
+fn symmetric_positions() -> Vec<(u64, State, State)> {
+    let mut out = Vec::new();
+    for seed in 1..=40 {
+        for radius in 1..=4 {
+            for unit in [None, Some((0, 1)), Some((1, 1)), Some((2, 0))] {
+                let (red, blue) = symmetric_position(seed, radius, unit);
+                out.push((seed, red, blue));
+            }
+        }
+    }
+    out
+}
+
+fn sym_params() -> Params {
+    Params {
+        symmetric: true,
+        ..Params::V003
+    }
+}
+
+#[test]
+fn side_index_mirrors_blue_only_when_on() {
+    assert_eq!(side_index(true, 0, 5), 5);
+    assert_eq!(side_index(true, 1, 5), 138);
+    assert_eq!(side_index(false, 1, 5), 5);
+    assert_eq!(hq_spot(0), at(1, 0));
+    assert_eq!(hq_spot(1), at(10, 11));
+    assert_eq!(mirror(hq_spot(0)), hq_spot(1));
+}
+
+/// What `commands` do to `state`: the position after them.
+fn after(state: &State, commands: &[Command]) -> State {
+    let mut next = state.clone();
+    for &command in commands {
+        assert!(next.apply(command), "{command:?}");
+    }
+    next
+}
+
+/// Whether blue's opening on the second state is the mirror of red's on the
+/// first: the positions they reach are each other's half-turn.
+fn blue_mirrors_red(params: &Params, red: &State, blue: &State) -> bool {
+    let r = after(red, &rules_turn_with(red, params));
+    let b = after(blue, &rules_turn_with(blue, params));
+    mirrored(r.owned(0)) == b.owned(1)
+        && mirrored(r.units(0)) == b.units(1)
+        && mirrored(r.mines() & r.owned(0)) == b.mines() & b.owned(1)
+        && r.gold(0) == b.gold(1)
+        && r.units(0)
+            .iter()
+            .all(|c| r.unit_level(c) == b.unit_level(mirror(c)))
+}
+
+#[test]
+fn the_symmetric_positions_are_mirrors() {
+    for (seed, red, blue) in symmetric_positions() {
+        assert_eq!(mirrored(red.owned(0)), blue.owned(1), "seed {seed}");
+        assert_eq!(mirrored(red.units(0)), blue.units(1), "seed {seed}");
+        assert_eq!(red.gold(0), blue.gold(1), "seed {seed}");
+        assert_eq!(red.game_turn(), blue.game_turn(), "seed {seed}");
+        assert_eq!(red.to_act(), 0);
+        assert_eq!(blue.to_act(), 1);
+    }
+}
+
+#[test]
+fn with_symmetric_ties_blue_plays_the_mirror_of_red() {
+    let params = sym_params();
+    for (seed, red, blue) in symmetric_positions() {
+        assert!(
+            blue_mirrors_red(&params, &red, &blue),
+            "seed {seed}: blue does not mirror red"
+        );
+    }
+}
+
+#[test]
+fn without_symmetric_ties_blue_differs_on_some_position() {
+    let params = Params::V003;
+    let differs = symmetric_positions()
+        .iter()
+        .any(|(_, red, blue)| !blue_mirrors_red(&params, red, blue));
+    assert!(
+        differs,
+        "the control never differs, the test proves nothing"
+    );
+}
+
+#[test]
+fn the_hq_spot_weight_takes_the_spot_by_turn_two_for_both_seats() {
+    for seed in 1..=40 {
+        for seat in 0..2 {
+            let params = Params {
+                hq_spot: HQ_SPOT_TEST,
+                ..sym_params()
+            };
+            let game = alone(seed, seat, &params, 2);
+            let spot = hq_spot(seat);
+            let state = game.last().expect("two turns");
+            assert!(
+                state.map().spots.test(spot),
+                "seed {seed}: the HQ spot is a spot"
+            );
+            assert!(
+                state.owned(seat).test(spot),
+                "seed {seed}, seat {seat}: the HQ spot is not ours by turn 2"
+            );
+        }
+    }
 }

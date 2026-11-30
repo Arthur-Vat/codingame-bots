@@ -146,8 +146,24 @@ pub(crate) fn mines(state: &State, seat: usize, exposed: Bits) -> i64 {
     } else {
         mine_bonus(cells)
     };
-    bonus * i64::from(mines.count())
+    let empty = if EMPTY_SPOT_CHARGE != 0 && state.game_turn() >= EMPTY_SPOT_FROM {
+        let spots = (state.map().spots & active).and_not(state.mines() | state.towers());
+        i64::from(spots.and_not(exposed).count())
+    } else {
+        0
+    };
+    bonus * i64::from(mines.count()) - EMPTY_SPOT_CHARGE * empty
 }
+
+/// E130: from this game turn, each mine spot on a side's active land that
+/// holds no mine and that the enemy cannot take at its next turn costs the
+/// side [`EMPTY_SPOT_CHARGE`] in [`mines`] (a mine costs 15 gold and pays 4 a
+/// turn), ours less the enemy's.
+pub const EMPTY_SPOT_FROM: u32 = 7;
+
+/// E130: what a safe empty mine spot costs its side from [`EMPTY_SPOT_FROM`];
+/// 0: nothing, as before.
+pub const EMPTY_SPOT_CHARGE: i64 = 0;
 
 /// The last game turn on which a safe mine counts [`EARLY_MINE_BONUS`] more
 /// and one more per [`EARLY_MINE_PER_CELLS`] active cells (E058): 0 for
