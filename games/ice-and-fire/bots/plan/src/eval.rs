@@ -171,7 +171,7 @@ pub const MINE_EXTRA: i64 = 0;
 /// E130: what holding the mine spot next to the side's own HQ ((1, 0) for
 /// red, (10, 11) for blue) counts from [`MINE_EXTRA_FROM`], after the
 /// opening's race for land; 0: nothing, as before.
-pub const HQ_SPOT_LATE: i64 = 10;
+pub const HQ_SPOT_LATE: i64 = 0;
 
 /// The last game turn on which a safe mine counts [`EARLY_MINE_BONUS`] more
 /// and one more per [`EARLY_MINE_PER_CELLS`] active cells (E058): 0 for
