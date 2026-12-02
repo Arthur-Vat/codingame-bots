@@ -4,14 +4,14 @@ date: 2026-11-30
 pull_request: "#435"
 parent: ice-and-fire-v037
 hypothesis: As blue our opening leaves the mine spot next to our HQ to nobody, because its tie-breaks by cell index favour red's side of the map; tie-breaks that the half-turn keeps (blue plays red's mirror), a weight for that spot, and a charge for safe spots left without a mine make both seats own and build their HQ mine early and build sooner on held spots, and beat ice-and-fire-v037.
-change: In the opening, every tie-break by cell index uses the index as seen from the side to act (`SYMMETRIC_TIES`), and the mine spot next to the side's HQ gets an extra value (`HQ_SPOT_WEIGHT`); in the evaluation, from game turn 7, each mine spot on a side's active land with no mine that the enemy cannot take at its next turn costs that side `EMPTY_SPOT_CHARGE`. The release carries `SYMMETRIC_TIES` alone (`HQ_SPOT_WEIGHT` at 0, the evaluation unchanged).
-release: ice-and-fire-v038
-sprt: pending
-elo: none
-pairs: none
-full_time: none
-decision: pending
-cg_rank: not reported
+change: In the opening, every tie-break by cell index uses the index as seen from the side to act (`SYMMETRIC_TIES`), and the mine spot next to the side's HQ gets an extra value (`HQ_SPOT_WEIGHT`); in the evaluation, from game turn 7, each mine spot on a side's active land with no mine that the enemy cannot take at its next turn costs that side `EMPTY_SPOT_CHARGE`. The candidate carried `SYMMETRIC_TIES` alone (`HQ_SPOT_WEIGHT` at 0, the evaluation unchanged).
+release: none
+sprt: rejected
+elo: −2.4 [−12.1, +7.3]
+pairs: 2320
+full_time: −2.4 [−12.1, +7.3]
+decision: dropped
+cg_rank: none
 ---
 
 ## Why
@@ -151,7 +151,7 @@ E132's (3,200 pairs each), both of which were dropped. Its four screenings
 against v037 read +3.7, +6.6, +16.1 and +12.7. The owner chose (2026-12-02,
 "SPRT the symmetric opening") to make it a candidate of its own.
 
-`ice-and-fire-v038` is v037 with `SYMMETRIC_TIES` on. `MINE_EXTRA` and
+The candidate `ice-and-fire-v038` was v037 with `SYMMETRIC_TIES` on. `MINE_EXTRA` and
 `HQ_SPOT_LATE`, at 0, are removed from the evaluation, which is v037's;
 `HQ_SPOT_WEIGHT` stays in the opening at 0. The same pull request lands the
 tools of the opening study
@@ -161,4 +161,21 @@ which build on `Params::symmetric`: `ice-and-fire-review codingame-approach`,
 
 ## SPRT
 
-Pending.
+On #435, at CodinGame's speed and real limit, in blocks of 10 pairs over 8
+runners: the smoke test against `random` won its 100 pairs; against
+`ice-and-fire-v037`, after 2,320 pairs (4,640 games), −2.4 [−12.1, +7.3],
+LLR −3.04 (bounds ±2.94): rejected. A local match of the same two files
+(200 pairs, 4 games at once on 4 cores) read +33.1 [+1.6, +65.2].
+
+## What was learned
+
+The symmetric ties do what they were made for (blue's opening is red's
+mirrored: 0 differences in 960 turns of each planner, the review of #435),
+but that does not make the bot stronger: the SPRT reads −2.4, against
+screenings of +3.7, +6.6, +16.1 and +12.7. Two of those screenings exclude
+the SPRT's estimate from their 95% intervals; the gap between the two
+setups is studied before the next experiment.
+
+The owner chose (2026-12-02, "Drop it, keep the option off") to drop E130:
+no release; `SYMMETRIC_TIES` stays in the opening, off (v037's answers),
+so that the opening study's tools, which play it on and off, land with it.

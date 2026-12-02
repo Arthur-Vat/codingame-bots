@@ -44,8 +44,9 @@ const SAFE_SPOT: u8 = 3;
 /// E130: whether every tie-break on a cell index in the opening's choices
 /// uses the index as seen from the side to act (blue's is the half-turn
 /// mirror, `CELLS - 1 - c`), so that blue's opening is red's mirrored on a
-/// mirrored position. Off: the raw cell index, as in v037 and before.
-pub const SYMMETRIC_TIES: bool = true;
+/// mirrored position. Off: the raw cell index, as in v037 and before. Off
+/// since its SPRT against v037 rejected it (E130).
+pub const SYMMETRIC_TIES: bool = false;
 
 /// E130: this much more for the mine spot next to the side's own HQ, (1, 0)
 /// for red and (10, 11) for blue, so that the opening takes it in its first
