@@ -2,7 +2,7 @@
 
 The owner chose (2026-11-30) to study v037's losses decided at the first contact ("Drop E132; study first contact"), then those that collapsed from a level position into one large cut ("Drop E132; study collapses"), then to check offline whether a sign of the cut's setup could tell our search when to model it ("Offline check of a setup signal"), and to record the three ("Record the studies, no E133").
 
-Written by Claude from `ice-and-fire-v037`'s 168 ranking games on CodinGame (submission 41852465), classed in [2026-11-30-lost-games.md](2026-11-30-lost-games.md): class A, the first contact lost by game turn 12 (20 losses, 13 as blue), and class B, a collapse from level or ahead to one large cut (12 losses). The positions were judged with `ice-and-fire-review codingame-surprise` and `codingame-judge`, with v037's own search (its tag built with `--features analysis`). The teacher is that search with 10 times the tries, caps and reply cuts (E117's `tk10`). The scripts that read the tables, and a scratch command that replays a reply on another plan, are scratch work of the session, not committed.
+Written by Claude from `ice-and-fire-v037`'s 168 ranking games on CodinGame (submission 41852465; 167 replayed by our engine), classed in [2026-11-30-lost-games.md](2026-11-30-lost-games.md): class A, the first contact lost by game turn 12 (20 losses, 13 as blue), and class B, a collapse from level or ahead to one large cut (12 losses). The positions were judged with `ice-and-fire-review codingame-surprise` and `codingame-judge`, with v037's own search (its tag built with `--features analysis`). The teacher is that search with 10 times the tries, caps and reply cuts (E117's `tk10`). The scripts that read the tables, and a scratch command that replays a reply on another plan, are scratch work of the session, not committed.
 
 **In short:**
 - **The first contact (class A).** The losses fall behind in land from game turn 7, before any cut, and the search sees it coming: it expects −27 at turns 7 to 9 where our wins expect +33. 10 times the search hardly changes its plans' value (median gain 0). E132 then fitted the evaluation's weights on these turns, and every step towards the fit lost ([E132](../../journal/E132-early-weights.md)).
@@ -33,7 +33,7 @@ The cells lead parts first, before any cut; the large cut comes at game turns 11
 | 10 to 12 | losses | 53 | −131 | −116 | 4 (7.5%) |
 | 10 to 12 | wins | 331 | +146 | +175 | 5 (1.5%) |
 
-5 of the 20 losses have a large miss, each at the ply just before the turning point: a reply the search did not model, level-1 trainings then a level-3 cut of 13 to 30 cells.
+5 of the 20 losses have a large miss, each at the ply just before the turning point: a reply the search did not model, mostly level-1 trainings after moves (a level-3 training in one of the five), removing 6 to 30 cells and 20 to 110 of our units' value.
 
 **Depth.** The teacher plays another plan in 47% of the losses' plies and 46% of the wins', but scores it a mean +12.8 better in the losses (median 0) and +4.4 in the wins. The gain sits at the two plies before the turning point (+15 and +34); 4 games have a ply where the teacher is 53 to 243 better. v037 itself at a fixed 600 tries repeats its own played plan in only 63% to 70% of the plies, so part of the teacher's difference is the search's own noise.
 
@@ -72,21 +72,22 @@ The decisive ply is the opponent's cut (game turns 13 to 19, and 22 and 27 for t
 
 ## The setup signal, checked offline
 
-`codingame-surprise`'s rows of all 167 games (2,101 of our plies from game turn 8; 87 real replies took or cut off 15 cells or more). Each signal is measured at the start of the opponent's reply to our ply: the wall finder's best wall with the opponent's gold ([`wall.rs`](../../review/src/wall.rs), after one move of any unit), the opponent's spending at its previous ply, its tower there.
+`codingame-surprise`'s rows of the 164 games with a judged ply (2,101 of our plies from game turn 8; 87 real replies took or cut off 15 cells or more). Each signal is measured at the start of the opponent's reply to our ply: the wall finder's best wall with the opponent's gold then ([`wall.rs`](../../review/src/wall.rs), after one move of any unit), our active cells then (those left after the reply plus those it removed), and the opponent's previous ply: its gold spent, of its gold at that ply's start, and whether it built a tower.
 
 | Signal | Fires on our plies | Large cuts caught | A large cut follows |
 | --- | ---: | ---: | ---: |
 | Wall, one move, 15 cells or more | 15.1% | 85 of 87 | 27% |
-| The same, and the opponent spent at most 25% of its gold at its previous ply | 10.9% | 47 | 21% |
-| The same, and it built a tower there | 3.9% | 17 | 21% |
-| Wall of 15 or more, and 40% or more of our cells | 12.5% | 83 | 32% |
-| Wall of 20 or more, and 40% or more of our cells | 9.8% | 67 | 33% |
+| Wall of 15 or more, and the opponent spent at most 25% of its gold at its previous ply | 11.6% | 49 | 20% |
+| Wall of 15 or more, and it built a tower at its previous ply | 3.9% | 17 | 21% |
+| Wall of 15 or more, saved and a tower, as in the collapses | 2.8% | 5 | 8% |
+| Wall of 15 or more, and 40% or more of our cells | 12.0% | 81 | 32% |
+| Wall of 20 or more, and 40% or more of our cells | 9.6% | 67 | 33% |
 | The wide finder (8 trainings, 20 kept), 15 or more | 8.5% | 55 | 31% |
-| The opponent saved its gold, alone | 25.2% | 47 | 9% |
+| The opponent saved its gold, alone | 27.4% | 49 | 9% |
 
-Saving gold and building a tower, the setup seen in the collapses, are common turns: they lower what a signal catches without making it more likely. No signal is both rare and likely. E125 modeled walls on every turn and found that, firing in about 30% of ordinary turns, they cost what they saved ([E125](../../journal/E125-all-in-walls.md)); a third of firings followed by a cut is not enough to change that. The owner chose (2026-11-30) to record this and not to screen it.
+Saving gold and building a tower, the setup seen in the collapses, are common turns: they lower what a signal catches without making it more likely. No signal is both rare and likely. E125 modeled walls on every turn and found that, changing the plan in about 30% of ordinary turns, they cost what they saved ([E125](../../journal/E125-all-in-walls.md)); a third of firings followed by a cut is not enough to change that. The owner chose (2026-11-30) to record this and not to screen it.
 
 ## What follows
 
-- The search's tactical gaps (replies it does not model) decide about a quarter of the early losses and 5 of the 12 collapses; modeling more threats has broken even each time (E064, E125, E131).
+- The search's tactical gaps (replies it does not model) decide about a quarter of the early losses and 5 of the 12 collapses; modeling more threats has never paid: E125 broke even, E064's cuts after moves and E131's finder fixes lost 13 to 21 Elo.
 - The common thread of the three loss studies is a slide in land, income and mines before the decisive moment, against the strongest players; the evaluation already sees it.
