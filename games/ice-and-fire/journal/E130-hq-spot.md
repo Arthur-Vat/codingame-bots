@@ -1,7 +1,7 @@
 ---
 id: E130
 date: 2026-11-30
-pull_request: "#NN"
+pull_request: "#435"
 parent: ice-and-fire-v037
 hypothesis: As blue our opening leaves the mine spot next to our HQ to nobody, because its tie-breaks by cell index favour red's side of the map; tie-breaks that the half-turn keeps (blue plays red's mirror), a weight for that spot, and a charge for safe spots left without a mine make both seats own and build their HQ mine early and build sooner on held spots, and beat ice-and-fire-v037.
 change: In the opening, every tie-break by cell index uses the index as seen from the side to act (`SYMMETRIC_TIES`), and the mine spot next to the side's HQ gets an extra value (`HQ_SPOT_WEIGHT`); in the evaluation, from game turn 7, each mine spot on a side's active land with no mine that the enemy cannot take at its next turn costs that side `EMPTY_SPOT_CHARGE`. The release carries `SYMMETRIC_TIES` alone (`HQ_SPOT_WEIGHT` at 0, the evaluation unchanged).
