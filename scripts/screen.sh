@@ -45,7 +45,10 @@
 #   scripts/screen.sh play ice-and-fire plan local HEAD \
 #     games/ice-and-fire/releases/ice-and-fire-v013.rs 20 0 1 1
 #
-# summary: DIR holds the artifacts of the run's shards (NAME-K.jsonl, .txt and
+# summary: the report opens with a short table, one row a variant: the
+# experiment (EXPERIMENT, letters, digits, `.`, `_` and `-`, up to 40; empty
+# for `-`), the variant and its Elo over the baseline; the details follow.
+# DIR holds the artifacts of the run's shards (NAME-K.jsonl, .txt and
 # .settings). Adds each variant's shards up with the arena's `sum` (the early
 # arena's when ARENA is `early`) and writes a table to $GITHUB_STEP_SUMMARY
 # (and stdout), headed as games cut by the early arena when they are: per
@@ -67,6 +70,8 @@ source scripts/lib/evaluation.sh
 
 readonly NAME_RE='^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$'
 readonly WORD_RE='^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$'
+# An experiment's name for the report, such as E131.
+readonly EXPERIMENT_RE='^[A-Za-z0-9._-]{1,40}$'
 readonly MAX_VARIANTS=8
 readonly MAX_SHARDS=8
 readonly MAX_RUNNERS=20
@@ -123,6 +128,9 @@ plan() {
   [[ $bot =~ $WORD_RE ]] || die "bot must be a folder of games/$game/bots (letters, digits, - and _)"
   [[ -f games/$game/bots/$bot/Cargo.toml ]] || die "games/$game/bots/$bot/Cargo.toml does not exist"
   [[ -z $arena || $arena == early ]] || die "arena must be empty or early"
+  # Checked again by summary, which reports it; a bad one is refused here,
+  # before any game is played.
+  [[ -z ${EXPERIMENT:-} || ${EXPERIMENT:-} =~ $EXPERIMENT_RE ]] || die "bad experiment name"
   if [[ $arena == early ]]; then
     [[ -f games/$game/arena/src/bin/$game-arena-early.rs ]] || die "games/$game has no early arena"
   fi
@@ -319,7 +327,9 @@ summary() {
   fi
   [[ -n $expected ]] || die "no shard to report on"
 
-  local variants=() missing=0 failed=0 shard_rows=""
+  local experiment="${EXPERIMENT:-}"
+  [[ -z $experiment || $experiment =~ $EXPERIMENT_RE ]] || die "bad experiment name"
+  local variants=() missing=0 failed=0 shard_rows="" short_rows="" short_baseline="the baseline"
   local md="| Variant | Ref | Pairs | Elo over the baseline [95%] | Score | Faults of the variant | Faults of the baseline | Slowest answer, variant / baseline | Time scales |
 |---|---|---|---|---|---|---|---|---|
 "
@@ -368,12 +378,14 @@ summary() {
 
     if ((${#files[@]} == 0)); then
       md+="| $variant | \`$ref\` | 0 | no result | | | | | |"$'\n'
+      short_rows+="| ${experiment:--} | $variant | no result |"$'\n'
       failed=$((failed + 1))
       continue
     fi
     if ! out="$("$arena" sum "${files[@]}" 2>&1)"; then
       echo "::error title=Screening $variant::the arena could not add up the shards: ${out//$'\n'/ }"
       md+="| $variant | \`$ref\` | | sum failed | | | | | |"$'\n'
+      short_rows+="| ${experiment:--} | $variant | sum failed |"$'\n'
       failed=$((failed + 1))
       continue
     fi
@@ -393,6 +405,8 @@ summary() {
     if ((${#files[@]} < total_shards)); then
       count=" (${#files[@]} of $total_shards shards)"
     fi
+    short_baseline="${baseline_name:-the baseline}"
+    short_rows+="| ${experiment:--} | $variant$count | $elo |"$'\n'
     md+="| $variant$count | \`$ref\` | $pairs_played | $elo | ${score:-n/a} | $vfaults | $bfaults | ${slow:-n/a} | $(join ', ' "${scales[@]}") |"$'\n'
     echo "::notice title=Screening $variant::Elo $elo over $baseline_name, $pairs_played pairs, faults (timeouts/crashes/invalid) $vfaults against the baseline's $bfaults, ${#files[@]} shard(s)"
   done
@@ -402,6 +416,11 @@ summary() {
     text+=" (games cut by the early arena)"
   fi
   text+="
+| Experiment | Variant | Elo over $short_baseline [95%] |
+|---|---|---|
+$short_rows
+### Details
+
 "
   text+="$md"
   if [[ -n $shard_rows ]]; then

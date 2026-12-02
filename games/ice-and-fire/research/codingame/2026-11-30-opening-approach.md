@@ -2,10 +2,10 @@
 
 Asked by the owner on 2026-11-30: "In the early game I notice that sometimes we do not exactly rush the most important cells (to ensure we have the best position: it could be checked the territory share / by using the most appropriate metrics). Also sometimes I notice that we could have several options to approach before contact and we do not always pick the best one." He chose to compare several openings on the same maps, to study first and then propose.
 
-Written by Claude from `ice-and-fire-v037`'s 168 ranking games on CodinGame (submission 41852465, fetched with `scripts/codingame.sh fetch`) and from self-play in our arena. The tools are `ice-and-fire-review codingame-approach`, `opening-proxy` and `opening-study`. The one-off checks below (the opponent passing, the measures at game turn 7 by alternative) are scratch work of the session, not committed.
+Written by Claude from `ice-and-fire-v037`'s 168 ranking games on CodinGame (submission 41852465, fetched with `scripts/codingame.sh fetch`) and from self-play in our arena. The tools are `ice-and-fire-review codingame-approach`, `opening-proxy` and `opening-study`, on the branch `claude/ice-and-fire-approach-tool` (not on `main`: they build on E130's symmetric opening and land with it; `claude/archive` keeps them if that branch is archived, ADR 0065). The one-off checks below (the opponent passing, the measures at game turn 7 by alternative) are scratch work of the session, not committed.
 
 **In short:** our opening is the best of the 35 openings we compared:
-- in self-play, every weight set of the portfolio lost 126 to 191 Elo against it, and symmetric ties were level;
+- in self-play, the four weight-set alternatives we played (sets 1, 8 and 12, set 12 with and without symmetric ties) lost 126 to 191 Elo against it, and symmetric ties were level;
 - without an opponent, it takes the most land and reach on every map as red;
 - it is as far from the best alternative in our wins as in our losses.
 
@@ -73,7 +73,7 @@ These pairs mostly set our opening against the weight sets. The average differen
 | set 1, symmetric | red | −1.5 | −1.1 | −0.8 | +1.0 |
 | set 8, symmetric | red | −1.1 | −0.8 | −1.8 | +0.8 |
 
-`pass` holds 18 active cells and 4.3 units at that point and has built no mine. As red, the sets build the mine next to the HQ before game turn 7, with one unit and 1.5 cells fewer. They lose most of those games, as E130's early HQ-spot weight lost (−15.5 Elo) where a later one was level (+3.3). A term for units kept back in our opening's objective (the E132 proposed) would have little to add, and was not run.
+`pass` holds 18 active cells and 4.3 units at that point and has built no mine. As red, the sets build the mine next to the HQ before game turn 7, with one unit and 1.5 cells fewer. They lose most of those games, as E130's early HQ-spot weight lost (−15.5 Elo) where a later one was level (+3.3). A term for units kept back in our opening's objective (a first proposal numbered E132, dropped before any run; the number went to [E132](../../journal/E132-early-weights.md), early weights) would have little to add.
 
 ## What follows
 
