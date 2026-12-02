@@ -143,7 +143,7 @@ it on, and its candidate's SPRT judges both. `HQ_SPOT_WEIGHT`, `MINE_EXTRA`
 and `HQ_SPOT_LATE` stay at 0: taking the HQ's mine spot on the first turn,
 valuing mines more and valuing the HQ spot after the opening did not gain.
 
-## The release
+## The candidate
 
 `sym` was the control of the next two experiments, and stayed above v037
 on both: +16.1 [+7.7, +24.5] in E131's screening and +12.7 [+4.4, +21.0] in
@@ -173,9 +173,61 @@ The symmetric ties do what they were made for (blue's opening is red's
 mirrored: 0 differences in 960 turns of each planner, the review of #435),
 but that does not make the bot stronger: the SPRT reads −2.4, against
 screenings of +3.7, +6.6, +16.1 and +12.7. Two of those screenings exclude
-the SPRT's estimate from their 95% intervals; the gap between the two
-setups is studied before the next experiment.
+the SPRT's estimate from their 95% intervals.
 
 The owner chose (2026-12-02, "Drop it, keep the option off") to drop E130:
 no release; `SYMMETRIC_TIES` stays in the opening, off (v037's answers),
 so that the opening study's tools, which play it on and off, land with it.
+
+## The gap between the screenings and the SPRT
+
+The owner then chose ("Yes, compare the setups") to find out why the
+screenings and the SPRT disagreed. The two use the same setup: each runner
+calibrated to CodinGame's speed at 4 games at a time, the same arena, and
+the same seeds, `SEED=1` from `evaluation.env` with one seed stream a
+shard. The difference is in which games were counted, and on which maps.
+
+- **The verdict counted half the games played.** The SPRT counts complete
+  rounds (one block from every runner), so the slowest runner sets the pace
+  while the fast ones play ahead. The 29 rounds counted were the first 290
+  pairs of each runner's stream; the runners played 4,620 pairs in all:
+
+  | Pairs of the SPRT | Pairs | Elo over v037 [95%] |
+  | --- | ---: | --- |
+  | Counted (the first 290 of each runner) | 2,320 | −2.4 [−12.1, +7.3] |
+  | Played after those | 2,300 | +25.4 [+15.5, +35.4] |
+  | All | 4,620 | +11.4 [+4.5, +18.4] |
+
+  All 8 runners read higher on their later pairs than on their first 290.
+- **The symmetric opening's effect depends on the map.** On the same map,
+  its pair result in one run correlates 0.31 to 0.41 with its result in
+  another; between two bots that play alike (the screenings' controls, which
+  give v037's answers) the correlation is 0.00. The map holds about a third
+  of the variance of a pair's result.
+- **The counted maps were unfavourable ones.** The screenings with seed 1
+  (E130's first screening, and the controls of E131 and E132) played those
+  same maps, and two of the three also read low there: −6.5, −1.2 and +15.3
+  on them, against +14.5, +26.2 and +10.5 on the SPRT's later maps. The
+  screening on other maps (seed 20261130) shows no such dip early in its
+  runs (+3.9 on each runner's first 290 pairs, +8.2 after), so the runners
+  are not the cause.
+- **Three of the four screenings were not independent:** with seed 1 they
+  played the same maps as each other and as the SPRT's first runners.
+
+Pooled over the 8,870 distinct maps of the SPRT and the four screenings
+(3.9 games a map, maps weighted equally), the symmetric opening reads
++10.5 [+6.0, +15.0] over v037. Every SPRT plays with `SEED=1`, so its
+verdict always counts the first maps of the same 8 seed streams, which the
+screenings on the default seed play too: a screening and the SPRT that
+follows it are not independent tests.
+
+As red the symmetric bot plays v037's opening (the ties change blue's
+only), and it wins as often as v037's controls (54.5% to 56.2% against 54.7%
+to 55.7%); as blue it wins 46.5% to 48.4% against 44.4% to 44.7%. The map
+effect is therefore which tie order serves blue better on that map.
+
+The owner chose (2026-12-02, "Fresh-map SPRTs, then retest") to give each
+SPRT maps of its own, with a decision record, and then to test the
+symmetric ties again on fresh maps as a new experiment; and first ("Offline
+study first") to study, on the games already played, whether the better
+tie order can be told from the map before the game.
