@@ -146,32 +146,8 @@ pub(crate) fn mines(state: &State, seat: usize, exposed: Bits) -> i64 {
     } else {
         mine_bonus(cells)
     };
-    let late = state.game_turn() >= MINE_EXTRA_FROM;
-    let extra = if late { MINE_EXTRA } else { 0 };
-    // The mine spot next to the side's own HQ, held (E130).
-    let hq_spot = if seat == 0 { 1 } else { CELLS - 2 };
-    let held = if late && HQ_SPOT_LATE != 0 && active.test(hq_spot) {
-        HQ_SPOT_LATE
-    } else {
-        0
-    };
-    (bonus + extra) * i64::from(mines.count()) + held
+    bonus * i64::from(mines.count())
 }
-
-/// E130: from this game turn, [`MINE_EXTRA`] and [`HQ_SPOT_LATE`] apply.
-pub const MINE_EXTRA_FROM: u32 = 7;
-
-/// E130: what each safe mine counts more from [`MINE_EXTRA_FROM`], so that
-/// the search builds on the spots it holds sooner (a mine costs 15 gold and
-/// pays 4 a turn); 0: nothing, as before. It rewards mines built, not spots
-/// held: a charge on held empty spots (E130's first screening) made taking
-/// the enemy's spots cost and losing ours pay.
-pub const MINE_EXTRA: i64 = 0;
-
-/// E130: what holding the mine spot next to the side's own HQ ((1, 0) for
-/// red, (10, 11) for blue) counts from [`MINE_EXTRA_FROM`], after the
-/// opening's race for land; 0: nothing, as before.
-pub const HQ_SPOT_LATE: i64 = 0;
 
 /// The last game turn on which a safe mine counts [`EARLY_MINE_BONUS`] more
 /// and one more per [`EARLY_MINE_PER_CELLS`] active cells (E058): 0 for

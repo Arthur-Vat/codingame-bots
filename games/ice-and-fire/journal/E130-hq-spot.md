@@ -4,9 +4,9 @@ date: 2026-11-30
 pull_request: "#NN"
 parent: ice-and-fire-v037
 hypothesis: As blue our opening leaves the mine spot next to our HQ to nobody, because its tie-breaks by cell index favour red's side of the map; tie-breaks that the half-turn keeps (blue plays red's mirror), a weight for that spot, and a charge for safe spots left without a mine make both seats own and build their HQ mine early and build sooner on held spots, and beat ice-and-fire-v037.
-change: In the opening, every tie-break by cell index uses the index as seen from the side to act (`SYMMETRIC_TIES`), and the mine spot next to the side's HQ gets an extra value (`HQ_SPOT_WEIGHT`); in the evaluation, from game turn 7, each mine spot on a side's active land with no mine that the enemy cannot take at its next turn costs that side `EMPTY_SPOT_CHARGE`.
-release: none
-sprt: not run: `SYMMETRIC_TIES` goes into the next candidate, whose SPRT judges it
+change: In the opening, every tie-break by cell index uses the index as seen from the side to act (`SYMMETRIC_TIES`), and the mine spot next to the side's HQ gets an extra value (`HQ_SPOT_WEIGHT`); in the evaluation, from game turn 7, each mine spot on a side's active land with no mine that the enemy cannot take at its next turn costs that side `EMPTY_SPOT_CHARGE`. The release carries `SYMMETRIC_TIES` alone (`HQ_SPOT_WEIGHT` at 0, the evaluation unchanged).
+release: ice-and-fire-v038
+sprt: pending
 elo: none
 pairs: none
 full_time: none
@@ -143,3 +143,22 @@ it on, and its candidate's SPRT judges both. `HQ_SPOT_WEIGHT`, `MINE_EXTRA`
 and `HQ_SPOT_LATE` stay at 0: taking the HQ's mine spot on the first turn,
 valuing mines more and valuing the HQ spot after the opening did not gain.
 
+## The release
+
+`sym` was the control of the next two experiments, and stayed above v037
+on both: +16.1 [+7.7, +24.5] in E131's screening and +12.7 [+4.4, +21.0] in
+E132's (3,200 pairs each), both of which were dropped. Its four screenings
+against v037 read +3.7, +6.6, +16.1 and +12.7. The owner chose (2026-12-02,
+"SPRT the symmetric opening") to make it a candidate of its own.
+
+`ice-and-fire-v038` is v037 with `SYMMETRIC_TIES` on. `MINE_EXTRA` and
+`HQ_SPOT_LATE`, at 0, are removed from the evaluation, which is v037's;
+`HQ_SPOT_WEIGHT` stays in the opening at 0. The same pull request lands the
+tools of the opening study
+([2026-11-30-opening-approach.md](../research/codingame/2026-11-30-opening-approach.md)),
+which build on `Params::symmetric`: `ice-and-fire-review codingame-approach`,
+`opening-proxy` and `opening-study`.
+
+## SPRT
+
+Pending.
