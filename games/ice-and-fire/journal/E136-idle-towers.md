@@ -68,14 +68,15 @@ against 2.79 and 1.48. Fewer towers, but the gold did not go to mines.
 
 ## What was learned
 
-Dropped: every variant loses, the more the fewer towers. Our towers at
-game turns 8 to 15 are worth more than the measure of "idle" says,
-probably because a tower that guards no cell the enemy can take at its
-next turn still stops what it could take at the turn after, and the tower
-wall that E068 took from zasmu pays at those turns too. The gold the towers did not take did not go to
-mines either. zasmu's mines come with its larger land and its own tower
-walls (at game turns 15 to 25 it guards 75% to 85% of its frontier, E068), not from fewer towers.
+Dropped: every variant loses, the more the fewer towers (idle10 only
+narrowly). Our towers at game turns 8 to 15 are worth more than the measure
+of "idle" says, probably because a tower that guards no cell the enemy can
+take at its next turn still stops what it could take at the turn after, and
+the tower wall that E068 took from zasmu pays at those turns too. The gold
+the towers did not take did not go to mines either. zasmu's mines more
+likely come with its larger land than from fewer towers: it keeps its own
+tower walls too (at game turns 15 to 25 it guards 75% to 85% of its
+frontier, E068).
 
 The code stays on the branch `claude/ice-and-fire-e136-idle-towers` (the
 control at commit `8cf936a7`, the variants after it).
-
