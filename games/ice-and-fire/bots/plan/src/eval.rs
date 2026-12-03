@@ -615,7 +615,7 @@ pub(crate) fn wall(state: &State, seat: usize) -> i64 {
 /// of the side's cells in the enemy's [`reach`] (E136). zasmu builds as many
 /// buildings as we do at those turns, more of them mines; 0 for nothing
 /// (v038).
-pub const IDLE_TOWER: i64 = 20;
+pub const IDLE_TOWER: i64 = 0;
 
 /// The first game turn of [`IDLE_TOWER`] and [`WALL_OFF_MID`] (E136).
 pub const IDLE_TOWER_FROM: u32 = 8;
@@ -625,7 +625,7 @@ pub const IDLE_TOWER_UNTIL: u32 = 15;
 
 /// Whether [`wall`] counts nothing at game turns [`IDLE_TOWER_FROM`] to
 /// [`IDLE_TOWER_UNTIL`] (E136): false for v038.
-pub const WALL_OFF_MID: bool = false;
+pub const WALL_OFF_MID: bool = true;
 
 /// Whether `state` is at game turns [`IDLE_TOWER_FROM`] to
 /// [`IDLE_TOWER_UNTIL`].
