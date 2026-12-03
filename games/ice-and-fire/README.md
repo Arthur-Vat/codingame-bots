@@ -147,6 +147,7 @@ cargo run --release -p ice-and-fire-review -- codingame-report --data DATA --me 
 cargo run --release -p ice-and-fire-review -- codingame-judge --data DATA --me NAME (--judge BIN --out DIR | --bank FILE) [--release R] [--top 10 | --players A,B] [--tries 600] [--limit PLIES] [--jobs 4]
 cargo run --release -p ice-and-fire-review -- codingame-moments --data DATA --me NAME [--kinds ranking,test] [--batch B] [--release R] [--our-seat 0|1] [--top 10] [--examples 3] [--out DIR]
 cargo run --release -p ice-and-fire-review -- codingame-style --data DATA --me NAME [--kinds ranking,test] [--release R] [--players A,B] [--top 6] [--leaderboard FILE] [--jobs 4] > style.md
+cargo run --release -p ice-and-fire-review -- codingame-test-day --data DATA --batch NAME [--turn 14] [--resamples 10000] [--seed 1] > test-day.md
 cargo run --release -p ice-and-fire-review -- codingame-early --data DATA --me NAME [--kinds ranking,test] [--turns 15] > early.csv
 cargo run --release -p ice-and-fire-review -- codingame-capability-suite --data DATA --me NAME [--reference zasmu] [--per 100] [--per-game 2] [--seed S] [--jobs 4] > suite.tsv
 cargo run --release -p ice-and-fire-review -- codingame-capabilities --data DATA --me NAME --suite games/ice-and-fire/capabilities/suite-v1.tsv --bot NAME=BIN [--bot ...] [--tries 600] [--csv FILE] [--jobs 4] > capabilities.md
