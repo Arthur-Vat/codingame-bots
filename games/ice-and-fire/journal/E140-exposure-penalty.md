@@ -54,6 +54,23 @@ zasmu is for a test day.
 
 ## Screening
 
-Run [47200552031](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47200552031),
-800 pairs a variant against `ice-and-fire-v038`, 4 shards, at CodinGame's
-speed: pending.
+800 pairs a variant against `ice-and-fire-v038` on each run's own maps,
+4 shards, at CodinGame's speed. No timeout, crash or invalid answer in any
+variant's games.
+
+E140, run [47200552031](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47200552031):
+
+| Variant | Elo over ice-and-fire-v038 [95%] |
+| --- | --- |
+| control | −7.4 [−17.8, +3.0] |
+| k50 | −26.1 [−38.9, −13.4] |
+| k100 | −40.1 [−53.6, −26.8] |
+| k50all | −70.9 [−87.0, −55.0] |
+
+The more of the damage charged, the more the variant lost, and charging it
+at any gold lost far more than charging it only when the opponent holds 30
+gold. None of these can pass an SPRT against v038. The owner chose
+(2026-12-03) "Screen milder variants": k10 and k20 when the opponent holds
+30 gold or more, and k20 when it holds 60 or more.
+
+E140b, run [47201711794](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47201711794): pending.
