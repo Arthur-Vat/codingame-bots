@@ -270,6 +270,9 @@ pub struct Module {
     /// Its items, by name.
     pub items: BTreeMap<String, Item>,
     pub uses: Vec<Use>,
+    /// Its inner attributes (`#![allow(dead_code)]`), first and last token
+    /// of each: only `allow`, which can go.
+    pub inner_attributes: Vec<(usize, usize)>,
 }
 
 /// What a name that a module binds stands for.
@@ -314,6 +317,7 @@ impl Tree {
                 children: BTreeMap::new(),
                 items: BTreeMap::new(),
                 uses: Vec::new(),
+                inner_attributes: Vec::new(),
             }],
         };
         tree.read(0, tokens, shape)?;
@@ -353,7 +357,19 @@ impl Tree {
                     i + 1
                 };
                 if open != i + 1 {
-                    return Err(format!("line {line}: an inner attribute"));
+                    // An `allow` of a module goes with the module; at the
+                    // root it would have to stay before the imports.
+                    let allow = tokens.get(open + 1).is_some_and(|t| t.text == "allow");
+                    if module == 0 || !allow {
+                        return Err(format!(
+                            "line {line}: an inner attribute at the root or other than `allow`"
+                        ));
+                    }
+                    let close = shape.pair[open];
+                    self.modules[module].inner_attributes.push((i, close));
+                    i = close + 1;
+                    item_start = i;
+                    continue;
                 }
                 attributes.push((i, shape.pair[open]));
                 i = shape.pair[open] + 1;
@@ -405,6 +421,7 @@ impl Tree {
                         children: BTreeMap::new(),
                         items: BTreeMap::new(),
                         uses: Vec::new(),
+                        inner_attributes: Vec::new(),
                     });
                     if self.modules[module].children.insert(name, child).is_some() {
                         return Err(format!("line {line}: two modules with one name"));
