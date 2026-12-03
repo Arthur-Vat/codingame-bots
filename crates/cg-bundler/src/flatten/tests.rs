@@ -383,8 +383,12 @@ fn forms_the_flattener_does_not_read_leave_the_bundle_as_it_is() {
             "on a `use` other than `allow`",
         ),
         (
-            "mod a { fn f() { use crate::b::g; } }\nmod b { pub fn g() {} }\nfn main() {}",
-            "function body",
+            "mod a { fn f() { use crate::b; } }\nmod b { pub fn g() {} }\nfn main() {}",
+            "a `use` of a module in a function body",
+        ),
+        (
+            "mod a { fn f() { use crate::b::*; } }\nmod b { pub fn g() {} }\nfn main() {}",
+            "glob",
         ),
     ] {
         let tokens = tokens(source).unwrap();
@@ -413,4 +417,71 @@ fn std_imports_are_grouped_by_their_parent() {
         std_imports(&imports).unwrap(),
         "use std::fmt::Write;\nuse std::io::{self,BufRead,Write as _};\nuse std::time::Instant as Clock;"
     );
+}
+
+/// A program whose function bodies import the bundle's items with `use`.
+const BODY_USES: &str = r#"
+mod shapes {
+    pub fn area(n: u32) -> u32 { n * n }
+    pub fn grow(n: u32) -> u32 { n + 1 }
+    pub fn shrink(n: u32) -> u32 { n - 1 }
+    pub mod deep {
+        pub fn twice(n: u32) -> u32 {
+            use super::area;
+            use self::helper as h;
+            area(n) + h()
+        }
+        fn helper() -> u32 { 1 }
+        pub fn braced() -> u32 {
+            use crate::shapes::{grow, shrink as less};
+            { use crate::shapes::area as sq; sq(2) + grow(1) + less(5) }
+        }
+    }
+}
+
+fn main() {
+    use crate::shapes::grow;
+    println!("{} {} {}", shapes::deep::twice(3), shapes::deep::braced(), grow(2));
+}
+"#;
+
+#[test]
+fn a_use_of_the_bundles_items_in_a_function_body_goes() {
+    // `grow` and `area` bind their own names; `helper`, `shrink` and `area`
+    // under another one are imported from the root with it.
+    let text = assert_flattens(BODY_USES, "body-uses");
+    assert!(!words(&text).contains(&"shapes".to_string()), "{text}");
+    assert!(!words(&text).contains(&"super".to_string()), "{text}");
+    assert!(!has(&text, "use crate::grow;"), "{text}");
+    assert!(!has(&text, "use crate::area;"), "{text}");
+    assert!(has(&text, "use crate::helper as h;"), "{text}");
+    assert!(has(&text, "use crate::shrink as less;"), "{text}");
+    assert!(has(&text, "use crate::area as sq;"), "{text}");
+}
+
+#[test]
+fn a_use_in_a_body_that_binds_another_name_imports_from_the_root() {
+    // The `Circle` of `b` is renamed by the clash: the body keeps its name.
+    let source = r#"
+mod a {
+    pub struct Circle(pub u32);
+    pub fn make() -> Circle { Circle(1) }
+}
+mod b {
+    pub struct Circle(pub u32);
+    pub fn make() -> u32 {
+        use crate::b::Circle as Disc;
+        use crate::b::Circle;
+        let d = Disc(5);
+        d.0 + Circle(2).0
+    }
+}
+fn main() {
+    let c = a::make();
+    println!("{} {}", c.0, b::make());
+}
+"#;
+    let text = assert_flattens(source, "body-use-clash");
+    assert!(has(&text, "use crate::Circle1 as Circle;"), "{text}");
+    assert!(has(&text, "use crate::Circle1 as Disc;"), "{text}");
 }
