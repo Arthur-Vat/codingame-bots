@@ -661,6 +661,13 @@ fn only_allow(tokens: &[Token], attributes: &[(usize, usize)], on: &str) -> Resu
     Ok(())
 }
 
+/// The leaves of the `use` tree in `tokens[at..end]`, which ends at the `;`.
+pub fn read_use(tokens: &[Token], at: usize, end: usize) -> Result<Vec<Leaf>, String> {
+    let mut leaves = Vec::new();
+    UseReader { tokens, at, end }.tree(&mut Vec::new(), &mut leaves)?;
+    Ok(leaves)
+}
+
 /// Reads the tree of a `use` declaration into its leaves.
 struct UseReader<'t> {
     tokens: &'t [Token],

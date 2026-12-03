@@ -53,6 +53,9 @@ fn main() -> ExitCode {
     }
     if let Some(report) = &bundled.flattened {
         eprintln!("flattened: {report}");
+        if let Some(why) = &report.skipped {
+            eprintln!("warning: not flattened: {why}; the bundle keeps its modules and is larger");
+        }
     }
     if let Some(report) = &bundled.renamed {
         eprintln!("renamed: {report}");

@@ -50,7 +50,10 @@
 //!
 //! The flattener reads the forms the bundles use: modules with a body, `use`
 //! trees without globs, paths that start with `crate`, `self`, `super` or a
-//! module's name, `thread_local!` at module level ([`tree`]). When it meets
+//! module's name, `thread_local!` at module level, and in a function body (a
+//! block at any depth) a `use` of the bundle's items with the same paths, no
+//! glob and no module: it goes when it binds the item under its name at the
+//! root, else it becomes `use crate::X1 as X;` ([`tree`]). When it meets
 //! another form, or when a compile or the check fails, the bundle is left
 //! as it is and the [`Report`] says why; the tests check that every bot of
 //! the workspace is flattened.
@@ -65,7 +68,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::minify::{first_difference, tokens, Kind, Token};
 use crate::prune::{Compiler, Outcome, Rustc};
 use crate::rename::StdNames;
-use tree::{is_keyword, Wanted, NONE, STD_CRATES};
+use tree::{is_keyword, read_use, Leaf, Wanted, NONE, STD_CRATES};
 
 /// What a flattening did.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -233,6 +236,20 @@ pub struct Plan {
     pub flatten: Edits,
     /// The tokens of the `use` declarations at module level.
     pub use_tokens: BTreeSet<usize>,
+    /// The `use` declarations of the bundle's own items in function bodies.
+    body_uses: Vec<BodyUse>,
+}
+
+/// A `use` declaration in a function body that names the bundle's items.
+struct BodyUse {
+    /// Its first token and its `use` keyword. A body `use` with an
+    /// attribute is refused, so that no attribute is left on the next
+    /// statement.
+    start: usize,
+    keyword: usize,
+    /// Its `;`.
+    semi: usize,
+    leaves: Vec<(Leaf, Target)>,
 }
 
 impl Plan {
@@ -276,6 +293,7 @@ impl Plan {
             module_names.push(modules);
             leaf_targets.push(targets);
         }
+        let body_uses = Self::body_uses(tokens, &shape, &tree)?;
         let key = |name: &str, target: &Target| match target {
             Target::Item(m, item) => Some(Key::Item(*m, item.clone())),
             Target::Std(path) => Some(Key::Std(path.clone(), name.to_string())),
@@ -289,6 +307,9 @@ impl Plan {
             for u in &module.uses {
                 use_tokens.extend(u.tokens.0..=u.tokens.1);
             }
+        }
+        for u in &body_uses {
+            use_tokens.extend(u.start..=u.semi);
         }
         let own = |m: usize| -> Vec<usize> {
             let module = &tree.modules[m];
@@ -408,12 +429,95 @@ impl Plan {
             renames: Edits::default(),
             flatten: Edits::default(),
             use_tokens,
+            body_uses,
         };
         plan.paths = plan.module_paths(tokens, &owned)?;
         let members = plan.members(tokens);
         plan.rename_edits(tokens, &owned, &leaf_targets, &members, &bare)?;
         plan.flatten_edits(tokens, &leaf_targets)?;
         Ok(plan)
+    }
+
+    /// The `use` declarations in function bodies that start with `crate`,
+    /// `self`, `super` or a module's name, with what each leaf stands for.
+    /// A leaf that names a module, or a path of another form, is refused.
+    fn body_uses(tokens: &[Token], shape: &Shape, tree: &Tree) -> Result<Vec<BodyUse>, String> {
+        let mut found = Vec::new();
+        for (i, token) in tokens.iter().enumerate() {
+            let Some(start) = (token.text == "use" && token.kind == Kind::Ident)
+                .then(|| shape.item_start(tokens, i))
+                .flatten()
+            else {
+                continue;
+            };
+            // The module that holds it: the innermost one around it. The
+            // declarations at module level are the modules' own.
+            let m = (0..tree.modules.len())
+                .filter(|&m| {
+                    let (from, to) = tree.modules[m].body;
+                    from <= i && i < to
+                })
+                .max_by_key(|&m| tree.modules[m].body.0)
+                .unwrap_or(0);
+            if tree.modules[m]
+                .uses
+                .iter()
+                .any(|u| u.tokens.0 <= i && i <= u.tokens.1)
+            {
+                continue;
+            }
+            let first = tokens.get(i + 1).map_or("", |t| t.text.as_str());
+            if STD_CRATES.contains(&first) {
+                continue;
+            }
+            let line = token.line;
+            if start > 0 && tokens[start - 1].text == "]" {
+                return Err(format!(
+                    "line {line}: a `use` in a function body with an attribute"
+                ));
+            }
+            let path_start = matches!(first, "crate" | "self" | "super")
+                || tree.modules[m].children.contains_key(first)
+                || tree.modules[m]
+                    .uses
+                    .iter()
+                    .flat_map(|u| &u.leaves)
+                    .any(|leaf| {
+                        leaf.binding() == Some(first)
+                            && matches!(tree.resolve_leaf(m, leaf), Ok(Target::Module(_)))
+                    });
+            if !path_start {
+                return Err(format!(
+                    "line {line}: a `use` in a function body that does not start with `crate`, `self`, `super` or a module"
+                ));
+            }
+            let semi = (i..tokens.len())
+                .find(|&at| tokens[at].text == ";" && shape.parent[at] == shape.parent[i])
+                .ok_or_else(|| format!("line {line}: a `use` without `;`"))?;
+            let mut leaves = Vec::new();
+            for leaf in read_use(tokens, i + 1, semi)? {
+                match tree.resolve_leaf(m, &leaf)? {
+                    target @ Target::Item(..) => leaves.push((leaf, target)),
+                    Target::Module(_) => {
+                        return Err(format!(
+                            "line {line}: a `use` of a module in a function body"
+                        ))
+                    }
+                    Target::Std(_) => {
+                        return Err(format!(
+                            "line {line}: a `use` in a function body of a std item that a module imports"
+                        ))
+                    }
+                }
+            }
+            found.push(BodyUse {
+                start,
+                keyword: i,
+                semi,
+                leaves,
+            });
+        }
+        Ok(found)
     }
 
     /// The edits that flatten: the new names, but those in `use`
@@ -560,6 +664,18 @@ impl Plan {
                 }
             }
         }
+        // The imports in function bodies keep the names they bind.
+        for (leaf, target) in self.body_uses.iter().flat_map(|u| &u.leaves) {
+            let old = tokens[leaf.last].text.as_str();
+            let Some(new) = self.new_name(old, target) else {
+                continue;
+            };
+            let text = match &leaf.alias {
+                Some(_) => new.clone(),
+                None => format!("{new} as {old}"),
+            };
+            edits.replace.insert(leaf.last, text);
+        }
         // Paths through modules.
         for path in &self.paths {
             if let Some(new) = &path.new {
@@ -617,16 +733,28 @@ impl Plan {
                 edits.delete.extend(path.start..path.item);
             }
         }
-        // `use` inside function bodies must not name the bundle's modules.
-        for (i, token) in tokens.iter().enumerate() {
-            let in_body = token.text == "use"
-                && !self.use_tokens.contains(&i)
-                && self.shape.item_start(tokens, i).is_some();
-            if in_body {
-                let first = tokens.get(i + 1).map_or("", |t| t.text.as_str());
-                if !STD_CRATES.contains(&first) {
-                    return Err(format!("line {}: a `use` in a function body", token.line));
+        // `use` inside function bodies: it goes when it binds the item under
+        // its name at the root, else it imports the item from there.
+        for u in &self.body_uses {
+            let mut rewritten = Vec::new();
+            for (leaf, target) in &u.leaves {
+                let Target::Item(owner, item) = target else {
+                    continue;
+                };
+                let flat = self
+                    .flat
+                    .get(&Key::Item(*owner, item.clone()))
+                    .unwrap_or(item);
+                match leaf.binding() {
+                    Some(name) if name == flat => {}
+                    Some(name) => rewritten.push(format!("use crate::{flat} as {name};")),
+                    None => rewritten.push(format!("use crate::{flat} as _;")),
                 }
+            }
+            edits.delete.extend(u.start..=u.semi);
+            if !rewritten.is_empty() {
+                edits.delete.remove(&u.keyword);
+                edits.replace.insert(u.keyword, rewritten.join(" "));
             }
         }
         let header = std_imports(&imports)?;
