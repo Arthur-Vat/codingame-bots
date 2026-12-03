@@ -66,6 +66,9 @@ fn main() -> ExitCode {
     if let Some(report) = &bundled.renamed {
         eprintln!("renamed: {report}");
     }
+    if let Some(report) = &bundled.shortened {
+        eprintln!("shortened: {report}");
+    }
     let bundle = bundled.code.clone();
     if cg_size(&bundle) > SIZE_LIMIT {
         eprintln!(

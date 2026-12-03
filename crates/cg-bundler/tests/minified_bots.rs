@@ -19,7 +19,7 @@ use cg_bundler::rename::{self, StdNames, ALIASED};
 use cg_bundler::{
     bundle, bundle_package, bundle_report, cg_size, flatten, joined, minify, plan, prune,
 };
-use cg_bundler::{Options, SIZE_LIMIT};
+use cg_bundler::{shorten, Options, SIZE_LIMIT};
 
 /// The package names of the bots in `games/*/bots/*`.
 fn bot_packages() -> Vec<String> {
@@ -94,10 +94,11 @@ fn check_bot(package: &str, rustc: &prune::Rustc) {
         .stages
         .as_ref()
         .expect("a minified bundle has stages");
-    let (pruned, flattened, renamed) = (
+    let (pruned, flattened, renamed, shortened) = (
         stages.pruned.as_str(),
         stages.flattened.as_str(),
         stages.renamed.as_str(),
+        stages.shortened.as_str(),
     );
 
     // Unused items removed.
@@ -132,10 +133,18 @@ fn check_bot(package: &str, rustc: &prune::Rustc) {
     prune::check(renamed, rustc).unwrap_or_else(|err| panic!("{package}: {err}"));
     check_renaming(package, flattened, renamed, report);
 
+    // Tail returns and `iter` loops written shorter.
+    let report = bundled
+        .shortened
+        .as_ref()
+        .expect("a minified bundle has a shortening report");
+    prune::check(shortened, rustc).unwrap_or_else(|err| panic!("{package}: {err}"));
+    check_shortening(package, renamed, shortened, report);
+
     // Only the whitespace Rust needs.
-    let minified = minify::minify(renamed).unwrap();
+    let minified = minify::minify(shortened).unwrap();
     assert_eq!(
-        first_difference(&tokens(renamed).unwrap(), &tokens(&minified).unwrap()),
+        first_difference(&tokens(shortened).unwrap(), &tokens(&minified).unwrap()),
         None,
         "{package}"
     );
@@ -152,6 +161,74 @@ fn check_bot(package: &str, rustc: &prune::Rustc) {
         cg_size(&readable)
     );
     assert!(cg_size(&bundled.code) < SIZE_LIMIT, "{package}");
+}
+
+/// Checks that `shortened` has the tokens of `renamed` with only these
+/// changes: a `return` and the `;` before a `}` that closes its block left
+/// out, and `.iter()` or `.iter_mut()` before a `{` replaced by `&` or
+/// `&mut` after the loop's `in`, each as many times as `report` says, and
+/// that a bundle that defines `iter`, `iter_mut` or an `IntoIterator` has
+/// none of the second.
+fn check_shortening(package: &str, renamed: &str, shortened: &str, report: &shorten::Report) {
+    let (old, new) = (tokens(renamed).unwrap(), tokens(shortened).unwrap());
+    fn text(tokens: &[Token], i: usize) -> &str {
+        tokens.get(i).map_or("", |t| t.text.as_str())
+    }
+    let (mut i, mut j) = (0, 0);
+    let (mut returns, mut semicolons, mut loops, mut pending) = (0, 0, 0, 0);
+    while i < old.len() {
+        if j < new.len() && old[i].same(&new[j]) {
+            let inserted = old[i].text == "in"
+                && text(&new, j + 1) == "&"
+                && text(&old, i + 1) != "&"
+                && (text(&new, j + 2) != "mut" || text(&old, i + 1) != "mut");
+            i += 1;
+            j += 1;
+            if inserted {
+                j += 1;
+                if text(&old, i) != "mut" && text(&new, j) == "mut" {
+                    j += 1;
+                }
+                pending += 1;
+            }
+        } else if old[i].text == "return" {
+            returns += 1;
+            i += 1;
+        } else if old[i].text == ";" && text(&old, i + 1) == "}" {
+            semicolons += 1;
+            i += 1;
+        } else if old[i].text == "."
+            && matches!(text(&old, i + 1), "iter" | "iter_mut")
+            && text(&old, i + 2) == "("
+            && text(&old, i + 3) == ")"
+            && text(&old, i + 4) == "{"
+            && pending > 0
+        {
+            pending -= 1;
+            loops += 1;
+            i += 4;
+        } else {
+            panic!(
+                "{package}: the shortened code differs from the renamed code at `{}` (line {})",
+                old[i].text, old[i].line
+            );
+        }
+    }
+    assert_eq!(
+        j,
+        new.len(),
+        "{package}: the shortened code has extra tokens"
+    );
+    assert_eq!(pending, 0, "{package}");
+    assert_eq!(returns, semicolons, "{package}");
+    assert_eq!(returns, report.tails, "{package}");
+    assert_eq!(loops, report.loops, "{package}");
+    let defines = old.iter().enumerate().any(|(k, t)| {
+        (t.text == "fn" && matches!(text(&old, k + 1), "iter" | "iter_mut"))
+            || (t.text == "IntoIterator" && text(&old, k + 1) == "for")
+    });
+    assert_eq!(defines, report.loops_refused.is_some(), "{package}");
+    assert!(!defines || report.loops == 0, "{package}");
 }
 
 /// Checks that `flattened` has no module, `pub` or path through `crate`,

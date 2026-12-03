@@ -9,8 +9,9 @@
 //! without modules, `use` declarations of its own items, module paths and
 //! `pub` (module [`flatten`]), gives the names the bundle
 //! defines the shortest names not otherwise used and writes `self` and some
-//! types shorter (module [`rename`]), then reads the code token by token
-//! and writes back only the whitespace Rust needs, without comments (module
+//! types shorter (module [`rename`]), writes tail `return e;` as `e` and
+//! `for` loops over `.iter()` as loops over `&X` (module [`shorten`]), then
+//! reads the code token by token and writes back only the whitespace Rust needs, without comments (module
 //! [`minify`]); the result is compiled once more. The minifier runs rustc
 //! 1.90.0 whatever the session's compiler, found with rustup or named by
 //! `CG_RUSTC`, and fails without it. `--keep-comments` gives the readable
@@ -57,6 +58,7 @@ pub mod plan;
 pub mod prune;
 pub mod rename;
 pub mod rewrite;
+pub mod shorten;
 pub mod size;
 
 use std::io::Write;
@@ -104,6 +106,8 @@ pub struct Bundled {
     pub flattened: Option<flatten::Report>,
     /// What the minifier renamed and shortened, when it ran.
     pub renamed: Option<rename::Report>,
+    /// What the minifier rewrote shorter, when it ran.
+    pub shortened: Option<shorten::Report>,
     /// The code after each stage of the minifier, when it ran, so that the
     /// tests check the bundler's own stages instead of running them again.
     pub stages: Option<Stages>,
@@ -143,6 +147,8 @@ pub struct Stages {
     pub flattened: String,
     /// The flattened code with names, `self`, types and numbers shortened.
     pub renamed: String,
+    /// The renamed code with tail returns and `iter` loops written shorter.
+    pub shortened: String,
 }
 
 /// Builds the bundled source of `plan`. Its first line is a comment that
@@ -196,7 +202,9 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
             .map_err(|err| format!("cannot flatten the modules: {err}"))?;
         let (renamed_code, renamed) = rename::rename(&flattened_code, rustc)
             .map_err(|err| format!("cannot rename: {err}"))?;
-        let code = minify::minify(&renamed_code)
+        let (shortened_code, shortened) = shorten::shorten(&renamed_code, rustc)
+            .map_err(|err| format!("cannot rewrite returns and loops: {err}"))?;
+        let code = minify::minify(&shortened_code)
             .map_err(|err| format!("cannot minify the bundle: {err}"))?;
         prune::check(&code, rustc).map_err(|err| format!("the minified bundle is wrong: {err}"))?;
         return Ok(Bundled {
@@ -204,10 +212,12 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
             pruned: Some(pruned),
             flattened: Some(flattened),
             renamed: Some(renamed),
+            shortened: Some(shortened),
             stages: Some(Stages {
                 pruned: pruned_code,
                 flattened: flattened_code,
                 renamed: renamed_code,
+                shortened: shortened_code,
             }),
             package: plan.package.clone(),
             bot_crate: plan.bot.name.clone(),
@@ -232,6 +242,7 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
         pruned: None,
         flattened: None,
         renamed: None,
+        shortened: None,
         stages: None,
         package: plan.package.clone(),
         bot_crate: plan.bot.name.clone(),
