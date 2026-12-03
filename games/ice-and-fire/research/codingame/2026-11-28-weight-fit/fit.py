@@ -226,7 +226,10 @@ def main():
     args = ap.parse_args()
     global BASE, WITH_FIXED
     if args.base_weights:
-        BASE = [int(v) for v in args.base_weights.split(",")]
+        try:
+            BASE = [int(v) for v in args.base_weights.split(",")]
+        except ValueError:
+            ap.error("--base-weights takes whole numbers separated by commas")
         if len(BASE) != len(NAMES):
             ap.error(f"--base-weights needs {len(NAMES)} values")
     WITH_FIXED = args.with_fixed
@@ -294,7 +297,8 @@ def main():
         print(f"| {lam:g} | " + " | ".join(f"{results[c]['grid'][j][1]:.5f}" for c in cols) + " |")
     print()
     for c in cols:
-        print(f"WEIGHTS {c}: {pct(results[c]['w'])}")
+        label = "multipliers of the base" if BASE != [100] * len(NAMES) else "WEIGHTS"
+        print(f"{label} {c}: {pct(results[c]['w'])}")
     if BASE != [100] * len(NAMES):
         print(f"\nbase weights: {BASE}")
         for c in cols:

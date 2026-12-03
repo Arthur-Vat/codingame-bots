@@ -31,7 +31,7 @@ tolerance 6 ms, seed 13401), 4,800 games; the 59 decided by a timeout (25
 and 34 of the two copies) left out. `ice-and-fire-review bank --all-plies`
 on the other 4,741, then the plan bot's `terms` on all 221,610 positions,
 then `research/codingame/2026-11-28-weight-fit/fit.py`. Two changes since
-E116, both on this branch:
+E116, both on E134's branch and in the pull request that lands this entry:
 
 - `terms` flagged the threat to the HQ by comparing the bot's evaluation
   with the sum of the unweighted terms, which since v035's weights holds at
@@ -98,7 +98,7 @@ Faults: 2, 2, 0 and 1 timeouts of `control`, `p15`, `p25` and `p50`, 1 to
 ## What was learned
 
 - The fit still predicts the outcomes better than v038's weights (held-out
-  log-loss 0.4184 against 0.4084), along nearly the same direction as
+  log-loss 0.4084 against v038's 0.4184), along nearly the same direction as
   E116's, but moving along it no longer wins: 15% and 25% are level, 50%
   loses. E116's step took the gain there was; a better predictor of
   self-play outcomes is not a stronger evaluation for the search.
