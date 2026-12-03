@@ -61,6 +61,15 @@ const CAP_SCALE: usize = 1;
 /// Cells added to the opponent's cuts in its replies, beyond our own
 /// `CUT_LENGTH` (E117's teacher).
 const REPLY_CUT_EXTRA: usize = 0;
+
+/// The share, in percent, of the damage its worst modeled reply does that a
+/// plan also loses when the opponent holds [`EXPOSURE_GOLD`] at its end
+/// (E140). 0 switches it off.
+const EXPOSURE_PCT: i64 = 0;
+
+/// The opponent's gold, at the end of our plan, at or above which
+/// [`EXPOSURE_PCT`] applies (E140).
+const EXPOSURE_GOLD: i64 = 30;
 /// A deeper teacher (E118, `research/codingame/2026-11-28-deep-teacher.md`):
 /// `Some(n)` makes the middle game's turn compare its `n` best plans, and the
 /// plan today's search would play, by what our next turn can do after each of
@@ -446,6 +455,16 @@ pub(crate) fn strike_reserve(state: &State) -> bool {
     !threatened && strike_within(state, me, STRIKE_TURNS)
 }
 
+/// `worst` less `pct` percent of the damage it does against `value`, the
+/// evaluation of the plan's own end, when the opponent holds `gold` or more
+/// (E140). Never above `worst`.
+pub(crate) fn exposed(worst: i64, value: i64, opponent_gold: i64, pct: i64, gold: i64) -> i64 {
+    if pct == 0 || opponent_gold < gold {
+        return worst;
+    }
+    worst - pct * (value - worst).max(0) / 100
+}
+
 impl Search {
     /// Whether the plan whose state is `end` breaks the strike reserve
     /// (E069): the reserve holds this turn, the plan does not win, and it
@@ -465,7 +484,8 @@ impl Search {
     /// evaluation after a reply, or the evaluation of `end` itself with an
     /// empty memory. The replies are tried most damaging first and the
     /// scoring stops once the score is no more than `bound`, so a result
-    /// above `bound` is exact and any other is an upper bound.
+    /// above `bound` is exact and any other is an upper bound (the exposure
+    /// penalty of E140 only lowers a score, so it keeps this).
     fn score(&mut self, end: &State, memory: &[Reply], bound: i64) -> i64 {
         self.evals += 1;
         self.rate(end, memory, bound)
@@ -484,6 +504,16 @@ impl Search {
             if worst <= bound {
                 break;
             }
+        }
+        if EXPOSURE_PCT > 0 && end.gold(1 - self.me) >= EXPOSURE_GOLD {
+            let value = self.value(end);
+            return exposed(
+                worst,
+                value,
+                end.gold(1 - self.me),
+                EXPOSURE_PCT,
+                EXPOSURE_GOLD,
+            );
         }
         worst
     }

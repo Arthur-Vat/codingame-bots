@@ -2043,3 +2043,24 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     assert_eq!(stuck_with(&at(9), 0, on), 0);
     assert_eq!(stuck_with(&at(8), 0, parked), 1);
 }
+
+#[test]
+fn exposure_penalty_arithmetic() {
+    use crate::search::exposed;
+    // No penalty below the gold or at 0%.
+    assert_eq!(exposed(100, 300, 29, 50, 30), 100);
+    assert_eq!(exposed(100, 300, 50, 0, 30), 100);
+    // Half of the 200 damage, and all of it.
+    assert_eq!(exposed(100, 300, 30, 50, 30), 0);
+    assert_eq!(exposed(100, 300, 30, 100, 30), -100);
+    // Gold 0 applies at any gold.
+    assert_eq!(exposed(100, 300, 0, 50, 0), 0);
+    // A reply better than the value adds no penalty.
+    assert_eq!(exposed(300, 100, 40, 100, 30), 300);
+    // Never above worst.
+    for (w, v) in [(-50, 70), (0, 0), (80, -20), (-2_000_000, 1_000_000)] {
+        for pct in [0, 1, 50, 100] {
+            assert!(exposed(w, v, 99, pct, 30) <= w);
+        }
+    }
+}
