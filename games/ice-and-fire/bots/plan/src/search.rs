@@ -69,7 +69,7 @@ const EXPOSURE_PCT: i64 = 20;
 
 /// The opponent's gold, at the end of our plan, at or above which
 /// [`EXPOSURE_PCT`] applies (E140).
-const EXPOSURE_GOLD: i64 = 30;
+const EXPOSURE_GOLD: i64 = 60;
 /// A deeper teacher (E118, `research/codingame/2026-11-28-deep-teacher.md`):
 /// `Some(n)` makes the middle game's turn compare its `n` best plans, and the
 /// plan today's search would play, by what our next turn can do after each of
