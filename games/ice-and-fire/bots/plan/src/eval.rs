@@ -618,13 +618,13 @@ pub(crate) fn wall(state: &State, seat: usize) -> i64 {
 /// tower on the front guards its own cell, so it counts [`WALL`] more than
 /// one a step back that guards the same front cells; false counts a tower's
 /// own cell only when another tower is next to it.
-pub const WALL_OWN_CELL: bool = true;
+pub const WALL_OWN_CELL: bool = false;
 
 /// The first game turn of [`WALL_OWN_CELL`] (E138).
-pub const WALL_OWN_FROM: u32 = 1;
+pub const WALL_OWN_FROM: u32 = 7;
 
 /// The last game turn of [`WALL_OWN_CELL`] (E138).
-pub const WALL_OWN_UNTIL: u32 = 200;
+pub const WALL_OWN_UNTIL: u32 = 14;
 
 /// The frontier cells of `seat` next to one of its active towers: those
 /// [`frontier`] counts as guarded, less a tower's own cell unless another
