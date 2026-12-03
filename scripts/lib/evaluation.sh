@@ -118,6 +118,37 @@ calibrate_settings() {
   export TIME_SCALE TIME_TOLERANCE_MS MACHINE_SPEED CALIBRATION_JOBS
 }
 
+# Prints a seed from the name $1 (ADR 0066, decision 1): the first 15
+# hexadecimal digits of the SHA-256 of the name's bytes, as a decimal number
+# (below 2^60, so positive).
+candidate_seed() {
+  local digest
+  digest="$(printf '%s' "$1" | sha256sum)"
+  echo $((16#${digest:0:15}))
+}
+
+# Sets and exports SEED for the SPRT of candidate file $1 (ADR 0066,
+# decisions 1 and 3): SPRT_SEED when it is set and not empty (a decimal number
+# below 2^64), else the seed of the candidate's name. SEED_ORIGIN says which,
+# for the reports.
+use_candidate_seed() {
+  if [[ -n ${SPRT_SEED:-} ]]; then
+    local seed="$SPRT_SEED"
+    # Same length: the digits compare as text.
+    # shellcheck disable=SC2071
+    if [[ ! $seed =~ ^[0-9]{1,20}$ ]] || { ((${#seed} == 20)) && [[ $seed > 18446744073709551615 ]]; }; then
+      echo "error: SPRT_SEED must be a decimal number below 2^64 (now '$seed')" >&2
+      exit 2
+    fi
+    SEED="$seed"
+    SEED_ORIGIN=SPRT_SEED
+  else
+    SEED="$(candidate_seed "$(basename "$1" .rs)")"
+    SEED_ORIGIN="the candidate's name"
+  fi
+  export SEED SEED_ORIGIN
+}
+
 # Arena options shared by every evaluation.
 arena_options() {
   echo --seed "$SEED" --time-scale "$TIME_SCALE" \
@@ -133,5 +164,5 @@ describe_settings() {
   if [[ -n ${MACHINE_SPEED:-} ]]; then
     calibration=" (calibrated to CodinGame's speed: this machine runs the $CALIBRATION_BOT bot's workload at $MACHINE_SPEED units a millisecond, $CALIBRATION_JOBS at a time, CodinGame at $CG_SPEED; ADR 0048)"
   fi
-  echo "time scale $TIME_SCALE, tolerance $TIME_TOLERANCE_MS ms$calibration, opening plies $OPENING_PLIES, seed $SEED, timeouts allowed in up to $percent% of games"
+  echo "time scale $TIME_SCALE, tolerance $TIME_TOLERANCE_MS ms$calibration, opening plies $OPENING_PLIES, seed $SEED${SEED_ORIGIN:+ (from $SEED_ORIGIN, ADR 0066)}, timeouts allowed in up to $percent% of games"
 }
