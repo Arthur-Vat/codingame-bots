@@ -2043,3 +2043,19 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     assert_eq!(stuck_with(&at(9), 0, on), 0);
     assert_eq!(stuck_with(&at(8), 0, parked), 1);
 }
+
+#[test]
+fn the_pressure_counts_more_turns_of_income_only_when_asked() {
+    use crate::eval::horizon_gain;
+    // One turn, or no chain within reach: nothing changes.
+    assert_eq!(horizon_gain(-50, 10, 1), 0);
+    assert_eq!(horizon_gain(i64::MIN, 10, 3), 0);
+    // Two more turns of 10 income bring a shortfall of 50 to 30.
+    assert_eq!(horizon_gain(-50, 10, 3), 20);
+    // A side that already pays gains nothing; one that comes to pay gains
+    // its shortfall only.
+    assert_eq!(horizon_gain(0, 10, 3), 0);
+    assert_eq!(horizon_gain(-5, 10, 3), 5);
+    // A negative income costs pressure, down to the term's floor of -200.
+    assert_eq!(horizon_gain(-190, -10, 3), -10);
+}

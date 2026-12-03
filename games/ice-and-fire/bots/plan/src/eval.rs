@@ -813,6 +813,39 @@ pub const WEIGHTS: [i64; TERMS] = [
     82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 
+/// The turns of income that a side's margin counts in the pressure term
+/// (E135): 1, the turn's own, as the shared evaluation counts it. With more,
+/// a mine or a cell's income pays back within the horizon of the strike
+/// that the pressure term saves for (E111 found a mine's 15 gold counted
+/// twice there, as gold and as pressure, against 4 of income).
+pub const PRESSURE_TURNS: i64 = 1;
+
+/// The first game turn at which [`PRESSURE_TURNS`] holds (E135).
+pub const PRESSURE_FROM: u32 = 0;
+
+/// The last game turn at which [`PRESSURE_TURNS`] holds (E135).
+pub const PRESSURE_UNTIL: u32 = 200;
+
+/// What the pressure term of a side gains when its margin `margin` (the
+/// turn's own income counted) counts `turns` turns of its income `income`:
+/// 0 for a margin of `i64::MIN` (no chain within the pressure's reach) or
+/// for one turn.
+pub fn horizon_gain(margin: i64, income: i64, turns: i64) -> i64 {
+    if turns <= 1 || margin == i64::MIN {
+        return 0;
+    }
+    pressure(margin.saturating_add((turns - 1) * income)) - pressure(margin)
+}
+
+/// [`horizon_gain`] of `seat` with [`PRESSURE_TURNS`], within the game
+/// turns [`PRESSURE_FROM`] to [`PRESSURE_UNTIL`], else 0.
+fn income_horizon(state: &State, seat: usize, margin: i64) -> i64 {
+    if !(PRESSURE_FROM..=PRESSURE_UNTIL).contains(&state.game_turn()) {
+        return 0;
+    }
+    horizon_gain(margin, state.income(seat), PRESSURE_TURNS)
+}
+
 /// `term` at `weight` percent.
 fn scaled(term: i64, weight: i64) -> i64 {
     if weight == 100 {
@@ -862,6 +895,11 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         }
         let press = pressure(margins[0]) - pressure(margins[1]);
         score += scaled(press, w[5]) - press;
+    }
+    if PRESSURE_TURNS > 1 {
+        let horizon =
+            income_horizon(state, seat, margins[0]) - income_horizon(state, 1 - seat, margins[1]);
+        score += scaled(horizon, w[5]);
     }
     #[cfg(feature = "analysis")]
     let score = score - crate::analysis::removed(state, seat);
