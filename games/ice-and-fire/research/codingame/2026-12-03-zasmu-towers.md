@@ -90,7 +90,7 @@ At the build, the towers that are taken within five turns and those that are not
 
 ## What follows
 
-- **E137.** At game turns 7 to 14, a tower on a cell next to the enemy's land could count less when the enemy can pay a level 3 within two turns, so that the search builds it one step back. A tower on the front can be taken by one level-3 training. One step back, the enemy first has to take a protected cell.
+- **E137.** At game turns 7 to 14, a tower on a cell next to the enemy's land could count less when the enemy can pay a level 3 within two turns, so that the search builds it one step back. A tower on the front can be taken by one level-3 training on its cell. One step back, the enemy first has to take a protected cell, or bring a level 3 next to it.
 - **The limits of this comparison.** Towers on the front stand where the fight is, so this study cannot say that the same tower one step back would have stood. And at a level lead zasmu still wins 85% of these games against our 16%, so the stand rates also reflect who wins the fight around the tower. The experiment tests whether building one step back helps.
 - **Later in the game.** zasmu's walls from game turn 15 (overlapping, built two or more a ply) and our towers near our HQ are covered by E068 (the tower wall, accepted), E110 (no towers near the HQ, lost), E129 (distinct protected cells, inconclusive) and E136 (fewer idle towers, lost).
 
