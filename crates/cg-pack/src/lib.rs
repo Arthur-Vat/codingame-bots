@@ -113,11 +113,11 @@ pub fn unpack(packed: &str) -> Option<Vec<u8>> {
 /// The unpacked bytes are a 7-byte header, then the stream of a range coder
 /// like LZMA's (probabilities of 12 bits, steps of 1/32), whose models are
 /// the nodes of the binary tree over a byte's bits, one tree for each
-/// context. The header is `lag` as 2 bytes, `shift`, and the length of the data as 4
-/// bytes, all little-endian. A byte's context is the byte `lag` places before it
-/// in the data, shifted right by `shift` modulo 8 (its low 3 bits) (0 if it does not exist,
-/// so a `lag` of 0 gives one context). Tables of fixed-size records use
-/// their size as `lag`. The stream is the coder's bytes without the first
+/// context. The header is `lag` as 2 bytes, `shift`, and the length of the
+/// data as 4 bytes, all little-endian. A byte's context is the byte `lag`
+/// places before it in the data (0 if there is none, so a `lag` of 0 gives
+/// one context), shifted right by the low 3 bits of `shift`. Tables of
+/// fixed-size records use their size as `lag`. The stream is the coder's bytes without the first
 /// one (always 0), whose first four give the code.
 ///
 /// No table is shipped and the models take 128 KB while decoding.
