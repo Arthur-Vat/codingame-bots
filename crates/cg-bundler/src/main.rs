@@ -32,6 +32,12 @@ struct Args {
     /// 1.90.0 (found with rustup, or named by CG_RUSTC).
     #[arg(long)]
     keep_comments: bool,
+
+    /// Also write a Markdown report of where the characters of the minified
+    /// bundle go, per origin module and per item, with the size limit and
+    /// what is left. The bundle is the same with or without it.
+    #[arg(long, value_name = "FILE", conflicts_with = "keep_comments")]
+    size_report: Option<PathBuf>,
 }
 
 fn main() -> ExitCode {
@@ -59,6 +65,17 @@ fn main() -> ExitCode {
     }
     if let Some(report) = &bundled.renamed {
         eprintln!("renamed: {report}");
+    }
+    if let Some(path) = &args.size_report {
+        let written = bundled.size_report().and_then(|report| {
+            std::fs::write(path, report.markdown())
+                .map_err(|err| format!("cannot write {}: {err}", path.display()))
+        });
+        if let Err(err) = written {
+            eprintln!("error: size report: {err}");
+            return ExitCode::FAILURE;
+        }
+        eprintln!("wrote the size report {}", path.display());
     }
     let bundle = bundled.code;
     if cg_size(&bundle) > SIZE_LIMIT {

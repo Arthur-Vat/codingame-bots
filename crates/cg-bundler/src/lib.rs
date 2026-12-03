@@ -45,6 +45,10 @@
 //! { ... }`), and paths are rewritten to match: `cg_core::x` becomes
 //! `crate::cg_core::x`, and `crate::x` inside `cg_core` becomes
 //! `crate::cg_core::x`.
+//!
+//! `--size-report FILE` also writes a Markdown report of where the
+//! characters of the minified bundle go, per origin module and per item
+//! (module [`size`]); the bundle is the same with and without it.
 
 pub mod expand;
 pub mod flatten;
@@ -53,6 +57,7 @@ pub mod plan;
 pub mod prune;
 pub mod rename;
 pub mod rewrite;
+pub mod size;
 
 use std::io::Write;
 use std::path::Path;
@@ -102,6 +107,31 @@ pub struct Bundled {
     /// The code after each stage of the minifier, when it ran, so that the
     /// tests check the bundler's own stages instead of running them again.
     pub stages: Option<Stages>,
+    /// The bot's package, its crate and the workspace crates it uses, for
+    /// [`Bundled::size_report`].
+    pub package: String,
+    pub bot_crate: String,
+    pub libraries: Vec<String>,
+}
+
+impl Bundled {
+    /// Where the characters of the minified bundle go ([`size`]). It reads
+    /// the bundle and the stages, and changes neither. It fails for a
+    /// readable bundle, which has no stages.
+    pub fn size_report(&self) -> Result<size::Report, String> {
+        let stages = self
+            .stages
+            .as_ref()
+            .ok_or("a size report needs the minified bundle (not --keep-comments)")?;
+        size::report(
+            &self.package,
+            &self.bot_crate,
+            &self.libraries,
+            self.renamed.as_ref().map_or(&[], |r| &r.aliases),
+            &stages.pruned,
+            &self.code,
+        )
+    }
 }
 
 /// The code after each stage of the minifier, without the header.
@@ -179,6 +209,9 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
                 flattened: flattened_code,
                 renamed: renamed_code,
             }),
+            package: plan.package.clone(),
+            bot_crate: plan.bot.name.clone(),
+            libraries: plan.libraries.iter().map(|lib| lib.name.clone()).collect(),
         });
     }
     let mut header = format!(
@@ -200,6 +233,9 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
         flattened: None,
         renamed: None,
         stages: None,
+        package: plan.package.clone(),
+        bot_crate: plan.bot.name.clone(),
+        libraries: plan.libraries.iter().map(|lib| lib.name.clone()).collect(),
     })
 }
 
