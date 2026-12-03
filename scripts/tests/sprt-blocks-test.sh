@@ -104,6 +104,33 @@ expect "bad candidate" "$status" 2
 run plan toy games/toy/releases/toy-v002.rs games/toy/releases/toy-v002.rs
 expect "same bot" "$status" 2
 
+# ---- the seed (ADR 0066) ----
+seed_v038=854398777087864477
+seed_of() { (cd "$repo_root" && source scripts/lib/evaluation.sh && candidate_seed "$1"); }
+expect "candidate_seed" "$(seed_of ice-and-fire-v038)" "$seed_v038"
+checks=$((checks + 1))
+if [[ "$(seed_of ice-and-fire-v039)" == "$seed_v038" ]]; then fail "another candidate should have another seed"; fi
+expect "plan seed is the candidate's" "$(sed -n 's/^seed=//p' <<<"$(run plan toy games/toy/releases/toy-v002.rs; echo "$output")")" "$(seed_of toy-v002)"
+use_seed() { # use_seed <candidate file>: prints "SEED|SEED_ORIGIN"; fails as the function does
+  local status=0
+  (cd "$repo_root" && source scripts/lib/evaluation.sh && use_candidate_seed "$1" && echo "$SEED|$SEED_ORIGIN") 2>&1 || status=$?
+  return "$status"
+}
+expect "use_candidate_seed" "$(unset SPRT_SEED; use_seed games/x/releases/ice-and-fire-v038.rs)" "$seed_v038|the candidate's name"
+expect "empty SPRT_SEED" "$(SPRT_SEED="" use_seed games/x/releases/ice-and-fire-v038.rs)" "$seed_v038|the candidate's name"
+expect "SPRT_SEED wins" "$(SPRT_SEED=18446744073709551615 use_seed games/x/releases/ice-and-fire-v038.rs)" "18446744073709551615|SPRT_SEED"
+bad_seed="$(SPRT_SEED=abc use_seed games/x/releases/a.rs)" && bad_status=0 || bad_status=$?
+expect "bad SPRT_SEED status" "$bad_status" 2
+contains "bad SPRT_SEED" "$bad_seed" "SPRT_SEED must be a decimal number"
+expect "too large SPRT_SEED" "$(SPRT_SEED=18446744073709551616 use_seed games/x/releases/a.rs >/dev/null 2>&1; echo $?)" 2
+# shellcheck disable=SC2016
+# Every mode that plays or reports takes the candidate's seed, as sprt.sh does.
+expect "modes using the candidate's seed" "$(grep -c '^  use_candidate_seed "\$candidate"$' "$repo_root/scripts/sprt-blocks.sh")" 4
+# shellcheck disable=SC2016
+expect "sprt.sh uses the candidate's seed" "$(grep -c '^use_candidate_seed "\$candidate"$' "$repo_root/scripts/sprt.sh")" 1
+# shellcheck disable=SC2016
+contains "reports say the origin" "$(grep -h 'seed \$SEED' "$repo_root/scripts/sprt-blocks.sh" "$repo_root/scripts/lib/evaluation.sh")" 'ADR 0066'
+
 # ---- the workflow ----
 # One upload loop, not a repeated pair of steps.
 expect "wait steps in the workflow" "$(grep -c 'shard-wait\|^      - \*' "$repo_root/.github/workflows/sprt-parallel.yml" || true)" 0

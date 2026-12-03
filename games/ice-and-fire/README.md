@@ -210,7 +210,7 @@ Measured on 2026-10-19 with `cargo run --release -p ice-and-fire-policy --exampl
 
 Bronze games are too short to be sampled later. In the middle of a game between random players a turn offers about 10^6 to 10^7 move sets before trainings, buildings and orders, which fits the estimate in [MODEL.md](MODEL.md).
 
-- **How the SPRT draws its seeds.** The arena derives the seed of pair *n* from the tournament seed (`--seed`, `SEED=1` in [evaluation.env](evaluation.env)); both games of the pair use it, so the pair plays one map from both seats, and the referee builds the map from that seed alone. The seed of each bot's own random choices is derived from the pair's seed, the seat and the bot's name. Two deterministic bots (the Bronze bot) therefore tie every pair against a copy of themselves, which makes the A/A control exact: Elo 0, verdict REJECTED after 30 pairs.
+- **How the SPRT draws its seeds.** The arena derives the seed of pair *n* from the tournament seed (`--seed`: for an SPRT, a seed from the candidate's name, [ADR 0066](../../docs/adr/0066-fresh-maps-for-each-sprt.md); elsewhere `SEED=1` in [evaluation.env](evaluation.env)); both games of the pair use it, so the pair plays one map from both seats, and the referee builds the map from that seed alone. The seed of each bot's own random choices is derived from the pair's seed, the seat and the bot's name. Two deterministic bots (the Bronze bot) therefore tie every pair against a copy of themselves, which makes the A/A control exact: Elo 0, verdict REJECTED after 30 pairs.
 
 ## Sources
 
