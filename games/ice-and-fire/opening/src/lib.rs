@@ -30,6 +30,7 @@ pub mod portfolio;
 pub mod rollout;
 pub mod score;
 pub mod solo;
+pub mod ties;
 
 #[cfg(test)]
 mod test_util;

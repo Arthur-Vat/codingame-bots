@@ -29,7 +29,7 @@
 use ice_and_fire_early::zones::Zones;
 use ice_and_fire_engine::{Bits, Command, State, CELLS, SIZE};
 
-use crate::econ::{self, side_index, side_order, Buy, Params};
+use crate::econ::{self, tie_index, tie_order, Buy, Params};
 
 /// How many trainings a turn makes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,14 +140,14 @@ pub fn targets(state: &State, zones: &Zones, settings: &Settings, limit: usize) 
         .iter()
         .filter(|&c| reachable(c))
         .collect();
-    let sym = settings.params.symmetric;
-    chokes.sort_by_key(|&c| (ours[c], side_index(sym, me, c)));
+    let sym = settings.params.mirrored(me);
+    chokes.sort_by_key(|&c| (ours[c], tie_index(sym, c)));
     let mut frontier: Vec<usize> = neutral
         .iter()
         .filter(|&c| reachable(c) && ours[c].abs_diff(theirs[c]) <= settings.slack)
         .collect();
     // Nearest the middle first, then nearest us.
-    frontier.sort_by_key(|&c| (ours[c].abs_diff(theirs[c]), ours[c], side_index(sym, me, c)));
+    frontier.sort_by_key(|&c| (ours[c].abs_diff(theirs[c]), ours[c], tie_index(sym, c)));
     let mut out: Vec<usize> = Vec::new();
     for cell in chokes.into_iter().chain(frontier) {
         if out.len() >= limit {
@@ -294,7 +294,6 @@ fn path_gains(
     k: usize,
     sym: bool,
 ) -> Bits {
-    let me = state.to_act();
     let valid = state.map().valid;
     let mut out = Bits::EMPTY;
     let mut cell = from;
@@ -306,7 +305,7 @@ fn path_gains(
             .max_by_key(|&n| {
                 (
                     i64::from(gain.test(n)) + layers[k - 1][n],
-                    std::cmp::Reverse(side_index(sym, me, n)),
+                    std::cmp::Reverse(tie_index(sym, n)),
                 )
             })
         else {
@@ -330,8 +329,8 @@ pub fn turn(state: &State, settings: &Settings) -> Vec<Command> {
     let theirs = econ::distances(state, state.owned(1 - me));
 
     // The agents: units that may move, then this turn's trainings.
-    let sym = settings.params.symmetric;
-    let units: Vec<usize> = side_order(sym, me, state.movable_units());
+    let sym = settings.params.mirrored(me);
+    let units: Vec<usize> = tie_order(sym, state.movable_units());
     let gold_units = (state.gold(me) / UNIT_COST).max(0) as usize;
     let trainings = match settings.buy {
         Purchase::Payback => payback_count(state, &settings.params).min(gold_units),
@@ -421,7 +420,7 @@ pub fn turn(state: &State, settings: &Settings) -> Vec<Command> {
         (
             fewest,
             state.map().distance(cell, target),
-            side_index(sym, me, cell),
+            tie_index(sym, cell),
         )
     });
     for &(from, target) in &goal_of_unit {
@@ -448,7 +447,7 @@ pub fn turn(state: &State, settings: &Settings) -> Vec<Command> {
                     i64::from(gain.test(c)) + ahead[c],
                     closer,
                     open(c, free),
-                    std::cmp::Reverse(side_index(sym, me, c)),
+                    std::cmp::Reverse(tie_index(sym, c)),
                 )
             })
             .filter(|&c| {
@@ -490,7 +489,7 @@ pub fn turn(state: &State, settings: &Settings) -> Vec<Command> {
                 (
                     open(c, free),
                     theirs[c] == u8::MAX,
-                    std::cmp::Reverse(side_index(sym, me, c)),
+                    std::cmp::Reverse(tie_index(sym, c)),
                 )
             });
         if let Some(to) = take {
@@ -502,14 +501,14 @@ pub fn turn(state: &State, settings: &Settings) -> Vec<Command> {
         let goal = [side & free, free].into_iter().find_map(|cells| {
             cells
                 .iter()
-                .min_by_key(|&c| (scratch.map().distance(from, c), side_index(sym, me, c)))
+                .min_by_key(|&c| (scratch.map().distance(from, c), tie_index(sym, c)))
         });
         if let Some(goal) = goal {
             let d = scratch.map().distance(from, goal);
             let next = (Bits::cell(from).neighbours() & enter)
                 .iter()
                 .filter(|&c| scratch.map().distance(c, goal) < d)
-                .min_by_key(|&c| side_index(sym, me, c));
+                .min_by_key(|&c| tie_index(sym, c));
             if let Some(to) = next {
                 step(&mut scratch, from, to, &mut out);
             }
@@ -517,7 +516,7 @@ pub fn turn(state: &State, settings: &Settings) -> Vec<Command> {
     }
 
     // Trainings on the cells nearest their targets, the cheapest first.
-    training_goals.sort_by_key(|&(cost, target)| (cost, side_index(sym, me, target)));
+    training_goals.sort_by_key(|&(cost, target)| (cost, tie_index(sym, target)));
     let mut made = 0usize;
     for &(_, target) in &training_goals {
         if scratch.gold(me) < UNIT_COST {
@@ -541,7 +540,7 @@ pub fn turn(state: &State, settings: &Settings) -> Vec<Command> {
                 (
                     ahead[c],
                     open(c, free),
-                    std::cmp::Reverse(side_index(sym, me, c)),
+                    std::cmp::Reverse(tie_index(sym, c)),
                 )
             });
         let Some(cell) = cell else {
@@ -564,7 +563,7 @@ pub fn turn(state: &State, settings: &Settings) -> Vec<Command> {
                 (
                     open(c, free),
                     std::cmp::Reverse(theirs[c]),
-                    std::cmp::Reverse(side_index(sym, me, c)),
+                    std::cmp::Reverse(tie_index(sym, c)),
                 )
             });
             let Some(cell) = cell else {

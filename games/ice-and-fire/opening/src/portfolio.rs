@@ -26,6 +26,7 @@ const fn set(w: [i64; 10]) -> Params {
         toward: 0,
         crowd: 0,
         symmetric: SYMMETRIC_TIES,
+        mirror_red: false,
         hq_spot: HQ_SPOT_WEIGHT,
     }
 }
