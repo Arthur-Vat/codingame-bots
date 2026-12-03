@@ -37,8 +37,9 @@
 //!   arguments of a macro that turns its tokens into text or of one of the
 //!   bundle's own macros, in a module other than the root, or ending in a
 //!   macro (`std::println!`), keeps its text, and so does a path that may end
-//!   at a trait (any CamelCase name not in `paths::ALIASABLE`). A path imported with `use`
-//!   and written short (`Ordering::Less`, `RefCell::new`) is not aliased.
+//!   at a trait (any CamelCase name not in `paths::ALIASABLE`). A path
+//!   imported with `use` and written short (`Ordering::Less`, `RefCell::new`)
+//!   is not aliased.
 //! - **Format strings.** A renamed name that the format string of a
 //!   formatting macro of std captures becomes one of its arguments:
 //!   `format!("{score:>5} at {}", turn)` becomes `format!("{:>5} at {}",a,
