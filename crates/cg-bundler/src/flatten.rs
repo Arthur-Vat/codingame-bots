@@ -88,14 +88,14 @@
 mod probe;
 mod tree;
 
-pub use tree::{Brace, Shape, Target, Tree};
+pub use tree::{Brace, Shape, Target, Tree, NONE};
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::minify::{first_difference, tokens, Kind, Token};
 use crate::prune::{Compiler, Outcome, Rustc};
 use crate::rename::StdNames;
-use tree::{is_keyword, read_use, ItemKind, Leaf, Wanted, NONE, STD_CRATES};
+use tree::{is_keyword, read_use, ItemKind, Leaf, Wanted, STD_CRATES};
 
 /// What a flattening did.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
