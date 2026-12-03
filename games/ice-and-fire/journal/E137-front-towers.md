@@ -3,8 +3,8 @@ id: E137
 date: 2026-12-03
 pull_request: "#443"
 parent: ice-and-fire-v038
-hypothesis: At game turns 7 to 10 at a level lead, our towers on a cell next to the enemy's land stand five turns later in 56% of cases (zasmu's 90%), ours one step back in 80%, and those that fall are taken by a level 3 trained on their cell; a tower on the front counted less at game turns 7 to 14 when the enemy can pay a level 3 within two turns makes the search build it one step back, and beats ice-and-fire-v038.
-change: The plan bot's evaluation charges `FRONT_TOWER` for each active tower of a side on one of its frontier cells (next to an enemy cell), counted only when the enemy's gold and two incomes reach 30 (`front_towers`, `bots/plan/src/eval.rs`), ours less theirs, at game turns 7 to 14; on a branch of main (v038) with E133's review nits.
+hypothesis: At game turns 7 to 10 at a level lead, our towers on a cell next to the enemy's land stand five turns later in 56% of cases (zasmu's 90%), ours two steps from it in 80%, and those that fall are taken by a level 3 trained on their cell; a tower on the front counted less at game turns 7 to 14 when the enemy can pay a level 3 within two turns makes the search build it one step back (two steps from the enemy's land), and beats ice-and-fire-v038.
+change: The plan bot's evaluation charges `FRONT_TOWER` for each active tower of a side on one of its frontier cells (next to an enemy cell), counted only when the enemy's gold and two incomes reach 30 (`front_towers`, `bots/plan/src/eval.rs`), ours less theirs (a charge on ours, a credit for theirs), at game turns 7 to 14; on a branch of main (v038) with E133's review nits.
 release: none
 sprt: "not run: every variant at or below v038 in the screening"
 elo: none
@@ -23,9 +23,11 @@ E137"). The comparison,
 found our towers as useful as zasmu's on the enemy's next turn, but shorter
 lived. The gap is widest at game turns 7 to 10 at a level lead, for towers
 on a cell next to the enemy's land: 56% of ours stand five turns later,
-against 90% of zasmu's, and 80% of ours one step back. 92% of those that
-fall are taken by a level 3 trained on their cell, a median four turns
-after the build. A tower one step back still protects the front cells next
+against 90% of zasmu's, and 80% of ours two steps from the enemy's land.
+92% of our towers on the front that fall are taken by a level 3 trained on
+their cell, a median four turns
+after the build. A tower one step back (two steps from the enemy's land)
+still protects the front cells next
 to it, and the enemy must first take one of them or bring a level 3 next
 to it.
 
