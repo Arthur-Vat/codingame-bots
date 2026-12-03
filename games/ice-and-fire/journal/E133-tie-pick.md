@@ -81,7 +81,7 @@ The variants, each one constant from `control`:
 - `pickboth` (`04190f4`): `TiePick::Both`. Red's mirrored order was never
   played, so this variant tests what the study could not.
 
-The bundled bot is 92,467 characters.
+The largest bundle, `pickboth`'s, is 92,467 characters.
 
 ## Screening
 
