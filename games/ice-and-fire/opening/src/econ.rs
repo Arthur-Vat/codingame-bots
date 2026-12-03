@@ -62,17 +62,8 @@ pub const fn hq_spot(seat: usize) -> usize {
     }
 }
 
-/// The index of `cell` as `seat` sees it for a tie-break: `cell` itself, or
-/// for blue (seat 1) with `symmetric` set its half-turn mirror (E130).
-pub const fn side_index(symmetric: bool, seat: usize, cell: usize) -> usize {
-    if symmetric && seat == 1 {
-        CELLS - 1 - cell
-    } else {
-        cell
-    }
-}
-
-/// [`side_index`] with the decision made: `mirrored` for the half-turn mirror.
+/// The index of `cell` for a tie-break: `cell` itself, or with `mirrored`
+/// its half-turn mirror (E130, E133).
 pub const fn tie_index(mirrored: bool, cell: usize) -> usize {
     if mirrored {
         CELLS - 1 - cell
@@ -86,16 +77,6 @@ pub const fn tie_index(mirrored: bool, cell: usize) -> usize {
 pub fn tie_order(mirrored: bool, cells: Bits) -> Vec<usize> {
     let mut out: Vec<usize> = cells.iter().collect();
     if mirrored {
-        out.reverse();
-    }
-    out
-}
-
-/// The cells of `cells` in the order a tie-break by [`side_index`] visits
-/// them: ascending by the index `seat` sees.
-pub fn side_order(symmetric: bool, seat: usize, cells: Bits) -> Vec<usize> {
-    let mut out: Vec<usize> = cells.iter().collect();
-    if symmetric && seat == 1 {
         out.reverse();
     }
     out

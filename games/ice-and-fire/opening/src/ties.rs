@@ -12,7 +12,10 @@ use crate::middle;
 /// begun.
 const STOP_TURN: u32 = 7;
 
-/// The greedy opening's weights, the ties of `seat` mirrored or not.
+/// The greedy opening's weights, the ties of `seat` mirrored or not. The
+/// four settings are the plan bot's `OPENING_SAFE_SPOT`, `OPENING_CROWD`,
+/// `OPENING_HORIZON` and `OPENING_AFTER_CONTACT` (`bots/plan/src/main.rs`):
+/// change them together.
 fn params_of(seat: usize, mirrored: bool) -> Params {
     Params {
         safe_spot: u8::MAX,
