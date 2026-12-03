@@ -53,70 +53,6 @@ fn guards(state: &State, cell: usize, threats: i64, reach: Bits, chain: i64) -> 
     hq_guard && cost_to(&after, enemy, false, HQ[me]) > chain
 }
 
-/// Whether the tower offers avoid cells the enemy can break (E139): a
-/// tower on a cell next to an enemy active cell falls to a level 3 trained
-/// onto it. With it, a breakable candidate is dropped when an unbreakable
-/// one leaves no more of our cells threatened; each breakable one kept is
-/// offered with a second tower on an unbreakable free neighbour (when two
-/// towers are affordable); and each breakable tower of ours with no other
-/// tower on or next to its cell gets an unbreakable neighbour built, when
-/// the enemy's gold plus income reaches 30. Off: the candidates as they are.
-pub const BREAK_AWARE: bool = false;
-
-/// The tower offers of [`BREAK_AWARE`]: `passing` are the cells that pass
-/// the usual test, `free` the cells a building may go on.
-fn break_aware(state: &State, passing: &[usize], free: Bits, gold: i64, out: &mut Vec<Action>) {
-    let me = state.to_act();
-    let weak = crate::towers::breakable(state, me);
-    let tower = |cell: usize| {
-        let (x, y) = xy(cell);
-        Command::BuildTower { x, y }
-    };
-    let candidates: Vec<(usize, i64)> = passing
-        .iter()
-        .map(|&cell| {
-            let mut after = state.clone();
-            let value = if after.apply(tower(cell)) {
-                threatened(&after, me)
-            } else {
-                i64::MAX
-            };
-            (cell, value)
-        })
-        .collect();
-    let kept = crate::towers::keep_unbreakable(&candidates, weak);
-    let spare = free.and_not(state.map().spots).and_not(weak);
-    let mut offered = Bits::EMPTY;
-    for &cell in &kept {
-        out.push(Action::One(tower(cell)));
-        offered |= Bits::cell(cell);
-    }
-    if gold >= 2 * BUILD_COST {
-        for &cell in kept.iter().filter(|&&cell| weak.test(cell)) {
-            for second in (Bits::cell(cell).neighbours() & spare).iter() {
-                out.push(Action::Many(vec![tower(cell), tower(second)]));
-            }
-        }
-    }
-    let enemy = 1 - me;
-    if state.gold(enemy) + state.income(enemy) >= 30 {
-        let towers = state.towers() & state.active(me);
-        for old in (towers & weak).iter() {
-            let zone = Bits::cell(old) | Bits::cell(old).neighbours();
-            if !(towers & zone).and_not(Bits::cell(old)).is_empty() {
-                continue;
-            }
-            for second in (Bits::cell(old).neighbours() & spare)
-                .and_not(offered)
-                .iter()
-            {
-                out.push(Action::One(tower(second)));
-                offered |= Bits::cell(second);
-            }
-        }
-    }
-}
-
 /// Whether a tower is also offered on each free border cell that would
 /// guard a frontier cell of ours not yet guarded (E068's tower wall).
 pub const WALL_TOWERS: bool = false;
@@ -291,20 +227,12 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
             } else {
                 Bits::EMPTY
             };
-            let passing: Vec<usize> = cells
-                .iter()
-                .filter(|&cell| {
-                    let zone = Bits::cell(cell) | Bits::cell(cell).neighbours();
-                    !(zone & open).is_empty() || guards(state, cell, threats, reach, chain)
-                })
-                .collect();
-            if BREAK_AWARE {
-                break_aware(state, &passing, free, gold, out);
-            } else {
-                for cell in passing {
-                    let (x, y) = xy(cell);
-                    out.push(Action::One(Command::BuildTower { x, y }));
-                }
+            for cell in cells.iter().filter(|&cell| {
+                let zone = Bits::cell(cell) | Bits::cell(cell).neighbours();
+                !(zone & open).is_empty() || guards(state, cell, threats, reach, chain)
+            }) {
+                let (x, y) = xy(cell);
+                out.push(Action::One(Command::BuildTower { x, y }));
             }
         }
     }

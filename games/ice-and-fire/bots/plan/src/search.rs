@@ -47,6 +47,7 @@ use ice_and_fire_tactics::eval::WIN;
 use crate::actions::{generate, xy, Action, CUT_LENGTH};
 use crate::eval::eval;
 use crate::strategy::Guide;
+use crate::towers::{unbreak, BREAK_ALL};
 
 #[cfg(feature = "analysis")]
 pub mod judge;
@@ -592,8 +593,8 @@ impl Search {
                 self.add_pieces(&mut actions);
             }
             blockers(&cur, memory, &mut actions);
-            if crate::towers::BREAK_ALL {
-                crate::towers::unbreak(&cur, &mut actions);
+            if BREAK_ALL {
+                unbreak(&cur, &mut actions);
             }
             let steer = self.steer(root, &cur);
             if let (Some(steer), Some(k)) = (&steer, TYPE_KINDS) {
