@@ -39,7 +39,7 @@ pub const BREAK_ALL: bool = true;
 
 /// With [`BREAK_ALL`]: whether an action whose breakable tower has no
 /// unbreakable replacement is also offered with a cover tower beside it.
-pub const BREAK_COVER: bool = false;
+pub const BREAK_COVER: bool = true;
 
 /// The best unbreakable cell to put the tower of `commands[at]` on instead,
 /// among its cell's free neighbours of `spare`: the one that leaves fewest
