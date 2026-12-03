@@ -5,7 +5,6 @@ from common import rows,G,SEAT,mean
 games=collections.defaultdict(set)
 for x in rows: games[(x['g'],x['seat'])].add(x['game'])
 print('games by group and seat:',{k:len(v) for k,v in sorted(games.items())})
-def med(v): return st.median(v) if v else float('nan')
 # 1. mines held at the start of the side's ply, and mines built by then
 print('\n## Mines on active cells at the start of the ply (mean)')
 for seat in (0,1):

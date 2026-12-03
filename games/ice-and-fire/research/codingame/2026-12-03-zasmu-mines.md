@@ -6,7 +6,7 @@ Written by Claude from the collection's 2,716 games against zasmu (data branch `
 
 **In short:**
 - zasmu holds more mines from game turn 10 and keeps building after turn 11, where we slow down: 1.66 against v037's 1.21 at turn 12 as red, 2.61 against 1.79 at turn 15.
-- It builds as many buildings a turn as we do at game turns 8 to 15, but more of them mines: 0.32 mines and 0.60 towers a turn as red, against v037's 0.23 and 0.69.
+- As red, it builds as many buildings a turn as we do at game turns 8 to 15 (0.92), but more of them mines: 0.32 mines and 0.60 towers a turn as red, against v037's 0.23 and 0.69.
 - With 15 gold or more and a free spot at home, it builds a mine on 33% to 37% of its plies, we on 17% to 23%; with 50 gold or more, 36% against 11% to 15%.
 - It does not keep less gold: with 50 gold or more it spends 41 of 68, v037 36 of 70, and it holds as much or more gold later (53 against 50 at turn 14 as red). Its income comes from more land (41 cells against 35 at turn 14) as well as mines, with more upkeep (more level-2 and level-3 units).
 - Its mines tell its wins from its losses (1.74 against 1.23 at turn 12 as red); ours do not (v037 1.06 in wins, 1.24 in losses).
@@ -33,7 +33,7 @@ Mines built a ply, by game turn:
 | blue | zasmu | 0.15 | 0.29 | 0.49 | 0.50 | 0.41 | 0.37 | 0.34 | 0.28 | 0.23 | 0.14 to 0.20 |
 | blue | v037 | 0.15 | 0.13 | 0.32 | 0.25 | 0.11 | 0.06 | 0.12 | 0.08 | 0.12 | 0.04 to 0.08 |
 
-As red we build almost as zasmu does to game turn 11; the gap is the turns after.
+As red we build at zasmu's pace to game turn 9 and somewhat slower at turns 10 and 11 (0.40 and 0.34 against 0.49 and 0.46); from turn 12 the gap widens.
 
 ## When a mine could be built
 
@@ -48,7 +48,7 @@ Game turns 8 to 15, plies with 15 gold or more and a free mine spot on an active
 | blue | v037 | 0.17 (334) | 0.17 | 0.20 | 0.11 | 0.11 |
 | blue | v034 to v036 | 0.19 (685) | 0.24 | 0.18 | 0.13 | 0.09 |
 
-Free spots are not what we lack as red: at game turns 8 to 14 we hold as many as zasmu or more (2.1 to 2.7 as red against its 1.7 to 2.4).
+Free spots are not what we lack as red: at game turns 8 to 14 we hold as many as zasmu or more (2.1 to 2.7 as red against its 1.7 to 2.4, at the start of game turns 8, 10, 12 and 14, printed by `mines.py`).
 
 **The rich plies.** With 50 gold or more and a free spot at game turns 8 to 15:
 
@@ -59,7 +59,7 @@ Free spots are not what we lack as red: at game turns 8 to 14 we hold as many as
 | blue | zasmu | 3,594 | 0.36 | 0.55 | 0.52 | 39 of 72 | 25 |
 | blue | v037 | 63 | 0.11 | 0.57 | 0.62 | 34 of 70 | 35 |
 
-Neither side could pay for a chain to the enemy HQ on these plies (1% or less). zasmu spends a little more, and on mines where we build towers.
+Neither side could pay for a chain to the enemy HQ on these plies (`hq_gap` 0 on 1% or less, printed by `mines2.py`). zasmu spends a little more, and on mines where we build towers.
 
 **A turn's spending at game turns 8 to 15** (a ply's mean):
 
@@ -83,7 +83,7 @@ Neither side could pay for a chain to the enemy HQ on these plies (1% or less). 
 | blue | v037 | 10 | 2.00 | 0.60 | 26.2 | 30.2 | 32.8 | 6.4 | 5.8 |
 | blue | v037 | 14 | 1.83 | 1.10 | 31.1 | 34.8 | 52.7 | 8.0 | 5.9 |
 
-**Mines lost** (a side's count falls between its plies, game turns 8 to 20): zasmu 0.26 a game as red and 0.41 as blue, v037 0.17 and 0.13: zasmu's mines are a little riskier.
+**Mines lost** (a side's count falls between its plies, game turns 8 to 20): zasmu 0.26 a game as red and 0.41 as blue, v037 0.17 and 0.13: zasmu's mines are riskier, the more so as blue.
 
 **Mines in wins and losses** (at the start of game turn 12, then 15):
 
