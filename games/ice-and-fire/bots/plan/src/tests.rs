@@ -2043,3 +2043,31 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     assert_eq!(stuck_with(&at(9), 0, on), 0);
     assert_eq!(stuck_with(&at(8), 0, parked), 1);
 }
+
+#[test]
+fn the_wall_without_own_cells_counts_a_tower_only_through_its_neighbours() {
+    use crate::eval::{frontier, wall_without_own_cells};
+    let rows = [
+        "OOOX........",
+        "OOOX........",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "...........X",
+        "...........X",
+    ];
+    let mut state = position(rows, [60, 20], &[]);
+    // A tower on the front cell (2, 0): the wall counts it and (2, 1).
+    assert!(state.apply(Command::BuildTower { x: 2, y: 0 }));
+    assert_eq!(frontier(&state, 0).1.count(), 2);
+    assert_eq!(wall_without_own_cells(&state, 0).count(), 1);
+    // A second tower next to it guards the first one's cell.
+    assert!(state.apply(Command::BuildTower { x: 2, y: 1 }));
+    assert_eq!(frontier(&state, 0).1.count(), 2);
+    assert_eq!(wall_without_own_cells(&state, 0).count(), 2);
+}

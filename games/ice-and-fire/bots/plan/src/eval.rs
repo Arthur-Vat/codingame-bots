@@ -606,7 +606,33 @@ pub(crate) fn wall(state: &State, seat: usize) -> i64 {
     if WALL == 0 {
         return 0;
     }
+    let turn = state.game_turn();
+    if !WALL_OWN_CELL && (WALL_OWN_FROM..=WALL_OWN_UNTIL).contains(&turn) {
+        return WALL * i64::from(wall_without_own_cells(state, seat).count());
+    }
     WALL * i64::from(frontier(state, seat).1.count())
+}
+
+/// Whether [`wall`] counts a tower's own frontier cell as guarded at game
+/// turns [`WALL_OWN_FROM`] to [`WALL_OWN_UNTIL`] (E138): true for v038. A
+/// tower on the front guards its own cell, so it counts [`WALL`] more than
+/// one a step back that guards the same front cells; false counts a tower's
+/// own cell only when another tower is next to it.
+pub const WALL_OWN_CELL: bool = true;
+
+/// The first game turn of [`WALL_OWN_CELL`] (E138).
+pub const WALL_OWN_FROM: u32 = 1;
+
+/// The last game turn of [`WALL_OWN_CELL`] (E138).
+pub const WALL_OWN_UNTIL: u32 = 200;
+
+/// The frontier cells of `seat` next to one of its active towers: those
+/// [`frontier`] counts as guarded, less a tower's own cell unless another
+/// tower is next to it.
+pub fn wall_without_own_cells(state: &State, seat: usize) -> Bits {
+    let active = state.active(seat);
+    let front = active & state.owned(1 - seat).neighbours();
+    front & (state.towers() & active).neighbours()
 }
 
 /// The opening's goal kept in the search (E073), as weights of its parts,
