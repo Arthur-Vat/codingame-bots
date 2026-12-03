@@ -1,0 +1,3727 @@
+position ice-and-fire-20020-p124-0 16 9
+16
+1 0
+5 1
+0 2
+1 2
+9 2
+0 4
+8 5
+11 5
+0 6
+3 6
+11 7
+2 9
+10 9
+11 9
+6 10
+10 11
+turn
+25
+23
+36
+21
+OOO.O..#####
+.OO.O......#
+.OOOO.......
+.O..........
+.OO.........
+.OOOOOOX....
+.OOOOOOXX...
+..OOOXXXXX..
+.....XXXXXX.
+.....XXXXXX.
+#........XXX
+#####....XXX
+3
+0 0 0 0
+0 2 5 6
+1 0 11 11
+11
+0 1 1 4 0
+0 2 1 2 7
+0 5 1 3 7
+0 8 1 4 7
+0 9 1 5 5
+0 10 1 6 5
+1 3 1 5 8
+1 4 1 5 9
+1 6 1 6 7
+1 7 1 7 5
+1 11 1 5 7
+played MOVE 9 5 4;BUILD TOWER 5 5;MOVE 10 6 6;TRAIN 1 7 6;MOVE 2 2 8;MOVE 1 3 0
+reply MOVE 4 4 9;MOVE 3 4 8;TRAIN 1 3 8;TRAIN 2 3 7;TRAIN 1 3 6;TRAIN 1 3 5
+end
+position ice-and-fire-20020-p128-1 17 9
+8
+1 0
+11 3
+1 4
+3 4
+8 7
+10 7
+0 8
+10 11
+turn
+29
+22
+15
+19
+XXX#...#####
+XXXXXX..####
+XXXXXX......
+#..XXX....O.
+#.#XXX.#.#O#
+#.#XXox..#O#
+#.#XXXOOO#O#
+#.#X#OOOO#O#
+....OOOOOOO#
+....OO...OO.
+####.....OOO
+#####...#..O
+2
+0 0 11 11
+1 0 0 0
+10
+0 3 1 10 3
+0 4 1 7 7
+0 6 1 5 7
+0 7 1 4 8
+0 8 1 6 6
+1 1 1 5 4
+1 2 1 3 7
+1 10 1 0 2
+1 11 1 4 6
+1 14 2 5 6
+played MOVE 3 10 2
+reply MOVE 2 3 8;MOVE 1 5 5;MOVE 14 6 6;TRAIN 1 6 7;TRAIN 1 6 8;TRAIN 1 7 8
+end
+position ice-and-fire-20020-p139-1 35 18
+10
+1 0
+6 0
+7 2
+7 3
+10 5
+1 6
+4 8
+4 9
+5 11
+10 11
+turn
+64
+39
+141
+15
+XXXXXXX#####
+XXXXXXX...##
+XXXXXXXX...#
+###XXXXXXX.#
+###XXXXXXX.#
+##OOXOOXO..#
+#OOOXOOXO.##
+#.OOOOOOO###
+#OOOOO.OO###
+#OOOOOOOOOO.
+##OO.OOOOOOO
+#####O..OOOO
+16
+0 0 11 11
+0 1 10 11
+0 2 2 6
+0 2 3 8
+0 2 5 7
+0 2 5 9
+0 2 6 5
+0 2 7 8
+0 2 7 9
+0 2 7 10
+0 2 8 6
+0 2 9 9
+1 0 0 0
+1 1 1 0
+1 1 6 0
+1 2 6 4
+19
+0 4 1 8 8
+0 6 1 1 9
+0 7 1 1 8
+0 8 1 6 7
+0 9 1 1 6
+0 11 1 5 6
+0 17 2 5 5
+0 20 1 3 5
+0 23 1 5 11
+0 25 1 9 11
+0 27 1 8 11
+1 1 1 8 4
+1 10 1 3 3
+1 12 1 3 4
+1 16 2 7 5
+1 19 2 4 5
+1 24 1 3 2
+1 26 1 9 3
+1 28 3 7 6
+played BUILD TOWER 11 10;MOVE 11 4 6;MOVE 27 7 11;BUILD TOWER 8 11;BUILD MINE 4 8;BUILD MINE 4 9;MOVE 8 6 8;MOVE 25 9 10;MOVE 20 3 6
+reply MOVE 28 8 6;MOVE 12 3 5;TRAIN 1 8 7;TRAIN 3 8 8;TRAIN 3 8 9;TRAIN 3 8 10;TRAIN 3 8 11;TRAIN 1 9 11;TRAIN 1 10 11;MOVE 19 4 6;MOVE 1 8 5;MOVE 26 9 2
+end
+position ice-and-fire-20020-p141-0 20 11
+14
+1 0
+4 1
+2 2
+3 2
+1 4
+9 4
+10 4
+1 7
+2 7
+10 7
+8 9
+9 9
+7 10
+10 11
+turn
+27
+27
+28
+24
+OOOO.#######
+.OOO...#####
+..OOO.....##
+..OOOOOO...#
+..OOOOOO....
+..OOOOOOO...
+..OOOXXX....
+..XOXXXX....
+#.XXXXXXX...
+##XXXXXXXX..
+#####XXXXXXX
+#######.XXXX
+4
+0 0 0 0
+0 2 4 5
+0 2 6 5
+1 0 11 11
+13
+0 1 1 7 3
+0 2 1 3 7
+0 5 1 2 6
+0 8 1 7 4
+0 14 1 7 5
+0 15 1 8 5
+1 3 1 2 9
+1 4 1 5 9
+1 6 1 3 8
+1 10 1 4 7
+1 13 2 7 6
+1 16 1 2 8
+1 17 1 2 7
+played BUILD TOWER 2 5;MOVE 15 9 5;MOVE 1 8 3;MOVE 8 8 4;MOVE 5 1 6;TRAIN 1 0 6
+reply TRAIN 3 5 5;TRAIN 1 5 4;TRAIN 1 5 3;MOVE 13 7 5;MOVE 17 1 7;MOVE 16 1 8;MOVE 3 2 8
+end
+position ice-and-fire-20020-p141-1 29 15
+14
+1 0
+4 1
+2 2
+3 2
+1 4
+9 4
+10 4
+1 7
+2 7
+10 7
+8 9
+9 9
+7 10
+10 11
+turn
+50
+40
+112
+38
+XXXX.#######
+XX.XXXX#####
+XXXXXXXXO.##
+XXXXXXXXOOO#
+..XXXXXOOOO.
+.XXXXXOOOOOO
+.XXXXOOOOOOO
+XXXXOOO.OOOO
+#OOOOOOOOOO.
+##..OO...OO.
+#####....OOO
+#######....O
+13
+0 0 11 11
+0 1 10 7
+0 2 2 8
+0 2 4 8
+0 2 5 7
+0 2 7 5
+0 2 7 6
+0 2 7 8
+0 2 8 4
+0 2 9 5
+1 0 0 0
+1 1 1 0
+1 2 3 5
+17
+0 3 1 10 4
+0 4 1 11 7
+0 6 1 6 5
+0 14 2 5 9
+0 16 1 8 2
+0 21 1 7 4
+0 22 1 1 8
+1 1 1 6 2
+1 2 1 5 5
+1 5 1 6 4
+1 9 1 1 6
+1 15 1 7 2
+1 17 1 4 6
+1 18 1 2 6
+1 19 1 0 7
+1 20 1 1 7
+1 23 1 7 3
+played BUILD TOWER 11 10;MOVE 4 11 8
+reply MOVE 19 0 6;TRAIN 2 8 2;TRAIN 1 9 2;TRAIN 1 9 3;TRAIN 1 10 3;TRAIN 3 9 4;TRAIN 3 9 5;TRAIN 1 9 6;TRAIN 1 9 7;TRAIN 1 9 8;MOVE 23 8 3;MOVE 15 7 3;MOVE 2 5 6;MOVE 17 4 7;TRAIN 1 10 8
+end
+position ice-and-fire-20020-p149-0 22 12
+6
+1 0
+6 2
+0 5
+11 6
+5 9
+10 11
+turn
+15
+13
+61
+31
+OOO##..#####
+.OO#OO..####
+.OOOOOOO....
+.O.OOOOOO...
+.OOOOOOOO...
+.OOOOOOXX...
+..OOOOXXX...
+...OXXXXXX..
+...XXXXXXXX.
+....XXXXXXX.
+####XX..#XXX
+#####..##XXX
+5
+0 0 0 0
+0 2 4 6
+0 2 6 4
+1 0 11 11
+1 1 10 11
+15
+0 1 1 7 2
+0 5 1 2 6
+0 8 1 3 3
+0 9 1 5 6
+0 10 1 6 5
+0 14 1 8 3
+0 15 1 8 4
+0 18 3 3 7
+1 3 1 5 7
+1 4 1 5 10
+1 6 1 4 8
+1 7 1 6 6
+1 11 1 8 5
+1 12 1 7 5
+1 13 1 3 8
+played MOVE 5 2 7;MOVE 18 3 8;BUILD TOWER 3 7;MOVE 15 7 4;MOVE 8 2 3;MOVE 14 8 4
+reply MOVE 6 4 9;TRAIN 3 4 6;TRAIN 1 4 5;TRAIN 1 4 4;TRAIN 1 4 3;TRAIN 1 4 2;TRAIN 1 3 5;TRAIN 1 2 5;MOVE 4 6 10;MOVE 11 9 5
+end
+position ice-and-fire-20020-p16-1 19 10
+6
+1 0
+3 1
+0 2
+11 9
+8 10
+10 11
+turn
+31
+23
+24
+28
+XXX#########
+XXXXXX......
+XXXXXX......
+XXXXXXX.....
+XXXXXXX..O..
+#...XXOOOO.#
+#..oXOOOOOO#
+...XXOO.O.O.
+...OOOOOOOO.
+.........OO.
+.........OOO
+#########..O
+4
+0 0 11 11
+0 2 5 8
+1 0 0 0
+1 1 1 0
+13
+0 3 1 9 4
+0 4 1 7 5
+0 6 1 7 6
+0 8 1 6 7
+0 11 1 5 6
+0 13 1 6 5
+1 1 1 6 4
+1 2 1 1 4
+1 5 1 5 5
+1 9 1 0 4
+1 10 1 4 6
+1 14 1 4 7
+1 15 2 3 7
+played MOVE 4 8 5;TRAIN 2 5 5;TRAIN 1 4 5;MOVE 3 8 4
+reply MOVE 2 1 5;MOVE 1 7 4;TRAIN 1 7 5;TRAIN 2 7 6;TRAIN 1 7 7;TRAIN 1 7 8
+end
+position ice-and-fire-20020-p17-1 23 12
+12
+1 0
+4 1
+7 3
+4 4
+6 4
+5 5
+6 6
+5 7
+7 7
+4 8
+7 10
+10 11
+turn
+28
+28
+54
+41
+XXXX...#####
+XX.XXX..####
+XXXXXX.XXX.#
+XXXXXXXXOO..
+..XXXXXXOO..
+.XXXXXOOOO..
+.OXXXOOOOOO.
+.OOOOOOOO.O.
+..OOOOOOOOO.
+#........OO.
+####.....OOO
+#####......O
+8
+0 0 11 11
+0 2 3 7
+0 2 5 8
+0 2 8 5
+1 0 0 0
+1 1 1 0
+1 1 4 1
+1 2 4 6
+15
+0 3 1 9 3
+0 4 1 7 7
+0 6 1 6 5
+0 8 1 5 6
+0 14 2 6 8
+0 16 1 1 6
+0 17 1 8 3
+0 18 1 2 8
+1 1 1 8 2
+1 2 1 5 5
+1 5 1 6 4
+1 9 1 2 4
+1 11 1 1 5
+1 15 1 7 3
+1 19 1 9 2
+played MOVE 8 6 6;BUILD TOWER 11 10;MOVE 18 1 8;MOVE 14 6 9;MOVE 16 2 6;TRAIN 1 2 5
+reply TRAIN 1 5 6;TRAIN 2 6 6;TRAIN 1 7 6;TRAIN 2 7 7;TRAIN 1 7 8;MOVE 9 1 4;TRAIN 1 8 8;TRAIN 1 9 8
+end
+position ice-and-fire-20020-p192-1 15 8
+10
+1 0
+2 1
+2 2
+4 2
+3 4
+8 7
+7 9
+9 9
+9 10
+10 11
+turn
+25
+18
+36
+19
+XXX#########
+XXXXXX....##
+XXXXXX.....#
+...XXX......
+#..XX.......
+###XX....###
+###XO.OOO###
+....OOOOOOO#
+....OOOOOOO.
+#........OO.
+##.......OOO
+#########..O
+2
+0 0 11 11
+1 0 0 0
+10
+0 3 1 7 7
+0 4 1 7 6
+0 6 1 6 6
+0 7 1 4 7
+0 8 1 4 6
+0 10 1 5 7
+1 1 1 5 3
+1 2 1 3 6
+1 5 1 4 5
+1 9 1 0 2
+played MOVE 10 5 8;MOVE 7 3 7;BUILD TOWER 4 7;MOVE 4 7 5;MOVE 8 5 6;MOVE 3 7 8
+reply MOVE 1 5 4;MOVE 5 5 5;TRAIN 1 6 5;TRAIN 2 6 6;TRAIN 1 6 7;TRAIN 1 6 8;MOVE 2 4 6;MOVE 9 0 3
+end
+position ice-and-fire-20020-p196-0 20 11
+16
+1 0
+8 1
+9 1
+5 2
+11 2
+2 5
+6 5
+7 5
+4 6
+5 6
+9 6
+0 9
+6 9
+2 10
+3 10
+10 11
+turn
+30
+26
+9
+28
+OOO#########
+.OO.........
+.OOOOOOOO...
+.OOOOOOOO..#
+..OOXOOOO.##
+....XXOO.###
+###.oXXXX...
+##..ooXXXX..
+#..XXXXXXXX.
+...XXXXXXXX.
+.........XXX
+#########XXX
+5
+0 0 0 0
+0 1 1 0
+1 0 11 11
+1 1 6 9
+1 2 7 6
+10
+0 1 1 8 2
+0 8 1 8 3
+0 9 1 6 5
+0 12 2 8 4
+1 3 1 3 8
+1 4 1 3 9
+1 10 1 5 6
+1 15 2 5 5
+1 16 1 4 5
+1 17 1 4 4
+played TRAIN 3 7 6;MOVE 9 6 6;MOVE 8 9 3;MOVE 1 8 1;MOVE 12 9 4
+reply TRAIN 1 5 7;TRAIN 1 4 3;TRAIN 1 4 2;MOVE 3 3 7;MOVE 4 2 9
+end
+position ice-and-fire-20020-p209-0 20 11
+14
+1 0
+8 0
+6 1
+8 1
+9 1
+11 3
+8 5
+3 6
+0 8
+2 10
+3 10
+5 10
+3 11
+10 11
+turn
+43
+27
+78
+19
+OOO###....##
+.OO.#O.....#
+.OOOOOOOO...
+#OOO#OOOO...
+#OOO##OOX..#
+#.OOO#OXX..#
+#.OOO.#.XX.#
+#.OO..##XX.#
+...O...#XX.#
+....XXXXXXX.
+#......#XXXX
+##....###XXX
+3
+0 0 0 0
+0 2 6 2
+1 0 11 11
+13
+0 1 1 4 6
+0 2 1 3 6
+0 5 1 5 1
+0 7 1 8 2
+0 8 1 6 5
+0 9 1 7 4
+0 11 1 3 8
+0 12 1 2 7
+0 13 1 8 3
+1 3 1 4 9
+1 4 1 8 9
+1 6 1 8 5
+1 10 1 8 4
+played MOVE 11 2 8;MOVE 2 3 7;MOVE 1 3 6;TRAIN 1 7 5;TRAIN 1 7 6;TRAIN 1 8 6;MOVE 7 9 2;MOVE 5 6 1;MOVE 12 2 6;TRAIN 1 1 8;MOVE 8 6 4;MOVE 13 9 3
+reply MOVE 3 4 8;TRAIN 1 4 7;TRAIN 1 4 6;TRAIN 1 4 5;TRAIN 1 3 5;TRAIN 1 2 5;TRAIN 1 2 4;TRAIN 1 2 3;TRAIN 1 2 2;TRAIN 1 2 1
+end
+position ice-and-fire-20020-p231-0 18 10
+12
+1 0
+4 3
+10 3
+2 4
+10 4
+5 5
+6 6
+1 7
+9 7
+1 8
+7 8
+10 11
+turn
+29
+25
+39
+25
+OOO#.OO...##
+.OOOOOO....#
+.OO...O....#
+..OO..Ox...#
+#.OOOOOOO..#
+#.OOOOOXX..#
+#..OOOXXX..#
+#..OXXXXXX.#
+#...XXXXXXX.
+#...XXXXXXX.
+#........XXX
+##......#XXX
+3
+0 0 0 0
+0 2 6 4
+1 0 11 11
+14
+0 1 1 6 1
+0 2 1 3 7
+0 5 1 4 6
+0 8 1 6 2
+0 9 1 5 6
+0 10 1 6 5
+0 14 1 7 4
+0 15 1 8 4
+1 3 1 4 8
+1 4 1 4 9
+1 6 1 5 7
+1 7 1 6 6
+1 11 1 8 5
+1 13 1 4 7
+played MOVE 15 9 4;MOVE 10 7 5;TRAIN 1 7 6;TRAIN 1 8 6;MOVE 8 7 2;MOVE 1 7 1;MOVE 14 7 3;MOVE 5 4 5;MOVE 2 3 8
+reply MOVE 13 3 7;MOVE 4 3 9;TRAIN 1 3 6;TRAIN 1 3 5;TRAIN 1 3 4;TRAIN 1 3 3;TRAIN 1 3 2;TRAIN 1 3 1;MOVE 7 6 5
+end
+position ice-and-fire-20020-p234-0 38 20
+6
+1 0
+2 3
+8 5
+3 6
+9 8
+10 11
+turn
+48
+38
+108
+25
+OOO####...##
+.OO###.....#
+.OO###..XX.#
+#OO##XXXXX##
+#OOO#XXXXXX#
+#OOOXXXXXXX#
+#OOOOXXXXXX#
+#OOOOXX#XXX#
+##OOOOO##XX#
+#OOOOO###XX.
+#OOOOO###XXX
+##O.O####XXX
+15
+0 0 0 0
+0 1 1 0
+0 1 2 3
+0 2 1 5
+0 2 2 4
+0 2 2 5
+0 2 2 6
+0 2 2 7
+0 2 4 8
+1 0 11 11
+1 1 8 5
+1 1 9 8
+1 1 10 11
+1 2 5 5
+1 2 6 5
+13
+0 1 1 2 10
+0 2 1 4 11
+0 14 2 4 6
+0 15 1 3 10
+0 16 1 2 11
+0 23 1 1 7
+0 26 1 6 8
+1 3 1 8 2
+1 4 1 8 6
+1 6 1 7 6
+1 7 1 6 7
+1 11 2 5 6
+1 29 3 4 5
+played BUILD TOWER 1 2;TRAIN 1 0 1
+reply MOVE 3 7 2;MOVE 29 3 5;TRAIN 3 2 5;TRAIN 3 1 5;TRAIN 1 1 6;TRAIN 1 5 8;MOVE 11 5 7
+end
+position ice-and-fire-20020-p243-0 16 9
+8
+1 0
+3 0
+2 2
+10 2
+1 9
+9 9
+8 11
+10 11
+turn
+29
+21
+26
+21
+OOOOOOO...##
+.OO##.....##
+.OO#...OX..#
+##OOOOOOX..#
+##O#OOOOXX.#
+##O#...XXX##
+##OO...X#X##
+#......X#X##
+#......XXX##
+#.......#XX.
+##.....##XXX
+##....XXXXXX
+4
+0 0 0 0
+0 2 7 4
+1 0 11 11
+1 2 8 4
+9
+0 1 1 6 0
+0 2 1 3 6
+0 5 1 4 4
+0 8 1 7 2
+0 9 1 6 4
+1 3 1 6 11
+1 4 1 7 7
+1 6 1 7 6
+1 7 1 8 2
+played BUILD MINE 2 2;TRAIN 1 7 5;MOVE 5 4 5;MOVE 2 4 6;MOVE 1 5 0;MOVE 9 6 5
+reply MOVE 6 6 6;TRAIN 1 5 6;TRAIN 1 5 5;TRAIN 1 5 4;TRAIN 1 5 3;MOVE 4 6 7;MOVE 3 6 10;MOVE 7 8 1
+end
+position ice-and-fire-20020-p254-0 20 11
+16
+1 0
+2 1
+4 1
+4 3
+5 3
+4 4
+5 4
+9 5
+2 6
+6 7
+7 7
+6 8
+7 8
+7 10
+9 10
+10 11
+turn
+17
+15
+19
+27
+OOOO..#....#
+.OOO.......#
+..OOXX....##
+#OO#oX....##
+#OOOXX....##
+#OOOXXoXX.##
+##.XXXXXXX.#
+##.XXXXXXX.#
+##..XXXX#X.#
+##.....XXXX.
+#.......XXXX
+#....#...XXX
+3
+0 0 0 0
+0 2 3 1
+1 0 11 11
+11
+0 2 1 3 5
+0 15 1 2 4
+1 3 1 5 8
+1 4 1 4 8
+1 6 1 3 6
+1 11 2 5 3
+1 12 1 4 5
+1 13 1 3 7
+1 16 1 4 4
+1 17 1 5 2
+1 18 1 4 2
+played MOVE 15 2 5;TRAIN 1 1 2
+reply MOVE 16 3 4;TRAIN 1 2 4;TRAIN 1 2 3;TRAIN 1 1 3;MOVE 11 4 3;MOVE 13 3 8;MOVE 3 5 9;MOVE 17 5 1;MOVE 6 2 6;MOVE 4 4 9;TRAIN 1 2 2
+end
+position ice-and-fire-20020-p280-1 29 15
+16
+1 0
+2 0
+4 1
+11 1
+0 3
+1 3
+1 4
+2 4
+9 7
+10 7
+10 8
+11 8
+0 10
+7 10
+9 11
+10 11
+turn
+59
+38
+47
+50
+XXX#########
+XXXXXXXXXOO.
+XXXXXXXX##OO
+XXXXXXXXO#.O
+XXXXXXXXO..O
+XXXXXXOOOOOO
+XXXXXXOO.OO.
+XXXXOOOOOOO.
+XX#...OOOOO.
+..##....OOO.
+........OOOO
+#########..O
+9
+0 0 11 11
+0 1 10 7
+0 1 10 8
+0 2 7 6
+0 2 8 4
+1 0 0 0
+1 1 0 3
+1 1 1 0
+1 1 2 0
+15
+0 3 1 9 1
+0 4 1 8 3
+0 6 1 8 10
+0 23 1 6 5
+0 31 2 5 7
+1 1 1 8 1
+1 2 1 2 7
+1 9 1 1 8
+1 18 2 7 3
+1 19 1 6 4
+1 20 1 7 4
+1 25 1 5 5
+1 26 1 4 5
+1 28 2 4 6
+1 30 1 3 6
+played BUILD TOWER 11 10;BUILD TOWER 10 10;BUILD TOWER 9 8;MOVE 31 5 6;MOVE 6 7 10
+reply MOVE 28 4 7;MOVE 19 5 4;MOVE 9 1 9;TRAIN 1 5 7;TRAIN 1 6 7;TRAIN 3 7 7;TRAIN 1 8 7;TRAIN 1 8 6;TRAIN 1 9 6;TRAIN 1 10 6;MOVE 18 8 3;MOVE 20 7 5
+end
+position ice-and-fire-20020-p286-0 26 14
+10
+1 0
+1 1
+2 3
+3 3
+5 4
+6 7
+8 8
+9 8
+10 10
+10 11
+turn
+46
+43
+80
+33
+OOO####.OO.#
+.OO.....O..#
+.OOOOOOOOO##
+#OOOOOOOOO##
+..OOOOOOOOO#
+..OOOOOOOOO.
+...OXXXXXXXX
+#..OXXXXXXXX
+##.OXXXXXXX#
+##.XXXXXXXX.
+#.....XXXXXX
+#....####XXX
+12
+0 0 0 0
+0 1 1 0
+0 1 1 1
+0 2 3 6
+0 2 4 4
+0 2 5 5
+0 2 6 3
+0 2 8 5
+1 0 11 11
+1 2 7 6
+1 2 9 6
+1 2 10 6
+16
+0 1 1 9 0
+0 2 1 3 8
+0 5 1 6 5
+0 8 1 9 4
+0 9 1 4 5
+0 10 1 7 5
+0 13 1 9 2
+0 16 2 10 4
+0 18 1 3 4
+1 3 1 11 7
+1 4 1 3 9
+1 6 1 4 8
+1 12 1 4 7
+1 14 1 5 6
+1 15 1 4 6
+1 17 1 10 8
+played BUILD TOWER 1 2;MOVE 18 2 4;TRAIN 1 2 6;TRAIN 1 1 6;MOVE 2 3 7;MOVE 9 3 5;TRAIN 1 2 7
+reply MOVE 4 2 9;TRAIN 3 4 5;TRAIN 3 4 4;TRAIN 1 3 4;TRAIN 1 3 3;TRAIN 1 3 2;TRAIN 1 2 3;MOVE 6 3 8
+end
+position ice-and-fire-20020-p302-1 51 26
+14
+1 0
+3 0
+5 0
+1 1
+4 1
+0 2
+7 3
+4 8
+11 9
+7 10
+10 10
+6 11
+8 11
+10 11
+turn
+82
+44
+14
+13
+XXXXXX######
+XXXXXXX#####
+XXXXXXXXXXX#
+#XXXXXXXXXX#
+#XXXXXXXXXX#
+#XXXXXXXOXX#
+#XXXoXXOOOO#
+#XXXXXXXXOO#
+#XOOOOXXXOO#
+#OOOOOXOXOO.
+#####OOOOOOO
+######OOOOOO
+20
+0 0 11 11
+0 1 4 8
+0 1 7 10
+0 1 10 10
+0 1 10 11
+0 2 3 8
+0 2 5 9
+0 2 8 5
+0 2 9 9
+0 2 10 7
+0 2 11 10
+1 0 0 0
+1 1 0 2
+1 1 1 0
+1 1 1 1
+1 1 3 0
+1 1 4 1
+1 1 5 0
+1 2 2 7
+1 2 6 3
+23
+0 37 1 6 10
+0 38 1 7 9
+0 48 1 5 10
+0 49 1 4 9
+0 52 1 9 6
+0 53 1 7 6
+1 1 1 6 5
+1 2 1 3 1
+1 5 1 7 5
+1 9 1 1 6
+1 11 1 5 6
+1 16 1 1 3
+1 19 2 3 6
+1 24 3 7 2
+1 25 1 10 2
+1 32 2 8 4
+1 35 2 10 5
+1 40 3 6 9
+1 41 3 8 9
+1 42 1 7 7
+1 46 1 9 5
+1 51 1 2 2
+1 54 1 4 7
+played BUILD TOWER 10 9;TRAIN 1 6 6;MOVE 38 7 8;TRAIN 2 5 6
+reply TRAIN 1 8 10;TRAIN 1 8 11;MOVE 40 6 10;MOVE 41 9 9;MOVE 54 4 8;MOVE 9 1 5;MOVE 19 4 6
+end
+position ice-and-fire-20020-p313-0 14 8
+8
+1 0
+2 1
+0 3
+3 4
+8 7
+11 8
+9 10
+10 11
+turn
+17
+17
+28
+18
+OOO#########
+.OOOO.######
+.OOOO.......
+.#OOOOO.....
+.#OOOOO..##.
+.#....O..##.
+.##...O...#.
+.##..XXX..#.
+.....XXXX.#.
+.....XXXXXX.
+######XXXXXX
+#########XXX
+2
+0 0 0 0
+1 0 11 11
+10
+0 1 1 4 1
+0 2 1 4 4
+0 5 1 5 4
+0 8 1 6 4
+0 9 1 6 5
+0 10 1 6 6
+1 3 1 5 9
+1 4 1 6 9
+1 6 1 5 8
+1 7 1 5 7
+played MOVE 2 4 5;MOVE 8 7 4;MOVE 10 7 6;BUILD TOWER 6 6;MOVE 1 5 1;MOVE 5 5 5;MOVE 9 7 5
+reply MOVE 7 5 6;TRAIN 2 5 5;TRAIN 1 5 4;TRAIN 1 5 3;MOVE 6 4 8;MOVE 3 4 9
+end
+position ice-and-fire-20020-p332-0 34 18
+14
+1 0
+3 0
+2 1
+3 3
+7 4
+1 5
+5 5
+6 6
+10 6
+4 7
+8 8
+9 10
+8 11
+10 11
+turn
+38
+21
+36
+49
+OOOOO.######
+.OOOOO###..#
+.OOOOX##.X..
+.OOOXXXXXX..
+.OOXXXoooX..
+#OOOXXXXXX..
+OOOXXXXXXX.#
+OXXXXXXXXX..
+.XXXXXXXXXX.
+....##XXXXX.
+#..###XXXXXX
+######XXXXXX
+12
+0 0 0 0
+0 2 2 5
+0 2 3 2
+1 0 11 11
+1 1 6 6
+1 1 8 8
+1 1 8 11
+1 1 9 10
+1 1 10 11
+1 2 1 7
+1 2 3 8
+1 2 6 5
+15
+0 1 1 4 0
+0 5 1 5 1
+0 23 1 1 3
+0 33 1 0 7
+0 34 1 1 6
+1 4 1 6 11
+1 12 1 9 2
+1 15 1 4 5
+1 30 2 4 4
+1 31 1 3 6
+1 35 1 5 7
+1 40 3 4 3
+1 41 1 5 2
+1 42 1 6 3
+1 43 1 3 4
+played BUILD TOWER 1 1;BUILD TOWER 1 4;MOVE 23 0 3;MOVE 5 4 1
+reply MOVE 40 4 2;MOVE 12 8 2;MOVE 41 5 1;TRAIN 1 5 0;TRAIN 2 4 0;TRAIN 1 3 0;TRAIN 1 2 0;TRAIN 3 1 0;MOVE 43 3 3;MOVE 15 3 5;MOVE 42 6 4;MOVE 31 2 6
+end
+position ice-and-fire-20020-p336-1 39 20
+16
+1 0
+2 0
+2 1
+6 1
+7 1
+1 2
+6 2
+6 5
+5 6
+5 9
+10 9
+4 10
+5 10
+9 10
+9 11
+10 11
+turn
+34
+34
+158
+36
+XXX#########
+XXXXXX...xx.
+XXXXXooxxxx.
+XXXXXXXO###.
+XXXXXXXOO##O
+X..XXXOxOO#O
+X#.XXOOOOOOO
+X##XXXOOOOOO
+X###XOOOOOOO
+...OOOOOOOO.
+..OO...OOOOO
+#########..O
+16
+0 0 11 11
+0 1 9 10
+0 1 10 9
+0 2 6 6
+0 2 6 7
+0 2 7 8
+0 2 8 5
+0 2 8 10
+0 2 10 8
+0 2 11 6
+0 2 11 10
+1 0 0 0
+1 1 1 0
+1 1 1 2
+1 1 2 0
+1 1 2 1
+18
+0 3 1 6 5
+0 4 1 9 6
+0 19 2 5 8
+0 21 2 4 9
+0 26 1 11 4
+0 28 1 8 4
+0 29 1 7 10
+0 30 1 7 4
+0 31 2 7 3
+1 1 1 5 4
+1 2 1 3 7
+1 5 1 4 5
+1 10 1 0 8
+1 11 2 4 6
+1 12 1 5 7
+1 16 2 4 8
+1 22 2 6 3
+1 27 2 5 5
+played TRAIN 1 9 11;MOVE 30 6 4;TRAIN 1 7 2;MOVE 29 6 10;MOVE 26 11 3;MOVE 28 7 4;MOVE 4 9 5
+reply MOVE 22 6 2;TRAIN 3 6 7;TRAIN 3 7 7;TRAIN 1 8 7;TRAIN 1 9 7;TRAIN 1 9 6;MOVE 27 6 5;MOVE 12 5 6;MOVE 10 0 9;MOVE 16 4 7;TRAIN 1 7 6
+end
+position ice-and-fire-20020-p340-1 29 15
+12
+1 0
+6 0
+7 0
+5 1
+5 3
+6 4
+5 7
+6 8
+6 10
+4 11
+5 11
+10 11
+turn
+32
+22
+87
+47
+XXXX......##
+XX.XXXXXXX.#
+XXXXXXXXXX..
+XXXXXXXXXX..
+#XXXXOXXXXX.
+##XXOOOOO###
+###OOOOOO.##
+.OOOxOOOO..#
+OOOOOOOOO.O.
+..OOOOOOOOO.
+#...O.OOOOOO
+##..OOO....O
+13
+0 0 11 11
+0 1 6 8
+0 2 3 8
+0 2 5 6
+0 2 6 6
+0 2 8 5
+0 2 8 9
+1 0 0 0
+1 1 1 0
+1 1 5 1
+1 1 5 3
+1 2 5 2
+1 2 7 4
+18
+0 6 1 4 11
+0 7 1 0 8
+0 8 1 5 11
+0 12 1 7 5
+0 13 2 6 5
+0 14 1 5 4
+0 19 1 3 6
+0 21 3 4 5
+0 23 1 10 8
+1 2 1 3 3
+1 9 1 2 4
+1 10 1 3 5
+1 15 1 8 1
+1 16 1 6 4
+1 17 1 6 3
+1 18 1 10 4
+1 20 1 9 1
+1 22 1 4 3
+played TRAIN 1 9 7;BUILD TOWER 11 10;MOVE 21 3 5;MOVE 14 4 4;MOVE 7 0 9;MOVE 6 3 11;MOVE 23 10 7;MOVE 8 5 10
+reply MOVE 16 5 4;TRAIN 3 8 5;TRAIN 1 8 6;TRAIN 1 8 7;TRAIN 3 8 8;TRAIN 3 8 9;TRAIN 1 8 10;MOVE 18 10 3;MOVE 15 8 0;MOVE 20 9 0
+end
+position ice-and-fire-20020-p354-0 22 12
+12
+1 0
+6 0
+6 2
+3 3
+3 4
+9 4
+2 7
+8 7
+8 8
+5 9
+5 11
+10 11
+turn
+20
+16
+33
+36
+OOO###...###
+OOO#......##
+OOOOOOO....#
+##OOOOO....#
+#XOXOXX.....
+.XXXXXXXX...
+..XXXXXXXX..
+..XXXXXXXX.#
+#........X##
+#........XXX
+##......#XXX
+###...###XXX
+6
+0 0 0 0
+0 1 1 0
+0 2 2 3
+1 0 11 11
+1 1 8 7
+1 1 10 11
+12
+0 2 1 5 3
+0 5 1 3 2
+0 14 2 4 4
+0 15 1 6 3
+0 16 1 6 2
+1 3 1 11 9
+1 4 1 2 7
+1 6 1 2 6
+1 7 1 6 4
+1 10 1 4 6
+1 11 2 1 4
+1 12 1 3 4
+played TRAIN 1 2 5;TRAIN 1 3 5;MOVE 2 5 4;MOVE 14 4 5;MOVE 16 7 2;MOVE 5 4 2
+reply MOVE 7 7 4;TRAIN 2 5 4;TRAIN 1 4 4;TRAIN 1 4 3;TRAIN 2 4 2;MOVE 4 1 7;MOVE 10 4 7
+end
+position ice-and-fire-20020-p360-1 19 10
+8
+1 0
+7 0
+2 1
+0 2
+11 9
+9 10
+4 11
+10 11
+turn
+59
+33
+46
+29
+XXX#.......#
+XXXXXXXX...#
+XXXXXXXX...#
+#XX#.XXX...#
+#XX.#XXX.O.#
+#XXX.#X..O.#
+#XX..O#..O.#
+#OOO.O.#.O.#
+#OOOOO..#O.#
+#OO.OOO..OO.
+#OOOOOOOOOOO
+#.......#..O
+6
+0 0 11 11
+0 1 9 10
+0 2 2 7
+0 2 9 6
+1 0 0 0
+1 2 2 4
+11
+0 3 1 9 4
+0 4 1 5 6
+0 6 1 3 7
+0 7 1 1 8
+0 9 1 1 7
+1 1 1 7 3
+1 2 1 6 5
+1 5 1 1 5
+1 8 1 6 4
+1 10 1 3 5
+1 11 1 1 6
+played TRAIN 1 8 4;TRAIN 1 7 4;TRAIN 2 6 4
+reply MOVE 10 3 6;TRAIN 1 4 6;TRAIN 1 4 7;TRAIN 1 4 8;TRAIN 1 4 9;TRAIN 1 4 10;TRAIN 1 5 10;TRAIN 1 6 10;MOVE 1 8 3
+end
+position ice-and-fire-20020-p397-1 21 11
+8
+1 0
+5 1
+1 2
+7 3
+4 8
+10 9
+6 10
+10 11
+turn
+33
+32
+43
+31
+XXX###....##
+XXXXXX....O#
+XXXXXX....O.
+XX.XXXXX..O.
+XX.XXXXO..O.
+...XXXOOOOO.
+..XXXOOOO.O.
+..OXXOOOO.O.
+..OOOOOOOOO.
+.........OO.
+#........OOO
+##....###..O
+6
+0 0 11 11
+0 1 10 9
+0 2 3 8
+0 2 5 8
+1 0 0 0
+1 1 1 0
+17
+0 3 1 10 1
+0 4 1 8 6
+0 6 1 6 5
+0 7 1 2 7
+0 8 1 7 7
+0 14 1 5 6
+0 16 1 7 4
+0 17 1 9 5
+1 1 1 7 3
+1 2 1 4 6
+1 5 1 5 5
+1 9 1 1 4
+1 11 1 2 6
+1 12 1 3 7
+1 13 1 4 7
+1 15 1 6 4
+1 18 1 0 4
+played TRAIN 2 6 4;TRAIN 1 6 3;MOVE 16 8 4;MOVE 3 9 1;MOVE 4 9 6
+reply TRAIN 2 6 5;TRAIN 1 7 5;TRAIN 1 8 5;TRAIN 1 8 6;TRAIN 1 8 7;TRAIN 1 8 8;MOVE 13 5 7;MOVE 11 2 5;MOVE 18 0 5;MOVE 9 1 5;MOVE 5 4 5
+end
+position ice-and-fire-20020-p401-0 16 9
+10
+1 0
+2 0
+8 1
+1 3
+10 5
+1 6
+10 8
+3 10
+9 11
+10 11
+turn
+27
+25
+7
+20
+OOOO....####
+.OOO.....###
+..OOO.....##
+..OOOOOO..##
+..OOOOOO..##
+..OXX#.O...#
+#..oX.#O....
+##..XXXX....
+##..XXXXX...
+##..XXXXXX..
+###.XXXXXXXX
+####....XXXX
+3
+0 0 0 0
+0 1 1 0
+1 0 11 11
+11
+0 1 1 5 3
+0 8 1 6 3
+0 9 1 7 3
+0 10 1 7 6
+1 3 1 4 9
+1 4 1 4 10
+1 6 1 4 8
+1 7 1 4 7
+1 11 2 4 6
+1 12 1 4 5
+1 13 1 3 5
+played BUILD TOWER 2 4;MOVE 10 7 7;TRAIN 1 7 8;MOVE 8 6 4;MOVE 9 7 4
+reply TRAIN 1 4 4;TRAIN 1 4 3;MOVE 11 5 6;MOVE 7 3 7
+end
+position ice-and-fire-20020-p403-0 22 12
+6
+1 0
+6 3
+1 4
+10 7
+5 8
+10 11
+turn
+29
+24
+34
+25
+OOO####OO..#
+OOO###.O....
+OOOOOOOO....
+##OO#OOO....
+#.OOXXXO....
+#.OOOXXXX..#
+#..OXXXXXX.#
+...OOXXXXX.#
+.......#.X##
+......XXXXX.
+......###XXX
+#....####XXX
+6
+0 0 0 0
+0 2 3 5
+0 2 7 3
+1 0 11 11
+1 2 5 4
+1 2 8 7
+12
+0 1 1 4 5
+0 2 1 3 7
+0 5 1 5 3
+0 8 1 5 2
+0 9 1 8 0
+0 15 1 2 5
+0 16 1 4 7
+1 3 1 6 9
+1 4 1 4 6
+1 6 1 5 6
+1 13 1 6 5
+1 14 1 4 4
+played MOVE 16 5 7;BUILD TOWER 3 3;MOVE 9 9 0;MOVE 15 2 4;TRAIN 1 7 5;MOVE 2 4 7
+reply MOVE 13 6 6;TRAIN 1 6 7;TRAIN 2 5 3;TRAIN 2 5 2
+end
+position ice-and-fire-20020-p405-1 23 12
+8
+1 0
+2 0
+4 3
+4 5
+7 6
+7 8
+9 11
+10 11
+turn
+35
+30
+63
+37
+XXX#..X..###
+XXXXXXX...##
+XXXXXXX....#
+XXXXXXX....#
+..XXXXXX....
+...XXXXX.OOO
+...XOXXOOOOO
+..OOOOOOOOO.
+#..OOOOOOOO.
+#.....OOOOO.
+##.......OOO
+###.....#..O
+9
+0 0 11 11
+0 2 3 7
+0 2 5 7
+0 2 5 8
+0 2 8 6
+0 2 10 5
+1 0 0 0
+1 1 1 0
+1 1 2 0
+12
+0 3 1 9 5
+0 4 1 8 9
+0 7 1 2 7
+0 8 1 7 9
+0 13 1 4 6
+1 1 1 6 0
+1 2 1 4 5
+1 5 1 7 5
+1 9 1 2 4
+1 11 1 5 6
+1 12 2 6 6
+1 14 1 3 6
+played BUILD TOWER 10 10;MOVE 7 2 6;MOVE 3 8 5;TRAIN 1 2 5;MOVE 4 8 8;MOVE 8 7 8
+reply TRAIN 3 7 6;TRAIN 1 7 7;TRAIN 2 7 8;TRAIN 1 7 9;TRAIN 1 8 9;TRAIN 1 9 9;TRAIN 1 8 4;MOVE 1 5 0;MOVE 9 1 4;MOVE 12 6 7
+end
+position ice-and-fire-20020-p426-1 19 10
+8
+1 0
+4 1
+5 1
+1 4
+10 7
+6 10
+7 10
+10 11
+turn
+29
+27
+46
+19
+XXX#......##
+XXXXXX.....#
+XXXXXX.....#
+X..XXX...O.#
+...XXXo..O.#
+...XXXX..O..
+...XXOO..O..
+#.OOOOOO.O..
+#.OOOO.O.OO.
+#.OOOOOOOOO.
+#........OOO
+##......#..O
+4
+0 0 11 11
+0 2 3 9
+0 2 4 7
+1 0 0 0
+12
+0 3 1 9 3
+0 4 1 6 6
+0 6 1 6 7
+0 7 1 2 7
+0 8 1 3 7
+0 9 1 5 6
+1 1 1 5 4
+1 2 1 3 6
+1 5 1 4 6
+1 10 1 5 5
+1 11 1 0 3
+1 14 2 6 5
+played MOVE 7 2 6;MOVE 3 9 2;MOVE 4 7 6;TRAIN 2 5 5;MOVE 8 2 7;MOVE 6 6 8
+reply MOVE 11 1 3;MOVE 1 6 4;TRAIN 1 6 6;TRAIN 1 6 7;TRAIN 1 7 7;TRAIN 1 7 8;TRAIN 1 7 9;MOVE 2 3 7;TRAIN 1 8 9
+end
+position ice-and-fire-20020-p431-0 26 14
+8
+1 0
+3 3
+5 5
+10 5
+1 6
+6 6
+8 8
+10 11
+turn
+24
+24
+37
+42
+OOO#....####
+.OOOOO..####
+.OOOOX.X####
+###OOXXXX###
+##OOOOXXX..#
+#.OOOXXX...#
+#OOOOXXX...#
+#O.OOXXX..##
+###OXXXXX###
+####XXXXXXX.
+####XXXXXXXX
+####XXXX#XXX
+10
+0 0 0 0
+0 1 1 0
+0 2 3 2
+0 2 4 1
+0 2 4 4
+1 0 11 11
+1 1 6 6
+1 1 8 8
+1 1 10 11
+1 2 5 7
+15
+0 2 1 1 7
+0 5 1 3 7
+0 17 2 4 6
+0 18 1 4 7
+0 22 1 3 8
+0 23 1 2 4
+1 3 1 8 3
+1 4 1 7 11
+1 6 1 4 8
+1 7 1 6 5
+1 13 2 5 5
+1 15 1 6 4
+1 19 2 7 2
+1 20 1 5 3
+1 21 1 5 2
+played MOVE 5 3 6;TRAIN 2 5 2
+reply TRAIN 3 4 3;TRAIN 3 3 3;MOVE 19 6 2;MOVE 20 5 4;MOVE 3 7 3;MOVE 13 4 5;MOVE 15 6 3;BUILD MINE 5 5
+end
+position ice-and-fire-20020-p448-0 22 12
+16
+1 0
+8 0
+5 1
+8 1
+7 2
+5 3
+3 4
+5 5
+6 6
+8 7
+6 8
+4 9
+3 10
+6 10
+3 11
+10 11
+turn
+32
+27
+39
+36
+OOO#.##OOO##
+.OOOOOOOOO.#
+.O.OOxOOOOO.
+#OOOxxO#..O.
+#OOOxxO##.O.
+.OO..OO.#.O.
+...#XXXX....
+...##XXX...#
+..XX#XXXX..#
+..XXXXXXXXX.
+#.XXXXXXXXXX
+##...##.#XXX
+4
+0 0 0 0
+0 2 3 2
+1 0 11 11
+1 1 6 8
+11
+0 2 1 3 4
+0 5 1 5 1
+0 8 1 9 0
+0 9 1 9 1
+0 10 1 10 5
+0 12 1 6 2
+0 21 2 6 4
+0 22 1 6 5
+1 3 1 2 8
+1 4 1 2 9
+1 6 1 5 6
+played BUILD TOWER 2 3;BUILD TOWER 2 4;MOVE 12 5 2;MOVE 21 5 4;MOVE 10 10 6;MOVE 2 4 4;MOVE 9 10 1;MOVE 8 9 1;MOVE 5 4 1
+reply MOVE 3 1 8;TRAIN 2 6 5;TRAIN 1 6 4;TRAIN 1 6 3;TRAIN 1 6 2;TRAIN 1 6 1;MOVE 6 5 5;MOVE 4 1 9;BUILD MINE 6 6
+end
+position ice-and-fire-20020-p457-0 22 12
+8
+1 0
+10 1
+1 2
+6 3
+5 8
+10 9
+1 10
+10 11
+turn
+19
+15
+13
+36
+OOO######..#
+.OO.###....#
+.OOOOOxx...#
+.OOOOOxx..##
+.OXXXOOO..##
+#.XXXXOO..##
+##XXXXXXX..#
+##.XXXXXXX..
+##..XXXXXXX.
+#...XXXXXXX.
+#..XX###.XXX
+#..######XXX
+6
+0 0 0 0
+0 2 1 3
+0 2 5 3
+0 2 7 4
+1 0 11 11
+1 1 10 9
+11
+0 2 1 3 3
+0 8 1 5 4
+0 15 2 6 5
+1 3 1 3 7
+1 4 1 3 10
+1 6 1 4 6
+1 7 1 5 5
+1 14 2 4 4
+1 16 1 3 6
+1 17 1 2 6
+1 18 1 3 4
+played MOVE 15 6 6;MOVE 2 3 2;BUILD TOWER 2 2
+reply MOVE 18 3 3;TRAIN 3 3 2;MOVE 3 3 8;MOVE 4 3 9;MOVE 14 5 4;TRAIN 1 6 4;MOVE 17 2 7;MOVE 7 6 5;MOVE 6 4 5
+end
+position ice-and-fire-20020-p465-0 20 11
+6
+1 0
+9 2
+8 5
+3 6
+2 9
+10 11
+turn
+32
+31
+36
+25
+OOO.#####.##
+.OO...#....#
+.OOOOOOOO...
+#OOOOOOOO...
+..O..OOOO...
+..O#OOXXX...
+..OOXXXX#...
+..OXXXXX....
+..XXXXXXX..#
+...XXXXXXX..
+#....#XXXXXX
+##.#####XXXX
+6
+0 0 0 0
+0 1 1 0
+0 2 2 6
+0 2 5 4
+0 2 8 4
+1 0 11 11
+13
+0 1 1 8 2
+0 2 1 3 6
+0 5 1 4 5
+0 9 1 7 3
+0 14 1 8 3
+1 3 1 3 8
+1 4 1 6 9
+1 6 1 3 7
+1 7 1 4 6
+1 11 1 5 6
+1 12 2 8 5
+1 13 1 7 6
+1 15 1 2 8
+played MOVE 9 7 4;TRAIN 1 9 4;MOVE 14 9 3;MOVE 1 8 1;TRAIN 1 6 5;TRAIN 1 6 6;MOVE 5 4 4
+reply MOVE 15 2 9;MOVE 7 4 5;TRAIN 3 4 4;TRAIN 1 4 3;TRAIN 1 4 2;MOVE 12 9 5;MOVE 11 4 6;MOVE 3 2 8
+end
+position ice-and-fire-20020-p467-0 28 15
+16
+1 0
+5 0
+3 1
+3 2
+4 2
+2 4
+8 4
+8 5
+3 6
+3 7
+9 7
+7 9
+8 9
+8 10
+6 11
+10 11
+turn
+22
+22
+30
+41
+OOOO....####
+.OOOOOOOO###
+OOOOO..xO.##
+OOOO...xOX##
+OOOO##.OOX.#
+.OOOO#..XX..
+OOxOXX#.XX..
+#.OOXX##XXX.
+##XXXXXXXXX.
+##XXXXXXXXXX
+###XXXXXXXXX
+####XXXXXXXX
+11
+0 0 0 0
+0 1 1 0
+0 1 3 2
+0 1 4 2
+0 2 1 6
+0 2 2 3
+0 2 3 5
+1 0 11 11
+1 1 10 11
+1 2 5 8
+1 2 9 5
+15
+0 2 1 0 4
+0 14 1 0 6
+0 20 1 3 7
+0 21 1 2 7
+0 29 3 8 3
+0 30 2 8 4
+1 3 1 3 9
+1 4 1 4 10
+1 6 1 11 9
+1 7 1 2 8
+1 12 1 5 6
+1 17 1 10 7
+1 22 1 8 6
+1 23 2 8 5
+1 24 1 9 3
+played MOVE 29 7 3;BUILD TOWER 2 1;MOVE 20 3 8;MOVE 30 8 3;MOVE 21 1 7
+reply MOVE 23 8 4;MOVE 7 2 7;TRAIN 1 3 7;MOVE 17 10 6;MOVE 6 11 8;MOVE 22 7 6;MOVE 24 9 2;TRAIN 1 8 2;TRAIN 1 8 1;TRAIN 1 7 1;TRAIN 1 6 1;TRAIN 1 5 1;TRAIN 1 4 1
+end
+position ice-and-fire-20020-p482-1 13 7
+8
+1 0
+5 1
+4 3
+7 4
+4 7
+7 8
+6 10
+10 11
+turn
+18
+15
+29
+15
+XXXXXX######
+.XXXXXX...##
+....XX.....#
+#...XX..O...
+##..XX..O...
+##......O..#
+#......OO.##
+........O.##
+......OOOO.#
+#.....OOOOO.
+##......OOOO
+######.....O
+2
+0 0 11 11
+1 0 0 0
+8
+0 3 1 6 9
+0 4 1 6 8
+0 6 1 7 6
+0 7 1 8 4
+0 8 1 8 3
+1 1 1 6 1
+1 2 1 4 4
+1 5 1 5 4
+played MOVE 7 7 4;BUILD TOWER 8 4;MOVE 8 7 3;MOVE 6 6 6;MOVE 4 5 8;MOVE 3 5 9
+reply MOVE 5 6 4;TRAIN 1 6 5;TRAIN 1 7 5;TRAIN 1 7 6;TRAIN 1 8 6;MOVE 1 6 2;MOVE 2 3 4
+end
+position ice-and-fire-20020-p486-0 38 20
+16
+1 0
+3 1
+6 2
+10 2
+7 4
+11 4
+3 5
+9 5
+2 6
+8 6
+0 7
+4 7
+1 9
+5 9
+8 10
+10 11
+turn
+166
+53
+214
+28
+OOOOOOO#####
+OOOOOOOOOOO#
+OOOOOOOOOOOO
+###OO#OOOOO.
+#######OOOOO
+XXXXXXXXOOOO
+XXXXXXXXXOOO
+XXXXX#######
+XXXXXX#..###
+XXXXXXXXX...
+#XXXXXXXXXXX
+#####XXXXXXX
+16
+0 0 0 0
+0 1 1 0
+0 1 3 1
+0 1 6 2
+0 2 2 0
+0 2 3 2
+0 2 5 1
+0 2 7 2
+0 2 8 4
+1 0 11 11
+1 1 1 9
+1 1 4 7
+1 1 5 9
+1 1 8 10
+1 1 10 11
+1 2 4 6
+17
+0 1 1 11 2
+0 2 1 4 2
+0 5 1 3 3
+0 8 1 6 3
+0 9 1 10 3
+0 10 1 11 4
+0 15 1 11 5
+0 17 1 9 3
+1 3 1 5 10
+1 4 1 0 9
+1 6 1 0 8
+1 7 1 1 7
+1 12 1 0 6
+1 25 1 4 8
+1 27 3 7 6
+1 28 3 7 5
+1 30 1 5 5
+played BUILD TOWER 0 1;BUILD TOWER 7 1;MOVE 2 5 2;MOVE 17 8 3;MOVE 5 4 3
+reply MOVE 28 7 4;TRAIN 3 8 4;TRAIN 1 9 4;TRAIN 1 9 3;TRAIN 1 9 2;TRAIN 1 9 1;BUILD TOWER 7 5;TRAIN 1 8 5;BUILD MINE 0 7
+end
+position ice-and-fire-20020-p535-1 35 18
+14
+1 0
+3 0
+2 1
+3 2
+9 2
+6 4
+1 5
+10 6
+5 7
+2 9
+8 9
+9 10
+8 11
+10 11
+turn
+25
+24
+7
+65
+XXXXXXX....#
+XX.XXXX.....
+XXXXXXXXXXo.
+XXXXXXXXXXo.
+XXXXXXXXXXX.
+XXXXXXXOXXXX
+XXXOOOOOOXO.
+XXXOOOOOOOOO
+XXXOOOOOOOOO
+XXo.OO...OO.
+X........OOO
+#..........O
+16
+0 0 11 11
+0 2 4 6
+0 2 7 6
+0 2 7 8
+0 2 9 9
+0 2 10 7
+0 2 11 10
+1 0 0 0
+1 1 1 0
+1 1 1 5
+1 1 3 0
+1 1 3 2
+1 2 2 6
+1 2 2 7
+1 2 3 5
+1 2 6 5
+20
+0 8 1 11 8
+0 19 2 5 9
+0 36 2 3 8
+0 37 1 4 9
+1 1 1 4 0
+1 2 1 0 5
+1 5 1 4 4
+1 9 1 0 10
+1 11 1 1 7
+1 14 1 5 4
+1 23 1 0 6
+1 34 1 7 4
+1 35 1 9 2
+1 40 2 8 4
+1 41 1 8 5
+1 42 1 11 5
+1 43 1 7 3
+1 44 1 1 8
+1 45 1 9 3
+1 46 1 9 6
+played MOVE 8 11 9;MOVE 36 3 9;MOVE 19 5 8;TRAIN 1 10 5
+reply TRAIN 3 9 7;TRAIN 3 9 8;TRAIN 1 8 8;MOVE 9 1 10;MOVE 34 7 5;MOVE 45 10 3;MOVE 41 8 6;MOVE 46 9 5;MOVE 35 10 2;MOVE 40 9 4
+end
+position ice-and-fire-20020-p56-1 29 15
+16
+1 0
+4 0
+8 1
+1 4
+2 4
+8 5
+9 5
+11 5
+0 6
+2 6
+3 6
+9 7
+10 7
+3 10
+7 11
+10 11
+turn
+17
+12
+9
+57
+XXXX.......#
+XX.XXX.XX...
+XXXXXXXXXXXo
+XXXXXXXOXXXo
+XXXXXXOOX.O.
+XXXXOOOO..O.
+XXXXOOOOO.O.
+XXXXXXOOOOO.
+.XXXXXOOOOO.
+.....XOOOOO.
+.....XXOOOOO
+#.....XX...O
+12
+0 0 11 11
+0 1 10 7
+0 2 6 6
+0 2 7 8
+0 2 10 5
+0 2 11 10
+1 0 0 0
+1 1 1 0
+1 1 1 4
+1 1 2 4
+1 1 2 6
+1 2 5 3
+22
+0 4 1 7 10
+0 7 1 6 9
+0 8 1 5 5
+0 15 2 7 3
+0 19 3 4 5
+0 24 1 9 7
+1 2 1 1 3
+1 5 1 3 8
+1 9 1 1 8
+1 13 2 3 4
+1 17 1 7 1
+1 18 2 8 4
+1 20 1 2 8
+1 21 1 9 2
+1 22 1 10 2
+1 23 1 8 1
+1 25 1 5 8
+1 26 1 5 9
+1 27 1 5 10
+1 28 1 6 10
+1 29 1 6 11
+1 30 1 7 11
+played TRAIN 1 8 11;MOVE 15 7 2;MOVE 19 3 5
+reply TRAIN 2 8 11;TRAIN 1 9 11;TRAIN 1 9 10;TRAIN 1 9 9;TRAIN 1 10 9;MOVE 26 4 9;MOVE 27 5 11;MOVE 9 0 8;MOVE 20 2 9;MOVE 5 3 9;MOVE 25 6 8
+end
+position ice-and-fire-20020-p565-0 20 11
+8
+1 0
+2 1
+9 1
+8 2
+3 9
+2 10
+9 10
+10 11
+turn
+38
+30
+61
+26
+OOOOOO######
+.OOOOO......
+..O.O....O..
+#.OOOOOOOO..
+#.OOOO.OOOO.
+#.OO.#.OOO..
+..OOO.#OXO.#
+...OOXXXXX.#
+...XXXXXX.X#
+...XXXXXXXX.
+....XXXXXXXX
+######...XXX
+3
+0 0 0 0
+0 2 7 5
+1 0 11 11
+15
+0 1 1 4 2
+0 2 1 3 7
+0 5 1 3 5
+0 8 1 9 2
+0 9 1 10 4
+0 10 1 9 6
+0 13 2 4 6
+0 14 1 7 6
+0 15 1 4 7
+1 3 1 4 8
+1 4 1 3 9
+1 6 1 5 7
+1 7 1 9 7
+1 11 1 3 8
+1 16 1 10 8
+played TRAIN 2 4 8;TRAIN 1 4 9;MOVE 14 7 7;MOVE 9 10 3;MOVE 8 9 1;MOVE 13 5 6;MOVE 1 5 2;MOVE 15 4 6
+reply MOVE 16 10 7;MOVE 6 4 7;TRAIN 2 4 6;TRAIN 1 4 5;TRAIN 1 4 4;TRAIN 1 4 3;TRAIN 1 5 3;TRAIN 1 3 3;TRAIN 1 2 3;MOVE 7 9 8
+end
+position ice-and-fire-20020-p572-0 20 11
+6
+1 0
+7 2
+7 5
+4 6
+4 9
+10 11
+turn
+28
+26
+30
+33
+OOOO......##
+.OOO.O.....#
+..OOOOOO....
+#.OOOOOO....
+#.OOOOOOOO..
+#.OOOOXXXX..
+...OOOXXX..#
+...OXXXXX..#
+...XXXXXX..#
+.....XXXXXX.
+#...XXXXXXXX
+##.......XXX
+6
+0 0 0 0
+0 2 5 4
+0 2 8 4
+1 0 11 11
+1 1 10 11
+1 2 6 5
+13
+0 1 1 5 1
+0 2 1 3 7
+0 5 1 4 6
+0 8 1 7 2
+0 9 1 5 6
+0 15 2 7 3
+0 16 1 9 4
+1 3 1 3 8
+1 4 1 4 10
+1 6 1 5 7
+1 7 1 8 6
+1 11 1 9 5
+1 14 1 4 7
+played TRAIN 1 8 5;MOVE 15 8 3;MOVE 16 10 4;MOVE 8 8 2;MOVE 5 3 6;MOVE 1 4 1;BUILD TOWER 5 2
+reply MOVE 4 4 9;MOVE 14 4 6;MOVE 3 2 8;TRAIN 1 4 5;TRAIN 1 3 5;TRAIN 1 3 4;TRAIN 1 3 3;TRAIN 1 3 2;TRAIN 1 3 1;MOVE 7 9 6
+end
+position ice-and-fire-20020-p572-1 31 16
+6
+1 0
+7 2
+7 5
+4 6
+4 9
+10 11
+turn
+28
+25
+8
+39
+XXXXXXX.XX##
+XXXXXXXXXX.#
+XXXXXXXXXX..
+#XXXXXXXXX..
+#XXXXXXXXXo.
+#XXXXXXXXoo.
+.XXXOXXXXXX#
+.XXXOOO.OOX#
+.XXXOOOOOOO#
+.XXXOOOOOOO.
+#.o..OO..OOO
+##.........O
+8
+0 0 11 11
+0 2 4 8
+0 2 5 7
+0 2 6 9
+0 2 9 8
+1 0 0 0
+1 1 1 0
+1 1 7 2
+19
+0 32 1 4 6
+1 1 1 8 4
+1 2 1 4 5
+1 5 1 5 4
+1 9 1 1 5
+1 11 1 5 2
+1 14 2 6 5
+1 15 1 8 6
+1 16 1 8 0
+1 17 1 6 3
+1 19 1 3 6
+1 21 3 7 6
+1 24 1 1 6
+1 27 1 1 7
+1 28 1 1 8
+1 29 1 1 9
+1 33 2 9 6
+1 34 1 10 6
+1 35 1 10 7
+played TRAIN 1 10 11;BUILD TOWER 11 10
+reply MOVE 29 0 9;MOVE 15 8 7;TRAIN 3 8 8;TRAIN 1 8 9;MOVE 16 7 0;MOVE 24 0 6;MOVE 27 0 7;MOVE 34 10 5;MOVE 28 0 8;MOVE 21 7 7;MOVE 14 7 5
+end
+position ice-and-fire-20020-p604-1 17 9
+8
+1 0
+3 1
+3 2
+6 3
+5 8
+8 9
+8 10
+10 11
+turn
+24
+22
+22
+20
+XXX#........
+XXXXXX......
+XXXXXX......
+...XXX......
+...XXX.....#
+...XX.......
+...XXX...OO.
+#..OXXXOOOO.
+...OOOOOOOO.
+...OOOOOOOO.
+.........OOO
+........#..O
+3
+0 0 11 11
+0 2 5 9
+1 0 0 0
+11
+0 3 1 10 7
+0 4 1 8 8
+0 7 1 3 7
+0 8 1 4 8
+0 13 1 6 8
+1 1 1 5 4
+1 2 1 3 6
+1 5 1 5 6
+1 10 1 0 2
+1 11 1 4 7
+1 12 2 6 7
+played BUILD TOWER 7 7;MOVE 3 11 7;MOVE 4 8 7
+reply MOVE 1 5 5;MOVE 12 6 8;MOVE 10 0 3;MOVE 11 5 7;TRAIN 3 6 9;MOVE 5 6 6;MOVE 2 2 6
+end
+position ice-and-fire-20020-p616-0 18 10
+12
+1 0
+5 1
+8 3
+4 4
+7 5
+9 5
+2 6
+4 6
+7 7
+3 8
+6 10
+10 11
+turn
+28
+26
+9
+24
+OOO###..####
+.OO#OOO..###
+.OOOO.....##
+#OOO......##
+#.OXXXo....#
+#.OOOXXX...#
+#.OOOOXXX..#
+#.OOXXXXXX.#
+##OOOXXXXXX#
+##..XXXXXXX.
+###.....#XXX
+####..###XXX
+4
+0 0 0 0
+0 1 1 0
+0 2 3 6
+1 0 11 11
+16
+0 1 1 6 1
+0 2 1 2 8
+0 5 1 3 8
+0 8 1 5 6
+0 10 1 4 5
+0 13 1 4 8
+1 3 1 5 8
+1 4 1 4 9
+1 6 1 5 7
+1 7 1 6 5
+1 11 1 6 6
+1 12 1 4 7
+1 14 1 5 5
+1 15 1 5 4
+1 16 1 4 4
+1 17 1 3 4
+played BUILD TOWER 2 3;MOVE 1 7 1;TRAIN 1 7 2;MOVE 5 3 7;MOVE 8 4 6
+reply MOVE 15 6 4;TRAIN 3 2 4;MOVE 11 5 6;MOVE 4 3 9;MOVE 17 3 5;MOVE 7 7 5;MOVE 14 5 4
+end
+position ice-and-fire-20020-p627-0 36 19
+6
+1 0
+7 1
+8 5
+3 6
+4 10
+10 11
+turn
+12
+3
+64
+20
+OOO####.####
+OOO###.XX###
+OOO###.XXX##
+##O###.XXX##
+#OOO#OOXXX##
+#OOOOOOXXX##
+##OOOXXXXX.#
+##OXXXX#XX.#
+##XXoX###X##
+##ooo.###XXX
+###...###XXX
+####.####XXX
+9
+0 0 0 0
+0 1 1 0
+0 2 3 5
+0 2 6 5
+1 0 11 11
+1 1 7 1
+1 1 8 5
+1 1 10 11
+1 2 5 7
+12
+0 1 1 2 4
+0 2 1 2 7
+0 16 2 4 6
+0 21 3 4 5
+1 3 1 9 9
+1 4 1 6 6
+1 6 1 8 2
+1 7 1 7 5
+1 14 2 7 6
+1 22 3 3 7
+1 23 1 3 8
+1 24 1 2 8
+played MOVE 16 3 6;MOVE 1 2 3;TRAIN 1 7 4
+reply MOVE 24 2 9;MOVE 22 2 7;TRAIN 1 2 6;TRAIN 3 2 5;TRAIN 1 2 4;TRAIN 2 2 3;TRAIN 1 2 2;MOVE 23 4 8
+end
+position ice-and-fire-20020-p629-0 14 8
+8
+1 0
+3 0
+8 0
+10 0
+1 11
+3 11
+8 11
+10 11
+turn
+24
+16
+26
+17
+OOOOOOOO...#
+.OO###......
+OOO###......
+##O###.....#
+##OOOOOOXX##
+##.#O..XXX##
+##.....X#X##
+##.....XXX##
+#.....###X##
+......###XX.
+......###XXX
+#......XXXXX
+2
+0 0 0 0
+1 0 11 11
+9
+0 1 1 7 0
+0 2 1 0 2
+0 5 1 4 5
+0 8 1 6 4
+0 9 1 7 4
+1 3 1 7 11
+1 4 1 7 6
+1 6 1 7 5
+1 7 1 8 4
+played MOVE 1 7 1;MOVE 8 6 5;BUILD TOWER 6 4;MOVE 5 4 6;MOVE 9 7 3;MOVE 2 0 1
+reply MOVE 3 6 11;MOVE 4 6 6;TRAIN 1 5 6;TRAIN 1 5 5;TRAIN 1 4 5;TRAIN 1 4 4;MOVE 7 7 4
+end
+position ice-and-fire-20020-p739-0 16 9
+6
+1 0
+6 3
+5 4
+6 7
+5 8
+10 11
+turn
+25
+23
+36
+21
+OOO.O###...#
+.OO.O.......
+.OOOO.......
+.O..........
+.OO.........
+.OOOOOOX....
+.OOOOOOXX...
+..OOOXXXXX..
+.....XXXXXX.
+.....XXXXXX.
+.........XXX
+#...###..XXX
+3
+0 0 0 0
+0 2 5 6
+1 0 11 11
+11
+0 1 1 4 0
+0 2 1 2 7
+0 5 1 3 7
+0 8 1 4 7
+0 9 1 5 5
+0 10 1 6 5
+1 3 1 5 8
+1 4 1 5 9
+1 6 1 6 7
+1 7 1 7 5
+1 11 1 5 7
+played MOVE 9 5 4;BUILD TOWER 5 5;MOVE 10 6 6;TRAIN 1 7 6;MOVE 2 2 8;MOVE 1 3 0
+reply MOVE 4 4 9;MOVE 3 4 8;TRAIN 1 3 8;TRAIN 2 3 7;TRAIN 1 3 6;TRAIN 1 3 5
+end
+position ice-and-fire-20020-p754-0 18 10
+8
+1 0
+5 3
+8 3
+9 3
+2 8
+3 8
+6 8
+10 11
+turn
+28
+24
+30
+22
+OOOOO###...#
+.OOOO##....#
+OOO##......#
+#OO#.O....##
+##OOOOOOX.##
+##OOOOOXX###
+###XXXXXXX##
+##...XXXXX##
+##......#X.#
+#......##XX.
+#....##XXXXX
+#...###XXXXX
+5
+0 0 0 0
+0 1 1 0
+0 2 4 5
+1 0 11 11
+1 2 6 6
+12
+0 1 1 2 1
+0 2 1 1 2
+0 5 1 2 5
+0 7 1 5 3
+0 9 1 7 4
+0 10 1 6 5
+1 3 1 8 10
+1 4 1 8 4
+1 6 1 5 7
+1 8 1 7 5
+1 11 1 4 6
+1 12 1 3 6
+played TRAIN 2 4 6;MOVE 7 4 3;MOVE 5 2 4;MOVE 9 6 4
+reply MOVE 4 7 4;MOVE 6 4 7;TRAIN 1 3 7;TRAIN 3 3 5;TRAIN 1 3 4;MOVE 8 8 5
+end
+position ice-and-fire-20020-p771-1 19 10
+18
+1 0
+10 0
+5 1
+7 1
+8 2
+9 3
+11 3
+7 4
+11 4
+0 7
+4 7
+0 8
+2 8
+3 9
+4 10
+6 10
+1 11
+10 11
+turn
+34
+31
+29
+27
+XXX##.......
+XXXXXXXXOO..
+XXXXXXXOOO..
+X.XXX.XOOO..
+#.XXXXOO.O..
+#.XXXXXOOO.#
+#...XXXOOO.#
+.....XOOOO.#
+.....OOO.OO.
+......OOOOO.
+.........OOO
+.......##..O
+4
+0 0 11 11
+0 1 7 4
+0 2 7 5
+1 0 0 0
+17
+0 3 1 5 8
+0 4 1 9 6
+0 6 1 7 3
+0 7 1 8 1
+0 8 1 7 2
+0 9 1 6 7
+0 14 1 6 4
+0 16 1 7 8
+1 1 1 6 2
+1 2 1 2 3
+1 5 1 5 4
+1 10 1 0 3
+1 11 1 6 5
+1 12 1 4 6
+1 13 1 7 1
+1 15 1 5 7
+1 17 1 6 3
+played TRAIN 1 6 6;TRAIN 1 5 6;TRAIN 1 5 5;MOVE 3 4 8;MOVE 4 10 6;MOVE 16 8 8
+reply MOVE 5 5 3;MOVE 12 4 7;MOVE 10 1 3;TRAIN 2 6 7;TRAIN 1 7 7;TRAIN 1 8 7;TRAIN 1 9 7;MOVE 2 3 3
+end
+position ice-and-fire-20020-p788-0 22 12
+6
+1 0
+1 1
+4 2
+7 9
+10 10
+10 11
+turn
+8
+6
+26
+26
+OOO#####...#
+OOO####O...#
+OOOOO..O.###
+##OOOOOOO###
+##OOOOOOO###
+###XXXOOX###
+###XXXOOX###
+###XXXXXX.##
+###XXXXXXX##
+###XX....XXX
+#....####XXX
+#...#####XXX
+5
+0 0 0 0
+0 2 3 4
+0 2 6 4
+1 0 11 11
+1 1 10 10
+13
+0 1 1 2 4
+0 2 1 7 1
+0 9 1 8 4
+0 13 1 6 6
+0 14 1 7 5
+0 16 3 7 6
+1 3 1 11 9
+1 4 1 4 9
+1 6 1 3 5
+1 7 1 8 7
+1 11 2 5 6
+1 12 1 4 5
+1 15 1 8 5
+played MOVE 9 7 4;MOVE 16 8 6;MOVE 13 6 7
+reply MOVE 11 6 6;TRAIN 3 3 4;TRAIN 1 3 3;TRAIN 1 3 2;MOVE 12 4 4;MOVE 7 9 7;MOVE 4 5 9
+end
+position ice-and-fire-20020-p792-1 27 14
+14
+1 0
+9 1
+2 2
+5 2
+10 2
+1 4
+5 5
+6 6
+10 7
+1 9
+6 9
+9 9
+2 10
+10 11
+turn
+38
+32
+25
+23
+XXX#......##
+XXX#.......#
+XXX##......#
+#XX##......#
+#XXX#XXO..##
+##XXXXXOO###
+###XXXOOOO##
+##XXXXO#OO.#
+#..XXOO##OO#
+#..X.OO##OOO
+#.....O.#OOO
+##......#OOO
+10
+0 0 11 11
+0 1 6 9
+0 1 9 9
+0 1 10 11
+0 2 6 8
+0 2 7 6
+0 2 8 6
+1 0 0 0
+1 1 1 0
+1 2 5 6
+15
+0 3 1 10 8
+0 4 1 9 7
+0 6 1 7 4
+0 12 1 6 7
+0 14 1 6 10
+0 15 1 5 9
+1 1 1 1 1
+1 2 1 2 5
+1 5 1 3 7
+1 9 1 6 4
+1 10 1 6 5
+1 11 2 3 5
+1 13 1 5 7
+1 16 1 4 8
+1 17 1 3 8
+played MOVE 6 8 4;TRAIN 3 5 6;MOVE 15 4 9
+reply TRAIN 3 6 6;MOVE 13 5 8;MOVE 2 2 4;MOVE 9 7 4;MOVE 17 2 8;MOVE 5 3 6;MOVE 16 4 7;MOVE 11 4 5
+end
+position ice-and-fire-20020-p804-0 16 9
+20
+1 0
+5 0
+0 2
+9 2
+2 3
+3 3
+7 3
+11 4
+7 5
+9 5
+2 6
+4 6
+0 7
+4 8
+8 8
+9 8
+2 9
+11 9
+6 11
+10 11
+turn
+24
+22
+24
+21
+OOO.O..###..
+.OO.O.......
+.OOOO.......
+.O..OO......
+.OOOOOOOO...
+.O....OXX...
+OO...XXXX...
+O....XXXXX..
+.....XXXXXX.
+.....XXXXXX.
+.........XXX
+..###....XXX
+3
+0 0 0 0
+0 2 6 4
+1 0 11 11
+10
+0 1 1 4 0
+0 2 1 0 7
+0 5 1 5 3
+0 8 1 6 5
+0 9 1 8 4
+1 3 1 5 8
+1 4 1 5 9
+1 6 1 5 7
+1 7 1 5 6
+1 11 2 8 5
+played TRAIN 1 4 5;TRAIN 1 4 6;MOVE 8 7 5;MOVE 1 3 0;MOVE 2 0 8;MOVE 5 6 3;MOVE 9 8 3
+reply MOVE 7 5 5;TRAIN 2 4 5;TRAIN 1 4 4;TRAIN 1 4 3;MOVE 11 7 5;MOVE 4 4 9;MOVE 6 4 7;MOVE 3 4 8
+end
+position ice-and-fire-20020-p81-0 26 14
+12
+1 0
+3 0
+4 1
+5 5
+7 5
+10 5
+1 6
+4 6
+6 6
+7 10
+8 11
+10 11
+turn
+32
+32
+37
+35
+OOOOOOO#####
+.OOOOOO#####
+..OOOOO#####
+###OOOOOOO.#
+####OOOOOO..
+###XXXOOO..#
+#.XXXXXXX###
+.XXXXXXX####
+#XXXXXXX.###
+#####XXXX...
+#####XX.XXXX
+#####XXXXXXX
+9
+0 0 0 0
+0 1 1 0
+0 1 3 0
+0 2 4 4
+0 2 5 3
+1 0 11 11
+1 1 8 11
+1 1 10 11
+1 2 7 6
+15
+0 1 1 2 1
+0 5 1 6 4
+0 8 1 6 3
+0 10 1 9 4
+0 17 1 8 5
+0 18 1 7 5
+0 20 2 6 5
+1 3 1 5 11
+1 4 1 5 9
+1 6 1 1 7
+1 7 1 2 6
+1 13 2 5 5
+1 14 1 6 7
+1 16 1 8 6
+1 19 2 4 5
+played TRAIN 3 7 6;MOVE 20 6 6;MOVE 10 10 4;MOVE 17 9 5;MOVE 1 1 1;MOVE 18 6 5;MOVE 5 5 4;MOVE 8 6 4
+reply TRAIN 2 6 5;TRAIN 1 7 5;TRAIN 1 7 4;TRAIN 1 7 3;TRAIN 1 8 4;MOVE 7 1 6;MOVE 14 7 7;MOVE 6 0 7
+end
+position ice-and-fire-20020-p81-1 17 9
+12
+1 0
+3 0
+4 1
+5 5
+7 5
+10 5
+1 6
+4 6
+6 6
+7 10
+8 11
+10 11
+turn
+38
+26
+36
+23
+XXXXXXX#####
+XXXXXXX#####
+XX..XXX#####
+###XXXX....#
+####XXX.....
+###.XXOO...#
+#...XOOO.###
+....OOOO####
+#....OOO.###
+#####.OOOOO.
+#####OOOOOOO
+#####OOO...O
+3
+0 0 11 11
+0 1 7 10
+1 0 0 0
+12
+0 3 1 7 6
+0 4 1 7 11
+0 6 1 6 5
+0 7 1 4 7
+0 8 1 5 6
+0 12 1 7 5
+1 1 1 6 3
+1 2 1 3 3
+1 5 1 6 4
+1 9 1 1 2
+1 10 1 5 5
+1 11 1 4 6
+played MOVE 3 6 6
+reply MOVE 9 2 2;TRAIN 2 5 6;TRAIN 1 5 7;TRAIN 1 6 7;TRAIN 1 7 7;MOVE 2 3 2;MOVE 1 7 3
+end
+position ice-and-fire-20020-p811-1 31 16
+16
+1 0
+2 1
+4 1
+5 1
+6 2
+7 2
+9 2
+10 4
+1 7
+2 9
+4 9
+5 9
+6 10
+7 10
+9 10
+10 11
+turn
+63
+36
+88
+46
+XXXXXXXXXXO#
+XXXXXXXXXOOO
+XXXXXXXXOOOO
+#X#XXXXXOOOO
+#X##XXOOOOO#
+#X####OOOOO#
+#XXXXX####O#
+#XXXXXXO##O#
+XXXXXXXO.#O#
+..X...OOO.O.
+........OOOO
+#........OOO
+15
+0 0 11 11
+0 1 9 2
+0 1 9 10
+0 2 7 8
+0 2 7 9
+0 2 8 3
+0 2 9 1
+0 2 10 3
+0 2 10 5
+0 2 11 10
+1 0 0 0
+1 1 1 0
+1 1 2 1
+1 2 7 3
+1 2 8 1
+25
+0 4 1 6 4
+0 6 1 7 5
+0 7 1 10 1
+0 8 1 10 0
+0 12 1 8 4
+0 14 1 7 4
+0 17 1 8 2
+0 27 1 6 9
+0 28 1 10 11
+0 29 1 9 11
+1 1 1 5 2
+1 2 1 5 4
+1 5 1 8 0
+1 9 1 4 4
+1 10 1 7 1
+1 11 1 5 3
+1 13 1 9 0
+1 15 1 1 3
+1 16 1 0 8
+1 21 2 3 7
+1 22 1 2 9
+1 23 1 4 8
+1 24 1 5 6
+1 25 1 6 7
+1 26 1 5 8
+played MOVE 29 8 11;BUILD TOWER 9 11;MOVE 27 5 9;MOVE 28 10 10;BUILD TOWER 10 9;BUILD MINE 10 11
+reply TRAIN 3 7 8;TRAIN 1 8 8;TRAIN 3 8 9;TRAIN 1 9 9;TRAIN 3 10 9;MOVE 25 7 7;MOVE 22 3 9;MOVE 23 4 9;MOVE 16 0 9;TRAIN 1 10 8
+end
+position ice-and-fire-20020-p82-0 28 15
+10
+1 0
+5 0
+7 1
+6 3
+4 4
+7 7
+5 8
+4 10
+6 11
+10 11
+turn
+63
+39
+99
+49
+OOO##..#####
+.OOOOOOOOOO.
+OO.##OOOOOO.
+O####OOOOOX.
+O##.xOOOOOXX
+O#..OOXOOO#X
+O#..XXXXXO#X
+OXX.XXXXo##X
+XXXXoXX####X
+.XXXXXX##XXX
+...XXXXXXXXX
+#####..##XXX
+11
+0 0 0 0
+0 1 1 0
+0 2 0 4
+0 2 5 2
+0 2 7 4
+0 2 9 5
+1 0 11 11
+1 1 5 8
+1 1 10 11
+1 2 5 7
+1 2 11 4
+12
+0 1 1 10 2
+0 6 1 6 1
+0 8 1 9 6
+0 12 1 9 3
+0 23 1 0 7
+0 24 1 5 5
+0 25 1 4 5
+1 3 1 10 3
+1 4 1 8 6
+1 7 1 6 5
+1 22 1 4 9
+1 26 1 4 7
+played MOVE 6 5 1;TRAIN 1 7 6;TRAIN 1 6 6;MOVE 25 4 6;TRAIN 1 1 7;TRAIN 1 1 8;MOVE 23 0 8;TRAIN 1 2 8;TRAIN 1 2 9
+reply TRAIN 2 5 5;TRAIN 1 5 4;TRAIN 3 5 3;TRAIN 3 5 2;TRAIN 2 5 1;BUILD TOWER 3 9;MOVE 3 11 3;MOVE 22 4 8;MOVE 26 3 7;TRAIN 1 2 10
+end
+position ice-and-fire-20020-p821-0 28 15
+8
+1 0
+1 4
+4 4
+6 4
+5 7
+7 7
+10 7
+10 11
+turn
+54
+37
+69
+37
+OOO######OO#
+OOO####OOO..
+.OOOOOOOOO.#
+OOOOOOOOOO##
+OOOOOOOOOO##
+.OOOOXXOXX.#
+#XXOOXXXXXX.
+##XXXXXXXX..
+##XXXXXXXXX.
+#XXXXXXXXXX.
+.XXXX####XXX
+#..######XXX
+10
+0 0 0 0
+0 1 1 0
+0 2 1 5
+0 2 2 3
+0 2 4 5
+0 2 5 4
+0 2 6 3
+1 0 11 11
+1 1 10 11
+1 2 9 5
+24
+0 1 1 10 0
+0 5 1 2 5
+0 8 1 8 4
+0 9 1 4 6
+0 10 1 8 2
+0 13 1 7 5
+0 16 1 9 4
+0 24 2 3 6
+0 25 1 0 4
+0 27 1 0 3
+0 28 1 0 1
+1 3 1 3 8
+1 4 1 4 9
+1 6 1 4 7
+1 7 1 5 6
+1 11 1 6 5
+1 12 1 5 5
+1 14 1 7 6
+1 15 1 8 5
+1 18 1 1 9
+1 19 2 2 6
+1 20 1 1 6
+1 26 1 10 6
+1 29 1 7 7
+played MOVE 25 0 5;BUILD TOWER 0 4;BUILD TOWER 1 1;BUILD TOWER 3 3;MOVE 24 3 7;MOVE 1 10 1;MOVE 9 3 6
+reply MOVE 26 10 5;MOVE 7 5 7;TRAIN 2 8 4;TRAIN 1 8 3;TRAIN 2 8 2;TRAIN 1 7 2;TRAIN 1 7 4;MOVE 19 3 6;MOVE 18 2 9;MOVE 20 2 6
+end
+position ice-and-fire-20020-p827-1 39 20
+18
+1 0
+5 0
+9 0
+1 2
+5 2
+6 3
+2 4
+3 4
+4 5
+7 6
+8 7
+9 7
+5 8
+6 9
+10 9
+2 11
+6 11
+10 11
+turn
+40
+20
+13
+59
+XXXXXXXXXXXX
+XXXXXXXXXXX.
+XXXXXX.XXXX.
+#XXXXXXXXXX.
+#XXXoXOOOOXo
+#XXXXXOOOOX#
+#XXXXOOOOOX#
+.XXXXXOOOOO#
+XXXXXoX..O.#
+.XXXXXXXOOO.
+........OOOO
+...........O
+16
+0 0 11 11
+0 2 6 6
+0 2 8 4
+0 2 9 6
+0 2 9 9
+0 2 11 10
+1 0 0 0
+1 1 1 0
+1 1 1 2
+1 1 2 4
+1 1 5 0
+1 1 5 2
+1 1 9 0
+1 2 3 5
+1 2 5 3
+1 2 6 1
+21
+0 10 1 7 4
+0 25 2 6 4
+0 43 1 9 4
+0 44 1 10 7
+1 9 1 0 8
+1 11 1 7 3
+1 13 1 8 3
+1 19 1 3 7
+1 22 1 4 6
+1 23 1 3 9
+1 31 2 5 5
+1 35 3 10 6
+1 36 1 9 3
+1 37 1 10 2
+1 38 1 1 9
+1 39 2 5 7
+1 45 1 4 9
+1 46 1 5 9
+1 47 1 6 9
+1 48 1 7 9
+1 49 1 6 8
+played TRAIN 1 7 10;MOVE 44 10 8
+reply MOVE 39 5 8;MOVE 9 0 7;MOVE 38 0 9;MOVE 35 9 6;TRAIN 1 9 7;MOVE 49 6 7;MOVE 31 5 6;BUILD MINE 3 4;MOVE 37 11 2;MOVE 45 4 10;MOVE 46 5 10;TRAIN 1 5 11;MOVE 23 3 10;TRAIN 1 6 11;TRAIN 1 7 11;TRAIN 1 8 11;MOVE 47 6 10;MOVE 48 6 9
+end
+position ice-and-fire-20020-p829-0 16 9
+14
+1 0
+4 2
+5 2
+3 3
+6 4
+2 5
+7 5
+4 6
+9 6
+5 7
+8 8
+6 9
+7 9
+10 11
+turn
+23
+22
+32
+19
+OOO#########
+OOO##.....##
+OOOOOO.....#
+##OO........
+##OOO.......
+#.OOOOX.....
+..OOOXXX...#
+....XXXXX.##
+....XXXXXX##
+#........XXX
+##.....##XXX
+#########XXX
+3
+0 0 0 0
+0 1 1 0
+1 0 11 11
+11
+0 1 1 2 6
+0 2 1 5 2
+0 5 1 3 6
+0 8 1 4 5
+0 9 1 4 6
+0 10 1 5 5
+1 3 1 11 9
+1 4 1 4 8
+1 6 1 4 7
+1 7 1 5 6
+1 11 1 6 5
+played TRAIN 1 5 4;MOVE 2 5 3;MOVE 1 2 7;MOVE 5 2 6;MOVE 8 3 5;TRAIN 1 3 7
+reply MOVE 11 6 4;TRAIN 2 5 4;TRAIN 1 4 4;TRAIN 1 3 4;TRAIN 1 2 4;MOVE 4 3 8
+end
+position ice-and-fire-20020-p831-0 26 14
+8
+1 0
+4 1
+0 2
+7 2
+4 9
+11 9
+7 10
+10 11
+turn
+26
+17
+13
+-4
+OOO##....###
+OOO#......##
+OOO##.....##
+##O##.....##
+##OO##ooo###
+###OXXXXX###
+###OOXXXX###
+###OOO##XX##
+##.OO..##X##
+##.....##XX.
+##......#XXX
+###....##XXX
+6
+0 0 0 0
+0 1 0 2
+0 2 3 5
+0 2 6 4
+1 0 11 11
+1 2 6 6
+9
+0 1 1 2 0
+0 2 1 2 4
+0 6 1 4 8
+0 12 2 5 7
+1 3 1 9 8
+1 4 1 9 7
+1 5 1 8 7
+1 7 1 6 5
+1 13 3 4 5
+played MOVE 1 2 1;BUILD MINE 1 0
+reply MOVE 5 8 6;MOVE 13 3 5;MOVE 7 5 5
+end
+position ice-and-fire-20020-p874-1 29 15
+20
+1 0
+8 0
+9 0
+0 2
+6 2
+9 2
+9 3
+11 3
+5 4
+7 4
+4 7
+6 7
+0 8
+2 8
+2 9
+5 9
+11 9
+2 11
+3 11
+10 11
+turn
+44
+33
+45
+36
+XXXXXXXOx..#
+XXXXXXXOOxO.
+XXXXXXXXOOO.
+#XXXXXXXOOO.
+#XXXXXXOOOO.
+...XXXXOOO..
+...XXXOOOO..
+..XXXOOOOO.#
+...OOOO..O.#
+......OOOOO.
+........OOOO
+#..........O
+9
+0 0 11 11
+0 2 5 8
+0 2 7 6
+0 2 8 4
+0 2 9 4
+1 0 0 0
+1 1 0 2
+1 1 1 0
+1 2 6 0
+19
+0 7 1 9 2
+0 10 1 8 6
+0 18 1 10 1
+0 26 1 8 2
+0 27 1 3 8
+0 28 1 8 1
+0 29 1 7 1
+0 30 1 7 0
+1 1 1 7 2
+1 2 1 4 1
+1 9 1 1 4
+1 11 1 6 2
+1 13 1 7 3
+1 19 2 5 5
+1 20 1 6 4
+1 21 1 2 4
+1 22 1 2 7
+1 23 1 4 6
+1 25 2 3 7
+played MOVE 27 2 8;BUILD TOWER 3 8;MOVE 28 9 1;MOVE 18 10 0;MOVE 10 8 7;MOVE 7 10 2;MOVE 30 8 0;TRAIN 2 7 2
+reply MOVE 11 5 2;MOVE 22 2 6;MOVE 21 2 5;MOVE 9 1 5;MOVE 19 4 5;TRAIN 3 6 6;TRAIN 3 7 6;TRAIN 1 8 6;TRAIN 1 9 6;MOVE 13 7 4
+end
+position ice-and-fire-20020-p905-1 25 13
+8
+1 0
+2 3
+7 3
+0 5
+11 6
+4 8
+9 8
+10 11
+turn
+38
+30
+96
+32
+XXXX......##
+XX.XXX.....#
+XXXXXX......
+XXXXXXXXOO..
+..XXXXXXXOOO
+..XXXXXOOOOO
+...XOXXXOOO.
+...OOOOOOOO.
+...OOOOOOOO.
+.........OO.
+#........OOO
+##.........O
+9
+0 0 11 11
+0 2 5 7
+0 2 7 8
+0 2 8 5
+0 2 8 7
+0 2 9 5
+0 2 11 10
+1 0 0 0
+1 1 1 0
+14
+0 3 1 8 3
+0 7 1 3 7
+0 8 1 4 6
+0 10 1 7 7
+0 16 1 9 7
+0 17 1 7 5
+1 1 1 7 3
+1 2 1 3 6
+1 5 1 6 5
+1 9 1 2 5
+1 11 1 4 5
+1 12 1 5 6
+1 14 2 7 6
+1 15 1 8 4
+played MOVE 17 7 4;TRAIN 1 6 4;TRAIN 1 5 4;TRAIN 1 5 5;MOVE 16 10 7
+reply MOVE 2 2 6;TRAIN 2 6 4;TRAIN 3 7 7;TRAIN 3 8 7;TRAIN 1 9 7;TRAIN 1 9 8;TRAIN 1 10 8;MOVE 1 7 2;MOVE 9 1 5;BUILD MINE 2 3
+end
+position ice-and-fire-20020-p937-0 16 9
+10
+1 0
+5 0
+7 1
+8 3
+1 4
+10 7
+3 8
+4 10
+6 11
+10 11
+turn
+24
+18
+34
+18
+OOO##..#####
+.OO#....####
+OOO#....####
+#OO#.....###
+#OOO.OOX.###
+##OOOOOXX.##
+##OOO.XXXX##
+###..XXXXX.#
+###.....#XX#
+####....#XXX
+####....#XXX
+#####..##XXX
+3
+0 0 0 0
+0 2 5 5
+1 0 11 11
+10
+0 1 1 0 2
+0 2 1 3 6
+0 5 1 4 6
+0 8 1 5 4
+0 9 1 6 4
+1 3 1 11 9
+1 4 1 5 7
+1 6 1 6 6
+1 7 1 7 5
+1 10 1 7 4
+played MOVE 9 6 3;TRAIN 2 7 5;MOVE 8 4 4;MOVE 5 5 6
+reply MOVE 4 4 7;TRAIN 1 4 6;TRAIN 2 3 6;TRAIN 1 3 5;TRAIN 1 3 4;MOVE 6 6 5
+end
+position ice-and-fire-20020-p944-1 27 14
+10
+1 0
+7 0
+10 0
+9 1
+11 1
+0 10
+2 10
+1 11
+4 11
+10 11
+turn
+30
+30
+61
+37
+XXXXXXX....#
+XXXXXXXX....
+XXXX####....
+XXXX.###....
+XXXX........
+XXXX.xOO....
+XXXXOOOOO...
+XXXXOxOOO...
+OXOO###OOO..
+OOOO####OOO.
+OOOOOOOOOOOO
+#OOOOOOOOO.O
+6
+0 0 11 11
+0 2 3 10
+0 2 6 6
+1 0 0 0
+1 1 1 0
+1 2 1 7
+20
+0 3 1 7 5
+0 4 1 7 8
+0 6 1 4 11
+0 7 1 1 9
+0 13 1 6 7
+0 19 1 1 10
+0 20 1 3 8
+0 22 2 2 8
+0 23 1 0 8
+0 26 1 8 6
+0 28 1 5 6
+0 29 1 4 6
+0 30 1 4 7
+1 1 1 7 1
+1 2 1 2 5
+1 5 1 3 7
+1 9 1 0 5
+1 24 1 0 7
+1 25 1 0 6
+1 27 1 1 8
+played MOVE 29 3 6;MOVE 3 7 4;MOVE 26 8 5;MOVE 4 7 7;MOVE 28 5 5;TRAIN 1 3 5;TRAIN 1 3 4;TRAIN 1 3 3;MOVE 6 4 10
+reply TRAIN 2 4 7;TRAIN 1 4 6;TRAIN 3 6 7;TRAIN 2 7 7;TRAIN 1 8 7;MOVE 1 7 0
+end
+position ice-and-fire-20020-p951-1 19 10
+16
+1 0
+5 0
+9 0
+1 1
+2 2
+7 2
+5 3
+3 5
+8 6
+6 8
+4 9
+9 9
+10 10
+2 11
+6 11
+10 11
+turn
+29
+26
+26
+24
+XXX##.......
+XXXXXX......
+XXXXXX....O.
+XX.XXXXX..O.
+...XXXXO..O.
+...XXXOO..O.
+....XXOOO.O.
+...OXOO.O.O.
+...OOOOOOOO.
+.........OO.
+.........OOO
+.......##..O
+3
+0 0 11 11
+0 2 6 7
+1 0 0 0
+9
+0 3 1 10 2
+0 4 1 7 4
+0 6 1 6 5
+0 16 1 4 8
+1 1 1 7 3
+1 2 1 5 5
+1 5 1 6 4
+1 9 1 1 3
+1 15 2 4 6
+played BUILD MINE 9 9;TRAIN 1 9 6;MOVE 3 10 3
+reply MOVE 1 8 3;TRAIN 1 8 4;TRAIN 1 8 5;TRAIN 1 8 6;TRAIN 1 8 7;TRAIN 1 8 8;MOVE 15 3 6;MOVE 9 2 3
+end
+position ice-and-fire-20020-p954-0 16 9
+12
+1 0
+2 0
+10 0
+0 2
+4 2
+9 3
+2 8
+7 9
+11 9
+1 11
+9 11
+10 11
+turn
+22
+20
+27
+23
+OOOOOOOOO...
+.OO.######..
+..OO.#####.#
+#.OOOO#....#
+#OO.OOOOO..#
+#OO..XXXX..#
+#....XXXX..#
+#.....XXXX.#
+#....#.XXXX#
+#.#####XXXX.
+..######XXXX
+.......XXXXX
+3
+0 0 0 0
+0 2 6 4
+1 0 11 11
+12
+0 1 1 8 0
+0 2 1 4 3
+0 5 1 1 4
+0 8 1 4 4
+0 9 1 7 4
+0 10 1 8 4
+1 3 1 7 9
+1 4 1 7 11
+1 6 1 6 6
+1 7 1 8 5
+1 11 1 7 5
+1 12 1 5 6
+played TRAIN 1 5 5;MOVE 1 9 0;MOVE 8 4 5;MOVE 5 1 3;TRAIN 1 6 5;MOVE 2 4 2;MOVE 9 7 3
+reply MOVE 12 4 6;TRAIN 2 4 5;TRAIN 1 4 4;TRAIN 1 4 3;MOVE 4 6 11;MOVE 11 7 4;MOVE 7 9 5
+end
+position ice-and-fire-20020-p962-0 24 13
+12
+1 0
+4 0
+9 0
+5 1
+8 1
+2 2
+9 9
+3 10
+6 10
+2 11
+7 11
+10 11
+turn
+31
+30
+27
+45
+OOOO.OOOOOO.
+.OOOOO......
+.OO.OOOOO...
+OOOOOOOO...#
+OOXXOOOOO.##
+.OXX#XX#XX.#
+#.XX#XX#X...
+##XXXXXXX...
+#XXXXXXXX...
+.XXXXXXXXX..
+..XXXXXXXXXX
+........XXXX
+8
+0 0 0 0
+0 2 1 4
+0 2 2 3
+0 2 5 4
+1 0 11 11
+1 1 3 10
+1 1 9 9
+1 2 8 5
+16
+0 1 1 10 0
+0 2 1 1 2
+0 5 1 8 2
+0 15 2 8 4
+0 18 1 5 3
+1 3 1 1 8
+1 4 1 1 9
+1 6 1 9 5
+1 7 1 5 7
+1 11 1 2 7
+1 13 2 6 5
+1 16 1 6 6
+1 21 1 3 6
+1 22 1 2 5
+1 23 1 3 4
+1 24 1 3 5
+played TRAIN 1 2 4;MOVE 5 8 3;MOVE 1 11 0;MOVE 2 0 2;TRAIN 2 3 4;MOVE 18 4 3
+reply MOVE 11 3 7;TRAIN 3 5 4;TRAIN 1 5 3;TRAIN 1 5 2;TRAIN 1 4 2;TRAIN 1 4 1;MOVE 13 6 4;MOVE 6 9 6;MOVE 4 1 10;MOVE 22 2 6;MOVE 24 2 5
+end
