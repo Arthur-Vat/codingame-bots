@@ -617,7 +617,7 @@ pub(crate) fn wall(state: &State, seat: usize) -> i64 {
 /// later in 56% of cases at a level lead, zasmu's in 90%, ours one step back
 /// in 80% (`research/codingame/2026-12-03-zasmu-towers.md`); 0 for nothing
 /// (v038).
-pub const FRONT_TOWER: i64 = 0;
+pub const FRONT_TOWER: i64 = 10;
 
 /// The first game turn of [`FRONT_TOWER`] (E137).
 pub const FRONT_TOWER_FROM: u32 = 7;
