@@ -609,6 +609,33 @@ pub(crate) fn wall(state: &State, seat: usize) -> i64 {
     WALL * i64::from(frontier(state, seat).1.count())
 }
 
+/// What an active tower of a side on one of its frontier cells counts less
+/// at game turns [`FRONT_TOWER_FROM`] to [`FRONT_TOWER_UNTIL`] when the
+/// enemy can pay a level-3 training within two turns (E137): one such
+/// training on its cell takes it, where a tower one step back first needs a
+/// cell it protects taken or a level 3 brought next to it. Our early towers on the front stood five turns
+/// later in 56% of cases at a level lead, zasmu's in 90%, ours one step back
+/// in 80% (`research/codingame/2026-12-03-zasmu-towers.md`); 0 for nothing
+/// (v038).
+pub const FRONT_TOWER: i64 = 0;
+
+/// The first game turn of [`FRONT_TOWER`] (E137).
+pub const FRONT_TOWER_FROM: u32 = 7;
+
+/// The last game turn of [`FRONT_TOWER`] (E137).
+pub const FRONT_TOWER_UNTIL: u32 = 14;
+
+/// The active towers of `seat` on its frontier cells (next to an enemy
+/// cell), counted only when the enemy's gold and two incomes pay a level-3
+/// training (30 gold).
+pub fn front_towers(state: &State, seat: usize) -> i64 {
+    let enemy = 1 - seat;
+    if state.gold(enemy) + 2 * state.income(enemy) < 30 {
+        return 0;
+    }
+    i64::from((state.towers() & frontier(state, seat).0).count())
+}
+
 /// The opening's goal kept in the search (E073), as weights of its parts,
 /// each counted for `seat` less for the enemy, until [`GOAL_UNTIL`]; all 0
 /// for nothing (v029). Band cells are those within [`GOAL_BAND`] rings of
@@ -874,7 +901,14 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         (exposed(state, seat), exposed(state, 1 - seat))
     };
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
-    score - stuck(state, seat)
+    let front_tower = if FRONT_TOWER != 0
+        && (FRONT_TOWER_FROM..=FRONT_TOWER_UNTIL).contains(&state.game_turn())
+    {
+        FRONT_TOWER * (front_towers(state, 1 - seat) - front_towers(state, seat))
+    } else {
+        0
+    };
+    score + front_tower - stuck(state, seat)
         + stuck(state, 1 - seat)
         + scaled(-2 * debt(state, seat) + 2 * debt(state, 1 - seat), w[7])
         + scaled(shape(state, seat), w[8])

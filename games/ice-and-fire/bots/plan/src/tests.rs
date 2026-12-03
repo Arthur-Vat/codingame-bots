@@ -2043,3 +2043,38 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     assert_eq!(stuck_with(&at(9), 0, on), 0);
     assert_eq!(stuck_with(&at(8), 0, parked), 1);
 }
+
+#[test]
+fn a_tower_next_to_an_enemy_cell_is_on_the_front() {
+    use crate::eval::front_towers;
+    let rows = [
+        "OOOX........",
+        "O...........",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "...........X",
+        "...........X",
+    ];
+    let build = |enemy_gold: i64| {
+        let mut state = position(rows, [60, enemy_gold], &[]);
+        // (2, 0) is next to the enemy cell (3, 0); (1, 0) is one step back.
+        assert!(state.apply(Command::BuildTower { x: 1, y: 0 }));
+        assert_eq!(front_towers(&state, 0), 0);
+        assert!(state.apply(Command::BuildTower { x: 2, y: 0 }));
+        state
+    };
+    let state = build(30);
+    assert_eq!(front_towers(&state, 0), 1);
+    // The enemy's towers are counted for the enemy only.
+    assert_eq!(front_towers(&state, 1), 0);
+    // An enemy whose gold and two incomes (3 cells) stay below a level-3
+    // training's 30 cannot take it soon.
+    assert_eq!(front_towers(&build(23), 0), 0);
+    assert_eq!(front_towers(&build(24), 0), 1);
+}
