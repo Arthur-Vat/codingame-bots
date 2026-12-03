@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 repo_root="$PWD"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
-unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY MATRIX
+unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY MATRIX GITHUB_RUN_ID
 unset GAME BOT VARIANTS BASELINE PAIRS SHARDS SEED
 
 checks=0
