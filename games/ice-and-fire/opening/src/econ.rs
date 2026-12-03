@@ -72,6 +72,25 @@ pub const fn side_index(symmetric: bool, seat: usize, cell: usize) -> usize {
     }
 }
 
+/// [`side_index`] with the decision made: `mirrored` for the half-turn mirror.
+pub const fn tie_index(mirrored: bool, cell: usize) -> usize {
+    if mirrored {
+        CELLS - 1 - cell
+    } else {
+        cell
+    }
+}
+
+/// The cells of `cells` in the order a tie-break by [`tie_index`] visits
+/// them: ascending by the index a side that `mirrored` sees.
+pub fn tie_order(mirrored: bool, cells: Bits) -> Vec<usize> {
+    let mut out: Vec<usize> = cells.iter().collect();
+    if mirrored {
+        out.reverse();
+    }
+    out
+}
+
 /// The cells of `cells` in the order a tie-break by [`side_index`] visits
 /// them: ascending by the index `seat` sees.
 pub fn side_order(symmetric: bool, seat: usize, cells: Bits) -> Vec<usize> {
@@ -128,11 +147,23 @@ pub struct Params {
     pub crowd: i64,
     /// E130: [`SYMMETRIC_TIES`], for the tests to turn on.
     pub symmetric: bool,
+    /// E133: red's ties mirrored too (see [`Params::mirrored`]).
+    pub mirror_red: bool,
     /// E130: [`HQ_SPOT_WEIGHT`], for the tests to change.
     pub hq_spot: i64,
 }
 
 impl Params {
+    /// Whether the ties of `seat` use the half-turn mirror: blue's when
+    /// `symmetric` (E130), red's when `mirror_red` (E133).
+    pub const fn mirrored(&self, seat: usize) -> bool {
+        if seat == 1 {
+            self.symmetric
+        } else {
+            self.mirror_red
+        }
+    }
+
     /// The weights of `ice-and-fire-v003` (E003).
     pub const V003: Params = Params {
         open: 3,
@@ -152,6 +183,7 @@ impl Params {
         toward: 0,
         crowd: 0,
         symmetric: SYMMETRIC_TIES,
+        mirror_red: false,
         hq_spot: HQ_SPOT_WEIGHT,
     };
 
@@ -291,13 +323,10 @@ impl Turn<'_> {
     /// The cell of `cells` worth most, the lowest index (as the side to act
     /// sees it, E130) on a tie.
     fn best(&self, cells: Bits) -> Option<usize> {
-        let sym = self.params.symmetric;
-        cells.iter().max_by_key(|&cell| {
-            (
-                self.value(cell),
-                std::cmp::Reverse(side_index(sym, self.me, cell)),
-            )
-        })
+        let sym = self.params.mirrored(self.me);
+        cells
+            .iter()
+            .max_by_key(|&cell| (self.value(cell), std::cmp::Reverse(tie_index(sym, cell))))
     }
 
     fn claim(&mut self, cell: usize) {
@@ -388,7 +417,7 @@ fn moves(state: &mut State, turn: &mut Turn<'_>, out: &mut Vec<Command>) {
     loop {
         let enter = state.enterable(me, 1);
         let mut pick: Option<(u32, usize)> = None;
-        for from in side_order(turn.params.symmetric, me, state.movable_units()) {
+        for from in tie_order(turn.params.mirrored(me), state.movable_units()) {
             if idle.contains(&from) {
                 continue;
             }
@@ -420,7 +449,7 @@ fn moves(state: &mut State, turn: &mut Turn<'_>, out: &mut Vec<Command>) {
             cells.iter().min_by_key(|&cell| {
                 (
                     state.map().distance(from, cell),
-                    side_index(turn.params.symmetric, me, cell),
+                    tie_index(turn.params.mirrored(me), cell),
                 )
             })
         });
@@ -478,7 +507,7 @@ fn mine_spot(state: &State, turn: &Turn<'_>) -> Option<usize> {
         .min_by_key(|&spot| {
             (
                 state.map().distance(HQ[me], spot),
-                side_index(turn.params.symmetric, me, spot),
+                tie_index(turn.params.mirrored(me), spot),
             )
         })
 }

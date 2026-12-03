@@ -64,7 +64,7 @@ use std::time::{Duration, Instant};
 
 use ice_and_fire_opening::assign::{self, Purchase};
 use ice_and_fire_opening::econ::Params;
-use ice_and_fire_opening::planned::{Planned, Planner};
+use ice_and_fire_opening::planned::{Planned, Planner, TiePick};
 use ice_and_fire_opening::solo::{self, Objective, Order};
 
 use crate::search::{Limit, DEEP, DEEP_MS};
@@ -180,6 +180,11 @@ const OPENING_SAFE_SPOT: u8 = u8::MAX;
 /// did less, 8 and 16 lost).
 const OPENING_CROWD: i64 = 2;
 
+/// E133: whom the opening picks the tie order for, raw or mirrored, by a
+/// playout of both sides' greedy openings up to the handover (the order with
+/// the higher Voronoi lead): `Off` is v037's.
+const TIE_PICK: TiePick = TiePick::Off;
+
 /// The game turn by which a purchase of the opening must pay back
 /// (`Params::horizon`, E056): 15 in v023, as in v003's opening; 18 won the
 /// screening (17 and 19 did not gain, 21 lost), so that the opening buys a
@@ -252,7 +257,7 @@ fn opening_of(width: usize) -> Planned {
             ..params
         })
         .collect();
-    Planned::new(planner, sets, Params::V003)
+    Planned::new(planner, sets, Params::V003).with_tie_pick(TIE_PICK)
 }
 
 fn main() {
