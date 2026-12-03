@@ -1048,10 +1048,12 @@ playable_jq='(.status == "planned" or (.status == "failed" and ((.failure // "")
 # maps with the same opponents (the named ones, or as many as --top), if any.
 # find_resumable <release sha256> <candidate name> <candidate sha256>: only a
 # batch with that candidate (none: only one without). find_resumable <sha> @day
-# <UTC date>: any batch with a candidate made on that day, whatever its maps.
+# <UTC date>: any batch with a candidate made on that day, whatever its maps;
+# @dayall: the same, finished or not.
 find_resumable() {
-  local f names_json="[]" names_arr=() mode=exact day=""
+  local f names_json="[]" names_arr=() mode=exact day="" all=false
   if [[ ${2:-} == @day ]]; then mode=day day="$3"; fi
+  if [[ ${2:-} == @dayall ]]; then mode=day day="$3" all=true; fi
   if [[ -n $opp_names ]]; then
     IFS=, read -ra names_arr <<<"$opp_names"
     names_json="$(jq -cn '$ARGS.positional' --args "${names_arr[@]}")"
@@ -1059,12 +1061,12 @@ find_resumable() {
   for f in "$out"/batches/*.json; do
     [[ -f $f ]] || continue
     jq -r --arg rel "$release" --arg sha "$1" --argjson k "$per_opp" --argjson top "$top" --argjson names "$names_json" \
-      --arg mode "$mode" --arg day "$day" --arg cand "${2:-}" --arg csha "${3:-}" "
+      --arg mode "$mode" --arg day "$day" --arg cand "${2:-}" --arg csha "${3:-}" --argjson all "$all" "
       select(.release == \$rel and .release_sha256 == \$sha
              and (if \$mode == \"day\" then ((.candidate // \"\") != \"\" and (.created_at | startswith(\$day)))
                   else (.seeds | length) == \$k and (.candidate // \"\") == \$cand
                        and (.candidate_sha256 // \"\") == \$csha end)
-             and any(.games[]; $playable_jq)
+             and (\$all or any(.games[]; $playable_jq))
              and (if (\$names | length) > 0 then ([.opponents[].name] | sort) == (\$names | sort)
                   else (.opponents | length) == \$top end))
       | \"\(.created_at) \(.name)\"" "$f" 2>/dev/null || true
@@ -1127,6 +1129,12 @@ run_batch() {
         die 2 "the stored candidate $cand_path is not the one of batch $name (SHA-256)"
       echo "candidate of the day: resuming the test day $name (candidate $cand_name)"
     else
+      resumable="$(find_resumable "$sha" @dayall "$(date -u +%F)")"
+      if [[ -n $resumable ]]; then
+        # A day's games are those of its test day (ADR 0067): no normal batch.
+        echo "candidate of the day: today's test day $resumable is done, no normal batch today"
+        return 0
+      fi
       echo "candidate of the day: no unfinished test day today, the normal batch"
     fi
   fi

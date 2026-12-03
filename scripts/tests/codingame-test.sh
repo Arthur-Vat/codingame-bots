@@ -1166,10 +1166,22 @@ expect "candidate of the day resumes that batch" "$(jq -r '[.games[].status] | j
 sent="$(jq -j '.code' "$STUB_DIR/post-$((before + 1)).json" | cmp -s - "$cand_file" && echo candidate || echo other)"
 expect "candidate of the day sends the stored candidate" "$sent" candidate
 expect "candidate of the day makes no other batch" "$(find "$cdata/toy/batches" -name '*-toy-v1-Gamma.json' | wc -l | tr -d ' ')" 0
+# Today's test day, done: no normal batch that day.
+jq -c '.games[].status = "done"' "$cdata/toy/batches/$dn.json" >"$tmp_dir/finished.json"
+cp "$tmp_dir/finished.json" "$cdata/toy/batches/$dn.json"
+before="$(posts)"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --name tafter --candidate-of-the-day --play --data "$cdata"
+expect "after today's finished test day, exit" "$rc" 0
+contains "... says the test day is done" "$out" "candidate of the day: today's test day $dn is done, no normal batch today"
+expect "... plays nothing" "$(posts)" "$before"
+expect "... makes no batch" "$(find "$cdata/toy/batches" -name 'tafter.json' | wc -l | tr -d ' ')" 0
 # Another day's test day is left alone: the normal batch is made.
-jq -c '.created_at = "1999-01-01T00:00:00Z"' "$cdata/toy/batches/$dn.json" >"$tmp_dir/old.json"
-cp "$tmp_dir/old.json" "$cdata/toy/batches/$dn.json"
-run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --name tnormal --candidate-of-the-day --data "$cdata"
+# (In a data directory of its own: the others hold test days made today.)
+cold="$tmp_dir/cold"
+mkdir -p "$cold/toy/batches" "$cold/toy/candidates"
+jq -c '.created_at = "1999-01-01T00:00:00Z"' "$tmp_dir/$dn.keep" >"$cold/toy/batches/$dn.json"
+cp "$cand_file" "$cold/toy/candidates/E1.rs"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --name tnormal --candidate-of-the-day --data "$cold"
 contains "another day's test day is ignored" "$out" "candidate of the day: no unfinished test day today, the normal batch"
 contains "... the normal batch is made" "$out" "batch tnormal (new): release toy-v1, puzzle"
 # A release batch of today is not a test day.

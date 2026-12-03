@@ -20,7 +20,10 @@
 //! the mean of the candidate's minus the release's land and win, each with a
 //! 95% percentile interval from resampling those maps with replacement
 //! (seeded, so a rerun gives the same interval). Exact copies are not
-//! removed: a candidate game equal to its release game counts.
+//! removed: a candidate game equal to its release game counts. The pairing
+//! assumes the batch's maps are distinct, as a test day's are (ADR 0063's
+//! seeds, then fresh maps): with a map repeated, a game left out would shift
+//! the later occurrences of that map.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
