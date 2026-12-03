@@ -50,22 +50,52 @@
 //!
 //! The flattener reads the forms the bundles use: modules with a body, `use`
 //! trees without globs, paths that start with `crate`, `self`, `super` or a
-//! module's name, `thread_local!` at module level ([`tree`]). When it meets
-//! another form, or when a compile or the check fails, the bundle is left
-//! as it is and the [`Report`] says why; the tests check that every bot of
-//! the workspace is flattened.
+//! module's name, `thread_local!` at module level, `#![allow]` at the top of
+//! a module (it goes), and in a function body (a block at any depth) a `use`
+//! of the bundle's items with the same paths, no glob and no module, with
+//! `allow` attributes (they go): it goes when it binds the item under its
+//! name at the root, else it becomes `use crate::X1 as X;` ([`tree`]), and
+//! the name means the import in the whole block, whatever the module binds
+//! under it. A `use Enum::*;` or `use Enum::{A, B};` in a function body, of
+//! an enum that the module names, stays, with the enum's new name.
+//!
+//! When it meets another form, or when a compile or the check fails, the
+//! bundle is left as it is and the [`Report`] says why; the tests check that
+//! every bot of the workspace is flattened. The forms left to it, and why:
+//!
+//! - **A glob import**, at module level or in a body: the names it brings in
+//!   are not written, so a clash or a capture cannot be seen.
+//! - **An item of the bundle imported with `as`** at module level, or a
+//!   path through an item (`use crate::a::Kind::{X, Y}` at module level):
+//!   the module would need its code renamed to another item's new name, or
+//!   its variants would be bound at the root, for every module to see.
+//!   Variants of an enum in a body `use` with `self` bind the enum's old name.
+//! - **Two items of one name in one module** (a type and a value), and **two
+//!   modules of one name**: items are keyed by name.
+//! - **`macro_rules!`**, other macros at module level than `thread_local!`,
+//!   `extern` items and crates, a `static mut`, a `mod name;`: a macro is
+//!   scoped by position, which flattening moves, and the others cannot be
+//!   carried to the root with their meaning.
+//! - **An attribute other than `allow`** on a module, a `use` or a body
+//!   `use` (`cfg` would come alive), and an inner attribute at the root,
+//!   where the imports at the top would come before it.
+//! - **A `use` in a body that starts with another name** than `crate`,
+//!   `self`, `super`, a module or a std crate, or imports a module or a std
+//!   item that a module imports.
+//! - **A path that ends at a module**, `super` at the root, a name imported
+//!   in a cycle.
 
 mod probe;
 mod tree;
 
-pub use tree::{Brace, Shape, Target, Tree};
+pub use tree::{Brace, Shape, Target, Tree, NONE};
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::minify::{first_difference, tokens, Kind, Token};
 use crate::prune::{Compiler, Outcome, Rustc};
 use crate::rename::StdNames;
-use tree::{is_keyword, Wanted, NONE, STD_CRATES};
+use tree::{is_keyword, read_use, ItemKind, Leaf, Wanted, STD_CRATES};
 
 /// What a flattening did.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -233,6 +263,23 @@ pub struct Plan {
     pub flatten: Edits,
     /// The tokens of the `use` declarations at module level.
     pub use_tokens: BTreeSet<usize>,
+    /// The `use` declarations of the bundle's own items in function bodies.
+    body_uses: Vec<BodyUse>,
+}
+
+/// A `use` declaration in a function body that names the bundle's items.
+struct BodyUse {
+    /// Its first token, its `allow` attributes included, and its `use`
+    /// keyword. Another attribute is refused, so that none is left on the
+    /// next statement.
+    start: usize,
+    keyword: usize,
+    /// Its `;`.
+    semi: usize,
+    leaves: Vec<(Leaf, Target)>,
+    /// For `use Enum::*;` and the like, which stays where it is: the token of
+    /// the enum's name, and the enum. It has no leaves.
+    variants: Option<(usize, Target)>,
 }
 
 impl Plan {
@@ -276,6 +323,7 @@ impl Plan {
             module_names.push(modules);
             leaf_targets.push(targets);
         }
+        let body_uses = Self::body_uses(tokens, &shape, &tree)?;
         let key = |name: &str, target: &Target| match target {
             Target::Item(m, item) => Some(Key::Item(*m, item.clone())),
             Target::Std(path) => Some(Key::Std(path.clone(), name.to_string())),
@@ -288,6 +336,13 @@ impl Plan {
         for module in &tree.modules {
             for u in &module.uses {
                 use_tokens.extend(u.tokens.0..=u.tokens.1);
+            }
+        }
+        for u in &body_uses {
+            use_tokens.extend(u.start..=u.semi);
+            // The enum's name is code of the module: the check sees it.
+            if let Some((at, _)) = &u.variants {
+                use_tokens.remove(at);
             }
         }
         let own = |m: usize| -> Vec<usize> {
@@ -408,12 +463,126 @@ impl Plan {
             renames: Edits::default(),
             flatten: Edits::default(),
             use_tokens,
+            body_uses,
         };
         plan.paths = plan.module_paths(tokens, &owned)?;
         let members = plan.members(tokens);
         plan.rename_edits(tokens, &owned, &leaf_targets, &members, &bare)?;
         plan.flatten_edits(tokens, &leaf_targets)?;
         Ok(plan)
+    }
+
+    /// The `use` declarations in function bodies that start with `crate`,
+    /// `self`, `super` or a module's name, with what each leaf stands for.
+    /// A leaf that names a module, or a path of another form, is refused.
+    fn body_uses(tokens: &[Token], shape: &Shape, tree: &Tree) -> Result<Vec<BodyUse>, String> {
+        let mut found = Vec::new();
+        for (i, token) in tokens.iter().enumerate() {
+            let Some(start) = (token.text == "use" && token.kind == Kind::Ident)
+                .then(|| shape.item_start(tokens, i))
+                .flatten()
+            else {
+                continue;
+            };
+            // The module that holds it: the innermost one around it. The
+            // declarations at module level are the modules' own.
+            let m = (0..tree.modules.len())
+                .filter(|&m| {
+                    let (from, to) = tree.modules[m].body;
+                    from <= i && i < to
+                })
+                .max_by_key(|&m| tree.modules[m].body.0)
+                .unwrap_or(0);
+            if tree.modules[m]
+                .uses
+                .iter()
+                .any(|u| u.tokens.0 <= i && i <= u.tokens.1)
+            {
+                continue;
+            }
+            let first = tokens.get(i + 1).map_or("", |t| t.text.as_str());
+            if STD_CRATES.contains(&first) {
+                continue;
+            }
+            let line = token.line;
+            let mut start = start;
+            while start > 0 && tokens[start - 1].text == "]" {
+                let open = shape.pair[start - 1];
+                if !shape.attribute[start - 1]
+                    || open == 0
+                    || tokens[open - 1].text != "#"
+                    || tokens.get(open + 1).is_none_or(|t| t.text != "allow")
+                {
+                    return Err(format!(
+                        "line {line}: a `use` in a function body with an attribute other than `allow`"
+                    ));
+                }
+                start = open - 1;
+            }
+            let semi = (i..tokens.len())
+                .find(|&at| tokens[at].text == ";" && shape.parent[at] == shape.parent[i])
+                .ok_or_else(|| format!("line {line}: a `use` without `;`"))?;
+            // `use Enum::*;`, `use Enum::{A, B};` of an enum of the bundle
+            // that the module names: the declaration stays, with the enum's
+            // new name. `Enum::{self}` would bind the enum under its old
+            // name.
+            if let Ok(target) = tree.resolve_name(m, first, Wanted::Item) {
+                let is_enum = matches!(&target, Target::Item(owner, item)
+                    if tree.modules[*owner].items[item].kind == ItemKind::Enum);
+                let names_enum = tokens[i + 1].kind == Kind::Ident
+                    && tokens.get(i + 2).is_some_and(|t| t.text == "::");
+                let binds_self = (i + 3..semi).any(|at| tokens[at].text == "self");
+                if is_enum && names_enum && !binds_self {
+                    found.push(BodyUse {
+                        start,
+                        keyword: i,
+                        semi,
+                        leaves: Vec::new(),
+                        variants: Some((i + 1, target)),
+                    });
+                    continue;
+                }
+            }
+            let path_start = matches!(first, "crate" | "self" | "super")
+                || tree.modules[m].children.contains_key(first)
+                || tree.modules[m]
+                    .uses
+                    .iter()
+                    .flat_map(|u| &u.leaves)
+                    .any(|leaf| {
+                        leaf.binding() == Some(first)
+                            && matches!(tree.resolve_leaf(m, leaf), Ok(Target::Module(_)))
+                    });
+            if !path_start {
+                return Err(format!(
+                    "line {line}: a `use` in a function body that does not start with `crate`, `self`, `super` or a module"
+                ));
+            }
+            let mut leaves = Vec::new();
+            for leaf in read_use(tokens, i + 1, semi)? {
+                match tree.resolve_leaf(m, &leaf)? {
+                    target @ Target::Item(..) => leaves.push((leaf, target)),
+                    Target::Module(_) => {
+                        return Err(format!(
+                            "line {line}: a `use` of a module in a function body"
+                        ))
+                    }
+                    Target::Std(_) => {
+                        return Err(format!(
+                            "line {line}: a `use` in a function body of a std item that a module imports"
+                        ))
+                    }
+                }
+            }
+            found.push(BodyUse {
+                start,
+                keyword: i,
+                semi,
+                leaves,
+                variants: None,
+            });
+        }
+        Ok(found)
     }
 
     /// The edits that flatten: the new names, but those in `use`
@@ -520,10 +689,30 @@ impl Plan {
     ) -> Result<(), String> {
         let mut edits = Edits::default();
         let in_paths: BTreeSet<usize> = self.paths.iter().flat_map(|p| p.start..p.item).collect();
+        // The names that a function body imports mean the import in the whole
+        // block, whatever the module binds under them: they are left alone.
+        let mut imported: BTreeSet<usize> = BTreeSet::new();
+        for u in &self.body_uses {
+            let parent = self.shape.parent[u.start];
+            if parent == NONE {
+                continue;
+            }
+            for (leaf, _) in &u.leaves {
+                if let Some(name) = leaf.binding() {
+                    imported.extend(
+                        (parent + 1..self.shape.pair[parent]).filter(|&i| tokens[i].text == name),
+                    );
+                }
+            }
+        }
         for (m, module) in self.tree.modules.iter().enumerate() {
             // Bare names in the module's code.
             for &i in &owned[m] {
-                if !bare(i) || members.contains(&i) || in_paths.contains(&i) {
+                if !bare(i)
+                    || members.contains(&i)
+                    || in_paths.contains(&i)
+                    || imported.contains(&i)
+                {
                     continue;
                 }
                 let name = tokens[i].text.as_str();
@@ -560,6 +749,24 @@ impl Plan {
                 }
             }
         }
+        // The imports in function bodies keep the names they bind.
+        for (leaf, target) in self.body_uses.iter().flat_map(|u| &u.leaves) {
+            let old = tokens[leaf.last].text.as_str();
+            let Some(new) = self.new_name(old, target) else {
+                continue;
+            };
+            let text = match &leaf.alias {
+                Some(_) => new.clone(),
+                None => format!("{new} as {old}"),
+            };
+            edits.replace.insert(leaf.last, text);
+        }
+        // `use Enum::...` in function bodies: the enum's new name.
+        for (at, target) in self.body_uses.iter().filter_map(|u| u.variants.as_ref()) {
+            if let Some(new) = self.new_name(&tokens[*at].text, target) {
+                edits.replace.insert(*at, new.clone());
+            }
+        }
         // Paths through modules.
         for path in &self.paths {
             if let Some(new) = &path.new {
@@ -586,6 +793,9 @@ impl Plan {
             }
             for u in &module.uses {
                 edits.delete.extend(u.tokens.0..=u.tokens.1);
+            }
+            for &(first, last) in &module.inner_attributes {
+                edits.delete.extend(first..=last);
             }
             let leaves = module.uses.iter().flat_map(|u| &u.leaves);
             for (leaf, target) in leaves.zip(&leaf_targets[m]) {
@@ -617,16 +827,32 @@ impl Plan {
                 edits.delete.extend(path.start..path.item);
             }
         }
-        // `use` inside function bodies must not name the bundle's modules.
-        for (i, token) in tokens.iter().enumerate() {
-            let in_body = token.text == "use"
-                && !self.use_tokens.contains(&i)
-                && self.shape.item_start(tokens, i).is_some();
-            if in_body {
-                let first = tokens.get(i + 1).map_or("", |t| t.text.as_str());
-                if !STD_CRATES.contains(&first) {
-                    return Err(format!("line {}: a `use` in a function body", token.line));
+        // `use` inside function bodies: it goes when it binds the item under
+        // its name at the root, else it imports the item from there.
+        for u in &self.body_uses {
+            if u.variants.is_some() {
+                edits.delete.extend(u.start..u.keyword);
+                continue;
+            }
+            let mut rewritten = Vec::new();
+            for (leaf, target) in &u.leaves {
+                let Target::Item(owner, item) = target else {
+                    continue;
+                };
+                let flat = self
+                    .flat
+                    .get(&Key::Item(*owner, item.clone()))
+                    .unwrap_or(item);
+                match leaf.binding() {
+                    Some(name) if name == flat => {}
+                    Some(name) => rewritten.push(format!("use crate::{flat} as {name};")),
+                    None => rewritten.push(format!("use crate::{flat} as _;")),
                 }
+            }
+            edits.delete.extend(u.start..=u.semi);
+            if !rewritten.is_empty() {
+                edits.delete.remove(&u.keyword);
+                edits.replace.insert(u.keyword, rewritten.join(" "));
             }
         }
         let header = std_imports(&imports)?;
@@ -710,6 +936,15 @@ impl Plan {
             }
         }
         Ok(paths)
+    }
+
+    /// The token that stands for `token` once the module parts of paths are
+    /// gone: the item of the path that starts at it, else itself.
+    fn item_of_path(&self, token: usize) -> usize {
+        self.paths
+            .iter()
+            .find(|p| p.start == token)
+            .map_or(token, |p| p.item)
     }
 
     /// `item`, as rustc names an item in a message about the bundle with
@@ -905,9 +1140,15 @@ fn attempt(
             }
         };
         let skip = |token: usize| plan.use_tokens.contains(&token);
+        // A use that rustc spans from the start of a path (a tuple field
+        // read from `a::make().0`) is at the path's item once the module
+        // parts are gone.
+        let at = |token: usize| plan.item_of_path(token);
         found.push(match before {
-            true => probe::uses(&diagnostics, &rendered, skip, |item| plan.flat_item(item)),
-            false => probe::uses(&diagnostics, &rendered, skip, str::to_string),
+            true => probe::uses(&diagnostics, &rendered, skip, at, |item| {
+                plan.flat_item(item)
+            }),
+            false => probe::uses(&diagnostics, &rendered, skip, at, str::to_string),
         });
     }
     if let Some(difference) = probe::difference(&found[0], &found[1], tokens) {
