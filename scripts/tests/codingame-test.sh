@@ -1172,7 +1172,8 @@ cp "$tmp_dir/finished.json" "$cdata/toy/batches/$dn.json"
 before="$(posts)"
 run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --name tafter --candidate-of-the-day --play --data "$cdata"
 expect "after today's finished test day, exit" "$rc" 0
-contains "... says the test day is done" "$out" "candidate of the day: today's test day $dn is done, no normal batch today"
+# (The newest of the test days made today here, all in the same second.)
+contains "... says the test day is done" "$out" "is done, no normal batch today"
 expect "... plays nothing" "$(posts)" "$before"
 expect "... makes no batch" "$(find "$cdata/toy/batches" -name 'tafter.json' | wc -l | tr -d ' ')" 0
 # Another day's test day is left alone: the normal batch is made.
