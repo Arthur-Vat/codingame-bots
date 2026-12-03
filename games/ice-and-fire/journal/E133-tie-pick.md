@@ -47,7 +47,7 @@ rule "mirrored unless its Voronoi lead is lower" gained over always raw:
 | None: always mirrored (E130) | 0 | +2.8 points |
 | The bot's beam (width 32), red modeled by v037's opening | far over the turn | +4.5 |
 | The same, red passing | | weaker (+4.5 against +5.7 with red modeled, on 3,000 maps) |
-| The beam at width 4 | about 800 ms | +7.0 (3,000 maps) |
+| The beam at width 4 | about 800 ms | +7.0 (3,000 maps; not the same maps as the other rows: see "Better predictors") |
 | Both sides by the greedy opening rule (`econ::turn_with`) | about 2 ms | +5.3 [+4.2, +6.4] |
 
 The greedy playout beat always mirrored by +2.5 points [+1.3, +3.6] on
@@ -124,3 +124,36 @@ v037 in 4,000 games, no crash or invalid answer.
 
 The estimate is below +15, so by ADR 0062 the gain waits: #438 stays open
 with `decision: waiting` until the next experiment's release carries it.
+
+## Better predictors
+
+The owner chose (2026-12-03, "Better per-map predictor") to look for a
+better predictor offline before the next experiment. Each predictor was
+scored by the same label on the same 3,000 maps (the study's `seeds3k`),
+then the most promising on the 5,870 other labelled maps; the rule stays
+"mirrored unless its Voronoi lead is lower". Gains are points of blue's win
+rate over v037's raw order, and the difference with the greedy rule of
+`pick` is paired by map (bootstrap, 95%):
+
+| Predictor | Cost here (ms) | Gain, 3,000 maps | Less the greedy rule |
+| --- | ---: | ---: | ---: |
+| Always mirrored | 0 | +3.9 | −2.4 [−3.9, −1.0] |
+| The greedy rule (`pick`) | 0.5 | +6.4 | 0 |
+| The same, stopped at game turn 8, 9, 10 or 12 | 0.7 | +5.3 | −1.0 [−2.1, −0.1] |
+| The same, crowd 0, 1, 3 or 4 | 0.5 | +5.9 to +6.4 | −0.4 to +0.1 |
+| The same, horizon 12 or 15 | 0.6 | +6.9, +7.0 | +0.5, +0.6 [−0.2, +1.4] |
+| A vote of four greedy settings | 2 | +6.7 | +0.4 [0.0, +0.8] |
+| Mirrored when the lead falls by at most 1 or 2 | 0.5 | +6.6, +6.7 | +0.2, +0.3 |
+| The bot's beam at width 4, red's beam too (the table above) | 192 | +7.1 | +0.7 [−0.6, +2.0] |
+| Blue's beam at width 1 or 2, red greedy | 57, 46 | +7.8 | +1.4 [+0.3, +2.6] |
+| Blue's beam at width 4, red greedy | 121 | +6.4 | +0.1 [−1.1, +1.4] |
+
+The width-4 beam's +7.0 above was set beside the greedy rule's +5.3 on
+other maps; on the same maps it is +0.7 better, within noise. Of 16
+predictors, blue's beam at width 2 against a greedy red did best; on the
+5,870 other maps it gains +1.0 point [+0.2, +1.9] over the greedy rule
+(horizon 15: +0.3 [−0.2, +0.9]). About one point of blue's win rate is half
+a point of a pair's score, around +4 Elo, for about 48 ms of one core here,
+some 210 ms on CodinGame's first turn, where the solo opening already takes
+about 610 ms of the 1,000. The greedy rule is close to what a playout to
+the handover can tell.
