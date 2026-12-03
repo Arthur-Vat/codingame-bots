@@ -242,7 +242,9 @@ pub struct Plan {
 
 /// A `use` declaration in a function body that names the bundle's items.
 struct BodyUse {
-    /// Its first token, attributes included, and its `use` keyword.
+    /// Its first token and its `use` keyword. A body `use` with an
+    /// attribute is refused, so that no attribute is left on the next
+    /// statement.
     start: usize,
     keyword: usize,
     /// Its `;`.
@@ -469,6 +471,11 @@ impl Plan {
                 continue;
             }
             let line = token.line;
+            if start > 0 && tokens[start - 1].text == "]" {
+                return Err(format!(
+                    "line {line}: a `use` in a function body with an attribute"
+                ));
+            }
             let path_start = matches!(first, "crate" | "self" | "super")
                 || tree.modules[m].children.contains_key(first)
                 || tree.modules[m]

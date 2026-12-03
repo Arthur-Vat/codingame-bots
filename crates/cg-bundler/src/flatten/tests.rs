@@ -390,6 +390,10 @@ fn forms_the_flattener_does_not_read_leave_the_bundle_as_it_is() {
             "mod a { fn f() { use crate::b::*; } }\nmod b { pub fn g() {} }\nfn main() {}",
             "glob",
         ),
+        (
+            "mod a { fn f() -> u32 { #[allow(unused_imports)] use crate::b::g; g() } }\nmod b { pub fn g() -> u32 { 1 } }\nfn main() {}",
+            "a `use` in a function body with an attribute",
+        ),
     ] {
         let tokens = tokens(source).unwrap();
         let err = Plan::of(&tokens)
