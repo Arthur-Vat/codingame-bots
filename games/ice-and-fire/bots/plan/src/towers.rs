@@ -14,7 +14,7 @@ use crate::eval::threatened;
 /// a tower stays only if it lowers what the enemy can take at its next turn,
 /// lowers its best cut, raises its chain to our HQ while that chain is
 /// affordable, or covers a breakable tower of ours. Off: the plan as found.
-pub const PRUNE: bool = false;
+pub const PRUNE: bool = true;
 
 /// The cells of `seat`'s side that the enemy can train a level 3 onto at its
 /// next turn: those next to an active cell of the enemy (a tower there
