@@ -5,8 +5,8 @@ use ice_and_fire_referee::League as RefereeLeague;
 use crate::test_util::Position;
 
 use super::{
-    distances, gap, hq_spot, rules_turn_with, side_index, turn, turn_with, unit_return, Buy,
-    Params, GAP,
+    distances, gap, hq_spot, rules_turn_with, tie_index, turn, turn_with, unit_return, Buy, Params,
+    GAP,
 };
 
 /// The HQ spot weight the test tries.
@@ -373,10 +373,9 @@ fn sym_params() -> Params {
 }
 
 #[test]
-fn side_index_mirrors_blue_only_when_on() {
-    assert_eq!(side_index(true, 0, 5), 5);
-    assert_eq!(side_index(true, 1, 5), 138);
-    assert_eq!(side_index(false, 1, 5), 5);
+fn tie_index_mirrors_when_asked_and_hq_spots_mirror() {
+    assert_eq!(tie_index(false, 5), 5);
+    assert_eq!(tie_index(true, 5), 138);
     assert_eq!(hq_spot(0), at(1, 0));
     assert_eq!(hq_spot(1), at(10, 11));
     assert_eq!(mirror(hq_spot(0)), hq_spot(1));

@@ -203,3 +203,65 @@ fn the_solo_opening_follows_its_plan_and_plays_accepted_commands() {
         }
     }
 }
+
+/// The solo opening's sets after its first turn in `seat` of `seed`'s map,
+/// picked as `pick` says, with the pick `ties` foresaw for that turn; then,
+/// with every set's ties turned the other way, whether a later turn kept them.
+fn picked_sets(seed: u64, seat: usize, pick: TiePick) -> (Vec<Params>, bool, bool) {
+    let mut state = start(seed);
+    while state.to_act() != seat {
+        state.play_turn(&[]);
+    }
+    let foreseen = crate::ties::mirrored_is_better(&state, seat);
+    let mut ours = solo_opening().with_tie_pick(pick);
+    let commands = ours.turn(&state, None);
+    let after_first = ours.sets.clone();
+    for params in ours.sets.iter_mut() {
+        params.symmetric = !params.symmetric;
+        params.mirror_red = !params.mirror_red;
+    }
+    let turned = ours.sets.clone();
+    state.play_turn(&commands);
+    state.play_turn(&[]);
+    if state.outcome().is_none() && ours.playing(&state) {
+        ours.turn(&state, None);
+    }
+    (after_first, foreseen, ours.sets == turned)
+}
+
+#[test]
+fn the_tie_pick_sets_the_ties_of_its_seats_on_the_first_plan_only() {
+    let raw = solo_opening().sets;
+    for seed in 1..=6 {
+        for seat in 0..2 {
+            let (sets, _, _) = picked_sets(seed, seat, TiePick::Off);
+            assert_eq!(sets, raw, "seed {seed}, seat {seat}: off");
+            let (sets, foreseen, kept) = picked_sets(seed, seat, TiePick::Blue);
+            for (params, before) in sets.iter().zip(&raw) {
+                if seat == 1 {
+                    assert_eq!(params.symmetric, foreseen, "seed {seed}: blue");
+                    assert_eq!(
+                        Params {
+                            symmetric: before.symmetric,
+                            ..*params
+                        },
+                        *before
+                    );
+                } else {
+                    assert_eq!(params, before, "seed {seed}: red under Blue");
+                }
+            }
+            assert!(kept, "seed {seed}, seat {seat}: picked again");
+            let (sets, foreseen, kept) = picked_sets(seed, seat, TiePick::Both);
+            for params in &sets {
+                let ours = if seat == 1 {
+                    params.symmetric
+                } else {
+                    params.mirror_red
+                };
+                assert_eq!(ours, foreseen, "seed {seed}, seat {seat}: both");
+            }
+            assert!(kept, "seed {seed}, seat {seat}: picked again under Both");
+        }
+    }
+}
