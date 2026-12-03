@@ -94,23 +94,42 @@ fn check_bot(package: &str, rustc: &prune::Rustc) {
         .stages
         .as_ref()
         .expect("a minified bundle has stages");
-    let (pruned, flattened, renamed) = (
+    let (terse, pruned, flattened, renamed) = (
+        stages.terse.as_str(),
         stages.pruned.as_str(),
         stages.flattened.as_str(),
         stages.renamed.as_str(),
     );
+
+    // The messages of panics dropped, in the minified bundle only.
+    let report = bundled
+        .terse
+        .as_ref()
+        .expect("a minified bundle has a panic report");
+    assert_eq!(report.undone, None, "{package}: the stage is undone");
+    prune::check(terse, rustc).unwrap_or_else(|err| panic!("{package}: {err}"));
+    check_terse(package, &joined, terse, report);
+    let readable_report = bundle_report(
+        &plan,
+        Options {
+            format: true,
+            minify: false,
+        },
+    )
+    .unwrap();
+    assert!(readable_report.terse.is_none(), "{package}");
 
     // Unused items removed.
     assert!(bundled.pruned.is_some(), "{package}");
     prune::check(pruned, rustc).unwrap_or_else(|err| panic!("{package}: {err}"));
     // The pruned code is the joined code with items removed: its tokens are
     // the joined code's, in order, with some left out.
-    let (kept, all) = (tokens(pruned).unwrap(), tokens(&joined).unwrap());
+    let (kept, all) = (tokens(pruned).unwrap(), tokens(terse).unwrap());
     let mut rest = all.iter();
     for token in &kept {
         assert!(
             rest.any(|t| t.text == token.text),
-            "{package}: the pruned code's `{}` is not in the joined code, in order",
+            "{package}: the pruned code's `{}` is not in the terse code, in order",
             token.text
         );
     }
@@ -152,6 +171,71 @@ fn check_bot(package: &str, rustc: &prune::Rustc) {
         cg_size(&readable)
     );
     assert!(cg_size(&bundled.code) < SIZE_LIMIT, "{package}");
+}
+
+/// Checks that `terse` is `joined` with only the messages of panics gone:
+/// its tokens are those of `joined`, in order, with some left out inside
+/// the parentheses of the panic family's macros, and each `expect("..")`
+/// written `unwrap()`; it has the same `println!`, `eprintln!`, `print!`
+/// and `write!` calls, and the report's counts match.
+fn check_terse(package: &str, joined: &str, terse: &str, report: &cg_bundler::terse::Report) {
+    let (old, new) = (tokens(joined).unwrap(), tokens(terse).unwrap());
+    let mut from = 0;
+    let mut expects = 0;
+    for (i, token) in new.iter().enumerate() {
+        let is_unwrap = token.text == "unwrap"
+            && new.get(i + 1).is_some_and(|t| t.text == "(")
+            && new.get(i + 2).is_some_and(|t| t.text == ")");
+        let found = old[from..].iter().position(|t| {
+            t.same(token) || (is_unwrap && t.text == "expect" && t.kind == Kind::Ident)
+        });
+        let Some(found) = found else {
+            panic!(
+                "{package}: the terse code's `{}` is not in the joined code",
+                token.text
+            );
+        };
+        if is_unwrap && old[from + found].text == "expect" {
+            expects += 1;
+        }
+        from += found + 1;
+    }
+    assert_eq!(expects, report.expects, "{package}");
+    // Every call that prints is still there.
+    for name in [
+        "println", "eprintln", "print", "eprint", "write", "writeln", "format",
+    ] {
+        let count = |tokens: &[Token]| {
+            (0..tokens.len().saturating_sub(1))
+                .filter(|&i| tokens[i].text == name && tokens[i + 1].text == "!")
+                .count()
+        };
+        assert_eq!(
+            count(&old),
+            count(&new),
+            "{package}: `{name}!` calls changed"
+        );
+    }
+    // No panic macro keeps an argument.
+    for i in 0..new.len().saturating_sub(3) {
+        if matches!(
+            new[i].text.as_str(),
+            "panic" | "unreachable" | "todo" | "unimplemented"
+        ) && new[i + 1].text == "!"
+            && new[i - usize::from(i > 0)].text != "."
+        {
+            assert!(
+                new[i + 3].text == ")" || new[i + 3].text == "]" || new[i + 3].text == "}",
+                "{package}: `{}!` keeps its arguments at token {i}",
+                new[i].text
+            );
+        }
+    }
+    assert_eq!(
+        report.panics + report.asserts + report.expects > 0,
+        report.saved > 0,
+        "{package}"
+    );
 }
 
 /// Checks that `flattened` has no module, `pub` or path through `crate`,

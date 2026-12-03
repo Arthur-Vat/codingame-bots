@@ -54,6 +54,12 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    if let Some(report) = &bundled.terse {
+        eprintln!("terse: {report}");
+        if let Some(why) = &report.undone {
+            eprintln!("warning: panic messages kept: {why}");
+        }
+    }
     if let Some(report) = &bundled.pruned {
         eprintln!("pruned: {report}");
     }

@@ -3,7 +3,8 @@
 //!
 //! The bundler works on text. By default it then minifies the result to
 //! save room under CodinGame's size limit (ADR 0016, ADR 0045, ADR 0046),
-//! in stages that are each checked: it removes the items that rustc 1.90.0
+//! in stages that are each checked: it drops the messages of panics
+//! (module [`terse`]), removes the items that rustc 1.90.0
 //! reports as never used, and the derived traits and std trait impls that
 //! the code compiles without (module [`prune`]), puts every item at the root
 //! without modules, `use` declarations of its own items, module paths and
@@ -58,6 +59,7 @@ pub mod prune;
 pub mod rename;
 pub mod rewrite;
 pub mod size;
+pub mod terse;
 
 use std::io::Write;
 use std::path::Path;
@@ -98,6 +100,8 @@ impl Default for Options {
 #[derive(Clone, Debug)]
 pub struct Bundled {
     pub code: String,
+    /// What the minifier did to the panic messages, when it ran.
+    pub terse: Option<terse::Report>,
     /// What the minifier removed, when it ran.
     pub pruned: Option<prune::Report>,
     /// What the minifier did to the modules, when it ran.
@@ -137,6 +141,8 @@ impl Bundled {
 /// The code after each stage of the minifier, without the header.
 #[derive(Clone, Debug)]
 pub struct Stages {
+    /// The joined code without the messages of its panics.
+    pub terse: String,
     /// The joined code without its unused items.
     pub pruned: String,
     /// The pruned code with every item at the root.
@@ -190,7 +196,9 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
             "// Bundled by cg-bundler from the `{}` package. Minified (ADR 0045).\n",
             plan.package
         );
-        let (pruned_code, pruned) = prune::prune(&code, rustc)
+        let (terse_code, terse) = terse::terse(&code, rustc)
+            .map_err(|err| format!("cannot shorten the panic messages: {err}"))?;
+        let (pruned_code, pruned) = prune::prune(&terse_code, rustc)
             .map_err(|err| format!("cannot remove unused items: {err}"))?;
         let (flattened_code, flattened) = flatten::flatten(&pruned_code, rustc)
             .map_err(|err| format!("cannot flatten the modules: {err}"))?;
@@ -201,10 +209,12 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
         prune::check(&code, rustc).map_err(|err| format!("the minified bundle is wrong: {err}"))?;
         return Ok(Bundled {
             code: header + &code,
+            terse: Some(terse),
             pruned: Some(pruned),
             flattened: Some(flattened),
             renamed: Some(renamed),
             stages: Some(Stages {
+                terse: terse_code,
                 pruned: pruned_code,
                 flattened: flattened_code,
                 renamed: renamed_code,
@@ -229,6 +239,7 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
     header.push('\n');
     Ok(Bundled {
         code: header + &code,
+        terse: None,
         pruned: None,
         flattened: None,
         renamed: None,
