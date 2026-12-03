@@ -2114,3 +2114,49 @@ fn a_tower_that_covers_a_breakable_tower_is_kept() {
     let apart = [Command::BuildTower { x: 1, y: 0 }];
     assert!(prune(&state, &apart).is_empty());
 }
+
+#[test]
+fn unbreak_moves_a_breakable_tower_to_a_neighbour_that_does_as_well() {
+    use crate::eval::threatened;
+    use crate::towers::unbreak;
+    let state = position(FRONT, [20, 30], &[]);
+    let tower = |x, y| Command::BuildTower { x, y };
+    let after = |x, y| {
+        let mut s = state.clone();
+        assert!(s.apply(tower(x, y)));
+        threatened(&s, 0)
+    };
+    // (1, 0) is not breakable; (7, 0) is, but its free neighbours of ours
+    // are breakable too: both stay.
+    let mut actions = vec![Action::One(tower(1, 0)), Action::One(tower(7, 0))];
+    unbreak(&state, &mut actions);
+    let cells: Vec<_> = actions.iter().map(|a| a.commands().to_vec()).collect();
+    assert_eq!(cells, vec![vec![tower(1, 0)], vec![tower(7, 0)]]);
+    // (4, 0) is breakable and (3, 0), its one unbreakable free neighbour,
+    // leaves no more cells threatened, so it takes its place; the copy that
+    // results is dropped.
+    let mut actions = vec![Action::One(tower(4, 0)), Action::One(tower(3, 0))];
+    unbreak(&state, &mut actions);
+    assert!(after(3, 0) <= after(4, 0));
+    assert_eq!(actions.len(), 1);
+    assert_eq!(actions[0].commands(), [tower(3, 0)]);
+    // In a macro, the tower is judged after the macro's other commands
+    // (with gold for both).
+    let rich = position(FRONT, [40, 30], &[]);
+    let train = Command::Train {
+        level: 1,
+        x: 8,
+        y: 0,
+    };
+    let judge = |x, y| {
+        let mut s = rich.clone();
+        assert!(s.apply(train) && s.apply(tower(x, y)));
+        threatened(&s, 0)
+    };
+    let mut actions = vec![Action::Many(vec![train, tower(4, 0)])];
+    unbreak(&rich, &mut actions);
+    let commands = actions[0].commands();
+    assert_eq!(commands[0], train);
+    assert!(judge(3, 0) <= judge(4, 0));
+    assert_eq!(commands[1], tower(3, 0));
+}

@@ -592,6 +592,9 @@ impl Search {
                 self.add_pieces(&mut actions);
             }
             blockers(&cur, memory, &mut actions);
+            if crate::towers::BREAK_ALL {
+                crate::towers::unbreak(&cur, &mut actions);
+            }
             let steer = self.steer(root, &cur);
             if let (Some(steer), Some(k)) = (&steer, TYPE_KINDS) {
                 steer.filter(&cur, k, &mut actions);
