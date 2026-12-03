@@ -127,6 +127,14 @@ experiment's release. E134, E135 and E136 were dropped, and the owner chose
 (2026-12-03, "Drop it, ship v038 alone") to release v038 on its own, as
 ADR 0062 allows: #438 merges with `decision: promoted`.
 
+Merging main into #438 for that (journal index) brought non-Markdown files,
+so the SPRT ran again at head `9431943`, on the same seed and maps, with
+other runners and timings
+([run 47124463385](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47124463385)):
++21.7 [+7.5, +36.1] after 880 pairs, LLR 3.16: accepted. Faults: 9 timeouts
+of v038 and 7 of v037 in 1,760 games. The front matter keeps the first run's
+estimate, the longer of the two.
+
 ## Better predictors
 
 The owner chose (2026-12-03, "Better per-map predictor") to look for a
