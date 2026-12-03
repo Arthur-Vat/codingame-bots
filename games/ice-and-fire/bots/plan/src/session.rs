@@ -31,12 +31,15 @@ pub fn play(
         |initial, text, turn, start| match State::read(initial, text, League::Bronze, turn) {
             Ok(state) => {
                 let layer = strategy::guide(&state, &mut roles);
-                let thought = match layer {
+                let mut thought = match layer {
                     Some(guide) => {
                         think_with(&state, limit(start, turn), &mut opening, Some(guide))
                     }
                     None => think(&state, limit(start, turn), &mut opening),
                 };
+                if crate::towers::PRUNE && !thought.commands.is_empty() {
+                    thought.commands = crate::towers::prune(&state, &thought.commands);
+                }
                 eprintln!(
                     "turn {turn}: climbs {} tries {} memory {} checks {} forced {} strategic {} {} {:?}",
                     thought.climbs,

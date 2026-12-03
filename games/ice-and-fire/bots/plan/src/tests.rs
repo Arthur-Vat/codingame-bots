@@ -2043,3 +2043,74 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     assert_eq!(stuck_with(&at(9), 0, on), 0);
     assert_eq!(stuck_with(&at(8), 0, parked), 1);
 }
+
+/// Red's top row and blue's second row from column 4 (E139): blue's cells
+/// touch red's from (4, 0) on.
+const FRONT: [&str; 12] = [
+    "OOOOOOOO....",
+    "....XXXX....",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "...........X",
+];
+
+#[test]
+fn a_cell_next_to_an_enemy_active_cell_is_breakable() {
+    let state = position(FRONT, [0, 0], &[]);
+    let weak = crate::towers::breakable(&state, 0);
+    // (5, 0) is above blue's (5, 1); (3, 0) is two steps from (4, 1).
+    assert!(weak.test(5));
+    assert!(!weak.test(3));
+    assert!(!weak.test(1));
+}
+
+#[test]
+fn the_break_aware_rule_drops_a_breakable_candidate_beaten_by_an_unbreakable_one() {
+    use crate::towers::keep_unbreakable;
+    let weak = Bits::cell(5) | Bits::cell(6);
+    // 5 is breakable and 2 (unbreakable) threatens no more: 5 goes; 6 stays
+    // when no unbreakable candidate is as good.
+    assert_eq!(
+        keep_unbreakable(&[(5, 3), (2, 3), (6, 1)], weak),
+        vec![2, 6]
+    );
+    // With only breakable candidates, all stay.
+    assert_eq!(keep_unbreakable(&[(5, 3), (6, 1)], weak), vec![5, 6]);
+    // An unbreakable candidate that leaves more threatened does not beat it.
+    assert_eq!(keep_unbreakable(&[(5, 1), (2, 3)], weak), vec![5, 2]);
+}
+
+#[test]
+fn a_tower_that_guards_nothing_is_pruned_and_one_that_guards_is_kept() {
+    use crate::towers::prune;
+    let state = position(FRONT, [20, 0], &[]);
+    // (1, 0) is far from blue's cells.
+    let far_tower = [Command::BuildTower { x: 1, y: 0 }];
+    assert!(prune(&state, &far_tower).is_empty());
+    // Next to blue's front, a tower lowers what blue can take with 10 gold.
+    let state = position(FRONT, [20, 10], &[]);
+    let near = [Command::BuildTower { x: 6, y: 0 }];
+    let kept = prune(&state, &near);
+    assert_eq!(kept.len(), 1);
+}
+
+#[test]
+fn a_tower_that_covers_a_breakable_tower_is_kept() {
+    use crate::towers::prune;
+    // Red's tower on (5, 0) is breakable (blue's (5, 1)); blue has no gold,
+    // so nothing else makes a tower on (2, 0) matter, but (4, 0) covers it.
+    let mut rows = FRONT;
+    rows[1] = "....X.......";
+    let state = position_with_towers(rows, &["0 2 5 0"], &[]);
+    let covering = [Command::BuildTower { x: 4, y: 0 }];
+    assert_eq!(prune(&state, &covering).len(), 1);
+    let apart = [Command::BuildTower { x: 1, y: 0 }];
+    assert!(prune(&state, &apart).is_empty());
+}

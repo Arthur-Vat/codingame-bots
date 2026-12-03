@@ -57,6 +57,7 @@ mod eval;
 mod search;
 mod session;
 mod strategy;
+mod towers;
 mod types;
 
 use std::io;
