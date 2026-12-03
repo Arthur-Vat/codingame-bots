@@ -1,7 +1,7 @@
 ---
 id: E138
 date: 2026-12-03
-pull_request: none
+pull_request: "#444"
 parent: ice-and-fire-v038
 hypothesis: E068's tower wall, which counts each frontier cell an active tower guards and so counts a tower's own cell when the tower stands on the front, values towers on the front more than towers one step back, which guard the same front cells; counting only the frontier cells next to a tower, not its own, at game turns 7 to 14 or always, beats ice-and-fire-v038.
 change: "`wall` (`bots/plan/src/eval.rs`) counts, under `WALL_OWN_CELL` off, the frontier cells next to an active tower and not the towers' own cells (`wall_without_own_cells`), from game turn `WALL_OWN_FROM` to `WALL_OWN_UNTIL`; on a branch of main (v038) with E133's review nits."
