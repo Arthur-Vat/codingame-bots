@@ -21,6 +21,8 @@ for b in ('kept under 50%','kept 50% to 89%','kept 90% or more'):
     print(f'| {b} | {len(xs)} | {100*r:.0f}% [{100*lo:.0f}, {100*hi:.0f}] | {np.median([o["now"]["blue_gold"] for o in xs]):.0f} |')
 L=[o for o in S if o['lost']]
 cut=sum(o['nxt']['blue_cum_killed_cut']-o['mid']['blue_cum_killed_cut'] for o in L); fight=sum(o['nxt']['blue_cum_killed_fight']-o['mid']['blue_cum_killed_fight'] for o in L)
+none=sum(o['nxt']['red_cum_killed']==o['now']['red_cum_killed'] for o in L)
+print(f'\nLost trades in which we removed no unit that turn: {none} of {len(L)} ({100*none/len(L):.0f}%)')
 print(f'\nLost trades: {len(L)}; our units lost on zasmu\'s ply: {100*cut/(cut+fight):.0f}% cut off, {100*fight/(cut+fight):.0f}% taken in fights (training cost)')
 for b in ('kept under 50%','kept 90% or more'):
     xs=[o for o in L if band(o)==b]
