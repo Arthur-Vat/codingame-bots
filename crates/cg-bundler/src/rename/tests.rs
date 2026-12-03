@@ -1123,3 +1123,25 @@ fn std_paths_in_uses_attributes_modules_and_macros_keep_their_text() {
         output_of(source, "blocked-before")
     );
 }
+
+#[test]
+fn a_path_that_may_end_at_a_trait_is_not_aliased() {
+    // `use std::ops::Add as F;` would bring the trait into scope, and its
+    // by-value `add` would win `S.add(1)` over the bundle's own `My::add`.
+    let source = "struct S; struct T; struct U;
+        trait My { fn add(&self, o: i32) -> i32; }
+        impl My for S { fn add(&self, o: i32) -> i32 { 100 + o } }
+        impl std::ops::Add<i32> for S { type Output = i32; fn add(self, o: i32) -> i32 { o } }
+        impl std::ops::Add<i32> for T { type Output = i32; fn add(self, o: i32) -> i32 { o + 1 } }
+        impl std::ops::Add<i32> for U { type Output = i32; fn add(self, o: i32) -> i32 { o + 2 } }
+        fn main() { println!(\"{} {}\", S.add(1), std::ops::Add::add(T, 1) + std::ops::Add::add(U, 1)); }";
+    let (out, report) = rename(source, &rustc()).unwrap();
+    // The module may be aliased (it brings no trait into scope), the trait not.
+    assert!(
+        report.paths.iter().all(|(p, _, _)| p == "std::ops"),
+        "{report:?}"
+    );
+    assert!(!out.contains("use std::ops::Add as"), "{out}");
+    assert_eq!(output_of(&out, "trait-after"), "101 5\n");
+    assert_eq!(output_of(source, "trait-before"), "101 5\n");
+}

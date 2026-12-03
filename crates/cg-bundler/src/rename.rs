@@ -36,7 +36,8 @@
 //!   in a `use` declaration, an attribute, a `macro_rules!` definition or the
 //!   arguments of a macro that turns its tokens into text or of one of the
 //!   bundle's own macros, in a module other than the root, or ending in a
-//!   macro (`std::println!`), keeps its text. A path imported with `use`
+//!   macro (`std::println!`), keeps its text, and so does a path that may end
+//!   at a trait (any CamelCase name not in `paths::ALIASABLE`). A path imported with `use`
 //!   and written short (`Ordering::Less`, `RefCell::new`) is not aliased.
 //! - **Format strings.** A renamed name that the format string of a
 //!   formatting macro of std captures becomes one of its arguments:
@@ -143,7 +144,10 @@
 //! text is in the errors' spans are undone and the rest is tried again; if
 //! the errors name none, the units are halved until those that rustc
 //! rejects are found. What compiles is the same program, since only names
-//! changed, and `let s=self;` and an alias stand for what they replace. A
+//! changed, and `let s=self;` and an alias stand for what they replace. A path alias does
+//! too, because it never ends at a trait: `use` of a trait brings its methods
+//! into scope, which could change a method call, but one of a struct, an
+//! enum, a variant, a function, a module or a constant brings none. A
 //! few things can still see a new name without an error, and none changes
 //! what a bot plays: the text of `{:?}` for a type that derives `Debug`
 //! (bots write it to stderr only), of `std::any::type_name` (in error

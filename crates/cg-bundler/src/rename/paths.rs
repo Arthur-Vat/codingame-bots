@@ -21,6 +21,50 @@ pub struct PathAlias {
     pub places: Vec<Vec<usize>>,
 }
 
+/// The CamelCase names at the end of a std path that may get an alias: the
+/// structs, enums and variants that are no trait. `use std::ops::Add as F;`
+/// would bring the trait `Add` into scope, as `use std::ops::Add;` does, and
+/// its methods would then win method calls that reach another trait's (the
+/// bundle's own `add`), so a path that may end at a trait keeps its text.
+/// The kinds in `std-names.txt` cannot tell a trait from a struct, so a
+/// CamelCase name that is not listed here is not aliased.
+pub const ALIASABLE: &[&str] = &[
+    "Arc",
+    "BTreeMap",
+    "BTreeSet",
+    "BinaryHeap",
+    "BuildHasherDefault",
+    "Cell",
+    "DefaultHasher",
+    "Duration",
+    "Equal",
+    "Greater",
+    "HashMap",
+    "HashSet",
+    "Instant",
+    "Less",
+    "Lines",
+    "Mutex",
+    "OnceCell",
+    "OnceLock",
+    "Ordering",
+    "Rc",
+    "RefCell",
+    "Reverse",
+    "VecDeque",
+    "Wrapping",
+];
+
+/// Whether a path that ends with `name` may get an alias: a lower-case name
+/// is a function or a module, an upper-case one a constant, and neither
+/// brings a trait into scope.
+fn may_alias(name: &str) -> bool {
+    match Case::of(name) {
+        Case::Camel => ALIASABLE.contains(&name),
+        _ => true,
+    }
+}
+
 /// The declaration of the alias `alias` of `path`.
 pub fn path_declaration(alias: &str, path: &str) -> String {
     format!("use {path} as {alias};")
@@ -90,7 +134,12 @@ pub fn paths(tokens: &[Token], blocked: &[bool], owner: &[usize]) -> Vec<PathAli
     order.sort_by_key(|path| std::cmp::Reverse(path.len()));
     for path in order {
         let uses = nodes[path].len();
-        let own = gain(path, uses);
+        let last = path.rsplit("::").next().unwrap_or(path);
+        let own = if may_alias(last) {
+            gain(path, uses)
+        } else {
+            i64::MIN / 4
+        };
         // The children: the prefixes one name longer that start with it.
         let children: i64 = nodes
             .keys()
