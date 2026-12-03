@@ -35,7 +35,7 @@ fn replay(state: &State, commands: &[Command]) -> Option<State> {
 /// whichever source offered it (the tower offers, step-and-guard,
 /// fall-back, the towers on or behind a contested cell, the blockers of the
 /// replies): see [`unbreak`]. Off: the actions as offered.
-pub const BREAK_ALL: bool = false;
+pub const BREAK_ALL: bool = true;
 
 /// With [`BREAK_ALL`]: whether an action whose breakable tower has no
 /// unbreakable replacement is also offered with a cover tower beside it.
