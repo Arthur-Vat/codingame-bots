@@ -99,7 +99,7 @@ The decisive moment is the first large cut, HQ threat or debt against v038. Over
 | v020 | 271 | 10 (4%) | 0 |
 | v025 | 799 | 44 (6%) | 0 |
 
-At 600 tries `judge` plays the plan v038 played in the game in 46% to 48% of these plies, so a plan scored 50 better than the one played (14% to 21% of the plies) is mostly the search's own noise, not a better plan that more time would find.
+At 600 tries, about the search v038 ran in the game, `judge` plays the plan v038 played (or one that starts the same way) in 57% to 64% of these plies, and scores another plan 50 better than the played one in 10% to 15%: that much is the search's own noise. Ten times the tries add a plan 50 better on 4% to 7% of the plies.
 
 **How the slides start.** At the start of v038's ply at the slide's first turn, ours less the opponent's (medians), against won games drawn at the same game turns:
 
@@ -116,10 +116,10 @@ The slides start behind in income, often with a mine fewer, and against v025 wit
 
 ## What follows
 
-- **A reply model that sees the missed cuts.** The 109 missed cuts (in `banks/cuts-*.bank`, marked `missed` in `games.csv`) are positions where the search expected level and the real reply was not among those it models. Whether a wider reply model (more trainings, moves before the trainings, more cuts kept) would have modeled them can be measured offline with `surprise` on these banks before any match: the share of the 109 where the real reply, or a cut as large, becomes modeled, and the cost in tries. E125 (walls) and E131 (level-3 cuts) changed the reply model before without gain, so the offline check comes first.
+- **A reply model that sees the missed cuts.** The 109 missed cuts (in `banks/cuts-*.bank`, marked `missed` in `games.csv`) are positions where the search expected level and the real reply was not among those it models. Whether a wider reply model would have modeled them can be measured offline with `surprise` on these banks before any match. A first probe, with longer reply cuts (`REPLY_CUT_EXTRA` 3, up to 8 trainings) and twice as many kept (`REPLY_CUTS` 6), modeled the real reply in none of the 109 and still missed 90 of them (33 of 40, 31 of 33 and 26 of 36): the search expected a little worse (median −14, −26 and −56) but not the cut that came. The real cuts come after about 3 moves, and the reply model looks for cuts on the board before the opponent's moves; E125 (walls) and E131 (level-3 cuts) changed the reply model before without gain.
 - **The slides are not a search problem.** Ten times the search hardly helps, and two weight fits (E116 accepted, E134 dropped) took what the current terms can give. What the slides start with, a lower income and a mine fewer, points at the economy of game turns 8 to 13, as v037's lost games did on CodinGame.
 - The first-contact losses (class A) are half of the bank, as on CodinGame, and more often as blue against v015.
 
 ## Method and files
 
-The pipeline, the commands and what each file holds are in [the folder's README](2026-12-03-losses-to-older-releases/README.md). The records and game files are not committed (2.3 MB and more); the arena regenerates the matches from the seeds, up to the bots' time-bound searches.
+The pipeline, the commands and what each file holds are in [the folder's README](2026-12-03-losses-to-older-releases/README.md). The records and game files are not committed (2.3 MB and more); the arena regenerates the matches from the seeds, up to the bots' time-bound searches. So the tables built from them (the classes, the first large cut, the neck, the expected score before the moment and the slides' start) cannot be rechecked from the folder alone; those built from the banks' `surprise` and `judge` outputs and from `games.csv` can.
