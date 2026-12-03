@@ -136,15 +136,19 @@ fn std_members_are_kept_where_std_may_be_meant() {
     assert_eq!(report.refused, 0, "{out}");
     for place in [
         "fn len(&self)",
-        ".a.len()",
         ".len() }",
         "fn fmt(&self",
-        "fmt::Formatter",
+        "::Formatter",
         "u32::MAX",
         "Item = u8",
     ] {
         assert!(out.contains(place), "{place} in {out}");
     }
+    // The field is renamed, its `len` call is not; and `std::fmt` is
+    // repeated, so it gets an alias.
+    assert!(!out.contains("cells") && out.contains("self."), "{out}");
+    assert_eq!(report.paths.len(), 1, "{report:?}");
+    assert!(!out.contains("fmt::Formatter"), "{out}");
 }
 
 #[test]
@@ -999,5 +1003,123 @@ fn a_std_path_ends_where_it_is_used_not_everywhere() {
     assert_eq!(
         output_of(&out, "path-after"),
         output_of(source, "path-before")
+    );
+}
+
+#[test]
+fn std_paths_that_repeat_get_one_alias_when_it_pays() {
+    let source = "use std::cmp::Ordering;
+        fn sign(a: i32, b: i32) -> i32 {
+            match a.cmp(&b) {
+                std::cmp::Ordering::Less => -1,
+                std::cmp::Ordering::Equal => 0,
+                std::cmp::Ordering::Greater => 1,
+            }
+        }
+        fn flip(o: Ordering) -> std::cmp::Ordering {
+            match o { Ordering::Less => std::cmp::Ordering::Greater, _ => std::cmp::Ordering::Less }
+        }
+        fn main() {
+            let once = std::mem::swap::<u8>;
+            let mut v = std::cmp::Reverse(5);
+            let w = std::cmp::Reverse(6);
+            let mut x = [1u8, 2];
+            let (a, b) = x.split_at_mut(1);
+            once(&mut a[0], &mut b[0]);
+            if w < v { v = std::cmp::Reverse(7); }
+            println!(\"{} {:?} {:?} {} {x:?}\", sign(1, 2) + sign(3, 3) + sign(4, 1), flip(Ordering::Less), flip(Ordering::Greater), v.0);
+        }";
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert_eq!(report.refused, 0, "{out}");
+    let aliased: Vec<&str> = report.paths.iter().map(|(p, _, _)| p.as_str()).collect();
+    // The two `Ordering` variants used most are aliased on their own; the
+    // type's own path appears twice and the repeated `Reverse` too.
+    assert!(aliased.contains(&"std::cmp::Reverse"), "{report:?}");
+    assert!(
+        aliased.iter().any(|p| p.starts_with("std::cmp::Ordering")),
+        "{report:?}"
+    );
+    // One use of `std::mem::swap` does not pay.
+    assert!(
+        !aliased.iter().any(|p| p.starts_with("std::mem")),
+        "{report:?}"
+    );
+    assert!(out.contains("std::mem::swap::<u8>"), "{out}");
+    for (path, alias, uses) in &report.paths {
+        assert!(
+            out.contains(&format!("use {path} as {alias};")),
+            "{alias} in {out}"
+        );
+        assert!(!out.contains(&format!("{path}(")), "{path} in {out}");
+        assert!(super::path_pays(*uses, path, alias), "{path} {alias}");
+    }
+    assert!(out.len() < source.len());
+    assert_eq!(
+        output_of(&out, "paths-after"),
+        output_of(source, "paths-before")
+    );
+}
+
+#[test]
+fn a_path_alias_pays_only_when_it_saves_room() {
+    use super::{path_declaration, path_pays};
+    assert_eq!(
+        path_declaration("A", "std::cmp::Reverse"),
+        "use std::cmp::Reverse as A;"
+    );
+    // `std::cmp::Reverse` is 17 characters; the declaration 27.
+    assert!(!path_pays(1, "std::cmp::Reverse", "A"));
+    assert!(path_pays(2, "std::cmp::Reverse", "A"));
+    // A longer alias saves less.
+    assert!(path_pays(2, "std::cmp::Reverse", "Ab"));
+    assert!(!path_pays(2, "std::cmp::Reverse", "Abc"));
+    assert!(!path_pays(9, "std::cmp::Reverse", "std::cmp::Reverse"));
+}
+
+#[test]
+fn path_aliases_never_clash_with_a_name_of_the_bundle() {
+    let source = "struct A; struct B;
+        fn main() {
+            let _ = (A, B);
+            let a = std::cmp::Reverse(1);
+            let b = std::cmp::Reverse(2);
+            let c = std::cmp::Reverse(3);
+            let d = std::cmp::Reverse(4);
+            println!(\"{}\", a.0 + b.0 + c.0 + d.0);
+        }";
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert_eq!(report.refused, 0, "{out}");
+    let (path, alias, uses) = &report.paths[0];
+    assert_eq!((path.as_str(), *uses), ("std::cmp::Reverse", 4));
+    // Every name of the bundle was in the source: the alias is none of them.
+    let tokens = tokens(source).unwrap();
+    assert!(!tokens.iter().any(|t| t.text == *alias), "{alias}");
+    assert_eq!(
+        output_of(&out, "clash-after"),
+        output_of(source, "clash-before")
+    );
+}
+
+#[test]
+fn std_paths_in_uses_attributes_modules_and_macros_keep_their_text() {
+    let source = "mod inner { pub fn f() -> std::cmp::Reverse<u8> { std::cmp::Reverse(1) } pub fn g() -> std::cmp::Reverse<u8> { std::cmp::Reverse(2) } }
+        macro_rules! pick { (std::cmp::Reverse) => { 1 }; () => { 2 } }
+        #[derive(Debug)]
+        struct S;
+        fn main() {
+            use std::cmp::Reverse;
+            let (a, b) = (inner::f(), inner::g());
+            println!(\"{} {} {} {:?}\", pick!(std::cmp::Reverse), pick!(), a.0 + b.0 + Reverse(1).0, S);
+            println!(\"{}\", stringify!(std::cmp::Reverse));
+        }";
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert_eq!(report.refused, 0, "{out}");
+    // The paths in the module are out of the root alias's reach, the others
+    // are in a macro, a `use` or a `stringify!`.
+    assert!(report.paths.is_empty(), "{report:?}");
+    assert_eq!(out.matches("std::cmp::Reverse").count(), 8, "{out}");
+    assert_eq!(
+        output_of(&out, "blocked-after"),
+        output_of(source, "blocked-before")
     );
 }

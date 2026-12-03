@@ -1,5 +1,5 @@
 //! Shortens the names of the bundle and some of its words (ADR 0045, ADR
-//! 0046). It works on tokens ([`crate::minify::tokens`]), and makes five
+//! 0046). It works on tokens ([`crate::minify::tokens`]), and makes six
 //! kinds of changes:
 //!
 //! - **Names.** A name the bundle defines gets a shorter name: every
@@ -24,6 +24,20 @@
 //!   `macro_rules!` definition, the arguments of a macro that turns its
 //!   tokens into text or those of a macro of the bundle (a rule may match
 //!   the word `usize`) keeps the type's name.
+//! - **Std paths.** A path written in full, `std::cmp::Ordering::Less`,
+//!   that the bundle repeats gets an alias declared once at the root, `use
+//!   std::cmp::Ordering::Less as A;`, which replaces it: `A`. The
+//!   candidates are the prefixes of such paths (`std::cmp::Ordering`, `std::
+//!   cmp::Ordering::Less`), and where a path and its prefixes would all pay,
+//!   the best choice covers each place once; a prefix pays when its places
+//!   save more than the declaration costs, alias included (`path_pays`:
+//!   a path of 17 characters needs two places, one does not pay). The alias
+//!   is a new name of the case of the path's last name, as any other. A path
+//!   in a `use` declaration, an attribute, a `macro_rules!` definition or the
+//!   arguments of a macro that turns its tokens into text or of one of the
+//!   bundle's own macros, in a module other than the root, or ending in a
+//!   macro (`std::println!`), keeps its text. A path imported with `use`
+//!   and written short (`Ordering::Less`, `RefCell::new`) is not aliased.
 //! - **Format strings.** A renamed name that the format string of a
 //!   formatting macro of std captures becomes one of its arguments:
 //!   `format!("{score:>5} at {}", turn)` becomes `format!("{:>5} at {}",a,
@@ -125,7 +139,7 @@
 //!
 //! The result is compiled with rustc 1.90.0 ([`crate::prune`]'s compiler).
 //! Each change is a [`Unit`]: a name, the `self` of one method, or the
-//! alias of one type. When the result does not compile, the units whose
+//! alias of one type or of one std path. When the result does not compile, the units whose
 //! text is in the errors' spans are undone and the rest is tried again; if
 //! the errors name none, the units are halved until those that rustc
 //! rejects are found. What compiles is the same program, since only names
@@ -151,10 +165,12 @@ mod captures;
 mod forms;
 mod kept;
 mod owned;
+mod paths;
 
 pub use captures::{calls, Call, Capture};
 pub use forms::{forms, Forms, Method, Uses, ALIASED};
 pub use kept::{kept, Kept};
+pub use paths::{path_declaration, path_pays, paths, PathAlias};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
@@ -186,6 +202,8 @@ pub struct Report {
     /// Each type given an alias, with its alias and the number of modules
     /// that declare it.
     pub aliases: Vec<(String, String, usize)>,
+    /// Each std path given an alias, with its alias and its uses.
+    pub paths: Vec<(String, String, usize)>,
     /// Changes that rustc rejected, undone.
     pub refused: usize,
     /// Compiles asked for (some may be answered from the memo of
@@ -199,11 +217,12 @@ impl std::fmt::Display for Report {
         write!(
             f,
             "renamed {} names, `self` in {} methods, {} types aliased in {} declarations, \
-             {} changes that do not compile undone, {} compiles",
+             {} std paths aliased, {} changes that do not compile undone, {} compiles",
             self.renamed,
             self.methods,
             self.aliases.len(),
             declarations,
+            self.paths.len(),
             self.refused,
             self.compiles
         )
@@ -220,6 +239,8 @@ pub enum Unit {
     Method(usize),
     /// A type given an alias.
     Alias(&'static str),
+    /// A std path given an alias.
+    Path(String),
 }
 
 /// The changes of a renaming.
@@ -233,6 +254,8 @@ pub struct Edits {
     pub methods: BTreeSet<usize>,
     /// Each aliased type and its alias.
     pub aliases: BTreeMap<&'static str, String>,
+    /// Each aliased std path ([`PathAlias::path`]) and its alias.
+    pub paths: BTreeMap<String, String>,
 }
 
 impl Edits {
@@ -241,12 +264,16 @@ impl Edits {
         let names = self.names.keys().map(|name| Unit::Name(name.clone()));
         let methods = self.methods.iter().map(|&m| Unit::Method(m));
         let aliases = self.aliases.keys().map(|&ty| Unit::Alias(ty));
-        names.chain(methods).chain(aliases).collect()
+        let paths = self.paths.keys().map(|path| Unit::Path(path.clone()));
+        names.chain(methods).chain(aliases).chain(paths).collect()
     }
 
     /// Whether there is no change of a unit (numbers aside).
     pub fn is_empty(&self) -> bool {
-        self.names.is_empty() && self.methods.is_empty() && self.aliases.is_empty()
+        self.names.is_empty()
+            && self.methods.is_empty()
+            && self.aliases.is_empty()
+            && self.paths.is_empty()
     }
 
     /// These changes, with only the units in `units`.
@@ -272,6 +299,12 @@ impl Edits {
                 .filter(|(ty, _)| units.contains(&Unit::Alias(ty)))
                 .map(|(&ty, alias)| (ty, alias.clone()))
                 .collect(),
+            paths: self
+                .paths
+                .iter()
+                .filter(|(path, _)| units.contains(&Unit::Path(path.to_string())))
+                .map(|(path, alias)| (path.clone(), alias.clone()))
+                .collect(),
         }
     }
 }
@@ -287,6 +320,8 @@ pub struct Analysis<'t> {
     /// The names that may be renamed, with the number of places where they
     /// would be, most frequent first (ties in the order of the names).
     pub candidates: Vec<(String, usize)>,
+    /// The std paths that may get an alias.
+    pub paths: Vec<PathAlias>,
 }
 
 impl<'t> Analysis<'t> {
@@ -318,12 +353,14 @@ impl<'t> Analysis<'t> {
         forms
             .uses
             .retain(|uses| !candidates.iter().any(|(name, _)| name == uses.ty));
+        let paths = paths(tokens, &forms::blocked(tokens), &forms.owner);
         Analysis {
             tokens,
             kept,
             forms,
             calls,
             candidates,
+            paths,
         }
     }
 
@@ -335,7 +372,11 @@ impl<'t> Analysis<'t> {
             .map(|(name, _)| Unit::Name(name.clone()));
         let methods = (0..self.forms.methods.len()).map(Unit::Method);
         let aliases = self.forms.uses.iter().map(|uses| Unit::Alias(uses.ty));
-        names.chain(methods).chain(aliases).collect()
+        let paths = self
+            .paths
+            .iter()
+            .map(|alias| Unit::Path(alias.path.clone()));
+        names.chain(methods).chain(aliases).chain(paths).collect()
     }
 }
 
@@ -362,6 +403,7 @@ pub fn rename(source: &str, rustc: &Rustc) -> Result<(String, Report), String> {
                     .iter()
                     .map(|(&ty, &n)| (ty.to_string(), edits.aliases[ty].clone(), n))
                     .collect(),
+                paths: applied.pathed.clone(),
                 refused,
                 compiles: compiler.compiles(),
             };
@@ -451,6 +493,7 @@ enum Request {
     Name(String),
     SelfName,
     Alias(&'static str),
+    Path(String),
 }
 
 /// The next new name of each case: the ASCII letters first, then the CJK
@@ -546,6 +589,11 @@ pub fn assign(analysis: &Analysis<'_>, active: &BTreeSet<Unit>, std: &StdNames) 
             requests.push((count, Request::Alias(uses.ty)));
         }
     }
+    for alias in &analysis.paths {
+        if active.contains(&Unit::Path(alias.path.clone())) {
+            requests.push((alias.places.len(), Request::Path(alias.path.clone())));
+        }
+    }
     requests.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
 
     let mut namer = Namer::default();
@@ -555,6 +603,14 @@ pub fn assign(analysis: &Analysis<'_>, active: &BTreeSet<Unit>, std: &StdNames) 
             Request::Name(name) => (Case::of(name), name.as_str()),
             Request::SelfName => (Case::Lower, "self"),
             Request::Alias(ty) => (Case::Camel, *ty),
+            Request::Path(path) => (
+                analysis
+                    .paths
+                    .iter()
+                    .find(|alias| alias.path == *path)
+                    .map_or(Case::Lower, |alias| alias.case),
+                path.as_str(),
+            ),
         };
         let fresh = loop {
             let fresh = namer.peek(case);
@@ -596,6 +652,12 @@ pub fn assign(analysis: &Analysis<'_>, active: &BTreeSet<Unit>, std: &StdNames) 
                 edits.methods = paying;
                 edits.self_name = Some(fresh.clone());
             }
+            Request::Path(path) => {
+                if !path_pays(count, &path, &fresh) {
+                    continue;
+                }
+                edits.paths.insert(path, fresh.clone());
+            }
             Request::Alias(ty) => {
                 let uses = analysis.forms.uses.iter().find(|u| u.ty == ty);
                 let pays = uses.is_some_and(|uses| {
@@ -622,6 +684,8 @@ pub struct Applied {
     regions: Vec<(usize, usize, Unit)>,
     /// The modules that declare each alias.
     pub declared: BTreeMap<&'static str, usize>,
+    /// Each aliased std path, with its alias and its places.
+    pub pathed: Vec<(String, String, usize)>,
 }
 
 impl Applied {
@@ -708,6 +772,24 @@ pub fn apply(source: &str, analysis: &Analysis<'_>, edits: &Edits) -> Applied {
             }
         }
     }
+    let mut pathed = Vec::new();
+    for alias in &analysis.paths {
+        let Some(new) = edits.paths.get(&alias.path) else {
+            continue;
+        };
+        let unit = Unit::Path(alias.path.clone());
+        pathed.push((alias.path.clone(), new.clone(), alias.places.len()));
+        insert
+            .entry(analysis.forms.modules[0])
+            .or_default()
+            .push((path_declaration(new, &alias.path), unit.clone()));
+        for place in &alias.places {
+            replace.insert(place[0], (new.clone(), vec![unit.clone()]));
+            for &at in &place[1..] {
+                replace.insert(at, (String::new(), vec![unit.clone()]));
+            }
+        }
+    }
     // A renamed name that a format string captures becomes an argument:
     // `{score}` becomes `{}`, and `,a` goes where the `{}` before it leave
     // it, so that each `{}` still reads its own argument.
@@ -761,6 +843,7 @@ pub fn apply(source: &str, analysis: &Analysis<'_>, edits: &Edits) -> Applied {
         text: out,
         regions,
         declared,
+        pathed,
     }
 }
 
@@ -972,68 +1055,6 @@ const FRAGMENTS: &[&str] = &[
 /// Macros whose arguments become text.
 pub(crate) const TEXT_MACROS: &[&str] = &["stringify", "concat", "module_path"];
 
-/// Names never renamed, whatever the code around them.
-pub(crate) fn is_fixed(name: &str, std: &StdNames) -> bool {
-    KEYWORDS.contains(&name)
-        || OTHERS.contains(&name)
-        || FRAGMENTS.contains(&name)
-        || name.starts_with('_')
-        || name.starts_with("r#")
-        || (std.prelude(name) && !PRELUDE_MACROS.contains(&name))
-}
-
-/// The index after the group that opens at `open` (`(`, `[` or `{`), or
-/// `None` when no group opens there or it does not close.
-pub(crate) fn group_end(tokens: &[Token], open: usize) -> Option<usize> {
-    if !matches!(tokens.get(open)?.text.as_str(), "(" | "[" | "{") {
-        return None;
-    }
-    let mut depth = 0usize;
-    for (at, token) in tokens.iter().enumerate().skip(open) {
-        match token.text.as_str() {
-            "(" | "[" | "{" => depth += 1,
-            ")" | "]" | "}" => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(at + 1);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-/// The words in braces in a string literal's text: those that formatting
-/// macros may read as names (`{score}`, `{0:width$}`).
-pub(crate) fn braced_words(literal: &str) -> Vec<&str> {
-    let mut words = Vec::new();
-    let mut rest = literal;
-    while let Some(open) = rest.find('{') {
-        let inside = &rest[open + 1..];
-        let close = inside.find('}').unwrap_or(inside.len());
-        let mut chars = inside[..close].char_indices().peekable();
-        while let Some((start, c)) = chars.next() {
-            if c.is_alphabetic() || c == '_' {
-                let mut end = start + c.len_utf8();
-                while let Some(&(at, c)) = chars.peek() {
-                    if c.is_alphanumeric() || c == '_' {
-                        end = at + c.len_utf8();
-                        chars.next();
-                    } else {
-                        break;
-                    }
-                }
-                words.push(&inside[start..end]);
-            }
-        }
-        rest = &inside[close.min(inside.len())..];
-    }
-    words
-}
-
-#[cfg(test)]
-mod tests;
 /// The names of std's macros and attributes that are in a prelude but name
 /// no value, type or module: no local, field, method or item of the bundle
 /// can clash with them, and a macro is kept where it is called with `!` or
@@ -1225,3 +1246,66 @@ pub(crate) const STD_TRAIT_ITEMS: &[&str] = &[
     "extend",
     "extend_one",
 ];
+
+/// Names never renamed, whatever the code around them.
+pub(crate) fn is_fixed(name: &str, std: &StdNames) -> bool {
+    KEYWORDS.contains(&name)
+        || OTHERS.contains(&name)
+        || FRAGMENTS.contains(&name)
+        || name.starts_with('_')
+        || name.starts_with("r#")
+        || (std.prelude(name) && !PRELUDE_MACROS.contains(&name))
+}
+
+/// The index after the group that opens at `open` (`(`, `[` or `{`), or
+/// `None` when no group opens there or it does not close.
+pub(crate) fn group_end(tokens: &[Token], open: usize) -> Option<usize> {
+    if !matches!(tokens.get(open)?.text.as_str(), "(" | "[" | "{") {
+        return None;
+    }
+    let mut depth = 0usize;
+    for (at, token) in tokens.iter().enumerate().skip(open) {
+        match token.text.as_str() {
+            "(" | "[" | "{" => depth += 1,
+            ")" | "]" | "}" => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(at + 1);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The words in braces in a string literal's text: those that formatting
+/// macros may read as names (`{score}`, `{0:width$}`).
+pub(crate) fn braced_words(literal: &str) -> Vec<&str> {
+    let mut words = Vec::new();
+    let mut rest = literal;
+    while let Some(open) = rest.find('{') {
+        let inside = &rest[open + 1..];
+        let close = inside.find('}').unwrap_or(inside.len());
+        let mut chars = inside[..close].char_indices().peekable();
+        while let Some((start, c)) = chars.next() {
+            if c.is_alphabetic() || c == '_' {
+                let mut end = start + c.len_utf8();
+                while let Some(&(at, c)) = chars.peek() {
+                    if c.is_alphanumeric() || c == '_' {
+                        end = at + c.len_utf8();
+                        chars.next();
+                    } else {
+                        break;
+                    }
+                }
+                words.push(&inside[start..end]);
+            }
+        }
+        rest = &inside[close.min(inside.len())..];
+    }
+    words
+}
+
+#[cfg(test)]
+mod tests;
