@@ -61,7 +61,7 @@ fn guards(state: &State, cell: usize, threats: i64, reach: Bits, chain: i64) -> 
 /// towers are affordable); and each breakable tower of ours with no other
 /// tower on or next to its cell gets an unbreakable neighbour built, when
 /// the enemy's gold plus income reaches 30. Off: the candidates as they are.
-pub const BREAK_AWARE: bool = false;
+pub const BREAK_AWARE: bool = true;
 
 /// The tower offers of [`BREAK_AWARE`]: `passing` are the cells that pass
 /// the usual test, `free` the cells a building may go on.
