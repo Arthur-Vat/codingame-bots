@@ -10,7 +10,7 @@ sprt: accepted
 elo: +12.9 [+3.3, +22.4]
 pairs: 2000
 full_time: +12.9 [+3.3, +22.4]
-decision: waiting
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -122,8 +122,10 @@ the smoke test against `random` won its 100 pairs; against
 LLR 3.31 (bounds ±2.94): accepted. Faults: 10 timeouts of v038 and 6 of
 v037 in 4,000 games, no crash or invalid answer.
 
-The estimate is below +15, so by ADR 0062 the gain waits: #438 stays open
-with `decision: waiting` until the next experiment's release carries it.
+The estimate is below +15, so by ADR 0062 the gain waited for the next
+experiment's release. E134, E135 and E136 were dropped, and the owner chose
+(2026-12-03, "Drop it, ship v038 alone") to release v038 on its own, as
+ADR 0062 allows: #438 merges with `decision: promoted`.
 
 ## Better predictors
 

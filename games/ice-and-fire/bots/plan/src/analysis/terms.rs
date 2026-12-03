@@ -124,7 +124,9 @@ pub fn run(args: &[String]) -> Result<String, String> {
         };
         let rest = if finished { 0 } else { fixed(&state, seat) };
         let sum: i64 = terms.iter().sum::<i64>() + rest;
-        let threat = !finished && value - sum == -WIN / 2;
+        // The terms add up to the evaluation at weights of 100, not at
+        // `WEIGHTS`: the threat is read there.
+        let threat = !finished && eval_with(&state, seat, &[100; TERMS]) - sum == -WIN / 2;
         let mut fields = String::new();
         for (name, term) in NAMES.iter().zip(terms) {
             if !fields.is_empty() {
