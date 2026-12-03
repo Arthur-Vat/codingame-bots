@@ -73,4 +73,22 @@ gold. None of these can pass an SPRT against v038. The owner chose
 (2026-12-03) "Screen milder variants": k10 and k20 when the opponent holds
 30 gold or more, and k20 when it holds 60 or more.
 
-E140b, run [47201711794](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47201711794): pending.
+E140b, run [47201711794](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47201711794):
+
+| Variant | Elo over ice-and-fire-v038 [95%] |
+| --- | --- |
+| control | −9.1 [−19.4, +1.2] |
+| k10 (a tenth, opponent at 30 gold or more) | −10.9 [−23.0, +1.2] |
+| k20 (a fifth, opponent at 30 gold or more) | −18.7 [−31.3, −6.1] |
+| k20g60 (a fifth, opponent at 60 gold or more) | −10.9 [−22.0, +0.2] |
+
+One timeout each in k20's and the control's 1,600 games, none elsewhere.
+k10 and k20g60 are level with the control. The owner chose (2026-12-03) a
+test day against zasmu ([ADR 0067](../../../docs/adr/0067-zasmu-test-days.md))
+for k20g60 once the test-day tool is merged: its charge applies only when
+the opponent has saved much (zasmu holds about 90 gold at our turn after
+keeping 90% or more of its gold).
+
+## Test day
+
+Pending.
