@@ -24,7 +24,7 @@ name: Screening
 #             Ultimate Tic-Tac-Toe (ADR 0049), within the job's 330 minutes
 #   shards    runners per variant, 1 to 8, pairs a multiple of it, variants x
 #             shards at most 20 (default 1)
-#   seed      a decimal u64; empty: the game's SEED in evaluation.env
+#   seed      a decimal u64; empty: the workflow run's id (ADR 0066)
 #   arena     empty: whole games; `early`: games cut by the game's early arena
 #             (games/<game>/arena/src/bin/<game>-arena-early.rs)
 #   experiment  the experiment's name, such as E131, for the report's first
@@ -82,7 +82,7 @@ on:
         required: false
         default: "1"
       seed:
-        description: "Decimal u64 seed; empty: the game's SEED"
+        description: "Decimal u64 seed; empty: the workflow run's id (ADR 0066)"
         type: string
         required: false
         default: ""

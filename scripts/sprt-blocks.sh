@@ -44,8 +44,12 @@
 # games/GAME/releases), finds the baseline (BASELINE.rs, else the newest
 # release older than the candidate, else `bot:` and the game's BASELINE_BOT),
 # and prints, also to $GITHUB_OUTPUT: candidate, baseline, baseline_name,
-# runners, shards (a JSON array), block_pairs, blocks (a shard's), key (of the
-# kept result: the framework's and the game's code and these two bots).
+# runners, shards (a JSON array), block_pairs, blocks (a shard's), seed (the
+# candidate's, ADR 0066) and key (of the kept result: the framework's and the
+# game's code and these two bots; the seed follows from the candidate's name).
+#
+# Seed (ADR 0066): the smoke test and every shard take their seed from the
+# candidate's name, or from SPRT_SEED in the environment when set.
 #
 # smoke: builds, calibrates this machine, and plays the smoke test of
 # scripts/sprt.sh. Writes target/sprt-parallel/head.txt (the report's
@@ -192,6 +196,7 @@ mode_plan() {
   [[ -f games/$game/evaluation.env ]] || die "'$game' is not a game with an evaluation.env"
   check_release "$game" "$candidate" "the candidate"
   parallel_settings "$game"
+  use_candidate_seed "$candidate"
   if [[ -n $baseline ]]; then
     check_release "$game" "$baseline" "the baseline"
   else
@@ -224,6 +229,7 @@ mode_plan() {
   emit "shards=[$shards]"
   emit "block_pairs=$SPRT_BLOCK_PAIRS"
   emit "blocks=$BLOCKS_PER_SHARD"
+  emit "seed=$SEED"
   emit "key=sprt-blocks-$game-$(name_of "$candidate")-$baseline_name-$hash"
 }
 
@@ -258,7 +264,7 @@ calibration_line() { # calibration_line <label>
 describe_parallel() {
   local percent
   percent="$(awk -v rate="$MAX_TIMEOUT_RATE" 'BEGIN { print rate * 100 }')"
-  echo "opening plies $OPENING_PLIES, seed $SEED, timeouts allowed in up to $percent% of games; each runner calibrated to CodinGame's speed and real limit (ADR 0048); the SPRT played in blocks of $SPRT_BLOCK_PAIRS pairs over $SPRT_RUNNERS runners, checked after each round of $((SPRT_RUNNERS * SPRT_BLOCK_PAIRS)) pairs (ADR 0049)"
+  echo "opening plies $OPENING_PLIES, seed $SEED (from $SEED_ORIGIN, ADR 0066), timeouts allowed in up to $percent% of games; each runner calibrated to CodinGame's speed and real limit (ADR 0048); the SPRT played in blocks of $SPRT_BLOCK_PAIRS pairs over $SPRT_RUNNERS runners, checked after each round of $((SPRT_RUNNERS * SPRT_BLOCK_PAIRS)) pairs (ADR 0049)"
 }
 
 # ---- smoke -------------------------------------------------------------
@@ -270,6 +276,7 @@ mode_smoke() {
   valid_game "$game" || die "'$game' is not a game name"
   check_release "$game" "$candidate" "the candidate"
   parallel_settings "$game"
+  use_candidate_seed "$candidate"
   mkdir -p "$work"
   local baseline_file cand base
   local -a options
@@ -365,6 +372,7 @@ mode_shard_start() {
   check_release "$game" "$candidate" "the candidate"
   [[ $shard =~ ^[0-9]+$ ]] || die "SHARD must be a number"
   parallel_settings "$game"
+  use_candidate_seed "$candidate"
   check_attempt
   ((shard < SPRT_RUNNERS)) || die "shard $shard is not one of the $SPRT_RUNNERS runners"
   mkdir -p "$work/blocks" "$work/upload"
@@ -534,6 +542,7 @@ mode_coordinate() {
   check_release "$game" "$candidate" "the candidate"
   : "${REPO:?set REPO to owner/name}" "${RUN_ID:?set RUN_ID}" "${RUN_ATTEMPT:?set RUN_ATTEMPT}"
   parallel_settings "$game"
+  use_candidate_seed "$candidate"
   check_attempt
   [[ -f $work/head.txt && -f $work/smoke-status ]] || die "$work has no head.txt or smoke-status: the prepare job's files are missing"
   cand="$(name_of "$candidate")"
