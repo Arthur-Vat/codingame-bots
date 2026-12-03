@@ -821,10 +821,10 @@ pub const WEIGHTS: [i64; TERMS] = [
 pub const PRESSURE_TURNS: i64 = 3;
 
 /// The first game turn at which [`PRESSURE_TURNS`] holds (E135).
-pub const PRESSURE_FROM: u32 = 0;
+pub const PRESSURE_FROM: u32 = 8;
 
 /// The last game turn at which [`PRESSURE_TURNS`] holds (E135).
-pub const PRESSURE_UNTIL: u32 = 200;
+pub const PRESSURE_UNTIL: u32 = 15;
 
 /// What the pressure term of a side gains when its margin `margin` (the
 /// turn's own income counted) counts `turns` turns of its income `income`:
