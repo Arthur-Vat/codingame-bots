@@ -183,7 +183,7 @@ const OPENING_CROWD: i64 = 2;
 /// E133: whom the opening picks the tie order for, raw or mirrored, by a
 /// playout of both sides' greedy openings up to the handover (the order with
 /// the higher Voronoi lead): `Off` is v037's.
-const TIE_PICK: TiePick = TiePick::Both;
+const TIE_PICK: TiePick = TiePick::Blue;
 
 /// The game turn by which a purchase of the opening must pay back
 /// (`Params::horizon`, E056): 15 in v023, as in v003's opening; 18 won the
