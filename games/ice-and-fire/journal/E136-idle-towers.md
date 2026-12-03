@@ -1,0 +1,54 @@
+---
+id: E136
+date: 2026-12-03
+pull_request: "#NN"
+parent: ice-and-fire-v038
+hypothesis: At game turns 8 to 15 zasmu builds as many buildings a turn as we do but more of them mines (0.32 mines and 0.60 towers as red, v037 0.23 and 0.69); a tower that guards nothing the enemy can take at its next turn counted less there (or the tower wall not counted there) shifts our building budget toward mines while keeping the towers that guard, and beats ice-and-fire-v038.
+change: On E133's branch (candidate ice-and-fire-v038, waiting under ADR 0062) with E133's review nits, the plan bot's evaluation charges `IDLE_TOWER` for each active tower of a side whose cell and neighbours hold none of its cells in the enemy's reach (`idle_towers`, `bots/plan/src/eval.rs`), ours less theirs, at game turns 8 to 15; or, with `WALL_OFF_MID`, E068's tower wall counts nothing at those turns.
+release: pending
+sprt: pending
+elo: pending
+pairs: pending
+full_time: pending
+decision: pending
+cg_rank: not reported
+---
+
+## Why
+
+The owner chose this experiment (2026-12-03, "Mines over idle towers")
+after E135 (more turns of income in the pressure term) lost 42 to 81 Elo,
+and after the study of zasmu's mines
+([research/codingame/2026-12-03-zasmu-mines.md](../research/codingame/2026-12-03-zasmu-mines.md)):
+at game turns 8 to 15 zasmu keeps as much gold as we do and builds as many
+buildings, but more mines and fewer towers; with 50 gold or more and a free
+spot it builds a mine on 36% of its plies, we on 11% to 15%, and builds a
+tower on 48% to 52% against our 60% to 62%. Our losses to older releases
+slide from those turns behind in income
+([research/2026-12-03-losses-to-older-releases.md](../research/2026-12-03-losses-to-older-releases.md)).
+
+Our towers are valued by the shared evaluation (10 each, at the towers
+weight) and by E068's wall: 8 for each frontier cell a tower guards,
+whether or not the enemy could take it. A frontier tower guarding three
+frontier cells thus counts more than its 15 gold. E075 built towers only
+when the enemy's next turn could take what they guard and came out level
+or weaker; here only the turns 8 to 15 change, and the gold an idle tower
+does not take is left to the search (a mine, a training, or kept).
+
+An idle tower: neither its cell nor a neighbour is one of the side's
+active cells that the enemy can take at its next turn (`reach`, the cells
+its chains of trainings reach for its gold and income after its units of
+level 2 or more step).
+
+## The variants
+
+| Variant | Change at game turns 8 to 15 |
+| --- | --- |
+| control | none (v038 with E133's nits) |
+| idle10 | `IDLE_TOWER` 10: an idle tower counts 10 less |
+| idle20 | `IDLE_TOWER` 20 |
+| nowall | `WALL_OFF_MID`: the tower wall counts nothing |
+
+## Screening
+
+Pending.

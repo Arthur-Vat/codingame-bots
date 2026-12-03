@@ -603,10 +603,42 @@ pub fn frontier(state: &State, seat: usize) -> (Bits, Bits) {
 /// What the tower wall of `seat` counts (E068): [`WALL`] for each of its
 /// frontier cells guarded by one of its towers.
 pub(crate) fn wall(state: &State, seat: usize) -> i64 {
-    if WALL == 0 {
+    if WALL == 0 || (WALL_OFF_MID && in_idle_turns(state)) {
         return 0;
     }
     WALL * i64::from(frontier(state, seat).1.count())
+}
+
+/// What an active tower of a side counts less at game turns
+/// [`IDLE_TOWER_FROM`] to [`IDLE_TOWER_UNTIL`] when it guards nothing the
+/// enemy can take at its next turn: neither its cell nor a neighbour is one
+/// of the side's cells in the enemy's [`reach`] (E136). zasmu builds as many
+/// buildings as we do at those turns, more of them mines; 0 for nothing
+/// (v038).
+pub const IDLE_TOWER: i64 = 0;
+
+/// The first game turn of [`IDLE_TOWER`] and [`WALL_OFF_MID`] (E136).
+pub const IDLE_TOWER_FROM: u32 = 8;
+
+/// The last game turn of [`IDLE_TOWER`] and [`WALL_OFF_MID`] (E136).
+pub const IDLE_TOWER_UNTIL: u32 = 15;
+
+/// Whether [`wall`] counts nothing at game turns [`IDLE_TOWER_FROM`] to
+/// [`IDLE_TOWER_UNTIL`] (E136): false for v038.
+pub const WALL_OFF_MID: bool = false;
+
+/// Whether `state` is at game turns [`IDLE_TOWER_FROM`] to
+/// [`IDLE_TOWER_UNTIL`].
+fn in_idle_turns(state: &State) -> bool {
+    (IDLE_TOWER_FROM..=IDLE_TOWER_UNTIL).contains(&state.game_turn())
+}
+
+/// The active towers of `seat` that guard none of its cells `exposed` (the
+/// enemy can take them at its next turn): neither the tower's cell nor a
+/// neighbour is exposed.
+pub fn idle_towers(state: &State, seat: usize, exposed: Bits) -> i64 {
+    let towers = state.towers() & state.active(seat);
+    i64::from(towers.and_not(exposed | exposed.neighbours()).count())
 }
 
 /// The opening's goal kept in the search (E073), as weights of its parts,
@@ -874,7 +906,12 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         (exposed(state, seat), exposed(state, 1 - seat))
     };
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
-    score - stuck(state, seat)
+    let idle_tower = if IDLE_TOWER != 0 && in_idle_turns(state) {
+        IDLE_TOWER * (idle_towers(state, 1 - seat, theirs) - idle_towers(state, seat, ours))
+    } else {
+        0
+    };
+    score + idle_tower - stuck(state, seat)
         + stuck(state, 1 - seat)
         + scaled(-2 * debt(state, seat) + 2 * debt(state, 1 - seat), w[7])
         + scaled(shape(state, seat), w[8])

@@ -2043,3 +2043,33 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     assert_eq!(stuck_with(&at(9), 0, on), 0);
     assert_eq!(stuck_with(&at(8), 0, parked), 1);
 }
+
+#[test]
+fn a_tower_is_idle_when_it_guards_no_exposed_cell() {
+    use crate::eval::idle_towers;
+    let rows = [
+        "OOO.........",
+        "O...........",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "...........X",
+        "...........X",
+    ];
+    let mut state = position(rows, [30, 20], &[]);
+    assert!(state.apply(Command::BuildTower { x: 1, y: 0 }));
+    let at = |x: usize, y: usize| Bits::cell(y * SIZE + x);
+    assert_eq!(idle_towers(&state, 0, Bits::EMPTY), 1);
+    // Exposed: the tower's own cell, or a neighbour of it.
+    assert_eq!(idle_towers(&state, 0, at(1, 0)), 0);
+    assert_eq!(idle_towers(&state, 0, at(2, 0)), 0);
+    // A cell two steps away leaves it idle.
+    assert_eq!(idle_towers(&state, 0, at(0, 1)), 1);
+    // The enemy's towers are counted for the enemy only.
+    assert_eq!(idle_towers(&state, 1, Bits::EMPTY), 0);
+}
