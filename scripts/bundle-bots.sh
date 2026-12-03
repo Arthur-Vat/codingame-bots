@@ -5,9 +5,10 @@
 # 0045, ADR 0046): it needs `rustup toolchain install 1.90.0`, or
 # CG_RUSTC naming that rustc.
 #
-# With CG_SIZE_REPORT=DIR, also writes DIR/<game>-<bot>.md for each bot: where
-# the characters of the minified bundle go, per module and per item (the
-# bundle is the same with or without it).
+# With CG_SIZE_REPORT=DIR (a relative DIR from the repository's root), also
+# writes DIR/<game>-<bot>.md for each bot: where the characters of the
+# minified bundle go, per module and per item (the bundle is the same with or
+# without it).
 #
 # Usage: [CG_SIZE_REPORT=DIR] scripts/bundle-bots.sh [GAME]
 set -euo pipefail

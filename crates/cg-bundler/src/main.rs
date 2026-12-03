@@ -66,18 +66,7 @@ fn main() -> ExitCode {
     if let Some(report) = &bundled.renamed {
         eprintln!("renamed: {report}");
     }
-    if let Some(path) = &args.size_report {
-        let written = bundled.size_report().and_then(|report| {
-            std::fs::write(path, report.markdown())
-                .map_err(|err| format!("cannot write {}: {err}", path.display()))
-        });
-        if let Err(err) = written {
-            eprintln!("error: size report: {err}");
-            return ExitCode::FAILURE;
-        }
-        eprintln!("wrote the size report {}", path.display());
-    }
-    let bundle = bundled.code;
+    let bundle = bundled.code.clone();
     if cg_size(&bundle) > SIZE_LIMIT {
         eprintln!(
             "warning: the bundle is {} characters (UTF-16 units), over CodinGame's limit of {SIZE_LIMIT}",
@@ -98,6 +87,19 @@ fn main() -> ExitCode {
             );
         }
         None => print!("{bundle}"),
+    }
+    // After the bundle, so that a failing report never keeps it from
+    // being written.
+    if let Some(path) = &args.size_report {
+        let written = bundled.size_report().and_then(|report| {
+            std::fs::write(path, report.markdown())
+                .map_err(|err| format!("cannot write {}: {err}", path.display()))
+        });
+        if let Err(err) = written {
+            eprintln!("error: size report: {err}");
+            return ExitCode::FAILURE;
+        }
+        eprintln!("wrote the size report {}", path.display());
     }
     ExitCode::SUCCESS
 }
