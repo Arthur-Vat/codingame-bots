@@ -19,7 +19,7 @@ Written by Claude from the games of [zasmu's mines](2026-12-03-zasmu-mines.md): 
   - stand five turns later 56% of the time (zasmu's 90%), and their zone is kept 60% of the time (zasmu's 90%);
   - two steps back, ours stand 80% of the time and keep their zone 80% of the time (zasmu's 96% and 93%);
   - we put 61% of these towers on the front, zasmu 53%.
-- **How they fall.** A level 3 is trained next to them (0.92 level-3 trainings in the ply that takes them), a median 4 turns after the build, when the enemy holds 46 gold. That ply takes a median 3 of our active cells. At the build, nothing we measured tells them apart from the towers that stand: not the enemy's gold, the enemy cells around, or the units near.
+- **How they fall.** The enemy trains a level 3 on the tower's own cell (92% of those that fall), a median 4 turns after the build, when it holds 46 gold. That ply takes a median 3 of our active cells. The enemy's gold at the build and the enemy cells and units around do not tell the towers that fall from those that stand.
 - **Near our own HQ.** 15% of ours stand within 3 steps of our own HQ (24% at game turns 15 to 20, 31% after), zasmu's 2%. E110 showed that not building them loses.
 
 ## All towers, as red, by game turn of the build
@@ -66,7 +66,7 @@ Towers built at game turns 7 to 10, by the side's material lead at the start of 
 
 Behind by 30 or more, zasmu's towers on the front fall as often as ours (77% and 75% stand). At a level lead, zasmu's stand and ours do not. The gap is specific to these turns: towers on the front built at game turns 11 to 14 at a level lead stand 71% of the time for both.
 
-Ours two steps back save as many cells of the enemy's next cut as ours on the front, and more (4.75 against 3.96). From there a tower still protects the front cells next to it, and a level 3 must take one of those cells before it can reach the tower.
+Ours two steps back save more cells of the enemy's next cut than ours on the front (4.75 against 3.96). From there a tower still protects the front cells next to it, and a level 3 must take one of those cells before it can reach the tower.
 
 ## How they fall
 
@@ -80,20 +80,23 @@ The towers of the table above that were taken within five turns, and the enemy p
 | Trainings in that ply | 1.98 | 2.52 | 1.54 | 0.77 |
 | Cells the enemy captured in that ply | 2.42 | 3.28 | 2.27 | 2.52 |
 | Our active cells lost in that ply (median) | 3 | 5 | 3 | 2 |
+| The level 3 trained on the tower's own cell | 92% | 75% | 92% | 9% |
 
-A tower falls only to a level 3 (`RULES.md`, "Capture"), and a level 3 stood on the cell in every case. zasmu trains one next to our tower on the front. Ours further back mostly fall to a level 3 that is already there and moves in (0.13 level-3 trainings in that ply).
+A tower falls only to a level 3 (`RULES.md`, "Capture"), and a level 3 stood on the cell in every case. A tower on the front is next to the enemy's land, so the enemy can train a level 3 on its cell directly, and did in 92% of the falls. Ours further back were taken by a level 3 that moved onto the cell in 91% of the falls. zasmu's further back were mostly trained on (75%), probably once the land in front of them had been taken.
 
-At the build, the towers that fall look like those that stand (`why.py`). For ours on the front, the enemy's gold at its next ply is 23 against 24, with 1.08 enemy cells next to the tower against 1.11. The enemy holds a level 3 within 2 steps after its next ply in 4% of the falls against 2%. The level 3 comes later, once the enemy has saved for it.
+At the build, the towers that are taken within five turns and those that are not (`why.py`; "not taken" includes the 5% of our front towers lost otherwise):
+- For ours on the front, the enemy's gold at its next ply is 23 for the taken against 24, and the enemy cells next to the tower 1.08 against 1.11. The enemy holds a level 3 within 2 steps after its next ply in 4% against 2%: the level 3 comes later, once the enemy has saved for it. Our own gold at the build is lower for the taken: 17 against 23.
+- For ours two steps back, the enemy holds a level 3 within 2 steps after its next ply in 20% of the taken against 4%: these fall to a level 3 already near.
 
 ## What follows
 
 - **E137.** At game turns 7 to 14, a tower on a cell next to the enemy's land could count less when the enemy can pay a level 3 within two turns, so that the search builds it one step back. A tower on the front can be taken by one level-3 training. One step back, the enemy first has to take a protected cell.
-- **The limits of this comparison.** Towers on the front stand where the fight is, so this study cannot say that the same tower one step back would have stood. The experiment tests that.
+- **The limits of this comparison.** Towers on the front stand where the fight is, so this study cannot say that the same tower one step back would have stood. And at a level lead zasmu still wins 85% of these games against our 16%, so the stand rates also reflect who wins the fight around the tower. The experiment tests whether building one step back helps.
 - **Later in the game.** zasmu's walls from game turn 15 (overlapping, built two or more a ply) and our towers near our HQ are covered by E068 (the tower wall, accepted), E110 (no towers near the HQ, lost), E129 (distinct protected cells, inconclusive) and E136 (fewer idle towers, lost).
 
 ## Method and files
 
-The scripts are in [2026-12-03-zasmu-towers/](2026-12-03-zasmu-towers/towers.py) (Python 3, standard library only). Run them in a working folder that holds the records (`rec/`), the game files (`gf/`) and `rows.pkl` from [the mines note's](2026-12-03-zasmu-mines.md) `load.py`, in this order:
+The scripts are in [2026-12-03-zasmu-towers/](2026-12-03-zasmu-towers/towers.py) (Python 3, standard library only). Copy them into a working folder that holds the records (`rec/`), the game files (`gf/`) and `rows.pkl` from [the mines note's](2026-12-03-zasmu-mines.md) `load.py`, and run them there in this order:
 1. `python3 towers.py <data>/ice-and-fire` (the towers, `towers.pkl`);
 2. `python3 report.py` (the first table, both seats);
 3. `python3 cond.py` (the lead table, game turns 7 to 10 and 11 to 14);

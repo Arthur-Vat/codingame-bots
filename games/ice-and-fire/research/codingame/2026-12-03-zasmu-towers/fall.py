@@ -20,7 +20,8 @@ for t in S:
              trains=sum(c.startswith('TRAIN') for c in cmds), moves=sum(c.startswith('MOVE') for c in cmds),
              gold=float(rows[q][f'{ec}_gold']), captured=float(rows[j][f'{ec}_captured']) if j in rows else float('nan'),
              our_cells_lost=float(rows[q][f'{oc}_cells']) - float(rows[j][f'{oc}_cells']) if j in rows else float('nan'),
-             l3_on_tower=b[j][t['y']][t['x']][1] == '3')
+             l3_on_tower=b[j][t['y']][t['x']][1] == '3',
+             trained_on=f"TRAIN 3 {t['x']} {t['y']}" in cmds)
     # the level 3 that took it: alive at our next ply's end (still there 2 plies later)?
     out[k].append(d)
 print('| | ' + ' | '.join(f"{'zasmu' if z else 'us'} {'frontier' if f else '2+ steps'} ({len(out[(z,f)])})" for z in (True, False) for f in (True, False)) + ' |')
@@ -32,5 +33,6 @@ for name, fn in [('turns after the build (median)', lambda D: md([d['turns_after
                  ('moves in that ply', lambda D: m([d['moves'] for d in D])),
                  ('cells captured in that ply', lambda D: m([d['captured'] for d in D])),
                  ('our active cells lost in that ply (median)', lambda D: md([d['our_cells_lost'] for d in D])),
-                 ('a level 3 stands on the cell', lambda D: m([d['l3_on_tower'] for d in D]))]:
+                 ('a level 3 stands on the cell', lambda D: m([d['l3_on_tower'] for d in D])),
+                 ('the level 3 trained on the tower itself', lambda D: m([d['trained_on'] for d in D]))]:
     print(f'| {name} | ' + ' | '.join(f'{fn(out[(z,f)]):.2f}' for z in (True, False) for f in (True, False)) + ' |')

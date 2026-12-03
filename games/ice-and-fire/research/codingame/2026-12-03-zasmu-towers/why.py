@@ -37,7 +37,7 @@ for pn, pf in (('frontier', lambda t: t['frontier']), ('2 steps', lambda t: t['d
     print(f'\n### {pn}\n')
     groups = []
     for gn, gf in (('zasmu', lambda t: t['grp'] == 'zasmu'), ('us', lambda t: t['grp'] != 'zasmu')):
-        for fn, ff in (('stood', lambda t: t['fate'][4] != 'taken'), ('fell', lambda t: t['fate'][4] == 'taken')):
+        for fn, ff in (('not taken', lambda t: t['fate'][4] != 'taken'), ('taken', lambda t: t['fate'][4] == 'taken')):
             groups.append((f'{gn} {fn}', [t for t in S if gf(t) and pf(t) and ff(t)]))
     print('| | ' + ' | '.join(f'{n} ({len(g)})' for n, g in groups) + ' |')
     print('|---' * (len(groups) + 1) + '|')
