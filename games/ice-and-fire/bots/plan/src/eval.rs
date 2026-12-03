@@ -818,7 +818,7 @@ pub const WEIGHTS: [i64; TERMS] = [
 /// a mine or a cell's income pays back within the horizon of the strike
 /// that the pressure term saves for (E111 found a mine's 15 gold counted
 /// twice there, as gold and as pressure, against 4 of income).
-pub const PRESSURE_TURNS: i64 = 1;
+pub const PRESSURE_TURNS: i64 = 2;
 
 /// The first game turn at which [`PRESSURE_TURNS`] holds (E135).
 pub const PRESSURE_FROM: u32 = 0;
