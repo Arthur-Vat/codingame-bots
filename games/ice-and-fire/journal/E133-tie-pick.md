@@ -5,7 +5,7 @@ pull_request: "#NN"
 parent: ice-and-fire-v037
 hypothesis: Which tie order serves blue's opening better, the raw cell index or the half-turn's, depends on the map; a cheap playout of both openings with the greedy opening rule, keeping the order with the higher Voronoi lead at the handover, picks it, and beats both v037 (raw always) and E130's symmetric ties (mirrored always).
 change: On the opening's first plan, `ties::mirrored_is_better` plays both sides with `econ::turn_with` up to the handover twice, our ties raw and mirrored, the opponent's raw, and sets our side's ties to the order with the higher Voronoi lead (mirrored on a tie), for blue (`TiePick::Blue`) or for either seat (`TiePick::Both`, red's mirrored order through `Params::mirror_red`).
-release: pending
+release: ice-and-fire-v038
 sprt: pending
 elo: none
 pairs: none
@@ -103,3 +103,15 @@ On maps no screening or SPRT had played, the symmetric ties read +9.1,
 as the pooled +10.5 of E130's study, and the pick doubles it, as the
 study's held-out maps foretold (about +18). Picking red's order as well
 adds nothing (+18.4 against +18.3).
+
+## The release
+
+The owner chose (2026-12-03, "SPRT `pick` as v038") to make `pick` the
+candidate: `pickboth` gained no more and changes red's opening, which the
+study never measured. `ice-and-fire-v038` is `pick` (`TiePick::Blue`, the
+code of `4837fb9`), made with `scripts/new-release.sh`: 92,454 characters.
+Its SPRT plays against `ice-and-fire-v037` on maps of its own (ADR 0066).
+
+## SPRT
+
+Pending.
