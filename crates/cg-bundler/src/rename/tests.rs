@@ -464,7 +464,12 @@ fn the_middle_of_a_std_path_is_kept_only_there() {
         .collect();
     // `new` and `len` keep their names as members; a local `len` would be
     // renamed.
-    assert_eq!(positions, ["cell", "collections", "new", "new", "len"]);
+    // `max` ends a std path that no `use` imports, so it keeps its name at
+    // that place only.
+    assert_eq!(
+        positions,
+        ["cell", "collections", "new", "new", "max", "len"]
+    );
     let (out, report) = rename(source, &rustc()).unwrap();
     assert_eq!(report.refused, 0);
     assert!(out.contains("use std::cell::RefCell;"), "{out}");
@@ -840,4 +845,159 @@ fn a_member_name_whose_shorthands_cost_more_is_kept() {
         fn main() { println!(\"{}\", make(2).0.count); }";
     let names = mapping(source);
     assert!(!names.contains_key("count"), "{names:?}");
+}
+
+#[test]
+fn names_the_bundle_owns_are_renamed_at_their_member_places() {
+    // `set`, `value`, `valid`, `test`, `new`, `line` and `DEFAULT` are std
+    // members too, but here they belong to the bundle's types: a field, an
+    // inherent method, an associated const, a variant, a prelude macro's name.
+    let source = "#[derive(Clone, Copy)]
+        struct Bits { valid: u64, value: u8 }
+        enum Kind { Guard, Other }
+        impl Bits {
+            const DEFAULT: Bits = Bits { valid: 3, value: 1 };
+            fn new(valid: u64) -> Bits { Bits { valid, value: 0 } }
+            fn set(&mut self, at: u32) { self.valid |= 1 << at; }
+            fn test(&self, at: u32) -> bool { self.valid >> at & 1 == 1 }
+            fn value(&self) -> u8 { self.value + 1 }
+        }
+        fn kind(n: u8) -> Kind { if n > 1 { Kind::Guard } else { Kind::Other } }
+        fn main() {
+            let mut bits = Bits::new(Bits::DEFAULT.valid);
+            bits.set(4);
+            let mut line = Vec::new();
+            line.push(bits.test(4));
+            line.push(bits.test(5));
+            let guard = matches!(kind(bits.value()), Kind::Guard);
+            println!(\"{line:?} {} {guard}\", bits.value());
+        }";
+    let tokens = tokens(source).unwrap();
+    let kept = kept(&tokens, StdNames::get());
+    for name in [
+        "set", "value", "valid", "test", "new", "line", "DEFAULT", "Guard",
+    ] {
+        assert!(!kept.names.contains(name), "{name}");
+    }
+    // The places that stay are std's: `Vec::new` and `Vec::push`.
+    let places: Vec<&str> = kept
+        .positions
+        .iter()
+        .map(|&at| tokens[at].text.as_str())
+        .collect();
+    assert_eq!(places, ["new", "push", "push"]);
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert_eq!(report.refused, 0, "{out}");
+    for gone in [
+        "set", "value", "valid", "test", "DEFAULT", "Guard", "line", "Bits",
+    ] {
+        assert!(!out.contains(gone), "{gone} in {out}");
+    }
+    assert!(out.contains("Vec::new()"), "{out}");
+    assert!(!out.contains("fn new"), "{out}");
+    assert_eq!(
+        output_of(&out, "owned-after"),
+        output_of(source, "owned-before")
+    );
+}
+
+#[test]
+fn names_that_std_or_its_traits_may_reach_keep_their_member_places() {
+    // `max` is a method of `Ord`, which `Bits` could implement; `get` is a
+    // method of the bundle's trait, implemented for `Vec` too; `fmt` belongs
+    // to `Display`. `valid` is the bundle's alone.
+    let source = "use std::cell::Cell;
+        use std::fmt;
+        struct Bits { valid: u64 }
+        trait Look { fn get(&self) -> u64; }
+        impl Look for Vec<u64> { fn get(&self) -> u64 { self[0] } }
+        impl Look for Bits { fn get(&self) -> u64 { self.valid } }
+        impl Bits { fn max(&self) -> u64 { self.valid } }
+        impl fmt::Display for Bits {
+            fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { write!(f, \"{}\", self.valid) }
+        }
+        fn main() {
+            let bits = Bits { valid: 1 };
+            let cell = Cell::new(1);
+            println!(\"{} {} {} {}\", bits.max(), cell.get(), Look::get(&vec![7u64]), bits.get());
+            println!(\"{bits}\");
+        }";
+    let tokens = tokens(source).unwrap();
+    let kept = kept(&tokens, StdNames::get());
+    let places = |name: &str| {
+        kept.positions
+            .iter()
+            .filter(|&&at| tokens[at].text == name)
+            .count()
+    };
+    assert_eq!(places("max"), 2);
+    assert_eq!(places("get"), 6);
+    assert!(kept.names.contains("fmt"));
+    assert!(!kept.names.contains("valid") && places("valid") == 0);
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert_eq!(report.refused, 0, "{out}");
+    for kept in ["fn max(", ".max()", ".get()", "fn fmt(", "::get(&"] {
+        assert!(out.contains(kept), "{kept} in {out}");
+    }
+    assert_eq!(out.matches("fn get(").count(), 3, "{out}");
+    assert!(!out.contains("valid"), "{out}");
+    assert_eq!(
+        output_of(&out, "kept-after"),
+        output_of(source, "kept-before")
+    );
+}
+
+#[test]
+fn an_owned_name_that_a_std_type_also_has_is_undone() {
+    // `set` is defined on `Bits` and called on a `Cell`: renaming all its
+    // places does not compile, and the name keeps its text.
+    let source = "use std::cell::Cell;
+        struct Bits { on: u64 }
+        impl Bits { fn set(&mut self, at: u32) { self.on |= 1 << at; } }
+        fn main() {
+            let mut bits = Bits { on: 0 };
+            bits.set(3);
+            let cell = Cell::new(1);
+            cell.set(2);
+            println!(\"{} {}\", bits.on, cell.get());
+        }";
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert!(report.refused >= 1, "{report:?}");
+    assert!(out.contains("fn set(") && out.contains(".set(2)"), "{out}");
+    assert_eq!(
+        output_of(&out, "undone-after"),
+        output_of(source, "undone-before")
+    );
+}
+
+#[test]
+fn a_std_path_ends_where_it_is_used_not_everywhere() {
+    // `std::mem::replace(..)` keeps `replace` at that place; the bundle's
+    // own `replace` is renamed. `use std::mem::swap` imports `swap`, kept
+    // everywhere.
+    let source = "use std::mem::swap;
+        struct Top { replace: u8 }
+        fn main() {
+            let mut top = Top { replace: 3 };
+            let mut other = 1u8;
+            swap(&mut top.replace, &mut other);
+            let replace = std::mem::replace(&mut top.replace, 9);
+            println!(\"{} {} {}\", top.replace, other, replace);
+        }";
+    let tokens = tokens(source).unwrap();
+    let kept = kept(&tokens, StdNames::get());
+    assert!(kept.names.contains("swap") && !kept.names.contains("replace"));
+    let (out, _) = rename(source, &rustc()).unwrap();
+    assert!(
+        out.contains("std::mem::replace(") && out.contains("swap("),
+        "{out}"
+    );
+    assert!(
+        !out.contains("top.replace") && !out.contains("let replace"),
+        "{out}"
+    );
+    assert_eq!(
+        output_of(&out, "path-after"),
+        output_of(source, "path-before")
+    );
 }

@@ -292,7 +292,7 @@ fn methods(tokens: &[Token], blocked: &[bool]) -> Vec<Method> {
 
 /// The index after the generic parameters that open with the `<` at
 /// `open`, or `None` when they do not close.
-fn angle_end(tokens: &[Token], open: usize) -> Option<usize> {
+pub(super) fn angle_end(tokens: &[Token], open: usize) -> Option<usize> {
     let mut depth = 0i32;
     let mut at = open;
     while let Some(token) = tokens.get(at) {

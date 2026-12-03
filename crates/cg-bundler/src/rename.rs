@@ -46,15 +46,19 @@
 //! - a keyword, a primitive type, `main`, a name that starts with `_` (rustc
 //!   reads that as "unused on purpose"), a raw identifier (`r#type`), a
 //!   macro fragment specifier (`expr`, `ident`...), the name of a std crate,
-//!   or a name of a std prelude;
+//!   or a name of a std prelude (not those of the prelude's macros and
+//!   attributes, `test` and `line`, which name no value, type or module: a
+//!   local, a field or a method of that name is renamed, and the macro is
+//!   kept where it is called with `!` or written in an attribute);
 //! - a macro called with `!`, unless the bundle defines it with
 //!   `macro_rules!` and std defines no name like it;
 //! - at its member places, when std defines a member of that name that code
 //!   outside std can reach (a `pub` `fn`, `const`, `type` or `static`, an
 //!   item of a trait or a trait impl, or a `pub` field; rustc's method
-//!   lookup skips the others): after `.` or `::`, after `fn` or `type` in
-//!   an `impl` or a `trait` (`x.len()`, `u32::MAX`, `fn fmt` in an `impl
-//!   Display`, `type Item`; a free `fn next` is renamed with its calls), in an
+//!   lookup skips the others), and the bundle does not own the name (see
+//!   below): after `.` or `::`, after `fn`, `const` or `type` in an `impl`
+//!   or a `trait` (`x.len()`, `u32::MAX`, `fn fmt` in an `impl Display`,
+//!   `type Item`; a free `fn next` is renamed with its calls), in an
 //!   associated type binding (`Iterator<Item = u8>`), and, for a name with
 //!   such a place, where it names a field (`struct Link { next: u8 }`,
 //!   `Link { next: 1 }`). There such a name may mean std's member, and
@@ -66,7 +70,27 @@
 //!   `Link { next: a }` (where braces follow a `CamelCase` name or `Self`;
 //!   rustc rejects a wrong guess, and a renaming that does not compile is
 //!   undone). A name is renamed only where that saves more than its
-//!   shorthands grow;
+//!   shorthands grow. A name is *owned* by the bundle, and renamed at its
+//!   member places too, when the bundle defines it as a field of one of its
+//!   structs, a variant of one of its enums, or a `fn`, `const` or `type` in
+//!   an inherent `impl` of one of its types or in an `impl` for one of its
+//!   types of a trait of its own (`set`, `value`, `valid`, `new`, `DEFAULT`
+//!   of the bundle's types), and defines it in no other way: its
+//!   definitions, its `.name` calls and fields, and `Type::name` and
+//!   `Self::name` of the bundle's types and traits are renamed. Not owned,
+//!   and kept at its member places as above, is a name that the bundle also
+//!   defines in an `impl` of a std trait (`fn fmt`, `fn next`: the trait
+//!   fixes the name), in an `impl` of a trait of its own for a std type or a
+//!   generic parameter, or in a trait of its own that has such an impl (the
+//!   trait would reach std types, and a renamed call could silently pick
+//!   another method), and a name that is a method of a std trait
+//!   ([`STD_TRAIT_ITEMS`]: `max`, `len`, `next`, `map`...), which a type of
+//!   the bundle may implement, so that a call could reach the trait's
+//!   method before the type's own. A path whose first name is no type or
+//!   trait of the bundle (`Vec::new`, `T::new`) keeps an owned name at that
+//!   place. A call `.name()` on a std type (`Cell::set` beside the bundle's
+//!   own `set`) cannot be told from the bundle's by tokens: rustc rejects
+//!   the renamed call, and the name keeps its text everywhere;
 //! - the last segment of a path that starts with `std::`, `core::` or
 //!   `alloc::`, a name a `use` tree of such a path imports (`io` in
 //!   `use std::io::{self, Read}`), or a name after `::` in a path whose
@@ -75,7 +99,10 @@
 //!   (`io::stdin` after `use std::io`, `Ordering::Less`,
 //!   `Vec::with_capacity`, `u32::MAX`), except that a member of std there
 //!   that no use tree imports keeps its name at its member places only
-//!   (see above: a local `from` beside `u64::from`). Only a path's first
+//!   (see above: a local `from` beside `u64::from`), and at the end of a
+//!   path of that kind (`new` in `std::cell::RefCell::new(..)`, `max` in
+//!   `std::cmp::max(..)`), so that the bundle's own `new` or `max` can be
+//!   renamed. Only a path's first
 //!   name leads: `crate::board::Ordering::Less` is the bundle's own path;
 //! - in an attribute (`#[derive(Clone)]`, `#[allow(dead_code)]`);
 //! - in braces in a string literal, where formatting macros read names
@@ -123,6 +150,7 @@
 mod captures;
 mod forms;
 mod kept;
+mod owned;
 
 pub use captures::{calls, Call, Capture};
 pub use forms::{forms, Forms, Method, Uses, ALIASED};
@@ -951,7 +979,7 @@ pub(crate) fn is_fixed(name: &str, std: &StdNames) -> bool {
         || FRAGMENTS.contains(&name)
         || name.starts_with('_')
         || name.starts_with("r#")
-        || std.prelude(name)
+        || (std.prelude(name) && !PRELUDE_MACROS.contains(&name))
 }
 
 /// The index after the group that opens at `open` (`(`, `[` or `{`), or
@@ -1006,3 +1034,194 @@ pub(crate) fn braced_words(literal: &str) -> Vec<&str> {
 
 #[cfg(test)]
 mod tests;
+/// The names of std's macros and attributes that are in a prelude but name
+/// no value, type or module: no local, field, method or item of the bundle
+/// can clash with them, and a macro is kept where it is called with `!` or
+/// written in an attribute.
+const PRELUDE_MACROS: &[&str] = &[
+    "alloc_error_handler",
+    "assert",
+    "bench",
+    "builtin",
+    "cfg",
+    "cfg_accessible",
+    "cfg_eval",
+    "column",
+    "compile_error",
+    "concat",
+    "concat_bytes",
+    "define_opaque",
+    "derive",
+    "derive_const",
+    "env",
+    "file",
+    "format_args",
+    "format_args_nl",
+    "global_allocator",
+    "include",
+    "include_bytes",
+    "include_str",
+    "line",
+    "log_syntax",
+    "module_path",
+    "option_env",
+    "stringify",
+    "test",
+    "test_case",
+    "trace_macros",
+    "type_ascribe",
+];
+
+/// The items of std's traits (the methods, constants and types that code
+/// calls or implements), by name. A method of the bundle with one of these
+/// names is never made an owned name (see [`owned`]): a type of the bundle
+/// may implement the trait, and a call that reaches the trait's method
+/// before the type's own (a by-value `self` is tried before `&self`) would
+/// change meaning when only one of them is renamed.
+pub(crate) const STD_TRAIT_ITEMS: &[&str] = &[
+    // Clone, Default, From, Into, TryFrom, TryInto, FromStr, ToString, ToOwned
+    "clone",
+    "clone_from",
+    "clone_into",
+    "default",
+    "from",
+    "into",
+    "try_from",
+    "try_into",
+    "from_str",
+    "to_string",
+    "to_owned",
+    // PartialEq, Eq, PartialOrd, Ord, Hash
+    "eq",
+    "ne",
+    "partial_cmp",
+    "lt",
+    "le",
+    "gt",
+    "ge",
+    "cmp",
+    "max",
+    "min",
+    "clamp",
+    "hash",
+    "hash_slice",
+    "finish",
+    "write",
+    // Display, Debug, Error, Write, Read, BufRead
+    "fmt",
+    "write_str",
+    "write_char",
+    "write_fmt",
+    "source",
+    "description",
+    "cause",
+    "flush",
+    "write_all",
+    "read",
+    "read_to_string",
+    "read_to_end",
+    "read_exact",
+    "read_line",
+    "lines",
+    "bytes",
+    // Deref, Drop, AsRef, AsMut, Borrow, Any
+    "deref",
+    "deref_mut",
+    "drop",
+    "as_ref",
+    "as_mut",
+    "borrow",
+    "borrow_mut",
+    "type_id",
+    // Operators
+    "add",
+    "sub",
+    "mul",
+    "div",
+    "rem",
+    "neg",
+    "not",
+    "bitand",
+    "bitor",
+    "bitxor",
+    "shl",
+    "shr",
+    "add_assign",
+    "sub_assign",
+    "mul_assign",
+    "div_assign",
+    "rem_assign",
+    "bitand_assign",
+    "bitor_assign",
+    "bitxor_assign",
+    "shl_assign",
+    "shr_assign",
+    "index",
+    "index_mut",
+    "call",
+    "call_mut",
+    "call_once",
+    // Iterator, DoubleEndedIterator, ExactSizeIterator, IntoIterator,
+    // FromIterator, Extend, Sum, Product
+    "next",
+    "next_back",
+    "nth_back",
+    "size_hint",
+    "count",
+    "last",
+    "nth",
+    "step_by",
+    "chain",
+    "zip",
+    "map",
+    "for_each",
+    "filter",
+    "filter_map",
+    "enumerate",
+    "peekable",
+    "skip_while",
+    "take_while",
+    "map_while",
+    "skip",
+    "take",
+    "scan",
+    "flat_map",
+    "flatten",
+    "fuse",
+    "inspect",
+    "by_ref",
+    "collect",
+    "partition",
+    "fold",
+    "reduce",
+    "all",
+    "any",
+    "find",
+    "find_map",
+    "position",
+    "rposition",
+    "max_by",
+    "max_by_key",
+    "min_by",
+    "min_by_key",
+    "rev",
+    "unzip",
+    "copied",
+    "cloned",
+    "cycle",
+    "sum",
+    "product",
+    "try_fold",
+    "try_for_each",
+    "rfold",
+    "rfind",
+    "is_sorted",
+    "is_sorted_by",
+    "is_sorted_by_key",
+    "len",
+    "is_empty",
+    "into_iter",
+    "from_iter",
+    "extend",
+    "extend_one",
+];
