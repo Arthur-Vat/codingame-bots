@@ -82,3 +82,24 @@ The variants, each one constant from `control`:
   played, so this variant tests what the study could not.
 
 The bundled bot is 92,467 characters.
+
+## Screening
+
+Against `ice-and-fire-v037`, 3,200 pairs a variant, 4 shards, at
+CodinGame's speed, on the run's own maps (seed 47069308818, ADR 0066)
+([run 47069308818](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47069308818)):
+
+| Experiment | Variant | Elo over ice-and-fire-v037 [95%] |
+| --- | --- | --- |
+| E133 | control | +1.7 [−3.8, +7.3] |
+| E133 | sym | +9.1 [+0.8, +17.4] |
+| E133 | pick | +18.3 [+11.0, +25.5] |
+| E133 | pickboth | +18.4 [+10.4, +26.3] |
+
+Faults: 4, 1, 0 and 0 timeouts of `control`, `sym`, `pick` and
+`pickboth`, 0 to 2 of v037 per variant; no crash or invalid answer.
+
+On maps no screening or SPRT had played, the symmetric ties read +9.1,
+as the pooled +10.5 of E130's study, and the pick doubles it, as the
+study's held-out maps foretold (about +18). Picking red's order as well
+adds nothing (+18.4 against +18.3).
