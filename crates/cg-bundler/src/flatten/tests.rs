@@ -606,4 +606,33 @@ fn main() {
 "#;
     let text = assert_flattens(source, "enum-uses");
     assert!(has(&text, "use Dir1::*;"), "{text}");
+    assert!(has(&text, "use Dir1::{Left as L, Right};"), "{text}");
+}
+
+#[test]
+fn a_variant_named_like_a_renamed_fn_keeps_its_meaning() {
+    // Variant `P` of `b::E` is matched through a body glob, while `a` has
+    // an `E` with the same variants and a function `P`: the flat names must
+    // keep each `P` and each `E` what it was.
+    let source = r#"
+mod a {
+    #[derive(Clone, Copy)]
+    pub enum E { P, Q }
+    #[allow(non_snake_case)]
+    pub fn P() -> u32 { 7 }
+}
+mod b {
+    #[derive(Clone, Copy)]
+    pub enum E { P, Q }
+    pub fn name(e: E) -> u32 {
+        use E::*;
+        match e { P => 1, Q => 2 }
+    }
+}
+fn main() {
+    println!("{} {} {}", a::P(), b::name(b::E::Q), matches!(a::E::P, a::E::Q));
+}
+"#;
+    let text = assert_flattens(source, "variant-and-fn");
+    assert!(has(&text, "use E1::*;"), "{text}");
 }
