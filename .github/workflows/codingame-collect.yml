@@ -24,7 +24,7 @@ name: CodinGame collection
 # with the candidate's file on the data branch. The scheduled runs and the
 # normal dispatches pass --candidate-of-the-day, so that the day's later runs
 # resume an unfinished test day (with its stored candidate, 250 maps) rather
-# than make the normal batch.
+# than make the normal batch, and make none after the day's test day is done.
 #
 # The token: the secret CODINGAME_TOKEN of the environment `codingame`, whose
 # deployment branches the owner limits to main, so that no other branch's run
