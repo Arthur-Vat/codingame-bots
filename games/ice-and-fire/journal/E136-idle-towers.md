@@ -51,4 +51,17 @@ level 2 or more step).
 
 ## Screening
 
-Pending.
+Run 47114400198 on GitHub, 800 pairs a variant against
+`ice-and-fire-v038` on the run's own maps, 4 shards, at CodinGame's speed:
+
+| Variant | Elo over ice-and-fire-v038 [95%] |
+| --- | --- |
+| control | +3.0 [−7.8, +13.9] |
+| idle10 | −17.8 [−32.7, −3.0] |
+| idle20 | −49.0 [−64.8, −33.4] |
+| nowall | −52.5 [−67.9, −37.3] |
+
+Before it, 40 local pairs of each against v038 (seed 136, time scale
+0.256), towers and mines built a game at game turns 8 to 15: nowall 2.25
+towers and 1.02 mines against v038's 2.79 and 1.23; idle20 2.48 and 1.52
+against 2.79 and 1.48. Fewer towers, but the gold did not go to mines.
