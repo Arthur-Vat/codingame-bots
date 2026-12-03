@@ -6,11 +6,11 @@ parent: ice-and-fire-v037
 hypothesis: Which tie order serves blue's opening better, the raw cell index or the half-turn's, depends on the map; a cheap playout of both openings with the greedy opening rule, keeping the order with the higher Voronoi lead at the handover, picks it, and beats both v037 (raw always) and E130's symmetric ties (mirrored always).
 change: On the opening's first plan, `ties::mirrored_is_better` plays both sides with `econ::turn_with` up to the handover twice, our ties raw and mirrored, the opponent's raw, and sets our side's ties to the order with the higher Voronoi lead (mirrored on a tie), for blue (`TiePick::Blue`) or for either seat (`TiePick::Both`, red's mirrored order through `Params::mirror_red`).
 release: ice-and-fire-v038
-sprt: pending
-elo: none
-pairs: none
-full_time: none
-decision: pending
+sprt: accepted
+elo: +12.9 [+3.3, +22.4]
+pairs: 2000
+full_time: +12.9 [+3.3, +22.4]
+decision: waiting
 cg_rank: not reported
 ---
 
@@ -114,4 +114,13 @@ Its SPRT plays against `ice-and-fire-v037` on maps of its own (ADR 0066).
 
 ## SPRT
 
-Pending.
+On #438 at head `8a2098c`, at CodinGame's speed and real limit, in blocks
+of 10 pairs over 8 runners, on the candidate's own seed 854398777087864477
+(ADR 0066) ([run 47076586199](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47076586199)):
+the smoke test against `random` won its 100 pairs; against
+`ice-and-fire-v037`, after 2,000 pairs (4,000 games), +12.9 [+3.3, +22.4],
+LLR 3.31 (bounds ±2.94): accepted. Faults: 10 timeouts of v038 and 6 of
+v037 in 4,000 games, no crash or invalid answer.
+
+The estimate is below +15, so by ADR 0062 the gain waits: #438 stays open
+with `decision: waiting` until the next experiment's release carries it.
