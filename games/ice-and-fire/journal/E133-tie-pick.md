@@ -1,7 +1,7 @@
 ---
 id: E133
 date: 2026-12-03
-pull_request: "#NN"
+pull_request: "#438"
 parent: ice-and-fire-v037
 hypothesis: Which tie order serves blue's opening better, the raw cell index or the half-turn's, depends on the map; a cheap playout of both openings with the greedy opening rule, keeping the order with the higher Voronoi lead at the handover, picks it, and beats both v037 (raw always) and E130's symmetric ties (mirrored always).
 change: On the opening's first plan, `ties::mirrored_is_better` plays both sides with `econ::turn_with` up to the handover twice, our ties raw and mirrored, the opponent's raw, and sets our side's ties to the order with the higher Voronoi lead (mirrored on a tie), for blue (`TiePick::Blue`) or for either seat (`TiePick::Both`, red's mirrored order through `Params::mirror_red`).
