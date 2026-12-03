@@ -1,0 +1,271 @@
+ice-and-fire-20020-p128-1	15	ours=TRAIN 2 5 5;MOVE 3 10 3;MOVE 7 4 8;MOVE 4 7 5	ours_score=39	played_score=32	same=no
+ice-and-fire-20020-p128-1	17	ours=BUILD TOWER 6 7;MOVE 8 6 5;MOVE 7 3 8;MOVE 3 11 3;MOVE 4 7 8;TRAIN 1 6 4	ours_score=75	played_score=-138	same=no
+ice-and-fire-20020-p141-0	18	ours=MOVE 1 7 3;MOVE 14 7 5;BUILD TOWER 6 5;MOVE 8 7 4;MOVE 5 2 6;TRAIN 1 8 5	ours_score=51	played_score=51	same=yes
+ice-and-fire-20020-p141-0	20	ours=BUILD TOWER 2 5;MOVE 15 9 5;MOVE 1 8 3;MOVE 8 8 4;MOVE 5 1 6;TRAIN 1 0 6	ours_score=-79	played_score=-79	same=yes
+ice-and-fire-20020-p149-0	18	ours=BUILD TOWER 3 6;MOVE 14 7 3;MOVE 2 3 8;MOVE 8 4 3;MOVE 1 6 2;TRAIN 1 9 4	ours_score=74	played_score=58	same=no
+ice-and-fire-20020-p149-0	20	ours=TRAIN 3 3 7;MOVE 14 8 3;MOVE 1 7 2;MOVE 5 2 6;MOVE 8 3 3	ours_score=-49	played_score=-49	same=yes
+ice-and-fire-20020-p149-0	22	ours=TRAIN 1 4 7;MOVE 18 3 8;MOVE 5 2 7;MOVE 1 8 2;MOVE 14 9 3;MOVE 8 2 3	ours_score=-100	played_score=-425	same=no
+ice-and-fire-20020-p17-1	17	ours=TRAIN 1 2 7;MOVE 3 8 4;BUILD TOWER 3 7;MOVE 14 4 8	ours_score=16	played_score=16	same=yes
+ice-and-fire-20020-p17-1	19	ours=MOVE 3 8 3;MOVE 14 5 8;BUILD TOWER 8 5;MOVE 16 1 7;MOVE 4 7 6	ours_score=-43	played_score=-47	same=no
+ice-and-fire-20020-p17-1	21	ours=TRAIN 1 7 4;MOVE 14 5 9;BUILD TOWER 5 8;MOVE 4 7 7;MOVE 3 9 3;MOVE 16 1 6	ours_score=-88	played_score=-61	same=no
+ice-and-fire-20020-p17-1	23	ours=MOVE 16 2 6;BUILD TOWER 11 10;MOVE 8 6 6;TRAIN 1 2 5;MOVE 18 1 8;MOVE 14 6 9	ours_score=-381	played_score=-381	same=yes
+ice-and-fire-20020-p213-0	10	ours=MOVE 2 3 4;MOVE 5 5 3;MOVE 1 4 0;TRAIN 1 5 4	ours_score=-15	played_score=-23	same=no
+ice-and-fire-20020-p213-0	12	ours=MOVE 5 5 4;MOVE 8 6 4;MOVE 1 5 0;MOVE 2 2 4;TRAIN 1 5 5;TRAIN 1 6 5	ours_score=-1	played_score=-1	same=yes
+ice-and-fire-20020-p213-0	14	ours=MOVE 1 4 0;MOVE 2 2 3;MOVE 5 4 4;BUILD TOWER 5 4;MOVE 8 7 4	ours_score=-28	played_score=-28	same=yes
+ice-and-fire-20020-p213-0	16	ours=MOVE 1 3 0;MOVE 8 7 3;BUILD MINE 1 0;MOVE 2 1 3;MOVE 5 4 3	ours_score=-29	played_score=-29	same=yes
+ice-and-fire-20020-p213-0	18	ours=MOVE 2 0 3;MOVE 8 7 2;MOVE 1 4 0;MOVE 5 4 2	ours_score=-5	played_score=-5	same=yes
+ice-and-fire-20020-p213-0	20	ours=MOVE 8 6 2;TRAIN 3 6 5;MOVE 2 0 2;MOVE 5 5 2;MOVE 1 5 0	ours_score=-40	played_score=-40	same=yes
+ice-and-fire-20020-p213-0	22	ours=MOVE 5 5 1;TRAIN 3 6 5;MOVE 1 6 0;MOVE 8 6 1;MOVE 2 0 1;BUILD MINE 3 3	ours_score=-74	played_score=-74	same=yes
+ice-and-fire-20020-p213-0	24	ours=BUILD TOWER 4 3;BUILD TOWER 6 2;BUILD TOWER 2 4;MOVE 1 7 0;MOVE 8 7 1;MOVE 2 0 2	ours_score=-102	played_score=-102	same=yes
+ice-and-fire-20020-p213-0	26	ours=MOVE 2 0 3;TRAIN 3 5 5;MOVE 8 8 1;MOVE 1 7 1	ours_score=-99	played_score=-99	same=yes
+ice-and-fire-20020-p213-0	28	ours=TRAIN 3 5 5;MOVE 2 0 4;MOVE 5 6 1;BUILD TOWER 3 0;MOVE 1 7 2	ours_score=-119	played_score=-119	same=yes
+ice-and-fire-20020-p213-0	30	ours=TRAIN 3 5 5;BUILD TOWER 1 1;MOVE 2 1 4;MOVE 5 7 1	ours_score=-111	played_score=-111	same=yes
+ice-and-fire-20020-p213-0	32	ours=MOVE 2 1 5;BUILD TOWER 5 0;MOVE 1 7 3;MOVE 5 7 2	ours_score=-130	played_score=-132	same=no
+ice-and-fire-20020-p213-0	34	ours=TRAIN 3 5 3;MOVE 2 2 5	ours_score=-156	played_score=-158	same=no
+ice-and-fire-20020-p213-0	36	ours=BUILD MINE 1 5;MOVE 25 5 4;MOVE 2 2 6;TRAIN 1 6 4;TRAIN 3 5 5;MOVE 8 8 2	ours_score=-208	played_score=-309	same=no
+ice-and-fire-20020-p213-0	38	ours=MOVE 1 6 3;MOVE 28 6 6;MOVE 27 5 6;MOVE 2 2 5;MOVE 5 7 3;MOVE 8 7 2	ours_score=-500609	played_score=-500609	same=yes
+ice-and-fire-20020-p213-0	40	ours=MOVE 8 7 1	ours_score=-1000000	played_score=-1000000	same=no
+ice-and-fire-20020-p233-1	41	ours=WAIT	ours_score=79	played_score=79	same=yes
+ice-and-fire-20020-p233-1	43	ours=TRAIN 3 5 5;TRAIN 3 4 5;TRAIN 1 4 4;TRAIN 1 3 4;TRAIN 1 2 4;TRAIN 1 1 4;TRAIN 1 4 3;TRAIN 1 4 2;MOVE 22 4 6	ours_score=-28	played_score=-55	same=no
+ice-and-fire-20020-p233-1	45	ours=BUILD TOWER 9 7;MOVE 9 10 7;BUILD TOWER 9 9	ours_score=-215	played_score=-253	same=no
+ice-and-fire-20020-p233-1	47	ours=MOVE 9 10 8;MOVE 30 5 6;MOVE 18 5 5;MOVE 28 9 10	ours_score=-288	played_score=-288	same=yes
+ice-and-fire-20020-p233-1	49	ours=MOVE 9 10 7;MOVE 30 4 6	ours_score=-314	played_score=-314	same=yes
+ice-and-fire-20020-p233-1	51	ours=BUILD TOWER 10 9	ours_score=-464	played_score=-500372	same=no
+ice-and-fire-20020-p233-1	53	ours=MOVE 4 11 6	ours_score=-1000000	played_score=-1000000	same=no
+ice-and-fire-20020-p254-0	10	ours=MOVE 5 3 5;TRAIN 1 4 5;MOVE 1 4 2;MOVE 2 1 2	ours_score=-31	played_score=-31	same=no
+ice-and-fire-20020-p254-0	12	ours=MOVE 1 4 1;MOVE 8 5 5;MOVE 5 3 6;MOVE 2 1 5;TRAIN 1 6 5	ours_score=-23	played_score=-94	same=no
+ice-and-fire-20020-p254-0	14	ours=TRAIN 1 5 5;TRAIN 2 6 5;MOVE 5 3 6;MOVE 1 5 1;MOVE 2 1 5;MOVE 8 4 6	ours_score=-108	played_score=-108	same=no
+ice-and-fire-20020-p254-0	16	ours=MOVE 1 4 3;MOVE 2 2 5;TRAIN 1 4 4;TRAIN 1 3 4	ours_score=-247	played_score=-247	same=yes
+ice-and-fire-20020-p254-0	18	ours=MOVE 15 2 4;BUILD TOWER 5 2;MOVE 14 3 4;MOVE 1 4 2	ours_score=-360	played_score=-368	same=no
+ice-and-fire-20020-p254-0	20	ours=BUILD TOWER 2 2;MOVE 15 1 4	ours_score=-523	played_score=-569	same=no
+ice-and-fire-20020-p302-1	11	ours=MOVE 3 10 7;MOVE 7 5 7;MOVE 6 6 7;MOVE 4 7 7;TRAIN 1 5 6	ours_score=23	played_score=10	same=no
+ice-and-fire-20020-p302-1	13	ours=TRAIN 1 7 6;MOVE 8 5 7;MOVE 6 6 6;MOVE 4 8 5;MOVE 3 9 5;MOVE 7 4 7	ours_score=29	played_score=-72	same=no
+ice-and-fire-20020-p302-1	15	ours=MOVE 4 7 6;MOVE 6 6 6;BUILD TOWER 6 7;MOVE 3 9 5;TRAIN 1 6 5	ours_score=-71	played_score=-64	same=no
+ice-and-fire-20020-p302-1	17	ours=TRAIN 1 8 5;MOVE 4 7 5;MOVE 7 4 9;MOVE 3 10 7;MOVE 6 7 6;TRAIN 1 5 7	ours_score=-99	played_score=-95	same=no
+ice-and-fire-20020-p302-1	19	ours=BUILD TOWER 8 6;MOVE 4 8 5;MOVE 6 7 5;MOVE 3 10 6;BUILD MINE 10 10;MOVE 7 3 9	ours_score=-69	played_score=-69	same=yes
+ice-and-fire-20020-p302-1	21	ours=MOVE 3 10 5;TRAIN 2 7 4;MOVE 4 9 5;MOVE 7 3 8;TRAIN 1 3 7	ours_score=-18	played_score=-18	same=yes
+ice-and-fire-20020-p302-1	23	ours=MOVE 7 2 8;MOVE 4 9 4;MOVE 3 10 4;MOVE 17 7 3;BUILD TOWER 7 4;MOVE 6 8 5	ours_score=-27	played_score=-27	same=yes
+ice-and-fire-20020-p302-1	25	ours=MOVE 17 8 3;TRAIN 2 3 8;MOVE 4 9 3;MOVE 3 10 3;MOVE 6 8 4	ours_score=-23	played_score=-23	same=yes
+ice-and-fire-20020-p302-1	27	ours=MOVE 3 10 2;MOVE 17 8 2;MOVE 6 9 4	ours_score=-39	played_score=-39	same=no
+ice-and-fire-20020-p302-1	29	ours=MOVE 23 3 9;BUILD TOWER 10 5;BUILD TOWER 3 8;TRAIN 1 6 5	ours_score=-16	played_score=-33	same=no
+ice-and-fire-20020-p302-1	31	ours=MOVE 23 2 9;TRAIN 1 8 4	ours_score=-36	played_score=-36	same=yes
+ice-and-fire-20020-p302-1	33	ours=BUILD TOWER 8 8;MOVE 23 3 9;TRAIN 1 9 4;TRAIN 1 9 3	ours_score=-71	played_score=-61	same=first
+ice-and-fire-20020-p302-1	35	ours=MOVE 23 4 9;TRAIN 2 7 5;TRAIN 1 7 4;TRAIN 1 10 5	ours_score=-185	played_score=-300	same=no
+ice-and-fire-20020-p302-1	37	ours=MOVE 23 2 8;BUILD TOWER 9 9;TRAIN 1 7 7	ours_score=-131	played_score=-241	same=no
+ice-and-fire-20020-p302-1	39	ours=TRAIN 1 7 9;BUILD TOWER 11 10;TRAIN 1 7 7;MOVE 23 1 9;MOVE 36 9 11	ours_score=-215	played_score=-216	same=no
+ice-and-fire-20020-p302-1	41	ours=MOVE 38 8 7;MOVE 37 8 11;MOVE 36 9 11	ours_score=-196	played_score=-219	same=no
+ice-and-fire-20020-p302-1	43	ours=TRAIN 1 8 4;MOVE 38 7 9;MOVE 37 8 10;MOVE 36 8 11;TRAIN 1 9 5;BUILD TOWER 8 5	ours_score=-171	played_score=-171	same=no
+ice-and-fire-20020-p302-1	45	ours=TRAIN 1 6 8;TRAIN 1 5 8;TRAIN 1 4 8;TRAIN 2 4 7;MOVE 38 7 10;MOVE 36 8 10;MOVE 37 6 11	ours_score=-51	played_score=-51	same=yes
+ice-and-fire-20020-p302-1	47	ours=TRAIN 1 4 6;TRAIN 1 4 5;TRAIN 1 3 5;TRAIN 1 2 5;TRAIN 1 1 5;MOVE 47 6 9;MOVE 48 5 9;MOVE 37 6 10;MOVE 38 7 9;MOVE 49 5 8;MOVE 50 5 7;TRAIN 1 9 6	ours_score=7	played_score=-29	same=no
+ice-and-fire-20020-p302-1	49	ours=MOVE 37 5 10;BUILD TOWER 6 10;MOVE 53 8 7;MOVE 50 4 6;MOVE 36 8 9;MOVE 48 5 8;MOVE 49 5 9	ours_score=-49	played_score=-268	same=no
+ice-and-fire-20020-p302-1	51	ours=BUILD TOWER 8 10;TRAIN 1 5 7;TRAIN 1 6 7;BUILD TOWER 8 6;MOVE 53 6 6;MOVE 38 7 8;MOVE 52 9 7	ours_score=44	played_score=-394	same=no
+ice-and-fire-20020-p336-1	21	ours=MOVE 19 4 9;MOVE 4 8 7;MOVE 14 8 4;BUILD TOWER 6 9	ours_score=9	played_score=21	same=no
+ice-and-fire-20020-p336-1	23	ours=MOVE 3 7 5;BUILD TOWER 6 6;MOVE 4 8 8	ours_score=-25	played_score=-22	same=no
+ice-and-fire-20020-p336-1	25	ours=BUILD TOWER 8 5;MOVE 4 9 8;BUILD MINE 10 9	ours_score=-42	played_score=-42	same=yes
+ice-and-fire-20020-p336-1	27	ours=BUILD MINE 9 10;MOVE 4 10 8;TRAIN 1 5 6	ours_score=-28	played_score=-28	same=yes
+ice-and-fire-20020-p336-1	29	ours=MOVE 4 11 8;BUILD TOWER 7 8	ours_score=-66	played_score=-66	same=yes
+ice-and-fire-20020-p336-1	31	ours=MOVE 4 11 7;TRAIN 1 11 6;MOVE 25 5 5	ours_score=-27	played_score=-27	same=yes
+ice-and-fire-20020-p336-1	33	ours=BUILD TOWER 11 10;BUILD TOWER 10 8;MOVE 4 10 7;MOVE 26 11 5	ours_score=-67	played_score=-67	same=yes
+ice-and-fire-20020-p336-1	35	ours=TRAIN 1 8 4;BUILD TOWER 8 10;MOVE 4 10 6;MOVE 26 11 4;TRAIN 1 7 4	ours_score=-45	played_score=-500058	same=no
+ice-and-fire-20020-p336-1	37	ours=BUILD TOWER 11 6;MOVE 26 11 4;TRAIN 1 8 4;TRAIN 1 7 10;TRAIN 1 7 4;TRAIN 2 7 3;TRAIN 1 6 3;TRAIN 1 6 2;TRAIN 1 5 2;MOVE 4 9 6	ours_score=-168	played_score=-168	same=yes
+ice-and-fire-20020-p336-1	39	ours=MOVE 30 6 4;TRAIN 1 9 11;MOVE 31 7 2;TRAIN 1 5 3;TRAIN 1 4 3;MOVE 29 6 10;MOVE 26 11 3;MOVE 28 7 4;MOVE 4 9 5	ours_score=-499958	played_score=-499989	same=no
+ice-and-fire-20020-p340-1	21	ours=MOVE 12 7 5;BUILD TOWER 8 5;MOVE 7 2 7;TRAIN 1 3 7;MOVE 6 5 9;MOVE 8 6 9;MOVE 13 6 5	ours_score=31	played_score=31	same=yes
+ice-and-fire-20020-p340-1	23	ours=TRAIN 1 2 10;MOVE 6 4 9;MOVE 13 5 5;MOVE 8 6 10;MOVE 7 1 7	ours_score=-16	played_score=-15	same=no
+ice-and-fire-20020-p340-1	25	ours=MOVE 13 6 5;BUILD TOWER 7 8;MOVE 19 3 6;TRAIN 3 4 5;MOVE 14 4 4;MOVE 7 1 8;MOVE 6 4 10;MOVE 8 6 11	ours_score=-24	played_score=-118	same=no
+ice-and-fire-20020-p340-1	27	ours=MOVE 6 5 10;TRAIN 1 10 8;MOVE 21 4 5;MOVE 7 0 8;MOVE 8 7 11;MOVE 13 6 5	ours_score=-91	played_score=-90	same=no
+ice-and-fire-20020-p340-1	29	ours=MOVE 23 9 8;BUILD TOWER 10 8;BUILD TOWER 11 10;MOVE 21 3 5;MOVE 14 4 4;MOVE 7 0 7;MOVE 6 3 11;MOVE 19 4 6;MOVE 8 5 10	ours_score=-619	played_score=-500058	same=no
+ice-and-fire-20020-p354-0	10	ours=MOVE 1 2 4;MOVE 5 4 3;TRAIN 1 5 3	ours_score=-40	played_score=-48	same=first
+ice-and-fire-20020-p354-0	12	ours=MOVE 8 5 4;MOVE 2 4 2;TRAIN 1 5 5;MOVE 5 3 3;MOVE 1 1 4	ours_score=-53	played_score=-70	same=no
+ice-and-fire-20020-p354-0	14	ours=MOVE 5 4 3;MOVE 8 5 5;BUILD TOWER 4 5;MOVE 9 3 6;MOVE 1 1 5;MOVE 2 5 2	ours_score=-54	played_score=-153	same=no
+ice-and-fire-20020-p354-0	16	ours=MOVE 2 5 3;MOVE 5 3 3;BUILD TOWER 2 3;MOVE 1 1 4	ours_score=-179	played_score=-179	same=yes
+ice-and-fire-20020-p354-0	18	ours=MOVE 2 6 3;BUILD TOWER 4 2;MOVE 1 2 4	ours_score=-245	played_score=-239	same=no
+ice-and-fire-20020-p354-0	20	ours=TRAIN 1 2 5;MOVE 14 4 4;TRAIN 1 3 5;MOVE 5 4 2	ours_score=-246	played_score=-285	same=no
+ice-and-fire-20020-p354-0	22	ours=BUILD TOWER 4 2;MOVE 2 5 4;MOVE 16 7 2;MOVE 14 4 5	ours_score=-323	played_score=-345	same=no
+ice-and-fire-20020-p358-0	30	ours=WAIT	ours_score=0	played_score=1	same=no
+ice-and-fire-20020-p358-0	32	ours=WAIT	ours_score=-29	played_score=-26	same=no
+ice-and-fire-20020-p358-0	34	ours=BUILD TOWER 1 1;MOVE 8 2 8	ours_score=-51	played_score=-51	same=yes
+ice-and-fire-20020-p358-0	36	ours=MOVE 1 6 1;MOVE 14 7 1	ours_score=-67	played_score=-83	same=no
+ice-and-fire-20020-p358-0	38	ours=MOVE 1 6 1;TRAIN 3 9 3;MOVE 20 0 2	ours_score=-104	played_score=-104	same=yes
+ice-and-fire-20020-p358-0	40	ours=MOVE 1 5 1;MOVE 8 2 7;MOVE 22 9 4;MOVE 16 9 3;MOVE 15 9 2;MOVE 14 9 1;MOVE 20 1 2	ours_score=-119	played_score=-119	same=yes
+ice-and-fire-20020-p358-0	42	ours=MOVE 5 3 4;BUILD TOWER 2 4;MOVE 22 9 5;MOVE 16 9 4;MOVE 15 9 3;MOVE 14 9 2	ours_score=-140	played_score=-140	same=yes
+ice-and-fire-20020-p358-0	44	ours=MOVE 22 9 6;MOVE 20 0 2;MOVE 16 9 5;MOVE 15 9 4;MOVE 14 9 3;TRAIN 1 8 6;TRAIN 1 7 6	ours_score=-188	played_score=-188	same=yes
+ice-and-fire-20020-p358-0	46	ours=MOVE 1 4 1;TRAIN 3 9 6;MOVE 20 1 2	ours_score=-213	played_score=-213	same=yes
+ice-and-fire-20020-p358-0	48	ours=MOVE 26 9 7;BUILD TOWER 0 1;MOVE 8 2 8;MOVE 16 9 6;MOVE 15 9 5;MOVE 14 9 4	ours_score=-500238	played_score=-500255	same=no
+ice-and-fire-20020-p358-0	50	ours=MOVE 1 3 1	ours_score=-1000000	played_score=-1000000	same=no
+ice-and-fire-20020-p364-0	14	ours=MOVE 9 7 3;TRAIN 1 5 5;MOVE 8 6 5;MOVE 5 5 3;MOVE 1 4 0;MOVE 2 1 4	ours_score=6	played_score=8	same=no
+ice-and-fire-20020-p364-0	16	ours=TRAIN 1 5 2;MOVE 2 0 4;MOVE 1 5 0;TRAIN 1 4 5;MOVE 5 6 3;MOVE 9 8 3	ours_score=-10	played_score=-7	same=no
+ice-and-fire-20020-p364-0	18	ours=TRAIN 1 8 5;TRAIN 1 8 6;MOVE 16 7 2;MOVE 2 0 3;MOVE 1 6 0;MOVE 5 6 2	ours_score=-312	played_score=-280	same=no
+ice-and-fire-20020-p364-0	20	ours=BUILD TOWER 4 2;MOVE 1 7 0;MOVE 2 0 3;MOVE 15 2 5;TRAIN 1 5 2	ours_score=-271	played_score=-271	same=yes
+ice-and-fire-20020-p364-0	22	ours=MOVE 17 3 5;MOVE 15 2 6;MOVE 22 6 2;MOVE 2 0 2;MOVE 1 7 1;TRAIN 1 7 2;TRAIN 1 7 3	ours_score=-269	played_score=-323	same=no
+ice-and-fire-20020-p364-0	24	ours=TRAIN 1 3 1;BUILD TOWER 1 3;MOVE 22 6 3;MOVE 1 8 1;TRAIN 1 7 2;MOVE 15 1 6	ours_score=-261	played_score=-277	same=no
+ice-and-fire-20020-p364-0	26	ours=TRAIN 1 5 4;TRAIN 2 6 2	ours_score=-227	played_score=-326	same=no
+ice-and-fire-20020-p364-0	28	ours=MOVE 31 7 2;BUILD TOWER 6 2;TRAIN 1 7 3;TRAIN 1 8 3	ours_score=-500178	played_score=-500279	same=no
+ice-and-fire-20020-p364-0	30	ours=BUILD TOWER 2 1;BUILD TOWER 1 4;MOVE 31 7 1;BUILD TOWER 6 1;MOVE 32 5 0;MOVE 15 1 6	ours_score=-500237	played_score=-500269	same=no
+ice-and-fire-20020-p364-0	32	ours=MOVE 17 3 5	ours_score=-1000000	played_score=-1000000	same=no
+ice-and-fire-20020-p401-0	14	ours=MOVE 8 6 3;MOVE 1 5 3;MOVE 9 7 3;MOVE 5 4 6;TRAIN 1 4 7;MOVE 10 7 6;MOVE 2 3 6	ours_score=38	played_score=29	same=no
+ice-and-fire-20020-p401-0	16	ours=BUILD TOWER 3 4;MOVE 10 7 7;MOVE 9 7 2;TRAIN 1 7 8;MOVE 1 5 2;MOVE 8 6 2	ours_score=39	played_score=-281	same=no
+ice-and-fire-20020-p403-0	10	ours=MOVE 1 3 3;MOVE 5 5 2;TRAIN 1 6 2;MOVE 2 2 3	ours_score=-38	played_score=-48	same=no
+ice-and-fire-20020-p403-0	12	ours=MOVE 1 3 4;MOVE 8 6 3;MOVE 5 5 3;MOVE 2 3 3;TRAIN 1 7 3	ours_score=-51	played_score=-51	same=yes
+ice-and-fire-20020-p403-0	14	ours=MOVE 9 7 2;TRAIN 2 7 4;MOVE 1 4 4;MOVE 2 3 4	ours_score=-55	played_score=-55	same=yes
+ice-and-fire-20020-p403-0	16	ours=BUILD TOWER 7 3;MOVE 12 7 5;MOVE 9 7 1;MOVE 2 3 5;MOVE 8 6 2	ours_score=-42	played_score=-42	same=yes
+ice-and-fire-20020-p403-0	18	ours=MOVE 1 4 5;BUILD TOWER 4 4;MOVE 8 5 2;MOVE 12 6 5;MOVE 2 2 5;MOVE 9 7 0	ours_score=-31	played_score=-29	same=no
+ice-and-fire-20020-p403-0	20	ours=MOVE 2 3 7;TRAIN 1 2 5;TRAIN 1 4 7;MOVE 9 8 0	ours_score=-36	played_score=-36	same=yes
+ice-and-fire-20020-p403-0	22	ours=MOVE 5 6 3;BUILD TOWER 3 2;MOVE 9 8 1;MOVE 16 5 7;MOVE 15 2 4;TRAIN 1 7 5;MOVE 2 4 7	ours_score=-76	played_score=-93	same=no
+ice-and-fire-20020-p405-1	17	ours=MOVE 7 3 7;BUILD TOWER 8 6;MOVE 3 11 7;MOVE 4 7 8;MOVE 8 6 8	ours_score=13	played_score=14	same=no
+ice-and-fire-20020-p405-1	19	ours=MOVE 8 6 9;BUILD TOWER 5 8;MOVE 3 10 5;MOVE 4 7 9;TRAIN 1 8 5	ours_score=-23	played_score=-28	same=no
+ice-and-fire-20020-p405-1	21	ours=MOVE 4 8 9;TRAIN 1 7 5;TRAIN 1 6 5;TRAIN 1 6 4;MOVE 8 7 9;MOVE 3 9 5	ours_score=-54	played_score=-60	same=no
+ice-and-fire-20020-p405-1	23	ours=MOVE 7 1 7;BUILD TOWER 10 10;MOVE 3 8 5;MOVE 8 7 8;BUILD TOWER 7 9;MOVE 4 8 10	ours_score=-46	played_score=-374	same=no
+ice-and-fire-20020-p414-0	26	ours=BUILD TOWER 2 2;TRAIN 3 5 5;MOVE 5 9 1;MOVE 8 10 5	ours_score=15	played_score=9	same=no
+ice-and-fire-20020-p414-0	28	ours=BUILD TOWER 7 2;TRAIN 3 5 5;MOVE 8 9 5;MOVE 5 8 1;MOVE 11 9 1	ours_score=-9	played_score=-21	same=no
+ice-and-fire-20020-p414-0	30	ours=MOVE 2 5 4;MOVE 17 6 7;MOVE 1 4 4;MOVE 14 5 5;MOVE 12 10 4	ours_score=-42	played_score=-47	same=no
+ice-and-fire-20020-p414-0	32	ours=TRAIN 2 6 6;TRAIN 1 5 7;TRAIN 1 4 7;TRAIN 1 4 6;MOVE 12 10 5	ours_score=-14	played_score=-143	same=no
+ice-and-fire-20020-p414-0	34	ours=TRAIN 2 5 5;TRAIN 1 4 8;TRAIN 1 4 9;MOVE 12 10 5	ours_score=-18	played_score=-29	same=first
+ice-and-fire-20020-p414-0	36	ours=MOVE 5 7 1;TRAIN 3 5 5;MOVE 1 4 4	ours_score=-263	played_score=-263	same=no
+ice-and-fire-20020-p414-0	38	ours=TRAIN 2 5 6;TRAIN 2 4 6;MOVE 31 6 5;MOVE 2 5 5;MOVE 12 10 5	ours_score=-77	played_score=-237	same=no
+ice-and-fire-20020-p414-0	40	ours=MOVE 31 5 5;BUILD TOWER 5 6;MOVE 33 6 7	ours_score=-268	played_score=-268	same=yes
+ice-and-fire-20020-p414-0	42	ours=TRAIN 3 6 5;MOVE 31 5 6;MOVE 2 5 5	ours_score=-431	played_score=-431	same=no
+ice-and-fire-20020-p414-0	44	ours=MOVE 5 7 1	ours_score=-1000000	played_score=-1000000	same=no
+ice-and-fire-20020-p415-1	13	ours=MOVE 6 7 5;MOVE 4 6 7;TRAIN 1 8 2;MOVE 8 7 3;MOVE 3 11 5;MOVE 7 8 3	ours_score=30	played_score=30	same=yes
+ice-and-fire-20020-p415-1	15	ours=MOVE 3 10 5;MOVE 6 6 5;BUILD TOWER 7 5;MOVE 4 6 6	ours_score=-62	played_score=-62	same=yes
+ice-and-fire-20020-p415-1	17	ours=MOVE 3 10 6;BUILD TOWER 10 5;TRAIN 1 9 6;MOVE 6 5 5;MOVE 4 5 6	ours_score=-75	played_score=-75	same=yes
+ice-and-fire-20020-p415-1	19	ours=MOVE 4 4 6;BUILD TOWER 8 6;MOVE 6 4 5;MOVE 3 11 6;TRAIN 1 7 4	ours_score=-59	played_score=-59	same=yes
+ice-and-fire-20020-p415-1	21	ours=TRAIN 1 9 7;MOVE 17 6 4;MOVE 3 11 5;BUILD TOWER 8 7;MOVE 4 5 6	ours_score=-101	played_score=-101	same=yes
+ice-and-fire-20020-p415-1	23	ours=MOVE 3 11 6;TRAIN 1 10 4;TRAIN 1 9 4	ours_score=-131	played_score=-131	same=yes
+ice-and-fire-20020-p415-1	25	ours=MOVE 18 9 6;TRAIN 2 5 5;MOVE 19 11 4;MOVE 20 8 4;MOVE 3 11 5;TRAIN 1 4 4	ours_score=-140	played_score=-140	same=yes
+ice-and-fire-20020-p415-1	27	ours=MOVE 24 5 4;MOVE 3 11 6;MOVE 25 4 5;TRAIN 1 3 5;MOVE 20 9 4	ours_score=-67	played_score=-67	same=yes
+ice-and-fire-20020-p415-1	29	ours=MOVE 17 7 4;MOVE 24 5 5;BUILD TOWER 5 4;MOVE 3 11 5	ours_score=-99	played_score=-99	same=yes
+ice-and-fire-20020-p415-1	31	ours=TRAIN 1 8 10;MOVE 3 11 6;MOVE 17 8 4;TRAIN 1 10 11	ours_score=-165	played_score=-165	same=yes
+ice-and-fire-20020-p415-1	33	ours=MOVE 32 9 11;MOVE 33 7 10;MOVE 17 8 5	ours_score=-500217	played_score=-500223	same=no
+ice-and-fire-20020-p415-1	35	ours=TRAIN 1 6 6;MOVE 33 7 11;BUILD TOWER 7 10;MOVE 32 8 11;BUILD TOWER 11 10;BUILD TOWER 10 10;TRAIN 1 6 11	ours_score=-295	played_score=-295	same=yes
+ice-and-fire-20020-p415-1	37	ours=MOVE 39 6 10;MOVE 33 6 11;MOVE 38 6 7	ours_score=-500329	played_score=-500329	same=yes
+ice-and-fire-20020-p415-1	39	ours=TRAIN 1 5 10	ours_score=-1000000	played_score=-1000000	same=no
+ice-and-fire-20020-p431-0	12	ours=MOVE 1 5 2;MOVE 8 5 5;MOVE 5 4 5;TRAIN 1 6 5;MOVE 2 3 5;TRAIN 1 6 6	ours_score=15	played_score=15	same=yes
+ice-and-fire-20020-p431-0	14	ours=MOVE 2 3 6;TRAIN 1 6 7;MOVE 9 6 4;MOVE 1 6 2	ours_score=22	played_score=-112	same=no
+ice-and-fire-20020-p431-0	16	ours=MOVE 1 5 3;BUILD TOWER 4 4;MOVE 5 4 6;MOVE 2 2 5;BUILD MINE 1 0	ours_score=-95	played_score=-95	same=yes
+ice-and-fire-20020-p431-0	18	ours=MOVE 1 6 3;MOVE 2 2 6;TRAIN 1 5 5;MOVE 5 3 6	ours_score=-112	played_score=-112	same=yes
+ice-and-fire-20020-p431-0	20	ours=MOVE 1 7 3;BUILD TOWER 6 3;MOVE 2 2 7	ours_score=-144	played_score=-156	same=no
+ice-and-fire-20020-p431-0	22	ours=MOVE 2 1 7;BUILD TOWER 4 1;MOVE 5 3 7;TRAIN 1 3 8	ours_score=-182	played_score=-182	same=yes
+ice-and-fire-20020-p431-0	24	ours=TRAIN 1 2 4;BUILD TOWER 3 2	ours_score=-285	played_score=-285	same=yes
+ice-and-fire-20020-p431-0	26	ours=MOVE 2 2 7;TRAIN 2 5 2;MOVE 23 2 5	ours_score=-414	played_score=-414	same=no
+ice-and-fire-20020-p448-0	10	ours=MOVE 5 5 2;MOVE 2 3 4;MOVE 1 3 3;TRAIN 1 6 2	ours_score=-27	played_score=-27	same=no
+ice-and-fire-20020-p448-0	12	ours=MOVE 8 7 2;TRAIN 1 8 2;TRAIN 1 9 2;MOVE 5 5 1;MOVE 1 4 3;MOVE 2 1 5	ours_score=-25	played_score=-25	same=yes
+ice-and-fire-20020-p448-0	14	ours=BUILD MINE 1 0;MOVE 1 5 3;MOVE 2 0 5;MOVE 5 6 1;MOVE 8 7 1;MOVE 10 9 3;MOVE 9 8 1	ours_score=-43	played_score=-34	same=no
+ice-and-fire-20020-p448-0	16	ours=BUILD TOWER 3 2;MOVE 10 10 3;MOVE 9 8 0;MOVE 2 2 4;MOVE 8 7 0;MOVE 5 7 1	ours_score=-56	played_score=-56	same=yes
+ice-and-fire-20020-p448-0	18	ours=MOVE 10 10 4;MOVE 1 5 4;TRAIN 2 5 5;TRAIN 1 5 6;MOVE 5 6 1;MOVE 9 9 0;MOVE 8 8 0	ours_score=-60	played_score=-60	same=yes
+ice-and-fire-20020-p448-0	20	ours=TRAIN 2 6 4;TRAIN 1 6 5;MOVE 10 10 5;MOVE 9 9 1;MOVE 2 3 4;MOVE 8 8 1;MOVE 5 5 1	ours_score=-67	played_score=-58	same=first
+ice-and-fire-20020-p448-0	22	ours=BUILD TOWER 1 1;BUILD TOWER 2 4;MOVE 2 4 4;MOVE 10 10 6;MOVE 22 6 6;MOVE 9 10 1;MOVE 8 9 1;MOVE 21 5 4;MOVE 5 5 2;MOVE 12 6 3	ours_score=-237	played_score=-296	same=no
+ice-and-fire-20020-p535-1	15	ours=MOVE 7 3 7;MOVE 4 7 5;MOVE 10 3 6;BUILD TOWER 4 6;MOVE 3 10 3;MOVE 8 5 6;MOVE 6 6 5	ours_score=121	played_score=101	same=no
+ice-and-fire-20020-p535-1	17	ours=BUILD TOWER 7 8;MOVE 10 2 6;MOVE 7 2 7;MOVE 3 10 2;TRAIN 1 4 5;MOVE 8 5 7	ours_score=-69	played_score=-106	same=no
+ice-and-fire-20020-p535-1	19	ours=MOVE 8 6 7;TRAIN 2 8 6;MOVE 7 1 7;MOVE 10 1 6	ours_score=-193	played_score=-193	same=yes
+ice-and-fire-20020-p535-1	21	ours=MOVE 19 7 6;TRAIN 1 10 6;TRAIN 1 7 5	ours_score=-157	played_score=-157	same=yes
+ice-and-fire-20020-p535-1	23	ours=MOVE 22 8 5;MOVE 8 6 6;MOVE 21 9 6;TRAIN 1 2 7;TRAIN 1 5 5;MOVE 19 7 5	ours_score=-135	played_score=-144	same=no
+ice-and-fire-20020-p535-1	25	ours=MOVE 8 8 7;TRAIN 1 7 4;TRAIN 2 7 3;MOVE 22 8 4;MOVE 21 9 5	ours_score=-31	played_score=-31	same=yes
+ice-and-fire-20020-p535-1	27	ours=MOVE 8 8 8;MOVE 29 6 3;MOVE 22 8 3;MOVE 21 9 4;TRAIN 1 6 2;TRAIN 1 6 1;MOVE 28 8 4	ours_score=-228	played_score=-500169	same=no
+ice-and-fire-20020-p535-1	29	ours=MOVE 8 10 7;TRAIN 2 3 7;TRAIN 1 3 8;TRAIN 1 2 8;TRAIN 1 1 8;MOVE 21 9 3;MOVE 19 5 7	ours_score=-247	played_score=-247	same=yes
+ice-and-fire-20020-p535-1	31	ours=BUILD TOWER 10 5;MOVE 8 11 7;MOVE 37 3 9;MOVE 19 5 8;TRAIN 1 11 5	ours_score=-343	played_score=-500276	same=no
+ice-and-fire-20020-p535-1	33	ours=BUILD TOWER 9 9;BUILD TOWER 11 10;MOVE 8 11 8;MOVE 37 4 9;MOVE 19 5 9;MOVE 36 3 8	ours_score=-431	played_score=-431	same=yes
+ice-and-fire-20020-p535-1	35	ours=MOVE 19 5 8;MOVE 36 3 9;TRAIN 1 10 5;MOVE 8 11 9	ours_score=-759	played_score=-759	same=yes
+ice-and-fire-20020-p56-1	15	ours=MOVE 4 7 7;MOVE 6 6 6;MOVE 8 5 6;BUILD TOWER 5 7;TRAIN 1 5 5;TRAIN 1 4 5;MOVE 3 10 4;MOVE 7 4 9	ours_score=27	played_score=14	same=no
+ice-and-fire-20020-p56-1	17	ours=MOVE 10 6 5;BUILD TOWER 5 5;MOVE 3 10 3;MOVE 4 7 6	ours_score=23	played_score=-93	same=no
+ice-and-fire-20020-p56-1	19	ours=MOVE 4 7 6;BUILD TOWER 6 6;MOVE 3 10 2;MOVE 6 7 5;TRAIN 2 6 4;MOVE 7 5 8	ours_score=-41	played_score=-40	same=no
+ice-and-fire-20020-p56-1	21	ours=MOVE 6 7 4;TRAIN 2 4 7;MOVE 3 11 2;MOVE 7 5 9;MOVE 4 7 9	ours_score=-19	played_score=-500077	same=no
+ice-and-fire-20020-p56-1	23	ours=MOVE 4 6 9;TRAIN 2 4 8;TRAIN 1 4 7;MOVE 6 7 3;MOVE 15 7 4;MOVE 7 5 9	ours_score=-177	played_score=-218	same=no
+ice-and-fire-20020-p56-1	25	ours=TRAIN 2 4 8;BUILD TOWER 10 5;TRAIN 1 4 7;MOVE 4 8 10;MOVE 15 7 4;MOVE 7 5 9	ours_score=-254	played_score=-359	same=no
+ice-and-fire-20020-p56-1	27	ours=MOVE 15 8 4;MOVE 19 4 7;TRAIN 1 9 6;MOVE 7 6 9;MOVE 4 7 10;MOVE 8 5 7	ours_score=-431	played_score=-500351	same=no
+ice-and-fire-20020-p56-1	29	ours=MOVE 19 3 5;TRAIN 1 8 11;MOVE 15 7 2;MOVE 24 9 6;MOVE 8 4 5	ours_score=-500875	played_score=-500875	same=no
+ice-and-fire-20020-p602-1	45	ours=TRAIN 3 7 5;BUILD TOWER 9 8	ours_score=17	played_score=-2	same=no
+ice-and-fire-20020-p602-1	47	ours=TRAIN 3 7 6	ours_score=-41	played_score=-41	same=yes
+ice-and-fire-20020-p602-1	49	ours=TRAIN 3 7 5;MOVE 6 9 2	ours_score=-47	played_score=-47	same=yes
+ice-and-fire-20020-p602-1	51	ours=TRAIN 3 7 6;BUILD TOWER 8 4	ours_score=-125	played_score=-129	same=no
+ice-and-fire-20020-p602-1	53	ours=BUILD TOWER 10 10;TRAIN 3 7 6;TRAIN 3 7 5;TRAIN 1 10 11	ours_score=-182	played_score=-182	same=yes
+ice-and-fire-20020-p602-1	55	ours=MOVE 4 10 2;MOVE 32 6 6;MOVE 33 6 5;BUILD TOWER 7 6;MOVE 6 8 2	ours_score=-196	played_score=-194	same=no
+ice-and-fire-20020-p602-1	57	ours=MOVE 33 5 5	ours_score=-234	played_score=-228	same=no
+ice-and-fire-20020-p602-1	59	ours=TRAIN 1 8 5;TRAIN 1 11 9;MOVE 33 4 5;MOVE 35 5 5;MOVE 32 5 6;MOVE 4 10 2	ours_score=-296	played_score=-454	same=no
+ice-and-fire-20020-p616-0	14	ours=BUILD MINE 1 0;MOVE 10 4 6;MOVE 8 5 6;MOVE 2 2 7;MOVE 1 5 1;MOVE 5 3 7	ours_score=18	played_score=18	same=yes
+ice-and-fire-20020-p616-0	16	ours=TRAIN 2 4 7;MOVE 5 3 8;MOVE 2 2 8;MOVE 1 6 1;MOVE 10 4 5	ours_score=-9	played_score=-6	same=no
+ice-and-fire-20020-p616-0	18	ours=BUILD TOWER 2 3;MOVE 1 7 1;TRAIN 1 7 2;MOVE 5 3 7;MOVE 8 4 6	ours_score=-239	played_score=-239	same=yes
+ice-and-fire-20020-p627-0	10	ours=MOVE 1 0 2;MOVE 5 3 5;TRAIN 1 4 5;MOVE 2 1 4	ours_score=-36	played_score=-38	same=first
+ice-and-fire-20020-p627-0	12	ours=MOVE 5 3 6;MOVE 8 5 5;MOVE 2 2 4;TRAIN 1 6 5;MOVE 1 1 2	ours_score=-49	played_score=-49	same=yes
+ice-and-fire-20020-p627-0	14	ours=MOVE 8 5 4;MOVE 5 4 6;MOVE 1 2 2;MOVE 9 6 4;BUILD TOWER 6 5	ours_score=-13	played_score=-13	same=yes
+ice-and-fire-20020-p627-0	16	ours=BUILD TOWER 3 5;MOVE 1 2 3	ours_score=-57	played_score=-57	same=yes
+ice-and-fire-20020-p627-0	18	ours=MOVE 2 1 4;MOVE 1 2 4;BUILD MINE 1 0	ours_score=-116	played_score=-116	same=yes
+ice-and-fire-20020-p627-0	20	ours=MOVE 2 1 5;TRAIN 2 5 6	ours_score=-135	played_score=-135	same=yes
+ice-and-fire-20020-p627-0	22	ours=TRAIN 2 4 5;MOVE 2 2 5	ours_score=-174	played_score=-174	same=yes
+ice-and-fire-20020-p627-0	24	ours=MOVE 2 2 6;MOVE 16 4 6;TRAIN 1 3 7	ours_score=-158	played_score=-158	same=yes
+ice-and-fire-20020-p627-0	26	ours=MOVE 17 3 8;MOVE 2 2 7;BUILD TOWER 3 7	ours_score=-108	played_score=-108	same=yes
+ice-and-fire-20020-p627-0	28	ours=MOVE 16 4 5;MOVE 17 2 8	ours_score=-154	played_score=-154	same=yes
+ice-and-fire-20020-p627-0	30	ours=TRAIN 3 5 5;MOVE 16 4 6;MOVE 17 2 9	ours_score=-159	played_score=-159	same=yes
+ice-and-fire-20020-p627-0	32	ours=TRAIN 3 5 5;MOVE 17 3 9	ours_score=-192	played_score=-192	same=no
+ice-and-fire-20020-p627-0	34	ours=MOVE 20 3 8;MOVE 21 5 6	ours_score=-273	played_score=-278	same=no
+ice-and-fire-20020-p627-0	36	ours=MOVE 16 3 6;MOVE 1 2 3;TRAIN 1 7 4	ours_score=-536	played_score=-536	same=yes
+ice-and-fire-20020-p788-0	20	ours=TRAIN 3 7 6;MOVE 13 6 6;MOVE 2 7 1;MOVE 9 8 4	ours_score=0	played_score=0	same=yes
+ice-and-fire-20020-p788-0	22	ours=MOVE 9 7 4;MOVE 16 8 6;MOVE 13 6 7	ours_score=-400	played_score=-400	same=yes
+ice-and-fire-20020-p81-0	10	ours=MOVE 1 5 1;MOVE 5 6 2;MOVE 2 4 3;TRAIN 1 6 3	ours_score=-30	played_score=-22	same=no
+ice-and-fire-20020-p81-0	12	ours=MOVE 2 4 4;MOVE 8 6 4;MOVE 5 5 4;TRAIN 2 6 5;MOVE 1 5 0	ours_score=-8	played_score=-100	same=no
+ice-and-fire-20020-p81-0	14	ours=MOVE 1 5 0;MOVE 8 6 2;TRAIN 1 6 4;TRAIN 1 6 5;TRAIN 1 6 6;MOVE 5 5 4;MOVE 2 4 4	ours_score=-57	played_score=-57	same=yes
+ice-and-fire-20020-p81-0	16	ours=MOVE 8 6 1;BUILD TOWER 5 3;MOVE 2 4 5;MOVE 10 6 3	ours_score=-65	played_score=-65	same=yes
+ice-and-fire-20020-p81-0	18	ours=MOVE 8 6 0;MOVE 10 7 3;TRAIN 1 7 4;TRAIN 1 7 5;MOVE 5 4 4;MOVE 1 5 1	ours_score=-71	played_score=-71	same=yes
+ice-and-fire-20020-p81-0	20	ours=MOVE 8 6 1;MOVE 5 5 4;BUILD TOWER 4 4;MOVE 10 8 3;MOVE 1 4 1	ours_score=-80	played_score=-80	same=yes
+ice-and-fire-20020-p81-0	22	ours=MOVE 17 8 4;TRAIN 2 6 5;MOVE 10 9 3;MOVE 1 3 1;MOVE 8 6 2	ours_score=-121	played_score=-121	same=yes
+ice-and-fire-20020-p81-0	24	ours=MOVE 5 6 4;MOVE 10 9 4;MOVE 17 8 5;BUILD MINE 3 0;MOVE 1 2 1;MOVE 8 6 3;BUILD MINE 1 0	ours_score=-111	played_score=-111	same=yes
+ice-and-fire-20020-p81-0	26	ours=TRAIN 3 7 6;MOVE 20 6 6;MOVE 10 10 4;MOVE 17 9 5;MOVE 1 1 1;MOVE 5 5 4;MOVE 8 6 4	ours_score=-80	played_score=-68	same=first
+ice-and-fire-20020-p81-1	15	ours=MOVE 7 3 7;BUILD TOWER 4 7;MOVE 4 7 11;MOVE 3 7 6;MOVE 12 7 5;TRAIN 1 7 4;MOVE 6 6 5	ours_score=13	played_score=7	same=no
+ice-and-fire-20020-p81-1	17	ours=MOVE 7 4 8;BUILD TOWER 5 7;MOVE 3 8 6;BUILD TOWER 7 6;MOVE 12 7 4;MOVE 4 8 11	ours_score=89	played_score=-147	same=no
+ice-and-fire-20020-p831-0	18	ours=MOVE 8 7 5;BUILD TOWER 6 4;MOVE 9 8 4	ours_score=27	played_score=27	same=yes
+ice-and-fire-20020-p831-0	20	ours=MOVE 1 1 1;TRAIN 2 4 6;MOVE 6 3 7	ours_score=-99	played_score=-99	same=yes
+ice-and-fire-20020-p831-0	22	ours=MOVE 1 1 0;MOVE 12 4 7;MOVE 6 3 8;MOVE 8 6 5;BUILD MINE 0 2	ours_score=-47	played_score=-47	same=yes
+ice-and-fire-20020-p831-0	24	ours=MOVE 1 2 0;BUILD TOWER 3 5;MOVE 12 5 7;MOVE 6 4 8;MOVE 2 2 4	ours_score=-85	played_score=-85	same=yes
+ice-and-fire-20020-p831-0	26	ours=MOVE 1 2 1;BUILD MINE 1 0	ours_score=-153	played_score=-153	same=yes
+ice-and-fire-20020-p865-1	33	ours=WAIT	ours_score=22	played_score=22	same=yes
+ice-and-fire-20020-p865-1	35	ours=MOVE 3 8 2	ours_score=-2	played_score=-3	same=no
+ice-and-fire-20020-p865-1	37	ours=MOVE 14 9 9;BUILD TOWER 9 10;MOVE 3 8 2	ours_score=-21	played_score=-21	same=yes
+ice-and-fire-20020-p865-1	39	ours=MOVE 2 9 2;MOVE 14 10 9;MOVE 13 10 2	ours_score=-74	played_score=-61	same=no
+ice-and-fire-20020-p865-1	41	ours=MOVE 13 10 0	ours_score=-1000000	played_score=-1000000	same=yes
+ice-and-fire-20020-p889-0	12	ours=MOVE 8 5 5;MOVE 5 4 5;MOVE 2 3 5;MOVE 1 4 1;TRAIN 1 5 6	ours_score=1	played_score=1	same=yes
+ice-and-fire-20020-p889-0	14	ours=MOVE 5 4 4;TRAIN 2 6 6;MOVE 1 4 0;MOVE 9 4 6;MOVE 8 5 6;MOVE 2 3 6	ours_score=-6	played_score=-6	same=yes
+ice-and-fire-20020-p889-0	16	ours=MOVE 5 4 3;BUILD TOWER 3 5;MOVE 2 3 7;TRAIN 1 3 8;MOVE 1 5 0	ours_score=-59	played_score=-59	same=yes
+ice-and-fire-20020-p889-0	18	ours=MOVE 5 5 3;BUILD TOWER 4 3;MOVE 1 6 0	ours_score=-80	played_score=-80	same=no
+ice-and-fire-20020-p889-0	20	ours=MOVE 5 6 3;MOVE 1 7 0;BUILD MINE 1 0	ours_score=-88	played_score=-71	same=no
+ice-and-fire-20020-p889-0	22	ours=MOVE 1 7 1;BUILD TOWER 4 3;TRAIN 1 7 2	ours_score=-94	played_score=-105	same=no
+ice-and-fire-20020-p889-0	24	ours=BUILD TOWER 5 0;MOVE 20 7 3;BUILD TOWER 6 3;MOVE 19 5 2;MOVE 1 8 1	ours_score=-117	played_score=-117	same=yes
+ice-and-fire-20020-p889-0	26	ours=MOVE 20 8 3;MOVE 1 8 2;MOVE 19 6 2	ours_score=-39	played_score=-39	same=yes
+ice-and-fire-20020-p889-0	28	ours=BUILD TOWER 3 1;BUILD TOWER 3 2;BUILD TOWER 2 5;TRAIN 1 7 4;TRAIN 1 2 6;MOVE 19 6 1;MOVE 1 7 2;MOVE 20 8 2	ours_score=-40	played_score=-133	same=no
+ice-and-fire-20020-p889-0	30	ours=MOVE 25 3 9;MOVE 24 7 4;BUILD TOWER 3 8;MOVE 23 2 7;TRAIN 1 3 10;TRAIN 1 4 10	ours_score=-500031	played_score=-500031	same=yes
+ice-and-fire-20020-p889-0	32	ours=BUILD TOWER 2 1;BUILD TOWER 2 3;MOVE 19 7 1;MOVE 1 7 3;MOVE 24 6 4	ours_score=-212	played_score=-536	same=no
+ice-and-fire-20020-p889-0	34	ours=TRAIN 2 7 4;BUILD TOWER 2 0;BUILD TOWER 1 2;MOVE 24 8 3	ours_score=-638	played_score=-500269	same=no
+ice-and-fire-20020-p889-0	36	ours=TRAIN 1 8 1;BUILD TOWER 2 0;MOVE 24 9 3;MOVE 1 9 2;MOVE 32 3 1;TRAIN 1 5 4;TRAIN 1 0 1	ours_score=-1000000	played_score=-1000000	same=no
+ice-and-fire-20020-p898-1	33	ours=MOVE 7 7 4;MOVE 20 5 6	ours_score=29	played_score=31	same=no
+ice-and-fire-20020-p898-1	35	ours=MOVE 6 8 2;TRAIN 3 6 6;MOVE 7 7 4	ours_score=-18	played_score=-15	same=no
+ice-and-fire-20020-p898-1	37	ours=TRAIN 3 6 6	ours_score=-45	played_score=-45	same=yes
+ice-and-fire-20020-p898-1	39	ours=TRAIN 3 6 6;MOVE 7 7 4	ours_score=-68	played_score=-63	same=no
+ice-and-fire-20020-p898-1	41	ours=MOVE 7 7 4;TRAIN 3 6 5;TRAIN 2 6 6;MOVE 26 11 8	ours_score=-137	played_score=-137	same=yes
+ice-and-fire-20020-p898-1	43	ours=MOVE 7 7 5;MOVE 3 9 5;MOVE 27 5 5;MOVE 26 11 9	ours_score=-168	played_score=-168	same=yes
+ice-and-fire-20020-p898-1	45	ours=MOVE 28 7 6;BUILD TOWER 10 9;MOVE 26 11 8;MOVE 3 9 4;MOVE 7 6 5;MOVE 27 5 6;BUILD TOWER 11 10;BUILD TOWER 6 6	ours_score=-179	played_score=-194	same=no
+ice-and-fire-20020-p898-1	47	ours=MOVE 29 10 11;BUILD TOWER 10 5;MOVE 28 6 5;BUILD MINE 9 11	ours_score=-213	played_score=-217	same=no
+ice-and-fire-20020-p898-1	49	ours=TRAIN 3 5 6;TRAIN 1 5 5	ours_score=-240	played_score=-240	same=yes
+ice-and-fire-20020-p898-1	51	ours=MOVE 7 7 6;TRAIN 3 6 6	ours_score=-335	played_score=-335	same=yes
+ice-and-fire-20020-p898-1	53	ours=MOVE 35 6 5;BUILD TOWER 6 6;MOVE 7 7 5	ours_score=-319	played_score=-500353	same=no
+ice-and-fire-20020-p898-1	55	ours=MOVE 29 9 11;TRAIN 2 7 6;MOVE 26 11 6	ours_score=-500379	played_score=-500379	same=yes
+ice-and-fire-20020-p898-1	57	ours=MOVE 6 8 2	ours_score=-1000000	played_score=-1000000	same=no
+ice-and-fire-20020-p905-1	13	ours=MOVE 4 9 6;MOVE 8 5 7;MOVE 3 9 5;MOVE 6 6 6;TRAIN 1 7 6;MOVE 7 4 7	ours_score=14	played_score=14	same=no
+ice-and-fire-20020-p905-1	15	ours=BUILD TOWER 6 7;MOVE 6 6 5;MOVE 7 3 7;MOVE 4 7 5;MOVE 3 11 4;MOVE 10 5 8	ours_score=74	played_score=-3	same=no
+ice-and-fire-20020-p905-1	17	ours=MOVE 10 7 7;BUILD TOWER 8 7;TRAIN 1 9 6;MOVE 3 11 3	ours_score=-14	played_score=-19	same=no
+ice-and-fire-20020-p905-1	19	ours=MOVE 10 6 7;MOVE 3 9 4;MOVE 16 9 5;BUILD TOWER 8 5	ours_score=-8	played_score=-8	same=yes
+ice-and-fire-20020-p905-1	21	ours=TRAIN 1 9 7;MOVE 3 8 4;TRAIN 1 7 5;MOVE 16 9 6;BUILD TOWER 6 8;MOVE 10 7 7	ours_score=-89	played_score=-182	same=no
+ice-and-fire-20020-p905-1	23	ours=TRAIN 1 7 5;TRAIN 2 7 4;MOVE 3 10 3;MOVE 16 9 7;MOVE 10 6 7	ours_score=-124	played_score=-147	same=no
+ice-and-fire-20020-p905-1	25	ours=TRAIN 1 9 11;MOVE 17 7 4;BUILD TOWER 9 9;TRAIN 1 10 11;MOVE 16 10 7;MOVE 10 6 7	ours_score=-162	played_score=-499900	same=no
+ice-and-fire-20020-p944-1	25	ours=MOVE 3 6 4;TRAIN 1 5 6;TRAIN 1 4 6;TRAIN 1 4 7;MOVE 26 7 5;MOVE 4 7 8	ours_score=10	played_score=35	same=no
+ice-and-fire-20020-p944-1	27	ours=MOVE 26 9 6;MOVE 29 3 6;TRAIN 1 3 5;TRAIN 1 3 4;MOVE 3 8 5;TRAIN 1 3 3;MOVE 4 8 8;MOVE 28 5 5	ours_score=-499934	played_score=-499936	same=no
+ice-and-fire-20020-p985-0	16	ours=TRAIN 1 5 6;MOVE 5 5 4;MOVE 8 5 7;MOVE 2 5 3;MOVE 1 6 3	ours_score=25	played_score=6	same=first
+ice-and-fire-20020-p985-0	18	ours=MOVE 8 4 8;MOVE 1 7 3;TRAIN 1 7 4;TRAIN 1 7 5;MOVE 2 6 3	ours_score=-30	played_score=-30	same=yes
+ice-and-fire-20020-p985-0	20	ours=TRAIN 1 4 9;TRAIN 2 6 4	ours_score=-43	played_score=-43	same=yes
+ice-and-fire-20020-p985-0	22	ours=TRAIN 1 6 3;TRAIN 1 6 5;MOVE 20 4 10	ours_score=-123	played_score=-123	same=yes
+ice-and-fire-20020-p985-0	24	ours=TRAIN 1 5 4;MOVE 12 5 5;TRAIN 2 7 5	ours_score=-172	played_score=-151	same=no
+ice-and-fire-20020-p985-0	26	ours=TRAIN 1 6 2;BUILD TOWER 4 5	ours_score=-120	played_score=-120	same=yes
+ice-and-fire-20020-p985-0	28	ours=MOVE 30 7 2;TRAIN 1 6 3;TRAIN 1 6 4;TRAIN 1 7 4	ours_score=-121	played_score=-121	same=yes
+ice-and-fire-20020-p985-0	30	ours=TRAIN 2 6 5;MOVE 31 7 3;MOVE 30 7 1;MOVE 12 5 4	ours_score=-117	played_score=-117	same=no
+ice-and-fire-20020-p985-0	32	ours=MOVE 36 6 4;BUILD TOWER 6 1;MOVE 31 7 3;BUILD MINE 1 0	ours_score=-131	played_score=-131	same=yes
+ice-and-fire-20020-p985-0	34	ours=MOVE 31 7 4;MOVE 36 6 3;BUILD TOWER 6 4;TRAIN 1 1 5	ours_score=-500174	played_score=-173	same=no
+ice-and-fire-20020-p985-0	36	ours=BUILD TOWER 6 4;MOVE 40 1 8;MOVE 38 1 4;BUILD TOWER 1 5;MOVE 39 1 7	ours_score=-500213	played_score=-500219	same=first
+ice-and-fire-20020-p985-0	38	ours=MOVE 38 0 5;BUILD TOWER 1 1;MOVE 40 1 9;BUILD TOWER 1 7;MOVE 39 1 5;TRAIN 1 0 1	ours_score=-500219	played_score=-500244	same=no
+ice-and-fire-20020-p985-0	40	ours=TRAIN 1 0 9	ours_score=-1000000	played_score=-1000000	same=no
