@@ -44,8 +44,8 @@ after the count below showed that breakaware hardly moved the towers built:
 | Variant | Change |
 | --- | --- |
 | control | none |
-| breakall | after all the actions of a search step are gathered (the tower offers, step-and-guard, fall-back, the towers on or behind a contested cell, the blockers of the replies), each tower on a breakable cell moves to the free unbreakable neighbour that leaves the fewest of our cells threatened after the action, if no more than the tower where it was |
-| breakcover | breakall, and when no neighbour does as well, the action is also offered with a second tower on the best unbreakable neighbour |
+| breakall | after all the actions of a search step are gathered (the tower offers, step-and-guard, fall-back, the towers on or behind a contested cell, the blockers of the replies), each tower on a breakable cell moves to the neighbour (an empty active cell of ours, not a mine spot, not breakable) that leaves the fewest of our cells threatened after the action, if no more than the tower where it was |
+| breakcover | breakall, and when no neighbour does as well, the action is also offered with a second tower on the best such neighbour, when the gold after the action pays for it |
 
 ## Screening
 
@@ -62,10 +62,10 @@ after the count below showed that breakaware hardly moved the towers built:
 | E139b | breakall | −0.4 [−14.4, +13.5] |
 | E139b | breakcover | −2.2 [−16.6, +12.3] |
 
-The controls play as v038 does: E137's to E139b's four controls read +4.3,
-−8.3, −0.9 and −11.7, so one control's reading is within about 12 of 0 by
-chance, and E139b's breakall is not 11 above anything but its control's
-low draw. One timeout in breakcover's 1,600 games, none elsewhere.
+The controls have every change off. E137's to E139b's four controls read
++4.3, −8.3, −0.9 and −11.7, and E139b's breakall read −0.4 against a
+control at −11.7; neither variant of E139b is distinguishable from v038.
+One timeout in breakcover's 1,600 games, none elsewhere.
 
 ## How often they fired
 
@@ -77,7 +77,8 @@ enemy active cell after the ply that built it.
   turns 1 to 8, 8% at 9 to 14, 20% at 15 to 20 and 29% later (21% with
   breakaware on as well). The towers that never blocked a training or a
   unit of the enemy fell from 39% of those built to 31%: it removed
-  what it was meant to, and lost.
+  the towers it was meant to. In the screening it read −8.7 against
+  the control's −0.9, within the noise.
 - breakaware dropped 57% of the breakable tower offers and offered a
   covered pair or a cover on most turns (80% and 82% of the turns with
   tower offers), yet the towers built were breakable as often: 39% at game
@@ -90,12 +91,14 @@ enemy active cell after the ply that built it.
 
 ## What was learned
 
-Dropped with E138 (the owner, 2026-12-03). Removing towers that do nothing
-at the enemy's next turn loses a little, as E110 and E136's fewer towers
-did: a tower is worth more than its effect on the next turn. Moving towers
-off breakable cells works as a mechanism, but against v038, which rarely
-breaks them, it gains nothing; where our towers fall most, against zasmu,
-these matches cannot measure it.
+Dropped with E138 (the owner, 2026-12-03). Removing the towers that do
+nothing at the enemy's next turn did not gain: prune read −8.7, within the
+noise, and E110 and E136, which also built fewer towers, lost. Moving towers
+off breakable cells did what the counts show (breakable towers at game
+turns 7 to 14 from 40% to 27% and 22%) and gained nothing against v038,
+which rarely breaks them (8% of the control's towers gone within five
+turns). Where our towers fall most, against zasmu, these matches cannot
+measure it.
 
 Two lessons on the code:
 - a filter on one source of actions changes little when the search has
