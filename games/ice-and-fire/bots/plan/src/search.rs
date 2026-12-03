@@ -65,11 +65,11 @@ const REPLY_CUT_EXTRA: usize = 0;
 /// The share, in percent, of the damage its worst modeled reply does that a
 /// plan also loses when the opponent holds [`EXPOSURE_GOLD`] at its end
 /// (E140). 0 switches it off.
-const EXPOSURE_PCT: i64 = 100;
+const EXPOSURE_PCT: i64 = 50;
 
 /// The opponent's gold, at the end of our plan, at or above which
 /// [`EXPOSURE_PCT`] applies (E140).
-const EXPOSURE_GOLD: i64 = 30;
+const EXPOSURE_GOLD: i64 = 0;
 /// A deeper teacher (E118, `research/codingame/2026-11-28-deep-teacher.md`):
 /// `Some(n)` makes the middle game's turn compare its `n` best plans, and the
 /// plan today's search would play, by what our next turn can do after each of
