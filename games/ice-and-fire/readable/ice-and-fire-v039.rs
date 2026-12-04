@@ -188,7 +188,8 @@ mod actions {
 
     /// E141: whether a mine is offered only on the free spots that the enemy's
     /// chains of trainings need the most gold to reach ([`spot_costs`]), ties
-    /// kept, when a mine is affordable and there are 2 or more free spots.
+    /// kept, when there are 2 or more free spots (the generator offers
+    /// buildings once the gold covers [`BUILD_COST`]).
     /// True since E141; false for nothing (v038).
     pub const MINE_SPOT: bool = true;
 
@@ -792,7 +793,8 @@ mod eval {
     //!   next to it, and [`over`] charges each beyond [`L1_FREE`] of them
     //!   [`L1_OVER`], and [`crowd_back`] charges each level-1 unit at the back
     //!   of its land, next to a unit and with nothing to take or fear near it,
-    //!   [`CROWD_BACK`]; all off (v038).
+    //!   [`CROWD_BACK`]. [`over`] is on since E141 ([`L1_FREE`] 5, [`L1_OVER`]
+    //!   6); [`crowd`] and [`crowd_back`] are off, as all three are in v038.
     //! - **Claimed spots** (E141): from game turn [`SPAWN_FROM`] to
     //!   [`SPOT_UNTIL`], each mine spot on a side's active cells that the
     //!   enemy cannot take at its next turn counts [`SPOT_CLAIM`] for it
