@@ -231,7 +231,8 @@ const GAME_ITERATIONS: u64 = 1_000;
 fn bot_network() -> &'static Network<256> {
     static NETWORK: std::sync::OnceLock<Network<256>> = std::sync::OnceLock::new();
     NETWORK.get_or_init(|| {
-        let bytes = cg_pack::unpack(nnue_weights::NNUE_WEIGHTS).expect("the NNUE weights unpack");
+        let bytes = cg_pack::unpack_compressed(nnue_weights::NNUE_WEIGHTS)
+            .expect("the NNUE weights unpack");
         Network::from_bytes(&bytes).expect("the NNUE weights decode")
     })
 }

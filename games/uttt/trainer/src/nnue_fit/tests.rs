@@ -352,10 +352,12 @@ fn the_written_module_decodes_to_the_networks_bytes() {
     let parameters = random_parameters::<N>(9, 0.2, 0.5);
     let network = quantize::<N>(&parameters).unwrap();
     let bytes = network.to_bytes();
-    let module = cg_packer::rust_module(&bytes, "NNUE_WEIGHTS", "a test").unwrap();
+    let module =
+        cg_packer::rust_module_compressed(&bytes, 32, 2, "NNUE_WEIGHTS", "a test").unwrap();
     let start = module.find("NNUE_WEIGHTS: &str = \"").unwrap() + "NNUE_WEIGHTS: &str = \"".len();
     let end = module.rfind("\";").unwrap();
-    let decoded = cg_pack::unpack(&module[start..end]).expect("the module's text unpacks");
+    let decoded =
+        cg_pack::unpack_compressed(&module[start..end]).expect("the module's text unpacks");
     assert_eq!(decoded, bytes);
     assert_eq!(Network::<N>::from_bytes(&decoded).unwrap(), network);
 }
@@ -687,7 +689,7 @@ fn fit_writes_the_weights_and_the_report() {
     assert!(module.contains("a test, accumulator width 128"));
     let start = module.find("NNUE_WEIGHTS: &str = \"").unwrap() + "NNUE_WEIGHTS: &str = \"".len();
     let end = module.rfind("\";").unwrap();
-    let bytes = cg_pack::unpack(&module[start..end]).unwrap();
+    let bytes = cg_pack::unpack_compressed(&module[start..end]).unwrap();
     assert!(Network::<128>::from_bytes(&bytes).is_ok());
 
     let report = std::fs::read_to_string(scratch.0.join("report.md")).unwrap();
