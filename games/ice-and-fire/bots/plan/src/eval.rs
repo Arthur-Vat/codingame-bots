@@ -624,7 +624,7 @@ pub const L1_FREE: i64 = 4;
 /// E141: what each level-1 unit of a side on its active cells beyond
 /// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]; 0 for nothing
 /// (v038).
-pub const L1_OVER: i64 = 0;
+pub const L1_OVER: i64 = 4;
 
 /// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141).
 pub(crate) fn over(state: &State, seat: usize) -> i64 {
