@@ -77,6 +77,10 @@
 //!   [`L1_OVER`], and [`crowd_back`] charges each level-1 unit at the back
 //!   of its land, next to a unit and with nothing to take or fear near it,
 //!   [`CROWD_BACK`]; all off (v038).
+//! - **Claimed spots** (E141): from game turn [`SPAWN_FROM`] to
+//!   [`SPOT_UNTIL`], each free mine spot on a side's active cells that the
+//!   enemy cannot take at its next turn counts [`SPOT_CLAIM`] for it
+//!   ([`spot_claim`]), so that units are trained to take spots; off (v038).
 
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
@@ -659,6 +663,32 @@ pub(crate) fn crowd_back(state: &State, seat: usize) -> i64 {
     CROWD_BACK * i64::from(crowded_back(state, seat).count())
 }
 
+/// E141: what each free mine spot of a side counts, from game turn
+/// [`SPAWN_FROM`] to [`SPOT_UNTIL`]: a mine spot on its active cells, empty,
+/// that the enemy cannot take at its next turn. Trainings that claim spots,
+/// and keep them safe, then score, and the mine rules can build on them
+/// (the owner, 2026-12-04: "favor spawning units to get mines too"); 0 for
+/// nothing (v038). E111 counted such spots until game turn 14 (level).
+pub const SPOT_CLAIM: i64 = 0;
+
+/// E141: the last game turn on which [`SPOT_CLAIM`] counts.
+pub const SPOT_UNTIL: u32 = 20;
+
+/// What the free safe mine spots of `seat` count (E141's [`SPOT_CLAIM`]);
+/// `exposed` is the side's cells the enemy can take at its next turn.
+pub(crate) fn spot_claim(state: &State, seat: usize, exposed: Bits) -> i64 {
+    if SPOT_CLAIM == 0 || !(SPAWN_FROM..=SPOT_UNTIL).contains(&state.game_turn()) {
+        return 0;
+    }
+    SPOT_CLAIM * i64::from(claimed_spots(state, seat, exposed).count())
+}
+
+/// The free mine spots of `seat` that [`spot_claim`] counts: on its active
+/// cells, empty, and not in `exposed`.
+pub(crate) fn claimed_spots(state: &State, seat: usize, exposed: Bits) -> Bits {
+    (state.active(seat) & state.empty_cells() & state.map().spots).and_not(exposed)
+}
+
 /// E141: the level-1 units of a side on its active cells that cost nothing,
 /// from game turn [`SPAWN_FROM`]; each beyond them costs [`L1_OVER`].
 pub const L1_FREE: i64 = 4;
@@ -970,6 +1000,8 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + crowd_back(state, 1 - seat)
         - over(state, seat)
         + over(state, 1 - seat)
+        + spot_claim(state, seat, ours)
+        - spot_claim(state, 1 - seat, theirs)
         + scaled(-2 * debt(state, seat) + 2 * debt(state, 1 - seat), w[7])
         + scaled(shape(state, seat), w[8])
         + scaled(

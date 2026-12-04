@@ -2259,3 +2259,20 @@ fn the_land_is_even_and_safe_within_the_margin_with_nothing_exposed_and_no_strik
     assert!(mines.is_empty());
     assert_eq!(after.gold(0), state.gold(0));
 }
+
+#[test]
+fn a_free_spot_of_ours_out_of_reach_is_claimed() {
+    use crate::eval::{claimed_spots, spot_claim};
+    use ice_and_fire_engine::{Bits, SIZE};
+    let land = closed_land("OOOO########");
+    // The spot (3, 1) is on our land and empty.
+    let free = position_at(10, "1\n3 1\n", land, [20, 20], &[]);
+    let spot = Bits::cell(SIZE + 3);
+    assert_eq!(claimed_spots(&free, 0, Bits::EMPTY), spot);
+    // Exposed, or under a unit, it is not.
+    assert_eq!(claimed_spots(&free, 0, spot), Bits::EMPTY);
+    let taken = position_at(10, "1\n3 1\n", land, [20, 20], &[(0, 1, 1, 3, 1)]);
+    assert_eq!(claimed_spots(&taken, 0, Bits::EMPTY), Bits::EMPTY);
+    // SPOT_CLAIM is 0 (v038): no value, whatever the state.
+    assert_eq!(spot_claim(&free, 0, Bits::EMPTY), 0);
+}
