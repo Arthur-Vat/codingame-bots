@@ -1,7 +1,7 @@
 ---
 id: E141
 date: 2026-12-04
-pull_request: "pending"
+pull_request: "#459"
 parent: ice-and-fire-v038
 hypothesis: From game turn 9, v038 trains about 2 more level-1 units a game than zasmu and builds a third to a half fewer mines; fewer level-1 trainings, and mines built on the spot the enemy needs the most gold to reach, spend the gold better and beat ice-and-fire-v038.
 change: "The candidate (the screenings' `f5s`): from game turn 9, the evaluation charges a side 6 for each of its level-1 units on its active cells beyond 5 (`eval::L1_FREE`, `eval::L1_OVER`), and a mine is offered only on the free spots that the enemy's chains of trainings need the most gold to reach (`actions::MINE_SPOT`). The other switches screened stay in the source, off: `CROWD`, `CROWD_BACK`, `DEAD_END`, `SPOT_CLAIM`, `SPOT_REACH`, `TOWER_TO_MINE`, `INVEST`, `EVEN`, `SPOT_SEED`, with `EVEN_CUT` and `INVEST_CUT`."
