@@ -94,8 +94,9 @@ fn check_bot(package: &str, rustc: &prune::Rustc) {
         .stages
         .as_ref()
         .expect("a minified bundle has stages");
-    let (terse, pruned, flattened, renamed) = (
+    let (terse, folded, pruned, flattened, renamed) = (
         stages.terse.as_str(),
+        stages.folded.as_str(),
         stages.pruned.as_str(),
         stages.flattened.as_str(),
         stages.renamed.as_str(),
@@ -119,17 +120,28 @@ fn check_bot(package: &str, rustc: &prune::Rustc) {
     .unwrap();
     assert!(readable_report.terse.is_none(), "{package}");
 
+    // The conditions that constants decide folded, in the minified bundle
+    // only, and the result compiles.
+    let report = bundled
+        .folded
+        .as_ref()
+        .expect("a minified bundle has a fold report");
+    assert_eq!(report.undone, None, "{package}: the stage is undone");
+    assert!(readable_report.folded.is_none(), "{package}");
+    prune::check(folded, rustc).unwrap_or_else(|err| panic!("{package}: {err}"));
+    assert!(folded.len() <= terse.len() + 2 * report.ifs, "{package}");
+
     // Unused items removed.
     assert!(bundled.pruned.is_some(), "{package}");
     prune::check(pruned, rustc).unwrap_or_else(|err| panic!("{package}: {err}"));
-    // The pruned code is the joined code with items removed: its tokens are
-    // the joined code's, in order, with some left out.
-    let (kept, all) = (tokens(pruned).unwrap(), tokens(terse).unwrap());
+    // The pruned code is the folded code with items removed: its tokens are
+    // the folded code's, in order, with some left out.
+    let (kept, all) = (tokens(pruned).unwrap(), tokens(folded).unwrap());
     let mut rest = all.iter();
     for token in &kept {
         assert!(
             rest.any(|t| t.text == token.text),
-            "{package}: the pruned code's `{}` is not in the terse code, in order",
+            "{package}: the pruned code's `{}` is not in the folded code, in order",
             token.text
         );
     }
