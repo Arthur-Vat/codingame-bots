@@ -6,12 +6,12 @@ parent: ice-and-fire-v038
 hypothesis: From game turn 9, v038 trains about 2 more level-1 units a game than zasmu and builds a third to a half fewer mines; fewer level-1 trainings, and mines built on the spot the enemy needs the most gold to reach, spend the gold better and beat ice-and-fire-v038.
 change: "The candidate (the screenings' `f5s`): from game turn 9, the evaluation charges a side 6 for each of its level-1 units on its active cells beyond 5 (`eval::L1_FREE`, `eval::L1_OVER`), and a mine is offered only on the free spots that the enemy's chains of trainings need the most gold to reach (`actions::MINE_SPOT`). The other switches screened stay in the source, off: `CROWD`, `CROWD_BACK`, `DEAD_END`, `SPOT_CLAIM`, `SPOT_REACH`, `TOWER_TO_MINE`, `INVEST`, `EVEN`, `SPOT_SEED`, with `EVEN_CUT` and `INVEST_CUT`."
 release: ice-and-fire-v039
-sprt: pending
-elo: pending
-pairs: pending
-full_time: pending
-decision: pending
-cg_rank: not reported
+sprt: accepted
+elo: +16.5 [+5.8, +27.2]
+pairs: 1520
+full_time: +16.5 [+5.8, +27.2]
+decision: promoted
+cg_rank: Legend, 2nd of 96 (2nd of 947 overall), score 33.53 (zasmu 36.86), ranking ended 2026-12-04: submitted through the API on the owner's approval (submission 41913455); none of its 160 ranking games lost to a timeout of ours (v038: 1 of 160)
 ---
 
 ## Why
@@ -90,3 +90,23 @@ What the screenings say:
 - **Crowding**: a cost per neighbour lost (−16.1); one for crowded units at the back came out level on the cap (+11.7 and +13.0 against +9.6; +14.3 against +14.6). `DEAD_END` level alone and on ev4m6. `MINE_SPOT` level alone (−0.9) and kept, as the owner asked to enforce it. `TOWER_TO_MINE` rarely changes a plan.
 
 The owner chose in a form (2026-12-04) to run the SPRT of `f5s`.
+
+## SPRT
+
+The SPRT workflow on #459, against `ice-and-fire-v038` at CodinGame's speed and real limit, in blocks of 10 pairs over 8 calibrated runners, on maps of the candidate's own (seed 836602452972853572, ADR 0066):
+
+```
+Smoke test: ice-and-fire-v039 vs random: 200 games, 200 wins; 0 timeouts, 0 crashes, 0 invalid answers
+ice-and-fire-v039 vs ice-and-fire-v038: 3040 games, 1520 complete pairs
+  ice-and-fire-v039: 1592 wins, 0 draws, 1448 losses (score 52.4%)
+  Elo of ice-and-fire-v039 over ice-and-fire-v038: +16.5 [+5.8, +27.2] (95%, from pairs)
+  pairs by ice-and-fire-v039's points (0, 1/2, 1, 3/2, 2): [249, 0, 950, 0, 321]
+  ice-and-fire-v039 faults: 8 timeouts, 0 crashes, 0 invalid answers
+  ice-and-fire-v038 faults: 8 timeouts, 0 crashes, 0 invalid answers
+SPRT elo0=0 elo1=10 alpha=0.05 beta=0.05: LLR 3.87 (bounds -2.94, 2.94) after 1520 pairs
+Verdict: ACCEPTED: ice-and-fire-v039 is stronger than ice-and-fire-v038
+```
+
+That run was at 0e2f574 ([run](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47352933372)). The merged head, dd61ce4, rebuilt the readable copy after the review's doc fixes, and the SPRT ran again on it: the same minified release, byte for byte, accepted at +26.7 [+10.3, +43.1] after 640 pairs (LLR 3.11; faults 3 timeouts against v038's 7; [run](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47354717868)). The entry keeps the first, longer run as its result. Its estimate, +16.5, is above +15: the release shipped at once (ADR 0062).
+
+On CodinGame (submission 41913455, 2026-12-04), v039 won its three test games against the default bot and ended its ranking 2nd of 96 in Legend, score 33.53 against v038's 32.05 the day before (zasmu 36.86, 36.66 then); these scores come from games against the league as it stood on each day, so they do not measure the gain by themselves.
