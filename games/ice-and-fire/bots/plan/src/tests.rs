@@ -2157,3 +2157,105 @@ fn both_sides_protect_well_when_nothing_is_exposed_and_no_strike_is_paid() {
     assert!(mines.is_empty());
     assert_eq!(after.gold(0), state.gold(0));
 }
+
+/// Red's land: the four left cells of the two top rows, nothing to take; the
+/// top row may carry more.
+fn closed_land(top: &'static str) -> [&'static str; 12] {
+    let mut rows = ["############"; 12];
+    rows[0] = top;
+    rows[1] = "OOOO########";
+    rows[11] = "###########X";
+    rows
+}
+
+#[test]
+fn a_level_one_unit_at_the_back_next_to_a_unit_is_crowded_once() {
+    use crate::eval::{crowd_back, crowded_back};
+    use ice_and_fire_engine::Bits;
+    let land = closed_land("OOOO########");
+    // Two level-1 units side by side: both crowded.
+    let pair = position_at(
+        10,
+        "1\n3 1\n",
+        land,
+        [20, 20],
+        &[(0, 1, 1, 1, 0), (0, 2, 1, 2, 0)],
+    );
+    assert_eq!(crowded_back(&pair, 0).count(), 2);
+    // A level-1 unit with two neighbours of other levels counts once; they
+    // do not count themselves (only level 1 does).
+    let many = position_at(
+        10,
+        "1\n3 1\n",
+        land,
+        [20, 20],
+        &[(0, 1, 1, 1, 0), (0, 2, 2, 2, 0), (0, 3, 3, 1, 1)],
+    );
+    assert_eq!(crowded_back(&many, 0), Bits::cell(1));
+    // A lone unit is not crowded.
+    let lone = position_at(10, "1\n3 1\n", land, [20, 20], &[(0, 1, 1, 3, 1)]);
+    assert_eq!(crowded_back(&lone, 0), Bits::EMPTY);
+    // CROWD_BACK is 0 (v038): no cost, whatever the state.
+    assert_eq!(crowd_back(&pair, 0), 0);
+}
+
+#[test]
+fn a_level_one_unit_on_the_front_or_next_to_a_takeable_cell_is_not_crowded() {
+    use crate::eval::crowded_back;
+    use ice_and_fire_engine::Bits;
+    // (4, 0) is neutral: (3, 0) is next to a cell to take, (2, 0) is not.
+    let open = closed_land("OOOO.#######");
+    let state = position_at(
+        10,
+        "1\n3 1\n",
+        open,
+        [20, 20],
+        &[(0, 1, 1, 2, 0), (0, 2, 1, 3, 0)],
+    );
+    assert_eq!(crowded_back(&state, 0), Bits::cell(2));
+    // Blue's cell at (4, 0): (2, 0) is within 2 steps of it, (1, 0) is not.
+    let front = closed_land("OOOOX#######");
+    let state = position_at(
+        10,
+        "1\n3 1\n",
+        front,
+        [20, 20],
+        &[(0, 1, 1, 1, 0), (0, 2, 1, 2, 0)],
+    );
+    assert_eq!(crowded_back(&state, 0), Bits::cell(1));
+}
+
+#[test]
+fn the_land_is_even_and_safe_within_the_margin_with_nothing_exposed_and_no_strike() {
+    use crate::mines::{even_and_safe, spend};
+    let state = position_at(10, "1\n1 0\n", FAR, [50, 20], &[]);
+    assert!(even_and_safe(&state));
+    // Blue's strike is paid.
+    assert!(!even_and_safe(&position_at(
+        10,
+        "1\n1 0\n",
+        FAR,
+        [50, 500],
+        &[]
+    )));
+    // Our own gold does not matter.
+    assert!(even_and_safe(&position_at(
+        10,
+        "1\n1 0\n",
+        FAR,
+        [500, 20],
+        &[]
+    )));
+    // Red leads by 21 - 1 active cells.
+    assert!(!even_and_safe(&position_at(
+        10,
+        "1\n5 0\n",
+        CORRIDOR,
+        [50, 20],
+        &[]
+    )));
+    // EVEN is 0 (v038): no mine, whatever the state.
+    let (after, mines) = spend(&state);
+    assert!(mines.is_empty());
+    assert_eq!(after.gold(0), state.gold(0));
+}

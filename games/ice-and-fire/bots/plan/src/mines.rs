@@ -1,9 +1,10 @@
 //! Mines at the root of a turn (E141): v038 builds a third to a half fewer
-//! mines than zasmu. Two switches, both off (v038), act on the turn the bot
+//! mines than zasmu. Three switches, all off (v038), act on the turn the bot
 //! plays only, not on the replays of the deep step or the opponent's
 //! replies: [`TOWER_TO_MINE`] turns the plan's towers that guard nothing
-//! into mines, and [`INVEST`] builds mines before the search when both sides
-//! protect well. Both use the safe free spot that the enemy's chains of
+//! into mines, [`INVEST`] builds mines before the search when both sides
+//! protect well, and [`EVEN`] builds them when the land is even and not at
+//! risk. All use the safe free spot that the enemy's chains of
 //! trainings need the most gold to reach ([`costliest_safe`]).
 
 use ice_and_fire_engine::{Bits, Command, State, HQ};
@@ -31,6 +32,27 @@ pub const INVEST: u8 = 0;
 /// E141: the most exposed cells (those the other side can take at its next
 /// turn) either side may have for [`ready`].
 pub const INVEST_EXPOSED: i64 = 0;
+
+/// E141: how many mines are built before the search when the land is even
+/// and not at risk ([`even_and_safe`]), from game turn [`SPAWN_FROM`] to
+/// [`EVEN_UNTIL`]: 0 for none (v038), 1 for one, 2 for as many as the gold
+/// and the safe spots allow. They come before [`INVEST`]'s.
+pub const EVEN: u8 = 0;
+
+/// E141: the most active cells either side may lead by for
+/// [`even_and_safe`].
+pub const EVEN_MARGIN: i64 = 3;
+
+/// E141: the most exposed cells we may have for [`even_and_safe`].
+pub const EVEN_EXPOSED: i64 = 0;
+
+/// E141: the last game turn on which [`EVEN`] acts.
+pub const EVEN_UNTIL: u32 = 20;
+
+/// Whether [`EVEN`] acts at game turn `turn`.
+pub fn even_window(turn: u32) -> bool {
+    (SPAWN_FROM..=EVEN_UNTIL).contains(&turn)
+}
 
 /// Whether the switches act at game turn `turn`.
 pub fn in_window(turn: u32) -> bool {
@@ -62,6 +84,41 @@ pub fn ready(state: &State) -> bool {
     let me = state.to_act();
     let few = |seat: usize| i64::from(exposed(state, seat).count()) <= INVEST_EXPOSED;
     few(me) && few(1 - me) && !strike_within(state, me, 1) && !strike_within(state, 1 - me, 1)
+}
+
+/// Whether the land is even and we are not at risk (E141's [`EVEN`]): the
+/// active cells differ by at most [`EVEN_MARGIN`], we have at most
+/// [`EVEN_EXPOSED`] exposed cells, and the enemy cannot pay its chain to our
+/// HQ with its gold plus its income.
+pub fn even_and_safe(state: &State) -> bool {
+    let me = state.to_act();
+    let lead = i64::from(state.active(me).count()) - i64::from(state.active(1 - me).count());
+    lead.abs() <= EVEN_MARGIN
+        && i64::from(exposed(state, me).count()) <= EVEN_EXPOSED
+        && !strike_within(state, 1 - me, 1)
+}
+
+/// The mines [`EVEN`] builds in `state` and the state after them: none
+/// unless [`even_and_safe`]. The caller has checked the turn and that no
+/// lethal chain exists.
+pub fn spend(state: &State) -> (State, Vec<Command>) {
+    let mut after = state.clone();
+    let mut mines = Vec::new();
+    if EVEN == 0 || !even_and_safe(state) {
+        return (after, mines);
+    }
+    while let Some(spot) = costliest_safe(&after) {
+        let (x, y) = xy(spot);
+        let command = Command::BuildMine { x, y };
+        if !after.apply(command) {
+            break;
+        }
+        mines.push(command);
+        if EVEN == 1 {
+            break;
+        }
+    }
+    (after, mines)
 }
 
 /// The mines [`INVEST`] builds in `state` and the state after them: none
