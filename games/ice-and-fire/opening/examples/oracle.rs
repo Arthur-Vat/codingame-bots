@@ -635,6 +635,17 @@ struct Openings {
 fn openings(state: &State, t: u32) -> Openings {
     let sets = sets();
     let mut v029 = opening(OBJECTIVE);
+    // The opening `b` is the joint assignment only with
+    // `assign::JOINT_ASSIGNMENT` set (off so that bots' bundles drop it,
+    // ADR 0068); off, it plays as `v029`, and the oracle says so.
+    static WARN: std::sync::Once = std::sync::Once::new();
+    if !assign::JOINT_ASSIGNMENT {
+        WARN.call_once(|| {
+            eprintln!(
+                "oracle: opening `b` plays as `v029`: set assign::JOINT_ASSIGNMENT to study it"
+            );
+        });
+    }
     let mut b = opening(Objective {
         assign: true,
         ..OBJECTIVE
