@@ -600,7 +600,7 @@ pub(crate) fn stuck_with(
 /// E141: what each level-1 unit of a side on its active cells costs it for
 /// each of the side's units on the cells next to it, from game turn
 /// [`SPAWN_FROM`]; 0 for nothing (v038).
-pub const CROWD: i64 = 0;
+pub const CROWD: i64 = 4;
 
 /// The crowd of `seat`'s level-1 units (E141): [`CROWD`] for each pair of a
 /// level-1 unit on an active cell and a unit of `seat` on a cell next to it.
