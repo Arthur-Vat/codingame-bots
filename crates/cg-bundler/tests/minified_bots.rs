@@ -322,7 +322,8 @@ fn check_flattening(package: &str, pruned: &str, flattened: &str, report: &flatt
 /// names: each old name to one new name and no two old names to one, except
 /// at the places [`rename::kept`] keeps; `self` to `report.self_name`, after
 /// a declaration of that name in each method that uses it; each aliased type
-/// to its alias, after the alias's declarations; numbers without their digit
+/// to its alias, after the alias's declarations; each aliased std path to
+/// its alias, after the alias's declaration; numbers without their digit
 /// separators; format strings whose captured names became arguments, which
 /// [`check_format_string`] reads on its own: `rename::calls` only says
 /// where the new arguments are, to line the tokens up.
@@ -346,6 +347,12 @@ fn check_renaming(package: &str, flattened: &str, renamed: &str, report: &rename
         .iter()
         .map(|(ty, alias, _)| (alias.as_str(), ty.as_str()))
         .collect();
+    let paths: BTreeMap<&str, &str> = report
+        .paths
+        .iter()
+        .map(|(path, alias, _)| (alias.as_str(), path.as_str()))
+        .collect();
+    let mut declared_paths = 0;
     let text = |tokens: &[Token], at: usize| tokens.get(at).map(|t| t.text.clone());
     let starts_with = |at: usize, expected: &str| {
         let expected = tokens(expected).unwrap();
@@ -385,6 +392,28 @@ fn check_renaming(package: &str, flattened: &str, renamed: &str, report: &rename
                 j += length;
                 continue;
             }
+        }
+        if text(&new, j).as_deref() == Some("use") {
+            let declared = report.paths.iter().find_map(|(path, alias, _)| {
+                starts_with(j, &rename::path_declaration(alias, path))
+            });
+            if let Some(length) = declared {
+                declared_paths += 1;
+                j += length;
+                continue;
+            }
+        }
+        if let Some(path) = text(&new, j).and_then(|n| paths.get(n.as_str()).copied()) {
+            // An alias replaces the names and `::`s of its path.
+            let names: Vec<&str> = path.split("::").collect();
+            let same = names.iter().enumerate().all(|(k, name)| {
+                text(&old, i + 2 * k).as_deref() == Some(name)
+                    && (k + 1 == names.len() || text(&old, i + 2 * k + 1).as_deref() == Some("::"))
+            });
+            assert!(same, "{package}: the alias of {path} is not at that path");
+            i += 2 * names.len() - 1;
+            j += 1;
+            continue;
         }
         for _ in 0..arguments.remove(&i).unwrap_or(0) {
             assert_eq!(text(&new, j).as_deref(), Some(","), "{package}");
@@ -510,6 +539,7 @@ fn check_renaming(package: &str, flattened: &str, renamed: &str, report: &rename
     assert_eq!(declared_selves, report.methods, "{package}");
     let declarations: usize = report.aliases.iter().map(|(_, _, n)| n).sum();
     assert_eq!(declared_aliases, declarations, "{package}");
+    assert_eq!(declared_paths, report.paths.len(), "{package}");
     let changed = new_of.iter().filter(|(old, new)| old != new).count();
     assert_eq!(changed, report.renamed, "{package}");
 }

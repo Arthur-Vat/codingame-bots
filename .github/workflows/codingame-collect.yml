@@ -15,6 +15,17 @@ name: CodinGame collection
 # is never merged. A run that finds the day's batch done, or the floor
 # reached, ends at once and cleanly. Runs never overlap.
 #
+# A test day (ADR 0067): a dispatch with the three candidate inputs plays,
+# instead of the 500 games of the release on 500 maps, 250 maps twice, the
+# release and the candidate in turn (500 games). A step before the one that
+# writes the token reads the candidate's bundle from the named commit with
+# git fetch and git show only, never runs code from it, and has no secret and
+# no token file. The batch is named DAY-RELEASE-CANDIDATE-zasmu and stored
+# with the candidate's file on the data branch. The scheduled runs and the
+# normal dispatches pass --candidate-of-the-day, so that the day's later runs
+# resume an unfinished test day (with its stored candidate, 250 maps) rather
+# than make the normal batch, and make none after the day's test day is done.
+#
 # The token: the secret CODINGAME_TOKEN of the environment `codingame`, whose
 # deployment branches the owner limits to main, so that no other branch's run
 # gets it. This workflow never runs for a pull request or a push, and the
@@ -24,7 +35,10 @@ name: CodinGame collection
 #
 # By hand (workflow_dispatch): `play` false only prints the day's plan;
 # `max_games` stops the replays and the batch after that many games each (a
-# trial: 2).
+# trial: 2); `candidate_commit`, `candidate_path` and `candidate_name`, all
+# three or none, hold a test day (ADR 0067) for a candidate: a full commit
+# SHA, the bundle's path in it (a .rs file) and the candidate's name. Dispatch
+# it early in the UTC day: a day's games are 500 at most.
 on:
   schedule:
     # Every 3 hours, off the hour.
@@ -38,6 +52,18 @@ on:
       max_games:
         description: "Stop the replays and the batch after this many games each, 20 at most for the replays (a trial run: 2); empty: no limit"
         type: number
+        required: false
+      candidate_commit:
+        description: "Test day (ADR 0067): the full 40-hex SHA of the commit that holds the candidate's bundle; with candidate_path and candidate_name, or all three empty"
+        type: string
+        required: false
+      candidate_path:
+        description: "Test day: the bundle's path in that commit (a .rs file, no .. and no leading /)"
+        type: string
+        required: false
+      candidate_name:
+        description: "Test day: the candidate's name (the experiment's, for example E140-name; not a release's GAME-vNNN)"
+        type: string
         required: false
 
 permissions:
@@ -73,6 +99,34 @@ jobs:
           echo "JOB_START=$(date +%s)" >>"$GITHUB_ENV"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      # A test day's candidate: read from the commit, never run, before the
+      # step that has the token, which this one never has.
+      - name: Read the candidate's bundle
+        env:
+          CAND_COMMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_commit || '' }}
+          CAND_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_path || '' }}
+          CAND_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_name || '' }}
+        run: |
+          if [ -z "$CAND_COMMIT$CAND_PATH$CAND_NAME" ]; then
+            echo "no candidate: a normal run"
+            exit 0
+          fi
+          fail() {
+            echo "::error title=CodinGame::$1"
+            exit 1
+          }
+          [ -n "$CAND_COMMIT" ] && [ -n "$CAND_PATH" ] && [ -n "$CAND_NAME" ] ||
+            fail "candidate_commit, candidate_path and candidate_name are given together, or none"
+          [[ $CAND_COMMIT =~ ^[0-9a-f]{40}$ ]] || fail "candidate_commit must be a full 40-hex commit SHA"
+          [[ $CAND_PATH =~ ^[A-Za-z0-9._/+-]+\.rs$ ]] && [[ $CAND_PATH != /* ]] && [[ $CAND_PATH != *..* ]] ||
+            fail "candidate_path must be a relative .rs path of letters, digits and ._/+-, without .."
+          [[ $CAND_NAME =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || fail "candidate_name must match [A-Za-z0-9][A-Za-z0-9._+-]*"
+          [[ ! $CAND_NAME =~ ^$GAME-v[0-9]+$ ]] || fail "candidate_name must not look like a release ($GAME-vNNN)"
+          git fetch --quiet --depth=1 origin "$CAND_COMMIT" || fail "cannot fetch the commit $CAND_COMMIT"
+          [ "$(git cat-file -t "$CAND_COMMIT:$CAND_PATH" 2>/dev/null)" = blob ] || fail "$CAND_PATH is not a file in $CAND_COMMIT"
+          git show "$CAND_COMMIT:$CAND_PATH" >"$RUNNER_TEMP/candidate.rs"
+          [ -s "$RUNNER_TEMP/candidate.rs" ] || fail "$CAND_PATH is empty in $CAND_COMMIT"
+          echo "candidate $CAND_NAME: $CAND_PATH of $CAND_COMMIT, $(wc -c <"$RUNNER_TEMP/candidate.rs") bytes, sha256 $(sha256sum "$RUNNER_TEMP/candidate.rs" | cut -d' ' -f1)"
       - name: Write the token to a file
         env:
           CODINGAME_TOKEN: ${{ secrets.CODINGAME_TOKEN }}
@@ -89,6 +143,7 @@ jobs:
         env:
           PLAY: ${{ github.event_name != 'workflow_dispatch' || inputs.play }}
           MAX_GAMES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_games || '' }}
+          CAND_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_name || '' }}
           CODINGAME_COMMIT_TRAILERS: "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
           set +e
@@ -142,8 +197,16 @@ jobs:
             exit "$status"
           fi
           args=(batch "$GAME" "games/$GAME/releases/$release.rs" --opponents "$OPPONENT"
-            --games-per-opponent 500 --seeds "games/$GAME/codingame-seeds-50.txt" --fresh-maps --keep 100
-            --max-hours "$hours" --name "$day-$release-$OPPONENT" --until-newer-release)
+            --seeds "games/$GAME/codingame-seeds-50.txt" --fresh-maps --keep 100
+            --max-hours "$hours" --until-newer-release)
+          if [ -n "$CAND_NAME" ]; then
+            # A test day: 250 maps, each played by the release and the candidate.
+            args+=(--games-per-opponent 250 --name "$day-$release-$CAND_NAME-$OPPONENT"
+              --candidate "$RUNNER_TEMP/candidate.rs" --candidate-name "$CAND_NAME")
+          else
+            # The day's test day, if one is unfinished, else the normal batch.
+            args+=(--games-per-opponent 500 --name "$day-$release-$OPPONENT" --candidate-of-the-day)
+          fi
           if [ -n "$MAX_GAMES" ]; then args+=(--max-games "$MAX_GAMES"); fi
           if [ "$PLAY" = true ]; then args+=(--play --push); fi
           scripts/codingame.sh "${args[@]}" 2>&1 | tee "$log/batch.log"

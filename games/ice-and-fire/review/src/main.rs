@@ -17,6 +17,7 @@
 //! ice-and-fire-review codingame-surprise --data DIR --me NAME --judge BIN [--release NAME] [--top N] [--tries N] [--limit PLIES] [--jobs N] [--leaderboard FILE] [--pass] --out DIR
 //! ice-and-fire-review codingame-style --data DIR --me NAME [--kinds ranking,test] [--release NAME] [--players A,B] [--top N] [--leaderboard FILE] [--jobs N] > style.md
 //! ice-and-fire-review codingame-early --data DIR --me NAME [--kinds ranking,test] [--turns T] > early.csv
+//! ice-and-fire-review codingame-test-day --data DIR --batch NAME [--turn 14] [--resamples 10000] [--seed 1] > test-day.md
 //! ice-and-fire-review codingame-approach --data DIR --me NAME [--release NAME] [--kinds ranking,test] [--jobs N] --out DIR
 //! ice-and-fire-review opening-proxy --opening NAME --child COMMAND
 //! ice-and-fire-review opening-study --dir DIR [--jobs N] > report.md
@@ -43,6 +44,7 @@ mod screening;
 mod study;
 mod style;
 mod surprise;
+mod test_day;
 #[cfg(test)]
 mod test_util;
 mod trace;
@@ -443,6 +445,31 @@ enum Command {
         /// The last game turn written.
         #[arg(long, default_value_t = 15)]
         turns: u32,
+    },
+    /// Prints the result of a test day (ADR 0067), read from its batch
+    /// (`DIR/batches/NAME.json`) and the logs of its games: per bot the games,
+    /// results and win rate with a 95% interval, and the land (our active
+    /// cells minus the opponent's) at the start of a game turn; and, over the
+    /// maps both bots played, the candidate's minus the release's land and
+    /// win rate with a 95% percentile interval from resampling the maps.
+    /// Games that cannot be read or replayed are counted and left out; exact
+    /// copies are not removed.
+    CodingameTestDay {
+        /// The game's data directory, for example `data/ice-and-fire`.
+        #[arg(long)]
+        data: PathBuf,
+        /// The batch's name, the file `DIR/batches/NAME.json` without `.json`.
+        #[arg(long)]
+        batch: String,
+        /// The game turn whose start the land is read at.
+        #[arg(long, default_value_t = 14)]
+        turn: u32,
+        /// Draws of the resampling of the maps.
+        #[arg(long, default_value_t = 10_000)]
+        resamples: usize,
+        /// The seed of the resampling.
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
     },
     /// Plays alternative openings for our side on each of our CodinGame
     /// games' maps, the opponent replaying its real commands, and compares
@@ -1136,6 +1163,16 @@ fn run(cli: Cli) -> Result<(), String> {
                 turns,
             )?;
             print!("{text}");
+            Ok(())
+        }
+        Command::CodingameTestDay {
+            data,
+            batch,
+            turn,
+            resamples,
+            seed,
+        } => {
+            print!("{}", test_day::run(&data, &batch, turn, resamples, seed)?);
             Ok(())
         }
         Command::CodingameApproach {
