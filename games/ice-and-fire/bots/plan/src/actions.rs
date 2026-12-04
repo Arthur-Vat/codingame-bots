@@ -126,7 +126,7 @@ pub const RUSH_DEFEND: bool = false;
 /// unit of ours could take (not ours, enterable at level 1): a cell that
 /// leads nowhere. Trainings on enemy cells and macro actions are unchanged.
 /// False for nothing (v038).
-pub const DEAD_END: bool = false;
+pub const DEAD_END: bool = true;
 
 /// E141: whether a mine is offered only on the free spots that the enemy's
 /// chains of trainings need the most gold to reach ([`spot_costs`]), ties
