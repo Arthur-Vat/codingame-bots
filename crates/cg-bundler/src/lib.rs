@@ -4,8 +4,10 @@
 //! The bundler works on text. By default it then minifies the result to
 //! save room under CodinGame's size limit (ADR 0016, ADR 0045, ADR 0046),
 //! in stages that are each checked: it drops the messages of panics
-//! (module [`terse`]), removes the items that rustc 1.90.0
-//! reports as never used, and the derived traits and std trait impls that
+//! (module [`terse`]), folds the conditions that a constant decides, so that
+//! the code a switch turns off is no longer used (module [`fold`], ADR 0068
+//! "The bundler folds constant switches"), removes the items that rustc
+//! 1.90.0 reports as never used, and the derived traits and std trait impls that
 //! the code compiles without (module [`prune`]), puts every item at the root
 //! without modules, `use` declarations of its own items, module paths and
 //! `pub` (module [`flatten`]), gives the names the bundle
@@ -53,6 +55,7 @@
 
 pub mod expand;
 pub mod flatten;
+pub mod fold;
 pub mod minify;
 pub mod plan;
 pub mod prune;
@@ -102,6 +105,8 @@ pub struct Bundled {
     pub code: String,
     /// What the minifier did to the panic messages, when it ran.
     pub terse: Option<terse::Report>,
+    /// What the minifier folded, when it ran.
+    pub folded: Option<fold::Report>,
     /// What the minifier removed, when it ran.
     pub pruned: Option<prune::Report>,
     /// What the minifier did to the modules, when it ran.
@@ -143,6 +148,8 @@ impl Bundled {
 pub struct Stages {
     /// The joined code without the messages of its panics.
     pub terse: String,
+    /// The code with the conditions that constants decide folded.
+    pub folded: String,
     /// The joined code without its unused items.
     pub pruned: String,
     /// The pruned code with every item at the root.
@@ -198,7 +205,9 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
         );
         let (terse_code, terse) = terse::terse(&code, rustc)
             .map_err(|err| format!("cannot shorten the panic messages: {err}"))?;
-        let (pruned_code, pruned) = prune::prune(&terse_code, rustc)
+        let (folded_code, folded) = fold::fold(&terse_code, rustc)
+            .map_err(|err| format!("cannot fold the constant switches: {err}"))?;
+        let (pruned_code, pruned) = prune::prune(&folded_code, rustc)
             .map_err(|err| format!("cannot remove unused items: {err}"))?;
         let (flattened_code, flattened) = flatten::flatten(&pruned_code, rustc)
             .map_err(|err| format!("cannot flatten the modules: {err}"))?;
@@ -210,11 +219,13 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
         return Ok(Bundled {
             code: header + &code,
             terse: Some(terse),
+            folded: Some(folded),
             pruned: Some(pruned),
             flattened: Some(flattened),
             renamed: Some(renamed),
             stages: Some(Stages {
                 terse: terse_code,
+                folded: folded_code,
                 pruned: pruned_code,
                 flattened: flattened_code,
                 renamed: renamed_code,
@@ -240,6 +251,7 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
     Ok(Bundled {
         code: header + &code,
         terse: None,
+        folded: None,
         pruned: None,
         flattened: None,
         renamed: None,
