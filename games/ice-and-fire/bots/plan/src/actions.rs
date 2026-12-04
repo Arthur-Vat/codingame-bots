@@ -132,7 +132,7 @@ pub const DEAD_END: bool = false;
 /// chains of trainings need the most gold to reach ([`spot_costs`]), ties
 /// kept, when a mine is affordable and there are 2 or more free spots.
 /// False for nothing (v038).
-pub const MINE_SPOT: bool = false;
+pub const MINE_SPOT: bool = true;
 
 /// The least gold the enemy's chains of trainings need to reach each cell,
 /// after its movers step first, as `eval::reach` has them (E141's
