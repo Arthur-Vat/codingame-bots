@@ -40,11 +40,11 @@ pub const INVEST_EXPOSED: i64 = 0;
 /// and not at risk ([`even_and_safe`]), from game turn [`SPAWN_FROM`] to
 /// [`EVEN_UNTIL`]: 0 for none (v038), 1 for one, 2 for as many as the gold
 /// and the safe spots allow. They come before [`INVEST`]'s.
-pub const EVEN: u8 = 0;
+pub const EVEN: u8 = 2;
 
 /// E141: the most active cells either side may lead by for
 /// [`even_and_safe`].
-pub const EVEN_MARGIN: i64 = 3;
+pub const EVEN_MARGIN: i64 = 6;
 
 /// E141: the most exposed cells we may have for [`even_and_safe`].
 pub const EVEN_EXPOSED: i64 = 0;
@@ -55,7 +55,7 @@ pub const EVEN_EXPOSED: i64 = 0;
 /// 2026-12-04, [`EVEN_EXPOSED`]'s test held on about 2% of the turns
 /// [`EVEN`] looks at, the enemy being able to take a few of our border
 /// cells nearly always. -1 keeps [`EVEN_EXPOSED`] (v038 has [`EVEN`] off).
-pub const EVEN_CUT: i64 = -1;
+pub const EVEN_CUT: i64 = 4;
 
 /// E141: when 0 or more, [`ready`]'s test in place of [`INVEST_EXPOSED`]:
 /// each side's best cut at its next turn takes or cuts off at most this
