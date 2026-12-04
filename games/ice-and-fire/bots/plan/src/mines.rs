@@ -26,7 +26,7 @@ pub const TOWER_TO_MINE: bool = false;
 /// E141: how many mines are built before the search when both sides protect
 /// well ([`ready`]): 0 for none (v038), 1 for one, 2 for as many as the gold
 /// and the safe spots allow.
-pub const INVEST: u8 = 0;
+pub const INVEST: u8 = 1;
 
 /// E141: the most exposed cells (those the other side can take at its next
 /// turn) either side may have for [`ready`].
