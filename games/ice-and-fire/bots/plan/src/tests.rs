@@ -2261,6 +2261,67 @@ fn the_land_is_even_and_safe_within_the_margin_with_nothing_exposed_and_no_strik
 }
 
 #[test]
+fn one_unit_is_trained_toward_an_unclaimed_spot_before_the_search() {
+    use crate::mines::{seed, seed_within};
+    use ice_and_fire_engine::Command;
+    // Our land is (0..4, 0) and (0..4, 1), our only unit on (1, 0) far from
+    // the neutral spot (6, 1), two steps beyond the trainable (4, 1).
+    let mut rows = closed_land("OOOO........");
+    rows[1] = "OOOO........";
+    let state = position_at(10, "1\n6 1\n", rows, [30, 20], &[(0, 1, 1, 1, 0)]);
+    let (after, units) = seed_within(&state, 1);
+    assert_eq!(units.len(), 1);
+    assert!(matches!(
+        units[0],
+        Command::Train {
+            level: 1,
+            x: 4,
+            y: 1
+        }
+    ));
+    assert_eq!(after.gold(0), state.gold(0) - 10);
+    // A unit of ours on (3, 1) already heads for it: none.
+    let near = position_at(10, "1\n6 1\n", rows, [30, 20], &[(0, 1, 1, 3, 1)]);
+    assert!(seed_within(&near, 1).1.is_empty());
+    // A second unit needs another spot.
+    assert_eq!(seed_within(&state, 2).1.len(), 1);
+    // SPOT_SEED is 0 (v038): no unit, whatever the state.
+    let (after, units) = seed(&state);
+    assert!(units.is_empty());
+    assert_eq!(after.gold(0), state.gold(0));
+}
+
+#[test]
+fn a_second_unit_is_trained_only_with_room_of_its_own() {
+    use crate::mines::seed_within;
+    use ice_and_fire_engine::Command;
+    // Our land is an L, (0..4, 0) and (0, 0..4); the open land around it is
+    // unclaimed, with spots (6, 0) and (0, 6) far apart, and blue is far
+    // away.
+    let mut rows = ["############"; 12];
+    rows[0] = "OOOO........";
+    for row in rows.iter_mut().take(4).skip(1) {
+        *row = "O...........";
+    }
+    for row in rows.iter_mut().take(9).skip(4) {
+        *row = "............";
+    }
+    rows[11] = "###########X";
+    let state = position_at(10, "2\n6 0\n0 6\n", rows, [30, 20], &[]);
+    let (_, units) = seed_within(&state, 2);
+    assert_eq!(units.len(), 2);
+    assert!(matches!(units[0], Command::Train { level: 1, .. }));
+    assert!(matches!(units[1], Command::Train { level: 1, .. }));
+    // On a narrow strip with two spots side by side, one unit only.
+    let mut rows = ["############"; 12];
+    rows[0] = "OO.....#####";
+    rows[1] = "OO.....#####";
+    rows[11] = "###########X";
+    let narrow = position_at(10, "2\n4 0\n4 1\n", rows, [30, 20], &[]);
+    assert_eq!(seed_within(&narrow, 2).1.len(), 1);
+}
+
+#[test]
 fn a_spot_of_ours_out_of_reach_is_claimed() {
     use crate::eval::{claimed_spots, spot_claim};
     use ice_and_fire_engine::{Bits, SIZE};

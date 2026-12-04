@@ -1,13 +1,15 @@
 //! Mines at the root of a turn (E141): v038 builds a third to a half fewer
-//! mines than zasmu. Three switches, all off (v038), act on the turn the bot
+//! mines than zasmu. Four switches, all off (v038), act on the turn the bot
 //! plays only, not on the replays of the deep step or the opponent's
 //! replies: [`TOWER_TO_MINE`] turns the plan's towers that guard nothing
 //! into mines, [`INVEST`] builds mines before the search when both sides
 //! protect well, and [`EVEN`] builds them when the land is even and not at
 //! risk. All use the safe free spot that the enemy's chains of
-//! trainings need the most gold to reach ([`costliest_safe`]).
+//! trainings need the most gold to reach ([`costliest_safe`]). In the same
+//! even and safe land, [`SPOT_SEED`] trains a unit that heads for an
+//! unclaimed spot before the search.
 
-use ice_and_fire_engine::{Bits, Command, State, HQ};
+use ice_and_fire_engine::{Bits, Command, State, CELLS, HQ};
 use ice_and_fire_tactics::chain::cost_to;
 
 use crate::actions::{costliest, spot_costs, xy};
@@ -48,6 +50,29 @@ pub const EVEN_EXPOSED: i64 = 0;
 
 /// E141: the last game turn on which [`EVEN`] acts.
 pub const EVEN_UNTIL: u32 = 20;
+
+/// E141: how many level-1 units [`seed`] trains before the search, each on
+/// a neutral cell next to our land from which an unclaimed mine spot is
+/// near, when the land is even and not at risk, in [`EVEN`]'s window: 0 for
+/// none (v038), 1 for one, 2 for a second one when the land allows
+/// ([`SEED_ROOM`]). The owner, 2026-12-04: "spawning one unit oriented
+/// towards a mine spot. Multiple units can be spawned only if there is a
+/// lot of territory and both units will be able to conquer a lot of
+/// unclaimed territory". It acts on the turn the bot plays only.
+pub const SPOT_SEED: u8 = 0;
+
+/// E141: the most steps, through unclaimed cells, from [`seed`]'s new unit
+/// to the spot it heads for (0 when it is trained on the spot).
+pub const SEED_REACH: u8 = 3;
+
+/// E141: the least unclaimed cells, within [`SEED_AREA`] steps, that each of
+/// [`seed`]'s two units must have apart from the other's for the second to
+/// be trained.
+pub const SEED_ROOM: u32 = 8;
+
+/// E141: the steps around a unit that count as its own land to take for
+/// [`SEED_ROOM`].
+pub const SEED_AREA: u8 = 3;
 
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
@@ -142,6 +167,112 @@ pub fn invest(state: &State) -> (State, Vec<Command>) {
         }
     }
     (after, mines)
+}
+
+/// The units [`SPOT_SEED`] trains in `state` and the state after them: none
+/// unless [`even_and_safe`]. The caller has checked the turn and that no
+/// lethal chain exists.
+pub fn seed(state: &State) -> (State, Vec<Command>) {
+    if SPOT_SEED == 0 || !even_and_safe(state) {
+        return (state.clone(), Vec::new());
+    }
+    seed_within(state, SPOT_SEED)
+}
+
+/// The cells of `area` within `steps` steps of `from` through `area`, with
+/// their distance; `u8::MAX` elsewhere.
+fn steps_from(from: Bits, area: Bits, steps: u8) -> [u8; CELLS] {
+    let mut dist = [u8::MAX; CELLS];
+    let mut seen = from & area;
+    let mut ring = seen;
+    let mut k = 0;
+    while !ring.is_empty() {
+        for c in ring.iter() {
+            dist[c] = k;
+        }
+        if k == steps {
+            break;
+        }
+        ring = (ring.neighbours() & area).and_not(seen);
+        seen |= ring;
+        k += 1;
+    }
+    dist
+}
+
+/// The cells of `area` within `steps` steps of `cell` through `area`.
+fn around(cell: usize, area: Bits, steps: u8) -> Bits {
+    let mut seen = Bits::cell(cell) & area;
+    for _ in 0..steps {
+        seen |= seen.neighbours() & area;
+    }
+    seen
+}
+
+/// [`seed`]'s units, at most `units` of them, whatever the land. A unit is
+/// trained at level 1 on a neutral cell next to our land, out of the
+/// enemy's [`reach`], at most [`SEED_REACH`] steps through unclaimed cells
+/// from a neutral mine spot out of that reach that none of our units is as
+/// near to: the nearest such cell, then the one with the most unclaimed
+/// cells around it, then the lowest. A second unit heads for another spot
+/// and needs [`SEED_ROOM`] unclaimed cells of its own, as the first does.
+pub(crate) fn seed_within(state: &State, units: u8) -> (State, Vec<Command>) {
+    let me = state.to_act();
+    let danger = reach(state, 1 - me);
+    let mut after = state.clone();
+    let mut trained: Vec<Command> = Vec::new();
+    let mut first: Option<usize> = None;
+    for _ in 0..units {
+        let neutral = after.map().valid.and_not(after.owned(0) | after.owned(1));
+        let unclaimed = neutral.and_not(danger);
+        let ours = after.units(me);
+        // Spots one of our units already heads for: as near as SEED_REACH.
+        let spots = (after.map().spots & unclaimed)
+            .iter()
+            .filter(|&s| {
+                let d = steps_from(Bits::cell(s), unclaimed | after.owned(me), SEED_REACH);
+                !ours.iter().any(|u| d[u] != u8::MAX)
+            })
+            .fold(Bits::EMPTY, |acc, s| acc | Bits::cell(s));
+        if spots.is_empty() {
+            break;
+        }
+        let dist = steps_from(spots, unclaimed, SEED_REACH);
+        let cells = after.near_active(me) & unclaimed & after.enterable(me, 1);
+        let mut best: Option<(u8, std::cmp::Reverse<u32>, usize)> = None;
+        for cell in cells.iter() {
+            if dist[cell] == u8::MAX {
+                continue;
+            }
+            let own = around(cell, unclaimed, SEED_AREA);
+            let room = match first {
+                None => own.count(),
+                Some(one) => {
+                    let other = around(one, unclaimed | Bits::cell(one), SEED_AREA);
+                    let (mine, theirs) = (own.and_not(other).count(), other.and_not(own).count());
+                    if mine < SEED_ROOM || theirs < SEED_ROOM {
+                        continue;
+                    }
+                    mine
+                }
+            };
+            let key = (dist[cell], std::cmp::Reverse(room), cell);
+            if best.is_none_or(|b| key < b) {
+                best = Some(key);
+            }
+        }
+        let Some((_, _, cell)) = best else {
+            break;
+        };
+        let (x, y) = xy(cell);
+        let command = Command::Train { level: 1, x, y };
+        if !after.apply(command) {
+            break;
+        }
+        trained.push(command);
+        first = Some(cell);
+    }
+    (after, trained)
 }
 
 /// `state` after `commands`, if it accepts each in order.

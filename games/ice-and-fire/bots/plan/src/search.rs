@@ -1087,6 +1087,12 @@ pub fn think_with(
     .then(|| crate::mines::spend(state))
     .filter(|(_, mines)| !mines.is_empty());
     let start = spent.as_ref().map_or(state, |(after, _)| after);
+    let seeded = (crate::mines::SPOT_SEED != 0
+        && crate::mines::even_window(state.game_turn())
+        && lethal(start).is_none())
+    .then(|| crate::mines::seed(start))
+    .filter(|(_, units)| !units.is_empty());
+    let start = seeded.as_ref().map_or(start, |(after, _)| after);
     let invested = (window && crate::mines::INVEST != 0 && lethal(start).is_none())
         .then(|| crate::mines::invest(start))
         .filter(|(_, mines)| !mines.is_empty());
@@ -1094,6 +1100,9 @@ pub fn think_with(
     let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH));
     if let Some((_, mines)) = invested {
         thought.commands.splice(0..0, mines);
+    }
+    if let Some((_, units)) = seeded {
+        thought.commands.splice(0..0, units);
     }
     if let Some((_, mines)) = spent {
         thought.commands.splice(0..0, mines);
