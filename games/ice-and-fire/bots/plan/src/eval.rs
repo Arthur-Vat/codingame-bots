@@ -693,13 +693,14 @@ pub(crate) fn claimed_spots(state: &State, seat: usize, exposed: Bits) -> Bits {
 }
 
 /// E141: the level-1 units of a side on its active cells that cost nothing,
-/// from game turn [`SPAWN_FROM`]; each beyond them costs [`L1_OVER`].
-pub const L1_FREE: i64 = 4;
+/// from game turn [`SPAWN_FROM`]; each beyond them costs [`L1_OVER`]. 5
+/// since E141 (screened 4 and 5).
+pub const L1_FREE: i64 = 5;
 
 /// E141: what each level-1 unit of a side on its active cells beyond
-/// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]; 0 for nothing
-/// (v038).
-pub const L1_OVER: i64 = 0;
+/// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]: 6 since E141
+/// (screened 4, 6 and 10); 0 for nothing (v038).
+pub const L1_OVER: i64 = 6;
 
 /// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141).
 pub(crate) fn over(state: &State, seat: usize) -> i64 {
