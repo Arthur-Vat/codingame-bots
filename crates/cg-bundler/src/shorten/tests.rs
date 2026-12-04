@@ -169,14 +169,29 @@ fn a_loop_whose_reference_does_not_compile_is_undone() {
 }
 
 #[test]
-fn a_bundle_with_its_own_iter_keeps_all_loops() {
+fn an_inherent_iter_does_not_stop_a_loop_over_a_vec() {
     let source = "struct S(Vec<u8>);\n\
         impl S { fn iter(&self) -> std::slice::Iter<'_, u8> { self.0.iter() } }\n\
         fn main() { let s = S(vec![1]); let v = vec![1u8]; for x in s.iter() { println!(\"{x}\"); } for x in v.iter() { println!(\"{x}\"); } }";
     let (out, report) = run(source);
+    let out = squash(&out);
+    assert!(out.contains("for x in &v {"), "{out}");
+    assert!(out.contains("for x in s.iter() {"), "{out}");
+    assert_eq!(
+        (report.loops, report.refused, report.loops_refused),
+        (1, 1, None)
+    );
+}
+
+#[test]
+fn a_trait_with_iter_implemented_for_a_vec_keeps_all_loops() {
+    let source = "trait Items { fn iter(&self) -> u8; }\n\
+        impl Items for Vec<u8> { fn iter(&self) -> u8 { 7 } }\n\
+        fn main() { let v = vec![1u8]; println!(\"{}\", Items::iter(&v)); for x in v.iter() { println!(\"{x}\"); } }";
+    let (out, report) = run(source);
     assert_eq!(out, source);
     assert_eq!(report.loops, 0);
-    assert!(report.loops_refused.unwrap().contains("fn iter"));
+    assert!(report.loops_refused.unwrap().contains("trait"));
 }
 
 #[test]

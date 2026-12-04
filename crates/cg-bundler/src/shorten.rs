@@ -21,16 +21,23 @@
 //!   `for x in f().iter()` are kept. For the collections, slices and arrays
 //!   of std, `(&X).into_iter()` is the same iterator as `X.iter()` (and
 //!   `&mut X` as `X.iter_mut()`), the one `for` calls on `&X`. The two can
-//!   differ only when the bundle defines an `iter` or `iter_mut` of its own
-//!   (a different iterator for a type of the bundle) or its own
-//!   `IntoIterator` (a different one for `&X`); the bundle has no way to add
-//!   either to a type of std, since trait impls and inherent methods of std
-//!   types are not ours to write. So when a token `fn` is followed by `iter`
-//!   or `iter_mut`, or `IntoIterator` by `for`, the loops of the whole
-//!   bundle are left as they are. With those absent, a rewrite that
-//!   compiles is the same program, and one that does not (`X` is itself a
-//!   reference, a smart pointer, or a type with no `IntoIterator` for `&X`)
-//!   is undone.
+//!   differ only in two ways. (a) A trait of the bundle declares or provides
+//!   a method named `iter` or `iter_mut`, which it may implement for a std
+//!   collection (`X.iter()` then calls that one, while `&X` does not). (b) The
+//!   bundle implements `IntoIterator` for some type (`&X` then reaches that
+//!   impl). So when a `trait` body holds a `fn iter` or `fn iter_mut`, or
+//!   `IntoIterator` is followed by `for`, the loops of the whole bundle are
+//!   left as they are. Without those, an inherent `fn iter` of the bundle's
+//!   own type does not matter: when `X` is a std collection, slice or array,
+//!   method lookup for `X.iter()` cannot reach an inherent method of a type
+//!   of the bundle (the bundle cannot add inherent methods to a type of std),
+//!   so it finds std's `iter`, which `(&X).into_iter()` is the same as. When
+//!   `X` is a type of the bundle, `&X` has no `IntoIterator` (rule b, and a
+//!   `Deref` to a `Vec` does not give `&X` one either), so the rewrite does
+//!   not compile and is undone. With the two refusals absent, a rewrite that
+//!   compiles is the same program, and one that does not (`X` is a type of
+//!   the bundle, itself a reference or a smart pointer, or a type with no
+//!   `IntoIterator` for `&X`) is undone.
 //!
 //! The result is compiled with rustc 1.90.0 ([`crate::prune`]'s compiler).
 //! Each rewrite is one [`Unit`]. When the result does not compile, the units
@@ -184,17 +191,15 @@ fn units(tokens: &[Token]) -> (Vec<Unit>, Option<String>) {
         }
     }
 
-    let refusal = tokens.iter().enumerate().find_map(|(i, t)| {
-        let fn_iter = text(i) == "fn" && matches!(text(i + 1), "iter" | "iter_mut");
-        let into = t.text == "IntoIterator" && text(i + 1) == "for";
-        if fn_iter {
-            Some(format!("the bundle defines `fn {}`", text(i + 1)))
-        } else if into {
-            Some("the bundle implements `IntoIterator`".to_string())
-        } else {
-            None
-        }
-    });
+    let refusal = trait_iter(tokens, &matching)
+        .map(|name| format!("a trait of the bundle has `fn {name}`"))
+        .or_else(|| {
+            tokens
+                .iter()
+                .enumerate()
+                .any(|(i, t)| t.text == "IntoIterator" && text(i + 1) == "for")
+                .then(|| "the bundle implements `IntoIterator`".to_string())
+        });
     if refusal.is_none() {
         for i in 0..tokens.len() {
             if text(i) == "in" && !is_skipped(&skipped, i) {
@@ -206,6 +211,32 @@ fn units(tokens: &[Token]) -> (Vec<Unit>, Option<String>) {
     }
     units.sort_by_key(|u| u.changes[0].0);
     (units, refusal)
+}
+
+/// The name `iter` or `iter_mut`, when a `trait` body of `tokens` declares
+/// or provides a method of that name.
+fn trait_iter<'a>(tokens: &'a [Token], matching: &[Option<usize>]) -> Option<&'a str> {
+    let text = |i: usize| tokens.get(i).map_or("", |t| t.text.as_str());
+    for (i, t) in tokens.iter().enumerate() {
+        if t.kind != Kind::Ident || t.text != "trait" {
+            continue;
+        }
+        let Some(open) = (i + 1..tokens.len())
+            .take_while(|&j| text(j) != ";")
+            .find(|&j| text(j) == "{")
+        else {
+            continue;
+        };
+        let Some(close) = matching[open] else {
+            continue;
+        };
+        for j in open..close {
+            if text(j) == "fn" && matches!(text(j + 1), "iter" | "iter_mut") {
+                return Some(&tokens[j + 1].text);
+            }
+        }
+    }
+    None
 }
 
 fn is_skipped(skipped: &[(usize, usize)], i: usize) -> bool {

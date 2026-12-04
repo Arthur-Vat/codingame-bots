@@ -167,8 +167,8 @@ fn check_bot(package: &str, rustc: &prune::Rustc) {
 /// changes: a `return` and the `;` before a `}` that closes its block left
 /// out, and `.iter()` or `.iter_mut()` before a `{` replaced by `&` or
 /// `&mut` after the loop's `in`, each as many times as `report` says, and
-/// that a bundle that defines `iter`, `iter_mut` or an `IntoIterator` has
-/// none of the second.
+/// that a bundle with a trait that has `iter` or `iter_mut`, or an
+/// `IntoIterator` impl, has none of the second.
 fn check_shortening(package: &str, renamed: &str, shortened: &str, report: &shorten::Report) {
     let (old, new) = (tokens(renamed).unwrap(), tokens(shortened).unwrap());
     fn text(tokens: &[Token], i: usize) -> &str {
@@ -223,10 +223,31 @@ fn check_shortening(package: &str, renamed: &str, shortened: &str, report: &shor
     assert_eq!(returns, semicolons, "{package}");
     assert_eq!(returns, report.tails, "{package}");
     assert_eq!(loops, report.loops, "{package}");
-    let defines = old.iter().enumerate().any(|(k, t)| {
-        (t.text == "fn" && matches!(text(&old, k + 1), "iter" | "iter_mut"))
-            || (t.text == "IntoIterator" && text(&old, k + 1) == "for")
-    });
+    // A `fn iter` or `fn iter_mut` inside the braces of a `trait`.
+    let mut defines = old
+        .iter()
+        .enumerate()
+        .any(|(k, t)| t.text == "IntoIterator" && text(&old, k + 1) == "for");
+    for (k, t) in old.iter().enumerate() {
+        if t.text != "trait" {
+            continue;
+        }
+        let Some(open) = (k..old.len()).find(|&m| old[m].text == "{") else {
+            continue;
+        };
+        let mut depth = 0;
+        for m in open..old.len() {
+            match old[m].text.as_str() {
+                "{" => depth += 1,
+                "}" => depth -= 1,
+                "fn" if matches!(text(&old, m + 1), "iter" | "iter_mut") => defines = true,
+                _ => {}
+            }
+            if depth == 0 {
+                break;
+            }
+        }
+    }
     assert_eq!(defines, report.loops_refused.is_some(), "{package}");
     assert!(!defines || report.loops == 0, "{package}");
 }
