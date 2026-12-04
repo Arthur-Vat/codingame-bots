@@ -548,7 +548,8 @@ fn wait_until_executable(path: &std::path::Path) {
             Err(e) if e.raw_os_error() == Some(ETXTBSY) => {
                 std::thread::sleep(std::time::Duration::from_millis(10));
             }
-            _ => return,
+            Err(e) => panic!("{} cannot run: {e}", path.display()),
+            Ok(_) => return,
         }
     }
     panic!("{} stays busy", path.display());
