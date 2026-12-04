@@ -7,15 +7,16 @@
 //! mine spot. Macro actions: the best few cuts
 //! of the enemy's territory, the lethal chain of trainings, if there is
 //! one, and with [`STEP_GUARD`] a step into a neutral cell with a guard on
-//! the cell left behind (E070). Every action is checked by applying it on a clone, so a list may hold
+//! the cell left behind (E070), and with [`SPOT_REACH`] the chains to the
+//! unclaimed mine spots within easy reach (E141). Every action is checked by applying it on a clone, so a list may hold
 //! some that the rules refuse.
 
 use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, State, HQ, SIZE};
-use ice_and_fire_tactics::chain::{chain_to, cost_to};
+use ice_and_fire_tactics::chain::{chain_to, cost_to, costs_moving};
 use ice_and_fire_tactics::cut::cuts;
 
-use crate::eval::threatened;
+use crate::eval::{threatened, SPAWN_FROM};
 
 /// Whether a tower that raises the enemy's chain to our HQ, while the enemy
 /// can pay for it within two of its turns, is offered too (E026's second
@@ -121,6 +122,49 @@ pub const RUSH_LEAP: bool = false;
 /// on a trainable cell is offered.
 pub const RUSH_DEFEND: bool = false;
 
+/// E141: whether, from game turn [`SPAWN_FROM`], no single level-1 training
+/// is offered on a neutral cell that, once ours, has no neighbour a level-1
+/// unit of ours could take (not ours, enterable at level 1): a cell that
+/// leads nowhere. Trainings on enemy cells and macro actions are unchanged.
+/// False for nothing (v038).
+pub const DEAD_END: bool = false;
+
+/// E141: whether a mine is offered only on the free spots that the enemy's
+/// chains of trainings need the most gold to reach ([`spot_costs`]), ties
+/// kept, when there are 2 or more free spots (the generator offers
+/// buildings once the gold covers [`BUILD_COST`]).
+/// True since E141; false for nothing (v038).
+pub const MINE_SPOT: bool = true;
+
+/// The least gold the enemy's chains of trainings need to reach each cell,
+/// after its movers step first, as `eval::reach` has them (E141's
+/// [`MINE_SPOT`]); [`ice_and_fire_tactics::chain::UNREACHABLE`] where none
+/// does.
+pub fn spot_costs(state: &State, enemy: usize) -> [i64; ice_and_fire_engine::CELLS] {
+    costs_moving(state, enemy, crate::eval::movers(state, enemy))
+}
+
+/// The cells of `spots` that cost the most in `costs` (all of them, ties
+/// kept), or none if `spots` is empty.
+pub fn costliest(spots: Bits, costs: &[i64; ice_and_fire_engine::CELLS]) -> Bits {
+    let most = spots.iter().map(|cell| costs[cell]).max();
+    let mut best = Bits::EMPTY;
+    for cell in spots.iter() {
+        if Some(costs[cell]) == most {
+            best.set(cell);
+        }
+    }
+    best
+}
+
+/// Whether a level-1 training on the neutral cell `cell` is a dead end
+/// (E141's [`DEAD_END`]): once ours, none of its neighbours is a cell that a
+/// level-1 unit of ours could take, `level1` being `enterable(me, 1)`.
+pub fn dead_end(state: &State, me: usize, level1: Bits, cell: usize) -> bool {
+    let neutral = !state.owned(me).test(cell) && !state.owned(1 - me).test(cell);
+    neutral && (Bits::cell(cell).neighbours() & level1.and_not(state.owned(me))).is_empty()
+}
+
 /// Cuts offered as macro actions.
 pub const MACRO_CUTS: usize = 4;
 /// Longest cut, in trainings: 5 since E014 (4 before).
@@ -197,7 +241,11 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
         for lower in 1..level {
             cells = cells.and_not(enter[usize::from(lower)]);
         }
+        let spawn = DEAD_END && level == 1 && state.game_turn() >= SPAWN_FROM;
         for cell in cells.iter() {
+            if spawn && dead_end(state, me, enter[1], cell) {
+                continue;
+            }
             let (x, y) = xy(cell);
             out.push(Action::One(Command::Train { level, x, y }));
         }
@@ -207,7 +255,11 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
     if gold >= BUILD_COST {
         let free = state.owned(me) & near & state.empty_cells();
         if state.league().allows_mines() {
-            for cell in (free & state.map().spots).iter() {
+            let mut spots = free & state.map().spots;
+            if MINE_SPOT && spots.count() >= 2 {
+                spots = costliest(spots, &spot_costs(state, 1 - me));
+            }
+            for cell in spots.iter() {
                 let (x, y) = xy(cell);
                 out.push(Action::One(Command::BuildMine { x, y }));
             }
@@ -301,6 +353,38 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
     if let Some(chain) = chain_to(state, HQ[1 - me], gold) {
         if chain.commands.len() > 1 {
             out.push(Action::Many(chain.commands));
+        }
+    }
+
+    // E141: the cheapest chains of trainings to the unclaimed mine spots
+    // that are easy to reach.
+    if SPOT_REACH > 0 && (SPAWN_FROM..=SPOT_REACH_UNTIL).contains(&state.game_turn()) {
+        spot_chains(state, gold, SPOT_REACH, out);
+    }
+}
+
+/// E141: how many trainings (10 gold each at least) a chain to an unclaimed
+/// mine spot may take for [`spot_chains`] to offer it: the owner,
+/// 2026-12-04, "training units to reach unclaimed mine spots that could be
+/// reached easily". 0 for none (v038).
+pub const SPOT_REACH: i64 = 0;
+
+/// E141: the last game turn on which [`SPOT_REACH`] acts, from
+/// [`SPAWN_FROM`].
+pub const SPOT_REACH_UNTIL: u32 = 20;
+
+/// The chains of trainings to the unclaimed (neutral) mine spots that the
+/// player to act can take with at most `reach` trainings ([`SPOT_REACH`])
+/// and its gold, as macro actions (a chain of one training is a single
+/// training already).
+pub(crate) fn spot_chains(state: &State, gold: i64, reach: i64, out: &mut Vec<Action>) {
+    let neutral = state.map().valid.and_not(state.owned(0) | state.owned(1));
+    let budget = gold.min(10 * reach);
+    for spot in (state.map().spots & neutral).iter() {
+        if let Some(chain) = chain_to(state, spot, budget) {
+            if chain.commands.len() > 1 {
+                out.push(Action::Many(chain.commands));
+            }
         }
     }
 }

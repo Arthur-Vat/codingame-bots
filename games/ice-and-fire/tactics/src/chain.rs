@@ -132,6 +132,21 @@ pub fn reach_within_moving(state: &State, seat: usize, movers: Bits, budget: i64
     reached.and_not(state.active(seat))
 }
 
+/// The least gold for `seat` to take each cell by a chain of trainings
+/// (E141), on bitboards, from one search: 10 gold a step as [`cost_to`], the
+/// units of `seat` on the cells `movers` stepping first at no cost. A cell
+/// no chain reaches costs [`UNREACHABLE`]; the active cells of `seat`, 0.
+pub fn costs_moving(state: &State, seat: usize, movers: Bits) -> [i64; CELLS] {
+    let mut costs = [UNREACHABLE; CELLS];
+    flood_from(state, seat, movers, |step, new| {
+        for cell in new.iter() {
+            costs[cell] = 10 * step as i64;
+        }
+        false
+    });
+    costs
+}
+
 /// The units that step first in a search with `moves`: the movable units of
 /// `seat` when it is to act, else none.
 fn movers(state: &State, seat: usize, moves: bool) -> Bits {
