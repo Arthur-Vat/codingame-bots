@@ -2114,6 +2114,60 @@ fn the_costliest_spots_keep_ties() {
 }
 
 #[test]
+fn level_one_units_beyond_five_cost_six_each_from_game_turn_nine() {
+    use crate::eval::over;
+    let mut rows = FAR;
+    rows[0] = "OOOOOOOOO...";
+    // Six level-1 units of red and a level-2 one, which does not count.
+    let units = [
+        (0, 1, 1, 1, 0),
+        (0, 2, 1, 2, 0),
+        (0, 3, 1, 3, 0),
+        (0, 4, 1, 4, 0),
+        (0, 5, 1, 5, 0),
+        (0, 6, 1, 6, 0),
+        (0, 7, 2, 7, 0),
+    ];
+    assert_eq!(
+        over(&position_at(9, "1\n8 0\n", rows, [20, 20], &units), 0),
+        6
+    );
+    assert_eq!(
+        over(&position_at(8, "1\n8 0\n", rows, [20, 20], &units), 0),
+        0
+    );
+    // Five level-1 units cost nothing.
+    assert_eq!(
+        over(&position_at(9, "1\n8 0\n", rows, [20, 20], &units[1..]), 0),
+        0
+    );
+}
+
+#[test]
+fn the_generator_offers_mines_only_on_the_costliest_spot() {
+    use crate::actions::{generate, Action};
+    let mines = |state: &State| {
+        let mut out = Vec::new();
+        generate(state, &mut out);
+        let mut cells: Vec<(u8, u8)> = out
+            .iter()
+            .filter_map(|a| match a {
+                Action::One(Command::BuildMine { x, y }) => Some((*x, *y)),
+                _ => None,
+            })
+            .collect();
+        cells.sort_unstable();
+        cells
+    };
+    // Blue's chains reach (2, 0) for less gold than (1, 0): only (1, 0).
+    let two = position_with_spots("2\n1 0\n2 0\n", FAR, [50, 20], &[]);
+    assert_eq!(mines(&two), vec![(1, 0)]);
+    // With one free spot, that spot.
+    let one = position_with_spots("1\n2 0\n", FAR, [50, 20], &[]);
+    assert_eq!(mines(&one), vec![(2, 0)]);
+}
+
+#[test]
 fn the_mine_spot_is_the_costliest_safe_one() {
     use crate::mines::{costliest_safe, tower_to_mine};
     let state = position_with_spots("2\n1 0\n2 0\n", FAR, [50, 20], &[]);

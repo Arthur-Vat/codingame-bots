@@ -131,7 +131,8 @@ pub const DEAD_END: bool = false;
 
 /// E141: whether a mine is offered only on the free spots that the enemy's
 /// chains of trainings need the most gold to reach ([`spot_costs`]), ties
-/// kept, when a mine is affordable and there are 2 or more free spots.
+/// kept, when there are 2 or more free spots (the generator offers
+/// buildings once the gold covers [`BUILD_COST`]).
 /// True since E141; false for nothing (v038).
 pub const MINE_SPOT: bool = true;
 
