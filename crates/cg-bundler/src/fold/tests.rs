@@ -179,8 +179,15 @@ fn a_name_defined_twice_is_read_in_the_module_that_defines_it() {
     let source = "const A: bool = false; mod m { pub const A: bool = true; } \
                   mod n { use super::m::A; fn f() { if A { a(); } if m::A { b(); } } }";
     assert_eq!(folded(source), source);
+    // Since a `use` in a function body could pick either module's A, a name
+    // that a `use` names and that two modules define is reported and left
+    // alone everywhere.
     let (_, report) = reduce(source, true).unwrap();
-    assert!(report.skipped.is_empty(), "{report:?}");
+    assert_eq!(report.skipped.len(), 1, "{report:?}");
+    assert!(
+        report.skipped[0].1.contains("a `use` names it"),
+        "{report:?}"
+    );
 }
 
 #[test]
@@ -243,4 +250,17 @@ fn the_result_compiles_and_a_bad_one_is_undone() {
     let (out, report) = fold(source, &rustc).unwrap();
     assert_eq!(report.undone, None, "{report}");
     prune::check(&out, &rustc).unwrap();
+}
+
+#[test]
+fn a_name_imported_in_a_function_body_is_left_alone() {
+    // Two modules define X; a `use` in the body picks `a::X`, which the
+    // stage cannot see, so neither X is folded (found in review).
+    for import in ["use a::X;", "use a::{X};", "use a::{X as X};"] {
+        let source = format!(
+            "const X: bool = false; mod a {{ pub const X: bool = true; }} \
+             fn f() -> u8 {{ {import} if X {{ 1 }} else {{ 2 }} }}"
+        );
+        same(&folded(&source), &source);
+    }
 }

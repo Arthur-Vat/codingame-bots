@@ -534,6 +534,12 @@ impl Table {
                         toks[k].line
                     ));
                 }
+                if by_name[&key.1].len() > 1 && in_use(toks, k) {
+                    return Some(format!(
+                        "on line {} a `use` names it, and more than one module defines it",
+                        toks[k].line
+                    ));
+                }
                 binds(toks, k).then(|| {
                     format!(
                         "on line {} it may be a name bound by a pattern",
@@ -574,6 +580,23 @@ impl Table {
             skipped,
         }
     }
+}
+
+/// Whether the name at token `k` is part of a `use` declaration. Such a
+/// `use` may sit in a function body, where it brings another module's
+/// constant of the same name into scope: the stage only knows the imports
+/// at module level, so a name defined in several modules and imported
+/// anywhere is left alone.
+fn in_use(toks: &[Token], k: usize) -> bool {
+    for t in toks[..k].iter().rev() {
+        match (t.kind, t.text.as_str()) {
+            (Kind::Punct, ";" | "}") => return false,
+            (Kind::Punct, "{") => continue,
+            (Kind::Ident, "use") => return true,
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Whether the name at token `k` may be bound by a pattern (`let`, `for` or
