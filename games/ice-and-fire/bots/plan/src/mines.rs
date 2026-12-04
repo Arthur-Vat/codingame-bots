@@ -21,7 +21,7 @@ pub const MID_UNTIL: u32 = 16;
 /// mine on the costliest safe free spot when, at the plan's end, taking the
 /// tower away leaves our exposed cells no more and the enemy's chain to our
 /// HQ no cheaper, the whole plan still applying. False for nothing (v038).
-pub const TOWER_TO_MINE: bool = false;
+pub const TOWER_TO_MINE: bool = true;
 
 /// E141: how many mines are built before the search when both sides protect
 /// well ([`ready`]): 0 for none (v038), 1 for one, 2 for as many as the gold
