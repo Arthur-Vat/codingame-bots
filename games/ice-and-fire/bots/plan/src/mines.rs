@@ -37,14 +37,14 @@ pub const INVEST_EXPOSED: i64 = 0;
 /// and not at risk ([`even_and_safe`]), from game turn [`SPAWN_FROM`] to
 /// [`EVEN_UNTIL`]: 0 for none (v038), 1 for one, 2 for as many as the gold
 /// and the safe spots allow. They come before [`INVEST`]'s.
-pub const EVEN: u8 = 0;
+pub const EVEN: u8 = 2;
 
 /// E141: the most active cells either side may lead by for
 /// [`even_and_safe`].
-pub const EVEN_MARGIN: i64 = 3;
+pub const EVEN_MARGIN: i64 = 6;
 
 /// E141: the most exposed cells we may have for [`even_and_safe`].
-pub const EVEN_EXPOSED: i64 = 0;
+pub const EVEN_EXPOSED: i64 = 2;
 
 /// E141: the last game turn on which [`EVEN`] acts.
 pub const EVEN_UNTIL: u32 = 20;
