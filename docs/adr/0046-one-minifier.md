@@ -1,6 +1,6 @@
 # 0046. One minifier, with names outside ASCII and aliases
 
-- Status: accepted (owner, 2026-10-30)
+- Status: accepted (owner, 2026-10-30); completed by [0068](0068-bundler-folds-constant-switches.md)
 - Date: 2026-10-30
 - Supersedes: [0045](0045-minified-releases.md), decision 2 (its three levels) and decision 3
 - Scope: framework

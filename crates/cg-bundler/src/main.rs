@@ -60,6 +60,15 @@ fn main() -> ExitCode {
             eprintln!("warning: panic messages kept: {why}");
         }
     }
+    if let Some(report) = &bundled.folded {
+        eprintln!("folded: {report}");
+        for (name, why) in &report.skipped {
+            eprintln!("note: constant `{name}` not folded: {why}");
+        }
+        if let Some(why) = &report.undone {
+            eprintln!("warning: constant switches kept: {why}");
+        }
+    }
     if let Some(report) = &bundled.pruned {
         eprintln!("pruned: {report}");
     }
