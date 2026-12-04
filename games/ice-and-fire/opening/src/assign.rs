@@ -31,6 +31,20 @@ use ice_and_fire_engine::{Bits, Command, State, CELLS, SIZE};
 
 use crate::econ::{self, tie_index, tie_order, Buy, Params};
 
+/// Whether the opening can play the joint assignment at run time: the
+/// planner [`crate::planned::Planner::Assign`], and the weights
+/// [`crate::solo::ASSIGN`] that `Objective::assign` adds to a plan's steps.
+///
+/// It is a switch, off since E072 was dropped: no bot plays the assignment
+/// (the plan bot's own `ASSIGN` is off and its objective has `assign:
+/// false`), so none of these paths ever runs. They read this constant
+/// rather than a value decided at run time, so that the bundler's fold
+/// (ADR 0068) removes them from a bot's minified bundle, and with them
+/// [`turn`] and everything only it uses. [`turn`] itself stays callable
+/// (its tests, and `examples/oracle`'s `assign` opening, which also needs
+/// this switch set to `true` and the plan bot's, if it plays it).
+pub const JOINT_ASSIGNMENT: bool = false;
+
 /// How many trainings a turn makes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Purchase {
