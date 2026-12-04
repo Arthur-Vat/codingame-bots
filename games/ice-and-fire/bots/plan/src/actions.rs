@@ -7,7 +7,8 @@
 //! mine spot. Macro actions: the best few cuts
 //! of the enemy's territory, the lethal chain of trainings, if there is
 //! one, and with [`STEP_GUARD`] a step into a neutral cell with a guard on
-//! the cell left behind (E070). Every action is checked by applying it on a clone, so a list may hold
+//! the cell left behind (E070), and with [`SPOT_REACH`] the chains to the
+//! unclaimed mine spots within easy reach (E141). Every action is checked by applying it on a clone, so a list may hold
 //! some that the rules refuse.
 
 use ice_and_fire_engine::state::BUILD_COST;
@@ -351,6 +352,38 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
     if let Some(chain) = chain_to(state, HQ[1 - me], gold) {
         if chain.commands.len() > 1 {
             out.push(Action::Many(chain.commands));
+        }
+    }
+
+    // E141: the cheapest chains of trainings to the unclaimed mine spots
+    // that are easy to reach.
+    if SPOT_REACH > 0 && (SPAWN_FROM..=SPOT_REACH_UNTIL).contains(&state.game_turn()) {
+        spot_chains(state, gold, SPOT_REACH, out);
+    }
+}
+
+/// E141: how many trainings (10 gold each at least) a chain to an unclaimed
+/// mine spot may take for [`spot_chains`] to offer it: the owner,
+/// 2026-12-04, "training units to reach unclaimed mine spots that could be
+/// reached easily". 0 for none (v038).
+pub const SPOT_REACH: i64 = 0;
+
+/// E141: the last game turn on which [`SPOT_REACH`] acts, from
+/// [`SPAWN_FROM`].
+pub const SPOT_REACH_UNTIL: u32 = 20;
+
+/// The chains of trainings to the unclaimed (neutral) mine spots that the
+/// player to act can take with at most `reach` trainings ([`SPOT_REACH`])
+/// and its gold, as macro actions (a chain of one training is a single
+/// training already).
+pub(crate) fn spot_chains(state: &State, gold: i64, reach: i64, out: &mut Vec<Action>) {
+    let neutral = state.map().valid.and_not(state.owned(0) | state.owned(1));
+    let budget = gold.min(10 * reach);
+    for spot in (state.map().spots & neutral).iter() {
+        if let Some(chain) = chain_to(state, spot, budget) {
+            if chain.commands.len() > 1 {
+                out.push(Action::Many(chain.commands));
+            }
         }
     }
 }

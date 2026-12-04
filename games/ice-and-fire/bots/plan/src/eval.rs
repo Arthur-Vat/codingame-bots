@@ -78,9 +78,10 @@
 //!   of its land, next to a unit and with nothing to take or fear near it,
 //!   [`CROWD_BACK`]; all off (v038).
 //! - **Claimed spots** (E141): from game turn [`SPAWN_FROM`] to
-//!   [`SPOT_UNTIL`], each free mine spot on a side's active cells that the
+//!   [`SPOT_UNTIL`], each mine spot on a side's active cells that the
 //!   enemy cannot take at its next turn counts [`SPOT_CLAIM`] for it
-//!   ([`spot_claim`]), so that units are trained to take spots; off (v038).
+//!   ([`spot_claim`]), so that units are trained to take unclaimed spots
+//!   (offered as chains by `actions::SPOT_REACH`); off (v038).
 
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
@@ -663,12 +664,14 @@ pub(crate) fn crowd_back(state: &State, seat: usize) -> i64 {
     CROWD_BACK * i64::from(crowded_back(state, seat).count())
 }
 
-/// E141: what each free mine spot of a side counts, from game turn
-/// [`SPAWN_FROM`] to [`SPOT_UNTIL`]: a mine spot on its active cells, empty,
-/// that the enemy cannot take at its next turn. Trainings that claim spots,
-/// and keep them safe, then score, and the mine rules can build on them
-/// (the owner, 2026-12-04: "favor spawning units to get mines too"); 0 for
-/// nothing (v038). E111 counted such spots until game turn 14 (level).
+/// E141: what each mine spot of a side counts, from game turn
+/// [`SPAWN_FROM`] to [`SPOT_UNTIL`]: a mine spot on its active cells, with
+/// or without a mine, that the enemy cannot take at its next turn. A
+/// training that takes an unclaimed spot then scores, and building a mine
+/// on a spot changes nothing here (the owner, 2026-12-04: "training units
+/// to reach unclaimed mine spots that could be reached easily", with
+/// [`crate::actions::SPOT_REACH`]); 0 for nothing (v038). E111 counted free
+/// spots until game turn 14 (level).
 pub const SPOT_CLAIM: i64 = 0;
 
 /// E141: the last game turn on which [`SPOT_CLAIM`] counts.
@@ -683,10 +686,10 @@ pub(crate) fn spot_claim(state: &State, seat: usize, exposed: Bits) -> i64 {
     SPOT_CLAIM * i64::from(claimed_spots(state, seat, exposed).count())
 }
 
-/// The free mine spots of `seat` that [`spot_claim`] counts: on its active
-/// cells, empty, and not in `exposed`.
+/// The mine spots of `seat` that [`spot_claim`] counts: on its active
+/// cells and not in `exposed`.
 pub(crate) fn claimed_spots(state: &State, seat: usize, exposed: Bits) -> Bits {
-    (state.active(seat) & state.empty_cells() & state.map().spots).and_not(exposed)
+    (state.active(seat) & state.map().spots).and_not(exposed)
 }
 
 /// E141: the level-1 units of a side on its active cells that cost nothing,

@@ -2261,7 +2261,7 @@ fn the_land_is_even_and_safe_within_the_margin_with_nothing_exposed_and_no_strik
 }
 
 #[test]
-fn a_free_spot_of_ours_out_of_reach_is_claimed() {
+fn a_spot_of_ours_out_of_reach_is_claimed() {
     use crate::eval::{claimed_spots, spot_claim};
     use ice_and_fire_engine::{Bits, SIZE};
     let land = closed_land("OOOO########");
@@ -2269,10 +2269,39 @@ fn a_free_spot_of_ours_out_of_reach_is_claimed() {
     let free = position_at(10, "1\n3 1\n", land, [20, 20], &[]);
     let spot = Bits::cell(SIZE + 3);
     assert_eq!(claimed_spots(&free, 0, Bits::EMPTY), spot);
-    // Exposed, or under a unit, it is not.
+    // Exposed, it is not; under a unit of ours, it still is.
     assert_eq!(claimed_spots(&free, 0, spot), Bits::EMPTY);
     let taken = position_at(10, "1\n3 1\n", land, [20, 20], &[(0, 1, 1, 3, 1)]);
-    assert_eq!(claimed_spots(&taken, 0, Bits::EMPTY), Bits::EMPTY);
+    assert_eq!(claimed_spots(&taken, 0, Bits::EMPTY), spot);
+    // A spot that is not ours is not.
+    assert_eq!(claimed_spots(&free, 1, Bits::EMPTY), Bits::EMPTY);
     // SPOT_CLAIM is 0 (v038): no value, whatever the state.
     assert_eq!(spot_claim(&free, 0, Bits::EMPTY), 0);
+}
+
+#[test]
+fn an_unclaimed_spot_two_trainings_away_is_offered_as_a_chain() {
+    use crate::actions::{spot_chains, Action};
+    use ice_and_fire_engine::Command;
+    // Our land is (0..4, 0) and (0..4, 1); the spot (5, 1) is neutral, two
+    // trainings from (3, 1).
+    let land = closed_land("OOOO........");
+    let mut rows = land;
+    rows[1] = "OOOO........";
+    let state = position_at(10, "1\n5 1\n", rows, [30, 20], &[]);
+    let mut out = Vec::new();
+    spot_chains(&state, 30, 2, &mut out);
+    let ends_on_spot = |a: &Action| match a {
+        Action::Many(c) => {
+            c.len() == 2 && matches!(c.last(), Some(Command::Train { x: 5, y: 1, .. }))
+        }
+        _ => false,
+    };
+    assert!(out.iter().any(ends_on_spot), "{} actions", out.len());
+    // One training allowed, or 10 gold: none.
+    out.clear();
+    spot_chains(&state, 30, 1, &mut out);
+    assert!(out.is_empty(), "{} actions", out.len());
+    spot_chains(&state, 10, 2, &mut out);
+    assert!(out.is_empty(), "{} actions", out.len());
 }
