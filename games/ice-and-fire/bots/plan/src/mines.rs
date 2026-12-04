@@ -11,8 +11,9 @@
 
 use ice_and_fire_engine::{Bits, Command, State, CELLS, HQ};
 use ice_and_fire_tactics::chain::cost_to;
+use ice_and_fire_tactics::cut::cuts;
 
-use crate::actions::{costliest, spot_costs, xy};
+use crate::actions::{costliest, spot_costs, xy, CUT_LENGTH};
 use crate::eval::{exposed, reach, threatened, SPAWN_FROM};
 use crate::search::strike_within;
 
@@ -47,6 +48,19 @@ pub const EVEN_MARGIN: i64 = 3;
 
 /// E141: the most exposed cells we may have for [`even_and_safe`].
 pub const EVEN_EXPOSED: i64 = 0;
+
+/// E141: when 0 or more, [`even_and_safe`]'s test of risk in place of
+/// [`EVEN_EXPOSED`]: the enemy's best cut, if we passed, takes or cuts off
+/// at most this many of our active cells ([`worst_cut`]). Measured on
+/// 2026-12-04, [`EVEN_EXPOSED`]'s test held on about 2% of the turns
+/// [`EVEN`] looks at, the enemy being able to take a few of our border
+/// cells nearly always. -1 keeps [`EVEN_EXPOSED`] (v038 has [`EVEN`] off).
+pub const EVEN_CUT: i64 = -1;
+
+/// E141: when 0 or more, [`ready`]'s test in place of [`INVEST_EXPOSED`]:
+/// each side's best cut at its next turn takes or cuts off at most this
+/// many of the other's active cells. -1 keeps [`INVEST_EXPOSED`].
+pub const INVEST_CUT: i64 = -1;
 
 /// E141: the last game turn on which [`EVEN`] acts.
 pub const EVEN_UNTIL: u32 = 20;
@@ -107,20 +121,51 @@ pub fn costliest_safe(state: &State) -> Option<usize> {
 /// the other's HQ with its gold plus its income.
 pub fn ready(state: &State) -> bool {
     let me = state.to_act();
+    let strikes = strike_within(state, me, 1) || strike_within(state, 1 - me, 1);
+    if INVEST_CUT >= 0 {
+        return !strikes && worst_cut(state) <= INVEST_CUT && best_cut(state) <= INVEST_CUT;
+    }
     let few = |seat: usize| i64::from(exposed(state, seat).count()) <= INVEST_EXPOSED;
-    few(me) && few(1 - me) && !strike_within(state, me, 1) && !strike_within(state, 1 - me, 1)
+    few(me) && few(1 - me) && !strikes
+}
+
+/// The most active cells of the player to act that the enemy's best cut
+/// ([`cuts`], of up to [`CUT_LENGTH`] trainings, with its gold and income)
+/// takes or cuts off at its next turn if we pass.
+pub fn worst_cut(state: &State) -> i64 {
+    let mut next = state.clone();
+    next.end_turn();
+    if next.outcome().is_some() {
+        return 0;
+    }
+    best_cut(&next)
+}
+
+/// The most active cells of the enemy that the best cut of the player to
+/// act ([`cuts`], of up to [`CUT_LENGTH`] trainings, with its gold) takes or
+/// cuts off now.
+pub fn best_cut(state: &State) -> i64 {
+    let gold = state.gold(state.to_act());
+    cuts(state, CUT_LENGTH, gold, 1)
+        .first()
+        .map_or(0, |cut| cut.cells)
 }
 
 /// Whether the land is even and we are not at risk (E141's [`EVEN`]): the
-/// active cells differ by at most [`EVEN_MARGIN`], we have at most
-/// [`EVEN_EXPOSED`] exposed cells, and the enemy cannot pay its chain to our
-/// HQ with its gold plus its income.
+/// active cells differ by at most [`EVEN_MARGIN`], the enemy cannot pay its
+/// chain to our HQ with its gold plus its income, and the enemy's best cut
+/// takes at most [`EVEN_CUT`] of our cells ([`worst_cut`]) or, with
+/// [`EVEN_CUT`] at -1, we have at most [`EVEN_EXPOSED`] exposed cells.
 pub fn even_and_safe(state: &State) -> bool {
     let me = state.to_act();
     let lead = i64::from(state.active(me).count()) - i64::from(state.active(1 - me).count());
-    lead.abs() <= EVEN_MARGIN
-        && i64::from(exposed(state, me).count()) <= EVEN_EXPOSED
-        && !strike_within(state, 1 - me, 1)
+    if lead.abs() > EVEN_MARGIN || strike_within(state, 1 - me, 1) {
+        return false;
+    }
+    if EVEN_CUT >= 0 {
+        return worst_cut(state) <= EVEN_CUT;
+    }
+    i64::from(exposed(state, me).count()) <= EVEN_EXPOSED
 }
 
 /// The mines [`EVEN`] builds in `state` and the state after them: none

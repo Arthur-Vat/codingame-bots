@@ -2261,6 +2261,15 @@ fn the_land_is_even_and_safe_within_the_margin_with_nothing_exposed_and_no_strik
 }
 
 #[test]
+fn the_worst_cut_counts_the_cells_the_enemy_takes_or_cuts_off() {
+    use crate::mines::{best_cut, worst_cut};
+    // Blue is far away behind void: nothing to cut either way.
+    let state = position_at(10, "1\n1 0\n", FAR, [50, 20], &[]);
+    assert_eq!(worst_cut(&state), 0);
+    assert_eq!(best_cut(&state), 0);
+}
+
+#[test]
 fn one_unit_is_trained_toward_an_unclaimed_spot_before_the_search() {
     use crate::mines::{seed, seed_within};
     use ice_and_fire_engine::Command;
