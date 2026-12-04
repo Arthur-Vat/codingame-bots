@@ -1078,7 +1078,21 @@ pub fn think_with(
     opening: &mut Planned,
     guide: Option<Guide>,
 ) -> Thought {
-    think_in(state, limit, opening, guide, (DEEP, LEAN_DEPTH))
+    // E141: the turn the bot plays only (the deep step's and the replies'
+    // searches call `think_in`), the lethal chain first.
+    let window = crate::mines::in_window(state.game_turn());
+    let invested = (window && crate::mines::INVEST != 0 && lethal(state).is_none())
+        .then(|| crate::mines::invest(state))
+        .filter(|(_, mines)| !mines.is_empty());
+    let base = invested.as_ref().map_or(state, |(after, _)| after);
+    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH));
+    if let Some((_, mines)) = invested {
+        thought.commands.splice(0..0, mines);
+    }
+    if window && crate::mines::TOWER_TO_MINE && !thought.opening {
+        thought.commands = crate::mines::tower_to_mine(state, &thought.commands);
+    }
+    thought
 }
 
 /// [`think_with`] with the deep step's width: `deep` is [`DEEP`] for a turn

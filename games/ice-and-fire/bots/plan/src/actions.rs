@@ -12,10 +12,10 @@
 
 use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, State, HQ, SIZE};
-use ice_and_fire_tactics::chain::{chain_to, cost_to};
+use ice_and_fire_tactics::chain::{chain_to, cost_to, costs_moving};
 use ice_and_fire_tactics::cut::cuts;
 
-use crate::eval::threatened;
+use crate::eval::{threatened, SPAWN_FROM};
 
 /// Whether a tower that raises the enemy's chain to our HQ, while the enemy
 /// can pay for it within two of its turns, is offered too (E026's second
@@ -121,6 +121,48 @@ pub const RUSH_LEAP: bool = false;
 /// on a trainable cell is offered.
 pub const RUSH_DEFEND: bool = false;
 
+/// E141: whether, from game turn [`SPAWN_FROM`], no single level-1 training
+/// is offered on a neutral cell that, once ours, has no neighbour a level-1
+/// unit of ours could take (not ours, enterable at level 1): a cell that
+/// leads nowhere. Trainings on enemy cells and macro actions are unchanged.
+/// False for nothing (v038).
+pub const DEAD_END: bool = false;
+
+/// E141: whether a mine is offered only on the free spots that the enemy's
+/// chains of trainings need the most gold to reach ([`spot_costs`]), ties
+/// kept, when a mine is affordable and there are 2 or more free spots.
+/// False for nothing (v038).
+pub const MINE_SPOT: bool = false;
+
+/// The least gold the enemy's chains of trainings need to reach each cell,
+/// after its movers step first, as `eval::reach` has them (E141's
+/// [`MINE_SPOT`]); [`ice_and_fire_tactics::chain::UNREACHABLE`] where none
+/// does.
+pub fn spot_costs(state: &State, enemy: usize) -> [i64; ice_and_fire_engine::CELLS] {
+    costs_moving(state, enemy, crate::eval::movers(state, enemy))
+}
+
+/// The cells of `spots` that cost the most in `costs` (all of them, ties
+/// kept), or none if `spots` is empty.
+pub fn costliest(spots: Bits, costs: &[i64; ice_and_fire_engine::CELLS]) -> Bits {
+    let most = spots.iter().map(|cell| costs[cell]).max();
+    let mut best = Bits::EMPTY;
+    for cell in spots.iter() {
+        if Some(costs[cell]) == most {
+            best.set(cell);
+        }
+    }
+    best
+}
+
+/// Whether a level-1 training on the neutral cell `cell` is a dead end
+/// (E141's [`DEAD_END`]): once ours, none of its neighbours is a cell that a
+/// level-1 unit of ours could take, `level1` being `enterable(me, 1)`.
+pub fn dead_end(state: &State, me: usize, level1: Bits, cell: usize) -> bool {
+    let neutral = !state.owned(me).test(cell) && !state.owned(1 - me).test(cell);
+    neutral && (Bits::cell(cell).neighbours() & level1.and_not(state.owned(me))).is_empty()
+}
+
 /// Cuts offered as macro actions.
 pub const MACRO_CUTS: usize = 4;
 /// Longest cut, in trainings: 5 since E014 (4 before).
@@ -197,7 +239,11 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
         for lower in 1..level {
             cells = cells.and_not(enter[usize::from(lower)]);
         }
+        let spawn = DEAD_END && level == 1 && state.game_turn() >= SPAWN_FROM;
         for cell in cells.iter() {
+            if spawn && dead_end(state, me, enter[1], cell) {
+                continue;
+            }
             let (x, y) = xy(cell);
             out.push(Action::One(Command::Train { level, x, y }));
         }
@@ -207,7 +253,11 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
     if gold >= BUILD_COST {
         let free = state.owned(me) & near & state.empty_cells();
         if state.league().allows_mines() {
-            for cell in (free & state.map().spots).iter() {
+            let mut spots = free & state.map().spots;
+            if MINE_SPOT && spots.count() >= 2 {
+                spots = costliest(spots, &spot_costs(state, 1 - me));
+            }
+            for cell in spots.iter() {
                 let (x, y) = xy(cell);
                 out.push(Action::One(Command::BuildMine { x, y }));
             }

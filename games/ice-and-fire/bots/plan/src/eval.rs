@@ -70,12 +70,22 @@
 //!   flank, up to [`FLANK_CAP`], count [`FLANK`] each for it ([`flank`]):
 //!   off, since it lost the screening at every weight tried (4, 8, 16);
 //!   E095's opening order holds both flanks instead.
+//! - **Crowded units** (E141): v038 trains about 2 more level-1 units a game
+//!   than zasmu from game turn [`SPAWN_FROM`]. [`crowd`] charges each level-1
+//!   unit of a side on its active cells [`CROWD`] for each of the side's units
+//!   next to it, and [`over`] charges each beyond [`L1_FREE`] of them
+//!   [`L1_OVER`]; both off (v038).
 
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
 use ice_and_fire_tactics::eval::{
     evaluate_with, evaluate_with_movers, margin_and_reach, pressure, side_parts,
 };
+
+/// E141: the game turn from which the switches that curb the level-1
+/// trainings count ([`CROWD`], [`L1_OVER`], and the generator's
+/// `DEAD_END`).
+pub const SPAWN_FROM: u32 = 9;
 
 /// The lowest level of a unit whose moves count in [`exposed`] (E037): 1 to
 /// 3, or 4 for none (v016). Level 2 won the screening.
@@ -87,7 +97,7 @@ pub const THREAT_QUARTERS: i64 = 5;
 
 /// The units of `seat` whose moves count in [`exposed`]: those on its active
 /// cells of at least [`MOVER_LEVEL`], all of which may move at its next turn.
-fn movers(state: &State, seat: usize) -> Bits {
+pub(crate) fn movers(state: &State, seat: usize) -> Bits {
     movers_from(state, seat, MOVER_LEVEL)
 }
 
@@ -587,6 +597,44 @@ pub(crate) fn stuck_with(
     step * steps + park * parked
 }
 
+/// E141: what each level-1 unit of a side on its active cells costs it for
+/// each of the side's units on the cells next to it, from game turn
+/// [`SPAWN_FROM`]; 0 for nothing (v038).
+pub const CROWD: i64 = 0;
+
+/// The crowd of `seat`'s level-1 units (E141): [`CROWD`] for each pair of a
+/// level-1 unit on an active cell and a unit of `seat` on a cell next to it.
+pub(crate) fn crowd(state: &State, seat: usize) -> i64 {
+    if CROWD == 0 || state.game_turn() < SPAWN_FROM {
+        return 0;
+    }
+    let units = state.units(seat);
+    let ones = units & state.active(seat) & state.units_of_level(1);
+    let pairs: u32 = ones
+        .iter()
+        .map(|cell| (Bits::cell(cell).neighbours() & units).count())
+        .sum();
+    CROWD * i64::from(pairs)
+}
+
+/// E141: the level-1 units of a side on its active cells that cost nothing,
+/// from game turn [`SPAWN_FROM`]; each beyond them costs [`L1_OVER`].
+pub const L1_FREE: i64 = 4;
+
+/// E141: what each level-1 unit of a side on its active cells beyond
+/// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]; 0 for nothing
+/// (v038).
+pub const L1_OVER: i64 = 0;
+
+/// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141).
+pub(crate) fn over(state: &State, seat: usize) -> i64 {
+    if L1_OVER == 0 || state.game_turn() < SPAWN_FROM {
+        return 0;
+    }
+    let ones = state.units(seat) & state.active(seat) & state.units_of_level(1);
+    L1_OVER * (i64::from(ones.count()) - L1_FREE).max(0)
+}
+
 /// What each frontier cell of a side guarded by one of its towers counts
 /// (E068): 0 for nothing (v027).
 pub const WALL: i64 = 8;
@@ -874,8 +922,10 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         (exposed(state, seat), exposed(state, 1 - seat))
     };
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
-    score - stuck(state, seat)
-        + stuck(state, 1 - seat)
+    score - stuck(state, seat) + stuck(state, 1 - seat) - crowd(state, seat)
+        + crowd(state, 1 - seat)
+        - over(state, seat)
+        + over(state, 1 - seat)
         + scaled(-2 * debt(state, seat) + 2 * debt(state, 1 - seat), w[7])
         + scaled(shape(state, seat), w[8])
         + scaled(

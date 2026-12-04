@@ -2043,3 +2043,117 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     assert_eq!(stuck_with(&at(9), 0, on), 0);
     assert_eq!(stuck_with(&at(8), 0, parked), 1);
 }
+
+/// Red holds 4 cells of the top row, blue the corner: nothing is exposed.
+const FAR: [&str; 12] = [
+    "OOOO........",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "...........X",
+    "...........X",
+];
+
+#[test]
+fn a_dead_end_training_leads_nowhere() {
+    use crate::actions::dead_end;
+    // E141: (3, 0) is a neutral pocket between our cells with a wall below,
+    // so a unit trained there has nothing to take next; (7, 0) has (8, 0)
+    // beside it; a cell of ours is never a dead end.
+    let rows = [
+        "OOO.OOO.....",
+        "######......",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "...........X",
+        "...........X",
+    ];
+    let state = position(rows, [50, 20], &[]);
+    let level1 = state.enterable(0, 1);
+    let cell = |x: usize, y: usize| y * SIZE + x;
+    assert!(dead_end(&state, 0, level1, cell(3, 0)));
+    assert!(!dead_end(&state, 0, level1, cell(7, 0)));
+    assert!(!dead_end(&state, 0, level1, cell(1, 0)));
+}
+
+#[test]
+fn the_costliest_spots_keep_ties() {
+    use crate::actions::{costliest, spot_costs};
+    use ice_and_fire_tactics::chain::UNREACHABLE;
+    let mut costs = [0; ice_and_fire_engine::CELLS];
+    costs[3] = 30;
+    costs[7] = 50;
+    costs[9] = 50;
+    costs[11] = UNREACHABLE;
+    let spots = |cells: &[usize]| {
+        let mut bits = Bits::EMPTY;
+        for &c in cells {
+            bits.set(c);
+        }
+        bits
+    };
+    assert_eq!(costliest(spots(&[3, 7, 9]), &costs), spots(&[7, 9]));
+    assert_eq!(costliest(spots(&[3, 7, 11]), &costs), spots(&[11]));
+    assert_eq!(costliest(Bits::EMPTY, &costs), Bits::EMPTY);
+    // Blue's chains reach (2, 0) for less gold than (1, 0).
+    let state = position_with_spots("2\n1 0\n2 0\n", FAR, [50, 20], &[]);
+    let costs = spot_costs(&state, 1);
+    assert!(costs[2] < costs[1]);
+}
+
+#[test]
+fn the_mine_spot_is_the_costliest_safe_one() {
+    use crate::mines::{costliest_safe, tower_to_mine};
+    let state = position_with_spots("2\n1 0\n2 0\n", FAR, [50, 20], &[]);
+    assert_eq!(costliest_safe(&state), Some(1));
+    // A tower that guards nothing becomes a mine on that spot; a plan that
+    // would not apply after the change is left as it was.
+    let plan = [Command::BuildTower { x: 3, y: 0 }];
+    assert_eq!(
+        tower_to_mine(&state, &plan),
+        vec![Command::BuildMine { x: 1, y: 0 }]
+    );
+    // With gold for one building only, the swap still applies.
+    let poor = position_with_spots("2\n1 0\n2 0\n", FAR, [15, 20], &[]);
+    assert_eq!(
+        tower_to_mine(&poor, &[Command::BuildTower { x: 3, y: 0 }]),
+        vec![Command::BuildMine { x: 1, y: 0 }]
+    );
+    // A tower that guards the corridor's end is kept.
+    let corridor = position_with_spots("1\n5 0\n", CORRIDOR, [50, 20], &[]);
+    let guard = [Command::BuildTower { x: 11, y: 9 }];
+    assert_eq!(tower_to_mine(&corridor, &guard), guard.to_vec());
+}
+
+#[test]
+fn both_sides_protect_well_when_nothing_is_exposed_and_no_strike_is_paid() {
+    use crate::mines::{invest, ready};
+    let state = position_at(10, "1\n1 0\n", FAR, [50, 20], &[]);
+    assert!(ready(&state));
+    // The corridor's end is exposed; a rich side pays its chain.
+    assert!(!ready(&position_at(
+        10,
+        "1\n5 0\n",
+        CORRIDOR,
+        [50, 20],
+        &[]
+    )));
+    assert!(!ready(&position_at(10, "1\n1 0\n", FAR, [500, 20], &[])));
+    assert!(!ready(&position_at(10, "1\n1 0\n", FAR, [50, 500], &[])));
+    // INVEST is 0 (v038): no mine, whatever the state.
+    let (after, mines) = invest(&state);
+    assert!(mines.is_empty());
+    assert_eq!(after.gold(0), state.gold(0));
+}
