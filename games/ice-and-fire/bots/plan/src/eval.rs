@@ -622,7 +622,7 @@ pub(crate) fn crowd(state: &State, seat: usize) -> i64 {
 /// E141: what each level-1 unit of a side crowded at the back costs it,
 /// once, from game turn [`SPAWN_FROM`]; 0 for nothing (v038). See
 /// [`crowd_back`].
-pub const CROWD_BACK: i64 = 0;
+pub const CROWD_BACK: i64 = 4;
 
 /// The level-1 units of `seat` on its active cells crowded at the back
 /// (E141): no enemy active cell and no enemy unit within 2 steps of it over
@@ -661,12 +661,12 @@ pub(crate) fn crowd_back(state: &State, seat: usize) -> i64 {
 
 /// E141: the level-1 units of a side on its active cells that cost nothing,
 /// from game turn [`SPAWN_FROM`]; each beyond them costs [`L1_OVER`].
-pub const L1_FREE: i64 = 4;
+pub const L1_FREE: i64 = 5;
 
 /// E141: what each level-1 unit of a side on its active cells beyond
 /// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]; 0 for nothing
 /// (v038).
-pub const L1_OVER: i64 = 0;
+pub const L1_OVER: i64 = 6;
 
 /// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141).
 pub(crate) fn over(state: &State, seat: usize) -> i64 {
