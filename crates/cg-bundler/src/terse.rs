@@ -27,6 +27,11 @@
 //! arguments ends the part that stays; commas inside brackets, and inside
 //! the `<...>` of a turbofish (`f::<A, B>()`), do not count.
 //!
+//! A program could read a panic's message itself, by catching the panic
+//! (`std::panic::catch_unwind`) or with a panic hook (`set_hook`,
+//! `take_hook`, `update_hook`): a bundle that names one of them is left
+//! whole, and the [`Report`] says why. No bot does today.
+//!
 //! [`terse`] checks its work with rustc 1.90.0: when the result does not
 //! compile, the code comes back unchanged, and the [`Report`] says why.
 
@@ -100,10 +105,28 @@ pub fn terse(source: &str, rustc: &Rustc) -> Result<(String, Report), String> {
     Ok((text, report))
 }
 
+/// The std functions through which a program can read a panic's message:
+/// a bundle that names one keeps every message.
+const PANIC_READERS: [&str; 4] = ["catch_unwind", "set_hook", "take_hook", "update_hook"];
+
 /// [`terse`] without the compile check.
 pub fn shorten(source: &str) -> Result<(String, Report), String> {
     let toks = tokens(source)?;
     let text = |i: usize| toks.get(i).map_or("", |t| t.text.as_str());
+    // A bundle that catches panics or hooks them may read their messages.
+    if let Some(name) = toks
+        .iter()
+        .map(|t| t.text.as_str())
+        .find(|t| PANIC_READERS.contains(t))
+    {
+        let report = Report {
+            undone: Some(format!(
+                "the bundle uses `{name}`, which may read a panic's message"
+            )),
+            ..Report::default()
+        };
+        return Ok((source.to_string(), report));
+    }
     // Names the bundle defines.
     let own_expect = (0..toks.len()).any(|i| text(i) == "fn" && text(i + 1) == "expect");
     let mut own_macros = Vec::new();

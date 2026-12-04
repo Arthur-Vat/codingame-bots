@@ -182,3 +182,21 @@ fn a_result_that_compiles_is_kept_and_one_that_does_not_is_undone() {
     assert!(why.contains("does not compile"), "{why}");
     assert_eq!(report.panics + report.expects, 0);
 }
+
+#[test]
+fn a_bundle_that_may_read_a_panic_message_keeps_them_all() {
+    let source = "fn main() {
+        let r = std::panic::catch_unwind(|| panic!(\"boom {}\", 42));
+        if let Err(e) = r { println!(\"{:?}\", e.downcast_ref::<String>()); }
+        let v: Option<u8> = Some(1);
+        v.expect(\"needed\");
+    }";
+    let (out, report) = shorten(source).unwrap();
+    assert_eq!(out, source);
+    assert_eq!(report.panics + report.asserts + report.expects, 0);
+    assert!(report.undone.unwrap().contains("catch_unwind"));
+    let hooked = "fn main() { std::panic::set_hook(Box::new(|i| println!(\"{i}\"))); assert!(1 > 0, \"m\"); }";
+    let (out, report) = shorten(hooked).unwrap();
+    assert_eq!(out, hooked);
+    assert!(report.undone.unwrap().contains("set_hook"));
+}
