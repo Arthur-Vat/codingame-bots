@@ -25,12 +25,12 @@ pub const MID_UNTIL: u32 = 16;
 /// mine on the costliest safe free spot when, at the plan's end, taking the
 /// tower away leaves our exposed cells no more and the enemy's chain to our
 /// HQ no cheaper, the whole plan still applying. False for nothing (v038).
-pub const TOWER_TO_MINE: bool = false;
+pub const TOWER_TO_MINE: bool = true;
 
 /// E141: how many mines are built before the search when both sides protect
 /// well ([`ready`]): 0 for none (v038), 1 for one, 2 for as many as the gold
 /// and the safe spots allow.
-pub const INVEST: u8 = 0;
+pub const INVEST: u8 = 1;
 
 /// E141: the most exposed cells (those the other side can take at its next
 /// turn) either side may have for [`ready`].
@@ -40,11 +40,11 @@ pub const INVEST_EXPOSED: i64 = 0;
 /// and not at risk ([`even_and_safe`]), from game turn [`SPAWN_FROM`] to
 /// [`EVEN_UNTIL`]: 0 for none (v038), 1 for one, 2 for as many as the gold
 /// and the safe spots allow. They come before [`INVEST`]'s.
-pub const EVEN: u8 = 0;
+pub const EVEN: u8 = 1;
 
 /// E141: the most active cells either side may lead by for
 /// [`even_and_safe`].
-pub const EVEN_MARGIN: i64 = 3;
+pub const EVEN_MARGIN: i64 = 6;
 
 /// E141: the most exposed cells we may have for [`even_and_safe`].
 pub const EVEN_EXPOSED: i64 = 0;
@@ -55,12 +55,12 @@ pub const EVEN_EXPOSED: i64 = 0;
 /// 2026-12-04, [`EVEN_EXPOSED`]'s test held on about 2% of the turns
 /// [`EVEN`] looks at, the enemy being able to take a few of our border
 /// cells nearly always. -1 keeps [`EVEN_EXPOSED`] (v038 has [`EVEN`] off).
-pub const EVEN_CUT: i64 = -1;
+pub const EVEN_CUT: i64 = 4;
 
 /// E141: when 0 or more, [`ready`]'s test in place of [`INVEST_EXPOSED`]:
 /// each side's best cut at its next turn takes or cuts off at most this
 /// many of the other's active cells. -1 keeps [`INVEST_EXPOSED`].
-pub const INVEST_CUT: i64 = -1;
+pub const INVEST_CUT: i64 = 2;
 
 /// E141: the last game turn on which [`EVEN`] acts.
 pub const EVEN_UNTIL: u32 = 20;
@@ -73,7 +73,7 @@ pub const EVEN_UNTIL: u32 = 20;
 /// towards a mine spot. Multiple units can be spawned only if there is a
 /// lot of territory and both units will be able to conquer a lot of
 /// unclaimed territory". It acts on the turn the bot plays only.
-pub const SPOT_SEED: u8 = 0;
+pub const SPOT_SEED: u8 = 2;
 
 /// E141: the most steps, through unclaimed cells, from [`seed`]'s new unit
 /// to the spot it heads for (0 when it is trained on the spot).
