@@ -831,10 +831,30 @@ pub const CUT_UNIT_DIRECT: bool = true;
 /// turn count as lost ([`CUT_UNIT_SHARE`]); `exposed` is the side's cells
 /// the enemy can take then.
 pub(crate) fn cut_units(state: &State, seat: usize, exposed: Bits) -> i64 {
-    if CUT_UNIT_SHARE == 0 {
+    if CUT_UNIT_SHARE == 0 || CUT_UNIT_ROOT {
         return 0;
     }
-    let lost = cut_off_units(state, seat, exposed, CUT_UNIT_DIRECT);
+    lost_cost(state, cut_off_units(state, seat, exposed, CUT_UNIT_DIRECT))
+}
+
+/// E144: whether the charge of [`cut_units`] applies only to our plans' own
+/// positions, before the opponent's replies (the search subtracts
+/// [`root_cut_units`] from each plan's score), instead of at every
+/// evaluation: false for every evaluation.
+pub const CUT_UNIT_ROOT: bool = false;
+
+/// The charge of [`cut_units`] for `seat` on the position its plan leaves,
+/// with [`CUT_UNIT_ROOT`]; 0 otherwise.
+pub(crate) fn root_cut_units(state: &State, seat: usize) -> i64 {
+    if CUT_UNIT_SHARE == 0 || !CUT_UNIT_ROOT {
+        return 0;
+    }
+    let lost = cut_off_units(state, seat, exposed(state, seat), CUT_UNIT_DIRECT);
+    lost_cost(state, lost)
+}
+
+/// [`CUT_UNIT_SHARE`] percent of the training cost of the units `lost`.
+fn lost_cost(state: &State, lost: Bits) -> i64 {
     let mut cost = 0;
     for level in 1..=3u8 {
         cost += 10 * i64::from(level) * i64::from((lost & state.units_of_level(level)).count());

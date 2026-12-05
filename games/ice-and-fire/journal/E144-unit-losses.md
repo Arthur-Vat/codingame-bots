@@ -162,3 +162,9 @@ The charge changes the plan in 55% of the positions (48% at game turns 7 to 10, 
 | Trainings | 0.81 | 0.75 |
 
 In 86% of all the positions the side has, after the plan v040 chooses, at least one unit the enemy can cut off by taking one cell, and where the plan changed about 6 of its 7 units stand on cells the enemy can take: the charge falls on almost every position whatever is played. It moves many plans and changes little of what it counts: 0.16 fewer units open to a cut, a little more gold kept, slightly fewer cells and trainings. These are the plans after our own turn, while the search charges the units at its leaves, after the replies it models, so the measures need not show all it weighs. The screening's loss fits a term that reorders many near-equal plans with little effect on the units it aims at; which plans are worse was not measured.
+
+## The charge at the root only
+
+The owner chose (2026-12-05) to charge only the positions our plans leave, not every evaluation. With `eval::CUT_UNIT_ROOT` (false: as before), `cut_units` charges nothing in the evaluation, and the search subtracts `eval::root_cut_units` from each of our plans' scores (`Search::rate`): the share of the training cost of our units that the enemy can cut off by taking one cell it can take, on the position the plan leaves, before the opponent's replies. The opponent's model is not charged; the enemy's units are not counted.
+
+Fourth round: ctl4 (as in v040), r25, r50 and r100 (`CUT_UNIT_ROOT`, cut off only, `CUT_UNIT_SHARE` 25, 50 and 100).

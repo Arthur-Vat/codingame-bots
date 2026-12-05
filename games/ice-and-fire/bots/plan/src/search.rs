@@ -45,7 +45,7 @@ use ice_and_fire_tactics::cut::cuts;
 use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH};
-use crate::eval::eval;
+use crate::eval::{eval, root_cut_units};
 use crate::strategy::Guide;
 
 #[cfg(feature = "analysis")]
@@ -475,9 +475,17 @@ impl Search {
         if end.outcome() == Some(Outcome::Win(self.me)) {
             return WIN;
         }
+        // E144: the charge for our units the plan leaves open to a cut, on
+        // the plan's own position (0 unless `eval::CUT_UNIT_ROOT`).
+        let charge = if self.opponent {
+            0
+        } else {
+            root_cut_units(end, self.me)
+        };
         if memory.is_empty() {
-            return self.value(end);
+            return self.value(end) - charge;
         }
+        let bound = bound.saturating_add(charge);
         let mut worst = i64::MAX;
         for reply in memory {
             worst = worst.min(self.value(&after_reply(end, &reply.commands)));
@@ -485,7 +493,7 @@ impl Search {
                 break;
             }
         }
-        worst
+        worst - charge
     }
 
     /// The evaluation of `state` for us, with the objectives' term of the
