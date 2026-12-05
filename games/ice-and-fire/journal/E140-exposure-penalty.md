@@ -116,3 +116,15 @@ SPRT or a new test day.
 
 The branch merges `main` at `ice-and-fire-v040` (af7dc2c6e, k20g60's
 settings), and 496098770 switches the charge off for a control.
+
+Screened against `ice-and-fire-v040`, 1,600 pairs, 2 shards, run
+[47523609493](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47523609493):
+
+| Variant | Elo over ice-and-fire-v040 [95%] |
+| --- | --- |
+| control (the charge off, on v040) | −4.3 [−11.5, +2.8] |
+| k20g60 (on v040) | −10.4 [−19.3, −1.6] |
+
+Two timeouts in k20g60's 3,200 games, one in the control's, one in v040's
+each time. On v040, k20g60 is below v040 and 6 below its control, within
+the noise of each other: no sign of the lean the partial test day showed.
