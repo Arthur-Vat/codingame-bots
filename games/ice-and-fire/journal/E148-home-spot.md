@@ -343,3 +343,67 @@ control's plan on the same position.
   - 3 cost nothing.
 
   The rule protects mines and towers, not units, and has no gold condition.
+
+A correction: a mine costs 15 gold, whatever the number of mines owned
+(`RULES.md`, "BUILD MINE x y and BUILD TOWER x y"). A form of this round
+said 20 plus 4 a mine, which was wrong. The owner's 30 gold still pays for
+the training (10) and a mine next turn (15).
+
+## Ninth round: ways to claim better
+
+The owner, 2026-12-05: "Could you first improve the variants to claim
+better? Propose various subtle approaches". He chose all six proposed,
+each to go through the position check before any screening. Each has a
+switch that is off by default, and acts in game turns 7 to 20
+(`mines::claim_window`) on `mines::closest_spot`:
+
+1. `mines::CLAIM_APPEND`, the claim added to the chosen plan. After the
+   final choice, the plan with the claim at its end is scored as the search
+   scores a plan, replies included, and played if it scores within the
+   margin. A training must leave 30 gold (`mines::CLAIM_KEEP`). The claim
+   cannot take the place of anything.
+2. `eval::PRESSURE_FLOOR`, a floor for the pressure term. Each side's
+   shortfall for an attack on the enemy HQ counts only down to minus the
+   floor, not 200. E147 found this term the largest part of the gap (6.4 of
+   21).
+3. `search::MINE_NEXT`, a set credit, at the root as E145's, for a plan
+   that takes the spot (neutral at the root, ours and safe at the plan's
+   end) while its gold and income pay for a mine there next turn.
+4. `mines::CLAIM_MOVE`, with approach 1: the claim by moving an idle unit
+   next to the spot (no enemy cell within two steps), at no cost, before a
+   training.
+5. `eval::SPOT_CAP_FREE`, with approach 2: a level-1 unit on a mine spot
+   does not count in the level-1 cap (E141). The cap was 4.7 of the 21.
+6. `search::MINE_NEXT_WORTH`: approach 3's credit is instead what the
+   evaluation would gain from the mine less its 15 gold (`eval::mine_worth`),
+   as if it were built next turn.
+
+The check, written before it was run:
+
+- **Positions.** The eighth round's 330. They were not used to set any of
+  these approaches or their values. Counter-examples: 165 fresh plies drawn
+  with seed 149 from the 3,177 where the move played left less than 30 gold,
+  none of them among the eighth round's 165.
+- **Bots** (one value each, set before the check, not tuned):
+  - control9 (all off);
+  - a15 (1, margin 15);
+  - p50 (2, floor 50);
+  - a15p50 (1 and 2);
+  - a15m (1 and 4);
+  - k10 (3, credit 10);
+  - kw (6);
+  - p50f (2 and 5).
+- **Measures**, against control9's plan on the same position, at 600 tries
+  and again at 300:
+  - the share of positions where the bot claims the closest spot, by a
+    training or by a move with the spot as its target;
+  - among those claims, how many keep control9's plan unchanged, how many
+    keep its purchases, and how many buy fewer mines, towers or other
+    trainings;
+  - the same on the counter-examples, where a claim should never cost a
+    unit, a mine or a tower;
+  - for approaches 2, 3, 5 and 6, which change the evaluation, how often
+    the plan differs from control9's without a claim. That is a side
+    effect, and only the screening can say whether it hurts.
+- **What it does not show.** Whether a claim is the better move, or what
+  it is worth in games: the screening judges that.

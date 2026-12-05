@@ -2599,3 +2599,37 @@ fn the_closest_neutral_spot_to_our_hq_is_claimed_only_when_we_can_train_on_it() 
     let short = position_at(10, spots, closed_land("OOO...######"), [30, 20], &[]);
     assert_eq!(closest_spot(&short, 0), None);
 }
+
+#[test]
+fn an_idle_unit_next_to_the_closest_spot_is_found_and_a_claim_keeps_the_gold() {
+    use crate::mines::{append_claim, idle_next_to, CLAIM_KEEP, CLAIM_MOVE};
+    use ice_and_fire_engine::Command;
+    // Our land (0..4, 0) and (0..4, 1), a level-1 unit (id 1) at (3, 0)
+    // next to the neutral spot (4, 0); blue far away behind void.
+    let unit = [(0, 1, 1, 3, 0)];
+    let poor = position_at(
+        10,
+        "2\n4 0\n5 0\n",
+        closed_land("OOOO..######"),
+        [CLAIM_KEEP, 20],
+        &unit,
+    );
+    assert_eq!(idle_next_to(&poor, 0, 4), Some(1));
+    let rich = position_at(
+        10,
+        "2\n4 0\n5 0\n",
+        closed_land("OOOO..######"),
+        [CLAIM_KEEP + 10, 20],
+        &unit,
+    );
+    let train = Command::Train {
+        level: 1,
+        x: 4,
+        y: 0,
+    };
+    let moved = Command::Move { id: 1, x: 4, y: 0 };
+    let claim = |state| append_claim(state).map(|(command, _)| command);
+    // A training must leave CLAIM_KEEP gold; a move costs nothing.
+    assert_eq!(claim(&poor), CLAIM_MOVE.then_some(moved));
+    assert_eq!(claim(&rich), Some(if CLAIM_MOVE { moved } else { train }));
+}

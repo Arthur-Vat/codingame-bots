@@ -734,12 +734,51 @@ pub const L1_FREE: i64 = 5;
 /// (screened 4, 6 and 10); 0 for nothing (v038).
 pub const L1_OVER: i64 = 6;
 
+/// E148, ninth round, approach 5: whether a level-1 unit standing on a mine
+/// spot counts in no side's [`L1_FREE`] (in `mines::claim_window`), so
+/// that the unit that claims a spot is not charged [`L1_OVER`].
+pub const SPOT_CAP_FREE: bool = false;
+
+/// E148, ninth round, approach 2: when set, in `mines::claim_window`, each
+/// side's pressure term counts its shortfall only down to minus this, in
+/// place of the shared evaluation's 200: gold that leaves an attack on the
+/// enemy HQ far out of reach counts no more there. `None` for nothing.
+pub const PRESSURE_FLOOR: Option<i64> = None;
+
+/// What [`PRESSURE_FLOOR`] adds to the pressure term of a side whose margin
+/// is `margin`.
+pub(crate) fn floor_gain(margin: i64) -> i64 {
+    match PRESSURE_FLOOR {
+        Some(floor) => margin.clamp(-floor, 0) - pressure(margin),
+        None => 0,
+    }
+}
+
+/// What the evaluation would gain if `seat` built one more safe mine now,
+/// less its cost: its income counted three times, as the shared evaluation
+/// counts income, and [`mines`]'s bonus for it, less 15 gold (E148, ninth
+/// round, `search::MINE_NEXT`).
+pub(crate) fn mine_worth(state: &State, seat: usize) -> i64 {
+    let cells = i64::from(state.active(seat).count());
+    let bonus = if state.game_turn() <= EARLY_MINE_TURN {
+        cells / EARLY_MINE_PER_CELLS + EARLY_MINE_BONUS
+    } else {
+        mine_bonus(cells)
+    };
+    3 * 4 + bonus - ice_and_fire_engine::state::BUILD_COST
+}
+
 /// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141).
 pub(crate) fn over(state: &State, seat: usize) -> i64 {
     if L1_OVER == 0 || state.game_turn() < SPAWN_FROM {
         return 0;
     }
     let ones = state.units(seat) & state.active(seat) & state.units_of_level(1);
+    let ones = if SPOT_CAP_FREE && crate::mines::claim_window(state.game_turn()) {
+        ones.and_not(state.map().spots)
+    } else {
+        ones
+    };
     L1_OVER * (i64::from(ones.count()) - L1_FREE).max(0)
 }
 
@@ -1018,6 +1057,9 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         }
         let press = pressure(margins[0]) - pressure(margins[1]);
         score += scaled(press, w[5]) - press;
+    }
+    if PRESSURE_FLOOR.is_some() && crate::mines::claim_window(state.game_turn()) {
+        score += scaled(floor_gain(margins[0]) - floor_gain(margins[1]), w[5]);
     }
     #[cfg(feature = "analysis")]
     let score = score - crate::analysis::removed(state, seat);

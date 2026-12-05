@@ -148,6 +148,77 @@ pub const HOME_ADDITION: bool = false;
 /// should be the closest unclaimed spot".
 pub const HOME_CLOSEST: bool = false;
 
+/// E148, ninth round: the first and last game turns of the ninth round's
+/// switches ([`CLAIM_APPEND`], [`CLAIM_MOVE`],
+/// `eval::PRESSURE_FLOOR`, `eval::SPOT_CAP_FREE`, `search::MINE_NEXT`),
+/// which claim [`closest_spot`]. The owner, 2026-12-05: turns 7 to 20.
+pub const CLAIM_FROM: u32 = 7;
+
+/// E148, ninth round: see [`CLAIM_FROM`].
+pub const CLAIM_UNTIL: u32 = 20;
+
+/// Whether the ninth round's switches act at game turn `turn`.
+pub fn claim_window(turn: u32) -> bool {
+    (CLAIM_FROM..=CLAIM_UNTIL).contains(&turn)
+}
+
+/// E148, ninth round, approach 1: when set, the search's chosen plan with
+/// [`append_claim`]'s claim added at its end is scored as the search scores
+/// a plan (the opponent's replies included) and played instead when it
+/// scores no more than this margin lower. The claim then never takes the
+/// place of a unit, a mine or a tower. `None` for nothing.
+pub const CLAIM_APPEND: Option<i64> = None;
+
+/// E148, ninth round: the gold a plan must leave after a claim by training
+/// ([`append_claim`]); the owner chose 30, 2026-12-05.
+pub const CLAIM_KEEP: i64 = 30;
+
+/// E148, ninth round, approach 4: whether [`append_claim`] claims by moving
+/// an idle unit of ours next to the spot, at no cost, before it tries a
+/// training.
+pub const CLAIM_MOVE: bool = false;
+
+/// The claim [`CLAIM_APPEND`] adds to a plan ending in `end` (us to act),
+/// with the state after it: on [`closest_spot`], unless the game is
+/// [`decided`]; with [`CLAIM_MOVE`] the move of an [`idle_next_to`] unit if
+/// legal, else a level-1 training that leaves [`CLAIM_KEEP`] gold.
+pub fn append_claim(end: &State) -> Option<(Command, State)> {
+    let me = end.to_act();
+    if end.outcome().is_some() || decided(end) {
+        return None;
+    }
+    let spot = closest_spot(end, me)?;
+    let (x, y) = xy(spot);
+    let moved = CLAIM_MOVE
+        .then(|| idle_next_to(end, me, spot))
+        .flatten()
+        .map(|id| Command::Move { id, x, y });
+    let trained = Command::Train { level: 1, x, y };
+    for command in moved.into_iter().chain(std::iter::once(trained)) {
+        let mut after = end.clone();
+        let keeps = matches!(command, Command::Move { .. }) || {
+            let mut paid = end.clone();
+            paid.apply(command) && paid.gold(me) >= CLAIM_KEEP
+        };
+        if keeps && after.apply(command) && after.owned(me).test(spot) {
+            return Some((command, after));
+        }
+    }
+    None
+}
+
+/// The id of a unit of `seat` next to `spot`, on its active cells, that the
+/// enemy cannot take at its next turn and with no enemy cell within two
+/// steps: one that defends nothing by standing where it is. The lowest
+/// cell on a tie.
+pub fn idle_next_to(state: &State, seat: usize, spot: usize) -> Option<u32> {
+    let enemy = state.owned(1 - seat);
+    let near_enemy = enemy | enemy.neighbours() | enemy.neighbours().neighbours();
+    let units = (state.units(seat) & state.active(seat) & Bits::cell(spot).neighbours())
+        .and_not(near_enemy | reach(state, 1 - seat));
+    units.iter().next().and_then(|cell| state.unit_id(cell))
+}
+
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
     (SPAWN_FROM..=EVEN_UNTIL).contains(&turn)

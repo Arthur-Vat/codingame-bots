@@ -279,6 +279,8 @@ struct Search {
     /// own position; empty in the opponent's model, the climbs at the
     /// leaves, and at a share of 0.
     prey: Vec<(usize, i64)>,
+    /// The spot [`MINE_NEXT`] credits a plan for taking (E148).
+    mine_next: Option<usize>,
 }
 
 /// The strike reserve (E069, stage B of the curriculum in
@@ -297,6 +299,18 @@ pub const STRIKE_TURNS: i64 = 0;
 /// opponent does nothing, by the upkeep of the units they need and the gold
 /// they spend (`research/codingame/2026-12-05-our-cuts.md`). 0: none.
 pub const PREY_SHARE: i64 = 25;
+
+/// E148, ninth round, approach 3: the credit, at the root as
+/// [`PREY_SHARE`]'s, of a plan that takes `mines::closest_spot` (neutral at
+/// the root, ours and out of the enemy's reach at the plan's end) while its
+/// gold and income pay for a mine there next turn. Our turn's search only,
+/// in `mines::claim_window`. 0 for nothing.
+pub const MINE_NEXT: i64 = 0;
+
+/// E148, ninth round, approach 6: whether [`MINE_NEXT`]'s credit is instead
+/// the evaluation's own gain from that mine less its cost
+/// (`eval::mine_worth`), as if it were built next turn.
+pub const MINE_NEXT_WORTH: bool = false;
 
 /// The blockers offered (E044): towers on our cells that the opponent's
 /// remembered replies enter. Towers alone won the screening.
@@ -533,10 +547,29 @@ impl Search {
     /// [`PREY_SHARE`]% of the training cost of the root's opponent units
     /// that the plan ending in `end` removed (E145).
     fn credit(&self, end: &State) -> i64 {
+        let spot = self.mine_next.map_or(0, |spot| self.spot_credit(end, spot));
         if self.prey.is_empty() {
+            return spot;
+        }
+        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100 + spot
+    }
+
+    /// [`MINE_NEXT`]'s credit for a plan ending in `end`, `spot` being the
+    /// root's closest neutral spot.
+    fn spot_credit(&self, end: &State, spot: usize) -> i64 {
+        let me = self.me;
+        let held = end.active(me).test(spot) && !end.mines().test(spot);
+        if !held || end.gold(me) + end.income(me) < BUILD_COST {
             return 0;
         }
-        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
+        if crate::eval::reach(end, 1 - me).test(spot) {
+            return 0;
+        }
+        if MINE_NEXT_WORTH {
+            crate::eval::mine_worth(end, me).max(0)
+        } else {
+            MINE_NEXT
+        }
     }
 
     /// The evaluation of `state` for us, with the objectives' term of the
@@ -758,6 +791,7 @@ impl Search {
             guide: None,
             deep_stats: (0, 0),
             prey: Vec::new(),
+            mine_next: None,
         };
         out.push(theirs.climb(&next, &[], &[], true).commands);
         out.retain(|commands| !commands.is_empty());
@@ -901,7 +935,14 @@ impl Search {
                 max_evals: (limit.max_evals / share as u64).max(1),
             },
         };
-        let thought = think_in(state, leaf_limit, opening, None, (None, None), None);
+        let thought = think_in(
+            state,
+            leaf_limit,
+            opening,
+            None,
+            (None, None),
+            (None, false),
+        );
         thought.score.unwrap_or_else(|| self.value(state))
     }
 }
@@ -1077,7 +1118,7 @@ impl Search {
         }
         match kind {
             Leaf::Think => {
-                let thought = think_in(state, limit, opening, None, (None, None), None);
+                let thought = think_in(state, limit, opening, None, (None, None), (None, false));
                 thought.score.unwrap_or_else(|| self.value(state))
             }
             Leaf::Climb | Leaf::Fit => {
@@ -1095,6 +1136,7 @@ impl Search {
                     guide: None,
                     deep_stats: (0, 0),
                     prey: Vec::new(),
+                    mine_next: None,
                 };
                 let plan = search.climb(state, &[], &[], true);
                 search.rate(&plan.end, &[], i64::MIN)
@@ -1174,7 +1216,19 @@ pub fn think_with(
     let claim = (home && searched)
         .then(|| crate::mines::home_claim(base))
         .flatten();
-    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH), claim);
+    // E148, ninth round: the claim of the closest spot, in this turn's
+    // search only.
+    let append = crate::mines::claim_window(state.game_turn())
+        && lethal(state).is_none()
+        && !crate::mines::decided(base);
+    let mut thought = think_in(
+        base,
+        limit,
+        opening,
+        guide,
+        (DEEP, LEAN_DEPTH),
+        (claim, append),
+    );
     if let Some((_, mines)) = invested {
         thought.commands.splice(0..0, mines);
     }
@@ -1208,7 +1262,7 @@ fn think_in(
     opening: &mut Planned,
     guide: Option<Guide>,
     (deep, lean): (Option<usize>, Option<Lean>),
-    claim: Option<Command>,
+    (claim, append): (Option<Command>, bool),
 ) -> Thought {
     let me = state.to_act();
     let mut thought = Thought::default();
@@ -1278,6 +1332,9 @@ fn think_in(
         } else {
             Vec::new()
         },
+        mine_next: ((MINE_NEXT != 0 || MINE_NEXT_WORTH) && append)
+            .then(|| crate::mines::closest_spot(state, me))
+            .flatten(),
     };
     let mut memory = Vec::new();
     let mut plans: Vec<Plan> = Vec::new();
@@ -1495,6 +1552,26 @@ fn think_in(
             u8::from(deep_best.is_some() && deep_best != today),
             started.elapsed().as_secs_f64() * 1000.0
         );
+    }
+    // E148, ninth round: the chosen plan with the claim at its end, when it
+    // scores within CLAIM_APPEND's margin.
+    if let (true, Some(margin), Some((score, index))) = (append, crate::mines::CLAIM_APPEND, best) {
+        if let Some((command, end)) = crate::mines::append_claim(&plans[index].end) {
+            let mut commands = plans[index].commands.clone();
+            commands.push(command);
+            let own = (VERIFY && !late()).then(|| search.answers(&end));
+            let plan = Plan {
+                commands,
+                end,
+                first: plans[index].first,
+                own,
+            };
+            let claimed = search.final_score(&plan, &memory);
+            if claimed >= score - margin {
+                plans.push(plan);
+                best = Some((claimed, plans.len() - 1));
+            }
+        }
     }
     // After the deep step, whose leaf searches observe theirs first: the
     // turn's own search is the one recorded.
