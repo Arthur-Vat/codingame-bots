@@ -748,7 +748,7 @@ pub const L1_ROOM_DIV: i64 = 0;
 /// training's 10 gold less what a unit returns with `room` shared by all,
 /// rather than [`L1_OVER`]. Takes the place of [`L1_ROOM_DIV`]; 0 for none
 /// (v040).
-pub const L1_PAYBACK_H: i64 = 8;
+pub const L1_PAYBACK_H: i64 = 12;
 
 /// The neutral cells of the map nearer to the active land of `seat` than to
 /// the enemy's land (ties left out), in steps through the map's cells:
