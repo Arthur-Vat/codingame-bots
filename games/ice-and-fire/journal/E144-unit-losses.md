@@ -103,3 +103,28 @@ Second round, the same way (run [47508088670](https://github.com/Arthur-Vat/codi
 | j50 | `7b9b90531` | `CUT_UNIT_SHARE` 50, cut off only | -89.7 [-101.2, -78.3] |
 
 Faults stayed at 0 to 3 timeouts in 1,600 pairs. Charging only the units that would be cut off still loses, by about 30 even at a tenth of their cost, and more at larger shares. The screenings measure the switches, not why they lose: the games were not looked at.
+
+## What the games show
+
+The owner chose (2026-12-05) to look at games before deciding. Played locally on the session's machine (4 CPUs, 3 games at a time), each 80 pairs on the seed 14410, the bundles of the variants' commits against `ice-and-fire-v040`:
+
+| Pairing | Settings | Score | Elo [95%] | Median answer |
+|---|---|---:|---:|---|
+| j10 against v040 | 1.5 times CodinGame's time limits | 52.5% | +17.4 [-30.7, +66.2] | 60.9 against 60.0 ms |
+| j10 against v040 | 4,000 tries a turn (`CG_FIXED_ITERS`), no time limit | 51.9% | +13.0 [-25.9, +52.3] | 51.1 against 37.2 ms |
+| v040 at 2/3 of its time against v040 | 1.5 times CodinGame's time limits | 46.9% | -21.7 [-57.0, +13.1] | 40.6 against 53.3 ms |
+
+Time per turn at 4,000 tries, 4 pairs each against v040 (median answer): ctl 36.4 against 37.1 ms, room4 39.3 against 38.3, pay8 38.2 against 38.8, cut50 56.1 against 40.2, j10 58.9 against 39.8. The cut-off finder (C) makes each try of the search about 40% to 50% slower, so that at a fixed time j10 searches about two thirds of v040's tries; A and B cost little time.
+
+In the 160 timed games, by map size (small up to 98 cells, mid up to 114, large from 115), the units each side lost to the other's plies (killed and cut off) and its units at game turns 12 and 20:
+
+| Bot | Map | Lost per enemy ply, turns 10–12 | 13–15 | 16–20 | Units at turn 12 | Units at turn 20 |
+|---|---|---:|---:|---:|---:|---:|
+| j10 | small | 0.35 | 0.55 | 0.83 | 5.8 | 5.5 |
+| j10 | mid | 0.39 | 0.69 | 1.00 | 6.6 | 8.0 |
+| j10 | large | 0.55 | 0.87 | 1.06 | 6.2 | 7.7 |
+| v040 | small | 0.37 | 0.53 | 0.88 | 5.7 | 6.1 |
+| v040 | mid | 0.47 | 0.77 | 1.01 | 6.1 | 6.4 |
+| v040 | large | 0.46 | 0.65 | 1.27 | 6.3 | 8.8 |
+
+With 52 to 54 games a size, the two bots lose units at about the same rate, j10 more on large maps up to turn 15 and fewer after: the charge does not visibly make j10 lose fewer units, which was its aim. What these games allow: j10's screening loss of about 30 is of the size that searching two thirds of the tries costs v040 (about −22 here), and at equal tries j10 is level with v040 within a wide interval; so most of j10's loss may come from the finder's time rather than from the charge itself, but none of these intervals excludes the other readings. cut50 and cut100 lost far more (−100, −224) than a slower search alone would explain here. The tables were drawn by a scratch command of the review tool (not committed).
