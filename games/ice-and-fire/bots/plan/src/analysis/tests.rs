@@ -334,6 +334,8 @@ fn unweighted(state: &State, seat: usize) -> i64 {
         + surplus(state, 1 - seat)
         + spot_claim(state, seat, ours)
         - spot_claim(state, 1 - seat, theirs)
+        - cut_units(state, seat, ours)
+        + cut_units(state, 1 - seat, theirs)
         - 2 * debt(state, seat)
         + 2 * debt(state, 1 - seat)
         + shape(state, seat)

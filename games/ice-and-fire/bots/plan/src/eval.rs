@@ -734,13 +734,136 @@ pub const L1_FREE: i64 = 5;
 /// (screened 4, 6 and 10); 0 for nothing (v038).
 pub const L1_OVER: i64 = 6;
 
-/// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141).
+/// E144: with a divisor, the level-1 units free of [`L1_OVER`] are
+/// `max(L1_FREE, room / L1_ROOM_DIV)`, `room` being the side's free land
+/// ([`room`]), so that a side with land left to take may keep more units: 0
+/// for a fixed [`L1_FREE`] (v040).
+pub const L1_ROOM_DIV: i64 = 0;
+
+/// E144: with a horizon, the level-1 units a side may keep are those its
+/// free land ([`room`]) pays back within `L1_PAYBACK_H` turns, by the
+/// opening's payback rule (`econ::unit_return`, the training cell paying
+/// the upkeep): each needs [`payback_cells`] cells of it, with no floor of
+/// [`L1_FREE`]; each unit beyond them costs its expected shortfall, the
+/// training's 10 gold less what a unit returns with `room` shared by all,
+/// rather than [`L1_OVER`]. Takes the place of [`L1_ROOM_DIV`]; 0 for none
+/// (v040).
+pub const L1_PAYBACK_H: i64 = 0;
+
+/// The neutral cells of the map nearer to the active land of `seat` than to
+/// the enemy's land (ties left out), in steps through the map's cells:
+/// what the side's units may still take before the enemy's.
+pub fn room(state: &State, seat: usize) -> i64 {
+    let valid = state.map().valid;
+    let ours0 = state.active(seat);
+    let theirs0 = state.owned(1 - seat);
+    let neutral = valid.and_not(state.owned(seat)).and_not(theirs0);
+    let mut seen = (ours0 | theirs0) & valid;
+    let mut ours = ours0 & valid;
+    let mut theirs = theirs0 & valid;
+    let mut count = 0;
+    loop {
+        let a = ours.neighbours().and_not(seen) & valid;
+        let b = theirs.neighbours().and_not(seen) & valid;
+        if a.is_empty() && b.is_empty() {
+            break;
+        }
+        count += (a.and_not(b) & neutral).count();
+        seen |= a | b;
+        ours = a;
+        theirs = b;
+    }
+    i64::from(count)
+}
+
+/// The fewest free cells a level-1 unit must take to pay back its training
+/// within `h` turns: the least `k` with `k * h - k * (k + 1) / 2` above 10.
+pub fn payback_cells(h: i64) -> i64 {
+    (1..=h)
+        .find(|&k| k * h - k * (k + 1) / 2 > 10)
+        .unwrap_or(i64::MAX)
+}
+
+/// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141), or
+/// beyond what its free land supports (E144's [`L1_ROOM_DIV`] and
+/// [`L1_PAYBACK_H`]).
 pub(crate) fn over(state: &State, seat: usize) -> i64 {
     if L1_OVER == 0 || state.game_turn() < SPAWN_FROM {
         return 0;
     }
     let ones = state.units(seat) & state.active(seat) & state.units_of_level(1);
-    L1_OVER * (i64::from(ones.count()) - L1_FREE).max(0)
+    let count = i64::from(ones.count());
+    if L1_PAYBACK_H > 0 {
+        let room = room(state, seat);
+        let need = payback_cells(L1_PAYBACK_H);
+        let free = room / need;
+        if count <= free {
+            return 0;
+        }
+        let k = (room / count.max(1)).min(L1_PAYBACK_H - 1);
+        let shortfall = (10 - (k * L1_PAYBACK_H - k * (k + 1) / 2)).clamp(0, 10);
+        return shortfall * (count - free);
+    }
+    if count <= L1_FREE {
+        return 0;
+    }
+    let free = if L1_ROOM_DIV > 0 {
+        L1_FREE.max(room(state, seat) / L1_ROOM_DIV)
+    } else {
+        L1_FREE
+    };
+    L1_OVER * (count - free).max(0)
+}
+
+/// E144: the percent of a unit's training cost (10 a level) that counts as
+/// lost for a unit of a side on a cell the enemy can take at its next turn,
+/// or on a cell that taking one such cell would cut off from the HQ, so
+/// that the search keeps its units off lines the enemy can cut: 0 for none
+/// (v040).
+pub const CUT_UNIT_SHARE: i64 = 0;
+
+/// What the units of `seat` that the enemy may kill or cut off at its next
+/// turn count as lost ([`CUT_UNIT_SHARE`]); `exposed` is the side's cells
+/// the enemy can take then.
+pub(crate) fn cut_units(state: &State, seat: usize, exposed: Bits) -> i64 {
+    if CUT_UNIT_SHARE == 0 {
+        return 0;
+    }
+    let lost = cut_off_units(state, seat, exposed);
+    let mut cost = 0;
+    for level in 1..=3u8 {
+        cost += 10 * i64::from(level) * i64::from((lost & state.units_of_level(level)).count());
+    }
+    cost * CUT_UNIT_SHARE / 100
+}
+
+/// The units of `seat` on its cells in `exposed` (those the enemy can take
+/// at its next turn) or on cells that taking one of them would cut off from
+/// its HQ.
+pub(crate) fn cut_off_units(state: &State, seat: usize, exposed: Bits) -> Bits {
+    let active = state.active(seat);
+    let root = HQ[seat];
+    let units = state.units(seat) & active;
+    if !active.test(root) || units.is_empty() || exposed.is_empty() {
+        return Bits::EMPTY;
+    }
+    let mut lost = exposed & units;
+    for v in (possibly_cut(active) & exposed).iter() {
+        if v == root {
+            continue;
+        }
+        let rest = active.and_not(Bits::cell(v));
+        let mut region = Bits::cell(root);
+        loop {
+            let next = (region | region.neighbours()) & rest;
+            if next == region {
+                break;
+            }
+            region = next;
+        }
+        lost |= units & rest.and_not(region);
+    }
+    lost
 }
 
 /// What each frontier cell of a side guarded by one of its towers counts
@@ -1040,6 +1163,8 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + surplus(state, 1 - seat)
         + spot_claim(state, seat, ours)
         - spot_claim(state, 1 - seat, theirs)
+        - cut_units(state, seat, ours)
+        + cut_units(state, 1 - seat, theirs)
         + scaled(-2 * debt(state, seat) + 2 * debt(state, 1 - seat), w[7])
         + scaled(shape(state, seat), w[8])
         + scaled(

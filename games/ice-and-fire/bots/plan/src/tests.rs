@@ -2448,3 +2448,47 @@ fn an_unclaimed_spot_two_trainings_away_is_offered_as_a_chain() {
     spot_chains(&state, 10, 2, &mut out);
     assert!(out.is_empty(), "{} actions", out.len());
 }
+
+#[test]
+fn the_free_land_is_the_neutral_cells_nearer_to_a_side() {
+    use crate::eval::room;
+    // A corridor along the top row and down the right column: ours at the
+    // left end, the enemy's HQ at the bottom.
+    let mut rows = ["###########."; 12];
+    rows[0] = "OO..........";
+    rows[11] = "###########X";
+    let state = position_at(10, "0\n", rows, [20, 20], &[]);
+    // The top row is nearer to us (steps 1 to 10 against 11 to 20), the
+    // column nearer to the enemy.
+    assert_eq!(room(&state, 0), 10);
+    assert_eq!(room(&state, 1), 10);
+}
+
+#[test]
+fn a_unit_pays_back_with_two_cells_in_ten_turns() {
+    use crate::eval::payback_cells;
+    // k cells taken return k * h - k * (k + 1) / 2 over h turns, against
+    // the 10 gold of the training.
+    assert_eq!(payback_cells(10), 2);
+    assert_eq!(payback_cells(8), 2);
+    assert_eq!(payback_cells(4), i64::MAX);
+}
+
+#[test]
+fn units_behind_a_cell_the_enemy_can_take_are_cut_off() {
+    use crate::eval::{cut_off_units, cut_units, CUT_UNIT_SHARE};
+    use ice_and_fire_engine::Bits;
+    let mut rows = ["############"; 12];
+    rows[0] = "OOOO########";
+    rows[11] = "###########X";
+    let state = position_at(10, "0\n", rows, [20, 20], &[(0, 1, 1, 3, 0)]);
+    let unit = Bits::cell(3);
+    // Taking (2, 0) cuts (3, 0) off; taking (3, 0) kills the unit there.
+    assert_eq!(cut_off_units(&state, 0, Bits::cell(2)), unit);
+    assert_eq!(cut_off_units(&state, 0, unit), unit);
+    assert_eq!(cut_off_units(&state, 0, Bits::EMPTY), Bits::EMPTY);
+    assert_eq!(
+        cut_units(&state, 0, Bits::cell(2)),
+        10 * CUT_UNIT_SHARE / 100
+    );
+}
