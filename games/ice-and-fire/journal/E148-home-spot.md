@@ -444,3 +444,39 @@ evaluation.
   - claim in 14–16% of the counter-examples, where gold is short, at times
     in place of another purchase.
 - The rates held at 300 tries.
+
+## Tenth round: how often to claim
+
+The owner, 2026-12-05: "So we should have the percentage on claimable
+right?". A claim is possible, after the bot's own plan, in 103 of the 330
+positions:
+- the game is not decided before or after the plan;
+- the closest spot is safe and next to our land;
+- the plan leaves 40 gold or more, so a training leaves 30.
+
+In the others, the plan leaves less gold (150), the game is decided (45 at
+the root and 23 after the plan), or the spot is exposed or gone (9).
+
+On these 103 (600 tries), the claim added to the plan is played:
+
+| margin | 15 (a15) | 15 with moves (a15m) | 30 | 50 | unlimited |
+|---|---|---|---|---|---|
+| claims | 45 (44%) | 51 (50%) | 85 (83%) | 95 (92%) | 103 (100%) |
+
+The search rates the claimed plan a median 16 below its own (middle half
+12 to 23, 90% within 42). The approaches that change the search's scores
+claim on far fewer of the 103:
+- the sixth and seventh rounds' bonus in the search: 16% at 15, 31% at 30;
+- k10 and kw: 27% and 28%;
+- p50 and p50f: 7% and 9%;
+- control9: none.
+
+The owner chose to screen the margins 15, 30 and unlimited, with moves
+(`CLAIM_APPEND` with `CLAIM_MOVE`), against a fresh control:
+- a15m (618c1f0d5);
+- a30m (e47e3d15b);
+- aalwm (7c97fbf66, margin `i64::MAX`);
+- control10 (90bb7770f).
+
+Run [47548155616](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47548155616),
+1,600 pairs, 2 shards.
