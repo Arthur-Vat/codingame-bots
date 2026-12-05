@@ -188,4 +188,4 @@ Dropped (the owner, 2026-12-05), after four rounds of screening in which no vari
 - A charge for units the enemy could cut off falls on almost every position (86% have such a unit after the plan v040 chooses), so it reorders many plans and lowers the units open to a cut very little; it counts every cut the enemy could make, not those it makes.
 - A per-evaluation term that floods the land for each joint costs about 40% to 50% of the search's tries; the cache by land and joints brings that to about 10%.
 
-The next step the owner chose is a study of how our units are cut off in the CodinGame games: which enemy move cut them off, and whether the search modeled it among the replies it weighs.
+The next step the owner chose is a study of how our units are cut off in the CodinGame games: which enemy move cut them off, and whether the search modeled it among the replies it weighs: [Our units cut off by zasmu](../research/codingame/2026-12-05-cut-offs.md).
