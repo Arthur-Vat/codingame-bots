@@ -55,3 +55,16 @@ so they rate as before. A test checks the prey's costs.
 
 Variants on `ice-and-fire-v040`, against it, 1,600 pairs, 2 shards
 (`screen.yml`).
+Run [47523882773](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47523882773):
+
+| Variant | Elo over ice-and-fire-v040 [95%] |
+| --- | --- |
+| control (share 0) | −2.0 [−9.8, +5.9] |
+| p25 (25% of the removed units' cost) | +10.4 [+1.2, +19.7] |
+| p50 | +3.0 [−6.8, +12.9] |
+| p100 | −14.3 [−24.3, −4.4] |
+
+Three timeouts in p50's 3,200 games, none in the others' (v040 one in the
+control's run). The smallest credit gains, and a larger one loses: a whole
+credit of the cost (p100) is well below v040. p25 is 12 above the control,
+within the noise of one screening.
