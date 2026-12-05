@@ -737,13 +737,13 @@ pub const L1_OVER: i64 = 6;
 /// E148, ninth round, approach 5: whether a level-1 unit standing on a mine
 /// spot counts in no side's [`L1_FREE`] (in `mines::claim_window`), so
 /// that the unit that claims a spot is not charged [`L1_OVER`].
-pub const SPOT_CAP_FREE: bool = true;
+pub const SPOT_CAP_FREE: bool = false;
 
 /// E148, ninth round, approach 2: when set, in `mines::claim_window`, each
 /// side's pressure term counts its shortfall only down to minus this, in
 /// place of the shared evaluation's 200: gold that leaves an attack on the
 /// enemy HQ far out of reach counts no more there. `None` for nothing.
-pub const PRESSURE_FLOOR: Option<i64> = Some(50);
+pub const PRESSURE_FLOOR: Option<i64> = None;
 
 /// What [`PRESSURE_FLOOR`] adds to the pressure term of a side whose margin
 /// is `margin`.
