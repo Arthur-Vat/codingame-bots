@@ -4,8 +4,8 @@ date: 2026-12-05
 pull_request: "none yet"
 parent: ice-and-fire-v039
 hypothesis: In the middle game we leave the mine spots 2 to 5 steps from the enemy empty about twice as often as zasmu and keep the gold; a search that values those mines and charges kept gold spends it on income and beats ice-and-fire-v039.
-change: Switches of the plan bot, all in the search's evaluation or its offered actions, none acting before the search: a mine the enemy can take at its next turn counts a share of the safe mine's bonus (`eval::MINE_EXPOSED_SHARE`), from game turn 10 the gold above a threshold costs a share of it (`eval::SURPLUS_FROM`, `SURPLUS_GOLD`, `SURPLUS_SHARE`), and E141's `actions::MINE_SPOT` (mines offered only on the spots farthest from the enemy's reach) on or off.
-release: none
+change: "The candidate (the screenings' `expf`): a mine on a side's active cells that the enemy can take at its next turn counts the same bonus beyond its income as a safe one (`eval::MINE_EXPOSED_SHARE` 100), mines still offered only on the costliest spots for the enemy to reach (`actions::MINE_SPOT`, as in v039). The other switches screened stay in the source, off: `SURPLUS_SHARE` (with `SURPLUS_FROM`, `SURPLUS_GOLD`)."
+release: ice-and-fire-v040
 sprt: pending
 elo: none
 pairs: none
@@ -68,3 +68,9 @@ A confirmation on fresh maps (run [47499883855](https://github.com/Arthur-Vat/co
 | expf | +18.5 [+8.4, +28.6] |
 
 Faults 0 to 4 timeouts in 1,600 pairs. The controls read +0.2 and +4.8; exph measured +12.2 then +7.8, spotexpf +11.3 then +2.2. Valuing exposed mines with `MINE_SPOT` kept holds up in both runs; `expf` has one run only, and differences of about 10 Elo between variants are within what one bot measures from run to run.
+
+The owner chose in a form (2026-12-05) to run the SPRT of `expf`.
+
+## SPRT
+
+To come: the SPRT workflow on the pull request, against `ice-and-fire-v039`.

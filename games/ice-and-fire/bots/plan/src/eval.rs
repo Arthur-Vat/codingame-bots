@@ -30,6 +30,8 @@
 //!   is large. A mine on an active cell that the enemy cannot take at its
 //!   next turn counts one more for every [`MINE_PER_CELLS`] active cells of
 //!   its side ([`mine_bonus`]): little on a small territory, 9 at 36 cells.
+//!   Since E142, a mine the enemy can take counts it too
+//!   ([`MINE_EXPOSED_SHARE`] percent).
 //! - **Units' moves** (E037): the threatened cells of E023 were those the
 //!   enemy's chains of trainings reach, so a unit at the front threatened
 //!   nothing, though a move costs no gold. The enemy's units on its active
@@ -154,8 +156,9 @@ pub fn mine_bonus(cells: i64) -> i64 {
 
 /// E142: the share, in percent, of the bonus of [`mines`] that a mine the
 /// enemy can take at its next turn counts, so that the spots nearer the
-/// front are worth a mine too: 0 for none (v039).
-pub const MINE_EXPOSED_SHARE: i64 = 0;
+/// front are worth a mine too: 100 since E142 (screened 50 and 100), 0 in
+/// v039.
+pub const MINE_EXPOSED_SHARE: i64 = 100;
 
 /// What the mines of `seat` count beyond their income: [`mine_bonus`] for
 /// each on its active cells that the enemy cannot take at its next turn,
