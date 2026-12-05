@@ -168,3 +168,14 @@ In 86% of all the positions the side has, after the plan v040 chooses, at least 
 The owner chose (2026-12-05) to charge only the positions our plans leave, not every evaluation. With `eval::CUT_UNIT_ROOT` (false: as before), `cut_units` charges nothing in the evaluation, and the search subtracts `eval::root_cut_units` from each of our plans' scores (`Search::rate`): the share of the training cost of our units that the enemy can cut off by taking one cell it can take, on the position the plan leaves, before the opponent's replies. The opponent's model is not charged; the enemy's units are not counted.
 
 Fourth round: ctl4 (as in v040), r25, r50 and r100 (`CUT_UNIT_ROOT`, cut off only, `CUT_UNIT_SHARE` 25, 50 and 100).
+
+Each variant against `ice-and-fire-v040` as before (run [47512901051](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47512901051)), on maps of its own:
+
+| Variant | Commit | Setting | Elo over v040 [95%] |
+|---|---|---|---|
+| ctl4 | `2ec1b8fd5` | as in v040 | -2.0 [-9.6, +5.7] |
+| r25 | `67fac5380` | root only, `CUT_UNIT_SHARE` 25 | -6.1 [-16.4, +4.2] |
+| r50 | `677f53f5a` | root only, `CUT_UNIT_SHARE` 50 | -28.7 [-39.1, -18.4] |
+| r100 | `cf38f76d4` | root only, `CUT_UNIT_SHARE` 100 | -79.3 [-90.7, -68.1] |
+
+Faults stayed at 0 to 3 timeouts in 1,600 pairs. At the root only, a quarter of the cost is level with v040 within the interval (−6.1), and larger shares lose more, as everywhere else in E144: no form of the charge gained.
