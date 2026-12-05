@@ -480,3 +480,15 @@ The owner chose to screen the margins 15, 30 and unlimited, with moves
 
 Run [47548155616](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47548155616),
 1,600 pairs, 2 shards.
+
+| Variant | Elo over ice-and-fire-v041 [95%] |
+| --- | --- |
+| control10 | −4.1 [−12.2, +4.0] |
+| a15m | +1.3 [−7.8, +10.4] |
+| a30m | −1.3 [−9.6, +7.0] |
+| aalwm | −0.2 [−8.8, +8.4] |
+
+Faults (timeouts): control10 0 (v041 2), a15m 0 (0), a30m 3 (1), aalwm 1
+(1). All three are level with v041 and with the control. Claiming the
+spot whenever it is possible (aalwm) neither gains nor loses within about
+9 Elo in these games.
