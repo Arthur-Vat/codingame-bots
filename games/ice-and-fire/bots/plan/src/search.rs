@@ -310,7 +310,7 @@ pub const MINE_NEXT: i64 = 0;
 /// E148, ninth round, approach 6: whether [`MINE_NEXT`]'s credit is instead
 /// the evaluation's own gain from that mine less its cost
 /// (`eval::mine_worth`), as if it were built next turn.
-pub const MINE_NEXT_WORTH: bool = true;
+pub const MINE_NEXT_WORTH: bool = false;
 
 /// The blockers offered (E044): towers on our cells that the opponent's
 /// remembered replies enter. Towers alone won the screening.
