@@ -305,12 +305,12 @@ pub const PREY_SHARE: i64 = 25;
 /// the root, ours and out of the enemy's reach at the plan's end) while its
 /// gold and income pay for a mine there next turn. Our turn's search only,
 /// in `mines::claim_window`. 0 for nothing.
-pub const MINE_NEXT: i64 = 10;
+pub const MINE_NEXT: i64 = 0;
 
 /// E148, ninth round, approach 6: whether [`MINE_NEXT`]'s credit is instead
 /// the evaluation's own gain from that mine less its cost
 /// (`eval::mine_worth`), as if it were built next turn.
-pub const MINE_NEXT_WORTH: bool = false;
+pub const MINE_NEXT_WORTH: bool = true;
 
 /// The blockers offered (E044): towers on our cells that the opponent's
 /// remembered replies enter. Towers alone won the screening.
