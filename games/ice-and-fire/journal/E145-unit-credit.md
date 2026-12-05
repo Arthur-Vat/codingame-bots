@@ -6,12 +6,12 @@ parent: ice-and-fire-v040
 hypothesis: At game turns 7 to 12 against zasmu, a cut of the opponent's units is there in about three plies of four for both sides, but v039 takes one in 23% of its chances and zasmu in 38%; v039's search rates the cuts it misses, completed, a median 55 below the plan it chose, mostly before any reply (the level-3 cuts 115 of 121 points), through the upkeep, gold and pressure terms. Crediting a plan at the root with a share of the training cost of the opponent's units it removes makes the search take more of these cuts and beats ice-and-fire-v040.
 change: "`search::rate`: in our own searches (the turn's, and the whole turn searches at the leaves of E120's lean step, each from its own position; not in the opponent's model), a plan's score, after the worst modeled reply, gains `PREY_SHARE`% of the training cost (10 a level) of the opponent's units at the search's start that the plan removed: their cell is ours or no longer active for the opponent. Screened at 25, 50 and 100%, with a control at 0."
 release: ice-and-fire-v041
-sprt: pending
-elo: none
-pairs: none
-full_time: none
-decision: pending
-cg_rank: none
+sprt: accepted
+elo: +16.6 [+5.1, +28.1]
+pairs: 1280
+full_time: +16.6 [+5.1, +28.1]
+decision: promoted
+cg_rank: not reported
 ---
 
 ## Why
@@ -96,3 +96,9 @@ either side of it gain less, so the gain, if real, is small and narrow.
 
 The owner chose an SPRT of p25 ("SPRT p25"): `PREY_SHARE` 25, frozen as
 `ice-and-fire-v041` and tested against `ice-and-fire-v040`.
+
+## SPRT
+
+On #467 at head `a4019ea`, at CodinGame's speed and real limit, in blocks of 10 pairs over 8 runners, on the candidate's own seed 737564103538684103 (ADR 0066) ([run 47530480732](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47530480732)): the smoke test against `random` won its 100 pairs; against `ice-and-fire-v040`, after 1,280 pairs (2,560 games), +16.6 [+5.1, +28.1], LLR 3.38 (bounds ±2.94): accepted. Faults: 5 timeouts of v041 and 13 of v040 in 2,560 games, no crash or invalid answer. The SPRT first started on `d3b752c` and restarted on each later commit (documentation, a test and the studio's end-to-end tests; the bot is the same).
+
+The estimate is above +15, so v041 ships on its own (ADR 0062).
