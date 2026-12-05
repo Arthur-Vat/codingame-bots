@@ -92,10 +92,10 @@ pub const SEED_AREA: u8 = 3;
 /// our HQ before the search; `None` for never (v041). The owner, 2026-12-05:
 /// "Try to take it in the first 10 turns, unless we are clearly winning or
 /// losing". It acts on the turn the bot plays only.
-pub const HOME_UNTIL: Option<u32> = Some(20);
+pub const HOME_UNTIL: Option<u32> = None;
 
 /// E148: the first game turn on which [`home`] acts.
-pub const HOME_FROM: u32 = 7;
+pub const HOME_FROM: u32 = 1;
 
 /// E148: whether [`home`] also builds the mine on the spot once it is ours,
 /// active and empty.
@@ -134,19 +134,19 @@ pub const HOME_NEAR: Option<usize> = None;
 /// more in the final choice, so that it is played when it scores within the
 /// margin of the best plan without it. The owner, 2026-12-05: "Put the
 /// claim inside the search". `None` for the rules of the earlier rounds.
-pub const HOME_SEARCH: Option<i64> = Some(30);
+pub const HOME_SEARCH: Option<i64> = None;
 
 /// E148, seventh round: whether [`HOME_SEARCH`]'s margin goes only to a
 /// plan that buys at least the mines and towers of the best plan without
 /// the claim, so that the claim is an addition and never takes a mine's or
 /// a tower's place. The owner, 2026-12-05: "Claim only as an addition".
-pub const HOME_ADDITION: bool = true;
+pub const HOME_ADDITION: bool = false;
 
 /// E148, eighth round: whether [`home`] claims [`closest_spot`], the
 /// neutral mine spot closest to our HQ at any distance, in place of
 /// [`HOME_NEAR`]'s. The owner, 2026-12-05: "It can be farther than 6, but
 /// should be the closest unclaimed spot".
-pub const HOME_CLOSEST: bool = true;
+pub const HOME_CLOSEST: bool = false;
 
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
