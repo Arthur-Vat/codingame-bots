@@ -703,11 +703,11 @@ pub(crate) fn crowd_back(state: &State, seat: usize) -> i64 {
 /// to reach unclaimed mine spots that could be reached easily", with
 /// [`crate::actions::SPOT_REACH`]); 0 for nothing (v038). E111 counted free
 /// spots until game turn 14 (level).
-pub const SPOT_CLAIM: i64 = 16;
+pub const SPOT_CLAIM: i64 = 8;
 
 /// E143: the first game turn on which [`SPOT_CLAIM`] counts ([`SPAWN_FROM`]
 /// in E141).
-pub const SPOT_FROM: u32 = SPAWN_FROM;
+pub const SPOT_FROM: u32 = 7;
 
 /// E141: the last game turn on which [`SPOT_CLAIM`] counts.
 pub const SPOT_UNTIL: u32 = 20;
