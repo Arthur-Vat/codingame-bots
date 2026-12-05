@@ -91,4 +91,28 @@ keeping 90% or more of its gold).
 
 ## Test day
 
-Pending.
+The batch `2026-12-05-ice-and-fire-v039-E140-k20g60-zasmu` on the data
+branch `claude/codingame-games` (at 6611a56d5): k20g60 and
+`ice-and-fire-v039`, each against zasmu on the same maps
+([ADR 0067](../../../docs/adr/0067-zasmu-test-days.md)). It stopped at
+141 of its 500 games: the 00:04 run played none (CodinGame's 600 test games
+a day were spent, less the 100 kept for the owner), and the 07:52 run
+stopped when `ice-and-fire-v040` reached `main`, which the batch was not
+built on. `ice-and-fire-review codingame-test-day` on what was played:
+
+| bot | games | wins | losses | win rate | 95% interval | land at game turn 14, mean | SD |
+|---|---|---|---|---|---|---|---|
+| v039 | 71 | 10 | 61 | 0.141 | 0.078 to 0.240 | −9.76 | 11.11 |
+| k20g60 | 70 | 16 | 54 | 0.229 | 0.146 to 0.340 | −8.64 | 15.06 |
+
+On the 70 maps both played, k20g60 less v039 (95% percentile interval from
+10,000 resamples of the maps): win rate +0.086 [−0.029, +0.200], land at
+game turn 14 +1.37 [−1.29, +3.93]. A lean in k20g60's favor, short of the
+day's size and inside its noise. The owner chose (2026-12-05) "Record,
+rebase, screen": k20g60 rebuilt on v040 and screened against it before an
+SPRT or a new test day.
+
+## On v040
+
+The branch merges `main` at `ice-and-fire-v040` (af7dc2c6e, k20g60's
+settings), and 496098770 switches the charge off for a control.
