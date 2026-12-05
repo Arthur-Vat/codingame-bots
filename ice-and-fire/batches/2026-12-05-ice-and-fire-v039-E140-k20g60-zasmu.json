@@ -1953,11 +1953,11 @@
       "agent_id": 6803523,
       "game_options": "seed=7017807490133436",
       "bot": "release",
-      "status": "planned",
-      "attempts": 0,
-      "test_game_id": null,
-      "game_id": null,
-      "seconds": null,
+      "status": "done",
+      "attempts": 1,
+      "test_game_id": 936277026,
+      "game_id": 936277026,
+      "seconds": 7,
       "failure": null
     },
     {
