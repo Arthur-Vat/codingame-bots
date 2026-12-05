@@ -46,3 +46,22 @@ Each variant against `ice-and-fire-v039` on GitHub (`screen.yml`, run [475002469
 | c8exph | `b4f2923aa` | 8 | 9–20 | 0 | E142's `MINE_EXPOSED_SHARE` 50 | -0.9 [-10.9, +9.2] |
 
 Faults stayed at 0 to 2 timeouts in 1,600 pairs, as the baseline's. No variant gains: up to 8 the value is level within the noise (the control reads -3.0), and 16 loses 45 Elo. Starting at turn 7 or lasting to turn 40 does not help; counting spots the enemy can take at half is level. On E142's exposed mines (exph, +12.2 and +7.8 alone), a claim of 8 reads -0.9. A screening does not say why; the games were not looked at.
+
+## What the games show
+
+The owner chose (2026-12-05) to look at games before deciding. 60 pairs each of c8 and c16 against v039, locally at 1.5 times CodinGame's time limits (at its speed, four games at a time timed out in about half the games on the session's machine), replayed with our engine by a scratch command of the review tool (not committed). For every mine spot that became trainable at level 1 next to a side's land from game turn 7 on (the search's turns), how it was taken, by the steps from it to the enemy's land when it opened:
+
+| Bot | Enemy steps | Spots | By a training | By a move | The enemy took it | Never | Plies it waited (median) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v039 (against c8) | 1–2 | 83 | 1% | 82% | 10% | 7% | 1 |
+| v039 (against c8) | 3–4 | 56 | 2% | 86% | 0% | 12% | 1 |
+| v039 (against c8) | 5+ | 76 | 0% | 89% | 3% | 8% | 1 |
+| c8 | 1–2 | 82 | 4% | 71% | 13% | 12% | 1 |
+| c8 | 3–4 | 68 | 1% | 85% | 3% | 10% | 1 |
+| c8 | 5+ | 77 | 3% | 91% | 1% | 5% | 1 |
+| c16 | 1–2 | 80 | 2% | 90% | 5% | 2% | 1 |
+| c16 | 3–4 | 54 | 2% | 93% | 0% | 6% | 1 |
+| c16 | 5+ | 63 | 5% | 90% | 0% | 5% | 1 |
+
+A spot next to our land is taken at once, in about 85% of cases, and almost always by a unit stepping onto it, not by a training; about 1 in 10 is never taken, and near the front about 1 in 10 goes to the enemy. The claim value changes that little: c16 takes the spots near the front more often (90% by a move against v039's 72% to 82%), and still trains onto them in 2% of cases. A unit standing on a spot keeps a mine off it until it leaves (RULES.md, `BUILD`, check 3): each side has about half a unit on its own spots at any ply. These are 120 games a pairing at relaxed limits, and a description, not a cause of the screenings' results.
+
