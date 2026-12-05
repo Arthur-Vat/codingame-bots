@@ -65,3 +65,25 @@ The owner chose (2026-12-05) to look at games before deciding. 60 pairs each of 
 
 A spot next to our land is taken at once, in about 85% of cases, and almost always by a unit stepping onto it, not by a training; about 1 in 10 is never taken, and near the front about 1 in 10 goes to the enemy. The claim value changes that little: c16 takes the spots near the front more often (90% by a move against v039's 72% to 82%), and still trains onto them in 2% of cases. A unit standing on a spot keeps a mine off it until it leaves (RULES.md, `BUILD`, check 3): each side has about half a unit on its own spots at any ply. These are 120 games a pairing at relaxed limits, and a description, not a cause of the screenings' results.
 
+## The untaken spots on CodinGame
+
+The owner chose (2026-12-05) to study the spots left untaken before any change. CodinGame games of v037 to v039 (the data of the spread study, `research/codingame/2026-12-05-spread.md`), replayed by a scratch table of the review tool (not committed): 1,681 games against zasmu, only 12 against FrancoisB (too few to read). For each mine spot and side, its state at the side's ply of game turn 20, as a share of all the map's spots, in the games that reached it:
+
+| Side | Games | Ours, with a mine | Ours, empty | Ours, a unit on it | The enemy's | Neutral | Neutral, 1 step from the side's land | 2–3 steps | 4+ steps |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v037–v039 against zasmu | 1,125 | 20% | 16% | 6% | 50% | 8% | 3% | 2% | 4% |
+| zasmu against v037–v039 | 1,107 | 34% | 9% | 5% | 44% | 8% | 4% | 2% | 2% |
+
+And each spot that became trainable at level 1 next to a side's land from game turn 7 on, by the steps to the enemy's land then:
+
+| Side | Enemy steps | Spots | By a training | By a move | The enemy took it | Never |
+|---|---|---:|---:|---:|---:|---:|
+| v037–v039 | 1–2 | 1,803 | 6% | 73% | 12% | 9% |
+| v037–v039 | 3–4 | 1,331 | 3% | 81% | 6% | 10% |
+| v037–v039 | 5+ | 836 | 3% | 83% | 2% | 12% |
+| zasmu | 1–2 | 1,439 | 2% | 75% | 15% | 8% |
+| zasmu | 3–4 | 1,150 | 2% | 79% | 7% | 12% |
+| zasmu | 5+ | 1,103 | 1% | 83% | 2% | 13% |
+
+We leave as many spots neutral at game turn 20 as zasmu (8% of the map's spots each), take the spots next to our land as he does (mostly by a move; we train onto them more often than he does), and leave as many untaken (about 1 in 10). The gap is elsewhere: at game turn 20 we hold fewer spots (42% of the map's against his 48%) and fewer of ours carry a mine (20% of the map's, about half of ours, against his 34%, about 70%): spots of ours left empty, which E142 addresses. Observational: zasmu's opponent is us and ours is zasmu.
+
