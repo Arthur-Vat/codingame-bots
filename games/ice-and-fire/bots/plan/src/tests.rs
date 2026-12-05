@@ -2496,3 +2496,42 @@ fn units_behind_a_cell_the_enemy_can_take_are_cut_off() {
         10 * CUT_UNIT_SHARE / 100
     );
 }
+
+#[test]
+fn the_cut_off_cells_are_those_each_joint_alone_cuts_off() {
+    // Random lands grown from the HQ, random joints among their cells: the
+    // cached finder, which floods from the land reached without any joint,
+    // finds the cells a flood from the HQ without each joint misses.
+    let mut rng = Rng::new(144);
+    for _ in 0..2000 {
+        let root = 0;
+        let mut active = Bits::cell(root);
+        for _ in 0..rng.below(60) {
+            let edge: Vec<usize> = active.neighbours().and_not(active).iter().collect();
+            if let Some(&cell) = rng.pick(&edge) {
+                active |= Bits::cell(cell);
+            }
+        }
+        let mut joints = Bits::EMPTY;
+        for cell in active.iter() {
+            if cell != root && rng.below(3) == 0 {
+                joints |= Bits::cell(cell);
+            }
+        }
+        let mut expected = Bits::EMPTY;
+        for v in joints.iter() {
+            let rest = active.and_not(Bits::cell(v));
+            let mut region = Bits::cell(root);
+            loop {
+                let next = (region | region.neighbours()) & rest;
+                if next == region {
+                    break;
+                }
+                region = next;
+            }
+            expected |= rest.and_not(region);
+        }
+        assert_eq!(crate::eval::cut_off_cells(active, root, joints), expected);
+        assert_eq!(crate::eval::cut_off_cells(active, root, joints), expected);
+    }
+}

@@ -128,3 +128,9 @@ In the 160 timed games, by map size (small up to 98 cells, mid up to 114, large 
 | v040 | large | 0.46 | 0.65 | 1.27 | 6.3 | 8.8 |
 
 With 52 to 54 games a size, the two bots lose units at about the same rate, j10 more on large maps up to turn 15 and fewer after: the charge does not visibly make j10 lose fewer units, which was its aim. What these games allow: j10's screening loss of about 30 is of the size that searching two thirds of the tries costs v040 (about −22 here), and at equal tries j10 is level with v040 within a wide interval; so most of j10's loss may come from the finder's time rather than from the charge itself, but none of these intervals excludes the other readings. cut50 and cut100 lost far more (−100, −224) than a slower search alone would explain here. The tables were drawn by a scratch command of the review tool (not committed).
+
+## A faster finder
+
+The owner chose (2026-12-05) to make the cut-off finder cheap, then screen C again. `eval::cut_off_cells` now finds the cells each exposed joint alone cuts off in one pass that floods the land reached from the HQ without any joint first, and each joint's flood starts from it; its result is kept in a cache by land, joints and HQ, as the shape term keeps its own, since most actions of a search leave one side's land and the cells the enemy can take as they were. A test checks it against a flood from the HQ without each joint on 2,000 random lands, and at 1,500 tries a turn the new j10 played the same moves as the old one in 6 games out of 6. At 4,000 tries a turn it answers in 46 to 48 ms against v040's 42 to 43 (median, 4 pairs, twice), about 10% more time against 40% to 50% before.
+
+Third round: ctl3 (as in v040), f10 and f25 (`CUT_UNIT_SHARE` 10 and 25, cut off only, as j10 and j25 with the faster finder).

@@ -852,23 +852,63 @@ pub(crate) fn cut_off_units(state: &State, seat: usize, exposed: Bits, direct: b
     if !active.test(root) || units.is_empty() || exposed.is_empty() {
         return Bits::EMPTY;
     }
-    let mut lost = if direct { exposed & units } else { Bits::EMPTY };
-    for v in (possibly_cut(active) & exposed).iter() {
-        if v == root {
-            continue;
+    let lost = if direct { exposed & units } else { Bits::EMPTY };
+    let joints = (possibly_cut(active) & exposed).and_not(Bits::cell(root));
+    if joints.is_empty() {
+        return lost;
+    }
+    lost | (units & cut_off_cells(active, root, joints))
+}
+
+/// The cells of `active` that taking one cell of `joints` (cells of
+/// `active` other than the HQ `root`) would cut off from `root`, each joint
+/// taken alone, remembered by land and joints: most actions of a search
+/// leave one side's land and the cells the enemy can take as they were.
+/// The land reached from `root` without any joint is reached without each
+/// one, so each joint's flood starts from it.
+pub(crate) fn cut_off_cells(active: Bits, root: usize, joints: Bits) -> Bits {
+    let [a, b, c] = active.words();
+    let [e, f, g] = joints.words();
+    let mut hash = (a
+        ^ b.rotate_left(21)
+        ^ c.rotate_left(42)
+        ^ (e ^ f.rotate_left(13) ^ g.rotate_left(37)).wrapping_mul(0x2545_f491_4f6c_dd1d)
+        ^ root as u64)
+        .wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    hash ^= hash >> 29;
+    let index = (hash as usize) & (CUT_OFF_SLOTS - 1);
+    CUT_OFF.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let slot = &mut cache[index];
+        if slot.0 == active && slot.1 == joints && slot.2 == root as u8 + 1 {
+            return slot.3;
         }
-        let rest = active.and_not(Bits::cell(v));
-        let mut region = Bits::cell(root);
-        loop {
-            let next = (region | region.neighbours()) & rest;
+        let flood = |mut region: Bits, within: Bits| loop {
+            let next = (region | region.neighbours()) & within;
             if next == region {
-                break;
+                return region;
             }
             region = next;
+        };
+        let base = flood(Bits::cell(root), active.and_not(joints));
+        let mut cut = Bits::EMPTY;
+        for v in joints.iter() {
+            let rest = active.and_not(Bits::cell(v));
+            cut |= rest.and_not(flood(base, rest));
         }
-        lost |= units & rest.and_not(region);
-    }
-    lost
+        *slot = (active, joints, root as u8 + 1, cut);
+        cut
+    })
+}
+
+/// Slots of the cache of [`cut_off_cells`], a power of two.
+const CUT_OFF_SLOTS: usize = 1 << 14;
+
+thread_local! {
+    /// [`cut_off_cells`] by land, joints and HQ (the HQ's cell plus one, 0
+    /// for an empty slot).
+    static CUT_OFF: std::cell::RefCell<Vec<(Bits, Bits, u8, Bits)>> =
+        std::cell::RefCell::new(vec![(Bits::EMPTY, Bits::EMPTY, 0, Bits::EMPTY); CUT_OFF_SLOTS]);
 }
 
 /// What each frontier cell of a side guarded by one of its towers counts
