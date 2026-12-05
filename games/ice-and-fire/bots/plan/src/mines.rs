@@ -95,11 +95,11 @@ pub const SEED_AREA: u8 = 3;
 pub const HOME_UNTIL: Option<u32> = Some(10);
 
 /// E148: the first game turn on which [`home`] acts.
-pub const HOME_FROM: u32 = 1;
+pub const HOME_FROM: u32 = 7;
 
 /// E148: whether [`home`] also builds the mine on the spot once it is ours,
 /// active and empty.
-pub const HOME_MINE: bool = true;
+pub const HOME_MINE: bool = false;
 
 /// E148: the most active cells either side may lead by for the game to be
 /// open ([`decided`]).
