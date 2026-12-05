@@ -176,7 +176,7 @@ pub const CLAIM_KEEP: i64 = 30;
 /// E148, ninth round, approach 4: whether [`append_claim`] claims by moving
 /// an idle unit of ours next to the spot, at no cost, before it tries a
 /// training.
-pub const CLAIM_MOVE: bool = false;
+pub const CLAIM_MOVE: bool = true;
 
 /// The claim [`CLAIM_APPEND`] adds to a plan ending in `end` (us to act),
 /// with the state after it: on [`closest_spot`], unless the game is

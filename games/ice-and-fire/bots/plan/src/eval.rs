@@ -743,7 +743,7 @@ pub const SPOT_CAP_FREE: bool = false;
 /// side's pressure term counts its shortfall only down to minus this, in
 /// place of the shared evaluation's 200: gold that leaves an attack on the
 /// enemy HQ far out of reach counts no more there. `None` for nothing.
-pub const PRESSURE_FLOOR: Option<i64> = Some(50);
+pub const PRESSURE_FLOOR: Option<i64> = None;
 
 /// What [`PRESSURE_FLOOR`] adds to the pressure term of a side whose margin
 /// is `margin`.
