@@ -738,7 +738,7 @@ pub const L1_OVER: i64 = 6;
 /// `max(L1_FREE, room / L1_ROOM_DIV)`, `room` being the side's free land
 /// ([`room`]), so that a side with land left to take may keep more units: 0
 /// for a fixed [`L1_FREE`] (v040).
-pub const L1_ROOM_DIV: i64 = 2;
+pub const L1_ROOM_DIV: i64 = 3;
 
 /// E144: with a horizon, the level-1 units a side may keep are those its
 /// free land ([`room`]) pays back within `L1_PAYBACK_H` turns, by the
