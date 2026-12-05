@@ -31,4 +31,23 @@ one spot by rule instead, without changing what the search values.
 
 ## Screening
 
-Pending.
+Run 47535155947 on GitHub: 1,600 pairs per variant against
+`ice-and-fire-v041`, 2 shards, the run's own maps.
+
+| Variant | Elo over ice-and-fire-v041 [95%] |
+|---|---|
+| control (rule off) | −4.8 [−12.2, +2.6] |
+| t10 (game turns 1 to 10) | −17.0 [−28.4, −5.6] |
+| t10m (the same, and the mine) | −88.7 [−101.4, −76.3] |
+| s10 (game turns 7 to 10) | −34.2 [−44.3, −24.2] |
+
+Every variant is below the control, t10 and s10 by about 12 and 29 Elo,
+t10m by about 84. No faults beyond one timeout of s10 and two of v041's.
+
+In 10 local pairs of t10 against v041 before the run, t10 trained on its
+spot at its first turn in all 20 games; v041 did the same at its first turn
+as red in all ten games and as blue in none. So t10 changes v041's play
+mostly as blue and in the turns after the opening, where s10, which acts
+there alone, loses more than t10. Building the mine within the first ten
+turns (t10m) costs far more. These are results of the variants as a whole;
+they do not tell which turns or positions lose.
