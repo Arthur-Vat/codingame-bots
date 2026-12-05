@@ -1,10 +1,10 @@
 ---
 id: E145
 date: 2026-12-05
-pull_request: "none yet"
+pull_request: "#467"
 parent: ice-and-fire-v040
 hypothesis: At game turns 7 to 12 against zasmu, a cut of the opponent's units is there in about three plies of four for both sides, but v039 takes one in 23% of its chances and zasmu in 38%; v039's search rates the cuts it misses, completed, a median 55 below the plan it chose, mostly before any reply (the level-3 cuts 115 of 121 points), through the upkeep, gold and pressure terms. Crediting a plan at the root with a share of the training cost of the opponent's units it removes makes the search take more of these cuts and beats ice-and-fire-v040.
-change: "`search::rate`: at the root (not in the opponent's model or the deeper searches), a plan's score, after the worst modeled reply, gains `PREY_SHARE`% of the training cost (10 a level) of the opponent's units of the root that the plan removed: their cell is ours or no longer active for the opponent. Screened at 25, 50 and 100%, with a control at 0."
+change: "`search::rate`: in our own searches (the turn's, and the whole turn searches at the leaves of E120's lean step, each from its own position; not in the opponent's model), a plan's score, after the worst modeled reply, gains `PREY_SHARE`% of the training cost (10 a level) of the opponent's units at the search's start that the plan removed: their cell is ours or no longer active for the opponent. Screened at 25, 50 and 100%, with a control at 0."
 release: ice-and-fire-v041
 sprt: pending
 elo: none
@@ -44,12 +44,18 @@ enemy's units we remove.
 ## The change
 
 `bots/plan/src/search.rs`: `PREY_SHARE`, the share; `prey`, the opponent's
-units of the root by cell and cost, kept by the root's `Search` only when
-the share is above 0; `removed_cost`, the cost of those no longer standing
-at the end of a plan; `Search::credit` adds the share of it in `rate`,
-after the worst reply (the bound of the replies' loop lowered by it). The
-opponent's model and the deeper searches (E120's lean step) keep no prey,
-so they rate as before. A test checks the prey's costs.
+units at the start of a search by cell and cost, kept only when the share
+is above 0; `removed_cost`, the cost of those no longer standing at the end
+of a plan; `Search::credit` adds the share of it in `rate`, after the worst
+reply (the bound of the replies' loop lowered by it). Every search of ours
+started by `think_in` keeps prey: the turn's search, and also the whole
+turn searches at the leaves of E120's lean step (`Leaf::Think`), which
+plan our next turn after the opponent's reply and credit what that turn
+removes from its own position. The opponent's model and the climbs of
+`Leaf::Climb` and `Leaf::Fit` keep none, so they rate as before. The
+review of the pull request found this (the first version of this entry
+said the lean step kept no prey); the screenings measured this code. A
+test checks the prey's costs and a removal.
 
 ## Screening
 

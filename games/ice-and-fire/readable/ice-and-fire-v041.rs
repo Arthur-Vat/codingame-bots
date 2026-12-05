@@ -2477,9 +2477,12 @@ mod search {
         guide: Option<Guide>,
         /// The deep step's candidates and leaves (E118).
         deep_stats: (usize, usize),
-        /// The opponent's units at the root, by cell and training cost, that
-        /// [`PREY_SHARE`] credits a plan for removing (E145); empty in the
-        /// opponent's model, the deeper searches, and at a share of 0.
+        /// The opponent's units at the start of this search, by cell and
+        /// training cost, that [`PREY_SHARE`] credits a plan for removing
+        /// (E145): in the turn's search and in the whole turn searches at the
+        /// leaves of E120's lean step (`Leaf::Think`), which start from their
+        /// own position; empty in the opponent's model, the climbs at the
+        /// leaves, and at a share of 0.
         prey: Vec<(usize, i64)>,
     }
 
@@ -2706,7 +2709,7 @@ mod search {
 
         /// The score of the plan whose state is `end` against `memory`: the worst
         /// evaluation after a reply, or the evaluation of `end` itself with an
-        /// empty memory. The replies are tried most damaging first and the
+        /// empty memory, plus the credit for the prey it removed (E145). The replies are tried most damaging first and the
         /// scoring stops once the score is no more than `bound`, so a result
         /// above `bound` is exact and any other is an upper bound.
         fn score(&mut self, end: &State, memory: &[Reply], bound: i64) -> i64 {
