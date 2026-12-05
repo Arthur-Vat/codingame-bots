@@ -704,10 +704,15 @@ pub(crate) fn crowd_back(state: &State, seat: usize) -> i64 {
 /// to reach unclaimed mine spots that could be reached easily", with
 /// [`crate::actions::SPOT_REACH`]); 0 for nothing (v038). E111 counted free
 /// spots until game turn 14 (level).
-pub const SPOT_CLAIM: i64 = 30;
+pub const SPOT_CLAIM: i64 = 0;
 
 /// E141: the last game turn on which [`SPOT_CLAIM`] counts.
 pub const SPOT_UNTIL: u32 = 20;
+
+/// E147: whether [`SPOT_CLAIM`] counts only the mine spot nearest the
+/// side's HQ ([`home_spots`]), the one the owner saw left free in arena
+/// games, rather than every spot; false for every spot (E141).
+pub const SPOT_NEAREST: bool = false;
 
 /// What the free safe mine spots of `seat` count (E141's [`SPOT_CLAIM`]);
 /// `exposed` is the side's cells the enemy can take at its next turn.
@@ -715,7 +720,26 @@ pub(crate) fn spot_claim(state: &State, seat: usize, exposed: Bits) -> i64 {
     if SPOT_CLAIM == 0 || !(SPAWN_FROM..=SPOT_UNTIL).contains(&state.game_turn()) {
         return 0;
     }
-    SPOT_CLAIM * i64::from(claimed_spots(state, seat, exposed).count())
+    let mut claimed = claimed_spots(state, seat, exposed);
+    if SPOT_NEAREST {
+        claimed &= home_spots(state.map().spots, seat);
+    }
+    SPOT_CLAIM * i64::from(claimed.count())
+}
+
+/// The mine spots of `spots` nearest `seat`'s HQ (by steps along the
+/// rows and columns), ties kept (E147).
+pub(crate) fn home_spots(spots: Bits, seat: usize) -> Bits {
+    let hq = HQ[seat];
+    let dist = |c: usize| (c % SIZE).abs_diff(hq % SIZE) + (c / SIZE).abs_diff(hq / SIZE);
+    let near = spots.iter().map(dist).min();
+    let mut out = Bits::EMPTY;
+    for cell in spots.iter() {
+        if Some(dist(cell)) == near {
+            out |= Bits::cell(cell);
+        }
+    }
+    out
 }
 
 /// The mine spots of `seat` that [`spot_claim`] counts: on its active

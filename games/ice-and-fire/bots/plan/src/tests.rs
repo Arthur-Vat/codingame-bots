@@ -2501,3 +2501,23 @@ fn the_credit_counts_the_opponents_units_a_plan_removes() {
     }
     assert!(found > 0, "no position where a training removes a unit");
 }
+
+#[test]
+fn the_home_spots_are_those_nearest_each_hq() {
+    use crate::eval::home_spots;
+    use ice_and_fire_engine::{Bits, HQ, SIZE};
+    // E147: a spot two steps from red's HQ (0, 0), one three steps away,
+    // and two tied at two steps from blue's HQ (11, 11).
+    let cell = |x: usize, y: usize| y * SIZE + x;
+    assert_eq!(HQ, [cell(0, 0), cell(SIZE - 1, SIZE - 1)]);
+    let spots = Bits::cell(cell(1, 1))
+        | Bits::cell(cell(3, 0))
+        | Bits::cell(cell(9, 11))
+        | Bits::cell(cell(10, 10));
+    assert_eq!(home_spots(spots, 0), Bits::cell(cell(1, 1)));
+    assert_eq!(
+        home_spots(spots, 1),
+        Bits::cell(cell(9, 11)) | Bits::cell(cell(10, 10))
+    );
+    assert_eq!(home_spots(Bits::EMPTY, 0), Bits::EMPTY);
+}

@@ -2,9 +2,9 @@
 id: E147
 date: 2026-12-05
 pull_request: "none yet"
-parent: ice-and-fire-v040
+parent: ice-and-fire-v041
 hypothesis: v040's search rates a level-1 training onto a free mine spot near its HQ a median 15 below the plan it chooses, because a spot without a mine counts as any cell and the mine comes two turns later, beyond its one-turn view; counting each safe mine spot a side holds as part of a mine's worth makes the bot claim these spots and beats ice-and-fire-v040.
-change: "E141's `eval::SPOT_CLAIM` switched on: from game turn 9 to 20, each mine spot on a side's active cells that the enemy cannot take at its next turn, with or without a mine, counts `SPOT_CLAIM` for it. Screened at 10, 20 and 30, with a control at 0 (v040)."
+change: "E141's `eval::SPOT_CLAIM` switched on: from game turn 9 to 20, each mine spot on a side's active cells that the enemy cannot take at its next turn, with or without a mine, counts `SPOT_CLAIM` for it. First round, on v040: every spot, at 10, 20 and 30. Second round, on v041: only the spot (or spots, on a tie) nearest the side's HQ (`eval::SPOT_NEAREST`, `eval::home_spots`), at 5 and 10. Each with a control at 0."
 release: none
 sprt: pending
 elo: none
@@ -62,3 +62,27 @@ No fault of the variants; v040 timed out once against the control and three
 times against c30. The more a held spot counts, the more the bot loses: 10
 is level or a little below, 20 and 30 far below. The screening does not say
 why.
+
+### What c20 does
+
+Asked by the owner ("Look at c20's games first"). 100 pairs of c20 against
+v040 in our arena (seed 147, CodinGame's limits with 20 ms of tolerance):
+c20 scored 42.5%, −52.5 [−98.1, −8.6]. Means per side, c20 against v040:
+
+| Game turn | Spots held | Mines | Income | Gold | Active cells |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 12 | 3.71 / 3.26 | 1.66 / 2.01 | 33.1 / 35.0 | 46.2 / 50.0 | 34.6 / 34.8 |
+| 20 | 4.01 / 4.22 | 3.21 / 3.51 | 31.1 / 33.5 | 86.0 / 85.0 | 39.6 / 45.8 |
+
+At game turns 9 to 20, 26% of c20's held spots are empty (no mine, no unit)
+and 17% hold a unit, against 19% and 15% for v040. In E146's 1,490
+positions (the free spot left by v040), the search claims a free spot in
+14% of them with c10 (the nearest in 12%) and 40% with c20 (35%), against
+1% for v040. So the term makes the search claim the spots; the games say
+what goes with it (spots taken, mines and land fewer), not what costs them.
+
+## Second round
+
+The owner chose ("Nearest spot only, 5 and 10") to count only the spot
+nearest the side's HQ, the case he saw, with smaller values, on
+`ice-and-fire-v041` (E145) and against it.
