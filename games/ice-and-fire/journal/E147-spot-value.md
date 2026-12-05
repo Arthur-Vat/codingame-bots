@@ -99,3 +99,24 @@ Run [47532795313](https://github.com/Arthur-Vat/codingame-bots/actions/runs/4753
 One timeout of n5 and one of n10, one of v041 against n10. Counting only
 the nearest spot no longer loses; n10 is 6 above the control, within the
 noise of one screening.
+
+### On specific positions
+
+Asked by the owner ("Try to understand on specific positions first").
+
+- The free spot nearest our HQ in these positions is nearly always the
+  spot next to it, (1, 0) for red or (10, 11) for blue, a mine spot on
+  every map (`RULES.md`, "Mine spots").
+- In E146's 200 games of v040 against itself, a side owns that spot by game
+  turn 8 (the end of the opening) in 67% of its games and mines it by game
+  turn 12 in 59%. Where the opening leaves it, the search seldom takes it
+  later: owned by game turn 20 in 78%; 70 of 400 sides never own it.
+- 60 of E146's positions (game turns 9 to 12, that spot within 4 steps),
+  judged by v041 (2,000 tries): v041's plan claims it in none, n10's in 3;
+  a claim played first and the turn completed by the search scores a median
+  17.5 below v041's plan. Two of them:
+  - Blue, game turn 11, 66 gold and 30 of income: v041 moves two units and
+    keeps its 66 gold; the claim first scores 12 lower, most of it the
+    pressure term (the gold kept for a strike on the enemy HQ).
+  - Blue, game turn 10, 33 gold: v041 builds two mines on other spots; with
+    the claim, it builds one.
