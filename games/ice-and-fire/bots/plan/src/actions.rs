@@ -134,7 +134,7 @@ pub const DEAD_END: bool = false;
 /// kept, when there are 2 or more free spots (the generator offers
 /// buildings once the gold covers [`BUILD_COST`]).
 /// True since E141; false for nothing (v038).
-pub const MINE_SPOT: bool = false;
+pub const MINE_SPOT: bool = true;
 
 /// The least gold the enemy's chains of trainings need to reach each cell,
 /// after its movers step first, as `eval::reach` has them (E141's
