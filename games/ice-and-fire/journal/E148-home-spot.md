@@ -168,3 +168,33 @@ The rest is the fourth round's: after the plan, with `HOME_SPARE` gold
 left, the guard, and nothing in a decided game. Variants, game turns 1 to
 20: within 4 (n4) and 6 (n6) with 20 gold left, within 6 with 10 left
 (n6s10), and a control with the rule off.
+
+Run 47541666241 on GitHub: 1,600 pairs per variant against
+`ice-and-fire-v041`, 2 shards, the run's own maps.
+
+| Variant | Elo over ice-and-fire-v041 [95%] |
+|---|---|
+| control5 (rule off) | +1.7 [−6.3, +9.7] |
+| n4 (within 4, 20 gold left) | +0.9 [−7.6, +9.4] |
+| n6 (within 6, 20 gold left) | −8.5 [−16.7, −0.2] |
+| n6s10 (within 6, 10 gold left) | −0.9 [−9.3, +7.6] |
+
+All level with the control, n6 a little below.
+
+## On CodinGame's games
+
+Asked by the owner after the fourth round: v041's 77 games of the
+collection (all against zasmu, data branch commit b1af48f00), every ply of
+ours from game turn 1 to 20, the answer we played applied (scratch mode
+`homecheck` of the plan bot, on a bank from `codingame-judge --bank`). A
+safe free mine spot within 6 of our HQ (neutral, next to our active cells,
+out of the enemy's reach) was left after our answer in 559 plies of 61
+games, 380 of them within 4; blue's (10, 11) in 210 plies. The rules of
+the second to fifth rounds, applied to the answer played, would have
+claimed in almost none of them: a20g, l20 and l20s10 in none, n4 in 2
+plies, n6 and n6s10 in 5 (3 games). Our answer left under 10 gold in 435
+of the 559 plies and 10 to 19 in 63; 114 counted as decided (mostly a side
+able to pay its chain to the other HQ within a turn); the guard stopped
+22. So the later rounds' rules are level because they hardly act, not
+because a claim costs nothing; the first round's rule, which made room for
+the claim before the search, lost.
