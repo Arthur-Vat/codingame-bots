@@ -32,4 +32,17 @@ Every switch is a constant of the plan bot, set as in v039 on the branch's head 
 
 ## Screening
 
-To come: each variant against `ice-and-fire-v039` on GitHub (`screen.yml`), 1,600 pairs in 2 shards, the run's own maps.
+Each variant against `ice-and-fire-v039` on GitHub (`screen.yml`, run [47500246961](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47500246961)), 1,600 pairs in 2 shards, the run's own maps; each variant is a commit of this branch:
+
+| Variant | Commit | `SPOT_CLAIM` | Game turns | Exposed spot share | Other | Elo over v039 [95%] |
+|---|---|---:|---|---:|---|---|
+| ctl | `f19324264` | 0 | | | as in v039 | -3.0 [-11.1, +5.1] |
+| c4 | `ad40ac0f4` | 4 | 9–20 | 0 | | +3.9 [-6.2, +14.0] |
+| c8 | `78136796c` | 8 | 9–20 | 0 | | -6.1 [-16.1, +3.9] |
+| c16 | `159dd7962` | 16 | 9–20 | 0 | | -45.2 [-55.7, -34.8] |
+| c8f7 | `cc6ce7d2d` | 8 | 7–20 | 0 | | -9.1 [-20.1, +1.8] |
+| c8x50 | `a0a8a6546` | 8 | 9–20 | 50 | | +2.4 [-7.4, +12.2] |
+| c8u40 | `f843a8b60` | 8 | 9–40 | 0 | | -4.8 [-14.8, +5.2] |
+| c8exph | `b4f2923aa` | 8 | 9–20 | 0 | E142's `MINE_EXPOSED_SHARE` 50 | -0.9 [-10.9, +9.2] |
+
+Faults stayed at 0 to 2 timeouts in 1,600 pairs, as the baseline's. No variant gains: up to 8 the value is level within the noise (the control reads -3.0), and 16 loses 45 Elo. Starting at turn 7 or lasting to turn 40 does not help; counting spots the enemy can take at half is level. On E142's exposed mines (exph, +12.2 and +7.8 alone), a claim of 8 reads -0.9. A screening does not say why; the games were not looked at.
