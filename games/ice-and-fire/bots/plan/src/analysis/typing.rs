@@ -22,10 +22,19 @@
 //! fields those of `types::Key::fields` with names for the type, the turn
 //! band and the gold band), quantizes the probabilities to 255 and writes
 //! the module `types/table.rs`: the table's bytes (`types::Table::to_bytes`)
-//! packed into characters outside ASCII (`cg_pack`'s format,
-//! docs/research/utf16-packing.md; `cg_packer` is a tool with
-//! dependencies a bot's bundle cannot have, so the encoder is repeated here
-//! and a test checks that it gives `cg_packer`'s text).
+//! compressed and packed into characters outside ASCII (`cg_pack`'s format,
+//! docs/research/utf16-packing.md, decoded by `cg_pack::unpack_compressed`;
+//! `cg_packer` is a tool with dependencies a bot's bundle cannot have, so
+//! the encoders are repeated here and a test checks that they give
+//! `cg_packer`'s text). The context of the compression is the byte 8 before
+//! (`TABLE_LAG`, `TABLE_SHIFT`: the size of an entry, measured with
+//! `cg_packer::best_context`).
+//!
+//! The first compressed `table.rs` was converted from the packed text before
+//! it, without running `types-table` (the counts of zasmu's games it reads
+//! are not in the repository): `cg_pack::unpack` of the old text, then
+//! `pack_compressed`. A test in `types/tests.rs` holds the old text's hash
+//! and checks that the new text decodes to the same bytes.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -639,12 +648,73 @@ pub fn pack(data: &[u8]) -> Result<String, String> {
     Ok(packed)
 }
 
+/// The context of the table's compression: the byte `TABLE_LAG` before, shifted
+/// right by `TABLE_SHIFT` (`cg_pack::unpack_compressed`).
+pub const TABLE_LAG: u16 = 8;
+pub const TABLE_SHIFT: u8 = 4;
+
+/// The compressed stream of `data` with the 7-byte header, as
+/// `cg_packer::compress` writes it.
+pub fn compress(data: &[u8], lag: u16, shift: u8) -> Result<Vec<u8>, String> {
+    let len = u32::try_from(data.len()).map_err(|_| "the table is too large to pack")?;
+    let mut out = lag.to_le_bytes().to_vec();
+    out.push(shift);
+    out.extend_from_slice(&len.to_le_bytes());
+    let mut probs = vec![2048u16; 1 << 16];
+    let (mut low, mut range, mut cache, mut pending) = (0u64, u32::MAX, 0u8, 1u64);
+    let mut stream = Vec::new();
+    let mut shift_low = |low: &mut u64, stream: &mut Vec<u8>| {
+        if (*low as u32) < 0xFF00_0000 || *low >> 32 != 0 {
+            let carry = (*low >> 32) as u8;
+            let mut byte = cache;
+            while pending > 0 {
+                stream.push(byte.wrapping_add(carry));
+                byte = 0xFF;
+                pending -= 1;
+            }
+            cache = (*low >> 24) as u8;
+        }
+        pending += 1;
+        *low = (*low & 0x00FF_FFFF) << 8;
+    };
+    for (i, &byte) in data.iter().enumerate() {
+        let context = i
+            .checked_sub(usize::from(lag))
+            .filter(|_| lag > 0)
+            .map_or(0, |j| data[j] >> (shift & 7));
+        let mut node = 1usize;
+        for k in (0..8).rev() {
+            let bit = (byte >> k) & 1;
+            let p = &mut probs[usize::from(context) << 8 | node];
+            let bound = (range >> 12) * u32::from(*p);
+            if bit == 0 {
+                range = bound;
+                *p += (4096 - *p) >> 5;
+            } else {
+                low += u64::from(bound);
+                range -= bound;
+                *p -= *p >> 5;
+            }
+            node = node * 2 + usize::from(bit);
+            while range < 1 << 24 {
+                range <<= 8;
+                shift_low(&mut low, &mut stream);
+            }
+        }
+    }
+    for _ in 0..5 {
+        shift_low(&mut low, &mut stream);
+    }
+    out.extend_from_slice(&stream[1..]);
+    Ok(out)
+}
+
 /// The module `types/table.rs` for `table`: a short comment (every character
-/// counts towards the bot's size) and the packed bytes. Also the number of
-/// bytes packed.
+/// counts towards the bot's size) and the compressed, packed bytes. Also the
+/// number of bytes before compression.
 pub fn module_text(table: &Table) -> Result<(String, usize), String> {
     let bytes = to_bytes(table);
-    let packed = pack(&bytes)?;
+    let packed = pack(&compress(&bytes, TABLE_LAG, TABLE_SHIFT)?)?;
     Ok((
         format!("// `types-table`; do not edit.\npub const TABLE: &str = \"{packed}\";\n"),
         bytes.len(),

@@ -23,6 +23,19 @@ Use `github-api` for the commands below (REST, `gh api`).
 
 Only on the owner's word, after a change to the workflow or the token: `gh workflow run codingame-collect.yml --ref main -f max_games=2` plays 4 games at most (2 replays, then 2 games of the batch). `-f play=false` only prints the day's plan and pushes nothing. A dispatch from another branch gets no secret (the environment allows `main` only), by design.
 
+## A test day (ADR 0067)
+
+Only on the owner's approval of that candidate in the conversation, for a candidate aimed at zasmu. The candidate's bundle (the experiment's paste-ready file) is pushed in a commit of the repository first. Then, early in the UTC day (a day's games are 500 at most, and the run that follows picks up an unfinished test day, never a past day's):
+
+```sh
+gh api -X POST repos/Arthur-Vat/codingame-bots/actions/workflows/codingame-collect.yml/dispatches \
+  -f ref=main -f 'inputs[candidate_commit]=<40-hex SHA>' \
+  -f 'inputs[candidate_path]=<path of the bundle in that commit, a .rs file>' \
+  -f 'inputs[candidate_name]=<the experiment, for example E140-name>'
+```
+
+All three inputs are given, or none. A step that has no token reads the file from that commit with `git fetch` and `git show` and runs nothing from it. The batch `<date>-<release>-<name>-zasmu` plays 250 maps, each by the release and by the candidate (the order alternates by map), and `claude/codingame-games` keeps the bundle as `ice-and-fire/candidates/<name>.rs`. The candidate's games are indexed under its name as `release`, so analyses of a release leave them out. The scheduled runs of the same day resume it (`--candidate-of-the-day`), and once it is done they play no normal batch that day. The result: `ice-and-fire-review codingame-test-day --data <data dir> --batch <batch name>` (the land at game turn 14 and the win rate of each bot, and the paired difference with 95% intervals), recorded in the experiment's journal entry. A test day never accepts a candidate.
+
 ## Pause or stop
 
 The owner disables the workflow in the Actions page (or a session does it at his word in the conversation: `gh workflow disable codingame-collect.yml`; enable with `gh workflow enable`). The games collected stay. A session that needs test games of the quota for itself asks the owner to pause; the floor of 100 games a day is left for such use.

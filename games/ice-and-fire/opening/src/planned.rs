@@ -43,7 +43,8 @@ pub enum Planner {
         replan_from: u32,
     },
     /// E072: [`assign::turn`] every turn, no plan kept; the opening ends
-    /// only at the middle game.
+    /// only at the middle game. Played only when
+    /// [`assign::JOINT_ASSIGNMENT`] is set.
     Assign(assign::Settings),
 }
 
@@ -149,10 +150,13 @@ impl Planned {
             deadline,
             settings: Settings::DEFAULT,
         };
-        if let Planner::Assign(settings) = self.planner {
-            self.plans += 1;
-            self.played += 1;
-            return assign::turn(state, &settings);
+        // Read through the switch, so that the bundler can drop the branch.
+        if assign::JOINT_ASSIGNMENT {
+            if let Planner::Assign(settings) = self.planner {
+                self.plans += 1;
+                self.played += 1;
+                return assign::turn(state, &settings);
+            }
         }
         let me = state.to_act();
         let on_track = self.expected.get(self.played) == Some(&side_key(state, me));

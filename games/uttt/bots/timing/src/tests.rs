@@ -205,3 +205,20 @@ fn it_answers_each_turn_with_a_valid_action() {
     assert!(lines[1].starts_with("timing v1 second | "), "{}", lines[1]);
     assert!(lines[1].contains(" 2:95/"), "{}", lines[1]);
 }
+
+/// The weights' bytes are those of the packed text that `nnue_weights.rs`
+/// held before it was compressed (27,264 characters, 54,068 bytes), which an
+/// FNV-1a hash of the bytes pins: the bot plays as it did.
+#[test]
+fn the_compressed_weights_have_the_bytes_of_the_packed_ones() {
+    let started = std::time::Instant::now();
+    let bytes = cg_pack::unpack_compressed(nnue_weights::NNUE_WEIGHTS).expect("unpacks");
+    let decoding = started.elapsed();
+    assert_eq!(bytes.len(), 54_068);
+    let hash = bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    assert_eq!(hash, 0x9f4d_192f_8387_56ec);
+    assert!(Network::<256>::from_bytes(&bytes).is_ok());
+    eprintln!("decoded in {decoding:?}");
+}

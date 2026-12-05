@@ -73,13 +73,14 @@ pub fn marks(tokens: &[Token], shape: &Shape) -> Vec<usize> {
 }
 
 /// The uses of marked items that `diagnostics` report: for each, the
-/// source token where its span starts and the item's path as `path` gives
-/// it, with how many times. Spans that start in no source token, or in a
-/// token that `skip` names, are left out.
+/// source token where its span starts, as `at` gives it, and the item's path
+/// as `path` gives it, with how many times. Spans that start in no source
+/// token, or in a token that `skip` names, are left out.
 pub fn uses(
     diagnostics: &[Diagnostic],
     rendered: &Rendered,
     skip: impl Fn(usize) -> bool,
+    at: impl Fn(usize) -> usize,
     path: impl Fn(&str) -> String,
 ) -> BTreeMap<(usize, String), usize> {
     let mut found = BTreeMap::new();
@@ -96,7 +97,7 @@ pub fn uses(
                 continue;
             };
             if !skip(token) {
-                *found.entry((token, message.clone())).or_insert(0) += 1;
+                *found.entry((at(token), message.clone())).or_insert(0) += 1;
             }
         }
     }

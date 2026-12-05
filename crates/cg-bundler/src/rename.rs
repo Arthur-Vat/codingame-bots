@@ -1,5 +1,5 @@
 //! Shortens the names of the bundle and some of its words (ADR 0045, ADR
-//! 0046). It works on tokens ([`crate::minify::tokens`]), and makes five
+//! 0046). It works on tokens ([`crate::minify::tokens`]), and makes six
 //! kinds of changes:
 //!
 //! - **Names.** A name the bundle defines gets a shorter name: every
@@ -24,6 +24,22 @@
 //!   `macro_rules!` definition, the arguments of a macro that turns its
 //!   tokens into text or those of a macro of the bundle (a rule may match
 //!   the word `usize`) keeps the type's name.
+//! - **Std paths.** A path written in full, `std::cmp::Ordering::Less`,
+//!   that the bundle repeats gets an alias declared once at the root, `use
+//!   std::cmp::Ordering::Less as A;`, which replaces it: `A`. The
+//!   candidates are the prefixes of such paths (`std::cmp::Ordering`, `std::
+//!   cmp::Ordering::Less`), and where a path and its prefixes would all pay,
+//!   the best choice covers each place once; a prefix pays when its places
+//!   save more than the declaration costs, alias included (`path_pays`:
+//!   a path of 17 characters needs two places, one does not pay). The alias
+//!   is a new name of the case of the path's last name, as any other. A path
+//!   in a `use` declaration, an attribute, a `macro_rules!` definition or the
+//!   arguments of a macro that turns its tokens into text or of one of the
+//!   bundle's own macros, in a module other than the root, or ending in a
+//!   macro (`std::println!`), keeps its text, and so does a path that may end
+//!   at a trait (any CamelCase name not in `paths::ALIASABLE`). A path
+//!   imported with `use` and written short (`Ordering::Less`, `RefCell::new`)
+//!   is not aliased.
 //! - **Format strings.** A renamed name that the format string of a
 //!   formatting macro of std captures becomes one of its arguments:
 //!   `format!("{score:>5} at {}", turn)` becomes `format!("{:>5} at {}",a,
@@ -46,15 +62,19 @@
 //! - a keyword, a primitive type, `main`, a name that starts with `_` (rustc
 //!   reads that as "unused on purpose"), a raw identifier (`r#type`), a
 //!   macro fragment specifier (`expr`, `ident`...), the name of a std crate,
-//!   or a name of a std prelude;
+//!   or a name of a std prelude (not those of the prelude's macros and
+//!   attributes, `test` and `line`, which name no value, type or module: a
+//!   local, a field or a method of that name is renamed, and the macro is
+//!   kept where it is called with `!` or written in an attribute);
 //! - a macro called with `!`, unless the bundle defines it with
 //!   `macro_rules!` and std defines no name like it;
 //! - at its member places, when std defines a member of that name that code
 //!   outside std can reach (a `pub` `fn`, `const`, `type` or `static`, an
 //!   item of a trait or a trait impl, or a `pub` field; rustc's method
-//!   lookup skips the others): after `.` or `::`, after `fn` or `type` in
-//!   an `impl` or a `trait` (`x.len()`, `u32::MAX`, `fn fmt` in an `impl
-//!   Display`, `type Item`; a free `fn next` is renamed with its calls), in an
+//!   lookup skips the others), and the bundle does not own the name (see
+//!   below): after `.` or `::`, after `fn`, `const` or `type` in an `impl`
+//!   or a `trait` (`x.len()`, `u32::MAX`, `fn fmt` in an `impl Display`,
+//!   `type Item`; a free `fn next` is renamed with its calls), in an
 //!   associated type binding (`Iterator<Item = u8>`), and, for a name with
 //!   such a place, where it names a field (`struct Link { next: u8 }`,
 //!   `Link { next: 1 }`). There such a name may mean std's member, and
@@ -66,7 +86,27 @@
 //!   `Link { next: a }` (where braces follow a `CamelCase` name or `Self`;
 //!   rustc rejects a wrong guess, and a renaming that does not compile is
 //!   undone). A name is renamed only where that saves more than its
-//!   shorthands grow;
+//!   shorthands grow. A name is *owned* by the bundle, and renamed at its
+//!   member places too, when the bundle defines it as a field of one of its
+//!   structs, a variant of one of its enums, or a `fn`, `const` or `type` in
+//!   an inherent `impl` of one of its types or in an `impl` for one of its
+//!   types of a trait of its own (`set`, `value`, `valid`, `new`, `DEFAULT`
+//!   of the bundle's types), and defines it in no other way: its
+//!   definitions, its `.name` calls and fields, and `Type::name` and
+//!   `Self::name` of the bundle's types and traits are renamed. Not owned,
+//!   and kept at its member places as above, is a name that the bundle also
+//!   defines in an `impl` of a std trait (`fn fmt`, `fn next`: the trait
+//!   fixes the name), in an `impl` of a trait of its own for a std type or a
+//!   generic parameter, or in a trait of its own that has such an impl (the
+//!   trait would reach std types, and a renamed call could silently pick
+//!   another method), and a name that is a method of a std trait
+//!   ([`STD_TRAIT_ITEMS`]: `max`, `len`, `next`, `map`...), which a type of
+//!   the bundle may implement, so that a call could reach the trait's
+//!   method before the type's own. A path whose first name is no type or
+//!   trait of the bundle (`Vec::new`, `T::new`) keeps an owned name at that
+//!   place. A call `.name()` on a std type (`Cell::set` beside the bundle's
+//!   own `set`) cannot be told from the bundle's by tokens: rustc rejects
+//!   the renamed call, and the name keeps its text everywhere;
 //! - the last segment of a path that starts with `std::`, `core::` or
 //!   `alloc::`, a name a `use` tree of such a path imports (`io` in
 //!   `use std::io::{self, Read}`), or a name after `::` in a path whose
@@ -75,7 +115,10 @@
 //!   (`io::stdin` after `use std::io`, `Ordering::Less`,
 //!   `Vec::with_capacity`, `u32::MAX`), except that a member of std there
 //!   that no use tree imports keeps its name at its member places only
-//!   (see above: a local `from` beside `u64::from`). Only a path's first
+//!   (see above: a local `from` beside `u64::from`), and at the end of a
+//!   path of that kind (`new` in `std::cell::RefCell::new(..)`, `max` in
+//!   `std::cmp::max(..)`), so that the bundle's own `new` or `max` can be
+//!   renamed. Only a path's first
 //!   name leads: `crate::board::Ordering::Less` is the bundle's own path;
 //! - in an attribute (`#[derive(Clone)]`, `#[allow(dead_code)]`);
 //! - in braces in a string literal, where formatting macros read names
@@ -98,11 +141,14 @@
 //!
 //! The result is compiled with rustc 1.90.0 ([`crate::prune`]'s compiler).
 //! Each change is a [`Unit`]: a name, the `self` of one method, or the
-//! alias of one type. When the result does not compile, the units whose
+//! alias of one type or of one std path. When the result does not compile, the units whose
 //! text is in the errors' spans are undone and the rest is tried again; if
 //! the errors name none, the units are halved until those that rustc
 //! rejects are found. What compiles is the same program, since only names
-//! changed, and `let s=self;` and an alias stand for what they replace. A
+//! changed, and `let s=self;` and an alias stand for what they replace. A path alias does
+//! too, because it never ends at a trait: `use` of a trait brings its methods
+//! into scope, which could change a method call, but one of a struct, an
+//! enum, a variant, a function, a module or a constant brings none. A
 //! few things can still see a new name without an error, and none changes
 //! what a bot plays: the text of `{:?}` for a type that derives `Debug`
 //! (bots write it to stderr only), of `std::any::type_name` (in error
@@ -123,10 +169,13 @@
 mod captures;
 mod forms;
 mod kept;
+mod owned;
+mod paths;
 
 pub use captures::{calls, Call, Capture};
 pub use forms::{forms, Forms, Method, Uses, ALIASED};
 pub use kept::{kept, Kept};
+pub use paths::{path_declaration, path_pays, paths, PathAlias};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
@@ -158,6 +207,8 @@ pub struct Report {
     /// Each type given an alias, with its alias and the number of modules
     /// that declare it.
     pub aliases: Vec<(String, String, usize)>,
+    /// Each std path given an alias, with its alias and its uses.
+    pub paths: Vec<(String, String, usize)>,
     /// Changes that rustc rejected, undone.
     pub refused: usize,
     /// Compiles asked for (some may be answered from the memo of
@@ -171,11 +222,12 @@ impl std::fmt::Display for Report {
         write!(
             f,
             "renamed {} names, `self` in {} methods, {} types aliased in {} declarations, \
-             {} changes that do not compile undone, {} compiles",
+             {} std paths aliased, {} changes that do not compile undone, {} compiles",
             self.renamed,
             self.methods,
             self.aliases.len(),
             declarations,
+            self.paths.len(),
             self.refused,
             self.compiles
         )
@@ -192,6 +244,8 @@ pub enum Unit {
     Method(usize),
     /// A type given an alias.
     Alias(&'static str),
+    /// A std path given an alias.
+    Path(String),
 }
 
 /// The changes of a renaming.
@@ -205,6 +259,8 @@ pub struct Edits {
     pub methods: BTreeSet<usize>,
     /// Each aliased type and its alias.
     pub aliases: BTreeMap<&'static str, String>,
+    /// Each aliased std path ([`PathAlias::path`]) and its alias.
+    pub paths: BTreeMap<String, String>,
 }
 
 impl Edits {
@@ -213,12 +269,16 @@ impl Edits {
         let names = self.names.keys().map(|name| Unit::Name(name.clone()));
         let methods = self.methods.iter().map(|&m| Unit::Method(m));
         let aliases = self.aliases.keys().map(|&ty| Unit::Alias(ty));
-        names.chain(methods).chain(aliases).collect()
+        let paths = self.paths.keys().map(|path| Unit::Path(path.clone()));
+        names.chain(methods).chain(aliases).chain(paths).collect()
     }
 
     /// Whether there is no change of a unit (numbers aside).
     pub fn is_empty(&self) -> bool {
-        self.names.is_empty() && self.methods.is_empty() && self.aliases.is_empty()
+        self.names.is_empty()
+            && self.methods.is_empty()
+            && self.aliases.is_empty()
+            && self.paths.is_empty()
     }
 
     /// These changes, with only the units in `units`.
@@ -244,6 +304,12 @@ impl Edits {
                 .filter(|(ty, _)| units.contains(&Unit::Alias(ty)))
                 .map(|(&ty, alias)| (ty, alias.clone()))
                 .collect(),
+            paths: self
+                .paths
+                .iter()
+                .filter(|(path, _)| units.contains(&Unit::Path(path.to_string())))
+                .map(|(path, alias)| (path.clone(), alias.clone()))
+                .collect(),
         }
     }
 }
@@ -259,6 +325,8 @@ pub struct Analysis<'t> {
     /// The names that may be renamed, with the number of places where they
     /// would be, most frequent first (ties in the order of the names).
     pub candidates: Vec<(String, usize)>,
+    /// The std paths that may get an alias.
+    pub paths: Vec<PathAlias>,
 }
 
 impl<'t> Analysis<'t> {
@@ -290,12 +358,14 @@ impl<'t> Analysis<'t> {
         forms
             .uses
             .retain(|uses| !candidates.iter().any(|(name, _)| name == uses.ty));
+        let paths = paths(tokens, &forms::blocked(tokens), &forms.owner);
         Analysis {
             tokens,
             kept,
             forms,
             calls,
             candidates,
+            paths,
         }
     }
 
@@ -307,7 +377,11 @@ impl<'t> Analysis<'t> {
             .map(|(name, _)| Unit::Name(name.clone()));
         let methods = (0..self.forms.methods.len()).map(Unit::Method);
         let aliases = self.forms.uses.iter().map(|uses| Unit::Alias(uses.ty));
-        names.chain(methods).chain(aliases).collect()
+        let paths = self
+            .paths
+            .iter()
+            .map(|alias| Unit::Path(alias.path.clone()));
+        names.chain(methods).chain(aliases).chain(paths).collect()
     }
 }
 
@@ -334,6 +408,7 @@ pub fn rename(source: &str, rustc: &Rustc) -> Result<(String, Report), String> {
                     .iter()
                     .map(|(&ty, &n)| (ty.to_string(), edits.aliases[ty].clone(), n))
                     .collect(),
+                paths: applied.pathed.clone(),
                 refused,
                 compiles: compiler.compiles(),
             };
@@ -423,6 +498,7 @@ enum Request {
     Name(String),
     SelfName,
     Alias(&'static str),
+    Path(String),
 }
 
 /// The next new name of each case: the ASCII letters first, then the CJK
@@ -518,6 +594,11 @@ pub fn assign(analysis: &Analysis<'_>, active: &BTreeSet<Unit>, std: &StdNames) 
             requests.push((count, Request::Alias(uses.ty)));
         }
     }
+    for alias in &analysis.paths {
+        if active.contains(&Unit::Path(alias.path.clone())) {
+            requests.push((alias.places.len(), Request::Path(alias.path.clone())));
+        }
+    }
     requests.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
 
     let mut namer = Namer::default();
@@ -527,6 +608,14 @@ pub fn assign(analysis: &Analysis<'_>, active: &BTreeSet<Unit>, std: &StdNames) 
             Request::Name(name) => (Case::of(name), name.as_str()),
             Request::SelfName => (Case::Lower, "self"),
             Request::Alias(ty) => (Case::Camel, *ty),
+            Request::Path(path) => (
+                analysis
+                    .paths
+                    .iter()
+                    .find(|alias| alias.path == *path)
+                    .map_or(Case::Lower, |alias| alias.case),
+                path.as_str(),
+            ),
         };
         let fresh = loop {
             let fresh = namer.peek(case);
@@ -568,6 +657,12 @@ pub fn assign(analysis: &Analysis<'_>, active: &BTreeSet<Unit>, std: &StdNames) 
                 edits.methods = paying;
                 edits.self_name = Some(fresh.clone());
             }
+            Request::Path(path) => {
+                if !path_pays(count, &path, &fresh) {
+                    continue;
+                }
+                edits.paths.insert(path, fresh.clone());
+            }
             Request::Alias(ty) => {
                 let uses = analysis.forms.uses.iter().find(|u| u.ty == ty);
                 let pays = uses.is_some_and(|uses| {
@@ -594,6 +689,8 @@ pub struct Applied {
     regions: Vec<(usize, usize, Unit)>,
     /// The modules that declare each alias.
     pub declared: BTreeMap<&'static str, usize>,
+    /// Each aliased std path, with its alias and its places.
+    pub pathed: Vec<(String, String, usize)>,
 }
 
 impl Applied {
@@ -680,6 +777,24 @@ pub fn apply(source: &str, analysis: &Analysis<'_>, edits: &Edits) -> Applied {
             }
         }
     }
+    let mut pathed = Vec::new();
+    for alias in &analysis.paths {
+        let Some(new) = edits.paths.get(&alias.path) else {
+            continue;
+        };
+        let unit = Unit::Path(alias.path.clone());
+        pathed.push((alias.path.clone(), new.clone(), alias.places.len()));
+        insert
+            .entry(analysis.forms.modules[0])
+            .or_default()
+            .push((path_declaration(new, &alias.path), unit.clone()));
+        for place in &alias.places {
+            replace.insert(place[0], (new.clone(), vec![unit.clone()]));
+            for &at in &place[1..] {
+                replace.insert(at, (String::new(), vec![unit.clone()]));
+            }
+        }
+    }
     // A renamed name that a format string captures becomes an argument:
     // `{score}` becomes `{}`, and `,a` goes where the `{}` before it leave
     // it, so that each `{}` still reads its own argument.
@@ -733,6 +848,7 @@ pub fn apply(source: &str, analysis: &Analysis<'_>, edits: &Edits) -> Applied {
         text: out,
         regions,
         declared,
+        pathed,
     }
 }
 
@@ -944,6 +1060,198 @@ const FRAGMENTS: &[&str] = &[
 /// Macros whose arguments become text.
 pub(crate) const TEXT_MACROS: &[&str] = &["stringify", "concat", "module_path"];
 
+/// The names of std's macros and attributes that are in a prelude but name
+/// no value, type or module: no local, field, method or item of the bundle
+/// can clash with them, and a macro is kept where it is called with `!` or
+/// written in an attribute.
+const PRELUDE_MACROS: &[&str] = &[
+    "alloc_error_handler",
+    "assert",
+    "bench",
+    "builtin",
+    "cfg",
+    "cfg_accessible",
+    "cfg_eval",
+    "column",
+    "compile_error",
+    "concat",
+    "concat_bytes",
+    "define_opaque",
+    "derive",
+    "derive_const",
+    "env",
+    "file",
+    "format_args",
+    "format_args_nl",
+    "global_allocator",
+    "include",
+    "include_bytes",
+    "include_str",
+    "line",
+    "log_syntax",
+    "module_path",
+    "option_env",
+    "stringify",
+    "test",
+    "test_case",
+    "trace_macros",
+    "type_ascribe",
+];
+
+/// The items of std's traits (the methods, constants and types that code
+/// calls or implements), by name. A method of the bundle with one of these
+/// names is never made an owned name (see [`owned`]): a type of the bundle
+/// may implement the trait, and a call that reaches the trait's method
+/// before the type's own (a by-value `self` is tried before `&self`) would
+/// change meaning when only one of them is renamed.
+pub(crate) const STD_TRAIT_ITEMS: &[&str] = &[
+    // Clone, Default, From, Into, TryFrom, TryInto, FromStr, ToString, ToOwned
+    "clone",
+    "clone_from",
+    "clone_into",
+    "default",
+    "from",
+    "into",
+    "try_from",
+    "try_into",
+    "from_str",
+    "to_string",
+    "to_owned",
+    // PartialEq, Eq, PartialOrd, Ord, Hash
+    "eq",
+    "ne",
+    "partial_cmp",
+    "lt",
+    "le",
+    "gt",
+    "ge",
+    "cmp",
+    "max",
+    "min",
+    "clamp",
+    "hash",
+    "hash_slice",
+    "finish",
+    "write",
+    // Display, Debug, Error, Write, Read, BufRead
+    "fmt",
+    "write_str",
+    "write_char",
+    "write_fmt",
+    "source",
+    "description",
+    "cause",
+    "flush",
+    "write_all",
+    "read",
+    "read_to_string",
+    "read_to_end",
+    "read_exact",
+    "read_line",
+    "lines",
+    "bytes",
+    // Deref, Drop, AsRef, AsMut, Borrow, Any
+    "deref",
+    "deref_mut",
+    "drop",
+    "as_ref",
+    "as_mut",
+    "borrow",
+    "borrow_mut",
+    "type_id",
+    // Operators
+    "add",
+    "sub",
+    "mul",
+    "div",
+    "rem",
+    "neg",
+    "not",
+    "bitand",
+    "bitor",
+    "bitxor",
+    "shl",
+    "shr",
+    "add_assign",
+    "sub_assign",
+    "mul_assign",
+    "div_assign",
+    "rem_assign",
+    "bitand_assign",
+    "bitor_assign",
+    "bitxor_assign",
+    "shl_assign",
+    "shr_assign",
+    "index",
+    "index_mut",
+    "call",
+    "call_mut",
+    "call_once",
+    // Iterator, DoubleEndedIterator, ExactSizeIterator, IntoIterator,
+    // FromIterator, Extend, Sum, Product
+    "next",
+    "next_back",
+    "nth_back",
+    "size_hint",
+    "count",
+    "last",
+    "nth",
+    "step_by",
+    "chain",
+    "zip",
+    "map",
+    "for_each",
+    "filter",
+    "filter_map",
+    "enumerate",
+    "peekable",
+    "skip_while",
+    "take_while",
+    "map_while",
+    "skip",
+    "take",
+    "scan",
+    "flat_map",
+    "flatten",
+    "fuse",
+    "inspect",
+    "by_ref",
+    "collect",
+    "partition",
+    "fold",
+    "reduce",
+    "all",
+    "any",
+    "find",
+    "find_map",
+    "position",
+    "rposition",
+    "max_by",
+    "max_by_key",
+    "min_by",
+    "min_by_key",
+    "rev",
+    "unzip",
+    "copied",
+    "cloned",
+    "cycle",
+    "sum",
+    "product",
+    "try_fold",
+    "try_for_each",
+    "rfold",
+    "rfind",
+    "is_sorted",
+    "is_sorted_by",
+    "is_sorted_by_key",
+    "len",
+    "is_empty",
+    "into_iter",
+    "from_iter",
+    "extend",
+    "extend_one",
+];
+
 /// Names never renamed, whatever the code around them.
 pub(crate) fn is_fixed(name: &str, std: &StdNames) -> bool {
     KEYWORDS.contains(&name)
@@ -951,7 +1259,7 @@ pub(crate) fn is_fixed(name: &str, std: &StdNames) -> bool {
         || FRAGMENTS.contains(&name)
         || name.starts_with('_')
         || name.starts_with("r#")
-        || std.prelude(name)
+        || (std.prelude(name) && !PRELUDE_MACROS.contains(&name))
 }
 
 /// The index after the group that opens at `open` (`(`, `[` or `{`), or

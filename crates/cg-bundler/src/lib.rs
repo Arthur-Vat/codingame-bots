@@ -3,8 +3,11 @@
 //!
 //! The bundler works on text. By default it then minifies the result to
 //! save room under CodinGame's size limit (ADR 0016, ADR 0045, ADR 0046),
-//! in stages that are each checked: it removes the items that rustc 1.90.0
-//! reports as never used, and the derived traits and std trait impls that
+//! in stages that are each checked: it drops the messages of panics
+//! (module [`terse`]), folds the conditions that a constant decides, so that
+//! the code a switch turns off is no longer used (module [`fold`], ADR 0068
+//! "The bundler folds constant switches"), removes the items that rustc
+//! 1.90.0 reports as never used, and the derived traits and std trait impls that
 //! the code compiles without (module [`prune`]), puts every item at the root
 //! without modules, `use` declarations of its own items, module paths and
 //! `pub` (module [`flatten`]), gives the names the bundle
@@ -45,14 +48,21 @@
 //! { ... }`), and paths are rewritten to match: `cg_core::x` becomes
 //! `crate::cg_core::x`, and `crate::x` inside `cg_core` becomes
 //! `crate::cg_core::x`.
+//!
+//! `--size-report FILE` also writes a Markdown report of where the
+//! characters of the minified bundle go, per origin module and per item
+//! (module [`size`]); the bundle is the same with and without it.
 
 pub mod expand;
 pub mod flatten;
+pub mod fold;
 pub mod minify;
 pub mod plan;
 pub mod prune;
 pub mod rename;
 pub mod rewrite;
+pub mod size;
+pub mod terse;
 
 use std::io::Write;
 use std::path::Path;
@@ -93,6 +103,10 @@ impl Default for Options {
 #[derive(Clone, Debug)]
 pub struct Bundled {
     pub code: String,
+    /// What the minifier did to the panic messages, when it ran.
+    pub terse: Option<terse::Report>,
+    /// What the minifier folded, when it ran.
+    pub folded: Option<fold::Report>,
     /// What the minifier removed, when it ran.
     pub pruned: Option<prune::Report>,
     /// What the minifier did to the modules, when it ran.
@@ -102,11 +116,40 @@ pub struct Bundled {
     /// The code after each stage of the minifier, when it ran, so that the
     /// tests check the bundler's own stages instead of running them again.
     pub stages: Option<Stages>,
+    /// The bot's package, its crate and the workspace crates it uses, for
+    /// [`Bundled::size_report`].
+    pub package: String,
+    pub bot_crate: String,
+    pub libraries: Vec<String>,
+}
+
+impl Bundled {
+    /// Where the characters of the minified bundle go ([`size`]). It reads
+    /// the bundle and the stages, and changes neither. It fails for a
+    /// readable bundle, which has no stages.
+    pub fn size_report(&self) -> Result<size::Report, String> {
+        let stages = self
+            .stages
+            .as_ref()
+            .ok_or("a size report needs the minified bundle (not --keep-comments)")?;
+        size::report(
+            &self.package,
+            &self.bot_crate,
+            &self.libraries,
+            self.renamed.as_ref().map_or(&[], |r| &r.aliases),
+            &stages.pruned,
+            &self.code,
+        )
+    }
 }
 
 /// The code after each stage of the minifier, without the header.
 #[derive(Clone, Debug)]
 pub struct Stages {
+    /// The joined code without the messages of its panics.
+    pub terse: String,
+    /// The code with the conditions that constants decide folded.
+    pub folded: String,
     /// The joined code without its unused items.
     pub pruned: String,
     /// The pruned code with every item at the root.
@@ -160,7 +203,11 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
             "// Bundled by cg-bundler from the `{}` package. Minified (ADR 0045).\n",
             plan.package
         );
-        let (pruned_code, pruned) = prune::prune(&code, rustc)
+        let (terse_code, terse) = terse::terse(&code, rustc)
+            .map_err(|err| format!("cannot shorten the panic messages: {err}"))?;
+        let (folded_code, folded) = fold::fold(&terse_code, rustc)
+            .map_err(|err| format!("cannot fold the constant switches: {err}"))?;
+        let (pruned_code, pruned) = prune::prune(&folded_code, rustc)
             .map_err(|err| format!("cannot remove unused items: {err}"))?;
         let (flattened_code, flattened) = flatten::flatten(&pruned_code, rustc)
             .map_err(|err| format!("cannot flatten the modules: {err}"))?;
@@ -171,14 +218,21 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
         prune::check(&code, rustc).map_err(|err| format!("the minified bundle is wrong: {err}"))?;
         return Ok(Bundled {
             code: header + &code,
+            terse: Some(terse),
+            folded: Some(folded),
             pruned: Some(pruned),
             flattened: Some(flattened),
             renamed: Some(renamed),
             stages: Some(Stages {
+                terse: terse_code,
+                folded: folded_code,
                 pruned: pruned_code,
                 flattened: flattened_code,
                 renamed: renamed_code,
             }),
+            package: plan.package.clone(),
+            bot_crate: plan.bot.name.clone(),
+            libraries: plan.libraries.iter().map(|lib| lib.name.clone()).collect(),
         });
     }
     let mut header = format!(
@@ -196,10 +250,15 @@ pub fn bundle_report(plan: &Plan, options: Options) -> Result<Bundled, String> {
     header.push('\n');
     Ok(Bundled {
         code: header + &code,
+        terse: None,
+        folded: None,
         pruned: None,
         flattened: None,
         renamed: None,
         stages: None,
+        package: plan.package.clone(),
+        bot_crate: plan.bot.name.clone(),
+        libraries: plan.libraries.iter().map(|lib| lib.name.clone()).collect(),
     })
 }
 

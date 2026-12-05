@@ -758,11 +758,15 @@ fn a_mine_counts_more_with_a_larger_territory() {
     assert_eq!((threatened(&state, 0), threatened(&state, 1)), (1, 1));
     assert_eq!(own(&state, 0), 5 + 6);
     assert_eq!(own(&state, 1), -(5 + 6));
-    // A mine on (11, 9), which blue can take at its next turn, adds nothing.
+    // A mine on (11, 9), which blue can take at its next turn, adds
+    // E142's share of the bonus: nothing in v039.
     let mut state = start.clone();
     assert!(state.apply(Command::BuildMine { x: 11, y: 9 }));
     assert_eq!((threatened(&state, 0), threatened(&state, 1)), (1, 1));
-    assert_eq!(own(&state, 0), 0);
+    assert_eq!(
+        own(&state, 0),
+        (5 + 6) * crate::eval::MINE_EXPOSED_SHARE / 100
+    );
     // On a territory of 3 cells E033's bonus is nothing: the mine counts
     // only E058's 6 early in the game.
     let rows = [
@@ -782,6 +786,21 @@ fn a_mine_counts_more_with_a_larger_territory() {
     let mut state = position_with_spots("1\n1 0\n", rows, [30, 20], &[]);
     assert!(state.apply(Command::BuildMine { x: 1, y: 0 }));
     assert_eq!(own(&state, 0), 6);
+}
+
+#[test]
+fn gold_above_the_surplus_costs_its_share() {
+    use crate::eval::{surplus, SURPLUS_FROM, SURPLUS_GOLD, SURPLUS_SHARE};
+    // E142: from game turn SURPLUS_FROM, the gold above SURPLUS_GOLD costs
+    // SURPLUS_SHARE percent of it; nothing before, and nothing in v039.
+    let gold = [SURPLUS_GOLD + 40, SURPLUS_GOLD - 5];
+    let early = position_at(1, "0\n", CORRIDOR, gold, &[]);
+    assert!(early.game_turn() < SURPLUS_FROM);
+    assert_eq!(surplus(&early, 0), 0);
+    let late = position_at(2 * SURPLUS_FROM + 2, "0\n", CORRIDOR, gold, &[]);
+    assert!(late.game_turn() >= SURPLUS_FROM);
+    assert_eq!(surplus(&late, 0), 40 * SURPLUS_SHARE / 100);
+    assert_eq!(surplus(&late, 1), 0);
 }
 
 /// The towers among the actions of the player to act.
@@ -2063,4 +2082,390 @@ fn exposure_penalty_arithmetic() {
             assert!(exposed(w, v, 99, pct, 30) <= w);
         }
     }
+}
+
+/// Red holds 4 cells of the top row, blue the corner: nothing is exposed.
+const FAR: [&str; 12] = [
+    "OOOO........",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "............",
+    "...........X",
+    "...........X",
+];
+
+#[test]
+fn a_dead_end_training_leads_nowhere() {
+    use crate::actions::dead_end;
+    // E141: (3, 0) is a neutral pocket between our cells with a wall below,
+    // so a unit trained there has nothing to take next; (7, 0) has (8, 0)
+    // beside it; a cell of ours is never a dead end.
+    let rows = [
+        "OOO.OOO.....",
+        "######......",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "...........X",
+        "...........X",
+    ];
+    let state = position(rows, [50, 20], &[]);
+    let level1 = state.enterable(0, 1);
+    let cell = |x: usize, y: usize| y * SIZE + x;
+    assert!(dead_end(&state, 0, level1, cell(3, 0)));
+    assert!(!dead_end(&state, 0, level1, cell(7, 0)));
+    assert!(!dead_end(&state, 0, level1, cell(1, 0)));
+}
+
+#[test]
+fn the_costliest_spots_keep_ties() {
+    use crate::actions::{costliest, spot_costs};
+    use ice_and_fire_tactics::chain::UNREACHABLE;
+    let mut costs = [0; ice_and_fire_engine::CELLS];
+    costs[3] = 30;
+    costs[7] = 50;
+    costs[9] = 50;
+    costs[11] = UNREACHABLE;
+    let spots = |cells: &[usize]| {
+        let mut bits = Bits::EMPTY;
+        for &c in cells {
+            bits.set(c);
+        }
+        bits
+    };
+    assert_eq!(costliest(spots(&[3, 7, 9]), &costs), spots(&[7, 9]));
+    assert_eq!(costliest(spots(&[3, 7, 11]), &costs), spots(&[11]));
+    assert_eq!(costliest(Bits::EMPTY, &costs), Bits::EMPTY);
+    // Blue's chains reach (2, 0) for less gold than (1, 0).
+    let state = position_with_spots("2\n1 0\n2 0\n", FAR, [50, 20], &[]);
+    let costs = spot_costs(&state, 1);
+    assert!(costs[2] < costs[1]);
+}
+
+#[test]
+fn level_one_units_beyond_five_cost_six_each_from_game_turn_nine() {
+    use crate::eval::over;
+    let mut rows = FAR;
+    rows[0] = "OOOOOOOOO...";
+    // Six level-1 units of red and a level-2 one, which does not count.
+    let units = [
+        (0, 1, 1, 1, 0),
+        (0, 2, 1, 2, 0),
+        (0, 3, 1, 3, 0),
+        (0, 4, 1, 4, 0),
+        (0, 5, 1, 5, 0),
+        (0, 6, 1, 6, 0),
+        (0, 7, 2, 7, 0),
+    ];
+    assert_eq!(
+        over(&position_at(9, "1\n8 0\n", rows, [20, 20], &units), 0),
+        6
+    );
+    assert_eq!(
+        over(&position_at(8, "1\n8 0\n", rows, [20, 20], &units), 0),
+        0
+    );
+    // Five level-1 units cost nothing.
+    assert_eq!(
+        over(&position_at(9, "1\n8 0\n", rows, [20, 20], &units[1..]), 0),
+        0
+    );
+}
+
+#[test]
+fn the_generator_offers_mines_only_on_the_costliest_spot() {
+    use crate::actions::{generate, Action};
+    let mines = |state: &State| {
+        let mut out = Vec::new();
+        generate(state, &mut out);
+        let mut cells: Vec<(u8, u8)> = out
+            .iter()
+            .filter_map(|a| match a {
+                Action::One(Command::BuildMine { x, y }) => Some((*x, *y)),
+                _ => None,
+            })
+            .collect();
+        cells.sort_unstable();
+        cells
+    };
+    // Blue's chains reach (2, 0) for less gold than (1, 0): only (1, 0).
+    let two = position_with_spots("2\n1 0\n2 0\n", FAR, [50, 20], &[]);
+    assert_eq!(mines(&two), vec![(1, 0)]);
+    // With one free spot, that spot.
+    let one = position_with_spots("1\n2 0\n", FAR, [50, 20], &[]);
+    assert_eq!(mines(&one), vec![(2, 0)]);
+}
+
+#[test]
+fn the_mine_spot_is_the_costliest_safe_one() {
+    use crate::mines::{costliest_safe, tower_to_mine};
+    let state = position_with_spots("2\n1 0\n2 0\n", FAR, [50, 20], &[]);
+    assert_eq!(costliest_safe(&state), Some(1));
+    // A tower that guards nothing becomes a mine on that spot; a plan that
+    // would not apply after the change is left as it was.
+    let plan = [Command::BuildTower { x: 3, y: 0 }];
+    assert_eq!(
+        tower_to_mine(&state, &plan),
+        vec![Command::BuildMine { x: 1, y: 0 }]
+    );
+    // With gold for one building only, the swap still applies.
+    let poor = position_with_spots("2\n1 0\n2 0\n", FAR, [15, 20], &[]);
+    assert_eq!(
+        tower_to_mine(&poor, &[Command::BuildTower { x: 3, y: 0 }]),
+        vec![Command::BuildMine { x: 1, y: 0 }]
+    );
+    // A tower that guards the corridor's end is kept.
+    let corridor = position_with_spots("1\n5 0\n", CORRIDOR, [50, 20], &[]);
+    let guard = [Command::BuildTower { x: 11, y: 9 }];
+    assert_eq!(tower_to_mine(&corridor, &guard), guard.to_vec());
+}
+
+#[test]
+fn both_sides_protect_well_when_nothing_is_exposed_and_no_strike_is_paid() {
+    use crate::mines::{invest, ready};
+    let state = position_at(10, "1\n1 0\n", FAR, [50, 20], &[]);
+    assert!(ready(&state));
+    // The corridor's end is exposed; a rich side pays its chain.
+    assert!(!ready(&position_at(
+        10,
+        "1\n5 0\n",
+        CORRIDOR,
+        [50, 20],
+        &[]
+    )));
+    assert!(!ready(&position_at(10, "1\n1 0\n", FAR, [500, 20], &[])));
+    assert!(!ready(&position_at(10, "1\n1 0\n", FAR, [50, 500], &[])));
+    // INVEST is 0 (v038): no mine, whatever the state.
+    let (after, mines) = invest(&state);
+    assert!(mines.is_empty());
+    assert_eq!(after.gold(0), state.gold(0));
+}
+
+/// Red's land: the four left cells of the two top rows, nothing to take; the
+/// top row may carry more.
+fn closed_land(top: &'static str) -> [&'static str; 12] {
+    let mut rows = ["############"; 12];
+    rows[0] = top;
+    rows[1] = "OOOO########";
+    rows[11] = "###########X";
+    rows
+}
+
+#[test]
+fn a_level_one_unit_at_the_back_next_to_a_unit_is_crowded_once() {
+    use crate::eval::{crowd_back, crowded_back};
+    use ice_and_fire_engine::Bits;
+    let land = closed_land("OOOO########");
+    // Two level-1 units side by side: both crowded.
+    let pair = position_at(
+        10,
+        "1\n3 1\n",
+        land,
+        [20, 20],
+        &[(0, 1, 1, 1, 0), (0, 2, 1, 2, 0)],
+    );
+    assert_eq!(crowded_back(&pair, 0).count(), 2);
+    // A level-1 unit with two neighbours of other levels counts once; they
+    // do not count themselves (only level 1 does).
+    let many = position_at(
+        10,
+        "1\n3 1\n",
+        land,
+        [20, 20],
+        &[(0, 1, 1, 1, 0), (0, 2, 2, 2, 0), (0, 3, 3, 1, 1)],
+    );
+    assert_eq!(crowded_back(&many, 0), Bits::cell(1));
+    // A lone unit is not crowded.
+    let lone = position_at(10, "1\n3 1\n", land, [20, 20], &[(0, 1, 1, 3, 1)]);
+    assert_eq!(crowded_back(&lone, 0), Bits::EMPTY);
+    // CROWD_BACK is 0 (v038): no cost, whatever the state.
+    assert_eq!(crowd_back(&pair, 0), 0);
+}
+
+#[test]
+fn a_level_one_unit_on_the_front_or_next_to_a_takeable_cell_is_not_crowded() {
+    use crate::eval::crowded_back;
+    use ice_and_fire_engine::Bits;
+    // (4, 0) is neutral: (3, 0) is next to a cell to take, (2, 0) is not.
+    let open = closed_land("OOOO.#######");
+    let state = position_at(
+        10,
+        "1\n3 1\n",
+        open,
+        [20, 20],
+        &[(0, 1, 1, 2, 0), (0, 2, 1, 3, 0)],
+    );
+    assert_eq!(crowded_back(&state, 0), Bits::cell(2));
+    // Blue's cell at (4, 0): (2, 0) is within 2 steps of it, (1, 0) is not.
+    let front = closed_land("OOOOX#######");
+    let state = position_at(
+        10,
+        "1\n3 1\n",
+        front,
+        [20, 20],
+        &[(0, 1, 1, 1, 0), (0, 2, 1, 2, 0)],
+    );
+    assert_eq!(crowded_back(&state, 0), Bits::cell(1));
+}
+
+#[test]
+fn the_land_is_even_and_safe_within_the_margin_with_nothing_exposed_and_no_strike() {
+    use crate::mines::{even_and_safe, spend};
+    let state = position_at(10, "1\n1 0\n", FAR, [50, 20], &[]);
+    assert!(even_and_safe(&state));
+    // Blue's strike is paid.
+    assert!(!even_and_safe(&position_at(
+        10,
+        "1\n1 0\n",
+        FAR,
+        [50, 500],
+        &[]
+    )));
+    // Our own gold does not matter.
+    assert!(even_and_safe(&position_at(
+        10,
+        "1\n1 0\n",
+        FAR,
+        [500, 20],
+        &[]
+    )));
+    // Red leads by 21 - 1 active cells.
+    assert!(!even_and_safe(&position_at(
+        10,
+        "1\n5 0\n",
+        CORRIDOR,
+        [50, 20],
+        &[]
+    )));
+    // EVEN is 0 (v038): no mine, whatever the state.
+    let (after, mines) = spend(&state);
+    assert!(mines.is_empty());
+    assert_eq!(after.gold(0), state.gold(0));
+}
+
+#[test]
+fn the_worst_cut_counts_the_cells_the_enemy_takes_or_cuts_off() {
+    use crate::mines::{best_cut, worst_cut};
+    // Blue is far away behind void: nothing to cut either way.
+    let state = position_at(10, "1\n1 0\n", FAR, [50, 20], &[]);
+    assert_eq!(worst_cut(&state), 0);
+    assert_eq!(best_cut(&state), 0);
+}
+
+#[test]
+fn one_unit_is_trained_toward_an_unclaimed_spot_before_the_search() {
+    use crate::mines::{seed, seed_within};
+    use ice_and_fire_engine::Command;
+    // Our land is (0..4, 0) and (0..4, 1), our only unit on (1, 0) far from
+    // the neutral spot (6, 1), two steps beyond the trainable (4, 1).
+    let mut rows = closed_land("OOOO........");
+    rows[1] = "OOOO........";
+    let state = position_at(10, "1\n6 1\n", rows, [30, 20], &[(0, 1, 1, 1, 0)]);
+    let (after, units) = seed_within(&state, 1);
+    assert_eq!(units.len(), 1);
+    assert!(matches!(
+        units[0],
+        Command::Train {
+            level: 1,
+            x: 4,
+            y: 1
+        }
+    ));
+    assert_eq!(after.gold(0), state.gold(0) - 10);
+    // A unit of ours on (3, 1) already heads for it: none.
+    let near = position_at(10, "1\n6 1\n", rows, [30, 20], &[(0, 1, 1, 3, 1)]);
+    assert!(seed_within(&near, 1).1.is_empty());
+    // A second unit needs another spot.
+    assert_eq!(seed_within(&state, 2).1.len(), 1);
+    // SPOT_SEED is 0 (v038): no unit, whatever the state.
+    let (after, units) = seed(&state);
+    assert!(units.is_empty());
+    assert_eq!(after.gold(0), state.gold(0));
+}
+
+#[test]
+fn a_second_unit_is_trained_only_with_room_of_its_own() {
+    use crate::mines::seed_within;
+    use ice_and_fire_engine::Command;
+    // Our land is an L, (0..4, 0) and (0, 0..4); the open land around it is
+    // unclaimed, with spots (6, 0) and (0, 6) far apart, and blue is far
+    // away.
+    let mut rows = ["############"; 12];
+    rows[0] = "OOOO........";
+    for row in rows.iter_mut().take(4).skip(1) {
+        *row = "O...........";
+    }
+    for row in rows.iter_mut().take(9).skip(4) {
+        *row = "............";
+    }
+    rows[11] = "###########X";
+    let state = position_at(10, "2\n6 0\n0 6\n", rows, [30, 20], &[]);
+    let (_, units) = seed_within(&state, 2);
+    assert_eq!(units.len(), 2);
+    assert!(matches!(units[0], Command::Train { level: 1, .. }));
+    assert!(matches!(units[1], Command::Train { level: 1, .. }));
+    // On a narrow strip with two spots side by side, one unit only.
+    let mut rows = ["############"; 12];
+    rows[0] = "OO.....#####";
+    rows[1] = "OO.....#####";
+    rows[11] = "###########X";
+    let narrow = position_at(10, "2\n4 0\n4 1\n", rows, [30, 20], &[]);
+    assert_eq!(seed_within(&narrow, 2).1.len(), 1);
+}
+
+#[test]
+fn a_spot_of_ours_out_of_reach_is_claimed() {
+    use crate::eval::{claimed_spots, spot_claim};
+    use ice_and_fire_engine::{Bits, SIZE};
+    let land = closed_land("OOOO########");
+    // The spot (3, 1) is on our land and empty.
+    let free = position_at(10, "1\n3 1\n", land, [20, 20], &[]);
+    let spot = Bits::cell(SIZE + 3);
+    assert_eq!(claimed_spots(&free, 0, Bits::EMPTY), spot);
+    // Exposed, it is not; under a unit of ours, it still is.
+    assert_eq!(claimed_spots(&free, 0, spot), Bits::EMPTY);
+    let taken = position_at(10, "1\n3 1\n", land, [20, 20], &[(0, 1, 1, 3, 1)]);
+    assert_eq!(claimed_spots(&taken, 0, Bits::EMPTY), spot);
+    // A spot that is not ours is not.
+    assert_eq!(claimed_spots(&free, 1, Bits::EMPTY), Bits::EMPTY);
+    // SPOT_CLAIM is 0 (v038): no value, whatever the state.
+    assert_eq!(spot_claim(&free, 0, Bits::EMPTY), 0);
+}
+
+#[test]
+fn an_unclaimed_spot_two_trainings_away_is_offered_as_a_chain() {
+    use crate::actions::{spot_chains, Action};
+    use ice_and_fire_engine::Command;
+    // Our land is (0..4, 0) and (0..4, 1); the spot (5, 1) is neutral, two
+    // trainings from (3, 1).
+    let land = closed_land("OOOO........");
+    let mut rows = land;
+    rows[1] = "OOOO........";
+    let state = position_at(10, "1\n5 1\n", rows, [30, 20], &[]);
+    let mut out = Vec::new();
+    spot_chains(&state, 30, 2, &mut out);
+    let ends_on_spot = |a: &Action| match a {
+        Action::Many(c) => {
+            c.len() == 2 && matches!(c.last(), Some(Command::Train { x: 5, y: 1, .. }))
+        }
+        _ => false,
+    };
+    assert!(out.iter().any(ends_on_spot), "{} actions", out.len());
+    // One training allowed, or 10 gold: none.
+    out.clear();
+    spot_chains(&state, 30, 1, &mut out);
+    assert!(out.is_empty(), "{} actions", out.len());
+    spot_chains(&state, 10, 2, &mut out);
+    assert!(out.is_empty(), "{} actions", out.len());
 }

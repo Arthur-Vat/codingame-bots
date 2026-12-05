@@ -70,7 +70,8 @@ const EXPLORATION: f64 = 0.2;
 fn network() -> &'static Network<256> {
     static NETWORK: OnceLock<Network<256>> = OnceLock::new();
     NETWORK.get_or_init(|| {
-        let bytes = cg_pack::unpack(nnue_weights::NNUE_WEIGHTS).expect("the NNUE weights unpack");
+        let bytes = cg_pack::unpack_compressed(nnue_weights::NNUE_WEIGHTS)
+            .expect("the NNUE weights unpack");
         Network::from_bytes(&bytes).expect("the NNUE weights decode")
     })
 }

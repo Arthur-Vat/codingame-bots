@@ -395,11 +395,16 @@ pub fn read_pattern_policy(source: &str) -> Result<PatternPolicy, String> {
 /// Reads the NNUE of `uttt_engine::nnue`, width 256, from Rust source
 /// written by `uttt-trainer fit-nnue`, such as
 /// `games/uttt/bots/mcts/src/nnue_weights.rs` (the bot's), or from a
-/// release: the packed characters of `NNUE_WEIGHTS`.
+/// release: the packed characters of `NNUE_WEIGHTS`, compressed
+/// (`cg_pack::unpack_compressed`) or, in the releases before the
+/// compression, only packed (`cg_pack::unpack`).
 pub fn read_network(source: &str) -> Result<Network<256>, String> {
     let packed =
         read_constant(source, "NNUE_WEIGHTS").ok_or("no `NNUE_WEIGHTS: &str` in the source")?;
-    let bytes = cg_pack::unpack(&packed).ok_or("the packed weights do not unpack")?;
+    let bytes = cg_pack::unpack_compressed(&packed)
+        .filter(|bytes| Network::<256>::from_bytes(bytes).is_ok())
+        .or_else(|| cg_pack::unpack(&packed))
+        .ok_or("the packed weights do not unpack")?;
     Network::<256>::from_bytes(&bytes).map_err(|err| format!("not a network of width 256: {err}"))
 }
 

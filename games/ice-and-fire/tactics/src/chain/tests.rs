@@ -577,3 +577,28 @@ fn the_bounded_and_joint_searches_give_the_separate_answers() {
     }
     assert!(found > 500, "{found} costs within their limit");
 }
+
+#[test]
+fn costs_moving_is_cost_to_moving_on_every_cell() {
+    // E141: one flood gives each cell's least gold, as a search per cell.
+    let mut found = 0;
+    for seed in 0..6 {
+        for state in random_positions(seed, League::Bronze, &[0, 5, 15, 30]) {
+            for seat in 0..2 {
+                for movers in [Bits::EMPTY, state.units(seat) & state.active(seat)] {
+                    let costs = costs_moving(&state, seat, movers);
+                    for (target, &cost) in costs.iter().enumerate() {
+                        let want = if state.active(seat).test(target) {
+                            0
+                        } else {
+                            cost_to_moving(&state, seat, movers, target)
+                        };
+                        assert_eq!(cost, want, "seat {seat} cell {target}");
+                        found += usize::from(want != UNREACHABLE && want > 0);
+                    }
+                }
+            }
+        }
+    }
+    assert!(found > 500, "{found} costs");
+}

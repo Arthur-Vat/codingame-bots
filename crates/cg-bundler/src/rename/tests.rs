@@ -136,15 +136,19 @@ fn std_members_are_kept_where_std_may_be_meant() {
     assert_eq!(report.refused, 0, "{out}");
     for place in [
         "fn len(&self)",
-        ".a.len()",
         ".len() }",
         "fn fmt(&self",
-        "fmt::Formatter",
+        "::Formatter",
         "u32::MAX",
         "Item = u8",
     ] {
         assert!(out.contains(place), "{place} in {out}");
     }
+    // The field is renamed, its `len` call is not; and `std::fmt` is
+    // repeated, so it gets an alias.
+    assert!(!out.contains("cells") && out.contains("self."), "{out}");
+    assert_eq!(report.paths.len(), 1, "{report:?}");
+    assert!(!out.contains("fmt::Formatter"), "{out}");
 }
 
 #[test]
@@ -464,7 +468,12 @@ fn the_middle_of_a_std_path_is_kept_only_there() {
         .collect();
     // `new` and `len` keep their names as members; a local `len` would be
     // renamed.
-    assert_eq!(positions, ["cell", "collections", "new", "new", "len"]);
+    // `max` ends a std path that no `use` imports, so it keeps its name at
+    // that place only.
+    assert_eq!(
+        positions,
+        ["cell", "collections", "new", "new", "max", "len"]
+    );
     let (out, report) = rename(source, &rustc()).unwrap();
     assert_eq!(report.refused, 0);
     assert!(out.contains("use std::cell::RefCell;"), "{out}");
@@ -840,4 +849,299 @@ fn a_member_name_whose_shorthands_cost_more_is_kept() {
         fn main() { println!(\"{}\", make(2).0.count); }";
     let names = mapping(source);
     assert!(!names.contains_key("count"), "{names:?}");
+}
+
+#[test]
+fn names_the_bundle_owns_are_renamed_at_their_member_places() {
+    // `set`, `value`, `valid`, `test`, `new`, `line` and `DEFAULT` are std
+    // members too, but here they belong to the bundle's types: a field, an
+    // inherent method, an associated const, a variant, a prelude macro's name.
+    let source = "#[derive(Clone, Copy)]
+        struct Bits { valid: u64, value: u8 }
+        enum Kind { Guard, Other }
+        impl Bits {
+            const DEFAULT: Bits = Bits { valid: 3, value: 1 };
+            fn new(valid: u64) -> Bits { Bits { valid, value: 0 } }
+            fn set(&mut self, at: u32) { self.valid |= 1 << at; }
+            fn test(&self, at: u32) -> bool { self.valid >> at & 1 == 1 }
+            fn value(&self) -> u8 { self.value + 1 }
+        }
+        fn kind(n: u8) -> Kind { if n > 1 { Kind::Guard } else { Kind::Other } }
+        fn main() {
+            let mut bits = Bits::new(Bits::DEFAULT.valid);
+            bits.set(4);
+            let mut line = Vec::new();
+            line.push(bits.test(4));
+            line.push(bits.test(5));
+            let guard = matches!(kind(bits.value()), Kind::Guard);
+            println!(\"{line:?} {} {guard}\", bits.value());
+        }";
+    let tokens = tokens(source).unwrap();
+    let kept = kept(&tokens, StdNames::get());
+    for name in [
+        "set", "value", "valid", "test", "new", "line", "DEFAULT", "Guard",
+    ] {
+        assert!(!kept.names.contains(name), "{name}");
+    }
+    // The places that stay are std's: `Vec::new` and `Vec::push`.
+    let places: Vec<&str> = kept
+        .positions
+        .iter()
+        .map(|&at| tokens[at].text.as_str())
+        .collect();
+    assert_eq!(places, ["new", "push", "push"]);
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert_eq!(report.refused, 0, "{out}");
+    for gone in [
+        "set", "value", "valid", "test", "DEFAULT", "Guard", "line", "Bits",
+    ] {
+        assert!(!out.contains(gone), "{gone} in {out}");
+    }
+    assert!(out.contains("Vec::new()"), "{out}");
+    assert!(!out.contains("fn new"), "{out}");
+    assert_eq!(
+        output_of(&out, "owned-after"),
+        output_of(source, "owned-before")
+    );
+}
+
+#[test]
+fn names_that_std_or_its_traits_may_reach_keep_their_member_places() {
+    // `max` is a method of `Ord`, which `Bits` could implement; `get` is a
+    // method of the bundle's trait, implemented for `Vec` too; `fmt` belongs
+    // to `Display`. `valid` is the bundle's alone.
+    let source = "use std::cell::Cell;
+        use std::fmt;
+        struct Bits { valid: u64 }
+        trait Look { fn get(&self) -> u64; }
+        impl Look for Vec<u64> { fn get(&self) -> u64 { self[0] } }
+        impl Look for Bits { fn get(&self) -> u64 { self.valid } }
+        impl Bits { fn max(&self) -> u64 { self.valid } }
+        impl fmt::Display for Bits {
+            fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { write!(f, \"{}\", self.valid) }
+        }
+        fn main() {
+            let bits = Bits { valid: 1 };
+            let cell = Cell::new(1);
+            println!(\"{} {} {} {}\", bits.max(), cell.get(), Look::get(&vec![7u64]), bits.get());
+            println!(\"{bits}\");
+        }";
+    let tokens = tokens(source).unwrap();
+    let kept = kept(&tokens, StdNames::get());
+    let places = |name: &str| {
+        kept.positions
+            .iter()
+            .filter(|&&at| tokens[at].text == name)
+            .count()
+    };
+    assert_eq!(places("max"), 2);
+    assert_eq!(places("get"), 6);
+    assert!(kept.names.contains("fmt"));
+    assert!(!kept.names.contains("valid") && places("valid") == 0);
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert_eq!(report.refused, 0, "{out}");
+    for kept in ["fn max(", ".max()", ".get()", "fn fmt(", "::get(&"] {
+        assert!(out.contains(kept), "{kept} in {out}");
+    }
+    assert_eq!(out.matches("fn get(").count(), 3, "{out}");
+    assert!(!out.contains("valid"), "{out}");
+    assert_eq!(
+        output_of(&out, "kept-after"),
+        output_of(source, "kept-before")
+    );
+}
+
+#[test]
+fn an_owned_name_that_a_std_type_also_has_is_undone() {
+    // `set` is defined on `Bits` and called on a `Cell`: renaming all its
+    // places does not compile, and the name keeps its text.
+    let source = "use std::cell::Cell;
+        struct Bits { on: u64 }
+        impl Bits { fn set(&mut self, at: u32) { self.on |= 1 << at; } }
+        fn main() {
+            let mut bits = Bits { on: 0 };
+            bits.set(3);
+            let cell = Cell::new(1);
+            cell.set(2);
+            println!(\"{} {}\", bits.on, cell.get());
+        }";
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert!(report.refused >= 1, "{report:?}");
+    assert!(out.contains("fn set(") && out.contains(".set(2)"), "{out}");
+    assert_eq!(
+        output_of(&out, "undone-after"),
+        output_of(source, "undone-before")
+    );
+}
+
+#[test]
+fn a_std_path_ends_where_it_is_used_not_everywhere() {
+    // `std::mem::replace(..)` keeps `replace` at that place; the bundle's
+    // own `replace` is renamed. `use std::mem::swap` imports `swap`, kept
+    // everywhere.
+    let source = "use std::mem::swap;
+        struct Top { replace: u8 }
+        fn main() {
+            let mut top = Top { replace: 3 };
+            let mut other = 1u8;
+            swap(&mut top.replace, &mut other);
+            let replace = std::mem::replace(&mut top.replace, 9);
+            println!(\"{} {} {}\", top.replace, other, replace);
+        }";
+    let tokens = tokens(source).unwrap();
+    let kept = kept(&tokens, StdNames::get());
+    assert!(kept.names.contains("swap") && !kept.names.contains("replace"));
+    let (out, _) = rename(source, &rustc()).unwrap();
+    assert!(
+        out.contains("std::mem::replace(") && out.contains("swap("),
+        "{out}"
+    );
+    assert!(
+        !out.contains("top.replace") && !out.contains("let replace"),
+        "{out}"
+    );
+    assert_eq!(
+        output_of(&out, "path-after"),
+        output_of(source, "path-before")
+    );
+}
+
+#[test]
+fn std_paths_that_repeat_get_one_alias_when_it_pays() {
+    let source = "use std::cmp::Ordering;
+        fn sign(a: i32, b: i32) -> i32 {
+            match a.cmp(&b) {
+                std::cmp::Ordering::Less => -1,
+                std::cmp::Ordering::Equal => 0,
+                std::cmp::Ordering::Greater => 1,
+            }
+        }
+        fn flip(o: Ordering) -> std::cmp::Ordering {
+            match o { Ordering::Less => std::cmp::Ordering::Greater, _ => std::cmp::Ordering::Less }
+        }
+        fn main() {
+            let once = std::mem::swap::<u8>;
+            let mut v = std::cmp::Reverse(5);
+            let w = std::cmp::Reverse(6);
+            let mut x = [1u8, 2];
+            let (a, b) = x.split_at_mut(1);
+            once(&mut a[0], &mut b[0]);
+            if w < v { v = std::cmp::Reverse(7); }
+            println!(\"{} {:?} {:?} {} {x:?}\", sign(1, 2) + sign(3, 3) + sign(4, 1), flip(Ordering::Less), flip(Ordering::Greater), v.0);
+        }";
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert_eq!(report.refused, 0, "{out}");
+    let aliased: Vec<&str> = report.paths.iter().map(|(p, _, _)| p.as_str()).collect();
+    // The two `Ordering` variants used most are aliased on their own; the
+    // type's own path appears twice and the repeated `Reverse` too.
+    assert!(aliased.contains(&"std::cmp::Reverse"), "{report:?}");
+    assert!(
+        aliased.iter().any(|p| p.starts_with("std::cmp::Ordering")),
+        "{report:?}"
+    );
+    // One use of `std::mem::swap` does not pay.
+    assert!(
+        !aliased.iter().any(|p| p.starts_with("std::mem")),
+        "{report:?}"
+    );
+    assert!(out.contains("std::mem::swap::<u8>"), "{out}");
+    for (path, alias, uses) in &report.paths {
+        assert!(
+            out.contains(&format!("use {path} as {alias};")),
+            "{alias} in {out}"
+        );
+        assert!(!out.contains(&format!("{path}(")), "{path} in {out}");
+        assert!(super::path_pays(*uses, path, alias), "{path} {alias}");
+    }
+    assert!(out.len() < source.len());
+    assert_eq!(
+        output_of(&out, "paths-after"),
+        output_of(source, "paths-before")
+    );
+}
+
+#[test]
+fn a_path_alias_pays_only_when_it_saves_room() {
+    use super::{path_declaration, path_pays};
+    assert_eq!(
+        path_declaration("A", "std::cmp::Reverse"),
+        "use std::cmp::Reverse as A;"
+    );
+    // `std::cmp::Reverse` is 17 characters; the declaration 27.
+    assert!(!path_pays(1, "std::cmp::Reverse", "A"));
+    assert!(path_pays(2, "std::cmp::Reverse", "A"));
+    // A longer alias saves less.
+    assert!(path_pays(2, "std::cmp::Reverse", "Ab"));
+    assert!(!path_pays(2, "std::cmp::Reverse", "Abc"));
+    assert!(!path_pays(9, "std::cmp::Reverse", "std::cmp::Reverse"));
+}
+
+#[test]
+fn path_aliases_never_clash_with_a_name_of_the_bundle() {
+    let source = "struct A; struct B;
+        fn main() {
+            let _ = (A, B);
+            let a = std::cmp::Reverse(1);
+            let b = std::cmp::Reverse(2);
+            let c = std::cmp::Reverse(3);
+            let d = std::cmp::Reverse(4);
+            println!(\"{}\", a.0 + b.0 + c.0 + d.0);
+        }";
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert_eq!(report.refused, 0, "{out}");
+    let (path, alias, uses) = &report.paths[0];
+    assert_eq!((path.as_str(), *uses), ("std::cmp::Reverse", 4));
+    // Every name of the bundle was in the source: the alias is none of them.
+    let tokens = tokens(source).unwrap();
+    assert!(!tokens.iter().any(|t| t.text == *alias), "{alias}");
+    assert_eq!(
+        output_of(&out, "clash-after"),
+        output_of(source, "clash-before")
+    );
+}
+
+#[test]
+fn std_paths_in_uses_attributes_modules_and_macros_keep_their_text() {
+    let source = "mod inner { pub fn f() -> std::cmp::Reverse<u8> { std::cmp::Reverse(1) } pub fn g() -> std::cmp::Reverse<u8> { std::cmp::Reverse(2) } }
+        macro_rules! pick { (std::cmp::Reverse) => { 1 }; () => { 2 } }
+        #[derive(Debug)]
+        struct S;
+        fn main() {
+            use std::cmp::Reverse;
+            let (a, b) = (inner::f(), inner::g());
+            println!(\"{} {} {} {:?}\", pick!(std::cmp::Reverse), pick!(), a.0 + b.0 + Reverse(1).0, S);
+            println!(\"{}\", stringify!(std::cmp::Reverse));
+        }";
+    let (out, report) = rename(source, &rustc()).unwrap();
+    assert_eq!(report.refused, 0, "{out}");
+    // The paths in the module are out of the root alias's reach, the others
+    // are in a macro, a `use` or a `stringify!`.
+    assert!(report.paths.is_empty(), "{report:?}");
+    assert_eq!(out.matches("std::cmp::Reverse").count(), 8, "{out}");
+    assert_eq!(
+        output_of(&out, "blocked-after"),
+        output_of(source, "blocked-before")
+    );
+}
+
+#[test]
+fn a_path_that_may_end_at_a_trait_is_not_aliased() {
+    // `use std::ops::Add as F;` would bring the trait into scope, and its
+    // by-value `add` would win `S.add(1)` over the bundle's own `My::add`.
+    let source = "struct S; struct T; struct U;
+        trait My { fn add(&self, o: i32) -> i32; }
+        impl My for S { fn add(&self, o: i32) -> i32 { 100 + o } }
+        impl std::ops::Add<i32> for S { type Output = i32; fn add(self, o: i32) -> i32 { o } }
+        impl std::ops::Add<i32> for T { type Output = i32; fn add(self, o: i32) -> i32 { o + 1 } }
+        impl std::ops::Add<i32> for U { type Output = i32; fn add(self, o: i32) -> i32 { o + 2 } }
+        fn main() { println!(\"{} {}\", S.add(1), std::ops::Add::add(T, 1) + std::ops::Add::add(U, 1)); }";
+    let (out, report) = rename(source, &rustc()).unwrap();
+    // The module may be aliased (it brings no trait into scope), the trait not.
+    assert!(
+        report.paths.iter().all(|(p, _, _)| p == "std::ops"),
+        "{report:?}"
+    );
+    assert!(!out.contains("use std::ops::Add as"), "{out}");
+    assert_eq!(output_of(&out, "trait-after"), "101 5\n");
+    assert_eq!(output_of(source, "trait-before"), "101 5\n");
 }

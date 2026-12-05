@@ -54,6 +54,7 @@ mod actions;
 #[cfg(feature = "analysis")]
 mod analysis;
 mod eval;
+mod mines;
 mod search;
 mod session;
 mod strategy;

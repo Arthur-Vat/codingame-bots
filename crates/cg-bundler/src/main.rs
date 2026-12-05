@@ -32,6 +32,12 @@ struct Args {
     /// 1.90.0 (found with rustup, or named by CG_RUSTC).
     #[arg(long)]
     keep_comments: bool,
+
+    /// Also write a Markdown report of where the characters of the minified
+    /// bundle go, per origin module and per item, with the size limit and
+    /// what is left. The bundle is the same with or without it.
+    #[arg(long, value_name = "FILE", conflicts_with = "keep_comments")]
+    size_report: Option<PathBuf>,
 }
 
 fn main() -> ExitCode {
@@ -48,6 +54,21 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    if let Some(report) = &bundled.terse {
+        eprintln!("terse: {report}");
+        if let Some(why) = &report.undone {
+            eprintln!("warning: panic messages kept: {why}");
+        }
+    }
+    if let Some(report) = &bundled.folded {
+        eprintln!("folded: {report}");
+        for (name, why) in &report.skipped {
+            eprintln!("note: constant `{name}` not folded: {why}");
+        }
+        if let Some(why) = &report.undone {
+            eprintln!("warning: constant switches kept: {why}");
+        }
+    }
     if let Some(report) = &bundled.pruned {
         eprintln!("pruned: {report}");
     }
@@ -60,7 +81,7 @@ fn main() -> ExitCode {
     if let Some(report) = &bundled.renamed {
         eprintln!("renamed: {report}");
     }
-    let bundle = bundled.code;
+    let bundle = bundled.code.clone();
     if cg_size(&bundle) > SIZE_LIMIT {
         eprintln!(
             "warning: the bundle is {} characters (UTF-16 units), over CodinGame's limit of {SIZE_LIMIT}",
@@ -81,6 +102,19 @@ fn main() -> ExitCode {
             );
         }
         None => print!("{bundle}"),
+    }
+    // After the bundle, so that a failing report never keeps it from
+    // being written.
+    if let Some(path) = &args.size_report {
+        let written = bundled.size_report().and_then(|report| {
+            std::fs::write(path, report.markdown())
+                .map_err(|err| format!("cannot write {}: {err}", path.display()))
+        });
+        if let Err(err) = written {
+            eprintln!("error: size report: {err}");
+            return ExitCode::FAILURE;
+        }
+        eprintln!("wrote the size report {}", path.display());
     }
     ExitCode::SUCCESS
 }

@@ -48,7 +48,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0043](0043-game-reviews-by-haiku.md) | Game reviews written by Haiku agents from game files | Accepted; decision 5 completed by 0044 |
 | [0044](0044-metrics-reports.md) | Metrics reports: large batches measured by code, interpreted by Haiku | Accepted |
 | [0045](0045-minified-releases.md) | Minified releases, each with a readable copy | Accepted; decision 2's three levels and decision 3 superseded by 0046 |
-| [0046](0046-one-minifier.md) | One minifier, with names outside ASCII and aliases | Accepted |
+| [0046](0046-one-minifier.md) | One minifier, with names outside ASCII and aliases | Accepted; completed by 0068 |
 | [0047](0047-codingame-api.md) | CodinGame's public API for test games, submissions and ranks | Accepted; decision 2 superseded for the token of the daily collection by 0058; decisions 4 and 5 superseded for probes by 0060 |
 | [0049](0049-parallel-evaluations-and-nightly-league.md) | Evaluations spread over runners, and a nightly league for every game | Accepted; decision 4's shared budget and decision 4.4's ±15 Elo superseded by 0050; decision 4.2's pairs near the top superseded by 0052; decisions 1 and 2 completed by 0066 |
 | [0050](0050-league-anchor-target-and-budget.md) | Every league rated from the game's first release, a nightly target of ±10 Elo, and a nightly budget per game | Accepted |
@@ -68,6 +68,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0065](0065-archive-finished-branches.md) | Finished branches archived into one branch, then deleted, by hand | Accepted |
 | [0066](0066-fresh-maps-for-each-sprt.md) | Each SPRT on maps of its own, screenings on others | Accepted |
 | [0067](0067-zasmu-test-days.md) | Test days: a candidate and the release against zasmu on the same maps | Accepted |
+| [0068](0068-bundler-folds-constant-switches.md) | The bundler folds constant switches | Accepted |
 
 ## Ultimate Tic-Tac-Toe (`uttt`)
 

@@ -1027,6 +1027,175 @@ unset CODINGAME_NEWEST_RELEASE
 run fetch toy --until-newer-release
 expect "until-newer-release is for batch only" "$rc" 2
 
+# --- a test day (ADR 0067): a candidate beside the release ---------------------
+
+cdata="$tmp_dir/cdata"
+cand_file="$tmp_dir/cand.rs"
+printf 'fn main() { /* candidate */ }\n' >"$cand_file"
+cand_sha="$(sha256sum "$cand_file" | cut -d' ' -f1)"
+rel_sha="$(sha256sum "$release_file" | cut -d' ' -f1)"
+cdone() { # cdone <post file name> <test id> <log id> <seed> <winner seat> <scores>
+  enqueue "$post_name" "$1" 200 "$(done_reply "$2" "$(tglog "$3" "$4" Gamma 33 "$5" "$6")" 5 20)"
+}
+
+# Options: together or neither; a name that is valid, not the release's, not
+# a release's look; a file that exists and is a .rs file.
+run batch toy "$release_file" --opponents Gamma --candidate "$cand_file" --data "$cdata"
+expect "candidate without a name" "$rc" 2
+run batch toy "$release_file" --opponents Gamma --candidate-name E1 --data "$cdata"
+expect "a name without a candidate" "$rc" 2
+run batch toy "$release_file" --opponents Gamma --candidate "$cand_file" --candidate-name toy-v1 --data "$cdata"
+expect "the release's name" "$rc" 2
+run batch toy "$release_file" --opponents Gamma --candidate "$cand_file" --candidate-name toy-v7 --data "$cdata"
+expect "a name that looks like a release" "$rc" 2
+run batch toy "$release_file" --opponents Gamma --candidate "$cand_file" --candidate-name '-bad' --data "$cdata"
+expect "an invalid name" "$rc" 2
+run batch toy "$release_file" --opponents Gamma --candidate "$tmp_dir/none.rs" --candidate-name E1 --data "$cdata"
+expect "a missing candidate file" "$rc" 2
+cp "$cand_file" "$tmp_dir/cand.txt"
+run batch toy "$release_file" --opponents Gamma --candidate "$tmp_dir/cand.txt" --candidate-name E1 --data "$cdata"
+expect "a candidate that is not .rs" "$rc" 2
+run fetch toy --candidate-of-the-day
+expect "candidate-of-the-day is for batch only" "$rc" 2
+
+# A dry run writes nothing.
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --candidate "$cand_file" --candidate-name E1 --data "$cdata"
+expect "candidate dry run exit" "$rc" 0
+contains "candidate dry run says the candidate" "$out" "release toy-v1, candidate E1"
+contains "candidate dry run plans 2 x K games" "$out" "games: 4 to play of 4"
+expect "candidate dry run writes nothing" "$(find "$cdata" -type f 2>/dev/null | wc -l | tr -d ' ')" 0
+
+# Two maps, one opponent: four games, the release first on map 0, the
+# candidate first on map 1.
+cdone 01 6001 9901 seed=1 0 '[300,100]'
+cdone 02 6002 9902 seed=1 1 '[100,300]'
+cdone 03 6003 9903 seed=2 0 '[200,200]'
+cdone 04 6004 9904 seed=2 0 '[300,100]'
+before="$(posts)"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --candidate "$cand_file" --candidate-name E1 --name tc1 --play --data "$cdata"
+expect "candidate batch exit" "$rc" 0
+expect "candidate batch posts" "$(($(posts) - before))" 4
+cb="$cdata/toy/batches/tc1.json"
+expect "candidate batch keys" "$(jq -c 'keys_unsorted' "$cb")" '["name","game","puzzle","release","release_sha256","candidate","candidate_sha256","created_at","leaderboard","opponents","seeds","games"]'
+expect "candidate in the batch" "$(jq -c '[.release, .release_sha256, .candidate, .candidate_sha256]' "$cb")" "[\"toy-v1\",\"$rel_sha\",\"E1\",\"$cand_sha\"]"
+expect "pairs and alternation" "$(jq -r '[.games[] | "\(.game_options):\(.bot)"] | join(" ")' "$cb")" \
+  "seed=1:release seed=1:candidate seed=2:candidate seed=2:release"
+expect "game keys with a bot" "$(jq -c '.games[0] | keys_unsorted' "$cb")" '["opponent","agent_id","game_options","bot","status","attempts","test_game_id","game_id","seconds","failure"]'
+expect "all done" "$(jq -r '[.games[].status] | join(",")' "$cb")" "done,done,done,done"
+sent=""
+for n in 1 2 3 4; do
+  if jq -j '.code' "$STUB_DIR/post-$((before + n)).json" | cmp -s - "$release_file"; then sent+="release "; 
+  elif jq -j '.code' "$STUB_DIR/post-$((before + n)).json" | cmp -s - "$cand_file"; then sent+="candidate "; else sent+="other "; fi
+done
+expect "the code sent per bot" "$sent" "release candidate candidate release "
+expect "the index's release per game" "$(jq -r 'select(.batch == "tc1") | "\(.game_id):\(.release)"' "$cdata/toy/index.jsonl" | tr '\n' ' ')" \
+  "9901:toy-v1 9902:E1 9903:E1 9904:toy-v1 "
+expect "the stored candidate" "$(cmp "$cdata/toy/candidates/E1.rs" "$cand_file" && echo same)" same
+contains "totals of the release" "$out" "Gamma, release: played 2, won 2, lost 0, drawn 0, failed 0, not played 0"
+contains "totals of the candidate" "$out" "Gamma, candidate: played 2, won 0, lost 1, drawn 1, failed 0, not played 0"
+contains "a candidate game's line" "$out" "game 2/4: vs Gamma (candidate), seed=1, lost,"
+contains "a release game's line" "$out" "game 1/4: vs Gamma, seed=1, won,"
+
+# The summary splits the totals by bot.
+printf 'fetched: 0\n' >"$tmp_dir/sum-fetch.log"
+printf '%s\n' "$out" >"$tmp_dir/sum-batch.log"
+sum_out="$(CODINGAME_DATA_REF=refs/heads/missing "$repo_root/scripts/codingame-summary.sh" toy "$tmp_dir/sum-fetch.log" "$tmp_dir/sum-batch.log")"
+contains "summary: release totals" "$sum_out" "Gamma, release: played 2, won 2"
+contains "summary: candidate totals" "$sum_out" "Gamma, candidate: played 2, won 0, lost 1, drawn 1"
+contains "summary: games played by bot" "$sum_out" "played in this run: 4 (release 2, candidate 2)"
+
+# The same name with another file is refused, and nothing is played or stored.
+printf 'fn main() { /* another */ }\n' >"$tmp_dir/cand2.rs"
+before="$(posts)"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --candidate "$tmp_dir/cand2.rs" --candidate-name E1 --name tc1b --play --data "$cdata"
+expect "a SHA mismatch is refused" "$rc" 2
+contains "a SHA mismatch says why" "$out" "another SHA-256"
+expect "a SHA mismatch plays nothing" "$(posts)" "$before"
+expect "a SHA mismatch keeps the stored file" "$(cmp "$cdata/toy/candidates/E1.rs" "$cand_file" && echo same)" same
+expect "a SHA mismatch makes no batch" "$([[ -f $cdata/toy/batches/tc1b.json ]] && echo yes || echo no)" no
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --candidate "$tmp_dir/cand2.rs" --candidate-name E1 --name tc1b --data "$cdata"
+expect "a SHA mismatch is refused in a dry run too" "$rc" 2
+# The same file again is stored once, not an error.
+cdone 01 6005 9905 seed=1 0 '[300,100]'
+cdone 02 6006 9906 seed=1 0 '[300,100]'
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 1 --candidate "$cand_file" --candidate-name E1 --name tc1c --play --data "$cdata"
+expect "the same candidate again" "$rc" 0
+expect "one stored file" "$(find "$cdata/toy/candidates" -type f -printf '%f ')" "E1.rs "
+
+# Resuming: by name, a batch with a candidate and one without do not mix.
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 1 --name tc1c --play --data "$cdata"
+expect "a batch with a candidate is not resumed without one (by name)" "$rc" 2
+contains "... and says why" "$out" "another candidate"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 1 --candidate "$tmp_dir/cand2.rs" --candidate-name E2 --name tc1c --play --data "$cdata"
+expect "another candidate does not resume it (by name)" "$rc" 2
+# By the default name: the newest unfinished one that matches.
+cdone 01 6011 9911 seed=1 0 '[300,100]'
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --candidate "$cand_file" --candidate-name E1 --max-games 1 --play --data "$cdata"
+expect "an unfinished candidate batch, no name" "$rc" 0
+contains "a default name has the candidate's" "$out" "$(date -u +%F)-toy-v1-E1-Gamma"
+dn="$(date -u +%F)-toy-v1-E1-Gamma"
+expect "one game played, three planned" "$(jq -r '[.games[].status] | join(",")' "$cdata/toy/batches/$dn.json")" "done,planned,planned,planned"
+cp "$cdata/toy/batches/$dn.json" "$tmp_dir/$dn.keep"
+cdone 01 6012 9912 seed=1 1 '[100,300]'
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --candidate "$cand_file" --candidate-name E1 --max-games 1 --play --data "$cdata"
+contains "the same candidate resumes it" "$out" "resuming the unfinished batch $dn"
+cp "$tmp_dir/$dn.keep" "$cdata/toy/batches/$dn.json"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --data "$cdata"
+contains "a release batch does not resume a candidate batch" "$out" "(new)"
+lacks "... not that one" "$out" "resuming"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --candidate "$tmp_dir/cand2.rs" --candidate-name E2 --data "$cdata"
+contains "another candidate does not resume it" "$out" "(new)"
+lacks "... not that one either" "$out" "resuming"
+# And a candidate batch does not resume a release batch.
+cnorm="$tmp_dir/cnorm"
+cdone 01 6021 9921 seed=1 0 '[300,100]'
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --max-games 1 --play --data "$cnorm"
+expect "an unfinished release batch" "$rc" 0
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --candidate "$cand_file" --candidate-name E1 --data "$cnorm"
+contains "a candidate batch does not resume a release batch" "$out" "(new)"
+lacks "... not that one (release)" "$out" "resuming"
+
+# --candidate-of-the-day: today's unfinished test day, with its stored file.
+cp "$tmp_dir/$dn.keep" "$cdata/toy/batches/$dn.json"
+before="$(posts)"
+cdone 01 6031 9931 seed=1 0 '[300,100]'
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 500 --name "$(date -u +%F)-toy-v1-Gamma" --candidate-of-the-day --max-games 1 --play --data "$cdata"
+expect "candidate of the day exit" "$rc" 0
+contains "candidate of the day says so" "$out" "candidate of the day: resuming the test day $dn (candidate E1)"
+expect "candidate of the day resumes that batch" "$(jq -r '[.games[].status] | join(",")' "$cdata/toy/batches/$dn.json")" "done,done,planned,planned"
+sent="$(jq -j '.code' "$STUB_DIR/post-$((before + 1)).json" | cmp -s - "$cand_file" && echo candidate || echo other)"
+expect "candidate of the day sends the stored candidate" "$sent" candidate
+expect "candidate of the day makes no other batch" "$(find "$cdata/toy/batches" -name '*-toy-v1-Gamma.json' | wc -l | tr -d ' ')" 0
+# Today's test day, done: no normal batch that day.
+jq -c '.games[].status = "done"' "$cdata/toy/batches/$dn.json" >"$tmp_dir/finished.json"
+cp "$tmp_dir/finished.json" "$cdata/toy/batches/$dn.json"
+before="$(posts)"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --name tafter --candidate-of-the-day --play --data "$cdata"
+expect "after today's finished test day, exit" "$rc" 0
+# (The newest of the test days made today here, all in the same second.)
+contains "... says the test day is done" "$out" "is done, no normal batch today"
+expect "... plays nothing" "$(posts)" "$before"
+expect "... makes no batch" "$(find "$cdata/toy/batches" -name 'tafter.json' | wc -l | tr -d ' ')" 0
+# Another day's test day is left alone: the normal batch is made.
+# (In a data directory of its own: the others hold test days made today.)
+cold="$tmp_dir/cold"
+mkdir -p "$cold/toy/batches" "$cold/toy/candidates"
+jq -c '.created_at = "1999-01-01T00:00:00Z"' "$tmp_dir/$dn.keep" >"$cold/toy/batches/$dn.json"
+cp "$cand_file" "$cold/toy/candidates/E1.rs"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --name tnormal --candidate-of-the-day --data "$cold"
+contains "another day's test day is ignored" "$out" "candidate of the day: no unfinished test day today, the normal batch"
+contains "... the normal batch is made" "$out" "batch tnormal (new): release toy-v1, puzzle"
+# A release batch of today is not a test day.
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --candidate-of-the-day --data "$cnorm"
+contains "a normal batch is not a test day" "$out" "no unfinished test day today"
+# A stored candidate that was changed is refused.
+cp "$tmp_dir/$dn.keep" "$cdata/toy/batches/$dn.json"
+printf 'changed\n' >"$cdata/toy/candidates/E1.rs"
+run batch toy "$release_file" --opponents Gamma --games-per-opponent 2 --candidate-of-the-day --play --data "$cdata"
+expect "a changed stored candidate is refused" "$rc" 2
+contains "... says why" "$out" "SHA-256"
+cp "$cand_file" "$cdata/toy/candidates/E1.rs"
+
 # A 401 is a refused token: exit 3, a message that names ADR 0058, nothing
 # played, and the token's text nowhere.
 echo 401 >"$STUB_DIR/$puzzle_url.status"

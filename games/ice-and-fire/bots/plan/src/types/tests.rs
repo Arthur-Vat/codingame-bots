@@ -328,7 +328,21 @@ fn the_embedded_table_decodes() {
         }
     }
     assert!(table.levels.iter().all(|l| !l.is_empty()));
-    assert!(table::TABLE.chars().count() <= 8000);
+    assert!(table::TABLE.chars().count() <= 5200);
+}
+
+/// The table's bytes were those of the packed text that `table.rs` held
+/// before it was compressed (7,936 characters, 15,741 bytes), which an
+/// FNV-1a hash of the bytes pins: the bot plays as it did.
+#[test]
+fn the_compressed_table_has_the_bytes_of_the_packed_one() {
+    let bytes = cg_pack::unpack_compressed(table::TABLE).expect("unpacks");
+    assert_eq!(bytes.len(), 15_741);
+    let hash = bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    assert_eq!(hash, 0xa504_0755_71f4_eb30);
+    assert!(Table::from_bytes(&bytes).is_ok());
 }
 
 #[cfg(feature = "analysis")]
@@ -358,6 +372,21 @@ fn a_table_survives_its_bytes_and_the_packing() {
     assert!(packed.chars().all(|c| c as u32 >= 0x100));
     assert_eq!(cg_pack::unpack(&packed).expect("unpacked"), bytes);
     assert_eq!(packed, cg_packer::pack(&bytes), "the packer's own text");
+    let (lag, shift) = (
+        crate::analysis::typing::TABLE_LAG,
+        crate::analysis::typing::TABLE_SHIFT,
+    );
+    let stream = crate::analysis::typing::compress(&bytes, lag, shift).expect("compressed");
+    assert_eq!(
+        stream,
+        cg_packer::compress(&bytes, lag, shift),
+        "the packer's stream"
+    );
+    let packed = crate::analysis::typing::pack(&stream).expect("packed");
+    assert_eq!(
+        cg_pack::unpack_compressed(&packed).expect("decompressed"),
+        bytes
+    );
     let decoded = Table::decode(&packed).expect("decoded");
     assert_eq!(decoded.levels, table.levels);
 }

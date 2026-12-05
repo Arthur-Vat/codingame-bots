@@ -20,6 +20,7 @@ The opponents differ from one release to the next (a release's ranking games, th
 | ice-and-fire-v036 | 80 | 82% | 1181 | 998 | 30 (3.0%) | 23 (2.3%) | 17 (1.4%) | 27a4175 | v036 (its tag) |
 | ice-and-fire-v037 | 1076 | 81% | 16595 | 14015 | 318 (2.3%) | 386 (2.8%) | 195 (1.2%) | 2810c73 | v037 (its tag) |
 | ice-and-fire-v038 | 195 | 87% | 3003 | 2502 | 50 (2.0%) | 64 (2.6%) | 43 (1.4%) | 2810c73 | v038 (its tag) |
+| ice-and-fire-v039 | 208 | 41% | 2744 | 2475 | 59 (2.4%) | 46 (1.9%) | 31 (1.1%) | 6e735f9, with its ranking games | v039 (its tag) |
 
 *Games* are those with a judged ply (a game that ends before the middle game has none). *Data* is the commit of the data branch read; *Judge* the release whose search judged the plies: these four rows by main's build at 6a22ae3, whose search is v026's (the bot's mode `surprise` came after the tag `ice-and-fire-v026`, and v023 to v025 were judged by v026's search in the note too); from v027 on, each release by the build of its own tag.
 
@@ -28,3 +29,5 @@ v028's row reads its 158 ranking games only (1 left out as unusable): the collec
 v036's row reads 80 games, all against zasmu (the data branch holds 61 test games and 20 replays of v036, none of its ranking games; one game has no judged ply): since [ADR 0061](../../../../docs/adr/0061-daily-collection-against-zasmu.md) the collection plays the leader. Against the strongest player, it is not comparable with the rows above, which read mostly ranking games against the whole league; the releases from v029 to v035 have no row.
 
 v037's row, added with v038's, reads 1,078 games: 61 of its ranking games against the league, 969 test games against zasmu and 48 replays (two games have no judged ply). v038's reads 195 games against zasmu (177 test games and 20 replays, none of its ranking games; two have no judged ply). The two read about the same: large misses 2.0% for v038 against 2.3%, foreseen large removals 2.6% against 2.8%, HQ threats not foreseen 1.4% against 1.2%, with 87% of v038's games lost against 81% of v037's, which include ranking games against weaker players.
+
+v039's row reads 208 games: its 160 ranking games against the league (submission 41913455, fetched into a copy of the data branch for [2026-12-04-v039-losses.md](2026-12-04-v039-losses.md)), and the collection's 30 test games and 20 replays against zasmu (two games have no judged ply). With most of its games against the league, it compares with v037's row more than v038's: large misses 2.4% against 2.3%, foreseen large removals 1.9% against 2.8%, HQ threats not foreseen 1.1% against 1.2%. Judged the same way, v038's 557 games (its 160 ranking games and the collection's 397; 551 with a judged ply) read 2.6%, 2.5% and 1.2%.

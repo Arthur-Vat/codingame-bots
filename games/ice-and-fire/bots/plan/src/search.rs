@@ -531,10 +531,17 @@ impl Search {
     /// The typing of a step of a climb from `root`, when [`TYPE_KINDS`] or
     /// [`TYPE_ORDER`] apply to it (E106): ours only, from [`TYPE_FROM_TURN`].
     fn steer(&self, root: &State, cur: &State) -> Option<Steer> {
-        let on = (TYPE_KINDS.is_some() || TYPE_ORDER)
-            && !self.opponent
-            && root.game_turn() >= TYPE_FROM_TURN;
-        on.then(|| Steer::new(cur))
+        // Written as an `if` on the switches, which the bundler folds when
+        // they are off (ADR 0068).
+        if TYPE_KINDS.is_some() || TYPE_ORDER {
+            if !self.opponent && root.game_turn() >= TYPE_FROM_TURN {
+                Some(Steer::new(cur))
+            } else {
+                None
+            }
+        } else {
+            None
+        }
     }
 
     /// Adds the strategic turn's pieces to `actions` (E077).
@@ -623,8 +630,10 @@ impl Search {
             }
             blockers(&cur, memory, &mut actions);
             let steer = self.steer(root, &cur);
-            if let (Some(steer), Some(k)) = (&steer, TYPE_KINDS) {
-                steer.filter(&cur, k, &mut actions);
+            if TYPE_KINDS.is_some() {
+                if let (Some(steer), Some(k)) = (&steer, TYPE_KINDS) {
+                    steer.filter(&cur, k, &mut actions);
+                }
             }
             order.clear();
             for (index, action) in actions.iter().enumerate() {
@@ -635,16 +644,20 @@ impl Search {
             // Highest last gain first, new actions before all, then in the
             // order generated.
             // With [`TYPE_ORDER`], ties go by the prior (E106).
-            match steer.as_ref().filter(|_| TYPE_ORDER) {
-                Some(steer) => {
+            let mut ranked = false;
+            if TYPE_ORDER {
+                if let Some(steer) = steer.as_ref() {
                     let priors: Vec<u8> = actions.iter().map(|a| steer.prior(&cur, a)).collect();
                     order.sort_by(|a, b| {
                         (b.0.cmp(&a.0))
                             .then(priors[b.1].cmp(&priors[a.1]))
                             .then(a.1.cmp(&b.1))
                     });
+                    ranked = true;
                 }
-                None => order.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1))),
+            }
+            if !ranked {
+                order.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
             }
             let mut done = vec![false; actions.len()];
             if commands.is_empty() {
@@ -1108,7 +1121,39 @@ pub fn think_with(
     opening: &mut Planned,
     guide: Option<Guide>,
 ) -> Thought {
-    think_in(state, limit, opening, guide, (DEEP, LEAN_DEPTH))
+    // E141: the turn the bot plays only (the deep step's and the replies'
+    // searches call `think_in`), the lethal chain first.
+    let window = crate::mines::in_window(state.game_turn());
+    let spent = (crate::mines::EVEN != 0
+        && crate::mines::even_window(state.game_turn())
+        && lethal(state).is_none())
+    .then(|| crate::mines::spend(state))
+    .filter(|(_, mines)| !mines.is_empty());
+    let start = spent.as_ref().map_or(state, |(after, _)| after);
+    let seeded = (crate::mines::SPOT_SEED != 0
+        && crate::mines::even_window(state.game_turn())
+        && lethal(start).is_none())
+    .then(|| crate::mines::seed(start))
+    .filter(|(_, units)| !units.is_empty());
+    let start = seeded.as_ref().map_or(start, |(after, _)| after);
+    let invested = (window && crate::mines::INVEST != 0 && lethal(start).is_none())
+        .then(|| crate::mines::invest(start))
+        .filter(|(_, mines)| !mines.is_empty());
+    let base = invested.as_ref().map_or(start, |(after, _)| after);
+    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH));
+    if let Some((_, mines)) = invested {
+        thought.commands.splice(0..0, mines);
+    }
+    if let Some((_, units)) = seeded {
+        thought.commands.splice(0..0, units);
+    }
+    if let Some((_, mines)) = spent {
+        thought.commands.splice(0..0, mines);
+    }
+    if window && crate::mines::TOWER_TO_MINE && !thought.opening {
+        thought.commands = crate::mines::tower_to_mine(state, &thought.commands);
+    }
+    thought
 }
 
 /// [`think_with`] with the deep step's width: `deep` is [`DEEP`] for a turn
@@ -1246,8 +1291,10 @@ fn think_in(
                     forced = search.root_actions.clone().unwrap_or_default();
                     forced.retain(|a| !banned.contains(&key(a.commands())));
                     let steer = search.steer(state, state);
-                    if let (Some(steer), Some(k)) = (&steer, TYPE_KINDS) {
-                        steer.filter(state, k, &mut forced);
+                    if TYPE_KINDS.is_some() {
+                        if let (Some(steer), Some(k)) = (&steer, TYPE_KINDS) {
+                            steer.filter(state, k, &mut forced);
+                        }
                     }
                     let gain = |a: &Action| {
                         search
@@ -1258,11 +1305,15 @@ fn think_in(
                     };
                     // Stable, so that ties keep the generator's order; the
                     // best gain last, since the climbs pop from the end.
-                    match steer.as_ref().filter(|_| TYPE_ORDER) {
-                        Some(steer) => {
+                    let mut ranked = false;
+                    if TYPE_ORDER {
+                        if let Some(steer) = steer.as_ref() {
                             forced.sort_by_key(|a| (gain(a), steer.prior(state, a)));
+                            ranked = true;
                         }
-                        None => forced.sort_by_key(gain),
+                    }
+                    if !ranked {
+                        forced.sort_by_key(gain);
                     }
                 }
             }

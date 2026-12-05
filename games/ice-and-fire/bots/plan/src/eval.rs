@@ -30,6 +30,8 @@
 //!   is large. A mine on an active cell that the enemy cannot take at its
 //!   next turn counts one more for every [`MINE_PER_CELLS`] active cells of
 //!   its side ([`mine_bonus`]): little on a small territory, 9 at 36 cells.
+//!   Since E142, a mine the enemy can take counts it too
+//!   ([`MINE_EXPOSED_SHARE`] percent).
 //! - **Units' moves** (E037): the threatened cells of E023 were those the
 //!   enemy's chains of trainings reach, so a unit at the front threatened
 //!   nothing, though a move costs no gold. The enemy's units on its active
@@ -70,12 +72,30 @@
 //!   flank, up to [`FLANK_CAP`], count [`FLANK`] each for it ([`flank`]):
 //!   off, since it lost the screening at every weight tried (4, 8, 16);
 //!   E095's opening order holds both flanks instead.
+//! - **Crowded units** (E141): v038 trains about 2 more level-1 units a game
+//!   than zasmu from game turn [`SPAWN_FROM`]. [`crowd`] charges each level-1
+//!   unit of a side on its active cells [`CROWD`] for each of the side's units
+//!   next to it, and [`over`] charges each beyond [`L1_FREE`] of them
+//!   [`L1_OVER`], and [`crowd_back`] charges each level-1 unit at the back
+//!   of its land, next to a unit and with nothing to take or fear near it,
+//!   [`CROWD_BACK`]. [`over`] is on since E141 ([`L1_FREE`] 5, [`L1_OVER`]
+//!   6); [`crowd`] and [`crowd_back`] are off, as all three are in v038.
+//! - **Claimed spots** (E141): from game turn [`SPAWN_FROM`] to
+//!   [`SPOT_UNTIL`], each mine spot on a side's active cells that the
+//!   enemy cannot take at its next turn counts [`SPOT_CLAIM`] for it
+//!   ([`spot_claim`]), so that units are trained to take unclaimed spots
+//!   (offered as chains by `actions::SPOT_REACH`); off (v038).
 
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
 use ice_and_fire_tactics::eval::{
     evaluate_with, evaluate_with_movers, margin_and_reach, pressure, side_parts,
 };
+
+/// E141: the game turn from which the switches that curb the level-1
+/// trainings count ([`CROWD`], [`CROWD_BACK`], [`L1_OVER`], and the generator's
+/// `DEAD_END`).
+pub const SPAWN_FROM: u32 = 9;
 
 /// The lowest level of a unit whose moves count in [`exposed`] (E037): 1 to
 /// 3, or 4 for none (v016). Level 2 won the screening.
@@ -87,7 +107,7 @@ pub const THREAT_QUARTERS: i64 = 5;
 
 /// The units of `seat` whose moves count in [`exposed`]: those on its active
 /// cells of at least [`MOVER_LEVEL`], all of which may move at its next turn.
-fn movers(state: &State, seat: usize) -> Bits {
+pub(crate) fn movers(state: &State, seat: usize) -> Bits {
     movers_from(state, seat, MOVER_LEVEL)
 }
 
@@ -134,19 +154,48 @@ pub fn mine_bonus(cells: i64) -> i64 {
     cells / MINE_PER_CELLS
 }
 
+/// E142: the share, in percent, of the bonus of [`mines`] that a mine the
+/// enemy can take at its next turn counts, so that the spots nearer the
+/// front are worth a mine too: 100 since E142 (screened 50 and 100), 0 in
+/// v039.
+pub const MINE_EXPOSED_SHARE: i64 = 100;
+
 /// What the mines of `seat` count beyond their income: [`mine_bonus`] for
-/// each on its active cells that the enemy cannot take at its next turn.
+/// each on its active cells that the enemy cannot take at its next turn,
+/// and [`MINE_EXPOSED_SHARE`] percent of it for each the enemy can take.
 /// `exposed` is `exposed(state, seat)`.
 pub(crate) fn mines(state: &State, seat: usize, exposed: Bits) -> i64 {
     let active = state.active(seat);
-    let mines = (state.mines() & active).and_not(exposed);
+    let all = state.mines() & active;
+    let safe = i64::from(all.and_not(exposed).count());
+    let open = i64::from((all & exposed).count());
     let cells = i64::from(active.count());
     let bonus = if state.game_turn() <= EARLY_MINE_TURN {
         cells / EARLY_MINE_PER_CELLS + EARLY_MINE_BONUS
     } else {
         mine_bonus(cells)
     };
-    bonus * i64::from(mines.count())
+    bonus * safe + bonus * MINE_EXPOSED_SHARE * open / 100
+}
+
+/// E142: the game turn from which a side's gold above [`SURPLUS_GOLD`]
+/// costs it [`SURPLUS_SHARE`] percent of the excess, so that the search
+/// spends rather than keeps it.
+pub const SURPLUS_FROM: u32 = 10;
+
+/// E142: the gold a side keeps at no cost from [`SURPLUS_FROM`].
+pub const SURPLUS_GOLD: i64 = 30;
+
+/// E142: the percent of the gold above [`SURPLUS_GOLD`] that it costs: 0
+/// for nothing (v039).
+pub const SURPLUS_SHARE: i64 = 0;
+
+/// What the gold of `seat` above [`SURPLUS_GOLD`] costs it (E142).
+pub(crate) fn surplus(state: &State, seat: usize) -> i64 {
+    if SURPLUS_SHARE == 0 || state.game_turn() < SURPLUS_FROM {
+        return 0;
+    }
+    (state.gold(seat) - SURPLUS_GOLD).max(0) * SURPLUS_SHARE / 100
 }
 
 /// The last game turn on which a safe mine counts [`EARLY_MINE_BONUS`] more
@@ -587,6 +636,113 @@ pub(crate) fn stuck_with(
     step * steps + park * parked
 }
 
+/// E141: what each level-1 unit of a side on its active cells costs it for
+/// each of the side's units on the cells next to it, from game turn
+/// [`SPAWN_FROM`]; 0 for nothing (v038).
+pub const CROWD: i64 = 0;
+
+/// The crowd of `seat`'s level-1 units (E141): [`CROWD`] for each pair of a
+/// level-1 unit on an active cell and a unit of `seat` on a cell next to it.
+pub(crate) fn crowd(state: &State, seat: usize) -> i64 {
+    if CROWD == 0 || state.game_turn() < SPAWN_FROM {
+        return 0;
+    }
+    let units = state.units(seat);
+    let ones = units & state.active(seat) & state.units_of_level(1);
+    let pairs: u32 = ones
+        .iter()
+        .map(|cell| (Bits::cell(cell).neighbours() & units).count())
+        .sum();
+    CROWD * i64::from(pairs)
+}
+
+/// E141: what each level-1 unit of a side crowded at the back costs it,
+/// once, from game turn [`SPAWN_FROM`]; 0 for nothing (v038). See
+/// [`crowd_back`].
+pub const CROWD_BACK: i64 = 0;
+
+/// The level-1 units of `seat` on its active cells crowded at the back
+/// (E141): no enemy active cell and no enemy unit within 2 steps of it over
+/// valid cells, no cell next to it that a level-1 unit of `seat` could take
+/// (not its own), and a unit of `seat`, of any level, on a cell next to it.
+pub(crate) fn crowded_back(state: &State, seat: usize) -> Bits {
+    let units = state.units(seat);
+    let ones = units & state.active(seat) & state.units_of_level(1);
+    if ones == Bits::EMPTY {
+        return Bits::EMPTY;
+    }
+    let valid = state.map().valid;
+    let mut near = state.active(1 - seat) | state.units(1 - seat);
+    for _ in 0..2 {
+        near = (near | near.neighbours()) & valid;
+    }
+    let takeable = state.enterable(seat, 1).and_not(state.owned(seat));
+    let calm = ones.and_not(near).and_not(takeable.neighbours());
+    let mut crowded = Bits::EMPTY;
+    for cell in calm.iter() {
+        if (Bits::cell(cell).neighbours() & units) != Bits::EMPTY {
+            crowded |= Bits::cell(cell);
+        }
+    }
+    crowded
+}
+
+/// What the units crowded at the back of `seat` cost it (E141):
+/// [`CROWD_BACK`] for each, once.
+pub(crate) fn crowd_back(state: &State, seat: usize) -> i64 {
+    if CROWD_BACK == 0 || state.game_turn() < SPAWN_FROM {
+        return 0;
+    }
+    CROWD_BACK * i64::from(crowded_back(state, seat).count())
+}
+
+/// E141: what each mine spot of a side counts, from game turn
+/// [`SPAWN_FROM`] to [`SPOT_UNTIL`]: a mine spot on its active cells, with
+/// or without a mine, that the enemy cannot take at its next turn. A
+/// training that takes an unclaimed spot then scores, and building a mine
+/// on a spot changes nothing here (the owner, 2026-12-04: "training units
+/// to reach unclaimed mine spots that could be reached easily", with
+/// [`crate::actions::SPOT_REACH`]); 0 for nothing (v038). E111 counted free
+/// spots until game turn 14 (level).
+pub const SPOT_CLAIM: i64 = 0;
+
+/// E141: the last game turn on which [`SPOT_CLAIM`] counts.
+pub const SPOT_UNTIL: u32 = 20;
+
+/// What the free safe mine spots of `seat` count (E141's [`SPOT_CLAIM`]);
+/// `exposed` is the side's cells the enemy can take at its next turn.
+pub(crate) fn spot_claim(state: &State, seat: usize, exposed: Bits) -> i64 {
+    if SPOT_CLAIM == 0 || !(SPAWN_FROM..=SPOT_UNTIL).contains(&state.game_turn()) {
+        return 0;
+    }
+    SPOT_CLAIM * i64::from(claimed_spots(state, seat, exposed).count())
+}
+
+/// The mine spots of `seat` that [`spot_claim`] counts: on its active
+/// cells and not in `exposed`.
+pub(crate) fn claimed_spots(state: &State, seat: usize, exposed: Bits) -> Bits {
+    (state.active(seat) & state.map().spots).and_not(exposed)
+}
+
+/// E141: the level-1 units of a side on its active cells that cost nothing,
+/// from game turn [`SPAWN_FROM`]; each beyond them costs [`L1_OVER`]. 5
+/// since E141 (screened 4 and 5).
+pub const L1_FREE: i64 = 5;
+
+/// E141: what each level-1 unit of a side on its active cells beyond
+/// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]: 6 since E141
+/// (screened 4, 6 and 10); 0 for nothing (v038).
+pub const L1_OVER: i64 = 6;
+
+/// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141).
+pub(crate) fn over(state: &State, seat: usize) -> i64 {
+    if L1_OVER == 0 || state.game_turn() < SPAWN_FROM {
+        return 0;
+    }
+    let ones = state.units(seat) & state.active(seat) & state.units_of_level(1);
+    L1_OVER * (i64::from(ones.count()) - L1_FREE).max(0)
+}
+
 /// What each frontier cell of a side guarded by one of its towers counts
 /// (E068): 0 for nothing (v027).
 pub const WALL: i64 = 8;
@@ -874,8 +1030,16 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         (exposed(state, seat), exposed(state, 1 - seat))
     };
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
-    score - stuck(state, seat)
-        + stuck(state, 1 - seat)
+    score - stuck(state, seat) + stuck(state, 1 - seat) - crowd(state, seat)
+        + crowd(state, 1 - seat)
+        - crowd_back(state, seat)
+        + crowd_back(state, 1 - seat)
+        - over(state, seat)
+        + over(state, 1 - seat)
+        - surplus(state, seat)
+        + surplus(state, 1 - seat)
+        + spot_claim(state, seat, ours)
+        - spot_claim(state, 1 - seat, theirs)
         + scaled(-2 * debt(state, seat) + 2 * debt(state, 1 - seat), w[7])
         + scaled(shape(state, seat), w[8])
         + scaled(

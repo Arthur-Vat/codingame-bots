@@ -67,6 +67,8 @@ pub struct Forms {
     /// The uses of the types of [`ALIASED`] that may be written with an
     /// alias, for the types that have some.
     pub uses: Vec<Uses>,
+    /// The module of each token (an index in [`Forms::modules`]).
+    pub owner: Vec<usize>,
 }
 
 /// The methods, the modules and the uses of aliased types in `tokens`.
@@ -76,6 +78,7 @@ pub fn forms(tokens: &[Token]) -> Forms {
         methods: methods(tokens, &blocked),
         modules: vec![after_inner_attributes(tokens, 0)],
         uses: Vec::new(),
+        owner: Vec::new(),
     };
 
     // The module of each token: the innermost `mod name { ... }` around it.
@@ -100,6 +103,7 @@ pub fn forms(tokens: &[Token]) -> Forms {
         }
     }
 
+    forms.owner = owner.clone();
     for &(ty, generic) in ALIASED {
         let mut by_module: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for (at, token) in tokens.iter().enumerate() {
@@ -153,7 +157,7 @@ pub fn forms(tokens: &[Token]) -> Forms {
 /// arguments of macros that turn their tokens into text, and those of the
 /// bundle's own macros, whose rules may match the very words (`(usize) =>`,
 /// `(self) =>`) that an alias or the new name of `self` would change.
-fn blocked(tokens: &[Token]) -> Vec<bool> {
+pub(super) fn blocked(tokens: &[Token]) -> Vec<bool> {
     let text = |at: usize| tokens.get(at).map(|t| t.text.as_str());
     let text_macros = text_macros(tokens);
     let own_macros: BTreeSet<&str> = (0..tokens.len())
@@ -292,7 +296,7 @@ fn methods(tokens: &[Token], blocked: &[bool]) -> Vec<Method> {
 
 /// The index after the generic parameters that open with the `<` at
 /// `open`, or `None` when they do not close.
-fn angle_end(tokens: &[Token], open: usize) -> Option<usize> {
+pub(super) fn angle_end(tokens: &[Token], open: usize) -> Option<usize> {
     let mut depth = 0i32;
     let mut at = open;
     while let Some(token) = tokens.get(at) {

@@ -29,6 +29,16 @@ use crate::value_fit::{
 };
 use crate::{read_file, WidthArg};
 
+/// The context of the compression of the written weights (`cg_pack`'s
+/// `unpack_compressed`): the byte `2N` before, which is two rows of the
+/// first layer's weights before, shifted right by 2. Measured with
+/// `cg_packer::best_context` on the network of width 256 (E024's run), which
+/// it packs in 18,624 characters instead of 27,264. That network's module
+/// was not made by this command: the run's training data are not kept, so
+/// its packed text was converted (`cg_pack::unpack`, then
+/// `cg_packer::pack_compressed`), and a test of the bots pins its bytes.
+const COMPRESSION_SHIFT: u8 = 2;
+
 /// Where each parameter group starts in the flat vector.
 pub struct Shape<const N: usize>;
 
@@ -1020,8 +1030,12 @@ fn fit_sized<const N: usize>(options: &Options) -> Result<(), String> {
         "{}, accumulator width {N}, `uttt-trainer fit-nnue`",
         options.origin
     );
-    let module = cg_packer::rust_module(&bytes, "NNUE_WEIGHTS", &source)?;
-    let characters = cg_packer::pack(&bytes).chars().count();
+    let lag = u16::try_from(2 * N).map_err(|_| "the width is too large to compress")?;
+    let module =
+        cg_packer::rust_module_compressed(&bytes, lag, COMPRESSION_SHIFT, "NNUE_WEIGHTS", &source)?;
+    let characters = cg_packer::pack_compressed(&bytes, lag, COMPRESSION_SHIFT)
+        .chars()
+        .count();
     if let Some(path) = &options.weights_out {
         std::fs::write(path, &module).map_err(|err| format!("{}: {err}", path.display()))?;
     }
