@@ -293,7 +293,7 @@ pub const STRIKE_TURNS: i64 = 0;
 /// modeled reply. Our evaluation rates the cuts it misses lower even if the
 /// opponent does nothing, by the upkeep of the units they need and the gold
 /// they spend (`research/codingame/2026-12-05-our-cuts.md`). 0: none.
-pub const PREY_SHARE: i64 = 100;
+pub const PREY_SHARE: i64 = 0;
 
 /// The blockers offered (E044): towers on our cells that the opponent's
 /// remembered replies enter. Towers alone won the screening.
