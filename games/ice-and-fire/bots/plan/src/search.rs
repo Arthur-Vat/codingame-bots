@@ -272,6 +272,13 @@ struct Search {
     guide: Option<Guide>,
     /// The deep step's candidates and leaves (E118).
     deep_stats: (usize, usize),
+    /// The opponent's units at the start of this search, by cell and
+    /// training cost, that [`PREY_SHARE`] credits a plan for removing
+    /// (E145): in the turn's search and in the whole turn searches at the
+    /// leaves of E120's lean step (`Leaf::Think`), which start from their
+    /// own position; empty in the opponent's model, the climbs at the
+    /// leaves, and at a share of 0.
+    prey: Vec<(usize, i64)>,
 }
 
 /// The strike reserve (E069, stage B of the curriculum in
@@ -283,6 +290,14 @@ struct Search {
 /// v029); 1 was the probe of E069.
 pub const STRIKE_TURNS: i64 = 0;
 
+/// E145: the share, in percent, of the training cost (10 a level) of the
+/// opponent's units that a plan of ours removes (their cell taken, or no
+/// longer active), added to the plan's score at the root, after the worst
+/// modeled reply. Our evaluation rates the cuts it misses lower even if the
+/// opponent does nothing, by the upkeep of the units they need and the gold
+/// they spend (`research/codingame/2026-12-05-our-cuts.md`). 0: none.
+pub const PREY_SHARE: i64 = 25;
+
 /// The blockers offered (E044): towers on our cells that the opponent's
 /// remembered replies enter. Towers alone won the screening.
 pub const BLOCK_TOWERS: bool = true;
@@ -292,6 +307,31 @@ pub const BLOCK_NEIGHBOURS: bool = false;
 /// A training at this level on those cells when they are empty (`None`:
 /// none).
 pub const BLOCK_LEVEL: Option<u8> = None;
+
+/// The opponent's units in `state`, by cell and training cost, that
+/// [`PREY_SHARE`] credits `me` for removing (E145).
+pub(crate) fn prey(state: &State, me: usize) -> Vec<(usize, i64)> {
+    state
+        .units(1 - me)
+        .iter()
+        .filter_map(|cell| {
+            state
+                .unit_at(cell)
+                .map(|(_, level)| (cell, 10 * i64::from(level)))
+        })
+        .collect()
+}
+
+/// The training cost of the units of `prey` (the opponent's, by cell and
+/// cost) that `end` no longer has: their cell is `me`'s, or no longer
+/// active for the opponent (E145).
+pub(crate) fn removed_cost(prey: &[(usize, i64)], end: &State, me: usize) -> i64 {
+    let (ours, theirs) = (end.owned(me), end.active(1 - me));
+    prey.iter()
+        .filter(|&&(cell, _)| ours.test(cell) || !theirs.test(cell))
+        .map(|&(_, cost)| cost)
+        .sum()
+}
 
 /// Adds to `out` the blockers of the replies of `memory` (E044), as
 /// [`BLOCK_TOWERS`], [`BLOCK_NEIGHBOURS`] and [`BLOCK_LEVEL`] say.
@@ -463,7 +503,7 @@ impl Search {
 
     /// The score of the plan whose state is `end` against `memory`: the worst
     /// evaluation after a reply, or the evaluation of `end` itself with an
-    /// empty memory. The replies are tried most damaging first and the
+    /// empty memory, plus the credit for the prey it removed (E145). The replies are tried most damaging first and the
     /// scoring stops once the score is no more than `bound`, so a result
     /// above `bound` is exact and any other is an upper bound.
     fn score(&mut self, end: &State, memory: &[Reply], bound: i64) -> i64 {
@@ -475,9 +515,11 @@ impl Search {
         if end.outcome() == Some(Outcome::Win(self.me)) {
             return WIN;
         }
+        let credit = self.credit(end);
         if memory.is_empty() {
-            return self.value(end);
+            return self.value(end).saturating_add(credit);
         }
+        let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
         for reply in memory {
             worst = worst.min(self.value(&after_reply(end, &reply.commands)));
@@ -485,7 +527,16 @@ impl Search {
                 break;
             }
         }
-        worst
+        worst.saturating_add(credit)
+    }
+
+    /// [`PREY_SHARE`]% of the training cost of the root's opponent units
+    /// that the plan ending in `end` removed (E145).
+    fn credit(&self, end: &State) -> i64 {
+        if self.prey.is_empty() {
+            return 0;
+        }
+        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
     }
 
     /// The evaluation of `state` for us, with the objectives' term of the
@@ -706,6 +757,7 @@ impl Search {
             strike: false,
             guide: None,
             deep_stats: (0, 0),
+            prey: Vec::new(),
         };
         out.push(theirs.climb(&next, &[], &[], true).commands);
         out.retain(|commands| !commands.is_empty());
@@ -1042,6 +1094,7 @@ impl Search {
                     strike: strike_reserve(state),
                     guide: None,
                     deep_stats: (0, 0),
+                    prey: Vec::new(),
                 };
                 let plan = search.climb(state, &[], &[], true);
                 search.rate(&plan.end, &[], i64::MIN)
@@ -1198,6 +1251,11 @@ fn think_in(
         strike: strike_reserve(state),
         guide,
         deep_stats: (0, 0),
+        prey: if PREY_SHARE > 0 {
+            prey(state, me)
+        } else {
+            Vec::new()
+        },
     };
     let mut memory = Vec::new();
     let mut plans: Vec<Plan> = Vec::new();
