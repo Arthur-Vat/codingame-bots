@@ -1,7 +1,7 @@
 ---
 id: E142
 date: 2026-12-05
-pull_request: "none yet"
+pull_request: 462
 parent: ice-and-fire-v039
 hypothesis: In the middle game we leave the mine spots 2 to 5 steps from the enemy empty about twice as often as zasmu and keep the gold; a search that values those mines and charges kept gold spends it on income and beats ice-and-fire-v039.
 change: "The candidate (the screenings' `expf`): a mine on a side's active cells that the enemy can take at its next turn counts the same bonus beyond its income as a safe one (`eval::MINE_EXPOSED_SHARE` 100), mines still offered only on the costliest spots for the enemy to reach (`actions::MINE_SPOT`, as in v039). The other switches screened stay in the source, off: `SURPLUS_SHARE` (with `SURPLUS_FROM`, `SURPLUS_GOLD`)."
