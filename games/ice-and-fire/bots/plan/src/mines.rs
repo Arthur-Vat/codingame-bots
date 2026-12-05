@@ -110,7 +110,7 @@ pub const HOME_MARGIN: i64 = 8;
 /// gold unspent: the training is added to the end of the plan, which stays
 /// as the search chose it ([`home_after`]). The owner, 2026-12-05: "Retry
 /// only with spare gold". 0 for before the search (the first round).
-pub const HOME_SPARE: i64 = 10;
+pub const HOME_SPARE: i64 = 20;
 
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
