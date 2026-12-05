@@ -1382,19 +1382,53 @@ fn think_in(
     // replies, the latest on a tie. The latest is always scored; earlier ones
     // while time remains.
     let late = || limit.hard.is_some_and(|t| Instant::now() >= t);
-    // E148: a plan that holds the claim scores the margin more.
-    let margin = |plan: &Plan| {
-        claim
-            .filter(|c| plan.commands.contains(c))
-            .and(crate::mines::HOME_SEARCH)
-            .unwrap_or(0)
+    // E148: a plan that holds the claim scores the margin more; with
+    // HOME_ADDITION, only if it buys at least the mines and towers of the
+    // best plan without it.
+    let buildings = |plan: &Plan| {
+        let count = |tower: bool| {
+            plan.commands
+                .iter()
+                .filter(|c| match c {
+                    Command::BuildMine { .. } => !tower,
+                    Command::BuildTower { .. } => tower,
+                    _ => false,
+                })
+                .count()
+        };
+        (count(false), count(true))
+    };
+    let holds = |plan: &Plan| claim.is_some_and(|c| plan.commands.contains(&c));
+    let adjusted = |plans: &[Plan], scores: &[Option<i64>]| -> Vec<Option<i64>> {
+        let Some(margin) = crate::mines::HOME_SEARCH.filter(|_| claim.is_some()) else {
+            return scores.to_vec();
+        };
+        let without = scores
+            .iter()
+            .enumerate()
+            .filter(|&(index, score)| score.is_some() && !holds(&plans[index]))
+            .max_by_key(|&(index, score)| (*score, index))
+            .map(|(index, _)| buildings(&plans[index]));
+        scores
+            .iter()
+            .enumerate()
+            .map(|(index, score)| {
+                let plan = &plans[index];
+                let enough = !crate::mines::HOME_ADDITION
+                    || without.is_none_or(|(mines, towers)| {
+                        let (m, t) = buildings(plan);
+                        m >= mines && t >= towers
+                    });
+                score.map(|s| s + if holds(plan) && enough { margin } else { 0 })
+            })
+            .collect()
     };
     let mut scores: Vec<Option<i64>> = vec![None; plans.len()];
     for index in (0..plans.len()).rev() {
         if index + 1 < plans.len() && late() {
             break;
         }
-        scores[index] = Some(search.final_score(&plans[index], &memory) + margin(&plans[index]));
+        scores[index] = Some(search.final_score(&plans[index], &memory));
     }
     let pick = |scores: &[Option<i64>]| {
         let mut best: Option<(i64, usize)> = None;
@@ -1407,7 +1441,7 @@ fn think_in(
         }
         best
     };
-    let mut best = pick(&scores);
+    let mut best = pick(&adjusted(&plans, &scores));
     // The plan played must have had its replies searched (E027): until the
     // best has, its replies are searched in the time left, the opponent's
     // climb stopping at the hard limit, and the choice made again.
@@ -1420,25 +1454,36 @@ fn think_in(
             .unwrap_or_else(|| search.answers(&plans[index].end));
         plans[index].own = Some(found);
         thought.checks += 1;
-        scores[index] = Some(search.final_score(&plans[index], &memory) + margin(&plans[index]));
-        best = pick(&scores);
+        scores[index] = Some(search.final_score(&plans[index], &memory));
+        best = pick(&adjusted(&plans, &scores));
     }
     if let Some(lean) = lean.filter(|lean| !lean.free || ended_early) {
         let today = best.map(|(_, index)| index);
-        let chosen = search.lean_step(&plans, &scores, &memory, (today, lean), (full, opening));
+        let chosen = search.lean_step(
+            &plans,
+            &adjusted(&plans, &scores),
+            &memory,
+            (today, lean),
+            (full, opening),
+        );
         if let Some(index) = chosen {
             best = Some((scores[index].unwrap_or(i64::MIN), index));
         }
     } else if let Some(width) = deep {
         let started = Instant::now();
         for (index, score) in scores.iter_mut().enumerate() {
-            score.get_or_insert_with(|| {
-                search.final_score(&plans[index], &memory) + margin(&plans[index])
-            });
+            score.get_or_insert_with(|| search.final_score(&plans[index], &memory));
         }
-        best = pick(&scores);
+        best = pick(&adjusted(&plans, &scores));
         let today = best.map(|(_, index)| index);
-        let deep_best = search.deepen(&plans, &scores, &memory, (today, width), limit, opening);
+        let deep_best = search.deepen(
+            &plans,
+            &adjusted(&plans, &scores),
+            &memory,
+            (today, width),
+            limit,
+            opening,
+        );
         if let Some(index) = deep_best {
             best = Some((scores[index].unwrap_or(i64::MIN), index));
         }

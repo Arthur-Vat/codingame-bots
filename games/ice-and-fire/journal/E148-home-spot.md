@@ -257,3 +257,24 @@ purpose. With a margin of 30, the claim replaced a mine the control would
 have built in 9 of 35 claims, which is not what the owner asked for (the
 spot is wanted for a mine later); these are positions, not a measure of
 what they cost in games.
+
+## Seventh round: the claim as an addition only
+
+The owner, 2026-12-05: "Claim only as an addition". `mines::HOME_ADDITION`:
+the sixth round's margin goes only to a plan that buys at least the mines
+and towers of the best plan without the claim. On the same 160 positions
+(600 tries), against control6's plans:
+
+| | m15 | m15 with the condition | m30 | m30 with the condition |
+|---|---|---|---|---|
+| claims | 13 | 12 | 35 | 25 |
+| control6's plan and the claim | 7 | 7 | 10 | 10 |
+| the same purchases, other moves | 4 | 4 | 12 | 12 |
+| the claim in place of a mine | 1 | 0 | 9 | 0 |
+| the claim in place of a tower | 0 | 0 | 2 | 0 |
+| the claim in place of a training | 1 | 1 | 1 | 2 |
+| the claim and more trainings | 0 | 0 | 1 | 1 |
+
+The code change that computes the margin after the scores, needed for the
+condition, plays as before without it: m30 rebuilt chose the same plans on
+all 160 positions.
