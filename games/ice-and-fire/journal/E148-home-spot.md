@@ -63,3 +63,29 @@ the plan; the plan itself is unchanged. Same window (game turns 1 to 10)
 and the same test of a decided game, made in the state after the plan.
 Variants: `HOME_SPARE` 10 (any gold left that pays the training), 20 and
 30, and a control with the rule off.
+
+Run 47536911365 on GitHub: 1,600 pairs per variant against
+`ice-and-fire-v041`, 2 shards, the run's own maps.
+
+| Variant | Elo over ice-and-fire-v041 [95%] |
+|---|---|
+| control2 (rule off) | +3.0 [−5.2, +11.3] |
+| a10 (10 gold left) | −34.6 [−44.7, −24.6] |
+| a20 (20 gold left) | +2.8 [−5.4, +11.0] |
+| a30 (30 gold left) | −3.3 [−11.6, +5.1] |
+
+Claiming with any gold the plan leaves (a10) loses about 38 Elo against the
+control; with 20 or 30 left, the variants are level with it. The variants
+differ in how often they act as well as in when, so this does not tell
+whether a20 and a30 are level because the claim is harmless with that
+gold or because it rarely happens.
+
+## Third round: not when the opponent could outspend us
+
+The owner, 2026-12-05: "if the opponent is stacking money we may not want
+to get a mine spot in a deterministic way and not taking into account that
+we could need this extra gold to defend next". `mines::HOME_GUARD` adds to
+the second round's rule: the spot is left when the opponent's gold plus its
+income is at least the gold we keep after the claim. Variants, chosen by
+the owner before the second round's results: the guard with `HOME_SPARE`
+10 and 20, and a control with the rule off.

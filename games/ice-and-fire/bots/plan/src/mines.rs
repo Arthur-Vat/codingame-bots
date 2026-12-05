@@ -92,7 +92,7 @@ pub const SEED_AREA: u8 = 3;
 /// our HQ before the search; `None` for never (v041). The owner, 2026-12-05:
 /// "Try to take it in the first 10 turns, unless we are clearly winning or
 /// losing". It acts on the turn the bot plays only.
-pub const HOME_UNTIL: Option<u32> = Some(10);
+pub const HOME_UNTIL: Option<u32> = None;
 
 /// E148: the first game turn on which [`home`] acts.
 pub const HOME_FROM: u32 = 1;
@@ -110,7 +110,15 @@ pub const HOME_MARGIN: i64 = 8;
 /// gold unspent: the training is added to the end of the plan, which stays
 /// as the search chose it ([`home_after`]). The owner, 2026-12-05: "Retry
 /// only with spare gold". 0 for before the search (the first round).
-pub const HOME_SPARE: i64 = 30;
+pub const HOME_SPARE: i64 = 0;
+
+/// E148, third round: whether [`home_after`] also leaves the spot when the
+/// opponent could outspend us: when its gold plus its income is at least
+/// the gold we keep after the claim. The owner, 2026-12-05: "if the
+/// opponent is stacking money we may not want to get a mine spot in a
+/// deterministic way and not taking into account that we could need this
+/// extra gold to defend next".
+pub const HOME_GUARD: bool = false;
 
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
@@ -303,17 +311,24 @@ pub fn home(state: &State) -> (State, Vec<Command>) {
 
 /// The command [`HOME_SPARE`] adds to the end of `plan`, played in `state`:
 /// [`home`]'s, in the state after the plan, when the plan leaves at least
-/// [`HOME_SPARE`] gold unspent. The caller has checked the turn and that no
+/// [`HOME_SPARE`] gold unspent and, with [`HOME_GUARD`], the opponent cannot
+/// outspend what we keep. The caller has checked the turn and that no
 /// lethal chain exists.
 pub fn home_after(state: &State, plan: &[Command]) -> Option<Command> {
     let mut after = state.clone();
     for &command in plan {
         after.apply(command);
     }
-    if after.outcome().is_some() || after.gold(state.to_act()) < HOME_SPARE {
+    let me = state.to_act();
+    if after.outcome().is_some() || after.gold(me) < HOME_SPARE {
         return None;
     }
-    home(&after).1.first().copied()
+    let (claimed, commands) = home(&after);
+    let outspent = claimed.gold(1 - me) + claimed.income(1 - me) >= claimed.gold(me);
+    if HOME_GUARD && outspent {
+        return None;
+    }
+    commands.first().copied()
 }
 
 /// The cells of `area` within `steps` steps of `from` through `area`, with

@@ -2526,11 +2526,12 @@ fn the_spot_next_to_our_hq_is_claimed_unless_the_game_is_decided() {
 
 #[test]
 fn the_spot_next_to_our_hq_is_claimed_after_the_plan_with_spare_gold() {
-    use crate::mines::{home_after, HOME_SPARE};
+    use crate::mines::{home_after, HOME_GUARD, HOME_SPARE};
     use ice_and_fire_engine::Command;
     // The spot (1, 0) next to our HQ is neutral, and so are (2, 0) and
-    // (3, 0); a plan trains on (3, 0), spending 10 gold.
-    let state = position_at(3, "1\n1 0\n", closed_land("O...########"), [30, 20], &[]);
+    // (3, 0); a plan trains on (3, 0), spending 10 of our 60 gold.
+    let land = closed_land("O...########");
+    let state = position_at(3, "1\n1 0\n", land, [60, 20], &[]);
     let plan = [Command::Train {
         level: 1,
         x: 3,
@@ -2541,14 +2542,22 @@ fn the_spot_next_to_our_hq_is_claimed_after_the_plan_with_spare_gold() {
         x: 1,
         y: 0,
     };
-    // 20 gold left: claimed whenever HOME_SPARE is at most 20.
+    // 50 gold left, 40 kept after the claim, more than blue's 20 and its
+    // income: claimed whenever HOME_SPARE is at most 50.
     assert_eq!(
         home_after(&state, &plan),
-        (HOME_SPARE <= 20).then_some(claim)
+        (HOME_SPARE <= 50).then_some(claim)
     );
     // A plan that trains on the spot itself: nothing more.
     assert_eq!(home_after(&state, &[claim]), None);
     // A plan that leaves 9 gold: nothing.
-    let poor = position_at(3, "1\n1 0\n", closed_land("O...########"), [19, 20], &[]);
+    let poor = position_at(3, "1\n1 0\n", land, [19, 20], &[]);
     assert_eq!(home_after(&poor, &plan), None);
+    // Blue holds 45 gold, more than the 40 we keep: claimed only without
+    // HOME_GUARD.
+    let rich = position_at(3, "1\n1 0\n", land, [60, 45], &[]);
+    assert_eq!(
+        home_after(&rich, &plan),
+        (!HOME_GUARD && HOME_SPARE <= 50).then_some(claim)
+    );
 }
