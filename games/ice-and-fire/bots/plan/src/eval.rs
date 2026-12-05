@@ -155,7 +155,7 @@ pub fn mine_bonus(cells: i64) -> i64 {
 /// E142: the share, in percent, of the bonus of [`mines`] that a mine the
 /// enemy can take at its next turn counts, so that the spots nearer the
 /// front are worth a mine too: 0 for none (v039).
-pub const MINE_EXPOSED_SHARE: i64 = 0;
+pub const MINE_EXPOSED_SHARE: i64 = 50;
 
 /// What the mines of `seat` count beyond their income: [`mine_bonus`] for
 /// each on its active cells that the enemy cannot take at its next turn,
@@ -181,7 +181,7 @@ pub(crate) fn mines(state: &State, seat: usize, exposed: Bits) -> i64 {
 pub const SURPLUS_FROM: u32 = 10;
 
 /// E142: the gold a side keeps at no cost from [`SURPLUS_FROM`].
-pub const SURPLUS_GOLD: i64 = 50;
+pub const SURPLUS_GOLD: i64 = 30;
 
 /// E142: the percent of the gold above [`SURPLUS_GOLD`] that it costs: 0
 /// for nothing (v039).
