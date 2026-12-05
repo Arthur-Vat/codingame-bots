@@ -758,11 +758,15 @@ fn a_mine_counts_more_with_a_larger_territory() {
     assert_eq!((threatened(&state, 0), threatened(&state, 1)), (1, 1));
     assert_eq!(own(&state, 0), 5 + 6);
     assert_eq!(own(&state, 1), -(5 + 6));
-    // A mine on (11, 9), which blue can take at its next turn, adds nothing.
+    // A mine on (11, 9), which blue can take at its next turn, adds
+    // E142's share of the bonus: nothing in v039.
     let mut state = start.clone();
     assert!(state.apply(Command::BuildMine { x: 11, y: 9 }));
     assert_eq!((threatened(&state, 0), threatened(&state, 1)), (1, 1));
-    assert_eq!(own(&state, 0), 0);
+    assert_eq!(
+        own(&state, 0),
+        (5 + 6) * crate::eval::MINE_EXPOSED_SHARE / 100
+    );
     // On a territory of 3 cells E033's bonus is nothing: the mine counts
     // only E058's 6 early in the game.
     let rows = [
@@ -782,6 +786,21 @@ fn a_mine_counts_more_with_a_larger_territory() {
     let mut state = position_with_spots("1\n1 0\n", rows, [30, 20], &[]);
     assert!(state.apply(Command::BuildMine { x: 1, y: 0 }));
     assert_eq!(own(&state, 0), 6);
+}
+
+#[test]
+fn gold_above_the_surplus_costs_its_share() {
+    use crate::eval::{surplus, SURPLUS_FROM, SURPLUS_GOLD, SURPLUS_SHARE};
+    // E142: from game turn SURPLUS_FROM, the gold above SURPLUS_GOLD costs
+    // SURPLUS_SHARE percent of it; nothing before, and nothing in v039.
+    let gold = [SURPLUS_GOLD + 40, SURPLUS_GOLD - 5];
+    let early = position_at(1, "0\n", CORRIDOR, gold, &[]);
+    assert!(early.game_turn() < SURPLUS_FROM);
+    assert_eq!(surplus(&early, 0), 0);
+    let late = position_at(2 * SURPLUS_FROM + 2, "0\n", CORRIDOR, gold, &[]);
+    assert!(late.game_turn() >= SURPLUS_FROM);
+    assert_eq!(surplus(&late, 0), 40 * SURPLUS_SHARE / 100);
+    assert_eq!(surplus(&late, 1), 0);
 }
 
 /// The towers among the actions of the player to act.

@@ -30,6 +30,8 @@
 //!   is large. A mine on an active cell that the enemy cannot take at its
 //!   next turn counts one more for every [`MINE_PER_CELLS`] active cells of
 //!   its side ([`mine_bonus`]): little on a small territory, 9 at 36 cells.
+//!   Since E142, a mine the enemy can take counts it too
+//!   ([`MINE_EXPOSED_SHARE`] percent).
 //! - **Units' moves** (E037): the threatened cells of E023 were those the
 //!   enemy's chains of trainings reach, so a unit at the front threatened
 //!   nothing, though a move costs no gold. The enemy's units on its active
@@ -152,19 +154,48 @@ pub fn mine_bonus(cells: i64) -> i64 {
     cells / MINE_PER_CELLS
 }
 
+/// E142: the share, in percent, of the bonus of [`mines`] that a mine the
+/// enemy can take at its next turn counts, so that the spots nearer the
+/// front are worth a mine too: 100 since E142 (screened 50 and 100), 0 in
+/// v039.
+pub const MINE_EXPOSED_SHARE: i64 = 100;
+
 /// What the mines of `seat` count beyond their income: [`mine_bonus`] for
-/// each on its active cells that the enemy cannot take at its next turn.
+/// each on its active cells that the enemy cannot take at its next turn,
+/// and [`MINE_EXPOSED_SHARE`] percent of it for each the enemy can take.
 /// `exposed` is `exposed(state, seat)`.
 pub(crate) fn mines(state: &State, seat: usize, exposed: Bits) -> i64 {
     let active = state.active(seat);
-    let mines = (state.mines() & active).and_not(exposed);
+    let all = state.mines() & active;
+    let safe = i64::from(all.and_not(exposed).count());
+    let open = i64::from((all & exposed).count());
     let cells = i64::from(active.count());
     let bonus = if state.game_turn() <= EARLY_MINE_TURN {
         cells / EARLY_MINE_PER_CELLS + EARLY_MINE_BONUS
     } else {
         mine_bonus(cells)
     };
-    bonus * i64::from(mines.count())
+    bonus * safe + bonus * MINE_EXPOSED_SHARE * open / 100
+}
+
+/// E142: the game turn from which a side's gold above [`SURPLUS_GOLD`]
+/// costs it [`SURPLUS_SHARE`] percent of the excess, so that the search
+/// spends rather than keeps it.
+pub const SURPLUS_FROM: u32 = 10;
+
+/// E142: the gold a side keeps at no cost from [`SURPLUS_FROM`].
+pub const SURPLUS_GOLD: i64 = 30;
+
+/// E142: the percent of the gold above [`SURPLUS_GOLD`] that it costs: 0
+/// for nothing (v039).
+pub const SURPLUS_SHARE: i64 = 0;
+
+/// What the gold of `seat` above [`SURPLUS_GOLD`] costs it (E142).
+pub(crate) fn surplus(state: &State, seat: usize) -> i64 {
+    if SURPLUS_SHARE == 0 || state.game_turn() < SURPLUS_FROM {
+        return 0;
+    }
+    (state.gold(seat) - SURPLUS_GOLD).max(0) * SURPLUS_SHARE / 100
 }
 
 /// The last game turn on which a safe mine counts [`EARLY_MINE_BONUS`] more
@@ -1005,6 +1036,8 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + crowd_back(state, 1 - seat)
         - over(state, seat)
         + over(state, 1 - seat)
+        - surplus(state, seat)
+        + surplus(state, 1 - seat)
         + spot_claim(state, seat, ours)
         - spot_claim(state, 1 - seat, theirs)
         + scaled(-2 * debt(state, seat) + 2 * debt(state, 1 - seat), w[7])

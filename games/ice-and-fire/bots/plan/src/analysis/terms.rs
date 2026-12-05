@@ -79,7 +79,8 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
 
 /// The part of the score of `seat` in a game not over that no weight
 /// touches, besides the threat to the HQ: E121's [`stuck`] and E141's
-/// [`crowd`], [`crowd_back`], [`over`] and [`spot_claim`], ours less theirs.
+/// [`crowd`], [`crowd_back`], [`over`] and [`spot_claim`], and E142's
+/// [`surplus`], ours less theirs.
 pub fn fixed(state: &State, seat: usize) -> i64 {
     let other = 1 - seat;
     let (ours, theirs) = (exposed(state, seat), exposed(state, other));
@@ -88,6 +89,8 @@ pub fn fixed(state: &State, seat: usize) -> i64 {
         + crowd_back(state, other)
         - over(state, seat)
         + over(state, other)
+        - surplus(state, seat)
+        + surplus(state, other)
         + spot_claim(state, seat, ours)
         - spot_claim(state, other, theirs)
 }
