@@ -167,7 +167,7 @@ pub fn claim_window(turn: u32) -> bool {
 /// a plan (the opponent's replies included) and played instead when it
 /// scores no more than this margin lower. The claim then never takes the
 /// place of a unit, a mine or a tower. `None` for nothing.
-pub const CLAIM_APPEND: Option<i64> = Some(15);
+pub const CLAIM_APPEND: Option<i64> = None;
 
 /// E148, ninth round: the gold a plan must leave after a claim by training
 /// ([`append_claim`]); the owner chose 30, 2026-12-05.
@@ -176,7 +176,7 @@ pub const CLAIM_KEEP: i64 = 30;
 /// E148, ninth round, approach 4: whether [`append_claim`] claims by moving
 /// an idle unit of ours next to the spot, at no cost, before it tries a
 /// training.
-pub const CLAIM_MOVE: bool = true;
+pub const CLAIM_MOVE: bool = false;
 
 /// The claim [`CLAIM_APPEND`] adds to a plan ending in `end` (us to act),
 /// with the state after it: on [`closest_spot`], unless the game is
