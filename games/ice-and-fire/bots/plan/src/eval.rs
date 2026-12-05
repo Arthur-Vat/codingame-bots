@@ -738,7 +738,7 @@ pub const L1_OVER: i64 = 6;
 /// level-1 unit go free of [`L1_OVER`], so that the unit that claims a free
 /// spot costs nothing: 0 none (v040), 1 the spot nearest the side's HQ
 /// ([`home_spots`]), 2 every spot.
-pub const SPOT_FREE: u8 = 1;
+pub const SPOT_FREE: u8 = 2;
 
 /// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141), the
 /// mine spots it holds raising that number as [`SPOT_FREE`] says (E146).
