@@ -35,7 +35,7 @@ E141's screenings lost every rule that built mines before the search (âˆ’9 to âˆ
 
 ## Change
 
-Every switch is a constant of the plan bot, set as in v039 on the branch's head:
+Every switch is a constant of the plan bot; on the branch's head they are set as in the candidate, v040 (`MINE_EXPOSED_SHARE` 100, the others as in v039):
 
 - `eval::MINE_EXPOSED_SHARE` (0 in v039): the percent of a safe mine's bonus that a mine the enemy can take at its next turn counts.
 - `eval::SURPLUS_FROM` (10), `SURPLUS_GOLD` (30), `SURPLUS_SHARE` (0 in v039): from game turn `SURPLUS_FROM`, a side's gold above `SURPLUS_GOLD` costs it `SURPLUS_SHARE` percent of that excess, beside the gold's own weight (82% since E116). The terms dump counts it among the unweighted charges.
