@@ -134,7 +134,7 @@ pub const HOME_NEAR: Option<usize> = None;
 /// more in the final choice, so that it is played when it scores within the
 /// margin of the best plan without it. The owner, 2026-12-05: "Put the
 /// claim inside the search". `None` for the rules of the earlier rounds.
-pub const HOME_SEARCH: Option<i64> = Some(15);
+pub const HOME_SEARCH: Option<i64> = Some(30);
 
 /// E148, seventh round: whether [`HOME_SEARCH`]'s margin goes only to a
 /// plan that buys at least the mines and towers of the best plan without
