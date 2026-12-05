@@ -820,12 +820,12 @@ pub(crate) fn over(state: &State, seat: usize) -> i64 {
 /// or on a cell that taking one such cell would cut off from the HQ, so
 /// that the search keeps its units off lines the enemy can cut: 0 for none
 /// (v040).
-pub const CUT_UNIT_SHARE: i64 = 0;
+pub const CUT_UNIT_SHARE: i64 = 10;
 
 /// E144: whether [`CUT_UNIT_SHARE`] also falls on the units on cells the
 /// enemy can take (killed there), or only on those behind such a cell that
 /// taking it would cut off from the HQ (its second round).
-pub const CUT_UNIT_DIRECT: bool = true;
+pub const CUT_UNIT_DIRECT: bool = false;
 
 /// What the units of `seat` that the enemy may kill or cut off at its next
 /// turn count as lost ([`CUT_UNIT_SHARE`]); `exposed` is the side's cells
