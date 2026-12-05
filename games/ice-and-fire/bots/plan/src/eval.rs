@@ -181,7 +181,7 @@ pub(crate) fn mines(state: &State, seat: usize, exposed: Bits) -> i64 {
 pub const SURPLUS_FROM: u32 = 10;
 
 /// E142: the gold a side keeps at no cost from [`SURPLUS_FROM`].
-pub const SURPLUS_GOLD: i64 = 30;
+pub const SURPLUS_GOLD: i64 = 50;
 
 /// E142: the percent of the gold above [`SURPLUS_GOLD`] that it costs: 0
 /// for nothing (v039).
