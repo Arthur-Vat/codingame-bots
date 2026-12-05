@@ -86,3 +86,16 @@ what goes with it (spots taken, mines and land fewer), not what costs them.
 The owner chose ("Nearest spot only, 5 and 10") to count only the spot
 nearest the side's HQ, the case he saw, with smaller values, on
 `ice-and-fire-v041` (E145) and against it.
+
+Variants on `ice-and-fire-v041`, against it, 1,600 pairs, 2 shards.
+Run [47532795313](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47532795313):
+
+| Variant | Elo over ice-and-fire-v041 [95%] |
+| --- | --- |
+| control2 (`SPOT_CLAIM` 0, v041) | −0.9 [−8.3, +6.5] |
+| n5 (the nearest spot counts 5) | +0.9 [−8.2, +9.9] |
+| n10 (the nearest spot counts 10) | +5.2 [−3.7, +14.1] |
+
+One timeout of n5 and one of n10, one of v041 against n10. Counting only
+the nearest spot no longer loses; n10 is 6 above the control, within the
+noise of one screening.
