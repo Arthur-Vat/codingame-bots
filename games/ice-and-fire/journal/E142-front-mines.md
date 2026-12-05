@@ -57,3 +57,14 @@ Each variant against `ice-and-fire-v039` on GitHub (`screen.yml`, run [474985406
 | mix | `2bfc25df5` | `MINE_SPOT` off, exposed share 50, surplus 50% above 30 | -10.4 [-20.6, -0.2] |
 
 Faults stayed at 0 to 3 timeouts in 1,600 pairs, as the baseline's. The control reads +0.2, so the run is not biased. Valuing exposed mines holds up (exph, spotexpf), with or without `MINE_SPOT`; charging kept gold loses from 30 gold and does nothing from 50, and it spoils the mix. The intervals overlap, so which exposed-mine variant is best is not settled.
+
+A confirmation on fresh maps (run [47499883855](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47499883855), 1,600 pairs in 2 shards), the owner's choice in a form, with a new variant `expf` (commit `aad637a11`): `MINE_SPOT` on, exposed share 100:
+
+| Variant | Elo over v039 [95%] |
+|---|---|
+| ctl | +4.8 [-2.9, +12.5] |
+| exph | +7.8 [-2.0, +17.6] |
+| spotexpf | +2.2 [-8.5, +12.8] |
+| expf | +18.5 [+8.4, +28.6] |
+
+Faults 0 to 4 timeouts in 1,600 pairs. The controls read +0.2 and +4.8; exph measured +12.2 then +7.8, spotexpf +11.3 then +2.2. Valuing exposed mines with `MINE_SPOT` kept holds up in both runs; `expf` has one run only, and differences of about 10 Elo between variants are within what one bot measures from run to run.
