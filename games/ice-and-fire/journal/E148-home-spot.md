@@ -89,3 +89,18 @@ the second round's rule: the spot is left when the opponent's gold plus its
 income is at least the gold we keep after the claim. Variants, chosen by
 the owner before the second round's results: the guard with `HOME_SPARE`
 10 and 20, and a control with the rule off.
+
+Run 47538156150 on GitHub: 1,600 pairs per variant against
+`ice-and-fire-v041`, 2 shards, the run's own maps.
+
+| Variant | Elo over ice-and-fire-v041 [95%] |
+|---|---|
+| control3 (rule off) | −8.9 [−17.1, −0.8] |
+| a10g (10 gold left, the guard) | −8.7 [−16.5, −0.9] |
+| a20g (20 gold left, the guard) | −4.6 [−12.9, +3.8] |
+
+With the guard, both variants are level with their control: a10g, which
+lost about 38 Elo without it in the second round, now plays as the control
+does. No variant of the three rounds beats its control. The controls
+themselves, the same bot as v041, range from −8.9 to +3.0: differences
+below about 12 Elo between two screenings are within that noise.
