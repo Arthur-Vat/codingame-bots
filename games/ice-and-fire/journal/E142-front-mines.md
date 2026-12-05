@@ -11,7 +11,7 @@ elo: +12.6 [+3.0, +22.2]
 pairs: 1600
 full_time: +12.6 [+3.0, +22.2]
 decision: promoted
-cg_rank: not reported
+cg_rank: Legend, 2nd of 96 (2nd of 948 overall), score 33.14 (zasmu 37.65), ranking ended 2026-12-05: submitted through the API on the owner's approval (submission 41920331); none of its 160 ranking games lost to a timeout of ours
 ---
 
 ## Why
