@@ -41,3 +41,17 @@ So the charge is part of why these spots stay free, but a small part: without
 it, the search still leaves them in 95% of these plies.
 
 ## Screening
+
+Variants on `ice-and-fire-v040`, against it, 1,600 pairs, 2 shards
+(`screen.yml`).
+Run [47526237372](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47526237372):
+
+| Variant | Elo over ice-and-fire-v040 [95%] |
+| --- | --- |
+| control (`SPOT_FREE` 0, v040) | −7.2 [−15.8, +1.5] |
+| hq (the spot nearest the HQ) | +2.2 [−7.7, +12.1] |
+| all (every mine spot) | +1.1 [−9.6, +11.8] |
+
+Two timeouts in the control's 3,200 games, one in hq's (v040 three, two and
+none). Both exceptions are level with v040; the control, the same code as
+v040, is 7 below it, which is the noise of one screening.
