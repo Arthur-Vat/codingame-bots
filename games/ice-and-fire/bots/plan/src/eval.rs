@@ -738,7 +738,7 @@ pub const L1_OVER: i64 = 6;
 /// `max(L1_FREE, room / L1_ROOM_DIV)`, `room` being the side's free land
 /// ([`room`]), so that a side with land left to take may keep more units: 0
 /// for a fixed [`L1_FREE`] (v040).
-pub const L1_ROOM_DIV: i64 = 4;
+pub const L1_ROOM_DIV: i64 = 0;
 
 /// E144: with a horizon, the level-1 units a side may keep are those its
 /// free land ([`room`]) pays back within `L1_PAYBACK_H` turns, by the
@@ -748,7 +748,7 @@ pub const L1_ROOM_DIV: i64 = 4;
 /// training's 10 gold less what a unit returns with `room` shared by all,
 /// rather than [`L1_OVER`]. Takes the place of [`L1_ROOM_DIV`]; 0 for none
 /// (v040).
-pub const L1_PAYBACK_H: i64 = 0;
+pub const L1_PAYBACK_H: i64 = 8;
 
 /// The neutral cells of the map nearer to the active land of `seat` than to
 /// the enemy's land (ties left out), in steps through the map's cells:
