@@ -46,3 +46,19 @@ E141 screened `SPOT_CLAIM` at 2 alone (level with its control) and with
 the chains to the spots (`SPOT_REACH`, lower); 2 is well below the gap.
 
 ## Screening
+
+Variants on `ice-and-fire-v040`, against it, 1,600 pairs, 2 shards
+(`screen.yml`).
+Run [47529804254](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47529804254):
+
+| Variant | Elo over ice-and-fire-v040 [95%] |
+| --- | --- |
+| control (`SPOT_CLAIM` 0, v040) | +5.0 [−2.2, +12.2] |
+| c10 | −8.0 [−18.3, +2.3] |
+| c20 | −57.4 [−68.1, −46.8] |
+| c30 | −100.7 [−112.0, −89.5] |
+
+No fault of the variants; v040 timed out once against the control and three
+times against c30. The more a held spot counts, the more the bot loses: 10
+is level or a little below, 20 and 30 far below. The screening does not say
+why.
