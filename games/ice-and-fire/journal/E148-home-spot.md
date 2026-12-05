@@ -144,6 +144,18 @@ The second round's rule with the guard, from game turn 11: `HOME_FROM` 11,
 to 20 with `HOME_SPARE` 20 (l20) and with 10 (l20s10), game turns 11 to 15
 with 20 (l15), and a control with the rule off.
 
+Run 47540740083 on GitHub: 1,600 pairs per variant against
+`ice-and-fire-v041`, 2 shards, the run's own maps.
+
+| Variant | Elo over ice-and-fire-v041 [95%] |
+|---|---|
+| control4 (rule off) | −2.4 [−10.6, +5.9] |
+| l20 (game turns 11 to 20, 20 gold left) | −4.6 [−12.8, +3.7] |
+| l20s10 (game turns 11 to 20, 10 gold left) | −0.7 [−9.1, +7.8] |
+| l15 (game turns 11 to 15, 20 gold left) | −1.1 [−9.5, +7.3] |
+
+All three are level with the control.
+
 ## Fifth round: the safe spots near our HQ
 
 The owner, 2026-12-05, while the fourth round ran: "It shouldn't be only
