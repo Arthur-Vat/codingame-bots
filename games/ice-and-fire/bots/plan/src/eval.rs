@@ -748,7 +748,7 @@ pub const L1_ROOM_DIV: i64 = 0;
 /// training's 10 gold less what a unit returns with `room` shared by all,
 /// rather than [`L1_OVER`]. Takes the place of [`L1_ROOM_DIV`]; 0 for none
 /// (v040).
-pub const L1_PAYBACK_H: i64 = 12;
+pub const L1_PAYBACK_H: i64 = 0;
 
 /// The neutral cells of the map nearer to the active land of `seat` than to
 /// the enemy's land (ties left out), in steps through the map's cells:
@@ -820,7 +820,7 @@ pub(crate) fn over(state: &State, seat: usize) -> i64 {
 /// or on a cell that taking one such cell would cut off from the HQ, so
 /// that the search keeps its units off lines the enemy can cut: 0 for none
 /// (v040).
-pub const CUT_UNIT_SHARE: i64 = 0;
+pub const CUT_UNIT_SHARE: i64 = 50;
 
 /// What the units of `seat` that the enemy may kill or cut off at its next
 /// turn count as lost ([`CUT_UNIT_SHARE`]); `exposed` is the side's cells
