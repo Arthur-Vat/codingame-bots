@@ -74,4 +74,17 @@ The terms breakdown counts C among the unweighted charges.
 
 ## Screening
 
-To come: each variant against `ice-and-fire-v040` on GitHub (`screen.yml`), 1,600 pairs in 2 shards, the run's own maps.
+Each variant against `ice-and-fire-v040` on GitHub (`screen.yml`, run [47506809598](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47506809598)), 1,600 pairs in 2 shards, the run's own maps; each variant is a commit of this branch:
+
+| Variant | Commit | Setting | Elo over v040 [95%] |
+|---|---|---|---|
+| ctl | `4af8c1847` | as in v040 | +0.2 [-6.9, +7.3] |
+| room2 | `ab72c5f1b` | `L1_ROOM_DIV` 2 | -8.3 [-18.5, +2.0] |
+| room3 | `6fa6f2243` | `L1_ROOM_DIV` 3 | -5.0 [-14.7, +4.7] |
+| room4 | `ac0566068` | `L1_ROOM_DIV` 4 | -10.0 [-19.5, -0.5] |
+| pay8 | `27ab7adcc` | `L1_PAYBACK_H` 8 | -50.7 [-61.4, -40.2] |
+| pay12 | `f89969340` | `L1_PAYBACK_H` 12 | -45.4 [-56.0, -34.9] |
+| cut50 | `e811aa59b` | `CUT_UNIT_SHARE` 50 | -100.0 [-111.3, -88.8] |
+| cut100 | `5582ab79e` | `CUT_UNIT_SHARE` 100 | -224.0 [-238.9, -209.8] |
+
+Faults stayed at 0 or 1 timeout in 1,600 pairs. No variant gains. Letting the free land raise the cap is level to slightly worse (−5 to −10): more level-1 units than five do not pay here, whatever land is left. The payback rule without the floor of five loses about 50: it lets the cap fall below five where the room is small. Counting units the enemy may kill or cut off as lost loses heavily, the more the larger the share: at the front, nearly every unit stands on a cell the enemy can take, so the charge falls on the units that hold the front, beside the threatened cells the evaluation already counts. A screening does not say why; the games were not looked at.
