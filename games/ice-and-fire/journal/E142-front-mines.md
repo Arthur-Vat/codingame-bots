@@ -43,4 +43,17 @@ Every switch is a constant of the plan bot, set as in v039 on the branch's head:
 
 ## Screening
 
-To come: each variant against `ice-and-fire-v039` on GitHub (`screen.yml`), 1,600 pairs in 2 shards, the run's own maps.
+Each variant against `ice-and-fire-v039` on GitHub (`screen.yml`, run [47498540611](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47498540611)), 1,600 pairs in 2 shards, the run's own maps; each variant is a commit of this branch:
+
+| Variant | Commit | Settings | Elo over v039 [95%] |
+|---|---|---|---|
+| ctl | `9810aa972` | as in v039 | +0.2 [-7.7, +8.1] |
+| spot | `3c42b7553` | `MINE_SPOT` off | +6.7 [-2.0, +15.4] |
+| exph | `8efa5985f` | exposed share 50 | +12.2 [+2.8, +21.6] |
+| spotexph | `86146bfc3` | `MINE_SPOT` off, exposed share 50 | +6.1 [-4.1, +16.3] |
+| spotexpf | `e1417a497` | `MINE_SPOT` off, exposed share 100 | +11.3 [+1.2, +21.4] |
+| sur30 | `61973cc8b` | surplus 50% above 30 gold | -14.3 [-24.3, -4.4] |
+| sur50 | `1d5944c78` | surplus 50% above 50 gold | +2.0 [-7.9, +11.8] |
+| mix | `2bfc25df5` | `MINE_SPOT` off, exposed share 50, surplus 50% above 30 | -10.4 [-20.6, -0.2] |
+
+Faults stayed at 0 to 3 timeouts in 1,600 pairs, as the baseline's. The control reads +0.2, so the run is not biased. Valuing exposed mines holds up (exph, spotexpf), with or without `MINE_SPOT`; charging kept gold loses from 30 gold and does nothing from 50, and it spoils the mix. The intervals overlap, so which exposed-mine variant is best is not settled.
