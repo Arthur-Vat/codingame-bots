@@ -218,3 +218,42 @@ Locally, 5 pairs of margin 30 against v041 on the 10 maps of the quick
 look (seed 9148): blue took (10, 11) at game turns 16, 13 and 9 in the
 three games where v041 never owned it, its mine following two to three
 turns later; red's games were unchanged there.
+
+Run 47543299443 on GitHub: 1,600 pairs per variant against
+`ice-and-fire-v041`, 2 shards, the run's own maps.
+
+| Variant | Elo over ice-and-fire-v041 [95%] |
+|---|---|
+| control6 (rule off) | −1.7 [−9.9, +6.4] |
+| m0 (the claim's climb, no margin) | −5.0 [−14.9, +4.9] |
+| m15 (margin 15) | −4.1 [−14.2, +5.9] |
+| m30 (margin 30) | −17.8 [−28.6, −7.1] |
+
+m0 and m15 are level with the control; m30 is about 16 below it.
+
+## How the sixth round's bots play where gold is spare
+
+Asked by the owner: in CodinGame's games of v038 to v041 (1,116 games of the
+collection), the plies of game turns 7 to 20 where a safe spot within 6 of
+our HQ was left free with 20 gold or more after the answer played, the game
+not decided and no lethal chain: 432 plies, 160 drawn at random (seed 148).
+Each of control6, m0, m15 and m30 searched each position with 600 tries
+(the plan bot's `judge` mode). control6 trained on the spot in 2 of the
+160, m0 in 3, m15 in 13 and m30 in 35. Where m15 or m30 claimed, the rest
+of its plan compared with control6's:
+
+| | m15 | m30 |
+|---|---|---|
+| control6's plan and the claim | 7 | 10 |
+| the same purchases, other moves | 4 | 12 |
+| the claim in place of a mine | 1 | 9 |
+| the claim in place of a tower | 0 | 2 |
+| the claim in place of a training | 1 | 1 |
+| the claim and more trainings | 0 | 1 |
+
+control6 builds a mine in 85 of the 160 positions, and its plans without a
+mine keep 20 gold or more in 66 of 75: the search holds spare gold on
+purpose. With a margin of 30, the claim replaced a mine the control would
+have built in 9 of 35 claims, which is not what the owner asked for (the
+spot is wanted for a mine later); these are positions, not a measure of
+what they cost in games.
