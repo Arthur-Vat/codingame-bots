@@ -719,6 +719,13 @@ fn an_enemy_unit_of_level_two_threatens_the_cells_it_can_step_onto() {
     assert_eq!(threats(2), 1);
 }
 
+/// E141's held spots term of `seat`, less the other side's (E147).
+fn spots_held(state: &State, seat: usize) -> i64 {
+    use crate::eval::{exposed, spot_claim};
+    spot_claim(state, seat, exposed(state, seat))
+        - spot_claim(state, 1 - seat, exposed(state, 1 - seat))
+}
+
 #[test]
 fn a_mine_counts_more_with_a_larger_territory() {
     use crate::eval::{mine_bonus, threatened};
@@ -738,6 +745,7 @@ fn a_mine_counts_more_with_a_larger_territory() {
             - standing_term(state, seat)
             - crate::eval::goal(state, seat)
             - crate::eval::flank(state, seat)
+            - spots_held(state, seat)
     };
     // Red holds 21 cells of the corridor and blue its HQ alone. Blue (20
     // gold, income 1) reaches (11, 9) for 20, and red blue's HQ: one
