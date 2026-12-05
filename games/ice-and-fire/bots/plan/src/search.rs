@@ -1147,12 +1147,17 @@ pub fn think_with(
     // E141: the turn the bot plays only (the deep step's and the replies'
     // searches call `think_in`), the lethal chain first.
     let window = crate::mines::in_window(state.game_turn());
+    // E148: the mine spot next to our HQ, in the opening too.
+    let homed = (crate::mines::home_window(state.game_turn()) && lethal(state).is_none())
+        .then(|| crate::mines::home(state))
+        .filter(|(_, commands)| !commands.is_empty());
+    let start = homed.as_ref().map_or(state, |(after, _)| after);
     let spent = (crate::mines::EVEN != 0
         && crate::mines::even_window(state.game_turn())
-        && lethal(state).is_none())
-    .then(|| crate::mines::spend(state))
+        && lethal(start).is_none())
+    .then(|| crate::mines::spend(start))
     .filter(|(_, mines)| !mines.is_empty());
-    let start = spent.as_ref().map_or(state, |(after, _)| after);
+    let start = spent.as_ref().map_or(start, |(after, _)| after);
     let seeded = (crate::mines::SPOT_SEED != 0
         && crate::mines::even_window(state.game_turn())
         && lethal(start).is_none())
@@ -1172,6 +1177,9 @@ pub fn think_with(
     }
     if let Some((_, mines)) = spent {
         thought.commands.splice(0..0, mines);
+    }
+    if let Some((_, commands)) = homed {
+        thought.commands.splice(0..0, commands);
     }
     if window && crate::mines::TOWER_TO_MINE && !thought.opening {
         thought.commands = crate::mines::tower_to_mine(state, &thought.commands);

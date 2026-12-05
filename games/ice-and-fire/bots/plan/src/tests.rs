@@ -2488,3 +2488,38 @@ fn the_credit_counts_the_opponents_units_a_plan_removes() {
     }
     assert!(found > 0, "no position where a training removes a unit");
 }
+
+#[test]
+fn the_spot_next_to_our_hq_is_claimed_unless_the_game_is_decided() {
+    use crate::mines::{decided, home, home_spot, home_window};
+    use ice_and_fire_engine::Command;
+    // Our land is (0, 0) and (0..4, 1); the spot (1, 0) next to our HQ is
+    // neutral, and blue is far away behind void.
+    let state = position_at(3, "1\n1 0\n", closed_land("O.##########"), [30, 20], &[]);
+    assert_eq!(home_spot(&state, 0), Some(1));
+    assert!(!decided(&state));
+    let (after, commands) = home(&state);
+    assert_eq!(
+        commands,
+        vec![Command::Train {
+            level: 1,
+            x: 1,
+            y: 0
+        }]
+    );
+    assert_eq!(after.gold(0), state.gold(0) - 10);
+    // Without the gold: nothing.
+    let poor = position_at(3, "1\n1 0\n", closed_land("O.##########"), [9, 20], &[]);
+    assert!(home(&poor).1.is_empty());
+    // Ours already: nothing while HOME_MINE is off (v041).
+    let held = position_at(3, "1\n1 0\n", closed_land("OO##########"), [30, 20], &[]);
+    assert!(home(&held).1.is_empty());
+    // Red leads by 12 - 1 active cells: decided, nothing.
+    let mut rows = closed_land("O.##########");
+    rows[2] = "OOOOOOO#####";
+    let ahead = position_at(3, "1\n1 0\n", rows, [30, 20], &[]);
+    assert!(decided(&ahead));
+    assert!(home(&ahead).1.is_empty());
+    // HOME_UNTIL is None (v041): the rule never acts.
+    assert!(!home_window(1));
+}

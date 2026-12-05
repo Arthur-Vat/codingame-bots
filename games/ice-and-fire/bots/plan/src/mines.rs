@@ -88,6 +88,23 @@ pub const SEED_ROOM: u32 = 8;
 /// [`SEED_ROOM`].
 pub const SEED_AREA: u8 = 3;
 
+/// E148: the last game turn on which [`home`] claims the mine spot next to
+/// our HQ before the search; `None` for never (v041). The owner, 2026-12-05:
+/// "Try to take it in the first 10 turns, unless we are clearly winning or
+/// losing". It acts on the turn the bot plays only.
+pub const HOME_UNTIL: Option<u32> = None;
+
+/// E148: the first game turn on which [`home`] acts.
+pub const HOME_FROM: u32 = 1;
+
+/// E148: whether [`home`] also builds the mine on the spot once it is ours,
+/// active and empty.
+pub const HOME_MINE: bool = false;
+
+/// E148: the most active cells either side may lead by for the game to be
+/// open ([`decided`]).
+pub const HOME_MARGIN: i64 = 8;
+
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
     (SPAWN_FROM..=EVEN_UNTIL).contains(&turn)
@@ -222,6 +239,59 @@ pub fn seed(state: &State) -> (State, Vec<Command>) {
         return (state.clone(), Vec::new());
     }
     seed_within(state, SPOT_SEED)
+}
+
+/// Whether [`home`] acts at game turn `turn`.
+pub fn home_window(turn: u32) -> bool {
+    HOME_UNTIL.is_some_and(|until| (HOME_FROM..=until).contains(&turn))
+}
+
+/// The mine spot next to `seat`'s HQ, the lowest cell if there are several.
+pub fn home_spot(state: &State, seat: usize) -> Option<usize> {
+    (state.map().spots & Bits::cell(HQ[seat]).neighbours())
+        .iter()
+        .next()
+}
+
+/// Whether the game is clearly won or lost for the player to act (E148):
+/// either side leads by more than [`HOME_MARGIN`] active cells, or can pay
+/// its chain to the other's HQ with its gold plus its income.
+pub fn decided(state: &State) -> bool {
+    let me = state.to_act();
+    let lead = i64::from(state.active(me).count()) - i64::from(state.active(1 - me).count());
+    lead.abs() > HOME_MARGIN || strike_within(state, me, 1) || strike_within(state, 1 - me, 1)
+}
+
+/// The command [`HOME_UNTIL`] plays in `state` and the state after it: a
+/// level-1 unit trained on the mine spot next to our HQ while it is
+/// neutral, or with [`HOME_MINE`] the mine on it once it is ours, active and
+/// empty; nothing when the game is [`decided`], or the command is not
+/// legal (gold). The caller has checked the turn and that no lethal chain
+/// exists.
+pub fn home(state: &State) -> (State, Vec<Command>) {
+    let me = state.to_act();
+    let none = || (state.clone(), Vec::new());
+    let Some(spot) = home_spot(state, me) else {
+        return none();
+    };
+    if decided(state) {
+        return none();
+    }
+    let (x, y) = xy(spot);
+    let neutral = !(state.owned(0) | state.owned(1)).test(spot);
+    let free = state.active(me).test(spot) && state.empty_cells().test(spot);
+    let command = if neutral {
+        Command::Train { level: 1, x, y }
+    } else if HOME_MINE && free {
+        Command::BuildMine { x, y }
+    } else {
+        return none();
+    };
+    let mut after = state.clone();
+    if !after.apply(command) {
+        return none();
+    }
+    (after, vec![command])
 }
 
 /// The cells of `area` within `steps` steps of `from` through `area`, with
