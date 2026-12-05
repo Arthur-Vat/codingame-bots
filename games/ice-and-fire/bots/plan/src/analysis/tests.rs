@@ -330,6 +330,8 @@ fn unweighted(state: &State, seat: usize) -> i64 {
         + crowd_back(state, 1 - seat)
         - over(state, seat)
         + over(state, 1 - seat)
+        - surplus(state, seat)
+        + surplus(state, 1 - seat)
         + spot_claim(state, seat, ours)
         - spot_claim(state, 1 - seat, theirs)
         - 2 * debt(state, seat)

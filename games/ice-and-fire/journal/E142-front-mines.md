@@ -1,0 +1,46 @@
+---
+id: E142
+date: 2026-12-05
+pull_request: "none yet"
+parent: ice-and-fire-v039
+hypothesis: In the middle game we leave the mine spots 2 to 5 steps from the enemy empty about twice as often as zasmu and keep the gold; a search that values those mines and charges kept gold spends it on income and beats ice-and-fire-v039.
+change: Switches of the plan bot, all in the search's evaluation or its offered actions, none acting before the search: a mine the enemy can take at its next turn counts a share of the safe mine's bonus (`eval::MINE_EXPOSED_SHARE`), from game turn 10 the gold above a threshold costs a share of it (`eval::SURPLUS_FROM`, `SURPLUS_GOLD`, `SURPLUS_SHARE`), and E141's `actions::MINE_SPOT` (mines offered only on the spots farthest from the enemy's reach) on or off.
+release: none
+sprt: pending
+elo: none
+pairs: none
+full_time: none
+decision: pending
+cg_rank: not reported
+---
+
+## Why
+
+The owner (2026-12-05): "we should spend a lot for mines in the middle game when there is no immediate threat (rather than keeping gold)", and "mines spot close to the enemy are never used to build a mine, it should be reconsidered".
+
+Measured on 1,676 CodinGame games of v037 to v039 against zasmu (data branch `claude/codingame-games` at `f27274a59`, `ice-and-fire-review codingame-cuts --routing`, `spots.csv`). The rows are the mine spots on a side's active cells at the start of its plies. The columns are the steps from the spot to the nearest enemy cell. Each cell is the share of those spots that hold a mine. Within each side, both seats:
+
+| Side, game turns | 1 step | 2 steps | 3 steps | 4–5 steps | 6+ steps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| v037–v039, 8–12 | 1% | 3% | 10% | 11% | 30% |
+| zasmu, 8–12 | 1% | 10% | 18% | 31% | 41% |
+| v037–v039, 13–20 | 9% | 20% | 34% | 52% | 84% |
+| zasmu, 13–20 | 16% | 42% | 64% | 77% | 88% |
+
+At 3 steps, from game turn 13, we hold an empty spot with 30 gold or more on 55 of 100 such spot-plies, zasmu on 31. Observational: zasmu's opponent is us and ours is zasmu.
+
+Two parts of v039 keep such mines out. The evaluation counts a mine's bonus beyond its income (E033, E058) only when the enemy cannot take it at its next turn. Near the front, the enemy's reach covers most spots, so a mine there counts its income alone, against its price. And E141's `MINE_SPOT` offers a mine only on the free spots the enemy needs the most gold to reach, so a nearer spot is never offered while a farther one is free.
+
+E141's screenings lost every rule that built mines before the search (−9 to −42). The switches here act only through the search's evaluation and the actions it is offered.
+
+## Change
+
+Every switch is a constant of the plan bot, set as in v039 on the branch's head:
+
+- `eval::MINE_EXPOSED_SHARE` (0 in v039): the percent of a safe mine's bonus that a mine the enemy can take at its next turn counts.
+- `eval::SURPLUS_FROM` (10), `SURPLUS_GOLD` (30), `SURPLUS_SHARE` (0 in v039): from game turn `SURPLUS_FROM`, a side's gold above `SURPLUS_GOLD` costs it `SURPLUS_SHARE` percent of that excess, beside the gold's own weight (82% since E116). The terms dump counts it among the unweighted charges.
+- `actions::MINE_SPOT` (on since E141).
+
+## Screening
+
+To come: each variant against `ice-and-fire-v039` on GitHub (`screen.yml`), 1,600 pairs in 2 shards, the run's own maps.
