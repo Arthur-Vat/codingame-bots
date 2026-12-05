@@ -68,3 +68,20 @@ Three timeouts in p50's 3,200 games, none in the others' (v040 one in the
 control's run). The smallest credit gains, and a larger one loses: a whole
 credit of the cost (p100) is well below v040. p25 is 12 above the control,
 within the noise of one screening.
+
+Second round, on fresh maps, asked by the owner ("Confirm p25, try 15 and
+35"): the same four commits again with the shares 0, 15, 25 and 35, 1,600
+pairs, 2 shards.
+Run [47525111022](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47525111022):
+
+| Variant | Elo over ice-and-fire-v040 [95%] |
+| --- | --- |
+| control (share 0) | −3.9 [−11.7, +3.9] |
+| p15 | +1.3 [−7.9, +10.5] |
+| p25 | +8.3 [−1.2, +17.7] |
+| p35 | +4.3 [−5.0, +13.7] |
+
+One timeout in p25's games, two of v040's against p15 and one against p35.
+p25 again leads, 12 above the control as in the first round: over both
+rounds, +9.4 in 3,200 pairs against −3.0 for the control. The shares on
+either side of it gain less, so the gain, if real, is small and narrow.
