@@ -1,7 +1,7 @@
 ---
 id: E146
 date: 2026-12-05
-pull_request: "none yet"
+pull_request: "#468"
 parent: ice-and-fire-v040
 hypothesis: v040's level-1 cap (E141) charges every level-1 unit beyond five, including the one that would claim a free mine spot near our HQ; letting each mine spot we hold free one more level-1 unit from the charge makes the bot claim these spots more often and beats ice-and-fire-v040.
 change: "`eval::over`: the number of level-1 units free of the charge `L1_OVER` grows by the mine spots on the side's active cells, as `SPOT_FREE` says: 1 counts only the spot (or spots, on a tie) nearest the side's HQ, 2 counts every spot. Screened with a control at 0 (v040)."
@@ -37,8 +37,9 @@ level-1 training claims it. These are observations of games, not causes.
   (the nearest spot in 1%); the same search without the charge
   (`L1_OVER = 0`) in 5% (the nearest in 3%).
 
-So the charge is part of why these spots stay free, but a small part: without
-it, the search still leaves them in 95% of these plies.
+So, in the search's plans at these positions, the charge explains little:
+without it, the search still leaves the spots in 95% of them. This replays
+the plans, not games played without the charge.
 
 ## Screening
 
@@ -58,12 +59,12 @@ v040, is 7 below it, which is the noise of one screening.
 
 ## Decision
 
-Dropped, by the owner's choice in a form ("E147: value held spots"), at
-the same time as the question why the evaluation rates a claim so low.
-Neither exception gains, and without the cap's charge at all the search
-still leaves the free spot in 95% of the plies above: the cap is not what
-keeps these spots free. E147 (branch `claude/ice-and-fire-e147-spot-value`) measures what is: a
-spot without a mine counts as any cell, and the mine comes a turn after the
-claim at the earliest, beyond the search's one-turn view. The variants stay
-on the branch `claude/ice-and-fire-e146-spot-exception` (to be archived,
-ADR 0065).
+Dropped: the owner chose, in a form, to try valuing held spots instead
+("E147: value held spots"), after asking why the evaluation rates a claim
+so low. Neither exception gained in screening, and in the plans above the
+charge changes the claim in about 4 of 100 plies. E147 (branch
+`claude/ice-and-fire-e147-spot-value`) tests another explanation: that a
+spot without a mine counts as any cell, while the mine comes a turn after
+the claim at the earliest, beyond the search's one-turn view. The variants
+stay on the branch `claude/ice-and-fire-e146-spot-exception` (to be
+archived, ADR 0065).
