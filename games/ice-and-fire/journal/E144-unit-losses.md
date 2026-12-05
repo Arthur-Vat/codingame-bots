@@ -144,3 +144,21 @@ Each variant against `ice-and-fire-v040` as before (run [47511338785](https://gi
 | f25 | `69272070b` | `CUT_UNIT_SHARE` 25, cut off only | -23.9 [-34.8, -13.1] |
 
 Faults stayed at 0 to 3 timeouts in 1,600 pairs. The faster finder lost about 8 to 9 Elo less than the slow one (j10 −31.1, j25 −32.9, on other maps), and the charge still loses clearly: what is left of the loss does not come from the finder's time, or not only.
+
+## What the charge changes in the search
+
+The owner chose (2026-12-05) to look at the positions where the charge changes the move. 2,400 middle-game positions drawn from the 160 local games of j10 against v040 (`ice-and-fire-review bank`, seed 144), each searched with 2,000 tries three times by a scratch analysis mode of the plan bot (not committed): without the charge (as v040), with f10's charge, and without it at 4,000 tries as a control of how much a plan changes from the search alone. Each plan is played on the position and the turn ended, then measured for the side that played it.
+
+The charge changes the plan in 55% of the positions (48% at game turns 7 to 10, 62% at 11 to 15), against 11% for twice the tries. The changes are small: in 41% of them one or two commands differ, most often one unit moved to another cell. Where the plan changed, after it (means):
+
+| Measure | Without the charge | With f10's charge |
+|---|---:|---:|
+| Units | 7.09 | 7.02 |
+| Units on cells the enemy can take | 5.84 | 5.79 |
+| Units the enemy can cut off by taking one cell | 2.71 | 2.55 |
+| Cells gained | 3.48 | 3.41 |
+| Enemy cells taken | 0.93 | 0.88 |
+| Gold kept | 22.4 | 23.7 |
+| Trainings | 0.81 | 0.75 |
+
+In 86% of all the positions the side has, after the plan v040 chooses, at least one unit the enemy can cut off by taking one cell, and about 6 of its 7 units stand on cells the enemy can take: the charge falls on almost every position whatever is played. It moves many plans and changes little of what it counts: 0.16 fewer units open to a cut, a little more gold kept, slightly fewer cells and trainings. These are the plans after our own turn, while the search charges the units at its leaves, after the replies it models, so the measures need not show all it weighs. The screening's loss fits a term that reorders many near-equal plans with little effect on the units it aims at; which plans are worse was not measured.
