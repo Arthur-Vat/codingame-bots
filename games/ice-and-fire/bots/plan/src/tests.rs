@@ -2418,8 +2418,13 @@ fn a_spot_of_ours_out_of_reach_is_claimed() {
     assert_eq!(claimed_spots(&taken, 0, Bits::EMPTY), spot);
     // A spot that is not ours is not.
     assert_eq!(claimed_spots(&free, 1, Bits::EMPTY), Bits::EMPTY);
-    // SPOT_CLAIM is 0 (v038): no value, whatever the state.
-    assert_eq!(spot_claim(&free, 0, Bits::EMPTY), 0);
+    // Each claimed spot counts SPOT_CLAIM (0 in v038 to v040), from game
+    // turn SPAWN_FROM; none before it.
+    use crate::eval::{SPAWN_FROM, SPOT_CLAIM};
+    assert_eq!(spot_claim(&free, 0, Bits::EMPTY), SPOT_CLAIM);
+    assert_eq!(spot_claim(&free, 0, spot), 0);
+    let early = position_at(SPAWN_FROM - 1, "1\n3 1\n", land, [20, 20], &[]);
+    assert_eq!(spot_claim(&early, 0, Bits::EMPTY), 0);
 }
 
 #[test]
