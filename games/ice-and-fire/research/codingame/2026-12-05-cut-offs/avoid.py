@@ -32,7 +32,11 @@ for b, d in ((0, 'avoid'), (1, 'avoid-b1'), (2, 'avoid-b2')):
         grp = 'cut' if (kind == 'bank' and cutu > 0) else ('control' if kind == 'control' else None)
         if grp:
             res[grp].append((wc, min(alts) if alts else None))
-    for grp in ('cut', 'control'):
+            if grp == 'cut' and b == 0:
+                res['cut, foreseen' if int(s['surprise']) >= 0 else 'cut, missed'].append((wc, min(alts) if alts else None))
+    for grp in ('cut', 'control', 'cut, foreseen', 'cut, missed'):
+        if not res[grp]:
+            continue
         x = res[grp]
         n = len(x)
         print(f'before {b} ({grp}): {n} positions; chosen exposes {st.mean(a[0] for a in x):.1f} (0 in {100*sum(a[0]==0 for a in x)/n:.0f}%); '
