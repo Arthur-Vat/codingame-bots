@@ -92,3 +92,14 @@ Faults stayed at 0 or 1 timeout in 1,600 pairs. No variant gains. Letting the fr
 
 The owner chose (2026-12-05) to narrow C and retry: only the units behind a cell the enemy can take that would cut them off (`CUT_UNIT_DIRECT` false), at smaller shares.
 
+
+Second round, the same way (run [47508088670](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47508088670)), on maps of its own:
+
+| Variant | Commit | Setting | Elo over v040 [95%] |
+|---|---|---|---|
+| ctl2 | `6a7608f64` | as in v040 | -2.6 [-10.2, +5.0] |
+| j10 | `ac79b57a9` | `CUT_UNIT_SHARE` 10, cut off only | -31.1 [-41.7, -20.6] |
+| j25 | `f3fe8b35e` | `CUT_UNIT_SHARE` 25, cut off only | -32.9 [-43.8, -22.0] |
+| j50 | `7b9b90531` | `CUT_UNIT_SHARE` 50, cut off only | -89.7 [-101.2, -78.3] |
+
+Faults stayed at 0 to 3 timeouts in 1,600 pairs. Charging only the units that would be cut off still loses, by about 30 even at a tenth of their cost, and more at larger shares. The screenings measure the switches, not why they lose: the games were not looked at.
