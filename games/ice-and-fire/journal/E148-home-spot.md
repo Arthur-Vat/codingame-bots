@@ -126,3 +126,20 @@ the rule acts, not how often across maps.
   lost both; two games prove nothing, but they show the gold the plan kept
   was being saved for the next turn. The guard blocks this case (blue
   holds 7 gold with 13 of income against our 3 kept).
+
+## Fourth round: later, with the guard
+
+The owner, 2026-12-05, after the quick look, chose to try later turns.
+Replaying the same 10 games up to game turn 20 for blue: the plans leave
+at most about 20 gold through game turn 14, the guard first allows a claim
+at game turn 15 in a game blue was already winning, and no unit of ours
+stood idle next to the spot (a claim that would cost no gold). Blue misses
+the spot because it starts owning (11, 10) as well as its HQ (RULES.md,
+"Start of the game"): its opening trains at (10, 10) and (9, 10) or
+(10, 9) and never needs the corner (10, 11), while red goes through (1, 0)
+at its first turn.
+
+The second round's rule with the guard, from game turn 11: `HOME_FROM` 11,
+`HOME_GUARD` on, the test of a decided game kept. Variants: game turns 11
+to 20 with `HOME_SPARE` 20 (l20) and with 10 (l20s10), game turns 11 to 15
+with 20 (l15), and a control with the rule off.
