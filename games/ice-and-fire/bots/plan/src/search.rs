@@ -901,7 +901,7 @@ impl Search {
                 max_evals: (limit.max_evals / share as u64).max(1),
             },
         };
-        let thought = think_in(state, leaf_limit, opening, None, (None, None));
+        let thought = think_in(state, leaf_limit, opening, None, (None, None), None);
         thought.score.unwrap_or_else(|| self.value(state))
     }
 }
@@ -1077,7 +1077,7 @@ impl Search {
         }
         match kind {
             Leaf::Think => {
-                let thought = think_in(state, limit, opening, None, (None, None));
+                let thought = think_in(state, limit, opening, None, (None, None), None);
                 thought.score.unwrap_or_else(|| self.value(state))
             }
             Leaf::Climb | Leaf::Fit => {
@@ -1149,7 +1149,8 @@ pub fn think_with(
     let window = crate::mines::in_window(state.game_turn());
     // E148: the mine spot next to our HQ, in the opening too.
     let home = crate::mines::home_window(state.game_turn()) && lethal(state).is_none();
-    let homed = (home && crate::mines::HOME_SPARE == 0)
+    let searched = crate::mines::HOME_SEARCH.is_some();
+    let homed = (home && !searched && crate::mines::HOME_SPARE == 0)
         .then(|| crate::mines::home(state))
         .filter(|(_, commands)| !commands.is_empty());
     let start = homed.as_ref().map_or(state, |(after, _)| after);
@@ -1169,7 +1170,11 @@ pub fn think_with(
         .then(|| crate::mines::invest(start))
         .filter(|(_, mines)| !mines.is_empty());
     let base = invested.as_ref().map_or(start, |(after, _)| after);
-    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH));
+    // E148, sixth round: the claim offered to the search.
+    let claim = (home && searched)
+        .then(|| crate::mines::home_claim(base))
+        .flatten();
+    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH), claim);
     if let Some((_, mines)) = invested {
         thought.commands.splice(0..0, mines);
     }
@@ -1187,7 +1192,7 @@ pub fn think_with(
     }
     // E148, second round: the spot next to our HQ with the gold the plan
     // leaves.
-    if home && crate::mines::HOME_SPARE > 0 {
+    if home && !searched && crate::mines::HOME_SPARE > 0 {
         if let Some(command) = crate::mines::home_after(state, &thought.commands) {
             thought.commands.push(command);
         }
@@ -1203,6 +1208,7 @@ fn think_in(
     opening: &mut Planned,
     guide: Option<Guide>,
     (deep, lean): (Option<usize>, Option<Lean>),
+    claim: Option<Command>,
 ) -> Thought {
     let me = state.to_act();
     let mut thought = Thought::default();
@@ -1285,8 +1291,10 @@ fn think_in(
         .as_ref()
         .filter(|g| g.start)
         .map(|g| Action::Many(g.plan.clone()));
+    // E148: a climb that starts with the claim, after the strategic one.
+    let mut claim_start = claim.map(Action::One);
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
-        let started = match start.take() {
+        let started = match start.take().or_else(|| claim_start.take()) {
             Some(action) => search.forced(state, &action, &memory),
             None => None,
         };
@@ -1374,12 +1382,19 @@ fn think_in(
     // replies, the latest on a tie. The latest is always scored; earlier ones
     // while time remains.
     let late = || limit.hard.is_some_and(|t| Instant::now() >= t);
+    // E148: a plan that holds the claim scores the margin more.
+    let margin = |plan: &Plan| {
+        claim
+            .filter(|c| plan.commands.contains(c))
+            .and(crate::mines::HOME_SEARCH)
+            .unwrap_or(0)
+    };
     let mut scores: Vec<Option<i64>> = vec![None; plans.len()];
     for index in (0..plans.len()).rev() {
         if index + 1 < plans.len() && late() {
             break;
         }
-        scores[index] = Some(search.final_score(&plans[index], &memory));
+        scores[index] = Some(search.final_score(&plans[index], &memory) + margin(&plans[index]));
     }
     let pick = |scores: &[Option<i64>]| {
         let mut best: Option<(i64, usize)> = None;
@@ -1405,7 +1420,7 @@ fn think_in(
             .unwrap_or_else(|| search.answers(&plans[index].end));
         plans[index].own = Some(found);
         thought.checks += 1;
-        scores[index] = Some(search.final_score(&plans[index], &memory));
+        scores[index] = Some(search.final_score(&plans[index], &memory) + margin(&plans[index]));
         best = pick(&scores);
     }
     if let Some(lean) = lean.filter(|lean| !lean.free || ended_early) {
@@ -1417,7 +1432,9 @@ fn think_in(
     } else if let Some(width) = deep {
         let started = Instant::now();
         for (index, score) in scores.iter_mut().enumerate() {
-            score.get_or_insert_with(|| search.final_score(&plans[index], &memory));
+            score.get_or_insert_with(|| {
+                search.final_score(&plans[index], &memory) + margin(&plans[index])
+            });
         }
         best = pick(&scores);
         let today = best.map(|(_, index)| index);

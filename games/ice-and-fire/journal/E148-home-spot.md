@@ -198,3 +198,23 @@ able to pay its chain to the other HQ within a turn); the guard stopped
 22. So the later rounds' rules are level because they hardly act, not
 because a claim costs nothing; the first round's rule, which made room for
 the claim before the search, lost.
+
+## Sixth round: the claim inside the search
+
+The owner, 2026-12-05, after the look at CodinGame's games: "Put the claim
+inside the search". `mines::HOME_SEARCH`: on the turn the bot plays, when
+the fifth round's spot exists (within `HOME_NEAR` = 6 of our HQ, neutral,
+next to our active cells, out of the enemy's reach) and the game is not
+decided, one climb starts with the training on it (after the strategic
+one, if any), and in the final choice a plan that holds that training
+scores `HOME_SEARCH` more: it is played when it scores within that margin
+of the best plan without it. The search's own model of the opponent's
+replies weighs the gold it spends. The opening (game turns 1 to 6) is
+unchanged; the window is game turns 1 to 20, so 7 to 20 in effect.
+Variants: margin 0 (the claim's climb alone), 15 and 30, and a control with
+the rule off.
+
+Locally, 5 pairs of margin 30 against v041 on the 10 maps of the quick
+look (seed 9148): blue took (10, 11) at game turns 16, 13 and 9 in the
+three games where v041 never owned it, its mine following two to three
+turns later; red's games were unchanged there.

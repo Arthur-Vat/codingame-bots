@@ -92,7 +92,7 @@ pub const SEED_AREA: u8 = 3;
 /// our HQ before the search; `None` for never (v041). The owner, 2026-12-05:
 /// "Try to take it in the first 10 turns, unless we are clearly winning or
 /// losing". It acts on the turn the bot plays only.
-pub const HOME_UNTIL: Option<u32> = Some(20);
+pub const HOME_UNTIL: Option<u32> = None;
 
 /// E148: the first game turn on which [`home`] acts.
 pub const HOME_FROM: u32 = 1;
@@ -110,7 +110,7 @@ pub const HOME_MARGIN: i64 = 8;
 /// gold unspent: the training is added to the end of the plan, which stays
 /// as the search chose it ([`home_after`]). The owner, 2026-12-05: "Retry
 /// only with spare gold". 0 for before the search (the first round).
-pub const HOME_SPARE: i64 = 10;
+pub const HOME_SPARE: i64 = 0;
 
 /// E148, third round: whether [`home_after`] also leaves the spot when the
 /// opponent could outspend us: when its gold plus its income is at least
@@ -118,7 +118,7 @@ pub const HOME_SPARE: i64 = 10;
 /// opponent is stacking money we may not want to get a mine spot in a
 /// deterministic way and not taking into account that we could need this
 /// extra gold to defend next".
-pub const HOME_GUARD: bool = true;
+pub const HOME_GUARD: bool = false;
 
 /// E148, fifth round: when set, [`home`] claims, in place of the spot
 /// next to our HQ, the neutral mine spot nearest our HQ (Manhattan
@@ -126,7 +126,15 @@ pub const HOME_GUARD: bool = true;
 /// cannot take at its next turn ([`reach`]). The owner, 2026-12-05: "It
 /// shouldn't be only the spot next to the HQ, also spots that are close to
 /// our HQ and not exposed". `None` for the spot next to our HQ alone.
-pub const HOME_NEAR: Option<usize> = Some(6);
+pub const HOME_NEAR: Option<usize> = None;
+
+/// E148, sixth round: when set, the claim is offered to the search instead
+/// of added before or after it ([`home_claim`]): one climb of the turn the
+/// bot plays starts with it, and a plan that holds it scores this margin
+/// more in the final choice, so that it is played when it scores within the
+/// margin of the best plan without it. The owner, 2026-12-05: "Put the
+/// claim inside the search". `None` for the rules of the earlier rounds.
+pub const HOME_SEARCH: Option<i64> = None;
 
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
@@ -340,6 +348,13 @@ pub fn home(state: &State) -> (State, Vec<Command>) {
         return none();
     }
     (after, vec![command])
+}
+
+/// The claim [`HOME_SEARCH`] offers the search in `state`: [`home`]'s
+/// training, if any. The caller has checked the turn and that no lethal
+/// chain exists.
+pub fn home_claim(state: &State) -> Option<Command> {
+    home(state).1.first().copied()
 }
 
 /// The command [`HOME_SPARE`] adds to the end of `plan`, played in `state`:
