@@ -10,7 +10,7 @@ sprt: accepted
 elo: +12.6 [+3.0, +22.2]
 pairs: 1600
 full_time: +12.6 [+3.0, +22.2]
-decision: waiting
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -75,4 +75,4 @@ The owner chose in a form (2026-12-05) to run the SPRT of `expf`.
 
 On #462 at head `b736ec4`, at CodinGame's speed and real limit, in blocks of 10 pairs over 8 runners, on the candidate's own seed 1138581726947556709 (ADR 0066) ([run 47502537488](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47502537488)): the smoke test against `random` won its 100 pairs; against `ice-and-fire-v039`, after 1,600 pairs (3,200 games), +12.6 [+3.0, +22.2], LLR 3.20 (bounds ±2.94): accepted. Faults: 8 timeouts of v040 and 8 of v039 in 3,200 games, no crash or invalid answer.
 
-The estimate is below +15, so by ADR 0062 the gain waits for the next experiment's release, with #462 left open.
+The estimate is below +15, so by ADR 0062 the gain would wait for the next experiment's release; the owner chose (2026-12-05, "Ship v040 alone") to release v040 on its own, as with v038.
