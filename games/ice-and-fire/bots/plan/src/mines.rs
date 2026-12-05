@@ -92,7 +92,7 @@ pub const SEED_AREA: u8 = 3;
 /// our HQ before the search; `None` for never (v041). The owner, 2026-12-05:
 /// "Try to take it in the first 10 turns, unless we are clearly winning or
 /// losing". It acts on the turn the bot plays only.
-pub const HOME_UNTIL: Option<u32> = Some(20);
+pub const HOME_UNTIL: Option<u32> = Some(15);
 
 /// E148: the first game turn on which [`home`] acts.
 pub const HOME_FROM: u32 = 11;
@@ -110,7 +110,7 @@ pub const HOME_MARGIN: i64 = 8;
 /// gold unspent: the training is added to the end of the plan, which stays
 /// as the search chose it ([`home_after`]). The owner, 2026-12-05: "Retry
 /// only with spare gold". 0 for before the search (the first round).
-pub const HOME_SPARE: i64 = 10;
+pub const HOME_SPARE: i64 = 20;
 
 /// E148, third round: whether [`home_after`] also leaves the spot when the
 /// opponent could outspend us: when its gold plus its income is at least
