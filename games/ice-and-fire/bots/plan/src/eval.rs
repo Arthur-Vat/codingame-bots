@@ -707,7 +707,7 @@ pub const SPOT_CLAIM: i64 = 8;
 
 /// E143: the first game turn on which [`SPOT_CLAIM`] counts ([`SPAWN_FROM`]
 /// in E141).
-pub const SPOT_FROM: u32 = 7;
+pub const SPOT_FROM: u32 = SPAWN_FROM;
 
 /// E141: the last game turn on which [`SPOT_CLAIM`] counts.
 pub const SPOT_UNTIL: u32 = 20;
@@ -716,7 +716,7 @@ pub const SPOT_UNTIL: u32 = 20;
 /// side's active cells counts when the enemy can take it at its next turn,
 /// so that the spots near the front are worth taking too: 0 for none
 /// (E141).
-pub const SPOT_EXPOSED_SHARE: i64 = 0;
+pub const SPOT_EXPOSED_SHARE: i64 = 50;
 
 /// What the mine spots on the active cells of `seat` count (E141's
 /// [`SPOT_CLAIM`]): the full value for those the enemy cannot take at its
