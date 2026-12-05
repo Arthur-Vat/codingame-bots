@@ -407,3 +407,40 @@ The check, written before it was run:
     effect, and only the screening can say whether it hurts.
 - **What it does not show.** Whether a claim is the better move, or what
   it is worth in games: the screening judges that.
+
+Results. At 600 tries; 300 tries in brackets. A claim is a training or a
+move onto the closest spot. "Differs" counts the positions without a claim
+where the plan differs from control9's: the side effect of a change to the
+evaluation.
+
+| | claims of 330 | control9's plan and the claim | fewer purchases than control9 | differs | claims of 165 counter-examples | fewer purchases there |
+|---|---|---|---|---|---|---|
+| control9 | 7 (9) | – | – | – | 5 (4) | – |
+| a15 | 50 (55) | 42 (45) | 2 (2) | 0 (0) | 7 (6) | 2 (0) |
+| a15m | 60 (65) | 52 (55) | 2 (2) | 0 (0) | 8 (7) | 2 (0) |
+| p50 | 16 (9) | 1 (1) | 4 (2) | 194 (187) | 7 (4) | 4 (3) |
+| a15p50 | 57 (54) | 19 (18) | 12 (9) | 171 (159) | 8 (5) | 4 (3) |
+| k10 | 54 (50) | 21 (21) | 8 (6) | 8 (10) | 23 (22) | 5 (4) |
+| kw | 62 (60) | 25 (23) | 14 (9) | 12 (10) | 24 (26) | 4 (5) |
+| p50f | 25 (23) | 3 (3) | 4 (3) | 203 (208) | 16 (13) | 11 (10) |
+
+- Adding the claim to the chosen plan (a15, a15m) claims the most cleanly:
+  - 15% and 18% of the positions, against 2% for control9 (a15m by moving
+    an idle unit in 10 more);
+  - almost every claim is control9's plan with the claim added;
+  - the plan is otherwise unchanged everywhere;
+  - on the counter-examples, it claims barely more than control9.
+
+  Most of the other claims counted for them are control9's own (moves
+  onto the spot).
+- The floor on the pressure term (p50, a15p50, p50f):
+  - changes the plan in about 60% of the positions, which is much more than
+    the claim;
+  - claims little by itself;
+  - with the cap exemption, costs purchases on the counter-examples (11).
+- The credits (k10, kw):
+  - claim as often as a15m, but under half of their claims are control9's
+    plan with the claim;
+  - claim in 14–16% of the counter-examples, where gold is short, at times
+    in place of another purchase.
+- The rates held at 300 tries.
