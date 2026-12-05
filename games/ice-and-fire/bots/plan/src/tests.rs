@@ -2448,3 +2448,23 @@ fn an_unclaimed_spot_two_trainings_away_is_offered_as_a_chain() {
     spot_chains(&state, 10, 2, &mut out);
     assert!(out.is_empty(), "{} actions", out.len());
 }
+
+#[test]
+fn the_home_spots_are_those_nearest_each_hq() {
+    use crate::eval::home_spots;
+    use ice_and_fire_engine::{Bits, HQ, SIZE};
+    // E146: a spot two steps from red's HQ (0, 0), one three steps away,
+    // and two tied at two steps from blue's HQ (11, 11).
+    let cell = |x: usize, y: usize| y * SIZE + x;
+    assert_eq!(HQ, [cell(0, 0), cell(SIZE - 1, SIZE - 1)]);
+    let spots = Bits::cell(cell(1, 1))
+        | Bits::cell(cell(3, 0))
+        | Bits::cell(cell(9, 11))
+        | Bits::cell(cell(10, 10));
+    assert_eq!(home_spots(spots, 0), Bits::cell(cell(1, 1)));
+    assert_eq!(
+        home_spots(spots, 1),
+        Bits::cell(cell(9, 11)) | Bits::cell(cell(10, 10))
+    );
+    assert_eq!(home_spots(Bits::EMPTY, 0), Bits::EMPTY);
+}

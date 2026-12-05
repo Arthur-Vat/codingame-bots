@@ -734,13 +734,45 @@ pub const L1_FREE: i64 = 5;
 /// (screened 4, 6 and 10); 0 for nothing (v038).
 pub const L1_OVER: i64 = 6;
 
-/// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141).
+/// E146: which mine spots on a side's active cells each let one more
+/// level-1 unit go free of [`L1_OVER`], so that the unit that claims a free
+/// spot costs nothing: 0 none (v040), 1 the spot nearest the side's HQ
+/// ([`home_spots`]), 2 every spot.
+pub const SPOT_FREE: u8 = 0;
+
+/// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141), the
+/// mine spots it holds raising that number as [`SPOT_FREE`] says (E146).
 pub(crate) fn over(state: &State, seat: usize) -> i64 {
     if L1_OVER == 0 || state.game_turn() < SPAWN_FROM {
         return 0;
     }
     let ones = state.units(seat) & state.active(seat) & state.units_of_level(1);
-    L1_OVER * (i64::from(ones.count()) - L1_FREE).max(0)
+    L1_OVER * (i64::from(ones.count()) - L1_FREE - spot_free(state, seat)).max(0)
+}
+
+/// The mine spots on `seat`'s active cells that [`SPOT_FREE`] counts.
+pub(crate) fn spot_free(state: &State, seat: usize) -> i64 {
+    let held = state.active(seat) & state.map().spots;
+    match SPOT_FREE {
+        1 => i64::from((held & home_spots(state.map().spots, seat)).count()),
+        2 => i64::from(held.count()),
+        _ => 0,
+    }
+}
+
+/// The mine spots of `spots` nearest `seat`'s HQ (by steps along the
+/// rows and columns), ties kept.
+pub(crate) fn home_spots(spots: Bits, seat: usize) -> Bits {
+    let hq = HQ[seat];
+    let dist = |c: usize| (c % SIZE).abs_diff(hq % SIZE) + (c / SIZE).abs_diff(hq / SIZE);
+    let near = spots.iter().map(dist).min();
+    let mut out = Bits::EMPTY;
+    for cell in spots.iter() {
+        if Some(dist(cell)) == near {
+            out |= Bits::cell(cell);
+        }
+    }
+    out
 }
 
 /// What each frontier cell of a side guarded by one of its towers counts
