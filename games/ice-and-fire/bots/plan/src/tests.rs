@@ -2448,3 +2448,23 @@ fn an_unclaimed_spot_two_trainings_away_is_offered_as_a_chain() {
     spot_chains(&state, 10, 2, &mut out);
     assert!(out.is_empty(), "{} actions", out.len());
 }
+
+#[test]
+fn the_credit_counts_the_opponents_units_a_plan_removes() {
+    use crate::search::{prey, removed_cost};
+    // E145: the prey are the opponent's units at their training cost, and at
+    // the root none of them is removed yet.
+    for state in positions(145, &[12, 20, 30]) {
+        let me = state.to_act();
+        let units = prey(&state, me);
+        let cost: i64 = units.iter().map(|&(_, c)| c).sum();
+        let by_level: i64 = (1..=3u8)
+            .map(|l| {
+                10 * i64::from(l)
+                    * i64::from((state.units(1 - me) & state.units_of_level(l)).count())
+            })
+            .sum();
+        assert_eq!(cost, by_level);
+        assert_eq!(removed_cost(&units, &state, me), 0);
+    }
+}

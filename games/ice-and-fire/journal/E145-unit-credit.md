@@ -1,0 +1,57 @@
+---
+id: E145
+date: 2026-12-05
+pull_request: "none yet"
+parent: ice-and-fire-v040
+hypothesis: At game turns 7 to 12 against zasmu, a cut of the opponent's units is there in about three plies of four for both sides, but v039 takes one in 23% of its chances and zasmu in 38%; v039's search rates the cuts it misses, completed, a median 55 below the plan it chose, mostly before any reply (the level-3 cuts 115 of 121 points), through the upkeep, gold and pressure terms. Crediting a plan at the root with a share of the training cost of the opponent's units it removes makes the search take more of these cuts and beats ice-and-fire-v040.
+change: "`search::rate`: at the root (not in the opponent's model or the deeper searches), a plan's score, after the worst modeled reply, gains `PREY_SHARE`% of the training cost (10 a level) of the opponent's units of the root that the plan removed: their cell is ours or no longer active for the opponent. Screened at 25, 50 and 100%, with a control at 0."
+release: none
+sprt: pending
+elo: none
+pairs: none
+full_time: none
+decision: pending
+cg_rank: none
+---
+
+## Why
+
+Asked by the owner on 2026-12-05 ("E145: credit at the root"), after the
+study of our cuts of zasmu's units in v039's 368 CodinGame games against
+him (`research/codingame/2026-12-05-our-cuts.md`). Its findings, all
+observations of these games:
+
+- At game turns 7 to 12 a cut of at least one of the other's units is there
+  for us in 72% of our plies and for zasmu in 74%, of about the same size
+  (17.5 and 18.1 in training cost). zasmu takes a unit in 38% of his, we in
+  23% of ours; in game turns 13 to 20 both take about as often (46% and
+  43%).
+- At the plies where we took none, v039's search (2,000 tries) lists a plan
+  that takes a unit among its 8 best in 19%. The finder's cut played first
+  and the turn completed by the search scores a median 55 below the plan
+  chosen, and the cuts that need a level-3 unit 121 on average, of which 115
+  even if zasmu does nothing.
+- By the evaluation's terms, with zasmu doing nothing, the level-3 cuts lose
+  most through income (+90 for the chosen plan, the unit's upkeep), pressure
+  (+44, the gold kept for a strike), the threatened cells (+31) and gold
+  (+30), against what they gain in units (−45) and the strong units' term
+  (−46, which gives back part of a level-3 unit's upkeep).
+
+E144 charged a plan at the root for our units the enemy could cut off and
+did not gain (−6.1 at best). This is the other side: a credit for the
+enemy's units we remove.
+
+## The change
+
+`bots/plan/src/search.rs`: `PREY_SHARE`, the share; `prey`, the opponent's
+units of the root by cell and cost, kept by the root's `Search` only when
+the share is above 0; `removed_cost`, the cost of those no longer standing
+at the end of a plan; `Search::credit` adds the share of it in `rate`,
+after the worst reply (the bound of the replies' loop lowered by it). The
+opponent's model and the deeper searches (E120's lean step) keep no prey,
+so they rate as before. A test checks the prey's costs.
+
+## Screening
+
+Variants on `ice-and-fire-v040`, against it, 1,600 pairs, 2 shards
+(`screen.yml`).
