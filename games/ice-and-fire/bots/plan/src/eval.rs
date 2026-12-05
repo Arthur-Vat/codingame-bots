@@ -704,7 +704,7 @@ pub(crate) fn crowd_back(state: &State, seat: usize) -> i64 {
 /// to reach unclaimed mine spots that could be reached easily", with
 /// [`crate::actions::SPOT_REACH`]); 0 for nothing (v038). E111 counted free
 /// spots until game turn 14 (level).
-pub const SPOT_CLAIM: i64 = 0;
+pub const SPOT_CLAIM: i64 = 5;
 
 /// E141: the last game turn on which [`SPOT_CLAIM`] counts.
 pub const SPOT_UNTIL: u32 = 20;
@@ -712,7 +712,7 @@ pub const SPOT_UNTIL: u32 = 20;
 /// E147: whether [`SPOT_CLAIM`] counts only the mine spot nearest the
 /// side's HQ ([`home_spots`]), the one the owner saw left free in arena
 /// games, rather than every spot; false for every spot (E141).
-pub const SPOT_NEAREST: bool = false;
+pub const SPOT_NEAREST: bool = true;
 
 /// What the free safe mine spots of `seat` count (E141's [`SPOT_CLAIM`]);
 /// `exposed` is the side's cells the enemy can take at its next turn.
