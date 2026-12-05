@@ -104,3 +104,25 @@ lost about 38 Elo without it in the second round, now plays as the control
 does. No variant of the three rounds beats its control. The controls
 themselves, the same bot as v041, range from −8.9 to +3.0: differences
 below about 12 Elo between two screenings are within that noise.
+
+## On specific games
+
+A quick look, asked by the owner after the third round: 5 local pairs of
+v041, a10, a20, a10g and a20g each against v041, on the same 10 maps (seed
+9148), replayed to read each side's gold before and after its plan and the
+opponent's gold and income at game turns 1 to 12. Ten games: they show how
+the rule acts, not how often across maps.
+
+- As red, every bot trains on (1, 0) at game turn 1 (the opening's first
+  turn), so the rule never acts for red.
+- As blue, v041 does not own (10, 11) by game turn 12 on 3 of the 5 maps.
+- The plans of game turns 1 to 10 leave 0 to 14 gold, so a20, a10g and a20g
+  never acted in these games, and played turns 1 to 12 exactly as v041
+  did: being level with the control there means acting rarely, not a
+  harmless claim.
+- a10 acted twice, both as blue at game turn 6, where v041's plan kept 13
+  gold and spent 25 of its 28 at turn 7. a10 claimed with 10 of the 13, so
+  it had 18 at turn 7 instead of 28. v041 won both of these games and a10
+  lost both; two games prove nothing, but they show the gold the plan kept
+  was being saved for the next turn. The guard blocks this case (blue
+  holds 7 gold with 13 of income against our 3 kept).
