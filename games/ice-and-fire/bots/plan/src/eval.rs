@@ -82,7 +82,9 @@
 //!   [`SPOT_UNTIL`], each mine spot on a side's active cells that the
 //!   enemy cannot take at its next turn counts [`SPOT_CLAIM`] for it
 //!   ([`spot_claim`]), so that units are trained to take unclaimed spots
-//!   (offered as chains by `actions::SPOT_REACH`); off (v038).
+//!   (offered as chains by `actions::SPOT_REACH`); off (v038). E143 adds
+//!   [`SPOT_FROM`], the first turn it counts, and [`SPOT_EXPOSED_SHARE`],
+//!   what a spot the enemy can take counts.
 
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
@@ -703,16 +705,31 @@ pub(crate) fn crowd_back(state: &State, seat: usize) -> i64 {
 /// spots until game turn 14 (level).
 pub const SPOT_CLAIM: i64 = 0;
 
+/// E143: the first game turn on which [`SPOT_CLAIM`] counts ([`SPAWN_FROM`]
+/// in E141).
+pub const SPOT_FROM: u32 = SPAWN_FROM;
+
 /// E141: the last game turn on which [`SPOT_CLAIM`] counts.
 pub const SPOT_UNTIL: u32 = 20;
 
-/// What the free safe mine spots of `seat` count (E141's [`SPOT_CLAIM`]);
-/// `exposed` is the side's cells the enemy can take at its next turn.
+/// E143: the share, in percent, of [`SPOT_CLAIM`] that a mine spot on a
+/// side's active cells counts when the enemy can take it at its next turn,
+/// so that the spots near the front are worth taking too: 0 for none
+/// (E141).
+pub const SPOT_EXPOSED_SHARE: i64 = 0;
+
+/// What the mine spots on the active cells of `seat` count (E141's
+/// [`SPOT_CLAIM`]): the full value for those the enemy cannot take at its
+/// next turn ([`claimed_spots`]), [`SPOT_EXPOSED_SHARE`] percent of it for
+/// the others. `exposed` is the side's cells the enemy can take at its next
+/// turn.
 pub(crate) fn spot_claim(state: &State, seat: usize, exposed: Bits) -> i64 {
-    if SPOT_CLAIM == 0 || !(SPAWN_FROM..=SPOT_UNTIL).contains(&state.game_turn()) {
+    if SPOT_CLAIM == 0 || !(SPOT_FROM..=SPOT_UNTIL).contains(&state.game_turn()) {
         return 0;
     }
-    SPOT_CLAIM * i64::from(claimed_spots(state, seat, exposed).count())
+    let safe = i64::from(claimed_spots(state, seat, exposed).count());
+    let open = i64::from((state.active(seat) & state.map().spots & exposed).count());
+    SPOT_CLAIM * safe + SPOT_CLAIM * SPOT_EXPOSED_SHARE * open / 100
 }
 
 /// The mine spots of `seat` that [`spot_claim`] counts: on its active
