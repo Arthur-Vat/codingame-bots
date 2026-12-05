@@ -1,16 +1,16 @@
 ---
 id: E142
 date: 2026-12-05
-pull_request: 462
+pull_request: "#462"
 parent: ice-and-fire-v039
 hypothesis: In the middle game we leave the mine spots 2 to 5 steps from the enemy empty about twice as often as zasmu and keep the gold; a search that values those mines and charges kept gold spends it on income and beats ice-and-fire-v039.
 change: "The candidate (the screenings' `expf`): a mine on a side's active cells that the enemy can take at its next turn counts the same bonus beyond its income as a safe one (`eval::MINE_EXPOSED_SHARE` 100), mines still offered only on the costliest spots for the enemy to reach (`actions::MINE_SPOT`, as in v039). The other switches screened stay in the source, off: `SURPLUS_SHARE` (with `SURPLUS_FROM`, `SURPLUS_GOLD`)."
 release: ice-and-fire-v040
-sprt: pending
-elo: none
-pairs: none
-full_time: none
-decision: pending
+sprt: accepted
+elo: +12.6 [+3.0, +22.2]
+pairs: 1600
+full_time: +12.6 [+3.0, +22.2]
+decision: waiting
 cg_rank: not reported
 ---
 
@@ -73,4 +73,6 @@ The owner chose in a form (2026-12-05) to run the SPRT of `expf`.
 
 ## SPRT
 
-To come: the SPRT workflow on the pull request, against `ice-and-fire-v039`.
+On #462 at head `b736ec4`, at CodinGame's speed and real limit, in blocks of 10 pairs over 8 runners, on the candidate's own seed 1138581726947556709 (ADR 0066) ([run 47502537488](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47502537488)): the smoke test against `random` won its 100 pairs; against `ice-and-fire-v039`, after 1,600 pairs (3,200 games), +12.6 [+3.0, +22.2], LLR 3.20 (bounds ±2.94): accepted. Faults: 8 timeouts of v040 and 8 of v039 in 3,200 games, no crash or invalid answer.
+
+The estimate is below +15, so by ADR 0062 the gain waits for the next experiment's release, with #462 left open.
