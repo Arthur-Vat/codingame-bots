@@ -316,3 +316,30 @@ The check, written before it was run:
   whether the rates hold with less search.
 - **What it does not show.** Whether a claim is the better move, or what it
   is worth in games: the screening judges that.
+
+Results (600 tries; 300 tries in brackets). "Claims" are positions where
+the bot trains on the closest spot; the other rows split them against
+control's plan on the same position.
+
+| | control | c15a | c30a |
+|---|---|---|---|
+| claims, of 330 positions | 2 (2) | 25 (20) | 45 (37) |
+| control's plan and the claim | – | 15 (10) | 18 (12) |
+| control's purchases, other moves | – | 7 (4) | 19 (11) |
+| fewer mines or towers than control | – | 0 (4) | 2 (6) |
+| claims, of 165 counter-examples | 1 (1) | 9 (7) | 15 (18) |
+
+- On the chosen positions, c15a claims in 7.6% and c30a in 13.6%. The
+  search keeps declining the claim in the others, even with 30 gold or more
+  left.
+- The rule that keeps mines and towers held at 600 tries for c15a. It did
+  not hold for c30a, nor for either at 300 tries. It compares with the
+  variant's own best plan, so a search with less time gets it wrong more
+  often.
+- On the counter-examples (less than 30 gold left by the move played), the
+  claims mostly take the place of a training. Of c30a's 15:
+  - 10 drop a level-1 or level-2 unit;
+  - 2 drop a level-2 unit for a mine and the claim;
+  - 3 cost nothing.
+
+  The rule protects mines and towers, not units, and has no gold condition.
