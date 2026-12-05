@@ -134,3 +134,13 @@ With 52 to 54 games a size, the two bots lose units at about the same rate, j10 
 The owner chose (2026-12-05) to make the cut-off finder cheap, then screen C again. `eval::cut_off_cells` now finds the cells each exposed joint alone cuts off in one pass that floods the land reached from the HQ without any joint first, and each joint's flood starts from it; its result is kept in a cache by land, joints and HQ, as the shape term keeps its own, since most actions of a search leave one side's land and the cells the enemy can take as they were. A test checks it against a flood from the HQ without each joint on 2,000 random lands, and at 1,500 tries a turn the new j10 played the same moves as the old one in 6 games out of 6. At 4,000 tries a turn it answers in 46 to 48 ms against v040's 42 to 43 (median, 4 pairs, twice), about 10% more time against 40% to 50% before.
 
 Third round: ctl3 (as in v040), f10 and f25 (`CUT_UNIT_SHARE` 10 and 25, cut off only, as j10 and j25 with the faster finder).
+
+Each variant against `ice-and-fire-v040` as before (run [47511338785](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47511338785)), on maps of its own:
+
+| Variant | Commit | Setting | Elo over v040 [95%] |
+|---|---|---|---|
+| ctl3 | `c33a691f2` | as in v040 | -3.3 [-10.5, +4.0] |
+| f10 | `da7534235` | `CUT_UNIT_SHARE` 10, cut off only | -23.3 [-34.0, -12.6] |
+| f25 | `69272070b` | `CUT_UNIT_SHARE` 25, cut off only | -23.9 [-34.8, -13.1] |
+
+Faults stayed at 0 to 3 timeouts in 1,600 pairs. The faster finder lost about 8 to 9 Elo less than the slow one (j10 −31.1, j25 −32.9, on other maps), and the charge still loses clearly: what is left of the loss does not come from the finder's time, or not only.
