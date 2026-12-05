@@ -2561,3 +2561,26 @@ fn the_spot_next_to_our_hq_is_claimed_after_the_plan_with_spare_gold() {
         (!HOME_GUARD && HOME_SPARE <= 50).then_some(claim)
     );
 }
+
+#[test]
+fn the_nearest_safe_neutral_spot_within_reach_of_our_hq_is_found() {
+    use crate::mines::near_safe_spot;
+    // Our land is (0..4, 0) and (0..4, 1); the spot (4, 0) is neutral, next
+    // to our land, at distance 4 from our HQ; (5, 0), at distance 5, is not
+    // next to our land; blue is far away behind void.
+    let land = closed_land("OOOO..######");
+    let state = position_at(10, "2\n4 0\n5 0\n", land, [30, 20], &[]);
+    assert_eq!(near_safe_spot(&state, 0, 4), Some(4));
+    assert_eq!(near_safe_spot(&state, 0, 6), Some(4));
+    // Within 3: none.
+    assert_eq!(near_safe_spot(&state, 0, 3), None);
+    // With (4, 0) ours, (5, 0) is next to our land.
+    let held = position_at(
+        10,
+        "2\n4 0\n5 0\n",
+        closed_land("OOOOO.######"),
+        [30, 20],
+        &[],
+    );
+    assert_eq!(near_safe_spot(&held, 0, 6), Some(5));
+}

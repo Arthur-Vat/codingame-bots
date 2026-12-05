@@ -9,7 +9,7 @@
 //! even and safe land, [`SPOT_SEED`] trains a unit that heads for an
 //! unclaimed spot before the search.
 
-use ice_and_fire_engine::{Bits, Command, State, CELLS, HQ};
+use ice_and_fire_engine::{Bits, Command, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::cost_to;
 use ice_and_fire_tactics::cut::cuts;
 
@@ -92,10 +92,10 @@ pub const SEED_AREA: u8 = 3;
 /// our HQ before the search; `None` for never (v041). The owner, 2026-12-05:
 /// "Try to take it in the first 10 turns, unless we are clearly winning or
 /// losing". It acts on the turn the bot plays only.
-pub const HOME_UNTIL: Option<u32> = Some(15);
+pub const HOME_UNTIL: Option<u32> = None;
 
 /// E148: the first game turn on which [`home`] acts.
-pub const HOME_FROM: u32 = 11;
+pub const HOME_FROM: u32 = 1;
 
 /// E148: whether [`home`] also builds the mine on the spot once it is ours,
 /// active and empty.
@@ -110,7 +110,7 @@ pub const HOME_MARGIN: i64 = 8;
 /// gold unspent: the training is added to the end of the plan, which stays
 /// as the search chose it ([`home_after`]). The owner, 2026-12-05: "Retry
 /// only with spare gold". 0 for before the search (the first round).
-pub const HOME_SPARE: i64 = 20;
+pub const HOME_SPARE: i64 = 0;
 
 /// E148, third round: whether [`home_after`] also leaves the spot when the
 /// opponent could outspend us: when its gold plus its income is at least
@@ -118,7 +118,15 @@ pub const HOME_SPARE: i64 = 20;
 /// opponent is stacking money we may not want to get a mine spot in a
 /// deterministic way and not taking into account that we could need this
 /// extra gold to defend next".
-pub const HOME_GUARD: bool = true;
+pub const HOME_GUARD: bool = false;
+
+/// E148, fifth round: when set, [`home`] claims, in place of the spot
+/// next to our HQ, the neutral mine spot nearest our HQ (Manhattan
+/// distance) within this distance that we can train on and the enemy
+/// cannot take at its next turn ([`reach`]). The owner, 2026-12-05: "It
+/// shouldn't be only the spot next to the HQ, also spots that are close to
+/// our HQ and not exposed". `None` for the spot next to our HQ alone.
+pub const HOME_NEAR: Option<usize> = None;
 
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
@@ -268,6 +276,30 @@ pub fn home_spot(state: &State, seat: usize) -> Option<usize> {
         .next()
 }
 
+/// The mine spot [`home`] claims for `seat`: with [`HOME_NEAR`],
+/// [`near_safe_spot`]'s; else [`home_spot`].
+pub fn home_target(state: &State, seat: usize) -> Option<usize> {
+    match HOME_NEAR {
+        Some(near) => near_safe_spot(state, seat, near),
+        None => home_spot(state, seat),
+    }
+}
+
+/// The neutral mine spot nearest `seat`'s HQ within `near` (Manhattan
+/// distance), next to its active cells and out of the enemy's [`reach`], the
+/// lowest cell on a tie.
+pub fn near_safe_spot(state: &State, seat: usize, near: usize) -> Option<usize> {
+    let (hx, hy) = (HQ[seat] % SIZE, HQ[seat] / SIZE);
+    let distance = |cell: usize| (cell % SIZE).abs_diff(hx) + (cell / SIZE).abs_diff(hy);
+    let neutral = state.map().valid.and_not(state.owned(0) | state.owned(1));
+    let candidates =
+        (state.map().spots & neutral & state.near_active(seat)).and_not(reach(state, 1 - seat));
+    candidates
+        .iter()
+        .filter(|&cell| distance(cell) <= near)
+        .min_by_key(|&cell| (distance(cell), cell))
+}
+
 /// Whether the game is clearly won or lost for the player to act (E148):
 /// either side leads by more than [`HOME_MARGIN`] active cells, or can pay
 /// its chain to the other's HQ with its gold plus its income.
@@ -278,7 +310,8 @@ pub fn decided(state: &State) -> bool {
 }
 
 /// The command [`HOME_UNTIL`] plays in `state` and the state after it: a
-/// level-1 unit trained on the mine spot next to our HQ while it is
+/// level-1 unit trained on the mine spot next to our HQ (or
+/// [`home_target`]'s) while it is
 /// neutral, or with [`HOME_MINE`] the mine on it once it is ours, active and
 /// empty; nothing when the game is [`decided`], or the command is not
 /// legal (gold). The caller has checked the turn and that no lethal chain
@@ -286,7 +319,7 @@ pub fn decided(state: &State) -> bool {
 pub fn home(state: &State) -> (State, Vec<Command>) {
     let me = state.to_act();
     let none = || (state.clone(), Vec::new());
-    let Some(spot) = home_spot(state, me) else {
+    let Some(spot) = home_target(state, me) else {
         return none();
     };
     if decided(state) {

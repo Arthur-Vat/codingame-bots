@@ -143,3 +143,16 @@ The second round's rule with the guard, from game turn 11: `HOME_FROM` 11,
 `HOME_GUARD` on, the test of a decided game kept. Variants: game turns 11
 to 20 with `HOME_SPARE` 20 (l20) and with 10 (l20s10), game turns 11 to 15
 with 20 (l15), and a control with the rule off.
+
+## Fifth round: the safe spots near our HQ
+
+The owner, 2026-12-05, while the fourth round ran: "It shouldn't be only
+the spot next to the HQ, also spots that are close to our HQ and not
+exposed". `mines::HOME_NEAR`: the rule claims, in place of the spot next to
+our HQ, the neutral mine spot nearest our HQ (Manhattan distance) within
+`HOME_NEAR`, next to our active cells (trainable now) and out of the
+enemy's reach at its next turn (`eval::reach`): `mines::near_safe_spot`.
+The rest is the fourth round's: after the plan, with `HOME_SPARE` gold
+left, the guard, and nothing in a decided game. Variants, game turns 1 to
+20: within 4 (n4) and 6 (n6) with 20 gold left, within 6 with 10 left
+(n6s10), and a control with the rule off.
