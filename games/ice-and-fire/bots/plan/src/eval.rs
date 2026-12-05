@@ -157,7 +157,7 @@ pub fn mine_bonus(cells: i64) -> i64 {
 /// E142: the share, in percent, of the bonus of [`mines`] that a mine the
 /// enemy can take at its next turn counts, so that the spots nearer the
 /// front are worth a mine too: 0 for none (v039).
-pub const MINE_EXPOSED_SHARE: i64 = 50;
+pub const MINE_EXPOSED_SHARE: i64 = 0;
 
 /// What the mines of `seat` count beyond their income: [`mine_bonus`] for
 /// each on its active cells that the enemy cannot take at its next turn,
@@ -703,7 +703,7 @@ pub(crate) fn crowd_back(state: &State, seat: usize) -> i64 {
 /// to reach unclaimed mine spots that could be reached easily", with
 /// [`crate::actions::SPOT_REACH`]); 0 for nothing (v038). E111 counted free
 /// spots until game turn 14 (level).
-pub const SPOT_CLAIM: i64 = 8;
+pub const SPOT_CLAIM: i64 = 0;
 
 /// E143: the first game turn on which [`SPOT_CLAIM`] counts ([`SPAWN_FROM`]
 /// in E141).
