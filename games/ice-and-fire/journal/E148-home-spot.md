@@ -278,3 +278,41 @@ and towers of the best plan without the claim. On the same 160 positions
 The code change that computes the margin after the scores, needed for the
 condition, plays as before without it: m30 rebuilt chose the same plans on
 all 160 positions.
+
+On the 272 other positions of the 432 (held out: not used to design the
+condition), the rates held: control6 claimed in 1 (0.4%), m15 with the
+condition in 24 (8.8%), m30 with it in 36 (13.2%). Of m30's 36, 3 bought
+fewer mines or towers than control6's plan: the condition compares with the
+variant's own best plan, not with the control's, and two searches differ.
+
+## Eighth round: the closest spot, on positions the owner chose
+
+The owner, 2026-12-05, chose where a claim is relevant: "It can be farther
+than 6, but should be the closest unclaimed spot", at least 30 gold left by
+the move played, no condition on the opponent, turns 7 to 20.
+`mines::HOME_CLOSEST`: the target is the neutral mine spot closest to our HQ
+at any distance (`mines::closest_spot`), when we can train on it and the enemy
+cannot take it at its next turn; no claim otherwise, even if a farther spot
+is free.
+
+The check, written before it was run:
+
+- **Positions.** From our CodinGame games with v038 to v041 (the collection
+  at b1af48f00), the plies of turns 7 to 20 where the game is not decided
+  (`mines::decided`), no lethal chain exists, the closest neutral spot is
+  safe and next to our land after the move played, and that move left 30
+  gold or more: 330 plies of 169 games, all of them used. As
+  counter-examples, 165 plies drawn with seed 148 from the 3,177 that meet
+  the same conditions but where the move played left less than 30 gold.
+- **Bots.** control (the switches off: v041's play), c15a and c30a
+  (`HOME_CLOSEST`, turns 7 to 20, the claim in the search with a margin of
+  15 or 30, as an addition only).
+- **Measures**, against control's plan on the same position, 600 tries:
+  the share of positions where the bot trains on the closest spot; among
+  those claims, how many keep control's plan unchanged, how many keep its
+  purchases with other moves, how many buy fewer mines or towers (none
+  expected); the same on the counter-examples, where claims should be rare
+  and never in place of a mine or tower; the same again at 300 tries, to see
+  whether the rates hold with less search.
+- **What it does not show.** Whether a claim is the better move, or what it
+  is worth in games: the screening judges that.

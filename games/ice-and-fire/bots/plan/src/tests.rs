@@ -2584,3 +2584,18 @@ fn the_nearest_safe_neutral_spot_within_reach_of_our_hq_is_found() {
     );
     assert_eq!(near_safe_spot(&held, 0, 6), Some(5));
 }
+
+#[test]
+fn the_closest_neutral_spot_to_our_hq_is_claimed_only_when_we_can_train_on_it() {
+    use crate::mines::closest_spot;
+    // As above: the spots (4, 0) and (5, 0); blue far away behind void.
+    let spots = "2\n4 0\n5 0\n";
+    let state = position_at(10, spots, closed_land("OOOO..######"), [30, 20], &[]);
+    assert_eq!(closest_spot(&state, 0), Some(4));
+    // With (4, 0) ours, the closest neutral spot is (5, 0).
+    let held = position_at(10, spots, closed_land("OOOOO.######"), [30, 20], &[]);
+    assert_eq!(closest_spot(&held, 0), Some(5));
+    // With our land up to (2, 0), (4, 0) is the closest but not next to it.
+    let short = position_at(10, spots, closed_land("OOO...######"), [30, 20], &[]);
+    assert_eq!(closest_spot(&short, 0), None);
+}

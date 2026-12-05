@@ -142,6 +142,12 @@ pub const HOME_SEARCH: Option<i64> = None;
 /// a tower's place. The owner, 2026-12-05: "Claim only as an addition".
 pub const HOME_ADDITION: bool = false;
 
+/// E148, eighth round: whether [`home`] claims [`closest_spot`], the
+/// neutral mine spot closest to our HQ at any distance, in place of
+/// [`HOME_NEAR`]'s. The owner, 2026-12-05: "It can be farther than 6, but
+/// should be the closest unclaimed spot".
+pub const HOME_CLOSEST: bool = false;
+
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
     (SPAWN_FROM..=EVEN_UNTIL).contains(&turn)
@@ -293,10 +299,26 @@ pub fn home_spot(state: &State, seat: usize) -> Option<usize> {
 /// The mine spot [`home`] claims for `seat`: with [`HOME_NEAR`],
 /// [`near_safe_spot`]'s; else [`home_spot`].
 pub fn home_target(state: &State, seat: usize) -> Option<usize> {
+    if HOME_CLOSEST {
+        return closest_spot(state, seat);
+    }
     match HOME_NEAR {
         Some(near) => near_safe_spot(state, seat, near),
         None => home_spot(state, seat),
     }
+}
+
+/// The neutral mine spot closest to `seat`'s HQ (Manhattan distance, the
+/// lowest cell on a tie), when it is next to `seat`'s active cells and out
+/// of the enemy's [`reach`]; `None` otherwise, even if a farther spot is.
+pub fn closest_spot(state: &State, seat: usize) -> Option<usize> {
+    let (hx, hy) = (HQ[seat] % SIZE, HQ[seat] / SIZE);
+    let distance = |cell: usize| (cell % SIZE).abs_diff(hx) + (cell / SIZE).abs_diff(hy);
+    let neutral = state.map().valid.and_not(state.owned(0) | state.owned(1));
+    (state.map().spots & neutral)
+        .iter()
+        .min_by_key(|&cell| (distance(cell), cell))
+        .filter(|&cell| state.near_active(seat).test(cell) && !reach(state, 1 - seat).test(cell))
 }
 
 /// The neutral mine spot nearest `seat`'s HQ within `near` (Manhattan
