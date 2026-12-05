@@ -92,7 +92,7 @@ pub const SEED_AREA: u8 = 3;
 /// our HQ before the search; `None` for never (v041). The owner, 2026-12-05:
 /// "Try to take it in the first 10 turns, unless we are clearly winning or
 /// losing". It acts on the turn the bot plays only.
-pub const HOME_UNTIL: Option<u32> = None;
+pub const HOME_UNTIL: Option<u32> = Some(10);
 
 /// E148: the first game turn on which [`home`] acts.
 pub const HOME_FROM: u32 = 1;
