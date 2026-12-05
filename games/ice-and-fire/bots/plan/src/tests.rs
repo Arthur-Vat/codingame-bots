@@ -2523,3 +2523,32 @@ fn the_spot_next_to_our_hq_is_claimed_unless_the_game_is_decided() {
     // HOME_UNTIL is None (v041): the rule never acts.
     assert!(!home_window(1));
 }
+
+#[test]
+fn the_spot_next_to_our_hq_is_claimed_after_the_plan_with_spare_gold() {
+    use crate::mines::{home_after, HOME_SPARE};
+    use ice_and_fire_engine::Command;
+    // The spot (1, 0) next to our HQ is neutral, and so are (2, 0) and
+    // (3, 0); a plan trains on (3, 0), spending 10 gold.
+    let state = position_at(3, "1\n1 0\n", closed_land("O...########"), [30, 20], &[]);
+    let plan = [Command::Train {
+        level: 1,
+        x: 3,
+        y: 0,
+    }];
+    let claim = Command::Train {
+        level: 1,
+        x: 1,
+        y: 0,
+    };
+    // 20 gold left: claimed whenever HOME_SPARE is at most 20.
+    assert_eq!(
+        home_after(&state, &plan),
+        (HOME_SPARE <= 20).then_some(claim)
+    );
+    // A plan that trains on the spot itself: nothing more.
+    assert_eq!(home_after(&state, &[claim]), None);
+    // A plan that leaves 9 gold: nothing.
+    let poor = position_at(3, "1\n1 0\n", closed_land("O...########"), [19, 20], &[]);
+    assert_eq!(home_after(&poor, &plan), None);
+}

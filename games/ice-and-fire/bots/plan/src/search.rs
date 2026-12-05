@@ -1148,7 +1148,8 @@ pub fn think_with(
     // searches call `think_in`), the lethal chain first.
     let window = crate::mines::in_window(state.game_turn());
     // E148: the mine spot next to our HQ, in the opening too.
-    let homed = (crate::mines::home_window(state.game_turn()) && lethal(state).is_none())
+    let home = crate::mines::home_window(state.game_turn()) && lethal(state).is_none();
+    let homed = (home && crate::mines::HOME_SPARE == 0)
         .then(|| crate::mines::home(state))
         .filter(|(_, commands)| !commands.is_empty());
     let start = homed.as_ref().map_or(state, |(after, _)| after);
@@ -1183,6 +1184,13 @@ pub fn think_with(
     }
     if window && crate::mines::TOWER_TO_MINE && !thought.opening {
         thought.commands = crate::mines::tower_to_mine(state, &thought.commands);
+    }
+    // E148, second round: the spot next to our HQ with the gold the plan
+    // leaves.
+    if home && crate::mines::HOME_SPARE > 0 {
+        if let Some(command) = crate::mines::home_after(state, &thought.commands) {
+            thought.commands.push(command);
+        }
     }
     thought
 }

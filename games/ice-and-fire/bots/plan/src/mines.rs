@@ -92,10 +92,10 @@ pub const SEED_AREA: u8 = 3;
 /// our HQ before the search; `None` for never (v041). The owner, 2026-12-05:
 /// "Try to take it in the first 10 turns, unless we are clearly winning or
 /// losing". It acts on the turn the bot plays only.
-pub const HOME_UNTIL: Option<u32> = Some(10);
+pub const HOME_UNTIL: Option<u32> = None;
 
 /// E148: the first game turn on which [`home`] acts.
-pub const HOME_FROM: u32 = 7;
+pub const HOME_FROM: u32 = 1;
 
 /// E148: whether [`home`] also builds the mine on the spot once it is ours,
 /// active and empty.
@@ -104,6 +104,13 @@ pub const HOME_MINE: bool = false;
 /// E148: the most active cells either side may lead by for the game to be
 /// open ([`decided`]).
 pub const HOME_MARGIN: i64 = 8;
+
+/// E148, second round: when above 0, [`home`] acts after the search instead
+/// of before it, and only when the turn's plan leaves at least this much
+/// gold unspent: the training is added to the end of the plan, which stays
+/// as the search chose it ([`home_after`]). The owner, 2026-12-05: "Retry
+/// only with spare gold". 0 for before the search (the first round).
+pub const HOME_SPARE: i64 = 0;
 
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
@@ -292,6 +299,21 @@ pub fn home(state: &State) -> (State, Vec<Command>) {
         return none();
     }
     (after, vec![command])
+}
+
+/// The command [`HOME_SPARE`] adds to the end of `plan`, played in `state`:
+/// [`home`]'s, in the state after the plan, when the plan leaves at least
+/// [`HOME_SPARE`] gold unspent. The caller has checked the turn and that no
+/// lethal chain exists.
+pub fn home_after(state: &State, plan: &[Command]) -> Option<Command> {
+    let mut after = state.clone();
+    for &command in plan {
+        after.apply(command);
+    }
+    if after.outcome().is_some() || after.gold(state.to_act()) < HOME_SPARE {
+        return None;
+    }
+    home(&after).1.first().copied()
 }
 
 /// The cells of `area` within `steps` steps of `from` through `area`, with

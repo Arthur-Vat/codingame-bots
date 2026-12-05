@@ -51,3 +51,15 @@ mostly as blue and in the turns after the opening, where s10, which acts
 there alone, loses more than t10. Building the mine within the first ten
 turns (t10m) costs far more. These are results of the variants as a whole;
 they do not tell which turns or positions lose.
+
+## Second round: only with spare gold
+
+The owner, 2026-12-05, after the first round: "Retry only with spare
+gold". The rule now acts after the search (`mines::HOME_SPARE`,
+`mines::home_after`): the search plans the turn as v041 does, and when its
+plan leaves at least `HOME_SPARE` gold unspent and the spot next to our HQ
+is still neutral, the level-1 training on the spot is added at the end of
+the plan; the plan itself is unchanged. Same window (game turns 1 to 10)
+and the same test of a decided game, made in the state after the plan.
+Variants: `HOME_SPARE` 10 (any gold left that pays the training), 20 and
+30, and a control with the rule off.
