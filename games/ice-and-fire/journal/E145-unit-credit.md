@@ -5,7 +5,7 @@ pull_request: "none yet"
 parent: ice-and-fire-v040
 hypothesis: At game turns 7 to 12 against zasmu, a cut of the opponent's units is there in about three plies of four for both sides, but v039 takes one in 23% of its chances and zasmu in 38%; v039's search rates the cuts it misses, completed, a median 55 below the plan it chose, mostly before any reply (the level-3 cuts 115 of 121 points), through the upkeep, gold and pressure terms. Crediting a plan at the root with a share of the training cost of the opponent's units it removes makes the search take more of these cuts and beats ice-and-fire-v040.
 change: "`search::rate`: at the root (not in the opponent's model or the deeper searches), a plan's score, after the worst modeled reply, gains `PREY_SHARE`% of the training cost (10 a level) of the opponent's units of the root that the plan removed: their cell is ours or no longer active for the opponent. Screened at 25, 50 and 100%, with a control at 0."
-release: none
+release: ice-and-fire-v041
 sprt: pending
 elo: none
 pairs: none
@@ -85,3 +85,8 @@ One timeout in p25's games, two of v040's against p15 and one against p35.
 p25 again leads, 12 above the control as in the first round: over both
 rounds, +9.4 in 3,200 pairs against −3.0 for the control. The shares on
 either side of it gain less, so the gain, if real, is small and narrow.
+
+## Candidate
+
+The owner chose an SPRT of p25 ("SPRT p25"): `PREY_SHARE` 25, frozen as
+`ice-and-fire-v041` and tested against `ice-and-fire-v040`.
