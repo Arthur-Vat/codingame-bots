@@ -88,10 +88,9 @@ Each variant against `ice-and-fire-v040` on GitHub (`screen.yml`, run [475068095
 | cut50 | `e811aa59b` | `CUT_UNIT_SHARE` 50 | -100.0 [-111.3, -88.8] |
 | cut100 | `5582ab79e` | `CUT_UNIT_SHARE` 100 | -224.0 [-238.9, -209.8] |
 
-Faults stayed at 0 or 1 timeout in 1,600 pairs. No variant gains. Letting the free land raise the cap is level to slightly worse (−5 to −10): more level-1 units than five do not pay here, whatever land is left. The payback rule without the floor of five loses about 50: it lets the cap fall below five where the room is small. Counting units the enemy may kill or cut off as lost loses heavily, the more the larger the share: at the front, nearly every unit stands on a cell the enemy can take, so the charge falls on the units that hold the front, beside the threatened cells the evaluation already counts. A screening does not say why; the games were not looked at.
+Faults stayed at 0 or 1 timeout in 1,600 pairs. No variant gains. Letting the free land raise the cap is level to slightly worse (−5 to −10): more level-1 units than five do not pay here, whatever land is left. The payback rule without the floor of five loses about 50: it lets the cap fall below five where the room is small. Counting units the enemy may kill or cut off as lost loses heavily, the more the larger the share. It may be that at the front nearly every unit stands on a cell the enemy can take, so that the charge falls on the units that hold the front, beside the threatened cells the evaluation already counts (the section "What the charge changes in the search" measures how often). A screening does not say why; the games were not looked at.
 
 The owner chose (2026-12-05) to narrow C and retry: only the units behind a cell the enemy can take that would cut them off (`CUT_UNIT_DIRECT` false), at smaller shares.
-
 
 Second round, the same way (run [47508088670](https://github.com/Arthur-Vat/codingame-bots/actions/runs/47508088670)), on maps of its own:
 
@@ -127,7 +126,7 @@ In the 160 timed games, by map size (small up to 98 cells, mid up to 114, large 
 | v040 | mid | 0.47 | 0.77 | 1.01 | 6.1 | 6.4 |
 | v040 | large | 0.46 | 0.65 | 1.27 | 6.3 | 8.8 |
 
-With 52 to 54 games a size, the two bots lose units at about the same rate, j10 more on large maps up to turn 15 and fewer after: the charge does not visibly make j10 lose fewer units, which was its aim. What these games allow: j10's screening loss of about 30 is of the size that searching two thirds of the tries costs v040 (about −22 here), and at equal tries j10 is level with v040 within a wide interval; so most of j10's loss may come from the finder's time rather than from the charge itself, but none of these intervals excludes the other readings. cut50 and cut100 lost far more (−100, −224) than a slower search alone would explain here. The tables were drawn by a scratch command of the review tool (not committed).
+With 52 to 54 games a size, the two bots lose units at about the same rate, j10 more on large maps up to turn 15 and fewer after: the charge does not visibly make j10 lose fewer units, which was its aim. What these games allow: j10's screening loss of about 30 is of the size that searching two thirds of the tries costs v040 (about −22 here), and at equal tries j10 is level with v040 within a wide interval; so most of j10's loss may come from the finder's time rather than from the charge itself, but none of these intervals excludes the other readings. cut50 and cut100 lost far more (−100, −224) than a slower search alone cost v040 in these games. The tables were drawn by a scratch command of the review tool (not committed).
 
 ## A faster finder
 
@@ -184,7 +183,7 @@ Faults stayed at 0 to 3 timeouts in 1,600 pairs. At the root only, a quarter of 
 
 Dropped (the owner, 2026-12-05), after four rounds of screening in which no variant beat v040: A was level to slightly worse, B lost about 50, and every form of C was level at best and lost more the larger its share. What was learned:
 
-- The unit gap against zasmu is in the units lost, mostly cut off, not in the trainings; it is not a matter of the map's size as such.
+- In these games, the unit gap against zasmu is in the units lost, mostly cut off, not in the trainings, and grows with the map's size rather than following from it.
 - v040's fixed cap of 5 level-1 units held up against caps set by the free land or by the payback rule.
 - A charge for units the enemy could cut off falls on almost every position (86% have such a unit after the plan v040 chooses), so it reorders many plans and lowers the units open to a cut very little; it counts every cut the enemy could make, not those it makes.
 - A per-evaluation term that floods the land for each joint costs about 40% to 50% of the search's tries; the cache by land and joints brings that to about 10%.
