@@ -99,7 +99,7 @@ pub const HOME_FROM: u32 = 1;
 
 /// E148: whether [`home`] also builds the mine on the spot once it is ours,
 /// active and empty.
-pub const HOME_MINE: bool = false;
+pub const HOME_MINE: bool = true;
 
 /// E148: the most active cells either side may lead by for the game to be
 /// open ([`decided`]).
