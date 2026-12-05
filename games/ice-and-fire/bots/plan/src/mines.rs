@@ -126,7 +126,7 @@ pub const HOME_GUARD: bool = true;
 /// cannot take at its next turn ([`reach`]). The owner, 2026-12-05: "It
 /// shouldn't be only the spot next to the HQ, also spots that are close to
 /// our HQ and not exposed". `None` for the spot next to our HQ alone.
-pub const HOME_NEAR: Option<usize> = Some(4);
+pub const HOME_NEAR: Option<usize> = Some(6);
 
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
