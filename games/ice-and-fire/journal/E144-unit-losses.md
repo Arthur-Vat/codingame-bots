@@ -69,6 +69,7 @@ Every switch is a constant of `eval.rs`, set as in v040 on the branch's head:
 - `L1_ROOM_DIV` (0): A's divisor; `room` is `eval::room`.
 - `L1_PAYBACK_H` (0): B's horizon; when set it takes the place of A and of the fixed cap.
 - `CUT_UNIT_SHARE` (0): C's share, the units found by `eval::cut_off_units` (the shape term's joint finder, `possibly_cut`, on the cells the enemy can take).
+- `CUT_UNIT_DIRECT` (true): whether C also charges the units on the cells the enemy can take, or only those cut off behind them (the second round).
 
 The terms breakdown counts C among the unweighted charges.
 
@@ -88,3 +89,6 @@ Each variant against `ice-and-fire-v040` on GitHub (`screen.yml`, run [475068095
 | cut100 | `5582ab79e` | `CUT_UNIT_SHARE` 100 | -224.0 [-238.9, -209.8] |
 
 Faults stayed at 0 or 1 timeout in 1,600 pairs. No variant gains. Letting the free land raise the cap is level to slightly worse (−5 to −10): more level-1 units than five do not pay here, whatever land is left. The payback rule without the floor of five loses about 50: it lets the cap fall below five where the room is small. Counting units the enemy may kill or cut off as lost loses heavily, the more the larger the share: at the front, nearly every unit stands on a cell the enemy can take, so the charge falls on the units that hold the front, beside the threatened cells the evaluation already counts. A screening does not say why; the games were not looked at.
+
+The owner chose (2026-12-05) to narrow C and retry: only the units behind a cell the enemy can take that would cut them off (`CUT_UNIT_DIRECT` false), at smaller shares.
+

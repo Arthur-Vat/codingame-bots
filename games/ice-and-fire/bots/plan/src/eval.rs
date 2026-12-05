@@ -822,6 +822,11 @@ pub(crate) fn over(state: &State, seat: usize) -> i64 {
 /// (v040).
 pub const CUT_UNIT_SHARE: i64 = 0;
 
+/// E144: whether [`CUT_UNIT_SHARE`] also falls on the units on cells the
+/// enemy can take (killed there), or only on those behind such a cell that
+/// taking it would cut off from the HQ (its second round).
+pub const CUT_UNIT_DIRECT: bool = true;
+
 /// What the units of `seat` that the enemy may kill or cut off at its next
 /// turn count as lost ([`CUT_UNIT_SHARE`]); `exposed` is the side's cells
 /// the enemy can take then.
@@ -829,7 +834,7 @@ pub(crate) fn cut_units(state: &State, seat: usize, exposed: Bits) -> i64 {
     if CUT_UNIT_SHARE == 0 {
         return 0;
     }
-    let lost = cut_off_units(state, seat, exposed);
+    let lost = cut_off_units(state, seat, exposed, CUT_UNIT_DIRECT);
     let mut cost = 0;
     for level in 1..=3u8 {
         cost += 10 * i64::from(level) * i64::from((lost & state.units_of_level(level)).count());
@@ -837,17 +842,17 @@ pub(crate) fn cut_units(state: &State, seat: usize, exposed: Bits) -> i64 {
     cost * CUT_UNIT_SHARE / 100
 }
 
-/// The units of `seat` on its cells in `exposed` (those the enemy can take
-/// at its next turn) or on cells that taking one of them would cut off from
-/// its HQ.
-pub(crate) fn cut_off_units(state: &State, seat: usize, exposed: Bits) -> Bits {
+/// The units of `seat` on cells that taking one of its cells in `exposed`
+/// (those the enemy can take at its next turn) would cut off from its HQ,
+/// and with `direct` those on the cells of `exposed` too.
+pub(crate) fn cut_off_units(state: &State, seat: usize, exposed: Bits, direct: bool) -> Bits {
     let active = state.active(seat);
     let root = HQ[seat];
     let units = state.units(seat) & active;
     if !active.test(root) || units.is_empty() || exposed.is_empty() {
         return Bits::EMPTY;
     }
-    let mut lost = exposed & units;
+    let mut lost = if direct { exposed & units } else { Bits::EMPTY };
     for v in (possibly_cut(active) & exposed).iter() {
         if v == root {
             continue;

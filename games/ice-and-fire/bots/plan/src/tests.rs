@@ -2483,10 +2483,14 @@ fn units_behind_a_cell_the_enemy_can_take_are_cut_off() {
     rows[11] = "###########X";
     let state = position_at(10, "0\n", rows, [20, 20], &[(0, 1, 1, 3, 0)]);
     let unit = Bits::cell(3);
-    // Taking (2, 0) cuts (3, 0) off; taking (3, 0) kills the unit there.
-    assert_eq!(cut_off_units(&state, 0, Bits::cell(2)), unit);
-    assert_eq!(cut_off_units(&state, 0, unit), unit);
-    assert_eq!(cut_off_units(&state, 0, Bits::EMPTY), Bits::EMPTY);
+    // Taking (2, 0) cuts (3, 0) off; taking (3, 0) kills the unit there,
+    // which counts only with `direct`.
+    for direct in [false, true] {
+        assert_eq!(cut_off_units(&state, 0, Bits::cell(2), direct), unit);
+        assert_eq!(cut_off_units(&state, 0, Bits::EMPTY, direct), Bits::EMPTY);
+    }
+    assert_eq!(cut_off_units(&state, 0, unit, true), unit);
+    assert_eq!(cut_off_units(&state, 0, unit, false), Bits::EMPTY);
     assert_eq!(
         cut_units(&state, 0, Bits::cell(2)),
         10 * CUT_UNIT_SHARE / 100
