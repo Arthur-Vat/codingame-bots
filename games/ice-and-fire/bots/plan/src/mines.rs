@@ -134,7 +134,7 @@ pub const HOME_NEAR: Option<usize> = Some(6);
 /// more in the final choice, so that it is played when it scores within the
 /// margin of the best plan without it. The owner, 2026-12-05: "Put the
 /// claim inside the search". `None` for the rules of the earlier rounds.
-pub const HOME_SEARCH: Option<i64> = Some(0);
+pub const HOME_SEARCH: Option<i64> = Some(15);
 
 /// Whether [`EVEN`] acts at game turn `turn`.
 pub fn even_window(turn: u32) -> bool {
