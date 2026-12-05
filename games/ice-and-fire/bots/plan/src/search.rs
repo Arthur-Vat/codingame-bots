@@ -1567,7 +1567,7 @@ fn think_in(
                 own,
             };
             let claimed = search.final_score(&plan, &memory);
-            if claimed >= score - margin {
+            if claimed >= score.saturating_sub(margin) {
                 plans.push(plan);
                 best = Some((claimed, plans.len() - 1));
             }

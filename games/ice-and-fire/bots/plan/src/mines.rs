@@ -166,7 +166,8 @@ pub fn claim_window(turn: u32) -> bool {
 /// [`append_claim`]'s claim added at its end is scored as the search scores
 /// a plan (the opponent's replies included) and played instead when it
 /// scores no more than this margin lower. The claim then never takes the
-/// place of a unit, a mine or a tower. `None` for nothing.
+/// place of a unit, a mine or a tower. `None` for nothing; a margin of
+/// [`i64::MAX`] adds the claim whenever it is legal.
 pub const CLAIM_APPEND: Option<i64> = None;
 
 /// E148, ninth round: the gold a plan must leave after a claim by training
