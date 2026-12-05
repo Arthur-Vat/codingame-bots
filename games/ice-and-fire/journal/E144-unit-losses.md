@@ -149,7 +149,7 @@ Faults stayed at 0 to 3 timeouts in 1,600 pairs. The faster finder lost about 8 
 
 The owner chose (2026-12-05) to look at the positions where the charge changes the move. 2,400 middle-game positions drawn from the 160 local games of j10 against v040 (`ice-and-fire-review bank`, seed 144), each searched with 2,000 tries three times by a scratch analysis mode of the plan bot (not committed): without the charge (as v040), with f10's charge, and without it at 4,000 tries as a control of how much a plan changes from the search alone. Each plan is played on the position and the turn ended, then measured for the side that played it.
 
-The charge changes the plan in 55% of the positions (48% at game turns 7 to 10, 62% at 11 to 15), against 11% for twice the tries. The changes are small: in 41% of them one or two commands differ, most often one unit moved to another cell. Where the plan changed, after it (means):
+The charge changes the plan in 55% of the positions (48% at game turns 7 to 10, 62% at 11 to 15), against 11% for twice the tries. The changes are small: in 40% of them one or two commands differ, most often one unit moved to another cell. Where the plan changed, after it (means):
 
 | Measure | Without the charge | With f10's charge |
 |---|---:|---:|
@@ -161,4 +161,4 @@ The charge changes the plan in 55% of the positions (48% at game turns 7 to 10, 
 | Gold kept | 22.4 | 23.7 |
 | Trainings | 0.81 | 0.75 |
 
-In 86% of all the positions the side has, after the plan v040 chooses, at least one unit the enemy can cut off by taking one cell, and about 6 of its 7 units stand on cells the enemy can take: the charge falls on almost every position whatever is played. It moves many plans and changes little of what it counts: 0.16 fewer units open to a cut, a little more gold kept, slightly fewer cells and trainings. These are the plans after our own turn, while the search charges the units at its leaves, after the replies it models, so the measures need not show all it weighs. The screening's loss fits a term that reorders many near-equal plans with little effect on the units it aims at; which plans are worse was not measured.
+In 86% of all the positions the side has, after the plan v040 chooses, at least one unit the enemy can cut off by taking one cell, and where the plan changed about 6 of its 7 units stand on cells the enemy can take: the charge falls on almost every position whatever is played. It moves many plans and changes little of what it counts: 0.16 fewer units open to a cut, a little more gold kept, slightly fewer cells and trainings. These are the plans after our own turn, while the search charges the units at its leaves, after the replies it models, so the measures need not show all it weighs. The screening's loss fits a term that reorders many near-equal plans with little effect on the units it aims at; which plans are worse was not measured.
