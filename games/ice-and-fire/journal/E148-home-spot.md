@@ -492,3 +492,36 @@ Faults (timeouts): control10 0 (v041 2), a15m 0 (0), a30m 3 (1), aalwm 1
 (1). All three are level with v041 and with the control. Claiming the
 spot whenever it is possible (aalwm) neither gains nor loses within about
 9 Elo in these games.
+
+## Does a mine follow the claim?
+
+The owner chose, after the tenth round, to check whether the bot builds the
+mine on a claimed spot. aalwm played 100 pairs against v041 in our arena
+(seed 1481, time scale 0.27 with a tolerance of 6 ms as `scripts/calibrate.sh`
+printed). This machine was busy: both bots timed out, aalwm in 25 games of
+200 and v041 in 23, so their results are not a measure of strength. A
+scratch replay (the review crate's example `mine_follow`, not committed)
+followed every mine spot each bot took at game turns 7 to 20: the first
+turn a mine of its own stood on it, or the turn it lost the spot.
+
+| Spots taken at turns 7 to 20 | aalwm | v041 |
+|---|---|---|
+| the spot closest to its HQ | 171 | 134 |
+| of them, by its move's last command (aalwm's added claim) | 70 | 28 |
+| closest spot: a mine on it within 3 turns | 100 (58%) | 79 (59%) |
+| closest spot: a mine on it before the game ended | 127 (74%) | 101 (75%) |
+| closest spot: lost before a mine | 5 (3%) | 6 (4%) |
+| closest spot: neither | 39 (23%) | 27 (20%) |
+| added claims (last command): a mine before the end | 54 of 70 (77%) | 19 of 28 (68%) |
+
+- Both bots already build the mine on most spots they take: about three in
+  four before the game ends, most within three turns. aalwm's added claims
+  are followed by a mine as often as the other spots it takes.
+- Where no mine followed, aalwm had a median 18 gold after the turn it took
+  the spot, and v041 5.
+- aalwm owned 3.1 mines on average at game turn 25 in the games where it
+  took a spot, v041 3.5 in the same games. These are observations of 200
+  games, not causes.
+
+So a variant that adds the mine after the claim has little room: the search
+already builds it in most games.
