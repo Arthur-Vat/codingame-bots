@@ -4,17 +4,12 @@ Read at the start of every session; updated by the sessions as work moves (ADR 0
 
 ## Waiting for the owner
 
-- **Approval to merge (2026-12-09):**
-  - [#470](https://github.com/Arthur-Vat/codingame-bots/pull/470): the optional position check in `docs/WORKFLOW.md`, deep review done, head 52e54a2a9.
-  - [#471](https://github.com/Arthur-Vat/codingame-bots/pull/471): E148 dropped, light review done, head bebe507ab.
-
-  Once #471 is merged, archive `claude/ice-and-fire-e148-home-spot` and `claude/ice-and-fire-e148-dropped` (Prune workflow, ADR 0065).
 - **Branches to delete by hand (owner, GitHub's Branches page; a session's deletion is blocked by its safety check):** `claude/ice-and-fire-e082-balanced-ties` (folded into E080), `claude/study/44600313313`, `claude/study/44605143096`, `claude/study/44626073005` (results on main). `claude/study/44695713397` is not known to be done: check before deleting.
 - **Proposals not decided:** screening method (skip the confirmation when a variant leads by more than its interval; 400 pairs first; 2026-11-13); Ice and Fire time roadmap (speed at fixed tries, replies only for contending plans, restarts in early-ending turns; 2026-10-30); approaches of 2026-11-14 not tried (O2 action-level opening search, O3 opponent-aware opening, O5 imitate zasmu's openings, M1 beam search, M2 two-turn lookahead, M3 goal-directed middle game, T1 automated tuning; see this branch's history); UTTT experiments of 2026-10-16 and games/uttt/RETROSPECTIVE.md.
 
 ## In progress
 
-- **2026-12-09, E148 dropped (owner, in a form).**
+- **2026-12-09, E148 dropped (owner, in a form), merged in #471 (dd6e6321a); its branch archived (Prune run 48384536821). The optional position check is in `docs/WORKFLOW.md` (#470, bc2e38bfd).**
   - Seven screenings against v041 were level. Adding the claim to the chosen plan gave a15m +1.3, a30m −1.3 and always −0.2.
   - The position check on 330 positions chosen by the owner shows the claim plays as intended: 44/83/100% of the claimable ones at a margin of 15/30/no limit.
   - The search already builds a mine on about three spots in four that it takes.
