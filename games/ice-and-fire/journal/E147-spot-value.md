@@ -130,10 +130,12 @@ gain:
 - counting only the nearest spot was level: n10 +5.2 [−3.7, +14.1]
   against its control's −0.9, within the noise of one screening.
 
-[E148](E148-home-spot.md) then tried many other ways to claim the spot,
-among them credits in the search close to n10 (k10 and kw). All were level
-in screening, even claiming whenever possible. The search already builds
-the mine on about three spots in four that it takes.
+[E148](E148-home-spot.md) then tried many other ways to claim the spot.
+None was above noise in screening: most were level and some lower. The
+claim added to the chosen plan was level even when played whenever
+possible (aalwm −0.2). Its credits for a claimed spot (k10 and kw) were
+checked on positions only. In its arena games, the search already built
+the mine on about three spots in four that it took.
 
 The code (`eval::SPOT_NEAREST` and `eval::home_spots` with E141's
 `SPOT_CLAIM`, switched off, and each variant as a commit) stays on the
