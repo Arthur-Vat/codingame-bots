@@ -528,13 +528,14 @@ already builds it in most games.
 
 ## Decision
 
-Dropped. The owner chose this in a form after the check of the mines,
-2026-12-09. Ten rounds of screening, 1,600 pairs each against
-`ice-and-fire-v041`, found no variant above noise:
+Dropped by the owner in a form on 2026-12-09, after the check of the mines
+that follow the claims. Seven screenings (rounds 1 to 6 and 10), 1,600
+pairs each against `ice-and-fire-v041`, and three position checks (rounds
+7 to 9) found no variant above noise:
 - the rules before or after the search (rounds 1 to 5) were level or
   lower, down to −88.7 when the mine was built too;
-- the claim inside the search (rounds 6 and 7) was level, or lower at a
-  margin of 30;
+- the claim inside the search (round 6) was level, or lower at a margin
+  of 30; round 7 was checked on positions only;
 - the claim added to the chosen plan (round 10) was level at every margin
   (a15m +1.3, a30m −1.3, claiming always −0.2);
 - the controls ranged from −8.9 to +3.0.
@@ -545,8 +546,9 @@ What was learned:
   positions at a margin of 15, 83% at 30, and all of them without a limit,
   and leaves the rest of the plan unchanged.
 - The search already builds the mine on about three spots in four that it
-  takes. Claiming more spots did not give more mines by game turn 25 in the
-  arena games, and did not gain games.
+  takes. In the arena replay, aalwm had about as many mines at game turn 25
+  as v041 (3.1 against 3.5, an observation), and the screening showed no
+  gain.
 - Changing the evaluation to make the search claim (the pressure floor,
   credits for the mine to come, the cap exemption) claims far less often
   and changes many other plans.
