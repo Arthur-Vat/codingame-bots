@@ -1,7 +1,7 @@
 ---
 id: E148
 date: 2026-12-05
-pull_request: "none yet"
+pull_request: "https://github.com/Arthur-Vat/codingame-bots/pull/471"
 parent: ice-and-fire-v041
 hypothesis: The mine spot next to our HQ ((1, 0) for red, (10, 11) for blue) is still neutral at game turn 8 in about a third of v041's sides, and the search rarely takes it later; claiming it early, unless the game is already decided, gives a safe mine and beats ice-and-fire-v041.
 change: "A rule before the search (`mines::home`), on the turn the bot plays only, from game turn `HOME_FROM` to `HOME_UNTIL`: while the spot next to our HQ is neutral, a level-1 unit is trained on it first, the search planning the rest of the turn; with `HOME_MINE`, the mine is also built on it once it is ours, active and empty. Nothing when the game is decided (`mines::decided`: either side leads by more than `HOME_MARGIN` = 8 active cells, or either can pay its chain to the other's HQ with its gold plus its income) or a lethal chain exists. Variants: game turns 1 to 10, 1 to 10 with the mine, 7 to 10 (after the opening), and a control with the rule off."
