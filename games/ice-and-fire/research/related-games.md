@@ -29,7 +29,7 @@ The 2019 thread ([topic 105722][ice]) and the 2020 debrief ([topic 186956][wt]) 
 - reCurse doubled the weight of gold and income "past an arbitrary turn number", which "stopped overspending and overdefending in the mid game, instead building up income and gold reserves to prepare attacking" ([#30][ice-30]).
 - ValGrowth: early, "securing a lot of areas is the most important task"; later, "saving gold is more important than securing areas" ([#34][ice-34]).
 - eulerscheZahl (4th) stops his turn after the attacks to save gold when the opponent's gold exceeds its income plus 20, or when he can afford a lethal wave first ([#5][ice-5]).
-- k4ng0u (25th) skips every phase after the cuts when the game can be finished next turn ([#41][ice-41]).
+- k4ng0u (25th), when the game can be finished next turn, skips the cuts, towers, trainings and mines that follow ("save money!", [#41][ice-41]).
 - NinjaDoggy (3rd) plays each turn twice, once with 15 gold held back, against overspending into a cut ([#45][ice-45]).
 - Nerchio, first of the 2020 event's progression ranking: "At some point in the game it is a very good idea to start banking money", around turn 8 ([2020 #2][wt-2]).
 
@@ -84,14 +84,14 @@ Not transferable: the matrix-game and Nash methods (arturgo, miklla) and averagi
 ## Our own earlier attempts that bear on the bets
 
 From [the journal](../journal/README.md):
-- E007 kept 20 gold after each middle-game turn: −15.9 Elo. E113 counted held gold less at turns 9 to 14; E115 counted it more in every turn: both lost in screening. Fixed reserves and schedules, the form most 2019 bots used, have failed on our bot: a macro layer would have to read the position.
+- E007 kept 20 gold after each middle-game turn: −15.9 Elo. E113 counted held gold less at turns 9 to 14; E115 counted it more in every turn: both lost in screening. Three fixed changes to how our bot values gold, each close to a 2019 form (a reserve, a weight by turn, a weight), lost; this does not show that no macro layer helps, only that one would have to read the position to be worth trying.
 - E116 fitted the evaluation's 17 weights on the outcomes of 4,798 self-play games and shipped (+7.9 Elo at a quarter of the way). E118 found an offline teacher, our search re-ranked after a whole turn of ours per reply, +92.9 Elo over today's search. A learned evaluation would distil that teacher: this is bet A as the audit states it.
 
 ## Verdicts on the bets
 
 - **A, a distilled evaluation: unknown, with support in kind.** A small learned evaluation won Winter 2024, a grid territory game, inside the size limit ([W24][w24-1]); no top-25 player of Ice and Fire who wrote a post-mortem used one, and the only learned bot described ranked 27th by imitation ([#42][ice-42]). No source tests distillation from a deeper search in this game; the article lead warns that ranking errors pile up under search, which argues for a ranking loss. The gate the audit sets, a check on positions before any SPRT, is the right one.
-- **B, a faster core: contradicted as a source of strength in play.** The top bots of 2019 used a few milliseconds to a part of the 50 ([#10][ice-10], [#33][ice-33], [#34][ice-34]), and E119 found no gain from a deeper step inside our time. Speed is supported for testing throughput ([#30][ice-30]; Agade's arena, [GitC][gitc-1]) and would matter if bet A needs inference time.
-- **C, a macro-decision layer: supported that top bots decide saving against spending above the action level; unknown in the form that would help us.** Every 2019 top post has some form of it ([#5][ice-5], [#30][ice-30], [#34][ice-34], [#41][ice-41], [#45][ice-45], [2020 #2][wt-2]), but in fixed forms our bot already failed with (E007, E113, E115). The related games point to state-aware forms: a fitted trade-off ([F22][f22-1]) or a rollout per macro option ([GitC][gitc-1]). The study the audit plans before C should measure, on the area bank, whether a macro choice made by a rollout or a fitted model beats today's choice in the positions where we lose to the top players.
+- **B, a faster core: no evidence that it helps in play; the 2019 sources point the other way, and the question is not tested here.** Some 2019 top bots used a few milliseconds or a part of the 50 ([#10][ice-10], [#33][ice-33], [#34][ice-34]), but their designs differ from ours, which spends its 45 ms; E119, a deeper step inside our time rather than a faster core, found no gain. Speed is supported for testing throughput ([#30][ice-30]; Agade's arena, [GitC][gitc-1]) and would matter if bet A needs inference time.
+- **C, a macro-decision layer: supported that top bots decide saving against spending above the action level; unknown in the form that would help us.** Most 2019 top posts describe some form of it ([#5][ice-5], [#30][ice-30], [#34][ice-34], [#41][ice-41], [#45][ice-45], [2020 #2][wt-2]), but in fixed forms close to ones that lost in screening or SPRT on our bot (E007, E113, E115). The related games point to state-aware forms: a fitted trade-off ([F22][f22-1]) or a rollout per macro option ([GitC][gitc-1]). The study the audit plans before C should measure, on the area bank, whether a macro choice made by a rollout or a fitted model beats today's choice in the positions where we lose to the top players.
 
 ## Limits
 
