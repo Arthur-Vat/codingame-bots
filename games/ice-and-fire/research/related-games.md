@@ -1,6 +1,6 @@
 # A Code of Ice and Fire: what this game and related games teach
 
-A focused scan made on 2026-12-10 for the plan in phases of the project audit (research step, before the big bets are fixed). It answers one question: what do the strong bots of this game, and of CodinGame games that share its traits, do that we do not, and what does that say about the three bets: A, an evaluation learned from a deeper search; B, a faster core; C, a macro-decision layer above the turn search. The first scan of this game's sources is [README.md](README.md); generic methods for turns of many commands are in [docs/research/multi-action-turns.md](../../../docs/research/multi-action-turns.md). Neither is repeated here.
+A focused scan made on 2026-12-10, CodinGame first, then beyond it, for the plan in phases of the project audit (research step, before the big bets are fixed). It answers one question: what do the strong bots of this game, and of CodinGame games that share its traits, do that we do not, and what does that say about the three bets: A, an evaluation learned from a deeper search; B, a faster core; C, a macro-decision layer above the turn search. The first scan of this game's sources is [README.md](README.md); generic methods for turns of many commands are in [docs/research/multi-action-turns.md](../../../docs/research/multi-action-turns.md). Neither is repeated here.
 
 Every claim names its source. The forum threads were read in full as raw text (`https://forum.codingame.com/raw/<topic>`), and a post is cited by its number in the thread. Other games are evidence of what *can* work in a game with similar traits, not of what works here: each idea below names the traits it depends on, and the verdicts weigh this game's own sources first.
 
@@ -81,6 +81,24 @@ Seen through search summaries only, not read; listed as leads for the bet that n
 
 Not transferable: the matrix-game and Nash methods (arturgo, miklla) and averaging over replies (ValGrowth in Fall 2022) answer simultaneous moves; Ice and Fire's turns alternate.
 
+## Beyond CodinGame
+
+Searched on 2026-12-10 for competitions and research outside CodinGame: Kaggle's Lux AI and Halite, Generals.io, the microRTS competition, research platforms for turn-based strategy games, and work on small evaluations trained from search. The papers and pages named were read; the rest is marked.
+
+**Learned agents now beat hand-built bots in grid strategy games, at a size we cannot ship.**
+- Generals.io (a grid, territory, armies, one general to protect; one move per turn and fog of war, unlike Ice and Fire): an agent trained by imitation then self-play reached the top 0.003% of the 1v1 ladder after 36 hours on one H100 GPU ([Straka and Schmid 2025][g-agi]). A second agent, a transformer trained by self-play alone on the win/loss reward, ranked first in all ten weekly standings of a two-month deployment, with "seven days on four GPUs" ([Straka and Schmid 2026][g-super]); the deployed network has 15.4 million parameters ([the author's blog][g-blog]).
+- microRTS (a real-time strategy game with many units and 100 ms a step, no GPU at play time): RAISocketAI was "the first DRL agent to win the IEEE microRTS competition" (2023), after "Scripted agents have predominantly won the five previous iterations"; it trained for 70 GPU-days, and fine-tuning per map was "critical" ([Goodfriend 2024][mrts]). A secondary source says a scripted bot, TMA, won again in 2024 (search summary, not checked).
+- The hand-built bot the Generals.io agents overtook, Human.exe, was "a strict priority cascade of roughly thirty precomputed plans, a belief model [...] and classical optimizers (prize-collecting Steiner trees, min-cost flow, a minimax for short-range fights and capture/defend races)" ([blog][g-blog]): a plan layer above classical solvers, the shape of bet C.
+- These networks are hundreds of times larger than what fits in our bot: with about 38,500 characters free (the audit) and about 15.9 bits per character ([utf16-packing.md](../../../docs/research/utf16-packing.md)), the ceiling is roughly 38,000 weights of 16 bits, fewer with code to read them; PED's network had 8,981 ([2019 #42][ice-42]). A learned *policy* of that strength is out of reach; a small learned *evaluation* is not.
+
+**Small evaluations trained from search scores have a strong precedent.** NNUE, the small network that chess and shogi engines run on the CPU, is "trained to predict the output of the classic Stockfish evaluation function at 'moderate' search depths", which makes it "a search depth multiplier" (search summary of [NNUE][nnue-wiki]). It has been carried to Chinese chess and chess variants. A 2024 study of NNUE datasets found that "collecting random position/score pairs results in suboptimal training", and that the data should hold "quiet" positions, with no pending capture or check ([Tan and Watkinson Medina 2024][nnue-data]). For us, a quiet position would be one with no cut pending for either side; E118's teacher would label them. This is bet A's form, from outside games.
+
+**Other leads, not read in full:**
+- Lux AI Season 3 (Kaggle, NeurIPS 2024): a 9th-place solution imitated top teams' matches with a U-Net and assigned actions to units by minimum-cost flow ([slides][lux3-9], search summary). The winners' write-ups of Seasons 2 and 3 were not found.
+- Halite IV and Lux AI Seasons 1 and 2 (Kaggle): the search found no winner's write-up; a summary claims machine-learning bots placed 5th and 8th in Halite IV, from a repository it did not name clearly, so it is not counted here.
+- Stratega and Tribes, research platforms for turn-based strategy games with many units: MCTS that orders units, one unit per tree level, and state abstraction limited in size ([Xu, Perez-Liebana and Dockhorn 2024][scsa], abstract read). These would matter only if we changed search family.
+- General frameworks (Gymnasium and PettingZoo, used by the Generals.io environment; Stratega; Tribes) are sources of methods for us, not tools: our engine already plays the game, and a framework would mean porting the rules.
+
 ## Our own earlier attempts that bear on the bets
 
 From [the journal](../journal/README.md):
@@ -89,15 +107,15 @@ From [the journal](../journal/README.md):
 
 ## Verdicts on the bets
 
-- **A, a distilled evaluation: unknown, with support in kind.** A small learned evaluation won Winter 2024, a grid territory game, inside the size limit ([W24][w24-1]); no top-25 player of Ice and Fire who wrote a post-mortem used one, and the only learned bot described ranked 27th by imitation ([#42][ice-42]). No source tests distillation from a deeper search in this game; the article lead warns that ranking errors pile up under search, which argues for a ranking loss. The gate the audit sets, a check on positions before any SPRT, is the right one.
+- **A, a distilled evaluation: unknown, with support in kind.** A small learned evaluation won Winter 2024, a grid territory game, inside the size limit ([W24][w24-1]); no top-25 player of Ice and Fire who wrote a post-mortem used one, and the only learned bot described ranked 27th by imitation ([#42][ice-42]). No source tests distillation from a deeper search in this game; the article lead warns that ranking errors pile up under search, which argues for a ranking loss. Outside CodinGame, small evaluations trained to predict search scores (NNUE) are the standard in chess and shogi engines, and their data must be quiet positions ([NNUE dataset study][nnue-data]); the large learned agents of Generals.io and microRTS do not fit our size limit. The gate the audit sets, a check on positions before any SPRT, is the right one.
 - **B, a faster core: no evidence that it helps in play; the 2019 sources point the other way, and the question is not tested here.** Some 2019 top bots used a few milliseconds or a part of the 50 ([#10][ice-10], [#33][ice-33], [#34][ice-34]), but their designs differ from ours, which spends its 45 ms; E119, a deeper step inside our time rather than a faster core, found no gain. Speed is supported for testing throughput ([#30][ice-30]; Agade's arena, [GitC][gitc-1]) and would matter if bet A needs inference time.
-- **C, a macro-decision layer: supported that top bots decide saving against spending above the action level; unknown in the form that would help us.** Most 2019 top posts describe some form of it ([#5][ice-5], [#30][ice-30], [#34][ice-34], [#41][ice-41], [#45][ice-45], [2020 #2][wt-2]), but in fixed forms close to ones that lost in screening or SPRT on our bot (E007, E113, E115). The related games point to state-aware forms: a fitted trade-off ([F22][f22-1]) or a rollout per macro option ([GitC][gitc-1]). The study the audit plans before C should measure, on the area bank, whether a macro choice made by a rollout or a fitted model beats today's choice in the positions where we lose to the top players.
+- **C, a macro-decision layer: supported that top bots decide saving against spending above the action level; unknown in the form that would help us.** Most 2019 top posts describe some form of it ([#5][ice-5], [#30][ice-30], [#34][ice-34], [#41][ice-41], [#45][ice-45], [2020 #2][wt-2]), but in fixed forms close to ones that lost in screening or SPRT on our bot (E007, E113, E115). The related games point to state-aware forms: a fitted trade-off ([F22][f22-1]) or a rollout per macro option ([GitC][gitc-1]). Generals.io's best hand-built bot was a cascade of about thirty plans over classical solvers ([blog][g-blog]). The study the audit plans before C should measure, on the area bank, whether a macro choice made by a rollout or a fitted model beats today's choice in the positions where we lose to the top players.
 
 ## Limits
 
 - Not read: delineate's Troll Farm write-up (a gist; `gist.githubusercontent.com` is not allowed by this session's network); MSz's Winter 2024 write-up (2nd place); the Winter Challenge 2026 "SnakeByte" thread, which the search showed with no strategy posts; the dev.to post on Troll Farm.
 - reCurse's Winter 2024 gist was read by an agent through a fetch tool that summarises pages; the quotes from it are exact phrases that tool returned, cross-checked against his own forum answers ([#81][w24-81]).
-- The articles were seen only as search summaries.
+- The articles of the section "Research articles" were seen only as search summaries. Kaggle's discussion pages and battlecode.org were not reachable from this session; Battlecode was not covered.
 - The rules of the related games were taken from their post-mortems, not from their statements.
 
 [ice]: https://forum.codingame.com/t/a-code-of-ice-fire-feedbacks-and-strategies/105722
@@ -141,3 +159,11 @@ From [the journal](../journal/README.md):
 [a-he]: https://project.dke.maastrichtuniversity.nl/games/files/msc/Roelofs_thesis.pdf
 [a-elastic]: https://qmro.qmul.ac.uk/xmlui/bitstream/handle/123456789/88921/Perez-Liebana%20Elastic%20Monte%20Carlo%20Tree%20Search%202023%20Accepted.pdf?sequence=2
 [a-neufeld]: https://opendata.uni-halle.de/bitstream/1981185920/35893/1/Neufeld_Xenija_Dissertation_2020.pdf
+[g-agi]: https://arxiv.org/abs/2507.06825
+[g-super]: https://arxiv.org/abs/2606.23348
+[g-blog]: https://kam.mff.cuni.cz/~straka/blog/generals.html
+[mrts]: https://arxiv.org/abs/2402.08112
+[nnue-wiki]: https://en.wikipedia.org/wiki/Efficiently_updatable_neural_network
+[nnue-data]: https://arxiv.org/abs/2412.17948
+[lux3-9]: https://speakerdeck.com/player/0671ff5ac7384b8ea6dc836183559c77
+[scsa]: https://arxiv.org/abs/2408.06202
