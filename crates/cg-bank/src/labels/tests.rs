@@ -46,14 +46,14 @@ fn precedence_owner_panel_rule_auto() {
         pick("q", Source::Rule, "rule", "4"),
         pick("r", Source::Auto, "auto", "1"),
     ];
-    let m = effective(&ls, true);
+    let m = effective(&ls, true, None);
     assert_eq!(
         choice_of(&m, "p"),
         &Choice::Proposal("owner-late-other".into())
     );
     assert_eq!(choice_of(&m, "q"), &Choice::Proposal("panel".into()));
     assert_eq!(choice_of(&m, "r"), &Choice::Proposal("auto".into()));
-    let m = effective(&ls, false);
+    let m = effective(&ls, false, None);
     assert_eq!(choice_of(&m, "q"), &Choice::Proposal("rule".into()));
     assert_eq!(m.len(), 3);
 }
@@ -65,7 +65,7 @@ fn an_owner_label_is_not_overridden_by_a_later_lower_source() {
         pick("p", Source::Rule, "r", "2"),
     ];
     assert_eq!(
-        choice_of(&effective(&ls, true), "p"),
+        choice_of(&effective(&ls, true, None), "p"),
         &Choice::Proposal("o".into())
     );
 }
@@ -77,7 +77,7 @@ fn verdicts_are_never_picks() {
         pick("p", Source::Auto, "a", "2"),
         label("q", Source::Owner, Kind::Verdict, "v", 1, "1"),
     ];
-    let m = effective(&ls, true);
+    let m = effective(&ls, true, None);
     assert_eq!(choice_of(&m, "p"), &Choice::Proposal("a".into()));
     assert!(!m.contains_key("q"));
 }
@@ -159,7 +159,7 @@ fn owner_records_survive_any_import() {
     for l in &owners {
         assert!(ls.contains(l));
     }
-    let m = effective(&ls, true);
+    let m = effective(&ls, true, None);
     for i in 0..5 {
         assert_eq!(
             choice_of(&m, &format!("p{i}")),
@@ -189,4 +189,48 @@ fn import_keeps_a_verdict_and_a_pick_that_share_the_rest_of_their_identity() {
         1
     );
     assert_eq!(read(&p).unwrap(), vec![pick_label, verdict]);
+}
+
+#[test]
+fn an_older_owner_label_imported_late_does_not_override_a_newer_one() {
+    let p = file("late");
+    let new = pick("p", Source::Owner, "new", "2026-12-10T09:00:00Z");
+    let old = pick("p", Source::Owner, "old", "2026-12-01T09:00:00Z");
+    append(&p, &new).unwrap();
+    assert_eq!(import(&p, &[old]).unwrap(), 1);
+    let ls = read(&p).unwrap();
+    assert_eq!(ls.len(), 2);
+    assert_eq!(
+        choice_of(&effective(&ls, true, None), "p"),
+        &Choice::Proposal("new".into())
+    );
+}
+
+#[test]
+fn equal_times_go_by_file_order() {
+    let ls = vec![
+        pick("p", Source::Owner, "first", "2026-12-10T09:00:00Z"),
+        pick("p", Source::Owner, "second", "2026-12-10T09:00:00Z"),
+    ];
+    assert_eq!(
+        choice_of(&effective(&ls, true, None), "p"),
+        &Choice::Proposal("second".into())
+    );
+}
+
+#[test]
+fn theme_version_filter() {
+    let mut v2 = pick("p", Source::Owner, "v2", "2");
+    v2.theme_version = 2;
+    let v1 = pick("p", Source::Owner, "v1", "3");
+    let ls = vec![v2, v1];
+    assert_eq!(
+        choice_of(&effective(&ls, true, None), "p"),
+        &Choice::Proposal("v1".into())
+    );
+    assert_eq!(
+        choice_of(&effective(&ls, true, Some(2)), "p"),
+        &Choice::Proposal("v2".into())
+    );
+    assert!(effective(&ls, true, Some(3)).is_empty());
 }

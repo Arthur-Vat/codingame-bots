@@ -44,7 +44,8 @@ pub struct PagePosition {
 }
 
 impl PagePosition {
-    /// Places the proposals in slots 1.. in a seeded shuffled order.
+    /// Places the proposals in slots 1.. in a seeded shuffled order. Panics
+    /// with more than 255 proposals.
     pub fn build(
         pid: &str,
         proposals: &[PageProposal],
@@ -52,6 +53,10 @@ impl PagePosition {
         repeat_of: Option<String>,
         rng: &mut SplitMix64,
     ) -> Self {
+        assert!(
+            proposals.len() <= usize::from(u8::MAX),
+            "at most 255 proposals per position (slot numbers are u8)"
+        );
         let mut order: Vec<&PageProposal> = proposals.iter().collect();
         shuffle(&mut order, rng);
         let mut slots = Vec::new();

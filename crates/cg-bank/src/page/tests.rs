@@ -50,3 +50,22 @@ fn serde_roundtrip_with_hidden_repeat() {
     let plain = PagePosition::build("p", &proposals(), json!([1]), None, &mut stream(1, "page"));
     assert!(!serde_json::to_string(&plain).unwrap().contains("repeat_of"));
 }
+
+#[test]
+fn up_to_255_proposals_fit_and_256_are_refused() {
+    let many = |n: usize| -> Vec<PageProposal> {
+        (0..n)
+            .map(|i| PageProposal {
+                proposal: format!("m{i}"),
+                facts: Value::Null,
+                sources: vec![],
+            })
+            .collect()
+    };
+    let p = PagePosition::build("p", &many(255), Value::Null, None, &mut stream(1, "page"));
+    assert_eq!(p.slots.last().unwrap().slot, 255);
+    let refused = std::panic::catch_unwind(|| {
+        PagePosition::build("p", &many(256), Value::Null, None, &mut stream(1, "page"))
+    });
+    assert!(refused.is_err());
+}

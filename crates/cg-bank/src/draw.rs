@@ -6,9 +6,11 @@
 //!   remainder goes to cells chosen by the seeded stream, not by name);
 //! - at most `max_per_game` positions per game (1 by default), with the cells
 //!   served in a seeded order so that no cell gets the first choice of games;
-//! - an optional miss:reach ratio inside each cell, from the reference
-//!   release's `reach`; candidates whose `reach` is unknown only fill what the
-//!   two pools leave open;
+//! - an optional miss:reach ratio, from the reference release's `reach`: the
+//!   total number of misses is round(count * m / (m + r)), and each cell's
+//!   share of it goes by largest remainder (ties in the seeded cell order), so
+//!   small cells do not drift; a cell that lacks candidates of one kind takes
+//!   the other (then unknown `reach`), and says so in `fallback`;
 //! - one split side only (`Params::split`), so that the held-out third can
 //!   stay unseen while rules are tuned;
 //! - a seeded presentation order, and unannounced repeats ([`repeats`]) to
@@ -70,6 +72,11 @@ pub struct CellReport {
     pub chosen: usize,
     pub chosen_miss: usize,
     pub chosen_reach: usize,
+    /// The cell's share of the miss quota (0 when no ratio is set).
+    pub miss_quota: usize,
+    /// Positions drawn from the other pool, or with unknown `reach`, because
+    /// the cell lacked candidates of the kind its quota asked for.
+    pub fallback: usize,
     pub shortfall: usize,
 }
 
@@ -77,6 +84,11 @@ pub struct CellReport {
 pub struct DrawReport {
     /// In order of cell key.
     pub cells: Vec<CellReport>,
+    /// Positions drawn whose `reach` is `Some(false)` (a miss), over all cells;
+    /// counted whether or not a ratio is set.
+    pub total_miss: usize,
+    /// Positions drawn whose `reach` is `Some(true)`.
+    pub total_reach: usize,
     /// Sum of the cells' shortfalls: `count` minus what was drawn.
     pub shortfall: usize,
 }
@@ -137,40 +149,76 @@ pub fn draw(candidates: &[Candidate], params: &Params, rng: &mut SplitMix64) -> 
         }
     }
     let ratio = params.ratio.filter(|&(m, r)| m + r > 0);
+    // Total miss count: round(count * m / (m + r)), half up; each cell's share
+    // by largest remainder, ties in the seeded cell order.
+    let mut miss_quotas = vec![0usize; n];
+    if let Some((m, r)) = ratio {
+        if params.count > 0 {
+            let total = u64::from(m) + u64::from(r);
+            let miss_total =
+                ((2 * params.count as u64 * u64::from(m) + total) / (2 * total)) as usize;
+            let mut rems: Vec<(usize, usize)> = Vec::new(); // (remainder, rank in order)
+            let mut given = 0;
+            for (rank, &cell) in order.iter().enumerate() {
+                let exact = quotas[cell] * miss_total;
+                miss_quotas[cell] = exact / params.count;
+                given += miss_quotas[cell];
+                rems.push((exact % params.count, rank));
+            }
+            rems.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+            for &(_, rank) in rems.iter().take(miss_total - given) {
+                miss_quotas[order[rank]] += 1;
+            }
+        }
+    }
     let mut games: BTreeMap<u64, usize> = BTreeMap::new();
     let mut reports: Vec<Option<CellReport>> = vec![None; n];
     let mut all: Vec<String> = Vec::new();
+    let (mut total_miss, mut total_reach) = (0, 0);
     for &cell in &order {
         let mut pool = cells[&keys[cell]].clone();
         shuffle(&mut pool, rng);
         let quota = quotas[cell];
         let mut got = Vec::new();
-        let (mut miss, mut reach) = (0, 0);
-        if let Some((m, r)) = ratio {
-            let total = u64::from(m) + u64::from(r);
-            let miss_q = ((quota as u64 * u64::from(m) + total / 2) / total) as usize;
+        let mut fallback = 0;
+        if ratio.is_some() {
+            let miss_q = miss_quotas[cell];
             let by = |want: Option<bool>| -> Vec<&Candidate> {
                 pool.iter().copied().filter(|c| c.reach == want).collect()
             };
-            miss = take(
+            take(
                 &by(Some(false)),
                 miss_q,
                 &mut games,
                 params.max_per_game,
                 &mut got,
             );
-            reach = take(
+            take(
                 &by(Some(true)),
                 quota - miss_q,
                 &mut games,
                 params.max_per_game,
                 &mut got,
             );
-            let rest = quota - got.len();
-            take(&by(None), rest, &mut games, params.max_per_game, &mut got);
+            // Fill from the other pool, then from unknown `reach`.
+            let primary = got.len();
+            for want in [Some(true), Some(false), None] {
+                let rest: Vec<&Candidate> = by(want)
+                    .into_iter()
+                    .filter(|c| !got.contains(&c.pid))
+                    .collect();
+                let left = quota - got.len();
+                take(&rest, left, &mut games, params.max_per_game, &mut got);
+            }
+            fallback = got.len() - primary;
         } else {
             take(&pool, quota, &mut games, params.max_per_game, &mut got);
         }
+        let reach_of = |pid: &String| pool.iter().find(|c| &c.pid == pid).and_then(|c| c.reach);
+        let miss = got.iter().filter(|p| reach_of(p) == Some(false)).count();
+        let reach = got.iter().filter(|p| reach_of(p) == Some(true)).count();
+        total_miss += miss;
+        total_reach += reach;
         reports[cell] = Some(CellReport {
             key: keys[cell].clone(),
             quota,
@@ -178,6 +226,8 @@ pub fn draw(candidates: &[Candidate], params: &Params, rng: &mut SplitMix64) -> 
             chosen: got.len(),
             chosen_miss: miss,
             chosen_reach: reach,
+            miss_quota: miss_quotas[cell],
+            fallback,
             shortfall: quota - got.len(),
         });
         all.extend(got);
@@ -187,7 +237,12 @@ pub fn draw(candidates: &[Candidate], params: &Params, rng: &mut SplitMix64) -> 
     let shortfall = params.count - all.len();
     Draw {
         chosen: all,
-        report: DrawReport { cells, shortfall },
+        report: DrawReport {
+            cells,
+            total_miss,
+            total_reach,
+            shortfall,
+        },
     }
 }
 

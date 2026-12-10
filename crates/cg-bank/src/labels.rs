@@ -125,24 +125,31 @@ fn rank(source: Source, panel_adopted: bool) -> Option<u8> {
     }
 }
 
-/// The label that counts for each position: among picks only, the latest
-/// record of the highest source: owner, then panel if `panel_adopted`, then
-/// rule, then auto. "Latest" means last in `labels`, that is file order, not
-/// the `at` text. An owner record is never overridden by any other source,
-/// whatever its place in the file; only a later owner record replaces it. Verdicts are
-/// never picks and never count here; a panel's picks are ignored until it is
-/// adopted.
-pub fn effective(labels: &[Label], panel_adopted: bool) -> BTreeMap<String, &Label> {
+/// The label that counts for each position: among picks only, of the highest
+/// source (owner, then panel if `panel_adopted`, then rule, then auto), the
+/// latest by `at`; records with the same `at` are ordered by file order, the
+/// later line winning. `at` must be ISO 8601 in UTC (`2026-12-10T09:30:00Z`),
+/// which sorts correctly as text, so a label imported late but made earlier
+/// never overrides a newer one. An owner record is never overridden by any
+/// other source; only a later owner record replaces it. Verdicts are never
+/// picks and never count here; a panel's picks are ignored until it is
+/// adopted. `theme_version`: `Some(v)` keeps only labels of that version,
+/// `None` keeps all.
+pub fn effective(
+    labels: &[Label],
+    panel_adopted: bool,
+    theme_version: Option<u32>,
+) -> BTreeMap<String, &Label> {
     let mut best: BTreeMap<String, (u8, &Label)> = BTreeMap::new();
     for label in labels {
-        if label.kind != Kind::Pick {
+        if label.kind != Kind::Pick || theme_version.is_some_and(|v| label.theme_version != v) {
             continue;
         }
         let Some(r) = rank(label.source, panel_adopted) else {
             continue;
         };
         match best.get(&label.pid) {
-            Some(&(have, _)) if have > r => {}
+            Some(&(have, kept)) if have > r || (have == r && kept.at > label.at) => {}
             _ => {
                 best.insert(label.pid.clone(), (r, label));
             }

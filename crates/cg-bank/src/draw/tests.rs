@@ -150,3 +150,72 @@ fn repeats_are_later_distinct_and_half_each_kind() {
     assert_eq!(r, repeats(&chosen, 6, &mut stream(1, "repeats")));
     assert!(repeats(&chosen[..1], 3, &mut stream(1, "repeats")).is_empty());
 }
+
+/// `cells` cells (axis "phase" = c0..), each with plenty of candidates of both kinds.
+fn cells_pool(cells: usize) -> Vec<Candidate> {
+    let mut v = Vec::new();
+    for c in 0..cells {
+        for i in 0..10 {
+            v.push(cand(
+                &format!("c{c}-{i}"),
+                (c * 100 + i) as u64,
+                Split::Tune,
+                &format!("c{c}"),
+                "x",
+                Some(i % 2 == 0),
+            ));
+        }
+    }
+    v
+}
+
+fn ratio_params(count: usize) -> Params {
+    let mut p = Params::new(count);
+    p.balanced_axes = vec!["phase".into()];
+    p.ratio = Some((2, 1));
+    p
+}
+
+#[test]
+fn ratio_holds_in_total_for_small_cells() {
+    let c = cells_pool(8);
+    for (count, miss, reach) in [(8, 5, 3), (16, 11, 5), (24, 16, 8)] {
+        let d = draw(&c, &ratio_params(count), &mut stream(9, "draw"));
+        assert_eq!(d.chosen.len(), count);
+        assert_eq!(
+            (d.report.total_miss, d.report.total_reach),
+            (miss, reach),
+            "{count}"
+        );
+        assert!(d.report.cells.iter().all(|x| x.fallback == 0));
+        assert_eq!(
+            d.report.cells.iter().map(|x| x.miss_quota).sum::<usize>(),
+            miss
+        );
+        assert_eq!(
+            d.report.cells.iter().map(|x| x.chosen_miss).sum::<usize>(),
+            miss
+        );
+    }
+}
+
+#[test]
+fn a_cell_without_misses_falls_back_and_says_so() {
+    let mut c = cells_pool(2);
+    c.retain(|x| !(x.pid.starts_with("c0-") && x.reach == Some(false)));
+    let d = draw(&c, &ratio_params(6), &mut stream(1, "draw"));
+    assert_eq!(d.chosen.len(), 6);
+    let c0 = d.report.cells.iter().find(|x| x.key == ["c0"]).unwrap();
+    assert!(c0.fallback > 0 && c0.chosen_miss == 0, "{c0:?}");
+    assert_eq!(c0.chosen, 3);
+}
+
+#[test]
+fn totals_are_reported_without_a_ratio() {
+    let c = cells_pool(4);
+    let mut p = Params::new(8);
+    p.balanced_axes = vec!["phase".into()];
+    let d = draw(&c, &p, &mut stream(1, "draw"));
+    assert_eq!(d.report.total_miss + d.report.total_reach, 8);
+    assert!(d.report.total_miss > 0 && d.report.total_reach > 0);
+}
