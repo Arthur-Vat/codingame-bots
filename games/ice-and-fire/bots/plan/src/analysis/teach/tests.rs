@@ -154,7 +154,12 @@ fn the_labels_are_for_the_root_position() {
             let Some(taught) = take_taught() else {
                 continue;
             };
-            assert_eq!(taught.turn, state.game_turn(), "{} at {tries}", position.name);
+            assert_eq!(
+                taught.turn,
+                state.game_turn(),
+                "{} at {tries}",
+                position.name
+            );
             assert_eq!(taught.me, state.to_act(), "{} at {tries}", position.name);
             seats[state.to_act()] = true;
         }

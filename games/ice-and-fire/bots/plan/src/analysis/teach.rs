@@ -100,6 +100,7 @@ pub fn teach(position: &Position, (tries, width, leaf_tries): (u64, usize, u64))
     let Some(t) = take_taught() else {
         return format!("{head},\"skipped\":\"lethal\"}}");
     };
+    debug_assert_eq!((t.turn, t.me), (state.game_turn(), state.to_act()));
     let mut out = format!("{head},\"teacher\":{}", rated(&t.teacher));
     let _ = write!(out, ",\"today\":{}", rated(&t.today));
     if let Some(played) = &t.played {
