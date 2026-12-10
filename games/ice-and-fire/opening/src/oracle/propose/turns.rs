@@ -182,13 +182,20 @@ fn moves(
     let me = rules.me;
     let enter = steppable(&state, me, rules.frozen, from, level);
     let forced = need.unit.filter(|u| u.0 == from).map(|u| u.2);
+    // A unit on a free spot of the active land may step aside to an own cell
+    // even when moves that take no cell are not tried (the last turn), so
+    // that a mine can be built on the spot it leaves.
+    let frees = rules.mines
+        && state.gold(me) >= 15
+        && (state.map().spots & state.active(me)).test(from)
+        && !state.mines().test(from);
     let mut took = false;
     for to in enter.iter() {
         if forced.is_some_and(|nearer| !nearer.test(to)) {
             continue;
         }
         let capture = !state.owned(me).test(to);
-        if !capture && !rules.waste && forced.is_none() {
+        if !capture && !rules.waste && forced.is_none() && !frees {
             continue;
         }
         let mut next = state.clone();

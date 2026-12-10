@@ -477,6 +477,80 @@ fn b_prefers_a_mine_and_respects_the_centre_tolerance() {
 }
 
 #[test]
+fn on_the_last_turn_a_unit_steps_off_a_spot_for_a_mine() {
+    // Unit 2 stands on the only spot. On the horizon's turn, moves that take
+    // no cell are not tried, but this one frees the spot: unit 1 takes a cell
+    // toward the centre, unit 2 steps aside, and the mine (4 more) beats the
+    // training (1 more).
+    let mut g = Grid::new(0);
+    g.many(
+        &[
+            (1, 0),
+            (2, 0),
+            (0, 1),
+            (1, 1),
+            (2, 1),
+            (3, 1),
+            (3, 2),
+            (3, 3),
+        ],
+        'O',
+    );
+    let state = position(
+        &g,
+        0,
+        3,
+        &Extra {
+            gold: 15,
+            spots: vec![(1, 0)],
+            units: vec![(1, 3, 3), (2, 1, 0)],
+            ..Extra::default()
+        },
+    );
+    let ctx = Ctx::new(&state, 0);
+    let goal = Goal {
+        objective: Objective::CentreAndMines,
+        centre_cap: u32::MAX,
+        theirs: Bits::EMPTY,
+    };
+    let found = search(&state, &ctx, &goal, 1, 100_000);
+    assert!(found.proven);
+    let plan = found.plan.expect("a plan");
+    assert!(
+        plan[0].contains(&Command::BuildMine { x: 1, y: 0 }),
+        "{plan:?}"
+    );
+    assert!(toward_centre(&state, 0, &plan[0]), "{plan:?}");
+}
+
+#[test]
+fn first_turns_in_another_order_are_the_same_turn() {
+    // The same moves in another order leave the same position; trainings in
+    // another order do not, since the new units' ids differ.
+    let mut g = Grid::new(0);
+    g.many(&[(1, 0), (0, 1)], 'O');
+    let state = position(
+        &g,
+        0,
+        2,
+        &Extra {
+            gold: 20,
+            units: vec![(1, 1, 0), (2, 0, 1)],
+            ..Extra::default()
+        },
+    );
+    let one = turn_key(&state, 0, &[mv(1, 2, 0), mv(2, 0, 2)]);
+    let other = turn_key(&state, 0, &[mv(2, 0, 2), mv(1, 2, 0)]);
+    assert!(one == other);
+    assert!(one != turn_key(&state, 0, &[mv(1, 2, 0)]));
+    let start = start(RED.0, RED.1);
+    assert!(
+        turn_key(&start, 0, &[train(1, 0), train(0, 1)])
+            != turn_key(&start, 0, &[train(0, 1), train(1, 0)])
+    );
+}
+
+#[test]
 fn b_and_its_bound_lose_nothing_to_an_exhaustive_search() {
     let mut g = Grid::new(0);
     g.many(&[(1, 0), (0, 1), (1, 1)], 'O');

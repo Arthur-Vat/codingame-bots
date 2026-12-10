@@ -96,14 +96,30 @@ fn read_bank(text: &str) -> Result<Vec<Block>, String> {
     Ok(blocks)
 }
 
+/// `text` escaped for a JSON string (without the quotes).
+fn json_text(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
 /// The JSON line of one position.
 fn line(block: &Block, horizon: u32, limit: u64) -> String {
+    let game = json_text(&block.game);
     let head = format!(
-        "\"pid\":\"{}-{}\",\"game\":\"{}\",\"ply\":{},\"game_turn\":{}",
-        block.game, block.ply, block.game, block.ply, block.game_turn
+        "\"pid\":\"{game}-{}\",\"game\":\"{game}\",\"ply\":{},\"game_turn\":{}",
+        block.ply, block.ply, block.game_turn
     );
     let skipped = |seat: Option<usize>, why: &str| {
         let seat = seat.map_or("null".to_string(), |s| s.to_string());
+        let why = json_text(why);
         format!("{{{head},\"seat\":{seat},\"skipped\":\"{why}\",\"proposals\":[]}}")
     };
     if block.game_turn > LAST_TURN {
@@ -111,7 +127,7 @@ fn line(block: &Block, horizon: u32, limit: u64) -> String {
     }
     let state = match State::read(&block.initial, &block.turn, League::Bronze, block.game_turn) {
         Ok(state) => state,
-        Err(e) => return skipped(None, &format!("unreadable: {}", e.replace('"', "'"))),
+        Err(e) => return skipped(None, &format!("unreadable: {e}")),
     };
     let me = state.to_act();
     let proposals = propose(&state, me, horizon, limit);

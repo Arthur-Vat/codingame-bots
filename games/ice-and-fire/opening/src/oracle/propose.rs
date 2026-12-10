@@ -37,7 +37,7 @@ mod tests;
 
 use std::time::Instant;
 
-use ice_and_fire_engine::{Bits, State};
+use ice_and_fire_engine::{Bits, Command, State};
 
 pub use dfs::Objective;
 pub use facts::{Facts, Planned, Proposal, Proposals};
@@ -53,6 +53,30 @@ use facts::{facts_of, plan_lines};
 pub const HORIZON: u32 = 6;
 /// The default node limit of each search.
 pub const LIMIT: u64 = 20_000;
+
+/// What a first turn leaves for `me`: its land, its units (cell, id,
+/// level), its gold and the mines.
+#[derive(PartialEq, Eq)]
+struct TurnKey {
+    owned: [u64; 3],
+    units: Vec<(usize, Option<(u32, u8)>)>,
+    gold: i64,
+    mines: [u64; 3],
+}
+
+/// The [`TurnKey`] of `turn` played by `me` from `state`.
+fn turn_key(state: &State, me: usize, turn: &[Command]) -> TurnKey {
+    let mut s = state.clone();
+    for &command in turn {
+        s.apply(command);
+    }
+    TurnKey {
+        owned: s.owned(me).words(),
+        units: s.units(me).iter().map(|c| (c, s.unit_at(c))).collect(),
+        gold: s.gold(me),
+        mines: s.mines().words(),
+    }
+}
 
 /// One search, timed.
 fn timed(state: &State, ctx: &Ctx, goal: &Goal, turns: u32, limit: u64) -> (Found, u64) {
@@ -103,7 +127,7 @@ pub fn propose(state: &State, me: usize, h: u32, limit: u64) -> Proposals {
     };
 
     let ctx = Ctx::new(state, me);
-    let mut results: Vec<(Objective, Option<Planned>)> = Vec::new();
+    let mut results: Vec<(Objective, Option<(TurnKey, Planned)>)> = Vec::new();
     let mut cap = u32::MAX;
     for objective in [
         Objective::Cells,
@@ -121,33 +145,43 @@ pub fn propose(state: &State, me: usize, h: u32, limit: u64) -> Proposals {
                 let end = play_plan(state, plan);
                 cap = ctx.centre.land_steps(end.active(me)).saturating_add(1);
             }
-            Planned {
-                plan: plan_lines(plan),
-                facts: facts_of(&ctx, state, plan, theirs, (found.proven, found.nodes, ms)),
-            }
+            let first = plan.first().map_or(&[][..], |c| &c[..]);
+            (
+                turn_key(state, me, first),
+                Planned {
+                    plan: plan_lines(plan),
+                    facts: facts_of(&ctx, state, plan, theirs, (found.proven, found.nodes, ms)),
+                },
+            )
         });
         results.push((objective, planned));
     }
 
+    // Proposals whose first turns leave the same position are one, even when
+    // their commands come in another order; the first objective's text stays.
     let mut proposals: Vec<Proposal> = Vec::new();
+    let mut keys: Vec<TurnKey> = Vec::new();
     let mut unsolved = Vec::new();
     for (objective, planned) in results {
-        let Some(planned) = planned.filter(|p| !p.plan.is_empty()) else {
+        let Some((key, planned)) = planned.filter(|p| !p.1.plan.is_empty()) else {
             unsolved.push(objective);
             continue;
         };
-        let turn = planned.plan[0].clone();
-        match proposals.iter_mut().find(|p| p.turn == turn) {
-            Some(p) => {
+        match keys.iter().position(|k| *k == key) {
+            Some(i) => {
+                let p = &mut proposals[i];
                 p.objectives.push(objective);
                 p.others.push((objective, planned));
             }
-            None => proposals.push(Proposal {
-                objectives: vec![objective],
-                turn,
-                first: planned,
-                others: Vec::new(),
-            }),
+            None => {
+                keys.push(key);
+                proposals.push(Proposal {
+                    objectives: vec![objective],
+                    turn: planned.plan[0].clone(),
+                    first: planned,
+                    others: Vec::new(),
+                });
+            }
         }
     }
     Proposals {
