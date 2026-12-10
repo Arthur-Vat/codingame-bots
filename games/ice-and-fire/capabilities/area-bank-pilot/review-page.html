@@ -1,0 +1,248 @@
+<title>Area bank review</title>
+<meta name="claude:search" content="A review board for positions of a territory strategy game. Each position shows the 12 by 12 board, the side to move, and the moves a stronger search considers key, drawn as arrows and rings. The reviewer marks each position agree, disagree or unsure and leaves a comment, like a labelling queue.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a labelling desk
+   IDEA the game's own board, annotated like a coach's diagram
+   PICTURE the 12x12 board with the key moves drawn on it
+   COLOUR white ground, ink, the game's red and blue, green for agree
+   TYPE Space Grotesk titles, Inter text
+   LAYOUT laptop: queue left, board centre, verdict right; phone: board, verdict, queue */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1013);--ink:light-dark(#0b0b10,#e8e9ec);--mute:light-dark(#5b5f6a,#9aa0ab);--line:light-dark(#e2e4e8,#262a31);--panel:light-dark(#f6f7f9,#161920);--red:#d9473b;--redi:light-dark(#f3c3bd,#5a2723);--blue:#2f6fd6;--bluei:light-dark(#c2d4f4,#1f3157);--neutral:light-dark(#eceef1,#20242b);--void:light-dark(#3a3d44,#050608);--ok:#00a862;--no:#d9473b;--unsure:#c88a00;--key:#ff7a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.moves li>span:first-child{min-width:0;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font:700 30px/1.05 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font:700 20px/1.1 "Space Grotesk",system-ui,sans-serif;margin:0 0 6px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding:20px max(4vw,16px) 12px}
+.progress{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.progress b{color:var(--ink)}
+.wrap{display:grid;grid-template-columns:240px minmax(0,1fr) 330px;gap:20px;padding:0 max(4vw,16px) 24px}
+.queue{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:calc(100svh - 120px);position:sticky;top:8px}
+.queue h3{font:600 12px Inter;color:var(--mute);margin:0;padding:10px 12px 4px;position:sticky;top:0;background:var(--bg)}
+.item{display:flex;gap:8px;align-items:center;width:100%;padding:7px 12px;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.item:hover{background:var(--panel)}.item[aria-current=true]{background:var(--panel);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--mute);flex:none}
+.dot.agree{background:var(--ok);border-color:var(--ok)}.dot.disagree{background:var(--no);border-color:var(--no)}.dot.unsure{background:var(--unsure);border-color:var(--unsure)}
+.board{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;width:100%;aspect-ratio:1;max-height:calc(100svh - 170px);margin:0 auto}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.layers{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:99px;padding:5px 12px;background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.side{display:flex;flex-direction:column;gap:14px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel)}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+.meta dt{color:var(--mute)}.meta dd{margin:0}
+.moves{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
+.moves li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.moves li.key{font-weight:600;box-shadow:inset 3px 0 var(--key);padding-left:9px}.moves code{font:13px ui-monospace,monospace}
+.drop{white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums}
+.plan{font:13px ui-monospace,monospace;overflow-wrap:anywhere;margin:4px 0 0}
+.verdict{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.verdict button{min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:inherit;font:600 15px Inter;cursor:pointer}
+.verdict button[data-v=agree][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.verdict button[data-v=disagree][aria-pressed=true]{background:var(--no);border-color:var(--no);color:#fff}
+.verdict button[data-v=unsure][aria-pressed=true]{background:var(--unsure);border-color:var(--unsure);color:#fff}
+textarea{width:100%;min-height:90px;font:16px Inter;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit}
+.row{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit;font:600 14px Inter;cursor:pointer}
+.status{font-size:13px;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:0}
+@media(max-width:1100px){.wrap{grid-template-columns:200px minmax(0,1fr)}.side{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+@media(max-width:700px){.wrap{grid-template-columns:minmax(0,1fr)}.queue{position:static;max-height:260px;order:3}.board{order:1}.side{order:2;display:flex}.fig{max-height:none}}
+</style>
+
+<header class="top">
+  <div><h1>Area bank review</h1><p class="hint" id="sub">Pilot positions, loading…</p></div>
+  <div class="progress" id="progress"></div>
+</header>
+<main class="wrap">
+  <nav class="queue" id="queue" aria-label="Positions"></nav>
+  <section class="board">
+    <div class="layers" id="layers">
+      <button class="chip" data-l="key" aria-pressed="true">Teacher's key moves</button>
+      <button class="chip" data-l="today" aria-pressed="false">v041's plan</button>
+      <button class="chip" data-l="played" aria-pressed="false">Played in the game</button>
+    </div>
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Board"></svg></div>
+    <p class="hint" id="legend">Arrows: moves. Rings: trainings (the number is the level). Squares: buildings. Keys: A agree, D disagree, U unsure, ← → previous and next.</p>
+  </section>
+  <aside class="side">
+    <div class="card" id="info"></div>
+    <div class="card" id="keys"></div>
+    <div class="card">
+      <h2>Your verdict</h2>
+      <p class="hint" id="ask">Are the key moves the right moves here?</p>
+      <div class="verdict" id="verdict" style="margin-top:8px">
+        <button data-v="agree" aria-pressed="false">Agree</button>
+        <button data-v="disagree" aria-pressed="false">Disagree</button>
+        <button data-v="unsure" aria-pressed="false">Unsure</button>
+      </div>
+      <label for="comment" class="hint" style="display:block;margin-top:10px">Comment</label>
+      <textarea id="comment" placeholder="What would you play, or what is wrong with the position?"></textarea>
+      <div class="row" style="margin-top:8px">
+        <span class="status" id="status"></span>
+        <span><button class="btn" id="save">Save comment</button> <button class="btn" id="next">Next →</button></span>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+{
+const AREAS={opening:"Opening race",free:"Free territory",mines:"Mines and income",spawn:"Spawning units",contact:"First contact",suffer:"Cuts we suffer",miss:"Cuts we miss"};
+const GOAL={free:"Paint the cells this side should hold within 3 turns. Shaded: your target. Dashed: what the teacher's 3 turns reach.",mines:"Click the mine spots that should hold a mine within 3 turns (unless a hard cut comes first). None selected means no mine.",spawn:"Quiet, long-term economy: paint where this side should train level-1 units over the next 3 turns, away from the fight, and set how many (0 if none). Solid rings: the teacher's quiet level-1 trainings; dashed: its other trainings."};
+let work={};
+const key2=(x,y)=>x+","+y;
+function initWork(p){if(work[p.id])return work[p.id];const L=labels[p.id];let cells,count;
+  if(L&&Array.isArray(L.cells)){cells=L.cells.map(c=>key2(c[0],c[1]));count=L.count}
+  else{const ln=p.line||{};cells=p.area==="free"?(ln.region||[]).map(c=>key2(c[0],c[1])):p.area==="mines"?(ln.mines||[]).map(c=>key2(c[0],c[1])):(ln.eco||[]).map(t=>key2(t[1],t[2]));count=p.area==="spawn"?(ln.eco||[]).length:undefined}
+  return work[p.id]={cells:new Set(cells),count};}
+const reg=v=>v==null?"–":v>=100000?"misses a win":String(v);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let P=[],cur=0,labels={},db=null,layer="key";
+const $=id=>document.getElementById(id);
+
+function parse(line){
+  return String(line||"").split(";").map(s=>s.trim()).filter(Boolean).map(t=>{
+    const w=t.split(/\s+/);
+    if(w[0]==="MOVE")return{k:"move",id:+w[1],x:+w[2],y:+w[3],t};
+    if(w[0]==="TRAIN")return{k:"train",lvl:+w[1],x:+w[2],y:+w[3],t};
+    if(w[0]==="BUILD")return{k:w[1]==="MINE"?"mine":"tower",x:+w[2],y:+w[3],t};
+    return null}).filter(Boolean);
+}
+
+function draw(){
+  const p=P[cur],svg=$("svg");if(!p){svg.innerHTML="";return}
+  const W=svg.clientWidth,H=svg.clientHeight,S=Math.min(W,H),c=S/12.4,o0=(W-c*12)/2,o1=(H-c*12)/2;
+  const me=p.seat===0?"red":"blue",them=p.seat===0?"blue":"red";
+  const fill={O:`var(--${me})`,o:`var(--${me}i)`,X:`var(--${them})`,x:`var(--${them}i)`,".":"var(--neutral)","#":"var(--void)"};
+  const X=x=>o0+x*c,Y=y=>o1+y*c,cx=x=>X(x)+c/2,cy=y=>Y(y)+c/2;
+  let g="";
+  p.rows.forEach((r,y)=>[...r].forEach((ch,x)=>{g+=`<rect x="${X(x)+1}" y="${Y(y)+1}" width="${c-2}" height="${c-2}" rx="${c*.12}" fill="${fill[ch]||"var(--neutral)"}"/>`}));
+  const built=new Set(p.builds.map(b=>b[2]+","+b[3]));
+  p.spots.forEach(([x,y])=>{if(!built.has(x+","+y))g+=`<circle cx="${cx(x)}" cy="${cy(y)}" r="${c*.16}" fill="none" stroke="var(--ink)" stroke-opacity=".45" stroke-dasharray="2 2"/>`});
+  p.builds.forEach(([ow,ty,x,y])=>{const col=ow===0?`var(--${me})`:`var(--${them})`;
+    if(ty===0)g+=`<rect x="${X(x)+c*.18}" y="${Y(y)+c*.18}" width="${c*.64}" height="${c*.64}" fill="${col}" stroke="var(--ink)" stroke-width="2"/><text x="${cx(x)}" y="${cy(y)+4}" text-anchor="middle" font-size="${c*.3}" fill="#fff" font-weight="700">HQ</text>`;
+    else if(ty===1)g+=`<path d="M${cx(x)} ${Y(y)+c*.2}L${X(x)+c*.8} ${Y(y)+c*.8}H${X(x)+c*.2}Z" fill="#f2c200" stroke="var(--ink)"/>`;
+    else g+=`<rect x="${X(x)+c*.25}" y="${Y(y)+c*.15}" width="${c*.5}" height="${c*.7}" fill="var(--ink)"/>`});
+  const goal=GOAL[p.area],ln=p.line||{};
+  if(goal){const w=initWork(p);
+    const tset=p.area==="free"?(ln.region||[]):p.area==="mines"?(ln.mines||[]):[];
+    tset.forEach(([x,y])=>{g+=`<rect x="${X(x)+3}" y="${Y(y)+3}" width="${c-6}" height="${c-6}" rx="${c*.1}" fill="none" stroke="var(--key)" stroke-width="2" stroke-dasharray="4 3"/>`});
+    w.cells.forEach(k=>{const[x,y]=k.split(",").map(Number);g+=`<rect x="${X(x)+1}" y="${Y(y)+1}" width="${c-2}" height="${c-2}" rx="${c*.12}" fill="var(--key)" fill-opacity=".45"/>`});}
+  const unitAt={};
+  p.units.forEach(([ow,id,l,x,y])=>{unitAt[id]=[x,y];const col=ow===0?`var(--${me})`:`var(--${them})`;
+    g+=`<circle cx="${cx(x)}" cy="${cy(y)}" r="${c*.32}" fill="${col}" stroke="var(--bg)" stroke-width="2"/><text x="${cx(x)}" y="${cy(y)+c*.12}" text-anchor="middle" font-size="${c*.34}" font-weight="700" fill="#fff">${l}</text>`});
+  if(goal){if(p.area==="spawn")(ln.trains||[]).forEach(([l,x,y])=>{const q=(ln.eco||[]).some(e=>e[0]===l&&e[1]===x&&e[2]===y);g+=`<circle cx="${cx(x)}" cy="${cy(y)}" r="${c*.38}" fill="none" stroke="var(--key)" stroke-width="${Math.max(3,c*.09)}" ${q?"":`stroke-dasharray="${c*.12} ${c*.1}" opacity=".6"`}/><text x="${cx(x)+c*.3}" y="${cy(y)-c*.22}" font-size="${c*.3}" font-weight="700" fill="var(--key)" style="paint-order:stroke;stroke:var(--bg);stroke-width:3px">${l}</text>`});
+    svg.innerHTML=g;svg.dataset.geo=JSON.stringify([o0,o1,c]);return}
+  const list=layer==="key"?(p.key||[]).filter(k=>k.key).map(k=>k.command):layer==="today"?(p.today?.commands||""):(p.played||"");
+  const cmds=parse(Array.isArray(list)?list.join(";"):list);
+  const col=layer==="key"?"var(--key)":layer==="today"?"var(--ink)":"#8a4bd6";
+  g+=`<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>`;
+  cmds.forEach(m=>{
+    if(m.k==="move"&&unitAt[m.id]){const[a,b]=unitAt[m.id];if(a===m.x&&b===m.y)return;
+      g+=`<line x1="${cx(a)}" y1="${cy(b)}" x2="${cx(m.x)}" y2="${cy(m.y)}" stroke="${col}" stroke-width="${Math.max(3,c*.1)}" marker-end="url(#ah)" stroke-linecap="round"/>`}
+    else if(m.k==="move"){g+=`<circle cx="${cx(m.x)}" cy="${cy(m.y)}" r="${c*.2}" fill="${col}"/>`}
+    else if(m.k==="train"){g+=`<circle cx="${cx(m.x)}" cy="${cy(m.y)}" r="${c*.38}" fill="none" stroke="${col}" stroke-width="${Math.max(3,c*.09)}"/><text x="${cx(m.x)+c*.3}" y="${cy(m.y)-c*.22}" font-size="${c*.3}" font-weight="700" fill="${col}" style="paint-order:stroke;stroke:var(--bg);stroke-width:3px">${m.lvl}</text>`}
+    else g+=`<rect x="${X(m.x)+c*.1}" y="${Y(m.y)+c*.1}" width="${c*.8}" height="${c*.8}" fill="none" stroke="${col}" stroke-width="${Math.max(3,c*.09)}"/>`});
+  svg.innerHTML=g;svg.dataset.geo=JSON.stringify([o0,o1,c]);
+}
+
+function renderSide(){
+  const p=P[cur];if(!p)return;
+  const sideName=p.seat===0?"red":"blue";
+  $("ask").textContent=GOAL[p.area]?"Is your target right? Agree if the teacher's was already right.":"Are the key moves the right moves here?";
+  $("info").innerHTML=`<h2>${esc(AREAS[p.area]||p.area)}</h2><dl class="meta">
+    <dt>Turn</dt><dd>${esc(p.turn)} (ply ${esc(p.ply)})</dd>
+    <dt>To move</dt><dd>${esc(p.mover)} (${sideName})${p.mover==="Tarleya"?"":" vs us"}</dd>
+    <dt>Opponent</dt><dd>${esc(p.opponent)}</dd>
+    <dt>Gold</dt><dd>${esc(p.gold)} (income ${esc(p.income)}); opponent ${esc(p.oppGold)}</dd>
+    <dt>Why here</dt><dd>${esc(p.why)}</dd>
+    <dt>Game</dt><dd>${esc(p.game)}</dd></dl>`;
+  const key=p.key||[];
+  $("layers").hidden=!!GOAL[p.area];
+  if(GOAL[p.area]){const w=initWork(p),ln=p.line||{};
+    let h=`<h2>Your target</h2><p class="hint">${esc(GOAL[p.area])}</p>`;
+    if(p.area==="spawn")h+=`<label class="hint" for="count" style="display:block;margin-top:8px">Level-1 units to train for the economy over 3 turns</label><input id="count" type="number" min="0" max="30" value="${esc(w.count??"")}" style="font:16px Inter;width:6em;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit">`;
+    h+=`<div class="row" style="margin-top:8px"><span class="hint">${w.cells.size} selected</span><button class="btn" id="reset">Reset to the teacher's</button></div>`;
+    h+=`<p class="hint" style="margin-top:10px">The teacher's 3 turns (both sides)${ln.ended?": "+esc(ln.ended):""}</p><ol class="moves">${(ln.half||[]).map(t=>`<li><span><b>${t.side==="P"?"This side":"Opponent"}</b> <code>${esc(t.commands||"WAIT")}</code></span><span class="drop">${t.cut?"cut "+esc(t.cut):""}</span></li>`).join("")}</ol>`;
+    $("keys").innerHTML=h;
+    const L=labels[p.id]||{};
+    document.querySelectorAll("#verdict button").forEach(b=>b.setAttribute("aria-pressed",String(L.verdict===b.dataset.v)));
+    $("comment").value=L.comment||"";$("status").textContent=L.at?"Saved "+new Date(L.at).toLocaleString():"";
+    const r=$("reset");if(r)r.onclick=()=>{delete work[p.id];const L2=labels[p.id];if(L2){const t={...L2};delete t.cells;labels[p.id]=t}initWork(p);renderSide();draw()};
+    const ci=$("count");if(ci)ci.onchange=()=>{w.count=ci.value===""?undefined:+ci.value};
+    return}
+  let h=`<h2>${p.area==="opening"?"Oracle's first turn":"Teacher's moves"}</h2>`;
+  if(p.area==="opening"){h+=`<p class="hint">${esc(p.oracleNote||"")}</p><ul class="moves">${key.map(k=>`<li class="key"><code>${esc(k.command)}</code></li>`).join("")}</ul>`;
+    if(p.oraclePlan)h+=`<p class="hint" style="margin-top:8px">Whole plan, turn by turn</p><p class="plan">${esc(p.oraclePlan)}</p>`}
+  else{h+=`<p class="hint">Bold: key moves. Drop: how much the teacher's score falls without that move.</p><ul class="moves">${key.map(k=>`<li class="${k.key?"key":""}"><code>${esc(k.command)}</code><span class="drop">${k.drop>=100000?"loses the win":k.drop>0?"−"+esc(k.drop):"≈ 0"}</span></li>`).join("")||"<li>No moves</li>"}</ul>
+    <p class="hint" style="margin-top:8px">Teacher's regret (evaluation points) of v041's plan: <b>${esc(reg(p.regretToday))}</b>; of the move played: <b>${esc(reg(p.regretPlayed))}</b></p>`}
+  h+=`<p class="hint" style="margin-top:8px">v041's search plays (fixed tries)</p><p class="plan">${esc(p.today?.commands||"–")}</p><p class="hint" style="margin-top:6px">Played in the game</p><p class="plan">${esc(p.played||"–")}</p>`;
+  $("keys").innerHTML=h;
+  const L=labels[p.id]||{};
+  document.querySelectorAll("#verdict button").forEach(b=>b.setAttribute("aria-pressed",String(L.verdict===b.dataset.v)));
+  $("comment").value=L.comment||"";
+  $("status").textContent=L.at?"Saved "+new Date(L.at).toLocaleString():"";
+}
+
+function renderQueue(){
+  let h="";
+  Object.keys(AREAS).forEach(a=>{const items=P.map((p,i)=>[p,i]).filter(([p])=>p.area===a);if(!items.length)return;
+    h+=`<h3>${esc(AREAS[a])}</h3>`+items.map(([p,i])=>`<button class="item" data-i="${i}" aria-current="${i===cur}"><span class="dot ${esc(labels[p.id]?.verdict||"")}"></span>${esc(p.mover==="Tarleya"?"Us":p.mover)} · turn ${esc(p.turn)}</button>`).join("")});
+  $("queue").innerHTML=h;
+  const done=P.filter(p=>labels[p.id]?.verdict).length,c=v=>P.filter(p=>labels[p.id]?.verdict===v).length;
+  $("progress").innerHTML=`<span><b>${done}</b> of ${P.length} labelled</span><span>${c("agree")} agree</span><span>${c("disagree")} disagree</span><span>${c("unsure")} unsure</span>`;
+}
+
+function warn(m){const s=$("sub");s.textContent=m;s.style.color="var(--no)";s.style.fontWeight="600"}
+function show(i){cur=Math.max(0,Math.min(P.length-1,i));renderQueue();renderSide();draw();try{localStorage.setItem("cur",String(cur))}catch(e){}}
+
+async function save(patch){
+  const p=P[cur];if(!p)return;
+  const body={...(labels[p.id]||{}),...patch,area:p.area,game:p.game,ply:p.ply,at:Date.now()};
+  if(GOAL[p.area]){const w=initWork(p);body.cells=[...w.cells].map(k=>k.split(",").map(Number));if(w.count!==undefined)body.count=w.count;else delete body.count}
+  labels[p.id]=body;renderQueue();renderSide();
+  try{const b=JSON.parse(localStorage.getItem("labelsBackup")||"{}");b[p.id]=body;localStorage.setItem("labelsBackup",JSON.stringify(b))}catch(e){}
+  if(!db){warn("The page's database is not available: labels are kept in this browser only, and sent when it comes back. Do not clear this site's data.");$("status").textContent="Kept in this browser only";return}
+  try{await db.collection("labels").doc(p.id).set(body);$("status").textContent="Saved"}catch(e){warn("A label could not be saved to the database ("+(e&&e.code||"error")+"); it is kept in this browser and sent again on the next load.");$("status").textContent="Not saved to the database: kept in this browser"}
+}
+
+$("queue").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)show(+b.dataset.i)});
+$("layers").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;layer=b.dataset.l;document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));draw()});
+$("verdict").addEventListener("click",e=>{const b=e.target.closest("button");if(b)save({verdict:b.dataset.v,comment:$("comment").value})});
+$("save").addEventListener("click",()=>save({comment:$("comment").value}));
+$("next").addEventListener("click",()=>show(cur+1));
+document.addEventListener("keydown",e=>{if(e.target.tagName==="TEXTAREA")return;
+  const k=e.key.toLowerCase();if(k==="a")save({verdict:"agree",comment:$("comment").value});else if(k==="d")save({verdict:"disagree",comment:$("comment").value});else if(k==="u")save({verdict:"unsure",comment:$("comment").value});else if(e.key==="ArrowRight")show(cur+1);else if(e.key==="ArrowLeft")show(cur-1)});
+$("svg").addEventListener("click",e=>{const p=P[cur];if(!p||!GOAL[p.area])return;const geo=JSON.parse($("svg").dataset.geo||"null");if(!geo)return;
+  const r=$("svg").getBoundingClientRect(),x=Math.floor((e.clientX-r.left-geo[0])/geo[2]),y=Math.floor((e.clientY-r.top-geo[1])/geo[2]);
+  if(x<0||y<0||x>11||y>11||p.rows[y][x]==="#")return;
+  if(p.area==="mines"&&!p.spots.some(s=>s[0]===x&&s[1]===y))return;
+  const w=initWork(p),k=key2(x,y);w.cells.has(k)?w.cells.delete(k):w.cells.add(k);$("status").textContent="Not saved yet: press a verdict or Save";renderSideKeep();draw()});
+function renderSideKeep(){const c=$("comment").value,ci=$("count"),v=ci?ci.value:null;renderSide();$("comment").value=c;const n=$("count");if(n&&v!==null)n.value=v;$("status").textContent="Not saved yet: press a verdict or Save"}
+const ro=new ResizeObserver(draw);ro.observe($("fig"));
+
+async function start(){
+  try{const r=await fetch("positions.json");P=await r.json()}catch(e){$("sub").textContent="Could not load the positions";return}
+  $("sub").textContent=`${P.length} pilot positions, ${Object.keys(AREAS).filter(a=>P.some(p=>p.area===a)).length} areas, from v041's games against the top five`;
+  let s=0;try{s=+localStorage.getItem("cur")||0}catch(e){}
+  show(s);
+  try{db=await window.claude?.use?.("db")}catch(e){db=null}
+  if(!db)warn("The page's database is not available: labels are kept in this browser only. Do not clear this site's data.");
+  if(db){const t=setTimeout(()=>{$("status").textContent="Labels are slow to load"},10000);
+    let synced=false;
+    db.collection("labels").onSnapshot(snap=>{clearTimeout(t);snap.docs.forEach(d=>{labels[d.id]=d.data()});
+      if(!synced){synced=true;let b={};try{b=JSON.parse(localStorage.getItem("labelsBackup")||"{}")}catch(e){}
+        Object.entries(b).forEach(([id,v])=>{if(!labels[id]||(labels[id].at||0)<(v.at||0)){labels[id]=v;db.collection("labels").doc(id).set(v).catch(()=>warn("A label kept in this browser could not be sent to the database yet."))}})}
+      renderQueue();renderSide()},()=>{clearTimeout(t);$("status").textContent="Could not read saved labels"})}
+}
+start();
+}
+</script>
