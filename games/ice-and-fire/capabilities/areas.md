@@ -21,11 +21,12 @@ Each area draws its own positions from those that meet its rule, so a position m
 | Area | Turns | Selection rule | Judge | Measures | Size |
 | --- | --- | --- | --- | --- | ---: |
 | Opening race | 1–4 | Game turn 1 of each seat (the opening is planned on turn 1 and plays until turn 6) | Opening oracle | Cells short of the oracle's most at turns 6, 7 and 8; middle cells short of the oracle's most at those cells | 100 |
-| Free territory | 5–12 | The side to move has a neutral cell next to its active land | Opening oracle at turns 5–6 while the territories do not touch; the deep teacher otherwise | Neutral cells held after 3 turns, the release's plan against the teacher's; the teacher's regret of the release's plan | 200 |
+| Free territory | 5–12 | The side to move has a neutral cell next to its active land | The owner's painted region (pilot), then the deep teacher's 3-turn line | The share of the target region (neutral cells to hold within 3 turns) that the release's own 3 turns reach | 200 |
 | First contact | contact ±2 | The game turns from 2 before to 2 after the first contact (below) | Deep teacher | Regret; cells and units' value lost over the next 3 turns, against the teacher's plan | 150 |
-| Cuts we suffer | any | The opponent's next turn in the game removes 8 or more of the side's cells from its active land | Deep teacher | Regret; whether a cut of 8 or more is still open to the opponent after the release's answer, where the teacher's answer closes it | 150 |
-| Cuts we miss | any | The teacher's chosen plan removes 6 or more of the opponent's active cells | Deep teacher | Regret; whether the release's plan makes a cut of 6 or more | 150 |
-| Mines and income | 5 on | The side's gold pays a mine (15 gold, [RULES.md](../RULES.md)) and a free mine spot lies on its active land | Deep teacher | Regret; mines built by the release and by the teacher, in both directions (counts) | 150 |
+| Cuts we suffer | any | The opponent's next turn in the game removes 8 or more of the side's cells from its active land, and the cut is decisive (below) | Deep teacher, no review | Whether the release's answer leaves a cut of 8 or more open to the opponent where the teacher's closes it; regret | 150 |
+| Cuts we miss | any | The teacher's chosen plan removes 6 or more of the opponent's active cells, and the cut is decisive (below) | Deep teacher, no review | Whether the release's plan makes a cut of 6 or more; regret | 150 |
+| Mines and income | 5 on | The side's gold pays a mine (15 gold, [RULES.md](../RULES.md)) and a free mine spot lies on its active land | The owner's spots (pilot), then the deep teacher's 3-turn line | Whether the release's 3 turns build a mine on a target spot, unless a hard cut (8 or more cells) falls on the side within them | 150 |
+| Spawning units | 5–20 | The side's gold pays a training, and no cut of 8 or more falls on either side in the teacher's 3-turn line | The owner's zone and count (pilot), then the deep teacher's 3-turn line | Units trained over 3 turns, and the share of them inside the target zone | 150 |
 
 The selection rules in detail:
 
@@ -55,6 +56,17 @@ The report has one row per area and seat, with the number of positions, the mean
 ## The owner's review
 
 Before the full draw, a pilot of 10 positions per area (5 per seat) is reviewed by the owner (2026-12-10, "Pilot, 10 per area (Recommended)"), on a private web page: the board, the area, the plan the release's search plays, the move played in the game, and the teacher's **key moves**, the commands of its plan whose removal lowers its deep score the most (there may be several). Each position gets agree, disagree or unsure, and a comment. The labels correct the selection rules and the teacher before the full bank is labelled; positions the owner rejects are left out of the bank. In the pilot, free territory's turns 5 and 6 are judged by the teacher, since the oracle does not yet start from a position.
+
+## After the pilot's first review (2026-12-10)
+
+The owner labelled the opening positions and changed what the labels are, by form and in the conversation:
+
+- **Goals over 3 turns, not moves.** Free territory is judged by the region the side should reach within 3 turns ("Paint the region (Recommended)"): the page shades the cells the teacher's 3-turn line reaches and the owner adds or removes cells. Mines and income becomes a goal: a mine on a spot within 3 turns, unless a hard cut falls first ("3 turns (Recommended)").
+- **The cut areas are labelled automatically** ("Decisive teacher swings (Recommended)"): the owner cannot judge them by eye. A position is kept only when the teacher's score depends on the cut by a large margin: for cuts we miss, the teacher's plan against the best candidate plan without a cut of 6 or more; for cuts we suffer, the teacher's answer, which closes the cut, against the plan played. The margin is set on the bank's distribution before any release is scored.
+- **A new area, spawning units** ("Where and how many, unless there is a devastating cut for any player"): how many units to train over 3 turns and in which zone, on positions where no cut of 8 or more falls on either side in the teacher's 3-turn line. Turns 5 to 20 are a first choice.
+- **The 3-turn line:** the deep teacher plays both sides from the position for 3 turns of the side to judge (5 half-turns), a new analysis mode `line` of the plan bot. It gives the region reached, the mines built and the units trained.
+- **The opening oracle is not a fit judge as it stands.** Of the 10 opening positions, the owner agreed with 4, disagreed with 4 and was unsure of 2. Each disagreement says the same thing: the race should head for the centre and take the free mines on the way (three comments), and leave no hole that only our own land can reach (one). The oracle models one side with no mines and maximises cells, so it cannot propose that plan. The opening area is left out of release scores until its judge takes mines into account.
+- First contact is unchanged until the owner has looked at it.
 
 ## The C study's set
 
