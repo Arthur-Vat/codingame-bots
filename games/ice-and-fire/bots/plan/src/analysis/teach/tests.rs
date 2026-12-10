@@ -111,3 +111,12 @@ fn bad_arguments_are_errors() {
     assert!(run(&["--width".to_string()]).is_err());
     assert!(run(&["--nope".to_string()]).is_err());
 }
+
+#[test]
+fn the_name_is_the_whole_name_line() {
+    let bank = read_bank(&blocks(None)).expect("a bank");
+    let p = &bank[0];
+    let line = teach(p, (30, 2, 30));
+    let whole = format!("\"name\":\"{} {} {}\"", p.name, p.ply, p.game_turn);
+    assert!(line.contains(&whole), "{line}");
+}

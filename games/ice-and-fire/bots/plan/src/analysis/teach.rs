@@ -64,7 +64,10 @@ pub fn teach(position: &Position, (tries, width, leaf_tries): (u64, usize, u64))
     let started = Instant::now();
     let head = format!(
         "{{\"name\":{},\"turn\":{}",
-        quote(position.name.as_str()),
+        quote(&format!(
+            "{} {} {}",
+            position.name, position.ply, position.game_turn
+        )),
         position.game_turn
     );
     let (state, mut opening) = match ready(position) {
