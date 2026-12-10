@@ -220,6 +220,7 @@ if [[ $rust == true ]]; then
   step "cargo clippy" cargo clippy --workspace --all-targets --locked -- -D warnings
   step "cargo clippy without analysis" cargo clippy -p cg-search --lib --locked -- -D warnings
   step "cargo clippy, plan bot analysis" cargo clippy -p ice-and-fire-bot-plan --all-targets --features analysis --locked -- -D warnings
+  step "cargo clippy, opening oracle" cargo clippy -p ice-and-fire-opening --all-targets --features analysis --locked -- -D warnings
 fi
 
 if [[ $framework == true ]]; then
@@ -251,6 +252,7 @@ for game in ${games[@]+"${games[@]}"}; do
 done
 if [[ $plan_analysis == true ]]; then
   step "cargo test, plan bot analysis" cargo test --locked -p ice-and-fire-bot-plan --features analysis -- analysis:: types::
+  step "cargo test, opening oracle" cargo test --locked -p ice-and-fire-opening --features analysis -- oracle::
 fi
 
 if [[ $studio == true || $framework == true ]]; then

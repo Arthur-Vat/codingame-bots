@@ -209,7 +209,7 @@ run() {
     # The example needs the opening crate's `analysis` feature from the commit
     # that declares it (the search became a library module then).
     local features=()
-    if git show "$sha:games/ice-and-fire/opening/Cargo.toml" 2>/dev/null | grep -q '^analysis *='; then
+    if git grep -q -e '^analysis *=' "$sha" -- games/ice-and-fire/opening/Cargo.toml; then
       features=(--features analysis)
     fi
     (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-opening --example oracle "${features[@]}")

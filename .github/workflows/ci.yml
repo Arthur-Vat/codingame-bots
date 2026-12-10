@@ -105,6 +105,9 @@ jobs:
       # No crate turns the plan bot's `analysis` feature on: lint it too.
       - name: Lint the plan bot's analysis mode
         run: scripts/annotate.sh run "Lint the plan bot's analysis mode" cargo clippy -p ice-and-fire-bot-plan --all-targets --features analysis --locked -- -D warnings
+      # Nor the opening crate's (the oracle's search and its example): lint it too.
+      - name: Lint the opening oracle
+        run: scripts/annotate.sh run "Lint the opening oracle" cargo clippy -p ice-and-fire-opening --all-targets --features analysis --locked -- -D warnings
 
   framework-tests:
     name: "Framework: tests"
