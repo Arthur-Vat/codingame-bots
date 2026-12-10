@@ -5,13 +5,13 @@
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
-use studio_game::StudioGame;
+use studio_game::{PreviewError, StudioGame};
 
 use cg_arena::record::RecordedAnswer;
 use cg_arena::referee::SEATS;
 use cg_arena::runner::EndReason;
 use studio_core::request::{self, CreateRequest};
-use studio_core::session::GameState;
+use studio_core::session::{free_answer_line, GameState};
 
 use crate::analysis;
 use crate::history;
@@ -78,6 +78,7 @@ fn api(state: &State, method: &str, path: &str, query: &str, body: &[u8]) -> Res
             }
         }
         ("POST", ["sessions", id, "move"]) => post_move(state, id, body),
+        ("POST", ["sessions", id, "preview"]) => post_preview(state, id, body),
         ("POST", ["sessions", id, "takeback"]) => post_takeback(state, id, body),
         ("POST", ["sessions", id, "end"]) => post_end(state, id, body),
         ("GET", ["sessions", id, "record"]) => with_session(state, id, |_, s, _| {
@@ -107,7 +108,7 @@ fn api(state: &State, method: &str, path: &str, query: &str, body: &[u8]) -> Res
         | (_, ["analysis", _])
         | (_, ["sessions"])
         | (_, ["sessions", _])
-        | (_, ["sessions", _, "move" | "takeback" | "end" | "record" | "save"]) => {
+        | (_, ["sessions", _, "move" | "preview" | "takeback" | "end" | "record" | "save"]) => {
             Response::error(405, "method not allowed")
         }
         _ => Response::error(404, "unknown route"),
@@ -152,6 +153,7 @@ fn list_games(state: &State) -> Response {
                 "baselines": studio_game::baseline_names(game.as_ref()),
                 "analysis": game.has_analysis(),
                 "human_play": game.human_play(),
+                "free_turns": game.free_turns(),
             })
         })
         .collect();
@@ -195,10 +197,57 @@ fn create_session(state: &State, body: &[u8]) -> Response {
     Response::json(200, &json!({ "id": id }))
 }
 
+/// A human's move: a listed move's `index`, or in a game with free turns
+/// ([`StudioGame::free_turns`]) an `answer` line.
 #[derive(Deserialize)]
 struct MoveRequest {
     seat: usize,
-    index: usize,
+    #[serde(default)]
+    index: Option<usize>,
+    #[serde(default)]
+    answer: Option<String>,
+}
+
+/// A preview of a free answer.
+#[derive(Deserialize)]
+struct PreviewRequest {
+    seat: usize,
+    answer: String,
+}
+
+enum Choice<'a> {
+    Index(usize),
+    Answer(&'a str),
+}
+
+/// What the request chooses, or the 400 that says the request does not fit
+/// the game: `index` for a game of listed moves, `answer` for one with free
+/// turns.
+fn move_choice(request: &MoveRequest, free_turns: bool) -> Result<Choice<'_>, Response> {
+    let refuse = |message: &str| {
+        Err(Response::error(
+            400,
+            &format!("invalid request body: {message}"),
+        ))
+    };
+    match (free_turns, request.index, request.answer.as_deref()) {
+        (false, Some(index), None) => Ok(Choice::Index(index)),
+        (true, None, Some(answer)) => Ok(Choice::Answer(answer)),
+        (false, _, Some(_)) => refuse("this game takes a move index, not an answer"),
+        (true, Some(_), _) => refuse("this game takes an answer, not a move index"),
+        (false, None, None) => refuse("missing field `index`"),
+        (true, None, None) => refuse("missing field `answer`"),
+    }
+}
+
+/// The response for a preview that failed.
+fn preview_error(error: &PreviewError) -> Response {
+    match error {
+        PreviewError::BadAnswer(message) => Response::error(400, message),
+        PreviewError::Broken(_) | PreviewError::NotAllowed(_) => {
+            Response::error(409, &error.to_string())
+        }
+    }
 }
 
 fn post_move(state: &State, id: &str, body: &[u8]) -> Response {
@@ -207,6 +256,10 @@ fn post_move(state: &State, id: &str, body: &[u8]) -> Response {
         Err(response) => return response,
     };
     with_session(state, id, |shared, s, game| {
+        let choice = match move_choice(&request, game.free_turns()) {
+            Ok(choice) => choice,
+            Err(response) => return response,
+        };
         if s.status != Status::WaitingHuman {
             return Response::error(
                 409,
@@ -223,25 +276,39 @@ fn post_move(state: &State, id: &str, body: &[u8]) -> Response {
             return Response::error(409, "it is not that human's turn");
         }
         let setup = s.core.setup();
-        let moves = match game.human_moves(&setup, &s.core.turns[..valid], request.seat) {
-            Ok(moves) => moves,
-            Err(error) => return Response::error(409, &error.to_string()),
-        };
-        let Some(chosen) = moves.get(request.index) else {
-            return Response::error(
-                409,
-                &format!(
-                    "index {} is not one of the {} moves",
-                    request.index,
-                    moves.len()
-                ),
-            );
+        let lines = match choice {
+            Choice::Index(index) => {
+                let moves = match game.human_moves(&setup, &s.core.turns[..valid], request.seat) {
+                    Ok(moves) => moves,
+                    Err(error) => return Response::error(409, &error.to_string()),
+                };
+                let Some(chosen) = moves.get(index) else {
+                    return Response::error(
+                        409,
+                        &format!("index {index} is not one of the {} moves", moves.len()),
+                    );
+                };
+                chosen.lines.clone()
+            }
+            Choice::Answer(answer) => {
+                let line = match free_answer_line(answer) {
+                    Ok(line) => line,
+                    Err(message) => return Response::error(400, &message),
+                };
+                // An answer that cannot be read would lose the game: refuse it.
+                if let Err(error) =
+                    game.preview(&setup, &s.core.turns[..valid], request.seat, &line)
+                {
+                    return preview_error(&error);
+                }
+                vec![line]
+            }
         };
         s.apply_answer(
             game,
             RecordedAnswer {
                 seat: request.seat,
-                lines: chosen.lines.clone(),
+                lines,
                 ms: 0.0,
             },
         );
@@ -249,6 +316,43 @@ fn post_move(state: &State, id: &str, body: &[u8]) -> Response {
             spawn_drive(state, shared, s.generation);
         }
         Response::json(200, &s.view(game))
+    })
+}
+
+/// `POST /api/sessions/{id}/preview`: what a free answer would do now,
+/// without playing it.
+fn post_preview(state: &State, id: &str, body: &[u8]) -> Response {
+    let request: PreviewRequest = match parse(body) {
+        Ok(request) => request,
+        Err(response) => return response,
+    };
+    with_session(state, id, |_, s, game| {
+        if !game.free_turns() {
+            return Response::error(409, "this game has no preview");
+        }
+        if s.status != Status::WaitingHuman {
+            return Response::error(
+                409,
+                &format!("not waiting for a move (status {})", s.status.as_str()),
+            );
+        }
+        let (live, valid) = s.core.position(game);
+        if live.to_act() != [request.seat]
+            || !matches!(
+                s.core.seats.get(request.seat),
+                Some(SeatConfig::Human { .. })
+            )
+        {
+            return Response::error(409, "it is not that human's turn");
+        }
+        let line = match free_answer_line(&request.answer) {
+            Ok(line) => line,
+            Err(message) => return Response::error(400, &message),
+        };
+        match game.preview(&s.core.setup(), &s.core.turns[..valid], request.seat, &line) {
+            Ok(preview) => Response::json(200, &preview),
+            Err(error) => preview_error(&error),
+        }
     })
 }
 
