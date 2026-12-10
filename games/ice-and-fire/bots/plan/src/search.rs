@@ -1188,6 +1188,9 @@ fn think_in(
     guide: Option<Guide>,
     (deep, lean): (Option<usize>, Option<Lean>),
 ) -> Thought {
+    // The root's search takes the teacher's request before any leaf search.
+    #[cfg(feature = "analysis")]
+    let request = judge::take_request();
     let me = state.to_act();
     let mut thought = Thought::default();
     if state.outcome().is_some() {
@@ -1422,6 +1425,10 @@ fn think_in(
     // turn's own search is the one recorded.
     #[cfg(feature = "analysis")]
     judge::observe(&search, state, &memory, best);
+    #[cfg(feature = "analysis")]
+    let found = (&plans[..], &scores[..], &memory[..]);
+    #[cfg(feature = "analysis")]
+    judge::teach(request, &search, state, found, best, opening);
     thought.score = best.map(|(score, _)| score);
     if let Some((_, index)) = best {
         thought.strategic = search

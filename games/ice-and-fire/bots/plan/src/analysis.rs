@@ -10,6 +10,10 @@
 //! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
 //!   judge --positions FILE [--tries 600]
 //! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
+//!   teach --positions FILE [--tries 600] [--width 4] [--leaf-tries 600] [--out FILE]
+//! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
+//!   line --positions FILE [--turns 3] [--tries 600] [--width 4] [--leaf-tries 600] [--out FILE]
+//! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
 //!   strategy --positions FILE
 //! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
 //!   explain --positions FILE [--tries 1000] [--cell X,Y]
@@ -43,6 +47,13 @@
 //! carries the answer a player played, the plan the search chooses with it,
 //! and prints how the search scores both.
 //!
+//! `teach` (the [`teach`] module) prints, on each position, E118's deep
+//! teacher's choice, its key moves and its regret against today's search and
+//! the played plan, as one JSON line.
+//!
+//! `line` (the [`line`] module) has the teacher play both sides for a few
+//! turns from each position and prints the land the player to move takes.
+//!
 //! `bank` reads a bank of positions (`ice-and-fire-review bank` writes one)
 //! and measures, on each, the evaluation's cost in microseconds and the plan
 //! the search chooses, with the whole evaluation and with one of its terms
@@ -69,8 +80,10 @@ pub mod explain;
 pub mod frontline;
 pub mod guide;
 pub mod judge;
+pub mod line;
 pub mod speed;
 pub mod surprise;
+pub mod teach;
 pub mod terms;
 pub mod typing;
 
@@ -560,6 +573,30 @@ pub fn main_if_asked() {
             }
             Err(err) => {
                 eprintln!("plan judge: {err}");
+                std::process::exit(2);
+            }
+        }
+    }
+    if args.first().map(String::as_str) == Some("line") {
+        match line::run(&args[1..]) {
+            Ok(text) => {
+                print!("{text}");
+                std::process::exit(0);
+            }
+            Err(err) => {
+                eprintln!("plan line: {err}");
+                std::process::exit(2);
+            }
+        }
+    }
+    if args.first().map(String::as_str) == Some("teach") {
+        match teach::run(&args[1..]) {
+            Ok(text) => {
+                print!("{text}");
+                std::process::exit(0);
+            }
+            Err(err) => {
+                eprintln!("plan teach: {err}");
                 std::process::exit(2);
             }
         }
