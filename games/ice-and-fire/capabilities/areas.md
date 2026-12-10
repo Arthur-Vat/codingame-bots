@@ -16,7 +16,7 @@ A screening or an SPRT gives one number for the whole game. The audit (2026-12-0
 
 ## The areas
 
-Each position belongs to one area: an area's rule is applied to positions not already taken by an area above it in this table, in this order. The turn ranges are game turns (each side plays once in a game turn).
+Each area draws its own positions from those that meet its rule, so a position may belong to several areas (a cut at turn 9 is also a free-territory position, say); the report counts it in each, and the bank's total counts it once. Areas taken in an order, each from the positions left by those above, would leave the narrow areas nearly empty: free territory alone takes most positions of turns 5 to 12. The turn ranges are game turns (each side plays once in a game turn).
 
 | Area | Turns | Selection rule | Judge | Measures | Size |
 | --- | --- | --- | --- | --- | ---: |
@@ -51,6 +51,10 @@ The selection rules in detail:
 A release is scored with its own search: the plan bot built at the release's tag with `--features analysis`, in `judge` mode, with fixed tries (the `judge` mode is in the releases from `ice-and-fire-v020`). Its plan on each position is then judged by the teacher, or, for the opening race, its opening is played alone against the `wait` bot from the game's map and seat and compared with the oracle's. Fixed tries make a run repeat; they are not the release's time-limited play, and the report's header says so with the tries used.
 
 The report has one row per area and seat, with the number of positions, the mean regret and each area's measures, and 95% intervals by a bootstrap over games. Two releases are compared on the same positions, paired. Per area, about 150 positions give a useful comparison of releases; the sizes above are a first choice, revised once the first labels show the spread of regret.
+
+## The owner's review
+
+Before the full draw, a pilot of 10 positions per area (5 per seat) is reviewed by the owner (2026-12-10, "Pilot, 10 per area (Recommended)"), on a private web page: the board, the area, the plan the release's search plays, the move played in the game, and the teacher's **key moves**, the commands of its plan whose removal lowers its deep score the most (there may be several). Each position gets agree, disagree or unsure, and a comment. The labels correct the selection rules and the teacher before the full bank is labelled; positions the owner rejects are left out of the bank. In the pilot, free territory's turns 5 and 6 are judged by the teacher, since the oracle does not yet start from a position.
 
 ## The C study's set
 
