@@ -1247,3 +1247,304 @@ fn the_same_seed_and_answers_give_the_same_game() {
     };
     assert_eq!(play(), play());
 }
+
+// --- Refusals and `run_answer` ---
+
+/// The verdicts of `line`, as (text, refusal) pairs.
+fn verdicts(
+    game: &mut IceAndFireReferee,
+    seat: usize,
+    line: &str,
+) -> Vec<(String, Option<Refusal>)> {
+    game.run_answer(seat, line)
+        .expect("the answer can be read")
+        .into_iter()
+        .map(|verdict| (verdict.text, verdict.result.err()))
+        .collect()
+}
+
+/// The refusal of the one command of `line`.
+fn refusal(game: &mut IceAndFireReferee, line: &str) -> Option<Refusal> {
+    let seat = game.to_act;
+    let mut all = verdicts(game, seat, line);
+    assert_eq!(all.len(), 1, "{line:?}");
+    all.remove(0).1
+}
+
+#[test]
+fn a_command_off_the_map_is_refused() {
+    let mut g = game_with_void(&[(3, 3)]);
+    assert_eq!(
+        refusal(&mut g, "TRAIN 1 12 0"),
+        Some(Refusal::OffMap { x: 12, y: 0 })
+    );
+    assert_eq!(
+        refusal(&mut g, "BUILD MINE 3 3"),
+        Some(Refusal::OffMap { x: 3, y: 3 })
+    );
+    put_unit(&mut g, 1, 0, 1, 0, 1);
+    assert_eq!(
+        refusal(&mut g, "MOVE 1 0 99"),
+        Some(Refusal::OffMap { x: 0, y: 99 })
+    );
+}
+
+#[test]
+fn a_level_that_cannot_be_trained_is_refused() {
+    let mut g = game(League::Bronze);
+    assert_eq!(
+        refusal(&mut g, "TRAIN 4 1 0"),
+        Some(Refusal::LevelNotAvailable {
+            level: 4,
+            highest: 3
+        })
+    );
+    assert_eq!(
+        refusal(&mut g, "TRAIN 0 1 0"),
+        Some(Refusal::LevelNotAvailable {
+            level: 0,
+            highest: 3
+        })
+    );
+    let mut wood = game(League::Wood3);
+    assert_eq!(
+        refusal(&mut wood, "TRAIN 2 1 0"),
+        Some(Refusal::LevelNotAvailable {
+            level: 2,
+            highest: 1
+        })
+    );
+    // The check of `train` itself, which the reading of the answer precedes.
+    assert_eq!(
+        wood.train(0, 2, cell(1, 0)),
+        Err(Refusal::LevelNotAvailable {
+            level: 2,
+            highest: 1
+        })
+    );
+}
+
+#[test]
+fn moving_a_unit_that_is_not_yours_is_refused() {
+    let mut g = game(League::Bronze);
+    put_unit(&mut g, 1, 1, 1, 6, 6);
+    assert_eq!(
+        refusal(&mut g, "MOVE 1 5 5"),
+        Some(Refusal::NoSuchUnit { id: 1 })
+    );
+    assert_eq!(
+        refusal(&mut g, "MOVE 7 5 5"),
+        Some(Refusal::NoSuchUnit { id: 7 })
+    );
+    // The check of `move_unit` itself.
+    assert_eq!(
+        g.move_unit(0, 1, cell(5, 5)),
+        Err(Refusal::NoSuchUnit { id: 1 })
+    );
+}
+
+#[test]
+fn training_and_building_need_land_next_to_the_active_land() {
+    let mut g = game(League::Bronze);
+    assert_eq!(
+        refusal(&mut g, "TRAIN 1 5 5"),
+        Some(Refusal::NotNextToOwnLand)
+    );
+    assert_eq!(
+        refusal(&mut g, "BUILD MINE 5 5"),
+        Some(Refusal::NotNextToOwnLand)
+    );
+}
+
+#[test]
+fn too_little_gold_is_refused_with_its_cost() {
+    let mut g = game(League::Bronze);
+    g.gold[0] = 15;
+    let refused = refusal(&mut g, "TRAIN 2 1 0");
+    assert_eq!(refused, Some(Refusal::NotEnoughGold { cost: 20, left: 15 }));
+    assert_eq!(refused.unwrap().to_string(), "needs 20 gold, 15 left");
+    g.gold[0] = 5;
+    own(&mut g, 0, &[(1, 0)]);
+    assert_eq!(
+        refusal(&mut g, "BUILD MINE 1 0"),
+        Some(Refusal::NotEnoughGold { cost: 15, left: 5 })
+    );
+}
+
+#[test]
+fn a_cell_that_cannot_be_entered_is_refused() {
+    let mut g = game(League::Bronze);
+    put_unit(&mut g, 1, 0, 1, 1, 0);
+    // Training on a cell held by a unit of its owner.
+    assert_eq!(refusal(&mut g, "TRAIN 1 1 0"), Some(Refusal::CannotEnter));
+    // A step onto the HQ, which is the seat's own building.
+    put_unit(&mut g, 2, 0, 1, 0, 1);
+    assert_eq!(refusal(&mut g, "MOVE 2 0 0"), Some(Refusal::CannotEnter));
+}
+
+#[test]
+fn a_unit_that_moved_or_was_trained_cannot_move() {
+    let mut g = game(League::Bronze);
+    put_unit(&mut g, 1, 0, 1, 0, 1);
+    g.units[0].can_move = false;
+    assert_eq!(refusal(&mut g, "MOVE 1 5 5"), Some(Refusal::UnitSpent));
+}
+
+#[test]
+fn a_unit_with_no_step_closer_is_refused() {
+    let mut g = game(League::Bronze);
+    put_unit(&mut g, 1, 0, 1, 0, 1);
+    assert_eq!(refusal(&mut g, "MOVE 1 0 1"), Some(Refusal::NoStep));
+}
+
+#[test]
+fn a_building_missing_from_the_league_is_refused() {
+    let mut wood3 = game(League::Wood3);
+    own(&mut wood3, 0, &[(1, 0)]);
+    assert_eq!(
+        refusal(&mut wood3, "BUILD MINE 1 0"),
+        Some(Refusal::BuildingNotAllowed { building: "mine" })
+    );
+    let mut wood1 = game(League::Wood1);
+    own(&mut wood1, 0, &[(1, 0)]);
+    assert_eq!(
+        refusal(&mut wood1, "BUILD TOWER 1 0"),
+        Some(Refusal::BuildingNotAllowed { building: "tower" })
+    );
+}
+
+#[test]
+fn building_checks_the_cell_in_order() {
+    let mut g = game(League::Bronze);
+    put_unit(&mut g, 1, 0, 1, 1, 0);
+    assert_eq!(refusal(&mut g, "BUILD MINE 1 0"), Some(Refusal::UnitOnCell));
+    assert_eq!(
+        refusal(&mut g, "BUILD TOWER 0 0"),
+        Some(Refusal::CellHasBuilding)
+    );
+    assert_eq!(
+        refusal(&mut g, "BUILD TOWER 0 1"),
+        Some(Refusal::NotOwnCell)
+    );
+    own(&mut g, 0, &[(1, 1)]);
+    assert_eq!(
+        refusal(&mut g, "BUILD MINE 1 1"),
+        Some(Refusal::WrongSpot { mine: true })
+    );
+    // A tower off the spots is carried out.
+    assert_eq!(refusal(&mut g, "BUILD TOWER 1 1"), None);
+}
+
+#[test]
+fn a_tower_on_a_mine_spot_is_refused() {
+    let mut g = game(League::Bronze);
+    own(&mut g, 0, &[(1, 0)]);
+    let refused = refusal(&mut g, "BUILD TOWER 1 0");
+    assert_eq!(refused, Some(Refusal::WrongSpot { mine: false }));
+    assert_eq!(
+        refused.unwrap().to_string(),
+        "a tower cannot go on a mine spot"
+    );
+}
+
+#[test]
+fn the_rest_of_an_answer_is_refused_once_an_hq_is_taken() {
+    let mut g = game(League::Bronze);
+    put_unit(&mut g, 1, 0, 3, 10, 11);
+    let all = verdicts(&mut g, 0, "MOVE 1 11 11;WAIT;TRAIN 1 1 0");
+    assert_eq!(
+        all,
+        vec![
+            ("MOVE 1 11 11".to_string(), None),
+            ("WAIT".to_string(), Some(Refusal::GameEnded)),
+            ("TRAIN 1 1 0".to_string(), Some(Refusal::GameEnded)),
+        ]
+    );
+    assert_eq!(g.outcome(), Some(Outcome::Win(0)));
+}
+
+#[test]
+fn run_answer_reports_each_command_and_ends_no_turn() {
+    let mut g = game(League::Bronze);
+    put_unit(&mut g, 1, 0, 1, 0, 1);
+    let all = verdicts(
+        &mut g,
+        0,
+        " TRAIN 1 1 0 ; MSG hi;MOVE 1 5 5;BUILD MINE 5 5;WAIT",
+    );
+    assert_eq!(
+        all,
+        vec![
+            ("TRAIN 1 1 0".to_string(), None),
+            ("MSG hi".to_string(), None),
+            ("MOVE 1 5 5".to_string(), None),
+            (
+                "BUILD MINE 5 5".to_string(),
+                Some(Refusal::NotNextToOwnLand)
+            ),
+            ("WAIT".to_string(), None),
+        ]
+    );
+    assert_eq!(g.to_act, 0, "the turn did not end");
+    assert_eq!(g.game_turn, 1);
+    assert_eq!(unit_pos(&g, 1), Some((1, 1)));
+    assert_eq!(g.gold[0], 11);
+}
+
+#[test]
+fn run_answer_refuses_what_play_loses_for() {
+    let mut g = game(League::Bronze);
+    let before = format!("{g:?}");
+    assert_eq!(
+        g.run_answer(0, "TRAIN 1 1 0;DANCE"),
+        Err("unrecognised command \"DANCE\"".to_string())
+    );
+    assert_eq!(
+        g.run_answer(0, ""),
+        Err("unrecognised command \"\"".to_string())
+    );
+    assert_eq!(
+        g.run_answer(1, "WAIT"),
+        Err("it is seat 0's turn".to_string())
+    );
+    assert_eq!(format!("{g:?}"), before, "nothing changed");
+    put_unit(&mut g, 1, 0, 3, 10, 11);
+    g.run_answer(0, "MOVE 1 11 11").unwrap();
+    assert_eq!(g.run_answer(0, "WAIT"), Err("the game is over".to_string()));
+}
+
+#[test]
+fn run_answer_leaves_the_state_apply_leaves() {
+    for seed in 0..40u64 {
+        let league = LEAGUES[(seed % 4) as usize];
+        let mut by_run = IceAndFireReferee::with_league(&setup(seed), league);
+        let mut by_apply = by_run.clone();
+        let mut rng = Rng::new(seed ^ 0xBEEF);
+        for _ in 0..60 {
+            if by_run.outcome().is_some() {
+                break;
+            }
+            let seat = by_run.to_act;
+            let line = random_line(&mut rng, &by_run);
+            by_run
+                .run_answer(seat, &line)
+                .expect("random lines can be read");
+            for action in by_apply.read_answer(seat, &line).unwrap() {
+                by_apply.apply(seat, action);
+                if by_apply.outcome.is_some() {
+                    break;
+                }
+            }
+            assert_eq!(
+                format!("{by_run:?}"),
+                format!("{by_apply:?}"),
+                "seed {seed}: {line:?}"
+            );
+            // Then the turn ends as `play` ends it, for both.
+            if by_run.outcome().is_none() {
+                by_run.end_turn();
+                by_apply.end_turn();
+            }
+        }
+    }
+}
