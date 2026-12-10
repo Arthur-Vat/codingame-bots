@@ -155,7 +155,7 @@ pub enum Refusal {
     CannotEnter,
     /// The unit moved already, or was trained this turn.
     UnitSpent,
-    /// No neighbouring cell gets the unit closer to the target.
+    /// No neighbouring cell the unit may enter is closer to the target.
     NoStep,
     /// This league has no such building.
     BuildingNotAllowed { building: &'static str },
@@ -191,7 +191,7 @@ impl fmt::Display for Refusal {
                 "the cell cannot be entered: it is protected, or holds a unit or building that is not beaten"
             ),
             Refusal::UnitSpent => write!(f, "the unit already moved or was just trained"),
-            Refusal::NoStep => write!(f, "no neighbouring cell gets the unit closer"),
+            Refusal::NoStep => write!(f, "no neighbouring cell the unit may enter is closer"),
             Refusal::BuildingNotAllowed { building } => {
                 write!(f, "a {building} cannot be built in this league")
             }
@@ -800,8 +800,10 @@ impl IceAndFireReferee {
 
     /// Carries out `seat`'s answer line command by command on the current
     /// state, as [`play`](Referee::play) does, but does not end the turn: the
-    /// seat is still to act, with the gold and the incomes the commands left,
-    /// and may be given another answer. Returns what became of each command.
+    /// seat is still to act, with the gold and the incomes the commands left.
+    /// Call it once per turn: a second call would count the units the first
+    /// one trained as trained in an earlier turn, which no real turn does.
+    /// Returns what became of each command.
     /// A refused command changes nothing, and the next one is still tried.
     ///
     /// Fails, and changes nothing, when `seat` may not answer now (the game is

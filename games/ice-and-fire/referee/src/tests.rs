@@ -1492,6 +1492,25 @@ fn run_answer_reports_each_command_and_ends_no_turn() {
 }
 
 #[test]
+fn run_answer_drops_a_move_of_a_unit_trained_in_the_same_line() {
+    // RULES.md, "Reading the answer": a MOVE of a unit trained earlier in
+    // the same line is dropped (no unit had that id when the line was read).
+    let mut g = game(League::Bronze);
+    let all = verdicts(&mut g, 0, "TRAIN 1 1 0;MOVE 1 2 0");
+    assert_eq!(
+        all,
+        vec![
+            ("TRAIN 1 1 0".to_string(), None),
+            (
+                "MOVE 1 2 0".to_string(),
+                Some(Refusal::NoSuchUnit { id: 1 })
+            ),
+        ]
+    );
+    assert_eq!(unit_pos(&g, 1), Some((1, 0)));
+}
+
+#[test]
 fn run_answer_refuses_what_play_loses_for() {
     let mut g = game(League::Bronze);
     let before = format!("{g:?}");
