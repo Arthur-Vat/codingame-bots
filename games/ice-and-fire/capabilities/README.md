@@ -4,6 +4,9 @@ The first piece of stage A ("an outside judge") of the curriculum in [research/c
 
 The owner chose the capabilities and the wall rule on 2026-11-19 (form): finish, save, defend and wall, with a wall test passing when the answer leaves no more of the side's land exposed than zasmu's own answer.
 
+
+The [area bank](areas.md) (specification, 2026-12-10) extends this outside judge to areas of play, judged by the deep teacher and the opening oracle.
+
 ## The capabilities
 
 P is the side to act and O its opponent. A side's **chain** is its cheapest chain of trainings to the enemy HQ, with its units stepping first ([`tactics/src/chain.rs`](../tactics/src/chain.rs)). A side's gold and income are those shown at the start of the ply, so "in k turns" means gold plus k incomes as they stand.
