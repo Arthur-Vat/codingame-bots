@@ -4,7 +4,7 @@ The bank of positions by area of play that phase 1 of the [plan](../PLAN.md) bui
 
 ## Why
 
-A screening or an SPRT gives one number for the whole game. The audit (2026-12-09) found behaviour that appeared without gain (E098, E103, E135, E148) and gains whose source was not known. The bank says, release by release, where the play gets better or worse, judged against a stronger search than the bot's own (E118's deep teacher, +70.9 to +92.9 Elo over today's search at the same evaluation, [E118](../journal/E118-deep-teacher.md)), or against the exact early game of one side ([the opening oracle](../research/codingame/2026-11-19-optimal-early-plans.md)).
+A screening or an SPRT gives one number for the whole game. The audit (2026-12-09) found behaviour that appeared without gain (E103, E135, E148) and gains whose source was not known. The bank says, release by release, where the play gets better or worse, judged against a stronger search than the bot's own (E118's deep teacher, +70.9 to +92.9 Elo over today's search at the same evaluation, [E118](../journal/E118-deep-teacher.md)), or against the exact early game of one side ([the opening oracle](../research/codingame/2026-11-19-optimal-early-plans.md)).
 
 ## Where the positions come from
 
@@ -38,7 +38,7 @@ The selection rules in detail:
 
 ### A selection bias to keep in mind
 
-"Cuts we suffer" and "first contact" select positions by what happened next in the game, so they hold the playing release's failures more than its successes. A later release scored on them gains from regression to the mean. The bank is therefore read **between releases scored on the same positions**, never as an absolute rate ("we now avoid 40% of these cuts" is not a finding). The positions where the top player moved, and those where our release moved but did not fail, temper it; each area reports its counts by seat and by the release that played the game.
+"Cuts we suffer" and "first contact" select positions by what happened next in the game, so they hold the playing release's failures more than its successes. A later release scored on them gains from regression to the mean. The bank is therefore read **between releases scored on the same positions**, never as an absolute rate ("we now avoid 40% of these cuts" is not a finding). The positions where the top player moved, and those where our release moved but did not fail, temper it; each area reports its counts by seat and by the release that played the game. A release is also scored with the positions of its own games left out, since those positions were selected by its own failures, and that figure is the one read when it is compared with another release.
 
 ## The judges
 
@@ -48,7 +48,7 @@ The selection rules in detail:
 
 ## Scoring a release
 
-A release is scored with its own search: the plan bot built at the release's tag with `--features analysis`, in `judge` mode, with fixed tries (the `judge` mode is in the releases from `ice-and-fire-v020`). Its plan on each position is then judged by the teacher, or, for the opening race, its opening is played alone against the `wait` bot from the game's map and seat and compared with the oracle's. Fixed tries make a run repeat; they are not the release's time-limited play, which the report says.
+A release is scored with its own search: the plan bot built at the release's tag with `--features analysis`, in `judge` mode, with fixed tries (the `judge` mode is in the releases from `ice-and-fire-v020`). Its plan on each position is then judged by the teacher, or, for the opening race, its opening is played alone against the `wait` bot from the game's map and seat and compared with the oracle's. Fixed tries make a run repeat; they are not the release's time-limited play, and the report's header says so with the tries used.
 
 The report has one row per area and seat, with the number of positions, the mean regret and each area's measures, and 95% intervals by a bootstrap over games. Two releases are compared on the same positions, paired. Per area, about 150 positions give a useful comparison of releases; the sizes above are a first choice, revised once the first labels show the spread of regret.
 
