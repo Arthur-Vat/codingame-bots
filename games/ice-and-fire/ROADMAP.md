@@ -23,6 +23,8 @@ Status is `Not started`, `In progress`, `Waiting for the owner` or `Done (YYYY-M
 
 ## Current stage
 
+From 2026-12-10 the work follows the plan in phases, [PLAN.md](PLAN.md), approved by the owner after the project audit.
+
 Iteration: one experiment per pull request ([journal](journal/README.md)).
 
 - [x] E003, the early game: research ([research/early-game.md](research/early-game.md)), an opening benchmark, the openings inside the `plan` bot, the best as `ice-and-fire-v003` through the SPRT against v002: accepted, +299.8 Elo ([E003](journal/E003-opening.md), #183)
