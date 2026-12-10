@@ -76,6 +76,12 @@ fn a_line_has_the_documented_keys_and_repeats() {
         ] {
             at += line[at..].find(&format!("\"{key}\":")).expect(key);
         }
+        // `opp_cut` is on the teacher and today; `swing_cut` is not negative.
+        assert_eq!(line.matches("\"opp_cut\":").count(), 3, "{line}");
+        if line.contains("\"swing_cut\":") {
+            assert!(number(&line, "swing_cut") >= 0, "{line}");
+            assert!(line.contains("\"no_cut\":"), "{line}");
+        }
         assert!(number(&line, "regret_today") >= 0, "{line}");
         assert!(number(&line, "regret_played") >= 0, "{line}");
         // Each key move is one of the teacher's commands.

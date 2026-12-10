@@ -28,8 +28,20 @@ use crate::search::{think, Limit};
 /// The width when `--width` is not given.
 pub const WIDTH: usize = 4;
 
+/// The first part of an output line: the whole name line and the turn.
+pub(super) fn head(position: &Position) -> String {
+    format!(
+        "{{\"name\":{},\"turn\":{}",
+        quote(&format!(
+            "{} {} {}",
+            position.name, position.ply, position.game_turn
+        )),
+        position.game_turn
+    )
+}
+
 /// A JSON string.
-fn quote(text: &str) -> String {
+pub(super) fn quote(text: &str) -> String {
     let mut out = String::from("\"");
     for c in text.chars() {
         match c {
@@ -45,31 +57,25 @@ fn quote(text: &str) -> String {
     out
 }
 
-fn commands_text(commands: &[Command]) -> String {
+pub(super) fn commands_text(commands: &[Command]) -> String {
     quote(&answer_line(commands))
 }
 
 fn rated(r: &Rated) -> String {
     format!(
-        "{{\"commands\":{},\"deep\":{},\"final\":{},\"cut\":{}}}",
+        "{{\"commands\":{},\"deep\":{},\"final\":{},\"cut\":{},\"opp_cut\":{}}}",
         commands_text(&r.commands),
         r.deep,
         r.final_score,
-        r.cut
+        r.cut,
+        r.opp_cut
     )
 }
 
 /// The output line of one position.
 pub fn teach(position: &Position, (tries, width, leaf_tries): (u64, usize, u64)) -> String {
     let started = Instant::now();
-    let head = format!(
-        "{{\"name\":{},\"turn\":{}",
-        quote(&format!(
-            "{} {} {}",
-            position.name, position.ply, position.game_turn
-        )),
-        position.game_turn
-    );
+    let head = head(position);
     let (state, mut opening) = match ready(position) {
         Ok(ready) => ready,
         Err(err) => {
@@ -100,6 +106,18 @@ pub fn teach(position: &Position, (tries, width, leaf_tries): (u64, usize, u64))
     let _ = write!(out, ",\"regret_today\":{}", t.teacher.deep - t.today.deep);
     if let Some(played) = &t.played {
         let _ = write!(out, ",\"regret_played\":{}", t.teacher.deep - played.deep);
+    }
+    if let Some(no_cut) = &t.no_cut {
+        let _ = write!(
+            out,
+            ",\"no_cut\":{{\"commands\":{},\"deep\":{},\"cut\":{}}}",
+            commands_text(&no_cut.commands),
+            no_cut.deep,
+            no_cut.cut
+        );
+        if t.teacher.cut >= 6 {
+            let _ = write!(out, ",\"swing_cut\":{}", t.teacher.deep - no_cut.deep);
+        }
     }
     let key: Vec<String> = t
         .key

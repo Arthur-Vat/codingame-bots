@@ -52,6 +52,9 @@ pub struct Rated {
     pub final_score: i64,
     /// Cells of the opponent's active land the plan cuts off.
     pub cut: u32,
+    /// The cells of the best cut open to the opponent at its next turn after
+    /// the plan, 0 if none.
+    pub opp_cut: i64,
 }
 
 /// The teacher's labels of one search.
@@ -60,6 +63,8 @@ pub struct Taught {
     pub teacher: Rated,
     pub today: Rated,
     pub played: Option<Rated>,
+    /// The best candidate (by deep value) whose own cut is below 6.
+    pub no_cut: Option<Rated>,
     /// Each command of the teacher's plan with the drop of the deep value
     /// when it is removed, the largest drop first.
     pub key: Vec<(Command, i64)>,
@@ -276,17 +281,39 @@ pub(super) fn teach(
     let rated = |rank: usize| {
         let (plan, _, _) = &candidates[rank];
         let (kept, end) = accepted(root, &plan.commands);
+        // The turn ends as the engine ends it: the opponent's start of turn.
+        let mut next = end.clone();
+        next.end_turn();
+        let opp_cut = cuts(&next, CUT_LENGTH, next.gold(next.to_act()), 1)
+            .first()
+            .map_or(0, |cut| cut.cells);
         Rated {
             commands: kept,
             deep: deeps[rank],
             final_score: search.final_score(plan, memory),
             cut: cut_of(&end),
+            opp_cut,
         }
     };
     let teacher = rated(teacher_rank);
     let today_rank = candidates.iter().position(|c| c.1).unwrap_or(0);
     let played_rank = candidates.iter().position(|c| c.2);
     let (today, played) = (rated(today_rank), played_rank.map(rated));
+    // The best candidate that cuts fewer than 6 cells, ranked as the teacher.
+    let mut no_cut_rank: Option<(i64, bool, usize)> = None;
+    for (rank, (_, is_today, _)) in candidates.iter().enumerate() {
+        if rated(rank).cut >= 6 {
+            continue;
+        }
+        let deep = deeps[rank];
+        let better = no_cut_rank.is_none_or(|(d, t, r)| {
+            (deep, *is_today, std::cmp::Reverse(rank)) > (d, t, std::cmp::Reverse(r))
+        });
+        if better {
+            no_cut_rank = Some((deep, *is_today, rank));
+        }
+    }
+    let no_cut = no_cut_rank.map(|(_, _, rank)| rated(rank));
     let mut key = Vec::new();
     for (i, &command) in teacher.commands.iter().enumerate() {
         let others: Vec<Command> = teacher
@@ -318,6 +345,7 @@ pub(super) fn teach(
             teacher,
             today,
             played,
+            no_cut,
             key,
             cut_open,
             leaves,
