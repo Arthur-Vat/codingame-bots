@@ -4,7 +4,7 @@ The first piece of stage A ("an outside judge") of the curriculum in [research/c
 
 The owner chose the capabilities and the wall rule on 2026-11-19 (form): finish, save, defend and wall, with a wall test passing when the answer leaves no more of the side's land exposed than zasmu's own answer.
 
-The [area bank](areas.md) (specification, 2026-12-10) extends this outside judge to areas of play, judged by the deep teacher and the opening oracle.
+The [area bank](areas.md) (specification, 2026-12-10) extends this outside judge to areas of play, judged by the deep teacher and the opening oracle. How its labels are made (the owner's [guidelines](guidelines.md), the generators, the models that read positions through the [primer](primer.md), and the owner's picks) is the plan [Area bank: detailed plan](https://claude.ai/artifact/3NC666MwNQb4dpKNfaP8nJ) (Claude Docs, 2026-12-10).
 
 ## The capabilities
 
