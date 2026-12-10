@@ -1426,14 +1426,9 @@ fn think_in(
     #[cfg(feature = "analysis")]
     judge::observe(&search, state, &memory, best);
     #[cfg(feature = "analysis")]
-    judge::teach(
-        request,
-        &search,
-        state,
-        (&plans, &scores, &memory),
-        best,
-        opening,
-    );
+    let found = (&plans[..], &scores[..], &memory[..]);
+    #[cfg(feature = "analysis")]
+    judge::teach(request, &search, state, found, best, opening);
     thought.score = best.map(|(score, _)| score);
     if let Some((_, index)) = best {
         thought.strategic = search
