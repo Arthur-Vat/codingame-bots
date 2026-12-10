@@ -122,10 +122,10 @@ The full run settles the first question of this note: our opening finds the most
 
 ```sh
 # The run: through the study workflow (scripts/study.sh), or on one machine
-cargo run --release -p ice-and-fire-opening --example oracle -- --suite games/ice-and-fire/openings/suite-v1.tsv --player zasmu --per-seat 50 --turns 6,7,8 --limit 20000 --cap 20000 --jobs 4 --csv oracle.csv --plans oracle.plans.tsv
+cargo run --release -p ice-and-fire-opening --example oracle --features analysis -- --suite games/ice-and-fire/openings/suite-v1.tsv --player zasmu --per-seat 50 --turns 6,7,8 --limit 20000 --cap 20000 --jobs 4 --csv oracle.csv --plans oracle.plans.tsv
 # Its plans played back, and the openings measured against them
-cargo run --release -p ice-and-fire-opening --example oracle -- --replay games/ice-and-fire/research/codingame/2026-11-20-optimal-early-plans/oracle.plans.tsv
-cargo run --release -p ice-and-fire-opening --example oracle -- --bench games/ice-and-fire/research/codingame/2026-11-20-optimal-early-plans/oracle.plans.tsv --jobs 4
+cargo run --release -p ice-and-fire-opening --example oracle --features analysis -- --replay games/ice-and-fire/research/codingame/2026-11-20-optimal-early-plans/oracle.plans.tsv
+cargo run --release -p ice-and-fire-opening --example oracle --features analysis -- --bench games/ice-and-fire/research/codingame/2026-11-20-optimal-early-plans/oracle.plans.tsv --jobs 4
 # The check against full enumeration
-cargo run --release -p ice-and-fire-opening --example oracle -- --suite games/ice-and-fire/openings/suite-v1.tsv --player zasmu --per-seat 3 --turns 4 --check
+cargo run --release -p ice-and-fire-opening --example oracle --features analysis -- --suite games/ice-and-fire/openings/suite-v1.tsv --player zasmu --per-seat 3 --turns 4 --check
 ```
