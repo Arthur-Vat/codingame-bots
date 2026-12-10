@@ -24,6 +24,8 @@
 pub mod assign;
 pub mod econ;
 pub mod middle;
+#[cfg(feature = "analysis")]
+pub mod oracle;
 pub mod plan;
 pub mod planned;
 pub mod portfolio;
