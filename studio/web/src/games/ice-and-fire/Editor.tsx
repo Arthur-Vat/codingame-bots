@@ -136,6 +136,9 @@ export function FreeTurn(props: FreeTurnProps) {
             setPreview({ answer, reply: result.value });
             setError(null);
           } else {
+            // The last preview belongs to an older list: drop it, so that the board shows the
+            // turn's start rather than commands no longer listed.
+            setPreview(null);
             setError(result.error instanceof Error ? result.error.message : 'The preview failed.');
           }
           setAsked((current) => (current === answer ? '' : current));
