@@ -16,7 +16,8 @@ fn blocks() -> String {
         if state.outcome().is_some() {
             break;
         }
-        if ply >= 24 && ply % 12 == 0 {
+        // Plies 24 and 36 are the first seat's turn, ply 25 the second's.
+        if (ply >= 24 && ply % 12 == 0) || ply == 25 {
             let seat = state.to_act();
             text.push_str(&format!(
                 "position g{ply} {ply} {}\n{}turn\n{}end\n",

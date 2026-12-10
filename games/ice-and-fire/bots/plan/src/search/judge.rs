@@ -19,6 +19,10 @@ use super::{after_reply, think_in, Limit, Plan, Planned, Reply, Search};
 use crate::actions::CUT_LENGTH;
 use crate::eval::eval;
 
+/// A plan that cuts this many cells or more of the opponent's land is a cut
+/// for the `no_cut` label and the `swing_cut` of `teach`.
+pub const CUT_CELLS: u32 = 6;
+
 thread_local! {
     /// The plan to score on this thread's next search, if any.
     static PLAYED: RefCell<Option<Vec<Command>>> = const { RefCell::new(None) };
@@ -60,10 +64,14 @@ pub struct Rated {
 /// The teacher's labels of one search.
 #[derive(Clone, Debug)]
 pub struct Taught {
+    /// The game turn of the root the labels are for.
+    pub turn: u32,
+    /// The seat of the root's side.
+    pub me: usize,
     pub teacher: Rated,
     pub today: Rated,
     pub played: Option<Rated>,
-    /// The best candidate (by deep value) whose own cut is below 6.
+    /// The best candidate (by deep value) whose own cut is below `CUT_CELLS`.
     pub no_cut: Option<Rated>,
     /// Each command of the teacher's plan with the drop of the deep value
     /// when it is removed, the largest drop first.
@@ -210,17 +218,28 @@ fn deep_value(
     deep
 }
 
+/// Takes the teacher's request, at the top of a search. Only the root's
+/// search calls it first: the lean step's and the deep step's leaf searches
+/// start after it and find nothing, so they cannot answer.
+pub(super) fn take_request() -> Option<Teach> {
+    TEACH.with(|t| t.borrow_mut().take())
+}
+
 /// Called by `think` at the final choice, after `observe`: when the teacher
-/// asked, scores the candidates deeply and finds the key moves.
+/// asked (`request`, taken by the root's search before any leaf search),
+/// scores the candidates deeply and finds the key moves. Every plan it
+/// scores, a candidate's own replies missing for want of tries included,
+/// gets its replies searched with `Search::answers`, so that all use the
+/// same leaves.
 pub(super) fn teach(
+    request: Option<Teach>,
     search: &Search,
     root: &State,
     (plans, scores, memory): (&[Plan], &[Option<i64>], &[Reply]),
     best: Option<(i64, usize)>,
     opening: &mut Planned,
 ) {
-    // Taken first: the leaf searches below must not ask again.
-    let Some(request) = TEACH.with(|t| t.borrow_mut().take()) else {
+    let Some(request) = request else {
         return;
     };
     let Some((_, today)) = best else {
@@ -243,11 +262,15 @@ pub(super) fn teach(
         .iter()
         .map(|&index| {
             let plan = &plans[index];
+            let own = plan
+                .own
+                .clone()
+                .unwrap_or_else(|| search.answers(&plan.end));
             let copy = Plan {
                 commands: plan.commands.clone(),
                 end: plan.end.clone(),
                 first: None,
-                own: plan.own.clone(),
+                own: Some(own),
             };
             (copy, index == today, false)
         })
@@ -299,10 +322,10 @@ pub(super) fn teach(
     let today_rank = candidates.iter().position(|c| c.1).unwrap_or(0);
     let played_rank = candidates.iter().position(|c| c.2);
     let (today, played) = (rated(today_rank), played_rank.map(rated));
-    // The best candidate that cuts fewer than 6 cells, ranked as the teacher.
+    // The best candidate that cuts fewer than `CUT_CELLS` cells, ranked as the teacher.
     let mut no_cut_rank: Option<(i64, bool, usize)> = None;
     for (rank, (_, is_today, _)) in candidates.iter().enumerate() {
-        if rated(rank).cut >= 6 {
+        if rated(rank).cut >= CUT_CELLS {
             continue;
         }
         let deep = deeps[rank];
@@ -342,6 +365,8 @@ pub(super) fn teach(
         .map_or(0, |cut| cut.cells);
     TAUGHT.with(|t| {
         *t.borrow_mut() = Some(Taught {
+            turn: root.game_turn(),
+            me: search.me,
             teacher,
             today,
             played,

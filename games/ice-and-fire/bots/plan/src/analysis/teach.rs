@@ -13,7 +13,9 @@
 //! clock, so a label repeats on any machine; only `ms` varies. The
 //! candidates are the `width` best plans by final score, today's choice and
 //! the played plan; a leaf is a state after one reply of the memory or of
-//! the plan's own replies.
+//! the plan's own replies. Every plan scored, the candidates' included, has
+//! its own replies searched without a clock, so all share the same leaves.
+//! Only the root's search answers: leaf searches never take the request.
 
 use std::fmt::Write as _;
 use std::time::Instant;
@@ -22,7 +24,7 @@ use ice_and_fire_engine::{answer_line, Command};
 
 use super::judge::{commands_of, TRIES};
 use super::{read_bank, ready, Position};
-use crate::search::judge::{set_teach, take_taught, Rated, Teach};
+use crate::search::judge::{set_teach, take_taught, Rated, Teach, CUT_CELLS};
 use crate::search::{think, Limit};
 
 /// The width when `--width` is not given.
@@ -115,7 +117,7 @@ pub fn teach(position: &Position, (tries, width, leaf_tries): (u64, usize, u64))
             no_cut.deep,
             no_cut.cut
         );
-        if t.teacher.cut >= 6 {
+        if t.teacher.cut >= CUT_CELLS {
             let _ = write!(out, ",\"swing_cut\":{}", t.teacher.deep - no_cut.deep);
         }
     }

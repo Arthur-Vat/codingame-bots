@@ -16,7 +16,8 @@ fn blocks(played: Option<&str>) -> String {
         if state.outcome().is_some() {
             break;
         }
-        if ply >= 24 && ply % 12 == 0 {
+        // Plies 24 and 36 are the first seat's turn, ply 25 the second's.
+        if (ply >= 24 && ply % 12 == 0) || ply == 25 {
             let seat = state.to_act();
             text.push_str(&format!(
                 "position g{ply} {ply} {}\n{}turn\n{}",
@@ -125,4 +126,38 @@ fn the_name_is_the_whole_name_line() {
     let line = teach(p, (30, 2, 30));
     let whole = format!("\"name\":\"{} {} {}\"", p.name, p.ply, p.game_turn);
     assert!(line.contains(&whole), "{line}");
+}
+
+/// The labels are for the root: its game turn and its seat (both seats are
+/// in the banks), even when the search's lean step runs leaf searches.
+#[test]
+fn the_labels_are_for_the_root_position() {
+    let bank = read_bank(&blocks(None)).expect("a bank");
+    let mut seats = [false; 2];
+    for position in &bank {
+        for tries in [20, 60, 600] {
+            let Ok((state, mut opening)) = ready(position) else {
+                continue;
+            };
+            set_teach(Some(Teach {
+                width: 2,
+                leaf_tries: 30,
+                played: None,
+            }));
+            let limit = Limit {
+                soft: None,
+                hard: None,
+                max_evals: tries,
+                deep: None,
+            };
+            let _ = think(&state, limit, &mut opening);
+            let Some(taught) = take_taught() else {
+                continue;
+            };
+            assert_eq!(taught.turn, state.game_turn(), "{} at {tries}", position.name);
+            assert_eq!(taught.me, state.to_act(), "{} at {tries}", position.name);
+            seats[state.to_act()] = true;
+        }
+    }
+    assert!(seats[0] && seats[1], "both seats taught: {seats:?}");
 }
