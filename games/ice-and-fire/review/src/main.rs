@@ -7,6 +7,7 @@
 //! ice-and-fire-review report DIR [--curves FILE] > report.md
 //! ice-and-fire-review towers [--csv DIR] [--jobs N] GAME.json... > towers.md
 //! ice-and-fire-review bank --out FILE [--count N] [--seed S] [--jobs N] [--all-plies] GAME.json...
+//! ice-and-fire-review position --bank FILE [--area NAME] --out DIR|-
 //! ice-and-fire-review screening [--jobs N] GAME.json... > screening.md
 //! ice-and-fire-review codingame --out DIR [--kind ranking] [--strict] LOG.json... > check.md
 //! ice-and-fire-review codingame-report --data DIR --me NAME [--kinds ranking,test] [--release NAME] [--our-seat 0|1] [--top N] --out DIR
@@ -34,6 +35,7 @@ mod early;
 mod judge;
 mod mincut;
 mod opening;
+mod position;
 mod profiles;
 mod profiling;
 mod proxy;
@@ -148,6 +150,19 @@ enum Command {
         /// Game records written by the arena (`--records`).
         #[arg(required = true)]
         records: Vec<PathBuf>,
+    },
+    /// Turns the blocks of a bank file into position files for models: one
+    /// text a block, without the move played.
+    Position {
+        /// The bank file.
+        #[arg(long)]
+        bank: PathBuf,
+        /// A label written in each file's header.
+        #[arg(long, default_value = "none")]
+        area: String,
+        /// The directory for `GAME-PLY.txt` files, or `-` for stdout.
+        #[arg(long)]
+        out: PathBuf,
     },
     /// Prints the screening report of a match's records: per bot, its score
     /// by seat, towers, mines and units by level a game, the gold it kept,
@@ -941,6 +956,22 @@ fn run(cli: Cli) -> Result<(), String> {
                 blocks.len(),
                 out.display()
             );
+            Ok(())
+        }
+        Command::Position { bank, area, out } => {
+            let text = fs::read_to_string(&bank).map_err(|e| format!("{}: {e}", bank.display()))?;
+            let files = position::files(&text, &area)?;
+            if out == Path::new("-") {
+                let texts: Vec<&str> = files.iter().map(|(_, t)| t.as_str()).collect();
+                print!("{}", texts.join("\n"));
+            } else {
+                fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+                for (name, text) in &files {
+                    let file = out.join(name);
+                    fs::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
+                }
+            }
+            eprintln!("wrote {} position files", files.len());
             Ok(())
         }
         Command::Screening { jobs, records } => {
