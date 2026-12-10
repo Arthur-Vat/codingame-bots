@@ -177,14 +177,48 @@ test('the board still fits 360 px wide with other themes chosen', async ({ page 
   expect(wider).toBe(false);
 });
 
-test('the setup menu of a game without human play offers only two bots', async ({ page }) => {
+test('the setup menu offers the three modes, human against a bot first', async ({ page }) => {
   await open(page, '/#/game/ice-and-fire');
   const dialog = page.getByRole('dialog', { name: 'Game setup' });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
   const modes = dialog.getByRole('group', { name: 'Mode' }).getByRole('button');
-  await expect(modes).toHaveCount(1);
-  await expect(modes.first()).toHaveText('Bot vs bot');
-  await expect(modes.first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(modes).toHaveText(['Human vs human', 'Human vs bot', 'Bot vs bot']);
+  await expect(dialog.getByRole('button', { name: 'Human vs bot', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('against random: a training by keyboard, End turn, and the bot answers', async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page, '/#/game/ice-and-fire');
+  const dialog = page.getByRole('dialog', { name: 'Game setup' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog.getByLabel('Release', { exact: true }).selectOption('ice-and-fire-random');
+  await dialog.getByRole('button', { name: 'Play Red' }).click();
+  await dialog.getByLabel(/^Think time/).fill('0');
+  await dialog.getByRole('button', { name: 'Start' }).click();
+
+  // The cursor starts on red's HQ at (0, 0); the cell to its right takes a level 1 unit.
+  const panel = page.getByRole('region', { name: 'Your turn' });
+  await expect(panel).toBeVisible({ timeout: 120_000 });
+  const map = page.getByRole('application', { name: /^Turn editor map/ });
+  await map.focus();
+  await map.press('ArrowRight');
+  await map.press('Enter');
+  await page
+    .getByRole('group', { name: 'Actions at 1, 0' })
+    .getByRole('button', { name: /^Level 1 at 1, 0/ })
+    .click();
+  const actions = panel.getByRole('list', { name: 'Actions of this turn' }).getByRole('listitem');
+  await expect(actions).toHaveCount(1);
+  await expect(actions.first().getByRole('img', { name: 'accepted' })).toBeVisible();
+
+  await panel.getByRole('button', { name: 'End turn' }).click();
+  // The bot answers and the editor opens again on an empty turn, with the unit on the board.
+  await expect(actions).toHaveCount(0, { timeout: 60_000 });
+  await expect(panel.getByRole('button', { name: 'End turn' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('the setup menu offers the releases, then the baseline bots, v041 against v040 first', async ({
@@ -193,6 +227,10 @@ test('the setup menu offers the releases, then the baseline bots, v041 against v
   await open(page, '/#/game/ice-and-fire');
   const dialog = page.getByRole('dialog', { name: 'Game setup' });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog
+    .getByRole('group', { name: 'Mode' })
+    .getByRole('button', { name: 'Bot vs bot' })
+    .click();
   await expect(dialog.getByText('This game has no bot yet')).toHaveCount(0);
   const red = dialog.getByLabel(/^Red \(moves first\)/);
   const blue = dialog.getByLabel('Blue', { exact: true });
@@ -219,6 +257,10 @@ test('the release plays random to the end in the browser and wins', async ({ pag
   await open(page, '/#/game/ice-and-fire');
   const dialog = page.getByRole('dialog', { name: 'Game setup' });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog
+    .getByRole('group', { name: 'Mode' })
+    .getByRole('button', { name: 'Bot vs bot' })
+    .click();
   await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
   await dialog.getByLabel(/^Think time/).fill('0');
   await dialog.getByRole('button', { name: 'Start' }).click();
@@ -237,6 +279,10 @@ test('bronze plays random to the end in the browser, and the game is kept under 
   await open(page, '/#/game/ice-and-fire');
   const dialog = page.getByRole('dialog', { name: 'Game setup' });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog
+    .getByRole('group', { name: 'Mode' })
+    .getByRole('button', { name: 'Bot vs bot' })
+    .click();
   await dialog.getByLabel(/^Red \(moves first\)/).selectOption('ice-and-fire-bronze');
   await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
   await dialog.getByLabel(/^Think time/).fill('0');
