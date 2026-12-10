@@ -46,6 +46,27 @@ function field(body: unknown, name: string): unknown {
     : undefined;
 }
 
+/** `name` when the body has it (`null` counts as absent) as a non-negative integer, else the 400. */
+function optionalIndex(body: unknown, name: string): number | undefined {
+  const value = field(body, name);
+  return value === undefined || value === null ? undefined : index(body, name);
+}
+
+/** The string `name` of the body, or the 400. */
+function text(body: unknown, name: string): string {
+  const value = field(body, name);
+  if (typeof value !== 'string') {
+    throw new HttpError(400, `invalid request body: ${name} must be a string`);
+  }
+  return value;
+}
+
+/** `name` when the body has it (`null` counts as absent) as a string, else the 400. */
+function optionalText(body: unknown, name: string): string | undefined {
+  const value = field(body, name);
+  return value === undefined || value === null ? undefined : text(body, name);
+}
+
 function index(body: unknown, name: string): number {
   const value = field(body, name);
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
@@ -93,7 +114,13 @@ export function createEngine(deps: EngineDeps): Engine {
   const listGames = async (): Promise<Reply> => {
     const manifest = await deps.wasm.manifest();
     const games = rules.call<
-      { id: string; name: string; human_play?: boolean; baselines?: string[] }[]
+      {
+        id: string;
+        name: string;
+        human_play?: boolean;
+        free_turns?: boolean;
+        baselines?: string[];
+      }[]
     >({ op: 'games' });
     return json(
       200,
@@ -102,6 +129,7 @@ export function createEngine(deps: EngineDeps): Engine {
         return {
           ...game,
           human_play: game.human_play !== false,
+          free_turns: game.free_turns === true,
           releases: built?.releases ?? [],
           // The game's baseline bots, in the adapter's order, those that are built.
           baselines: (game.baselines ?? []).filter((name) => built?.baselines.includes(name)),
@@ -209,7 +237,19 @@ export function createEngine(deps: EngineDeps): Engine {
         if (first === 'sessions' && id !== undefined) {
           if (action === 'move') {
             const body = parseBody(bodyText);
-            return json(200, sessions.move(id, index(body, 'seat'), index(body, 'index')));
+            return json(
+              200,
+              sessions.move(
+                id,
+                index(body, 'seat'),
+                optionalIndex(body, 'index'),
+                optionalText(body, 'answer'),
+              ),
+            );
+          }
+          if (action === 'preview') {
+            const body = parseBody(bodyText);
+            return json(200, sessions.preview(id, index(body, 'seat'), text(body, 'answer')));
           }
           if (action === 'takeback') {
             return json(200, sessions.takeback(id, index(parseBody(bodyText), 'turns')));
@@ -291,7 +331,7 @@ function known(segments: string[]): boolean {
     case 3:
       return (
         (first === 'sessions' &&
-          ['move', 'takeback', 'end', 'record', 'save'].includes(action ?? '')) ||
+          ['move', 'preview', 'takeback', 'end', 'record', 'save'].includes(action ?? '')) ||
         (first === 'history' && action === 'view')
       );
     default:

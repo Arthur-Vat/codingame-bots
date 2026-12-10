@@ -15,6 +15,12 @@ export interface GameSummary {
   analysis: boolean;
   /** Whether a person can play it; when false, both seats must be bots. */
   human_play: boolean;
+  /**
+   * Whether a person answers with a free answer line (`POST .../move` takes `answer`, and
+   * `POST .../preview` shows it) instead of one of the session's listed `human_moves`. Absent
+   * means false.
+   */
+  free_turns?: boolean;
 }
 
 export type BotMode = 'fixed' | 'realtime';
