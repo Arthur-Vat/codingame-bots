@@ -609,10 +609,10 @@ fn a_preview_gives_the_reason_of_a_command_the_rules_ignore() {
             Some(format!("needs 30 gold, {gold} left"))
         )
     );
-    assert_eq!(commands[1].1, true);
-    assert_eq!(commands[2].1, false);
+    assert!(commands[1].1);
+    assert!(!commands[2].1);
     assert_eq!(commands[2].2.as_deref(), Some("you have no unit 9"));
-    assert_eq!(commands[3].1, false);
+    assert!(!commands[3].1);
     assert_eq!(
         commands[3].2.as_deref(),
         Some("the cell is not on or next to your active land")
