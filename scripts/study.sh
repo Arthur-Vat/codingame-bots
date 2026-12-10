@@ -206,7 +206,13 @@ run() {
   git worktree add --detach --quiet "$src" "$sha"
   case "$study" in
   oracle)
-    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-opening --example oracle)
+    # The example needs the opening crate's `analysis` feature from the commit
+    # that declares it (the search became a library module then).
+    local features=()
+    if git show "$sha:games/ice-and-fire/opening/Cargo.toml" 2>/dev/null | grep -q '^analysis *='; then
+      features=(--features analysis)
+    fi
+    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-opening --example oracle "${features[@]}")
     rm -f "$base.csv" "$base.plans.tsv" "$base.done"
     # The suite and the plans to start from are read from the worktree.
     local argv=() i

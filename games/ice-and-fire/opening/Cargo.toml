@@ -19,5 +19,13 @@ ice-and-fire-tactics.workspace = true
 [dev-dependencies]
 ice-and-fire-referee.workspace = true
 
+# Analysis tools only: the bundler drops the module `oracle`, bots never carry it.
+[features]
+analysis = []
+
+[[example]]
+name = "oracle"
+required-features = ["analysis"]
+
 [lints]
 workspace = true
