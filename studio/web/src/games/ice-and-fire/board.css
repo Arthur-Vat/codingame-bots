@@ -79,6 +79,16 @@
   font-family: var(--mono, ui-monospace, Consolas, monospace);
 }
 
+.iaf-map {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  aspect-ratio: 1;
+  max-width: 100%;
+  justify-self: center;
+}
+
 .iaf-svg {
   display: block;
   width: 100%;
@@ -163,4 +173,226 @@
 
 .move .tip {
   fill: var(--mark);
+}
+
+/* The turn editor: marks over the map, one square per cell to click, and the picker. */
+.iaf-map.editing:focus-visible {
+  outline: 2px solid var(--accent, #3692e7);
+  outline-offset: 2px;
+}
+
+.iaf-map .hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.iaf-map .hit:hover {
+  fill: rgba(255, 255, 255, 0.12);
+}
+
+.edit-marks .taken {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.55;
+  stroke-width: 0.04px;
+}
+
+.edit-marks .movable {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 0.04px;
+  stroke-dasharray: 0.1 0.08;
+}
+
+.edit-marks .selected {
+  fill: rgba(255, 255, 255, 0.12);
+  stroke: #fff;
+  stroke-width: 0.09px;
+}
+
+.edit-marks .cursor {
+  fill: none;
+  stroke: var(--accent, #3692e7);
+  stroke-width: 0.06px;
+  opacity: 0;
+}
+
+.iaf-map:focus-visible .edit-marks .cursor {
+  opacity: 1;
+}
+
+.edit-marks .aim {
+  pointer-events: none;
+}
+
+.aim .casing {
+  stroke: var(--ink);
+  stroke-width: 0.15px;
+  stroke-linecap: round;
+  fill: var(--ink);
+}
+
+.aim .shaft {
+  stroke: #fff;
+  stroke-width: 0.08px;
+  stroke-linecap: round;
+}
+
+.aim .tip {
+  fill: #fff;
+}
+
+.iaf-picker {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: var(--panel, #262421);
+  border: 1px solid var(--line, #3a3835);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  font-size: 13px;
+}
+
+.iaf-picker.to-right {
+  margin-left: 14px;
+}
+
+.iaf-picker.to-left {
+  transform: translateX(calc(-100% - 14px));
+}
+
+.iaf-picker.to-middle {
+  margin-top: -60px;
+}
+
+.iaf-picker.to-top {
+  margin-top: -150px;
+}
+
+.iaf-picker .pick {
+  min-width: 150px;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--line, #3a3835);
+  background: var(--panel-2, #2f2d2a);
+  color: var(--fg-strong, #e8e6e3);
+  font: inherit;
+  cursor: pointer;
+}
+
+.iaf-picker .pick:hover:not(:disabled) {
+  border-color: var(--accent, #3692e7);
+}
+
+.iaf-picker .pick:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.iaf-picker .pick-label {
+  font-weight: 600;
+}
+
+.iaf-picker kbd {
+  margin-left: 8px;
+  padding: 0 5px;
+  border: 1px solid var(--line, #3a3835);
+  border-radius: 3px;
+  font-size: 11px;
+}
+
+.iaf-picker .pick-detail {
+  color: var(--muted, #8b8885);
+  font-size: 12px;
+}
+
+.iaf-picker .close {
+  min-width: 0;
+  min-height: 28px;
+  align-items: center;
+}
+
+/* The turn panel, beside the board. */
+.turn-panel {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.turn-panel h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.turn-panel .money {
+  display: flex;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.turn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.turn-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 4px 6px;
+  background: var(--panel-2, #2f2d2a);
+  border-radius: 4px;
+}
+
+.turn-list .cmd {
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 11px;
+  color: var(--muted, #8b8885);
+}
+
+.turn-list .reason {
+  grid-column: 1 / -1;
+  color: #ff6b5e;
+}
+
+.turn-list .ok {
+  color: #7fd17f;
+}
+
+.turn-list .bad {
+  color: #ff6b5e;
+}
+
+.turn-list button {
+  min-width: 32px;
+  min-height: 32px;
+}
+
+.turn-panel .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.turn-panel .row .btn {
+  min-height: 40px;
+}
+
+.turn-panel .note {
+  color: var(--muted, #8b8885);
+  margin: 0;
 }

@@ -1,6 +1,6 @@
 # 0039. A Code of Ice and Fire: our own map generator, and replay before human play in the studio
 
-- Status: accepted (owner, 2026-10-17); decisions 1 and 3 superseded by [0041](0041-ice-and-fire-source-maps-from-a-spec.md)
+- Status: accepted (owner, 2026-10-17); decisions 1 and 3 superseded by [0041](0041-ice-and-fire-source-maps-from-a-spec.md), decision 4 by [0069](0069-ice-and-fire-human-play-free-turns.md)
 - Date: 2026-10-17
 - Scope: ice-and-fire
 

@@ -69,6 +69,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0066](0066-fresh-maps-for-each-sprt.md) | Each SPRT on maps of its own, screenings on others | Accepted |
 | [0067](0067-zasmu-test-days.md) | Test days: a candidate and the release against zasmu on the same maps | Accepted |
 | [0068](0068-bundler-folds-constant-switches.md) | The bundler folds constant switches | Accepted |
+| [0069](0069-ice-and-fire-human-play-free-turns.md) | Human play for A Code of Ice and Fire: free turns with a preview | Accepted |
 
 ## Ultimate Tic-Tac-Toe (`uttt`)
 
@@ -82,7 +83,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 
 | # | Decision | Status |
 | --- | --- | --- |
-| [0039](0039-ice-and-fire-maps-and-studio.md) | A Code of Ice and Fire: our own map generator, and replay before human play in the studio | Accepted; decisions 1 and 3 superseded by 0041 |
+| [0039](0039-ice-and-fire-maps-and-studio.md) | A Code of Ice and Fire: our own map generator, and replay before human play in the studio | Accepted; decisions 1 and 3 superseded by 0041, decision 4 by 0069 |
 | [0041](0041-ice-and-fire-source-maps-from-a-spec.md) | A Code of Ice and Fire: the source's maps, rebuilt from a written spec | Accepted |
 | [0048](0048-ice-and-fire-codingame-speed.md) | A Code of Ice and Fire: evaluations at CodinGame's speed and real limit, calibrated on each machine | Accepted; the tolerance's formula in decision 1 superseded by 0064 |
 | [0064](0064-ice-and-fire-tolerance-floor.md) | A Code of Ice and Fire: a floor of 6 ms on the calibrated tolerance | Accepted |

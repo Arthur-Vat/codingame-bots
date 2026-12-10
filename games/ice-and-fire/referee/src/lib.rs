@@ -7,6 +7,7 @@
 //! spec `MAP_GENERATOR.md` (ADR 0041).
 
 use std::collections::VecDeque;
+use std::fmt;
 use std::time::Duration;
 
 use cg_arena::referee::{Answer, GameSetup, InvalidAnswer, Outcome, Referee, TimeLimits};
@@ -131,6 +132,89 @@ enum Command {
     Move { id: u32, x: u32, y: u32 },
     Train { level: u32, x: u32, y: u32 },
     Build { building: Building, x: u32, y: u32 },
+}
+
+/// Why the rules drop a command: the check of the rules that it fails, in the
+/// order the referee makes them. The referee ignores such a command and goes
+/// on; the reason is for a player who wants to know
+/// ([`IceAndFireReferee::run_answer`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// The cell is outside the map or void.
+    OffMap { x: u32, y: u32 },
+    /// No level `level` unit can be trained: levels go from 1 to `highest`.
+    LevelNotAvailable { level: u32, highest: u8 },
+    /// The seat has no unit with this id.
+    NoSuchUnit { id: u32 },
+    /// Training or building needs a cell that is, or is next to, one of the
+    /// seat's active cells.
+    NotNextToOwnLand,
+    /// The seat has too little gold.
+    NotEnoughGold { cost: i64, left: i64 },
+    /// The unit, or the unit to train, cannot enter the cell.
+    CannotEnter,
+    /// The unit moved already, or was trained this turn.
+    UnitSpent,
+    /// No neighbouring cell the unit may enter is closer to the target.
+    NoStep,
+    /// This league has no such building.
+    BuildingNotAllowed { building: &'static str },
+    /// A unit stands on the cell.
+    UnitOnCell,
+    /// The cell holds a building.
+    CellHasBuilding,
+    /// The cell is not the seat's.
+    NotOwnCell,
+    /// A mine goes on a mine spot and nowhere else; a tower never does.
+    WrongSpot { mine: bool },
+    /// The game ended during an earlier command of the answer (an HQ was
+    /// taken), so the rest of the answer is not carried out.
+    GameEnded,
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match *self {
+            Refusal::OffMap { x, y } => write!(f, "{x} {y} is not a cell of the map"),
+            Refusal::LevelNotAvailable { level, highest } => {
+                write!(f, "no level {level} unit: levels go from 1 to {highest}")
+            }
+            Refusal::NoSuchUnit { id } => write!(f, "you have no unit {id}"),
+            Refusal::NotNextToOwnLand => {
+                write!(f, "the cell is not on or next to your active land")
+            }
+            Refusal::NotEnoughGold { cost, left } => {
+                write!(f, "needs {cost} gold, {left} left")
+            }
+            Refusal::CannotEnter => write!(
+                f,
+                "the cell cannot be entered: it is protected, or holds a unit or building that is not beaten"
+            ),
+            Refusal::UnitSpent => write!(f, "the unit already moved or was just trained"),
+            Refusal::NoStep => write!(f, "no neighbouring cell the unit may enter is closer"),
+            Refusal::BuildingNotAllowed { building } => {
+                write!(f, "a {building} cannot be built in this league")
+            }
+            Refusal::UnitOnCell => write!(f, "a unit stands on the cell"),
+            Refusal::CellHasBuilding => write!(f, "the cell already has a building"),
+            Refusal::NotOwnCell => write!(f, "the cell is not yours"),
+            Refusal::WrongSpot { mine: true } => write!(f, "a mine goes on a mine spot only"),
+            Refusal::WrongSpot { mine: false } => write!(f, "a tower cannot go on a mine spot"),
+            Refusal::GameEnded => write!(f, "the game ended before this command"),
+        }
+    }
+}
+
+impl std::error::Error for Refusal {}
+
+/// What happened to one command of an answer ([`IceAndFireReferee::run_answer`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CommandVerdict {
+    /// The command as read: the part of the answer between the `;`, trimmed.
+    pub text: String,
+    /// `Ok` when the command was carried out (`WAIT` and `MSG` do nothing and
+    /// are `Ok`), else the check it failed.
+    pub result: Result<(), Refusal>,
 }
 
 /// A non-negative integer that fits a 32-bit signed integer: ASCII digits only.
@@ -493,31 +577,45 @@ impl IceAndFireReferee {
     // --- Actions ---
 
     /// Carries out `action` for `seat` if its checks pass, then updates the
-    /// active cells, the incomes and the HQ check.
+    /// active cells, the incomes and the HQ check. A refused action is ignored.
     fn apply(&mut self, seat: usize, action: Action) {
-        let done = match action {
+        let _ = self.try_apply(seat, action);
+    }
+
+    /// [`apply`](Self::apply), saying why an action is refused.
+    fn try_apply(&mut self, seat: usize, action: Action) -> Result<(), Refusal> {
+        match action {
             Action::Train { level, cell } => self.train(seat, level, cell),
             Action::Move { id, cell } => self.move_unit(seat, id, cell),
             Action::Build { building, cell } => self.build(seat, building, cell),
-        };
-        if !done {
-            return;
-        }
+        }?;
         // A building changes no cell's owner, so only the incomes change.
         if !matches!(action, Action::Build { .. }) {
             self.compute_active();
         }
         self.compute_incomes();
         self.check_hq_capture();
+        Ok(())
     }
 
-    fn train(&mut self, seat: usize, level: u8, cell: usize) -> bool {
-        if !self.near_active_own(seat, cell)
-            || level > self.league.max_level()
-            || self.gold[seat] < training_cost(level)
-            || !self.can_enter(seat, level, cell)
-        {
-            return false;
+    fn train(&mut self, seat: usize, level: u8, cell: usize) -> Result<(), Refusal> {
+        if !self.near_active_own(seat, cell) {
+            return Err(Refusal::NotNextToOwnLand);
+        }
+        if level > self.league.max_level() {
+            return Err(Refusal::LevelNotAvailable {
+                level: u32::from(level),
+                highest: self.league.max_level(),
+            });
+        }
+        if self.gold[seat] < training_cost(level) {
+            return Err(Refusal::NotEnoughGold {
+                cost: training_cost(level),
+                left: self.gold[seat],
+            });
+        }
+        if !self.can_enter(seat, level, cell) {
+            return Err(Refusal::CannotEnter);
         }
         self.take_cell(seat, cell);
         self.units.push(Unit {
@@ -529,25 +627,25 @@ impl IceAndFireReferee {
         });
         self.next_id += 1;
         self.gold[seat] -= training_cost(level);
-        true
+        Ok(())
     }
 
-    fn move_unit(&mut self, seat: usize, id: u32, target: usize) -> bool {
+    fn move_unit(&mut self, seat: usize, id: u32, target: usize) -> Result<(), Refusal> {
         let Some(unit) = self
             .units
             .iter()
             .find(|unit| unit.id == id && unit.owner == seat)
             .copied()
         else {
-            return false;
+            return Err(Refusal::NoSuchUnit { id });
         };
         if !unit.can_move {
-            return false;
+            return Err(Refusal::UnitSpent);
         }
         let order = if seat == 0 { &RED_ORDER } else { &BLUE_ORDER };
         let around = neighbours(&self.map, unit.cell, order);
         if around.contains(&target) && !self.can_enter(seat, unit.level, target) {
-            return false;
+            return Err(Refusal::CannotEnter);
         }
         // The first neighbour in the order wins a tie: only a strictly
         // smaller distance replaces the best.
@@ -561,41 +659,64 @@ impl IceAndFireReferee {
             }
         }
         let Some(destination) = destination else {
-            return false;
+            return Err(Refusal::NoStep);
         };
         self.take_cell(seat, destination);
         if let Some(moved) = self.units.iter_mut().find(|u| u.id == id) {
             moved.cell = destination;
             moved.can_move = false;
         }
-        true
+        Ok(())
     }
 
-    fn build(&mut self, seat: usize, building: Building, cell: usize) -> bool {
+    fn build(&mut self, seat: usize, building: Building, cell: usize) -> Result<(), Refusal> {
         let allowed = match building {
             Building::Mine => self.league.allows_mines(),
             _ => self.league.allows_towers(),
         };
         let on_spot = self.map.is_mine_spot(cell % SIZE, cell / SIZE);
-        if !self.near_active_own(seat, cell)
-            || !allowed
-            || self.unit_at(cell).is_some()
-            || self.building[cell].is_some()
-            || self.owner[cell] != Some(seat)
-            || self.gold[seat] < BUILD_COST
-            || on_spot != (building == Building::Mine)
-        {
-            return false;
+        if !self.near_active_own(seat, cell) {
+            return Err(Refusal::NotNextToOwnLand);
+        }
+        if !allowed {
+            return Err(Refusal::BuildingNotAllowed {
+                building: if building == Building::Mine {
+                    "mine"
+                } else {
+                    "tower"
+                },
+            });
+        }
+        if self.unit_at(cell).is_some() {
+            return Err(Refusal::UnitOnCell);
+        }
+        if self.building[cell].is_some() {
+            return Err(Refusal::CellHasBuilding);
+        }
+        if self.owner[cell] != Some(seat) {
+            return Err(Refusal::NotOwnCell);
+        }
+        if self.gold[seat] < BUILD_COST {
+            return Err(Refusal::NotEnoughGold {
+                cost: BUILD_COST,
+                left: self.gold[seat],
+            });
+        }
+        if on_spot != (building == Building::Mine) {
+            return Err(Refusal::WrongSpot {
+                mine: building == Building::Mine,
+            });
         }
         self.building[cell] = Some(building);
         self.gold[seat] -= BUILD_COST;
-        true
+        Ok(())
     }
 
     // --- Reading an answer (RULES.md, "Reading the answer") ---
 
-    /// The actions of `seat`'s answer, or the reason it loses.
-    fn read_answer(&self, seat: usize, line: &str) -> Result<Vec<Action>, String> {
+    /// The commands of an answer, each with its trimmed text, or the reason
+    /// the answer loses: one part that is not a command.
+    fn read_commands(line: &str) -> Result<Vec<(String, Command)>, String> {
         let mut commands = Vec::new();
         for part in split_answer(line) {
             let part = trim(part);
@@ -608,42 +729,108 @@ impl IceAndFireReferee {
                 };
                 return Err(format!("unrecognised command {quoted:?}{more}"));
             };
-            commands.push(command);
+            commands.push((part.to_string(), command));
         }
-        Ok(commands
+        Ok(commands)
+    }
+
+    /// The actions of `seat`'s answer, or the reason it loses.
+    fn read_answer(&self, seat: usize, line: &str) -> Result<Vec<Action>, String> {
+        Ok(Self::read_commands(line)?
             .into_iter()
-            .filter_map(|command| self.to_action(seat, command))
+            .filter_map(|(_, command)| self.to_action(seat, command).ok().flatten())
             .collect())
     }
 
-    /// The action of a recognised command, or `None` when the rules drop it
+    /// The action of a recognised command, `None` for a command that does
+    /// nothing (`WAIT`, `MSG`), or the check that makes the rules drop it
     /// while the line is read.
-    fn to_action(&self, seat: usize, command: Command) -> Option<Action> {
+    fn to_action(&self, seat: usize, command: Command) -> Result<Option<Action>, Refusal> {
         let cell_of = |x: u32, y: u32| {
-            let (x, y) = (usize::try_from(x).ok()?, usize::try_from(y).ok()?);
-            (x < SIZE && y < SIZE && !self.map.void[y * SIZE + x]).then_some(y * SIZE + x)
+            let (ux, uy) = (usize::try_from(x).ok(), usize::try_from(y).ok());
+            match (ux, uy) {
+                (Some(ux), Some(uy))
+                    if ux < SIZE && uy < SIZE && !self.map.void[uy * SIZE + ux] =>
+                {
+                    Ok(uy * SIZE + ux)
+                }
+                _ => Err(Refusal::OffMap { x, y }),
+            }
         };
         match command {
-            Command::Wait | Command::Msg => None,
+            Command::Wait | Command::Msg => Ok(None),
             Command::Move { id, x, y } => {
                 let cell = cell_of(x, y)?;
-                self.units
+                if !self
+                    .units
                     .iter()
                     .any(|unit| unit.id == id && unit.owner == seat)
-                    .then_some(Action::Move { id, cell })
+                {
+                    return Err(Refusal::NoSuchUnit { id });
+                }
+                Ok(Some(Action::Move { id, cell }))
             }
             Command::Train { level, x, y } => {
                 let cell = cell_of(x, y)?;
-                let level = u8::try_from(level).ok()?;
-                (1..=self.league.max_level())
-                    .contains(&level)
-                    .then_some(Action::Train { level, cell })
+                let highest = self.league.max_level();
+                match u8::try_from(level) {
+                    Ok(level) if (1..=highest).contains(&level) => {
+                        Ok(Some(Action::Train { level, cell }))
+                    }
+                    _ => Err(Refusal::LevelNotAvailable { level, highest }),
+                }
             }
-            Command::Build { building, x, y } => {
-                let cell = cell_of(x, y)?;
-                Some(Action::Build { building, cell })
-            }
+            Command::Build { building, x, y } => Ok(Some(Action::Build {
+                building,
+                cell: cell_of(x, y)?,
+            })),
         }
+    }
+
+    /// Checks that `seat` may answer now, as [`play`](Referee::play) does.
+    fn check_turn(&self, seat: usize) -> Result<(), String> {
+        if self.outcome.is_some() {
+            return Err("the game is over".to_string());
+        }
+        if seat != self.to_act {
+            return Err(format!("it is seat {}'s turn", self.to_act));
+        }
+        Ok(())
+    }
+
+    /// Carries out `seat`'s answer line command by command on the current
+    /// state, as [`play`](Referee::play) does, but does not end the turn: the
+    /// seat is still to act, with the gold and the incomes the commands left.
+    /// Call it once per turn: a second call would count the units the first
+    /// one trained as trained in an earlier turn, which no real turn does.
+    /// Returns what became of each command.
+    /// A refused command changes nothing, and the next one is still tried.
+    ///
+    /// Fails, and changes nothing, when `seat` may not answer now (the game is
+    /// over, or it is the other seat's turn) or when the line cannot be read
+    /// (a part is not a command): `play` loses the game for such an answer.
+    pub fn run_answer(&mut self, seat: usize, line: &str) -> Result<Vec<CommandVerdict>, String> {
+        self.check_turn(seat)?;
+        let commands = Self::read_commands(line)?;
+        // As in `play`, the line is read before any command is carried out.
+        let planned: Vec<_> = commands
+            .into_iter()
+            .map(|(text, command)| (text, self.to_action(seat, command)))
+            .collect();
+        let mut verdicts = Vec::new();
+        for (text, planned) in planned {
+            let result = if self.outcome.is_some() {
+                Err(Refusal::GameEnded)
+            } else {
+                match planned {
+                    Ok(Some(action)) => self.try_apply(seat, action),
+                    Ok(None) => Ok(()),
+                    Err(refusal) => Err(refusal),
+                }
+            };
+            verdicts.push(CommandVerdict { text, result });
+        }
+        Ok(verdicts)
     }
 }
 
@@ -738,12 +925,7 @@ impl Referee for IceAndFireReferee {
             seat: answer.seat,
             reason,
         };
-        if self.outcome.is_some() {
-            return Err(invalid("the game is over".to_string()));
-        }
-        if answer.seat != self.to_act {
-            return Err(invalid(format!("it is seat {}'s turn", self.to_act)));
-        }
+        self.check_turn(answer.seat).map_err(invalid)?;
         let line = answer.lines.first().map_or("", String::as_str);
         let actions = self.read_answer(answer.seat, line).map_err(invalid)?;
         for action in actions {

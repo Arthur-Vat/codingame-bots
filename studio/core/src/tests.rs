@@ -238,7 +238,9 @@ fn the_registered_games_are_uttt_then_ice_and_fire() {
     let ids: Vec<&str> = games.iter().map(|game| game.info().id).collect();
     assert_eq!(ids, ["uttt", "ice-and-fire"]);
     assert!(games[0].human_play());
-    assert!(!games[1].human_play());
+    assert!(games[1].human_play());
+    assert!(!games[0].free_turns());
+    assert!(games[1].free_turns());
     assert!(games::find(&games, "ice-and-fire").is_some());
 }
 

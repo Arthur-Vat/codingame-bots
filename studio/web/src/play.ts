@@ -170,13 +170,15 @@ export function canPlay(
   session: Session | null,
   pending: boolean,
   onLatestFrame: boolean,
+  /** A game with free turns takes any answer line: no listed move is needed. */
+  freeTurns = false,
 ): boolean {
   return (
     onLatestFrame &&
     !pending &&
     runningSeat(session) !== null &&
     session !== null &&
-    session.human_moves.length > 0
+    (freeTurns || session.human_moves.length > 0)
   );
 }
 

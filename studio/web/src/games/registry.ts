@@ -1,5 +1,6 @@
 import { createElement, type ComponentType } from 'react';
 import IceAndFireBoard from './ice-and-fire/Board';
+import { FreeTurn, TurnPanel, useEditProps } from './ice-and-fire/Editor';
 import {
   asIceAndFireFrame,
   emptyFrame as iceAndFireEmptyFrame,
@@ -57,11 +58,29 @@ function Uttt({ frame, onAction, ...rest }: RendererProps) {
     : null;
 }
 
-/** A game without human play: the board shows the position and takes no input. */
-function IceAndFire({ frame, ...rest }: RendererProps) {
+/** The board shows the position; on a human's turn it takes the turn editor's input (`freeTurns`). */
+function IceAndFire({ frame, interactive, ...rest }: RendererProps) {
+  const editing = useEditProps();
   const checked = asIceAndFireFrame(frame);
-  return checked ? createElement(IceAndFireBoard, { frame: checked, ...rest }) : null;
+  if (interactive && editing !== null) {
+    return createElement(IceAndFireBoard, {
+      ...rest,
+      frame: editing.frame,
+      edit: editing.edit,
+      interactive,
+    });
+  }
+  return checked ? createElement(IceAndFireBoard, { frame: checked, interactive, ...rest }) : null;
 }
+
+/**
+ * A game whose human turns are free answer lines (`free_turns`) has a turn editor: `Provider`
+ * wraps the page and holds the turn, the board takes its input through the renderer, and `Panel`
+ * is the turn panel beside the board.
+ */
+export const freeTurns = byId({
+  'ice-and-fire': { Provider: FreeTurn, Panel: TurnPanel },
+});
 
 export const renderers: Record<string, ComponentType<RendererProps>> = byId({
   uttt: Uttt,
