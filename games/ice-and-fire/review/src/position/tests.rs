@@ -75,7 +75,12 @@ fn the_side_table_matches_the_input() {
             let active = i64::from(state.active(seat).count());
             let mines = i64::from((state.mines() & state.active(seat)).count());
             assert_eq!(cell("gold", seat), state.gold(seat));
-            assert_eq!(cell("income", seat), state.income(seat));
+            // The income as the rules define it, not the input's, which keeps a
+            // side's old income on the turn its units died for lack of gold.
+            assert_eq!(
+                cell("income", seat),
+                cell("gross income", seat) - cell("upkeep", seat)
+            );
             assert_eq!(cell("active cells", seat), active);
             assert_eq!(cell("inactive cells", seat), owned - active);
             assert_eq!(cell("mines", seat), mines);
@@ -88,4 +93,11 @@ fn the_side_table_matches_the_input() {
 fn a_block_that_is_not_one_is_refused() {
     assert!(files("position x\n", "none").is_err());
     assert!(files("position 1 2 3\n0\n", "none").is_err());
+}
+
+#[test]
+fn a_bank_with_the_same_ply_twice_is_refused() {
+    let (text, _, _) = bank();
+    let twice = format!("{text}{text}");
+    assert!(files(&twice, "none").is_err());
 }

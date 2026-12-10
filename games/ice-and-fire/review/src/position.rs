@@ -101,7 +101,7 @@ pub fn render(block: &Block, area: &str) -> Result<String, String> {
     let both = |key: &str| [cols[0](key), cols[1](key)];
     let rows: Vec<(&str, [i64; 2])> = vec![
         ("gold", [state.gold(0), state.gold(1)]),
-        ("income", [state.income(0), state.income(1)]),
+        ("income", both("income")),
         ("gross income", both("gross_income")),
         ("upkeep", both("upkeep")),
         ("active cells", both("cells")),
@@ -182,12 +182,17 @@ pub fn render(block: &Block, area: &str) -> Result<String, String> {
             None => "neutral".to_string(),
             Some(s) if state.mines().test(cell) => format!("{} mine", NAMES[s]),
             Some(s) => format!(
-                "free, on {} {} land",
+                "free, on {} {} land{}",
                 NAMES[s],
                 if state.active(s).test(cell) {
                     "active"
                 } else {
                     "inactive"
+                },
+                if state.unit_level(cell).is_some() {
+                    ", a unit on it"
+                } else {
+                    ""
                 }
             ),
         };
@@ -197,10 +202,18 @@ pub fn render(block: &Block, area: &str) -> Result<String, String> {
 }
 
 /// The position files of a bank's text: the file name and text of each.
+/// Two blocks of the same game and ply would share a file name, so they are refused.
 pub fn files(bank: &str, area: &str) -> Result<Vec<(String, String)>, String> {
+    let mut names = std::collections::HashSet::new();
     blocks(bank)?
         .iter()
-        .map(|b| Ok((format!("{}-{}.txt", b.game, b.ply), render(b, area)?)))
+        .map(|b| {
+            let name = format!("{}-{}.txt", b.game, b.ply);
+            if !names.insert(name.clone()) {
+                return Err(format!("game {} ply {} appears twice", b.game, b.ply));
+            }
+            Ok((name, render(b, area)?))
+        })
         .collect()
 }
 
