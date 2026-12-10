@@ -24,12 +24,15 @@
 //!   plans, [`play`] and [`replay`], the zones of a map.
 //! - `text`: the plan text CodinGame reads, and the lines of the output files.
 //! - `check`: the searches against a full enumeration.
+//! - `propose`: opening proposals from any position, with mines (the area
+//!   bank's opening theme).
 //!
 //! Analysis only: behind the `analysis` feature, so that the bundler drops it
 //! and no bot carries it.
 
 mod check;
 mod goals;
+pub mod propose;
 mod search;
 mod text;
 
@@ -38,5 +41,6 @@ mod tests;
 
 pub use check::check;
 pub use goals::{play, reached, replay, zones_of, Best, Goal, Reached};
+pub use propose::{propose, toward_centre, Facts, Objective, Planned, Proposal, Proposals};
 pub use search::{central, from_words, ones, solve, weighed, Dfs, Key, Plan, Weights, CENTRAL};
 pub use text::{parse_plan, plan_text, plans_line, PLANS_HEADER};

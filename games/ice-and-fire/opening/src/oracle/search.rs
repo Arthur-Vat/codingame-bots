@@ -52,7 +52,7 @@ pub(super) fn bound(state: &State, me: usize, left: u32) -> i64 {
     cells
 }
 
-fn xy(cell: usize) -> (u8, u8) {
+pub(super) fn xy(cell: usize) -> (u8, u8) {
     ((cell % SIZE) as u8, (cell / SIZE) as u8)
 }
 
@@ -148,7 +148,7 @@ fn trainings(
 }
 
 /// Ends our turn and the passing opponent's: our next start of turn.
-fn end(mut state: State) -> State {
+pub(super) fn end(mut state: State) -> State {
     state.play_turn(&[]);
     if state.outcome().is_none() {
         state.play_turn(&[]);
