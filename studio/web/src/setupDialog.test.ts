@@ -138,4 +138,26 @@ describe('the setup menu', () => {
   it('has no group for a game without baseline bots', () => {
     expect(render('computer', ['uttt-v001'])).not.toContain('optgroup');
   });
+
+  it('names the sides Red and Blue for Ice and Fire, random included, on the latest release', () => {
+    const game = { seatNames: ['Red', 'Blue'] as const, game: 'ice-and-fire' };
+    const html = render('computer', ['ice-and-fire-v001', 'ice-and-fire-v002'], true, game, [
+      'ice-and-fire-bronze',
+    ]);
+    expect(html).toContain('aria-label="Play Red"');
+    expect(html).toContain('aria-label="Play Blue"');
+    expect(html).toContain('aria-label="Random side"');
+    expect(html).not.toContain('aria-label="Play X"');
+    expect(html).toMatch(/<option value="ice-and-fire-v002" selected="">/);
+    expect(html).not.toContain('plays at its own speed');
+  });
+
+  it('says beside the think time that a baseline bot of Ice and Fire plays at its own speed', () => {
+    const game = { seatNames: ['Red', 'Blue'] as const, game: 'ice-and-fire' };
+    const html = render('computer', [], true, game, ['ice-and-fire-bronze']);
+    expect(html).toContain('This bot plays at its own speed.');
+    expect(render('computer', ['uttt-v001'], true, undefined, ['uttt-greedy'])).not.toContain(
+      'own speed',
+    );
+  });
 });

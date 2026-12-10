@@ -1,0 +1,217 @@
+import { describe, expect, it } from 'vitest';
+import { sample } from './sample';
+import {
+  acceptedAnswer,
+  answerOf,
+  asPreviewReply,
+  buildOption,
+  changedCells,
+  createSequencer,
+  describeCell,
+  emptyList,
+  labelOf,
+  listReducer,
+  movableUnits,
+  pickerFor,
+  reasonsByCell,
+  targetOf,
+  trainOptions,
+  verdictAt,
+  type ListAction,
+  type PreviewReply,
+  type TurnList,
+} from './turn';
+
+const apply = (actions: ListAction[]): TurnList => actions.reduce(listReducer, emptyList());
+const add = (text: string): ListAction => ({ type: 'add', text });
+const reply = (...oks: (string | true)[]): PreviewReply => ({
+  frame: null,
+  commands: oks.map((ok, i) =>
+    ok === true ? { text: `c${i}`, ok } : { text: `c${i}`, ok: false, reason: ok },
+  ),
+});
+
+describe('the command list', () => {
+  it('adds, deletes, undoes and clears', () => {
+    const list = apply([add('TRAIN 1 0 1'), add('MOVE 1 2 2'), add('BUILD MINE 3 3')]);
+    expect(answerOf(list.entries)).toBe('TRAIN 1 0 1;MOVE 1 2 2;BUILD MINE 3 3');
+    const middle = list.entries[1]!.key;
+    expect(answerOf(listReducer(list, { type: 'delete', key: middle }).entries)).toBe(
+      'TRAIN 1 0 1;BUILD MINE 3 3',
+    );
+    expect(answerOf(listReducer(list, { type: 'undo' }).entries)).toBe('TRAIN 1 0 1;MOVE 1 2 2');
+    expect(listReducer(list, { type: 'clear' }).entries).toEqual([]);
+    expect(listReducer(emptyList(), { type: 'undo' }).entries).toEqual([]);
+  });
+
+  it('never reuses a key', () => {
+    const list = apply([add('A'), { type: 'undo' }, add('B')]);
+    expect(list.entries.map((e) => e.key)).toEqual([2]);
+  });
+
+  it('sends only the accepted commands, and counts those left out', () => {
+    const list = apply([add('TRAIN 1 0 1'), add('MOVE 1 2 2'), add('BUILD MINE 3 3')]);
+    expect(acceptedAnswer(list.entries, reply(true, 'no step', true))).toEqual({
+      answer: 'TRAIN 1 0 1;BUILD MINE 3 3',
+      left: 1,
+    });
+    expect(acceptedAnswer(list.entries, reply('x', 'y', 'z'))).toEqual({ answer: '', left: 3 });
+  });
+
+  it('sends the empty answer for an empty list, and waits for a preview that matches the list', () => {
+    expect(acceptedAnswer([], null)).toEqual({ answer: '', left: 0 });
+    const list = apply([add('TRAIN 1 0 1')]);
+    expect(acceptedAnswer(list.entries, null)).toBeNull();
+    expect(acceptedAnswer(list.entries, reply(true, true))).toBeNull();
+    expect(verdictAt(list.entries, reply(true, true), 0)).toBeNull();
+    expect(verdictAt(list.entries, reply(true), 0)?.ok).toBe(true);
+  });
+});
+
+describe('labels and targets', () => {
+  it('words each command', () => {
+    expect(labelOf('MOVE 3 4 5')).toBe('Unit 3 → (4, 5)');
+    expect(labelOf('TRAIN 2 0 1')).toBe('Train level 2 at (0, 1)');
+    expect(labelOf('BUILD MINE 3 3')).toBe('Mine at (3, 3)');
+    expect(labelOf('BUILD TOWER 1 2')).toBe('Tower at (1, 2)');
+    expect(labelOf(' WAIT ')).toBe('WAIT');
+  });
+
+  it('reads the cell a command aims at', () => {
+    expect(targetOf('MOVE 3 4 5')).toEqual([4, 5]);
+    expect(targetOf('BUILD TOWER 1 2')).toEqual([1, 2]);
+    expect(targetOf('WAIT')).toBeNull();
+  });
+
+  it('keys the reasons of rejected commands by cell', () => {
+    const list = apply([add('MOVE 1 2 2'), add('TRAIN 1 0 1')]);
+    const reasons = reasonsByCell(list.entries, reply('too far', true));
+    expect([...reasons]).toEqual([['2,2', 'too far']]);
+  });
+});
+
+describe('the picker', () => {
+  it('offers three trainings with their costs, disabled when the gold is short', () => {
+    const options = trainOptions([0, 1], 25);
+    expect(options.map((o) => o.command)).toEqual(['TRAIN 1 0 1', 'TRAIN 2 0 1', 'TRAIN 3 0 1']);
+    expect(options.map((o) => o.detail)).toEqual([
+      '10 gold, upkeep 1',
+      '20 gold, upkeep 4',
+      '30 gold, upkeep 20',
+    ]);
+    expect(options.map((o) => o.disabled)).toEqual([false, false, true]);
+    expect(options.map((o) => o.key)).toEqual(['1', '2', '3']);
+  });
+
+  it('offers a mine on a mine spot, a tower elsewhere, disabled under 15 gold', () => {
+    expect(buildOption([3, 3], true, 15)).toMatchObject({
+      command: 'BUILD MINE 3 3',
+      label: 'Build mine',
+      disabled: false,
+    });
+    expect(buildOption([2, 2], false, 14)).toMatchObject({
+      command: 'BUILD TOWER 2 2',
+      label: 'Build tower',
+      disabled: true,
+    });
+  });
+
+  it('opens by the kind of cell: training off your land, building on empty land of yours, nothing else', () => {
+    const frame = sample();
+    expect(pickerFor(frame, 0, [5, 5], 12)?.options).toHaveLength(3);
+    expect(pickerFor(frame, 0, [11, 0], 12)).toBeNull(); // void
+    expect(pickerFor(frame, 0, [0, 0], 12)).toBeNull(); // own HQ
+    expect(pickerFor(frame, 0, [1, 0], 12)).toBeNull(); // own unit
+    expect(pickerFor(frame, 0, [0, 2], 12)?.options[0]?.label).toBe('Build tower');
+    frame.owner[3]![3] = 0;
+    expect(pickerFor(frame, 0, [3, 3], 12)?.options[0]?.label).toBe('Build mine');
+  });
+});
+
+describe('the position', () => {
+  it('lists the units that can still move: not one moved already', () => {
+    const frame = sample();
+    const list = apply([add('MOVE 1 2 2')]);
+    expect([...movableUnits(frame, 0, [], null)]).toEqual([1]);
+    expect([...movableUnits(frame, 0, list.entries, reply(true))]).toEqual([]);
+    expect([...movableUnits(frame, 0, list.entries, reply('no step'))]).toEqual([1]);
+  });
+
+  it('finds the cells the commands took', () => {
+    const before = sample();
+    const after = sample();
+    after.owner[1]![1] = 0;
+    expect(changedCells(before, after)).toEqual([[1, 1]]);
+  });
+
+  it('describes a cell for the cursor', () => {
+    const frame = sample();
+    expect(describeCell(frame, [1, 0], 0, new Set([1]), new Map())).toBe(
+      'Cell 1, 0, yours, unit 1 level 1, can move',
+    );
+    expect(describeCell(frame, [11, 0], 0, new Set(), new Map())).toBe('Cell 11, 0, void');
+    expect(describeCell(frame, [3, 3], 0, new Set(), new Map([['3,3', 'no']]))).toContain(
+      'mine spot, refused: no',
+    );
+  });
+
+  it('reads the preview answer, or refuses a wrong shape', () => {
+    expect(
+      asPreviewReply({ frame: {}, commands: [{ text: 'a', ok: false, reason: 'r' }] }),
+    ).toEqual({ frame: {}, commands: [{ text: 'a', ok: false, reason: 'r' }] });
+    expect(asPreviewReply({ commands: [{ text: 1, ok: true }] })).toBeNull();
+    expect(asPreviewReply(null)).toBeNull();
+  });
+});
+
+describe('preview sequencing', () => {
+  const later = () => {
+    const pending: { answer: string; settle: (v: string) => void }[] = [];
+    const delivered: string[] = [];
+    const sequencer = createSequencer<string>(
+      (answer) => new Promise((settle) => pending.push({ answer, settle })),
+      (answer, result) => delivered.push('value' in result ? `${answer}=${result.value}` : 'error'),
+    );
+    return { pending, delivered, sequencer };
+  };
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('asks one request at a time and drops the older answer for the newest', async () => {
+    const { pending, delivered, sequencer } = later();
+    sequencer.ask('a');
+    sequencer.ask('a;b');
+    sequencer.ask('a;b;c');
+    expect(pending.map((p) => p.answer)).toEqual(['a']);
+    pending[0]!.settle('one');
+    await tick();
+    expect(delivered).toEqual([]);
+    expect(pending.map((p) => p.answer)).toEqual(['a', 'a;b;c']);
+    pending[1]!.settle('three');
+    await tick();
+    expect(delivered).toEqual(['a;b;c=three']);
+  });
+
+  it('delivers nothing after a cancel, and asks again afterwards', async () => {
+    const { pending, delivered, sequencer } = later();
+    sequencer.ask('a');
+    sequencer.cancel();
+    pending[0]!.settle('late');
+    await tick();
+    expect(delivered).toEqual([]);
+    sequencer.ask('b');
+    pending[1]!.settle('ok');
+    await tick();
+    expect(delivered).toEqual(['b=ok']);
+  });
+
+  it('delivers a failure', async () => {
+    const delivered: string[] = [];
+    const sequencer = createSequencer<string>(
+      () => Promise.reject(new Error('x')),
+      (_, result) => delivered.push('error' in result ? 'error' : 'value'),
+    );
+    sequencer.ask('a');
+    await tick();
+    expect(delivered).toEqual(['error']);
+  });
+});

@@ -239,6 +239,28 @@ export function postMove(id: string, seat: number, index: number): Promise<Sessi
   );
 }
 
+/**
+ * Plays a free answer line for the human in `seat` (a game with `free_turns`): an empty answer is
+ * the game's wait, one line only. Answers with the session.
+ */
+export function postAnswer(id: string, seat: number, answer: string): Promise<Session> {
+  return callText(
+    'POST',
+    `/api/sessions/${encodeURIComponent(id)}/move`,
+    JSON.stringify({ seat, answer }),
+    true,
+  );
+}
+
+/**
+ * The game's own preview of the position after `answer`, before the turn ends, with a verdict per
+ * command (a game with `free_turns`). The shape is the game's: its renderer reads it. Nothing is
+ * played or recorded.
+ */
+export function postPreview(id: string, seat: number, answer: string): Promise<unknown> {
+  return call('POST', `/api/sessions/${encodeURIComponent(id)}/preview`, { seat, answer });
+}
+
 /** Keeps the first `turns` turns. Answers with the session. */
 export function postTakeback(id: string, turns: number): Promise<Session> {
   return callText(

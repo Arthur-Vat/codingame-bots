@@ -3,6 +3,7 @@ import {
   createSession,
   deleteSession,
   getRecordText,
+  postAnswer,
   postEnd,
   postMove,
   postTakeback,
@@ -21,6 +22,7 @@ import ThemeSettings from './ThemeSettings';
 import { clockSeed } from './setup';
 import {
   emptyFrameFor,
+  freeTurns,
   ownEntry,
   renderers,
   resultDetailFor,
@@ -71,7 +73,7 @@ import { useSession } from './useSession';
 const GAME_BLURBS: Record<string, string> = {
   uttt: 'Nine small boards. Your move sends the opponent to the small board matching the cell you played. Win three small boards in a row, or the most small boards when no move is left.',
   'ice-and-fire':
-    "Train and move units on a 12 by 12 map to take territory and the opponent's headquarters. Cells cut off from your headquarters are lost, and so are the units on them. Bots only: watch two bots play.",
+    "Train and move units on a 12 by 12 map to take territory and the opponent's headquarters. Cells cut off from your headquarters are lost, and so are the units on them. Play it against a bot with clicks on the board, or watch two bots play.",
 };
 
 interface Props {
@@ -258,13 +260,18 @@ export function GamePage({
     }
   };
 
-  const playable = canPlay(shownSession, pending, atLatest);
+  const playable = canPlay(shownSession, pending, atLatest, game?.free_turns === true);
   const onAction = (action: unknown) => {
     if (session === null || !playable) return;
     const index = findMoveIndex(session.human_moves, action);
     const seat = session.to_act[0];
     if (index === -1 || seat === undefined) return;
     void run((current) => postMove(current.id, seat, index));
+  };
+
+  const sendAnswer = async (seat: number, answer: string) => {
+    if (session === null || !playable) return;
+    await run((current) => postAnswer(current.id, seat, answer));
   };
 
   const controls = controlsFor(shownSession, pending);
@@ -399,7 +406,10 @@ export function GamePage({
     runRequest(requested);
   }, [requested]);
 
-  return (
+  const free = game?.free_turns === true ? ownEntry(freeTurns, gameId) : undefined;
+  const humanSeat = shownSession?.to_act[0];
+  const turnPanel = free === undefined ? null : <free.Panel />;
+  const page = (
     <>
       {gamesState.error?.unreachable && (
         <div className="wrap" hidden={!active} style={{ paddingBlock: '24px 0' }}>
@@ -488,6 +498,7 @@ export function GamePage({
         </section>
 
         <aside className="side side-right">
+          {turnPanel}
           <section className="panel table">
             <PlayerStrip
               gameId={gameId}
@@ -560,5 +571,20 @@ export function GamePage({
         />
       )}
     </>
+  );
+  if (free === undefined) return page;
+  return (
+    <free.Provider
+      sessionId={shownSession?.id ?? null}
+      seat={shownSession?.status === 'waiting_human' && humanSeat !== undefined ? humanSeat : null}
+      frame={frames[latest]}
+      turnKey={String(shownSession?.turns.length ?? 0)}
+      editable={playable && frame !== undefined}
+      keys={active && dialogMode === null}
+      botThinking={shownSession?.status === 'bot_thinking'}
+      onSend={sendAnswer}
+    >
+      {page}
+    </free.Provider>
   );
 }
