@@ -54,7 +54,7 @@ Each turn a side earns: +1 for each active cell, +4 for each of its mines on an 
 One file per position, from the tools (written by `ice-and-fire-review`, the same renderer as its game files). Its parts, in order:
 
 1. **Header:** the game, the ply, the game turn; the side to move (red or blue) and its HQ; the area the position was drawn for.
-2. **Both sides, side by side:** gold, income, gross income (before upkeep), upkeep, active cells, inactive cells, units by level, mines, towers, free mine spots on its active land, and the Voronoi count (non-void cells nearer its active land than the enemy's).
+2. **Both sides, side by side:** gold, income, gross income (before upkeep), upkeep, active cells, inactive cells, units by level, mines, towers, free mine spots on its active land, and the Voronoi count (non-void cells nearer its active land than the enemy's; a cell at the same distance from both counts half, each count rounded down, so the two counts may add up to one less than the non-void cells).
 3. **The board:** a header of x from 0 to 11, then one line per row y, two characters a cell. The first is the owner: `R` red and `B` blue for an active cell, `r` and `b` for an inactive one, a space for neutral. The second is what the cell holds: `.` nothing, `1` `2` `3` a unit of that level, `M` a mine, `T` a tower, `H` an HQ, `*` an empty mine spot (a unit standing on a mine spot shows its level instead; the mine spots list below names every spot). `##` is a void cell.
 4. **Units:** one line each: side, id, level, cell, whether it can still move this turn.
 5. **Buildings:** one line each: side, kind, cell, whether its cell is active.
