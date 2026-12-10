@@ -1,0 +1,17 @@
+[package]
+name = "cg-bank"
+description = "Game-agnostic core of position banks by theme: stage files, held-out split, seeded draws, append-only labels, statistics and calibration rules. Tool side, never part of a bot."
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

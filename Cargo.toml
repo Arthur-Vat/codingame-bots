@@ -38,6 +38,7 @@ rust-version = "1.90"
 [workspace.dependencies]
 # Workspace crates.
 cg-arena = { path = "crates/cg-arena" }
+cg-bank = { path = "crates/cg-bank" }
 cg-bundler = { path = "crates/cg-bundler" }
 cg-core = { path = "crates/cg-core" }
 cg-pack = { path = "crates/cg-pack" }

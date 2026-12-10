@@ -69,6 +69,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "cg-bank"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cg-bundler"
 version = "0.0.0"
 dependencies = [
