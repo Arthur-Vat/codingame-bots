@@ -1,7 +1,7 @@
 //! Results pinned on fixed starts, with the values of the oracle example before
 //! it became a library module.
 
-use std::collections::HashMap;
+use std::collections::HashSet;
 
 use ice_and_fire_engine::{League, State};
 use ice_and_fire_referee::map::generate;
@@ -65,12 +65,12 @@ fn the_end_territories_are_counted_as_before() {
     {
         let state = start(seed, seat);
         let (finals, peak) = solve(&state, seat, 4, cells, true, 20_000).expect("under the cap");
-        let mut held: HashMap<[u64; 3], ()> = HashMap::new();
+        let mut held: HashSet<[u64; 3]> = HashSet::new();
         let mut count = 0;
         for k in &finals {
             if i64::from(from_words(k.0).count()) == cells {
                 count += 1;
-                held.insert(k.0, ());
+                held.insert(k.0);
             }
         }
         assert_eq!((held.len(), count, peak), (territories, states, states));

@@ -141,6 +141,17 @@ if ! grep -Eq '^test result: ok\. [1-9][0-9]* passed' target/ice-and-fire-analys
   exit 1
 fi
 
+echo "== The opening oracle"
+# The oracle's search is analysis code of the opening crate, never in a bot:
+# only this step tests it (ci.yml's lint job lints it).
+scripts/annotate.sh run "Opening oracle" \
+  cargo test --release --locked -p ice-and-fire-opening --features analysis -- oracle:: \
+  | tee target/ice-and-fire-oracle-tests.txt
+if ! grep -Eq '^test result: ok\. [1-9][0-9]* passed' target/ice-and-fire-oracle-tests.txt; then
+  echo "::error title=Opening oracle::no oracle:: test ran"
+  exit 1
+fi
+
 echo "== Engine speed (a report)"
 scripts/annotate.sh run "Engine speed" \
   cargo run --release --locked -p ice-and-fire-engine --example speed -- 3 \
