@@ -6,7 +6,8 @@
 //! confident, it agrees with the owner at least [`ADOPT_CONFIDENT`] times of
 //! [`ROUND`] and at least [`ADOPT_MISTAKES_HOLD`] of the mistakes it named hold
 //! when checked. With [`SECOND_ROUND`] agreements it gets a second round.
-//! Anything lower, or an adoption whose mistakes do not hold, leaves the
+//! Anything lower, an adoption whose mistakes do not hold, or fewer than
+//! [`ROUND`] confident positions leaves the
 //! panel an explainer: its reasons help the owner, its picks count for
 //! nothing.
 //!
@@ -39,32 +40,58 @@ pub enum Adoption {
     Explainer,
 }
 
-/// The rule. `confident_agree` of `confident_n` confident positions agree
-/// with the owner; `mistakes_hold` of `mistakes_n` named mistakes held. When
-/// `confident_n` is not [`ROUND`], the thresholds scale in proportion
-/// (17 of 20 is 85 %, 14 of 20 is 70 %), without rounding in the panel's
-/// favour; no confident positions is an explainer. An adoption needs mistakes
-/// to have been checked: `mistakes_n == 0` does not pass.
+/// A verdict with the reason for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Decision {
+    pub adoption: Adoption,
+    pub reason: &'static str,
+}
+
+/// The rule, without scaling. `confident_agree` of `confident_n` confident
+/// picks agree with the owner; `mistakes_hold` of `mistakes_n` claimed
+/// mistakes held when checked.
+///
+/// - `confident_n != ROUND`: `Explainer` (too few confident positions; a
+///   round is exactly 20).
+/// - at least 17 agreements and at least 80 % of the mistakes hold (and at
+///   least one was claimed): `Adopt`.
+/// - 14 to 16 agreements: `SecondRound`.
+/// - anything else, including 17 or more agreements with fewer than 80 % of
+///   the mistakes holding: `Explainer`.
 pub fn adoption(
     confident_agree: usize,
     confident_n: usize,
     mistakes_hold: usize,
     mistakes_n: usize,
-) -> Adoption {
-    if confident_n == 0 {
-        return Adoption::Explainer;
+) -> Decision {
+    let decide = |adoption, reason| Decision { adoption, reason };
+    if confident_n != ROUND {
+        return decide(
+            Adoption::Explainer,
+            "the panel was confident on too few positions (a round needs 20)",
+        );
     }
-    let scaled = |need: usize| confident_agree * ROUND >= need * confident_n;
     let mistakes_ok =
         mistakes_n > 0 && mistakes_hold as f64 / mistakes_n as f64 >= ADOPT_MISTAKES_HOLD - 1e-12;
-    if scaled(ADOPT_CONFIDENT) && mistakes_ok {
-        Adoption::Adopt
-    } else if scaled(*SECOND_ROUND.start()) {
-        // Includes agreement high enough to adopt whose mistakes did not hold:
-        // the plan asks for more evidence, not for a verdict.
-        Adoption::SecondRound
+    if confident_agree >= ADOPT_CONFIDENT {
+        if mistakes_ok {
+            decide(
+                Adoption::Adopt,
+                "17 or more confident agreements and 80 % of mistakes hold",
+            )
+        } else {
+            decide(
+                Adoption::Explainer,
+                "fewer than 80 % of the claimed mistakes hold",
+            )
+        }
+    } else if SECOND_ROUND.contains(&confident_agree) {
+        decide(Adoption::SecondRound, "14 to 16 confident agreements of 20")
     } else {
-        Adoption::Explainer
+        decide(
+            Adoption::Explainer,
+            "fewer than 14 confident agreements of 20",
+        )
     }
 }
 

@@ -177,3 +177,16 @@ fn a_missing_file_is_empty_and_a_bad_line_is_an_error() {
     assert!(import(&p, &[pick("p", Source::Owner, "o", "1")]).is_err());
     assert_eq!(std::fs::read_to_string(&p).unwrap(), "not json\n");
 }
+
+#[test]
+fn import_keeps_a_verdict_and_a_pick_that_share_the_rest_of_their_identity() {
+    let p = file("kinds");
+    let pick_label = pick("p", Source::Panel, "a", "1");
+    let verdict = label("p", Source::Panel, Kind::Verdict, "a", 1, "1");
+    assert_eq!(import(&p, std::slice::from_ref(&pick_label)).unwrap(), 1);
+    assert_eq!(
+        import(&p, &[verdict.clone(), pick_label.clone()]).unwrap(),
+        1
+    );
+    assert_eq!(read(&p).unwrap(), vec![pick_label, verdict]);
+}

@@ -6,30 +6,43 @@ fn picks(v: &[&[&str]]) -> Vec<Vec<String>> {
         .collect()
 }
 
-#[test]
-fn adoption_thresholds() {
-    assert_eq!(adoption(20, 20, 8, 10), Adoption::Adopt);
-    assert_eq!(adoption(17, 20, 8, 10), Adoption::Adopt);
-    assert_eq!(adoption(16, 20, 10, 10), Adoption::SecondRound);
-    assert_eq!(adoption(14, 20, 10, 10), Adoption::SecondRound);
-    assert_eq!(adoption(13, 20, 10, 10), Adoption::Explainer);
-    assert_eq!(adoption(0, 20, 0, 0), Adoption::Explainer);
+fn verdict(agree: usize, n: usize, hold: usize, mn: usize) -> Adoption {
+    adoption(agree, n, hold, mn).adoption
 }
 
 #[test]
-fn adoption_needs_the_mistakes_to_hold() {
-    assert_eq!(adoption(18, 20, 7, 10), Adoption::SecondRound);
-    assert_eq!(adoption(18, 20, 0, 0), Adoption::SecondRound);
-    assert_eq!(adoption(12, 20, 7, 10), Adoption::Explainer);
-    assert_eq!(adoption(17, 20, 4, 5), Adoption::Adopt);
+fn adopt_needs_17_of_20_and_80_percent_of_mistakes() {
+    assert_eq!(verdict(20, 20, 8, 10), Adoption::Adopt);
+    assert_eq!(verdict(17, 20, 8, 10), Adoption::Adopt);
+    assert_eq!(verdict(17, 20, 4, 5), Adoption::Adopt);
 }
 
 #[test]
-fn adoption_scales_when_fewer_were_confident() {
-    assert_eq!(adoption(0, 0, 5, 5), Adoption::Explainer);
-    assert_eq!(adoption(9, 10, 5, 5), Adoption::Adopt);
-    assert_eq!(adoption(8, 10, 5, 5), Adoption::SecondRound);
-    assert_eq!(adoption(6, 10, 5, 5), Adoption::Explainer);
+fn fourteen_to_sixteen_is_a_second_round() {
+    assert_eq!(verdict(16, 20, 10, 10), Adoption::SecondRound);
+    assert_eq!(verdict(14, 20, 10, 10), Adoption::SecondRound);
+    assert_eq!(verdict(15, 20, 0, 0), Adoption::SecondRound);
+}
+
+#[test]
+fn everything_else_is_an_explainer() {
+    assert_eq!(verdict(13, 20, 10, 10), Adoption::Explainer);
+    assert_eq!(verdict(0, 20, 0, 0), Adoption::Explainer);
+    // 17 or more agreements, fewer than 80 % of the mistakes hold, or none claimed.
+    for (hold, n) in [(7, 10), (0, 0), (0, 5)] {
+        let d = adoption(18, 20, hold, n);
+        assert_eq!(d.adoption, Adoption::Explainer);
+        assert!(d.reason.contains("mistakes"), "{}", d.reason);
+    }
+}
+
+#[test]
+fn fewer_than_twenty_confident_picks_is_an_explainer_with_a_reason() {
+    for n in [0, 10, 19, 21] {
+        let d = adoption(n, n, 5, 5);
+        assert_eq!(d.adoption, Adoption::Explainer);
+        assert!(d.reason.contains("too few positions"), "{}", d.reason);
+    }
 }
 
 #[test]

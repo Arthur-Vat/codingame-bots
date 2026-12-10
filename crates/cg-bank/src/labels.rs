@@ -26,7 +26,7 @@ pub enum Source {
 /// A pick chooses among proposals; a verdict judges a proposal or a
 /// position (for example a mistake review). Only picks are ever read as the
 /// choice for a position.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     Pick,
@@ -126,8 +126,10 @@ fn rank(source: Source, panel_adopted: bool) -> Option<u8> {
 }
 
 /// The label that counts for each position: among picks only, the latest
-/// record (last in `labels`, which is file order) of the highest source:
-/// owner, then panel if `panel_adopted`, then rule, then auto. Verdicts are
+/// record of the highest source: owner, then panel if `panel_adopted`, then
+/// rule, then auto. "Latest" means last in `labels`, that is file order, not
+/// the `at` text. An owner record is never overridden by any other source,
+/// whatever its place in the file; only a later owner record replaces it. Verdicts are
 /// never picks and never count here; a panel's picks are ignored until it is
 /// adopted.
 pub fn effective(labels: &[Label], panel_adopted: bool) -> BTreeMap<String, &Label> {
@@ -149,12 +151,12 @@ pub fn effective(labels: &[Label], panel_adopted: bool) -> BTreeMap<String, &Lab
     best.into_iter().map(|(pid, (_, l))| (pid, l)).collect()
 }
 
-fn identity(l: &Label) -> (String, Source, u32, String) {
-    (l.pid.clone(), l.source, l.round, l.at.clone())
+fn identity(l: &Label) -> (String, Source, Kind, u32, String) {
+    (l.pid.clone(), l.source, l.kind, l.round, l.at.clone())
 }
 
 /// Appends the labels of `new` that are not in the file yet (same pid,
-/// source, round and `at`), once each, in order. Existing lines are never
+/// source, kind, round and `at`), once each, in order. Existing lines are never
 /// read back and rewritten, dropped or altered: the file is only opened for
 /// append. Returns how many labels were added.
 pub fn import(path: &Path, new: &[Label]) -> io::Result<usize> {
