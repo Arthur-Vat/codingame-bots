@@ -288,7 +288,6 @@ export function hatchPath(cells: readonly Point[]): string {
     .join('');
 }
 
-/** The cells a seat owns that are cut off from its HQ (owned but not active). */
 /**
  * Whether a unit stands on a cell of its owner that is cut off from the owner's HQ. Such a unit
  * stays on the board, and can still block or be beaten, until the start of its owner's next turn,
@@ -302,6 +301,7 @@ export function isDoomed(frame: IceAndFireFrame, unit: Unit): boolean {
 export const doomNote = (unit: Unit): string =>
   `cut off, dies at the start of ${seatName(unit.owner)}'s turn`;
 
+/** The cells a seat owns that are cut off from its HQ (owned but not active). */
 export function inactiveCells(frame: IceAndFireFrame, owner: Seat): Point[] {
   const cells: Point[] = [];
   for (let y = 0; y < SIZE; y++) {
