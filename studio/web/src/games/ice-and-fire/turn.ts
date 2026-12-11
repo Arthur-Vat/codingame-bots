@@ -222,7 +222,10 @@ const CANNOT_ENTER = 'the cell cannot be entered';
  * The reason a refused command is shown with. When a unit could not enter a cell because of a unit
  * on a cut-off cell, it says so: such a unit looks beaten but stays until its owner's next turn.
  * `frame` is the position the preview drew; a MOVE is explained only when its target is next to
- * the unit, since a farther target is reached through another cell.
+ * the unit, since a farther target is reached through another cell. That position comes after
+ * all the accepted commands, not at the refused one: a later command of the list can move or cut
+ * off a unit, and then the note is missing or, rarely, wrong; the referee's own reason is always
+ * shown first.
  */
 export function explainReason(
   frame: IceAndFireFrame | null,
