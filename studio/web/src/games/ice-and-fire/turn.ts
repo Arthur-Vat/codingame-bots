@@ -4,7 +4,7 @@
    (`POST /api/sessions/{id}/preview`). The costs shown before a click are the ones of
    games/ice-and-fire/RULES.md ("TRAIN", "BUILD", "Upkeep"). */
 
-import { SIZE, type IceAndFireFrame, type Level, type Point } from './view';
+import { SIZE, doomNote, isDoomed, type IceAndFireFrame, type Level, type Point } from './view';
 
 /** What the preview says of one command: the referee's own verdict. */
 export interface Verdict {
@@ -215,17 +215,47 @@ export function changedCells(before: IceAndFireFrame, after: IceAndFireFrame): P
   return cells;
 }
 
+/** The start of the referee's reason when a unit may not enter a cell. */
+const CANNOT_ENTER = 'the cell cannot be entered';
+
+/**
+ * The reason a refused command is shown with. When a unit could not enter a cell because of a unit
+ * on a cut-off cell, it says so: such a unit looks beaten but stays until its owner's next turn.
+ * `frame` is the position the preview drew; a MOVE is explained only when its target is next to
+ * the unit, since a farther target is reached through another cell.
+ */
+export function explainReason(
+  frame: IceAndFireFrame | null,
+  text: string,
+  reason: string | undefined,
+): string {
+  const said = reason ?? 'refused';
+  if (frame === null || !said.startsWith(CANNOT_ENTER)) return said;
+  const cell = targetOf(text);
+  if (cell === null) return said;
+  const [x, y] = cell;
+  const parts = text.trim().split(/\s+/);
+  if (parts[0] === 'MOVE') {
+    const mover = frame.units.find((u) => u.id === Number(parts[1]));
+    if (mover === undefined || Math.abs(mover.x - x) + Math.abs(mover.y - y) !== 1) return said;
+  }
+  const blocker = frame.units.find((u) => u.x === x && u.y === y);
+  if (blocker === undefined || !isDoomed(frame, blocker)) return said;
+  return `${said}. Unit ${blocker.id} (level ${blocker.level}) is still there: ${doomNote(blocker)}`;
+}
+
 /** The reasons of the rejected commands, by the cell they aim at (the last one wins). */
 export function reasonsByCell(
   entries: readonly Entry[],
   reply: PreviewReply | null,
+  frame: IceAndFireFrame | null = null,
 ): Map<string, string> {
   const reasons = new Map<string, string>();
   entries.forEach((entry, index) => {
     const verdict = verdictAt(entries, reply, index);
     const cell = targetOf(entry.text);
     if (verdict !== null && !verdict.ok && cell !== null) {
-      reasons.set(`${cell[0]},${cell[1]}`, verdict.reason ?? 'refused');
+      reasons.set(`${cell[0]},${cell[1]}`, explainReason(frame, entry.text, verdict.reason));
     }
   });
   return reasons;
@@ -309,6 +339,7 @@ export function describeCell(
     const unit = frame.units.find((u) => u.x === x && u.y === y);
     if (unit !== undefined) {
       parts.push(`unit ${unit.id} level ${unit.level}${movable.has(unit.id) ? ', can move' : ''}`);
+      if (isDoomed(frame, unit)) parts.push(doomNote(unit));
     }
     if (frame.mine_spots.some(([sx, sy]) => sx === x && sy === y)) parts.push('mine spot');
   }

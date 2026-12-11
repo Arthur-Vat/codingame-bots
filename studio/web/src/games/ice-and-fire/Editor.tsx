@@ -26,6 +26,7 @@ import {
   moveCommand,
   movableUnits,
   pickerFor,
+  explainReason,
   reasonsByCell,
   verdictAt,
   type ListAction,
@@ -174,7 +175,10 @@ export function FreeTurn(props: FreeTurnProps) {
     () => movableUnits(start, seat, list.entries, current),
     [start, seat, list, current],
   );
-  const reasons = useMemo(() => reasonsByCell(list.entries, current), [list, current]);
+  const reasons = useMemo(
+    () => reasonsByCell(list.entries, current, previewFrame),
+    [list, current, previewFrame],
+  );
 
   const onCell = (cell: Point) => {
     if (!editable) return;
@@ -355,7 +359,7 @@ export function TurnPanel() {
                 </button>
                 <span className="cmd">{entry.text}</span>
                 {verdict !== null && !verdict.ok && (
-                  <span className="reason">{verdict.reason ?? 'refused'}</span>
+                  <span className="reason">{explainReason(shown, entry.text, verdict.reason)}</span>
                 )}
               </li>
             );

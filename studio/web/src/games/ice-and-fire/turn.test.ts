@@ -9,6 +9,7 @@ import {
   createSequencer,
   describeCell,
   emptyList,
+  explainReason,
   labelOf,
   listReducer,
   movableUnits,
@@ -161,6 +162,43 @@ describe('the position', () => {
     ).toEqual({ frame: {}, commands: [{ text: 'a', ok: false, reason: 'r' }] });
     expect(asPreviewReply({ commands: [{ text: 1, ok: true }] })).toBeNull();
     expect(asPreviewReply(null)).toBeNull();
+  });
+});
+
+describe('units on cut-off cells', () => {
+  const CANNOT =
+    'the cell cannot be entered: it is protected, or holds a unit or building that is not beaten';
+  /** Blue's unit 15 (level 1) stands on (2, 0), a blue cell cut off from blue's HQ. */
+  const cutOff = () => {
+    const frame = sample();
+    frame.owner[0]![2] = 1;
+    frame.active[0]![2] = false;
+    frame.units.push({ id: 15, owner: 1, level: 1, x: 2, y: 0 });
+    return frame;
+  };
+  const note = "Unit 15 (level 1) is still there: cut off, dies at the start of Blue's turn";
+
+  it("explains a refusal caused by a unit that dies at its owner's next turn", () => {
+    const frame = cutOff();
+    expect(explainReason(frame, 'MOVE 1 2 0', CANNOT)).toBe(`${CANNOT}. ${note}`);
+    expect(explainReason(frame, 'TRAIN 1 2 0', CANNOT)).toBe(`${CANNOT}. ${note}`);
+    expect(reasonsByCell(apply([add('MOVE 1 2 0')]).entries, reply(CANNOT), frame).get('2,0')).toBe(
+      `${CANNOT}. ${note}`,
+    );
+    expect(describeCell(frame, [2, 0], 0, new Set(), new Map())).toBe(
+      "Cell 2, 0, the opponent's, unit 15 level 1, cut off, dies at the start of Blue's turn",
+    );
+  });
+
+  it('leaves the other refusals as the referee said them', () => {
+    const frame = cutOff();
+    // A farther target is reached through another cell.
+    expect(explainReason(frame, 'MOVE 1 3 0', CANNOT)).toBe(CANNOT);
+    expect(explainReason(frame, 'MOVE 1 2 0', 'no such unit')).toBe('no such unit');
+    expect(explainReason(frame, 'MOVE 1 2 0', undefined)).toBe('refused');
+    expect(explainReason(null, 'MOVE 1 2 0', CANNOT)).toBe(CANNOT);
+    frame.active[0]![2] = true;
+    expect(explainReason(frame, 'MOVE 1 2 0', CANNOT)).toBe(CANNOT);
   });
 });
 
