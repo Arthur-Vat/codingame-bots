@@ -127,6 +127,11 @@
   stroke-linecap: round;
 }
 
+/* A unit on a cut-off cell: it stays, and still blocks, until its owner's next turn. */
+.unit.doomed {
+  opacity: 0.45;
+}
+
 /* The faded piece of a removed unit, under its cross. */
 .removed .faded {
   opacity: 0.45;

@@ -117,6 +117,17 @@ describe('Board markup', () => {
     expect(html).toContain(`<image href="${pieceUrl('lava', 'unit-ice-3')}"`);
   });
 
+  it('fades a unit on a cut-off cell of its owner, and says when it dies', () => {
+    expect(render()).not.toContain('doomed');
+    const frame = sample();
+    frame.units.push({ id: 7, owner: 0, level: 2, x: 0, y: 2 }); // (0, 2) is red's, cut off
+    const html = render({ frame });
+    expect(count(html, /class="unit r doomed"/g)).toBe(1);
+    expect(html).toContain(
+      'Red unit level 2 at 0,2, cut off, dies at the start of Red&#x27;s turn',
+    );
+  });
+
   it('draws the chosen themes, and the default for a stored id it does not know', () => {
     try {
       setGameTheme('ice-and-fire', 'pieces', 'storybook');

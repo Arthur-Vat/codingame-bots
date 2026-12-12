@@ -15,8 +15,10 @@ import {
   answerText,
   arrow,
   boardLabel,
+  doomNote,
   hatchPath,
   inactiveCells,
+  isDoomed,
   kindName,
   seatName,
   signed,
@@ -96,11 +98,15 @@ function BuildingMark({ building, theme }: { building: Building; theme: string }
   );
 }
 
-function UnitMark({ unit, theme }: { unit: Unit; theme: string }) {
+/** A unit; one on a cut-off cell is drawn faded, since it dies at its owner's next turn. */
+function UnitMark({ unit, doomed, theme }: { unit: Unit; doomed: boolean; theme: string }) {
   const { owner, level, x, y } = unit;
   return (
-    <g className={`unit ${side(owner)}`} transform={`translate(${x} ${y})`}>
-      <title>{`${seatName(owner)} unit level ${level} at ${x},${y}`}</title>
+    <g
+      className={`unit ${side(owner)}${doomed ? ' doomed' : ''}`}
+      transform={`translate(${x} ${y})`}
+    >
+      <title>{`${seatName(owner)} unit level ${level} at ${x},${y}${doomed ? `, ${doomNote(unit)}` : ''}`}</title>
       <Piece href={pieceUrl(theme, `unit-${sideName(owner)}-${level}`)} />
     </g>
   );
@@ -427,7 +433,7 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
           )}
           <g className="units">
             {frame.units.map((unit) => (
-              <UnitMark key={unit.id} unit={unit} theme={pieces} />
+              <UnitMark key={unit.id} unit={unit} doomed={isDoomed(frame, unit)} theme={pieces} />
             ))}
           </g>
           <g className="hatches">
