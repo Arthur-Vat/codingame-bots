@@ -525,7 +525,7 @@ A and B differ by a median of 2 commands. In 43% of the positions they differ in
 - **The score's own choice between A and B is also weak** (+0.009 [0.010] under varied playouts). The two best plans are near ties for the evaluation, and nearly so in the playouts too: their true difference is mostly under 0.15 in win rate. Section 12's "a 0.2 spread that the scores do not predict" was inflated by the fixed playouts.
 - **What holds:**
   - the opponent model's measures (M-A) and the scale (M-B);
-  - the score's preference over plans 0.7 log-odds or more below the best (that comparison is large and was not affected);
+  - likely, the score's preference over plans 0.7 log-odds or more below the best (+0.21 [0.04]). It was measured with the fixed playouts only, but it is large;
   - the audit of section 10.
 - **A sound playout yardstick needs:**
   - varied play in every playout;
