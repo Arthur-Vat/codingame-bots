@@ -1,0 +1,218 @@
+# Looking further when it matters: an analysis of dynamic depth
+
+Asked by the owner on 2026-12-13: "could you try to do a theoretical step where you analyze the impacts of the change? I guess there should maybe be a tuning of the search parameters too if we have another search with multiple steps? I liked the idea of dynamic search (i.e. thinking with more steps when necessary - I assume it is really key in the end of the early game / middle game because it is very tactical and we shouldn't over expose). First think of all the aspects to take into account, what could be the various approaches."
+
+Written by Claude from the plan bot's code at `ice-and-fire-v041`, the journal (E018, E027, E063 to E065, E102 to E104, E117 to E120, E122, E125), the loss studies of v037 and v039, and two new measures on v041 (sections 3 and 4; the scripts are not kept, the commands are given). It proposes no change yet: it is the analysis from which the next steps are chosen. Measures of games are observations; a difference between two groups of plies says what goes with what, not what causes it.
+
+**In short:**
+
+- **The search already looks four half-turns ahead (us, them, us, them), but rarely where it matters.** E120's deep step re-ranks the 2 best plans by a whole turn search of ours after each of their 2 worst replies, only in the time today's search leaves. At game turns 13 to 20 that time exists in only about 40% of the turns, against 92% at turns 7 to 9 (section 4).
+- **The errors cluster at game turns 13 to 15, and losses turn earlier.** In v041's 2,674 games against zasmu (mostly), the large misses and foreseen large removals peak at turns 13 to 15. In lost games, the search's own value falls for good at a median game turn 11, mostly gradually and foreseen. Half the losses end on a threat on our HQ that the search has foreseen for two turns or more (section 3).
+- **Depth's best target is the removals of turns 12 to 16 that the search did not see coming one to three turns before.** The HQ threats come too late for depth to matter, and the missed cuts need moves in the opponent's model, not depth.
+- **The journal narrows the options:**
+  - depth gains far more than width (E118 against E117);
+  - taking time from today's search in every turn loses (E119);
+  - more candidates in free time gain nothing (E120);
+  - the opponent model must not get lazier (E103).
+- **The most promising approach is dynamic depth:** in the turns a simple trigger marks (game turns 13 to 20, contact), give the deep step a guaranteed share of the turn, and prune it (cutoffs) so that each millisecond counts. Stopping today's search on a plateau would cost much, since the plan played is often found late (section 4).
+- **Tune before playing games.** About a dozen knobs interact through the turn's time. The proposal is an offline yardstick: the regret of a configuration's choice as judged by E118's deep teacher, on a bank of positions of game turns 9 to 20, checked first against results the games already gave. Then one experiment, E150, with three variants and an SPRT.
+
+## 1. How v041 thinks a turn
+
+- **The opening** plays until game turn 7 (`HANDOVER_TURN`), with no model of the opponent.
+- **From then on, a lethal chain first**, then **hill climbs** (at most 32, `MAX_CLIMBS`) over single actions and macro actions (cuts, blockers). Each plan is scored by the evaluation after the **worst of the opponent's modeled replies**: a memory of at most 8 (`MEMORY_CAP`) built from, for each plan found, its chain to our HQ, its 3 best cuts of up to 5 trainings (`REPLY_CUTS`), bronze's greedy turn, and one climb from its seat of at most 300 tries (`REPLY_EVALS`). The climbs stop at 75% of the way from the soft to the hard limit (`CLIMB_SHARE`); the best plan is then checked against its own replies (E027).
+- **The deep step (E120)**, only when the climbs stopped on their own before the time (at the climb cap or out of first actions): the 2 best plans, each after its 2 worst replies, are searched again by a **whole turn search of ours** from the position after the reply, and the plan whose worse leaf scores higher is played. That leaf search models the opponent's reply in its turn too, so where it runs the bot looks **four half-turns ahead: us, them, us, them**. That is the owner's "opponent, then us, then opponent", already there, but for 2 plans, 2 replies, and only in time the climbs leave.
+- **Time:** 45 ms of CodinGame's 50 a turn; the deep step stops 4 ms before the turn's end (E122). The leaf searches use the root's caps (32 climbs, 300 tries a reply search) in a few milliseconds each.
+
+## 2. What the journal already says
+
+| Experiment | What it tried | Result | What it tells |
+| --- | --- | --- | --- |
+| E018 (v007), E065 (v026) | the best plans scored one turn further, our follow-up a fixed answer or a climb against no reply, then the opponent's best cut with its next gold | level | a follow-up that does not defend itself is worth nothing |
+| E117 | today's search with 3 or 10 times the time and caps | +17.6, +23.3 | width saturates |
+| E118 | the 4 or 8 best plans re-ranked by a whole turn search of ours after each reply, about 1 s a turn | +70.9, +92.9 | **depth is the strongest lever measured**, at 20 times CodinGame's time |
+| E119 | the same in 50 ms, today's search cut to 30 to 50% of the turn | −44.5 to +5.4 | taking time from today's search costs more than shallow depth gives back |
+| E120 | the deep step in the time left only, 2 × 2 | +5 to +9 in screening; with E116, +29.4 SPRT (v035) | depth pays when it costs today's search nothing |
+| E120 variants | 3 × 3, 2 × 3, 3 × 2 with climbs when short | level with 2 × 2 | more candidates or replies in the same free time do not help |
+| E122 | budget 43 or 41 ms instead of 45 | −9.4, −9.1 (3,200 pairs) | at the margin, today's search still turns time into strength |
+| E098 (its branch only, no journal entry on main), E104 | a stronger opponent climb (several climbs, fuller passes, the best of several) | level, or lower (E098's 4 climbs −28.3) | a better model of the reply alone does not help |
+| E103 | a lazier, cheaper opponent model | −73.5 | a weaker model is very costly |
+| E063, E064, E102, E125 | a milder or wider reply model at the first ply (a blend with the opponent passing, longer cuts, cuts after moves, walls) | level or lower | changing the first ply's replies does not help |
+
+Two more facts frame any change:
+- **The search is noisy.** At a fixed 600 tries, v037 played its own played plan again in only 63 to 70% of the plies (first-contact study). A screening of 1,600 pairs reads about ±8 Elo, and the controls of screenings have ranged from −8.9 to +11.3.
+- **Pondering is not allowed** ([docs/CODINGAME.md](../../../../docs/CODINGAME.md)): the time of a turn cannot be spent during the opponent's, and a turn's unused time is lost.
+
+## 3. Where the search is wrong, by game turn (new measure)
+
+`ice-and-fire-review codingame-surprise`, judged by v041's own search at 600 tries, on all of v041's games in the collection: 2,674 games with a judged ply, 42,217 of our plies. Nearly all are test games against zasmu (38,953 plies), 2,487 of them with us as red. We lost 2,135 (80%), so this describes losing to the strongest player more than play in general. Values are in the evaluation's units: an active cell 4, income 3, gold 1, a unit 10 a level; −50 is about 12 cells or 50 gold.
+
+**The kinds of error by game turn** (shares of all our plies in the range):
+
+| Game turns | Plies | Large misses (a reply not modeled, −50 or worse) | Foreseen large removals (10+ cells, expected) | HQ threats not foreseen | HQ threat foreseen and it came |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 7 to 9 | 5,622 | 1.9% | 0.0% | 0.0% | 0.0% |
+| 10 to 12 | 7,984 | 2.6% | 1.5% | 0.3% | 0.4% |
+| 13 to 15 | 7,794 | **3.5%** | **4.7%** | 1.3% | 3.9% |
+| 16 to 20 | 10,857 | 1.8% | 3.5% | 2.1% | 16.4% |
+| 21 to 30 | 8,112 | 1.3% | 2.6% | 1.9% | 28.4% |
+| 31 on | 1,848 | 1.4% | 1.0% | 1.8% | 19.7% |
+
+The tactical errors (large misses and foreseen removals) peak at game turns 13 to 15. From turn 16, most plies of lost games are already under a threat on our HQ the search foresees.
+
+**The first decisive event of each lost game**, and what the search expected at our plies before it:
+
+| First event | Losses | Median game turn | Search's value above −50, 1 turn before | 2 turns before | 3 turns before |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A threat on our HQ, foreseen, that came | 1,024 (48%) | 19 | 2% | 6% | 10% |
+| A threat on our HQ not foreseen | 278 (13%) | 17 | 11% | 18% | 23% |
+| A large removal, foreseen | 461 (22%) | 15 | 27% | 37% | 42% |
+| A large removal not modeled | 352 (16%) | 14 | 57% | 63% | 68% |
+| None | 20 (1%) | | | | |
+
+**Where the search's own value turns for good** (the first of our plies after which it stays at −50 or below to the end):
+- in lost games, at a median game turn 11 (quartiles 9 and 15);
+- in 356 losses (17%), it is already there at our first searched ply, game turn 7, the end of the opening;
+- of the other turning points, two thirds are gradual (the value falls by less than 100 in that turn) and one third sudden;
+- only 13% come right after a reply the search did not model;
+- in won games, 511 of 539 never turn.
+
+What this says, as observations:
+- **The owner's window is right, and a little earlier than the decisive events.** Lost games turn at game turns 9 to 15, mostly gradually and foreseen, and are decided at 14 to 19. The threats on our HQ that end half the losses come when the search has rated the game lost for two turns or more. A deeper look on the turn they come would change nothing.
+- **Depth's best target is the foreseen removals of turns 12 to 16** (22% of the losses' first events). In about a third of them, the search saw nothing wrong one to three turns before: a position that turns within two turns is what four half-turns can see.
+- **The missed removals** (16%) come from level positions and need a reply the model lacks (moves before trainings in most: 53% of large misses need moves). Depth helps there only by steering away from fragile shapes in general.
+- **The gradual slide of turns 9 to 15** is the largest part. Whether depth or the evaluation is missing there is not known: in v037's first-contact losses, the deep teacher changed the move in 47% of the plies but gained a median of 0, with a few large gains (+53 to +243) in 4 of 20 games. That needs measuring (step 0, M4).
+
+## 4. Where the time goes, by game turn (new measure)
+
+A copy of v041 that prints, at each searched turn, whether today's search ended before its time, the time left, whether the deep step changed the move, and which of the plans found was played. It played 140 local games against itself (70 pairs, `--time-scale 0.548`, the session machine's calibration to CodinGame's speed; no fault). Times are given at CodinGame's speed. Self-play, so the positions are v041's own, not zasmu's.
+
+| Game turns | Turns | Today's search ended early (the deep step runs) | Time left then, median | The deep step changed the move | Turns at the time limit: plan played found in the last third of the plans | Climbs, median |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 to 9 | 834 | 92% | 21.8 ms | 22% | 37% | 32 |
+| 10 to 12 | 839 | 64% | 16.6 ms | 22% | 36% | 32 |
+| 13 to 15 | 835 | **38%** | 15.2 ms | 19% | 33% | 25 |
+| 16 to 20 | 1,196 | **41%** | 24.6 ms | 18% | 40% | 17 |
+| 21 to 30 | 834 | 49% | 31.1 ms | 13% | 44% | 14 |
+| 31 on | 297 | 67% | 32.5 ms | 15% | 24% | 17 |
+
+What this says:
+- **The deep step runs least where the errors are.** At game turns 13 to 20, today's search uses the whole turn in about 60% of the turns, so E120's depth is absent from most of the turns that section 3 points to. In the quiet turns 7 to 9 it runs in 92%. This is the case for dynamic depth: the time is spent evenly, the need is not.
+- **A plateau stop would cost much.** In turns at the limit, the plan played was found anywhere among the plans: at a median of halfway through, and in the last third in 33 to 44% of the turns. Stopping the climbs once the best plan has not changed for a while would often stop before the plan that is played. Approach B below is weak.
+- When the deep step runs, it changes the move in 13 to 22% of the turns, less than the 46% E120 measured on v035.
+
+## 5. The aspects to take into account
+
+1. **Which error depth can fix.** The search goes wrong in three ways, and depth helps with one of them:
+   - *the reply was not modeled* (large misses: a cut that needs moves, or a training chain wider than the cut finder's): the remedy is the opponent model's width, and changing it at the first ply has always come out level or lower;
+   - *the damage was foreseen but no longer avoidable* (foreseen large removals, HQ threats foreseen that came): the position was built a turn or two before. **This is the error depth fixes**, by seeing it at the earlier turn;
+   - *a slow slide with no better plan* (11 of the 20 first-contact losses of v037): the evaluation or the strategy, not the search.
+
+   Section 3 measures the share of each, by game turn.
+2. **The time.** 45 ms a turn, no pondering, and time unused in one turn is lost. Today's search still turns time into strength at the margin (E122: −9 for 2 to 4 ms less), yet about half of the middle game's turns end early (E120). A deeper step must either use time the search leaves, or take time from turns where the search gains little from it. Section 4 measures both by game turn.
+3. **The tree.** Candidates (k), replies per candidate (r), depth in half-turns, and what a leaf is (a whole search, a climb, the evaluation). The cost is k × r leaf searches. Each needs a few milliseconds to mean anything: E119's 3 ms leaves gave nothing. So k × r is about 4 at 50 ms, and **six half-turns are out of reach**. A seventh half-turn for the opponent only is E065, which was level.
+4. **Aggregating the leaves.** A plan is worth its worst leaf. With short, noisy leaf searches, the minimum over more leaves is biased down. Compare candidates with the same number of leaves (E120 already skips a candidate with a leaf undone). A switch to another plan could also require a margin δ, as E065 tried.
+5. **The leaf searches' own settings.** Today they run with the root's caps (32 climbs; 300 tries a reply search, about 1.3 ms each; a memory of 8), tuned for 36 ms, in 3 to 15 ms. In a short leaf, most of the time goes to the opponent's climb. A leaf may want other settings than the root (fewer climbs, a shorter reply climb), but E103 showed a lazier opponent model costs −73 at the root. At the leaves it is untested.
+6. **When to look deeper (the trigger).** Cheap signals:
+   - at the start of the turn: the game turn, contact (our cells next to enemy cells), and the opponent's means (its gold and income against the cost of the cuts it could play);
+   - after today's search: how far the top plans' scores are apart, how much the worst reply hurts the chosen plan (expected against a pass), and whether the best plan changed in the last climbs.
+
+   One lesson stands: the "setup signal" of the collapse study (the opponent saved gold, built a tower, can afford a wall) fired on 10% of our moves and was followed by a large cut a third of the time. A good trigger must be checked against what it is for: **where looking deeper changes the move for the better**, which a deep teacher can measure offline.
+7. **Where the time comes from in a deepened turn.** Five sources:
+   - free time only (today);
+   - today's search cut in triggered turns only (E119 cut it in every turn, and lost);
+   - today's search stopped when its best plan has not changed for some climbs;
+   - pruning inside the deep step;
+   - exact speedups.
+8. **Noise.** At a fixed 600 tries, the search repeats its own move in 63 to 70% of the plies. A deep step that switches plans on noise gains nothing, which argues for a margin, or for leaves long enough to be stable.
+9. **Measuring the effect.** The likely gains are +5 to +15 Elo, near a screening's resolution (±8 at 1,600 pairs). Gains against v041 in self-play may not carry to zasmu; a test day against zasmu checks that (ADR 0067). Timeouts matter too: v035 lost 7 of 160 ranking games on time before E122's 4 ms margin, and any new step must stop by that margin.
+10. **Code size.** The plan bundle is 77,690 characters of 100,000: room for a modest change.
+
+## 6. The approaches
+
+| | Approach | How | For | Against | Cost |
+| --- | --- | --- | --- | --- | --- |
+| A | **Cutoffs in the deep step** | Today the second candidate's leaves are all searched, even when its first leaf already scores below the chosen plan's deep score, and its minimum can only go lower. Stop there (an alpha cutoff), and spend the saved time on a third or fourth candidate. | Exact for the decision given the leaf values; makes every millisecond of the deep step count, which C needs | Saves time only when the second candidate is worse, which is often but unmeasured | Small |
+| B | **Stop today's search on a plateau** | When the best plan has not changed for K climbs, stop the climbs: the deep step gets the rest | More turns get a deep step | Measured (section 4): at the time limit, the plan played is found in the last third of the plans in 33 to 44% of the turns, so a plateau stop would lose it often. Weak | Small |
+| C | **Deepen where it matters (dynamic depth proper)** | In turns a trigger marks (game turn, contact, the opponent's means, or today's search's own signals), cap today's search at X% of the turn and give the deep step the rest; elsewhere, as today | Puts depth where section 3 finds the errors, at game turns 13 to 20, where today the deep step runs in only about 40% of the turns (section 4) | E119 lost when the cut applied to every turn; the trigger must be good (lesson 6) | Medium: a trigger, its thresholds, X |
+| D | **Quiet and noisy leaves** | At the leaves, search only the noisy ones (the opponent can afford a large cut or a chain to our HQ next turn); value the quiet ones by the evaluation or one climb | Depth is cheaper, so more candidates | E119's climb leaves gave nothing; the noisy leaves are what count, and they are not cheaper | Medium |
+| E | **Exact speedups** | Profile v041 again; identical answers on the 2,031 positions; E100 did −38% of the instructions for +32.7 | Helps today's search and the deep step at once; no tuning | The gain is not known before; E117 says more time for today's search alone is worth little | Medium, low risk |
+| F | **A static horizon term** | The evaluation counts our HQ under threat only when the opponent can pay its chain next turn (half a win). A graded term for "within two turns" (its gold plus income), or for its affordable large cuts next turn, would warn a turn earlier at every leaf | Cheap; acts in every search | A proxy: the walls (E125) and the front towers (E137) came out level or lower; a term can just as well make the search timid | Small to medium |
+
+Ruled out by earlier results:
+- pondering (not allowed);
+- more candidates in free time without pruning (E120);
+- a lazier opponent model at the root (E103);
+- milder or wider first-ply replies (E063, E064, E102, E125);
+- follow-ups that do not defend (E018, E065).
+
+## 7. Tuning the parameters
+
+With a deeper step, the knobs that share the turn's time interact. They are:
+- today's search: `MAX_CLIMBS` 32, `CLIMB_SHARE` 0.75, `MEMORY_CAP` 8, `REPLY_CUTS` 3, `REPLY_EVALS` 300;
+- the deep step: candidates 2, replies 2, `MIN_THINK_US` 1 ms, `LEAN_MARGIN_US` 4 ms, the leaves' soft share 0.6, and a switch margin;
+- the leaf searches' own caps, which would be new;
+- for C, the trigger's thresholds and the share X.
+
+That is about a dozen knobs. Tuning them by games is out of reach: each setting needs about 1,600 pairs (hours of CI) for ±8 Elo, and the knobs interact.
+
+The proposed method, a yardstick before games:
+1. **A bank of positions** from v041's CodinGame games, weighted to game turns 10 to 25 (section 3), a few thousand of them.
+2. **A reference:** the deep teacher of E118, about 1 s a turn and +93 Elo over v034, scores the plans.
+3. **A configuration's regret** on a position is the reference's value of its own choice minus the reference's value of the configuration's choice. A configuration plays at fixed tries scaled to its time share, so results do not depend on the machine (ADR 0025).
+4. **Check the yardstick first** on known results. It must rank E120 on above off, E119's 50% share above its 30%, and 45 ms above 41 ms. If it does not, it is not used. E132 is the warning: weights that predicted outcomes better lost games.
+5. Tune a few knobs at a time on the yardstick, then screen the two or three best configurations in games, then run an SPRT.
+
+## 8. Risks
+
+- **Timeouts:** any step near the end of the turn. Keep E122's margin, and check faults in every screening.
+- **Self-play bias:** v041 against v041-like bots may not answer like zasmu. The test day against zasmu checks it after an accepted SPRT.
+- **The yardstick may not predict games** (E132). This is why it is checked on known results before use.
+- **Noise:** a screening's controls have ranged from −8.9 to +11.3. Run a confirmation on a fresh seed before an SPRT for gains under +10.
+- **A timid bot:** a static horizon term (F), or a pessimistic minimum over noisy leaves, can make the search give up land it should take.
+
+## 9. Proposed steps
+
+Each step ends at a gate where the owner decides on the numbers.
+
+**Step 0, done here:** sections 3 and 4.
+
+**Step 1, the yardstick (offline, no CI):** a few hours of the session's CPU and a moderate amount of analysis-only code (the bot does not change).
+- **The bank:** about 2,000 positions from v041's CodinGame games, mostly game turns 9 to 20.
+- **The reference:** the deep teacher (E118's 8 candidates, about 1 s a turn) scores each configuration's chosen plan, giving the regret described in section 7.
+- **The configurations measured:**
+  - v041 as is;
+  - today's search cut to 70, 60 or 50% of the turn, with the deep step guaranteed the rest (2 × 2, and 3 × 2 with cutoffs, approach A);
+  - in each, the leaves with the root's caps or with lighter ones.
+- **The yardstick is checked first** on what games already decided: E120 on above off, E119's 50% share above its 30%, 45 ms above 41 ms.
+- **It answers, by game turn:**
+  - Where does depth lower the regret more than the shorter search raises it?
+  - Which cheap signal (game turn, contact, the opponent's gold against its cuts, the score gap of the top plans, the damage of the worst reply) tells those turns apart?
+
+**Gate 1.** If some configuration lowers the regret clearly at game turns 13 to 20, and the yardstick passed its check, go to step 2. If not, depth inside 50 ms has nothing more to give, and the remaining lever is speed (approach E) or the evaluation of the slide of turns 9 to 15.
+
+**Step 2, the experiment (E150):** dynamic depth.
+- **The trigger:** the simplest that step 1 supports, likely a game-turn window and contact.
+- **The share:** X, from step 1.
+- **The deep step:** with cutoffs and its candidates.
+- **Screening:** three variants against v041 (1,600 pairs each).
+- **SPRT:** one for the best variant.
+- **Test day:** one against zasmu if accepted (ADR 0067).
+
+**Alongside, if the owner wants:** a profile of v041 and exact speedups (approach E). They help with or without depth.
+
+Not proposed:
+- a third turn of ours or a sixth half-turn (no time);
+- pondering;
+- a plateau stop (section 4);
+- the static horizon term (F), unless step 1 shows the search sees nothing two turns ahead even with time.
+
+## How the measures were made
+
+- **Section 3:** `ice-and-fire-review codingame-surprise --data <the data branch claude/codingame-games at 2fbaaacc6>/ice-and-fire --me Tarleya --judge <ice-and-fire-v041's plan bot built with --features analysis> --release ice-and-fire-v041 --jobs 4 --out <dir>`. The tables come from its `rows.csv`, read by a short script:
+  - a large miss is a normal ply with actual − expected ≤ −50;
+  - a foreseen large removal is a normal ply whose reply took or cut off 10 or more of our cells with actual − expected > −20;
+  - the HQ threat kinds use the evaluation's half-win term (beyond `WIN / 4`);
+  - a game's first decisive event is its first ply of one of these kinds or a missed large removal;
+  - the turning point is the first ply after which the expected value stays at −50 or below.
+- **Section 4:** `ice-and-fire-v041` with one `eprintln!` added after today's search in `think_in` (the game turn, whether it ended early, the time left, the climbs and plans, whether the deep step changed the move, the index of the plan chosen), played with `ice-and-fire-arena match --pairs 10 --seed 1213` then `--pairs 60 --seed 1214`, `--time-scale 0.548 --jobs 2 --show-bot-stderr`. The copy is not kept.
