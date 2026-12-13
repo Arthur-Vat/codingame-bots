@@ -141,6 +141,26 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     leaf: Leaf::Think,
     free: true,
 });
+/// E150: the game turns (first and last) in which the deep step gets a
+/// guaranteed part of the turn, and today's search's share of the turn
+/// there: `LEAN_DEPTH`'s candidates, replies and leaf, but not in free time
+/// only. Elsewhere `LEAN_DEPTH` as it is. `None`: v041, `LEAN_DEPTH` in every
+/// turn.
+pub const GUARANTEED: Option<(u32, u32, u32)> = None;
+
+/// The deep step for a turn of game turn `turn`: [`LEAN_DEPTH`], or within
+/// [`GUARANTEED`]'s turns the same with today's search cut to its share.
+pub(crate) fn lean_for(turn: u32) -> Option<Lean> {
+    match (GUARANTEED, LEAN_DEPTH) {
+        (Some((first, last, share)), Some(lean)) if (first..=last).contains(&turn) => Some(Lean {
+            share,
+            free: false,
+            ..lean
+        }),
+        _ => LEAN_DEPTH,
+    }
+}
+
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
@@ -1163,7 +1183,13 @@ pub fn think_with(
         .then(|| crate::mines::invest(start))
         .filter(|(_, mines)| !mines.is_empty());
     let base = invested.as_ref().map_or(start, |(after, _)| after);
-    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH));
+    let mut thought = think_in(
+        base,
+        limit,
+        opening,
+        guide,
+        (DEEP, lean_for(state.game_turn())),
+    );
     if let Some((_, mines)) = invested {
         thought.commands.splice(0..0, mines);
     }

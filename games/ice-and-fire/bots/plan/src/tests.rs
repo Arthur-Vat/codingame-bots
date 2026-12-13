@@ -2488,3 +2488,30 @@ fn the_credit_counts_the_opponents_units_a_plan_removes() {
     }
     assert!(found > 0, "no position where a training removes a unit");
 }
+
+/// E150: the deep step is guaranteed only within `GUARANTEED`'s game turns;
+/// elsewhere it is `LEAN_DEPTH` as it is.
+#[test]
+fn guaranteed_depth_only_in_its_turns() {
+    use crate::search::{lean_for, GUARANTEED, LEAN_DEPTH};
+    for turn in 1..=200 {
+        let lean = lean_for(turn);
+        match (GUARANTEED, LEAN_DEPTH) {
+            (Some((first, last, share)), Some(base)) if (first..=last).contains(&turn) => {
+                let lean = lean.expect("a deep step");
+                assert!(!lean.free);
+                assert_eq!(lean.share, share);
+                assert_eq!(
+                    (lean.candidates, lean.replies),
+                    (base.candidates, base.replies)
+                );
+            }
+            _ => {
+                assert_eq!(
+                    lean.map(|l| (l.free, l.share)),
+                    LEAN_DEPTH.map(|l| (l.free, l.share))
+                );
+            }
+        }
+    }
+}
