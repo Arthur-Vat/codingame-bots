@@ -153,7 +153,7 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 ///   (not in free time only); otherwise it goes on as in v041.
 ///
 /// Elsewhere, and with `None`, v041.
-pub const CLOSE: Option<(u32, u32, u32, Option<i64>)> = None;
+pub const CLOSE: Option<(u32, u32, u32, Option<i64>)> = Some((7, 20, 75, None));
 
 /// E151: a turn's share of the turn for today's search and its gap (see
 /// [`CLOSE`]).
