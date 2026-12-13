@@ -17,6 +17,7 @@ Written by Claude from the plan bot's code at `ice-and-fire-v041`, the journal (
 - **The most promising approach is dynamic depth:** in the turns a simple trigger marks (game turns 13 to 20, contact), give the deep step a guaranteed share of the turn, and prune it (cutoffs) so that each millisecond counts. The climbs' last quarter changes the plan played by 20 or more in only 4 to 5% of the turns (section 10): that is the time to give the deep step.
 - **Much of the turn's work does not reach the choice, and the order can improve (section 10).** About four fifths of the opponent-modelling time binds no contender. The shared memory of 8 replies is filled to 60% with replies to poor plans. In 2 to 6% of the turns, the chosen plan is overrated against replies the turn had already found. Six changes to the order are proposed. The cheapest, a final check against every reply found, costs under 1 ms.
 - **The evaluation's choice between close plans is the main limit found (section 12).** From near-even positions of v041's CodinGame games, the two best plans of the search differ by a median of 0.03 log-odds in score, but by about 0.2 in win rate when each is played out 24 or more times by the bot against itself. Below about 0.7 log-odds of gap, the score hardly predicts which plan plays out better. The opponent model misses a worse reply in 4 to 8% of the plies, and the scale of section 11 holds in self-play and against an older release.
+- **Depth, as E120 scores it, does not choose better between close plans (section 13).** On the same positions, our next turn's search after the 2 or 4 worst replies (600 or 3,000 tries) picks a plan that plays out no better than today's choice (−0.005 [0.010] of win rate), while a perfect choice would gain about 0.065. The evaluation, not the depth, is the next target. This replaces dynamic depth as the proposed next step.
 - **Tune before playing games.** About a dozen knobs interact through the turn's time. The proposal is an offline yardstick: the regret of a configuration's choice as judged by E118's deep teacher, on a bank of positions of game turns 9 to 20, checked first against results the games already gave. Then one experiment, E150, with three variants and an SPRT.
 
 ## 1. How v041 thinks a turn
@@ -436,6 +437,41 @@ Over all pairs, by the score gap:
   - The search's settings should be tuned after the structure changes, with the yardstick.
 - **The yardstick changes.** A deep-teacher yardstick judges with the same evaluation, so it cannot see this. The first check should be whether the deep step, or E118's teacher, picks the plan that wins more playouts between A and B. If it does, depth is the remedy. If not, the evaluation is.
 
+## 13. Does depth pick the plan that plays out better?
+
+Section 12 ended on this check. The positions and plans are M-C's: 238 positions; plans A, B and C, each with its playout win rate.
+
+**How each plan was scored with depth.** As E120's deep step scores a leaf:
+- the plan's modeled replies (the final memory and its own), the 2 or the 4 worst for us;
+- after each reply, our next turn's whole search from that position, at 600 or 3,000 tries;
+- the plan's depth score: the worst of those searches' scores.
+
+That is two half-turns more than today's score. It was run as a scratch mode, `depth`, beside `playout`.
+
+| Scorer | Choosing between A and B: win rate gained over A [s.e.] | By game turns 7 to 10, 11 to 14, 15 to 20, 21 to 30 | Choosing among A, B and C | Clearly different pairs it orders right |
+| --- | ---: | --- | ---: | ---: |
+| Today's score (A by definition) | 0 | 0, 0, 0, 0 | 0 | 72% of 226 |
+| Depth: 2 replies, leaves of 600 tries | −0.005 [0.010] | −0.03, +0.02, +0.02, −0.03 | −0.009 [0.013] | 68% |
+| Depth: 4 replies, 600 tries | −0.007 [0.011] | −0.03, +0.02, +0.01, −0.02 | −0.001 [0.014] | 71% |
+| Depth: 2 replies, 3,000 tries | −0.009 [0.010] | −0.03, +0.02, 0.00, −0.03 | −0.009 [0.013] | 69% |
+| Depth: 4 replies, 3,000 tries | −0.009 [0.011] | −0.03, +0.02, −0.01, −0.02 | −0.004 [0.014] | 71% |
+
+- **Depth changes the choice often, but not for the better.** It prefers B to A in 36 to 40% of the positions, yet the plan it picks plays out no better than A (−0.005 to −0.009, each ±0.010).
+- **Neither more replies nor stronger leaves help.** In none of the four settings is any game-turn band clearly above zero.
+- **The size of the stake.** Between A and B, the playouts' true differences have a standard deviation of 0.20, and B is 0.03 worse on average. A perfect choice between the two would gain about 0.065 of win rate per such position. The depth scores gain nothing of it: the upper end of their 95% intervals is about +0.015, under a quarter of it.
+- **Depth carries a little information:**
+  - where it agrees with A, A plays out better by 0.043 [0.018];
+  - where it prefers B, the two are nearly level (−0.016 on average, over 96 positions);
+  - where it prefers B by 0.25 to 0.75 log-odds, B is better by +0.04 [0.04], within noise.
+- **Limits.** The playouts are this bot's own play, without the deep step, from near-even positions drawn at random, not against zasmu. They do not test the turns where a large removal followed. There, depth may still prevent the misses of sections 3 and 12. In these positions, though, it does not solve the choice between close plans.
+
+**What this changes in the plan.**
+- **Dynamic depth, as planned, is not the next step.** On this measure, the same evaluation seen two half-turns deeper chooses no better between the plans that matter. E120's variants (2×2 to 3×3 level), E117 (more time) and E119 (depth within 50 ms) pointed the same way.
+- **The evaluation's judgment between close plans is the target.** Ways to improve it:
+  - fit the evaluation's weights, or a small correction, to choose the better of two sibling plans as the playouts judge them (comparison training), instead of to predict the game's winner;
+  - find which terms separate the playout-better plan from the other in the pairs where the playouts disagree with the score, and inspect those pairs.
+- **The data cost:** 238 positions took about 25 minutes on four local cores. A fit needs thousands of pairs, so hours locally or a few CI runners.
+
 ## How the measures were made
 
 - **Section 3:** `ice-and-fire-review codingame-surprise --data <the data branch claude/codingame-games at 2fbaaacc6>/ice-and-fire --me Tarleya --judge <ice-and-fire-v041's plan bot built with --features analysis> --release ice-and-fire-v041 --jobs 4 --out <dir>`. The tables come from its `rows.csv`, read by a short script:
@@ -448,3 +484,4 @@ Over all pairs, by the score gap:
 - **Section 10:** the same copy with timers around action generation, each kind of reply search, the final choice and the deep step. Each reply is tagged with its kind and the plan it was found for. After the choice, every plan is scored against the final memory and against all replies found, and the binding reply of each contender is recorded. It was enabled by an environment variable and played `ice-and-fire-arena match --pairs 40 --seed 1215 --time-scale 0.548 --time-tolerance-ms 2000 --jobs 2`, with no fault.
 - **Section 11:** a logistic fit per game turn of the result on the value after the opponent's turn (clipped to ±1,000), on section 3's plies, checked on held-out games (games split by the parity of their id). The audit's gaps of section 10 were converted with the same slopes.
 - **Section 12:** M-A from section 3's rows. M-B: `ice-and-fire-arena match` of v041 against itself (300 pairs, seed 91501) and against v030 (200 pairs, seed 91502), at `--time-scale 0.548 --time-tolerance-ms 6`, then `ice-and-fire-review bank --all-plies` and the plan bot's `terms` for the evaluation of every position. M-C: a scratch analysis mode `playout` on v041 (a hook records the final candidates and scores; not committed), on 240 positions drawn by game-turn band (seed 1214) from `codingame-judge --bank` of v041's plies, run in four processes (seeds 7 and 99, the second pair from the bank's end; repeated plans merged).
+- **Section 13:** a scratch mode `depth` beside `playout`, on the same positions and plans, with leaves of 600 and 3,000 tries, in four processes.
