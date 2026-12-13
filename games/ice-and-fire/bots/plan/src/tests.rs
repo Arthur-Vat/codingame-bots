@@ -2136,8 +2136,12 @@ fn a_training_inside_our_land_with_little_to_take_is_inside() {
     assert!(!inside_at(&state, 0, cell(9, 2), 3));
     assert!(!inside_at(&state, 0, cell(4, 5), 3));
     assert!(!inside_at(&state, 0, cell(1, 4), 3));
-    // Off in v041: nothing is inside.
-    assert!(!crate::actions::inside(&state, 0, cell(5, 2)));
+    // The generator's switch: off (0) in v041.
+    let on = crate::actions::INSIDE;
+    assert_eq!(
+        crate::actions::inside(&state, 0, cell(5, 2)),
+        on != 0 && on <= 5
+    );
 }
 
 #[test]
