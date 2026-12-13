@@ -16,8 +16,8 @@ Written by Claude from the plan bot's code at `ice-and-fire-v041`, the journal (
   - the opponent model must not get lazier (E103).
 - **The most promising approach is dynamic depth:** in the turns a simple trigger marks (game turns 13 to 20, contact), give the deep step a guaranteed share of the turn, and prune it (cutoffs) so that each millisecond counts. The climbs' last quarter changes the plan played by 20 or more in only 4 to 5% of the turns (section 10): that is the time to give the deep step.
 - **Much of the turn's work does not reach the choice, and the order can improve (section 10).** About four fifths of the opponent-modelling time binds no contender. The shared memory of 8 replies is filled to 60% with replies to poor plans. In 2 to 6% of the turns, the chosen plan is overrated against replies the turn had already found. Six changes to the order are proposed. The cheapest, a final check against every reply found, costs under 1 ms.
-- **The evaluation's choice between close plans is the main limit found (section 12).** From near-even positions of v041's CodinGame games, the two best plans of the search differ by a median of 0.03 log-odds in score, but by about 0.2 in win rate when each is played out 24 or more times by the bot against itself. Below about 0.7 log-odds of gap, the score hardly predicts which plan plays out better. The opponent model misses a worse reply in 4 to 8% of the plies, and the scale of section 11 holds in self-play and against an older release.
-- **Depth, as E120 scores it, does not choose better between close plans (section 13).** On the same positions, our next turn's search after the 2 or 4 worst replies (600 or 3,000 tries) picks a plan that plays out no better than today's choice (−0.005 [0.010] of win rate), while a perfect choice would gain about 0.065. The evaluation, not the depth, is the next target. This replaces dynamic depth as the proposed next step.
+- **The playouts of section 12 were too alike, and sections 12 (M-C) and 13 are corrected by section 14.** From near-even positions, the search's two best plans are near ties in score. In playouts varied enough to be independent games, they differ in win rate by a spread of about 0.15 (0.093 when one plan is the other with a command more or less), and the score's choice between them gains only +0.009 [0.010]. The opponent model misses a worse reply in 4 to 8% of the plies, and the scale of section 11 holds in self-play and against an older release.
+- **Whether depth chooses better between close plans is not settled (sections 13 and 14).** Our next turn's search after the 2 or 4 worst replies picks a plan that plays out +0.005 to +0.009 better than today's choice in varied playouts, none clearly (s.e. 0.008), against −0.001 to −0.004 with the earlier near-fixed playouts. The measure depends on how the playouts are played and needs to be rebuilt (section 14) before it can decide between depth and the evaluation.
 - **Tune before playing games.** About a dozen knobs interact through the turn's time. The proposal is an offline yardstick: the regret of a configuration's choice as judged by E118's deep teacher, on a bank of positions of game turns 9 to 20, checked first against results the games already gave. Then one experiment, E150, with three variants and an SPRT.
 
 ## 1. How v041 thinks a turn
@@ -390,6 +390,8 @@ The same fit as section 11, on the evaluation at the start of each side's turn. 
 
 ### M-C. The evaluation against playouts
 
+*Corrected by section 14: these playouts repeated a few games, which inflated the spread between plans and the conclusions drawn from it.*
+
 The question: when the search ranks two plans, does the plan it prefers lead to better results?
 
 **The positions:** 240 of v041's CodinGame positions at game turns 7 to 30, 30 by band of turns, drawn among those whose value is near even (|log-odds| ≤ 1.2 on section 11's scale). A first draw without that filter was dropped: most of its positions were lost in every playout, and told nothing.
@@ -439,6 +441,8 @@ Over all pairs, by the score gap:
 
 ## 13. Does depth pick the plan that plays out better?
 
+*Corrected by section 14: judged by varied playouts, depth leans positive but not clearly. The conclusion below that depth does not help is withdrawn.*
+
 Section 12 ended on this check. The positions and plans are M-C's: 238 positions; plans A, B and C, each with its playout win rate.
 
 **How each plan was scored with depth.** As E120's deep step scores a leaf:
@@ -472,6 +476,65 @@ That is two half-turns more than today's score. It was run as a scratch mode, `d
   - find which terms separate the playout-better plan from the other in the pairs where the playouts disagree with the score, and inspect those pairs.
 - **The data cost:** 238 positions took about 25 minutes on four local cores. A fit needs thousands of pairs, so hours locally or a few CI runners.
 
+## 14. Correction: the playouts were too alike
+
+The owner asked (2026-12-13): "Are you sure about the conclusions regarding deeper search? Is the second best plan really different? I don't fully understand the methodology, isn't there a bias?", then whether the win rate is measured correctly. Two checks followed. They found a bias that changes sections 12 (M-C) and 13.
+
+**How the win rate is counted.** A playout is a win when the side that played the plan wins at the end. All 17,136 playouts of section 12 reached a decided end. The win rate does follow what it should:
+- by plan A's score: 0.14 below −50, 0.28 from −50 to 0, 0.43 from 0 to 50, 0.61 above 50;
+- by the real game: 0.59 from positions of games we went on to win, 0.24 from games we lost.
+
+The "near-even" positions are not even, though: plan A wins 0.31 on average. A third of the plans lost every playout, and those cannot tell plans apart.
+
+**The bias.** The playouts' only randomness was the number of tries each turn (200 to 600), and the search often plays the same plan over that range. A replication with a new seed (plans A and B of every position) showed:
+- a plan's win rate correlates 0.96 between the runs;
+- 31% of the plans end all 24 playouts the same way;
+- only 49% of a plan's playouts are distinct games (by result and length).
+
+The playouts repeated a few games. Section 12's noise correction assumed independent playouts, and section 13 compared choices against those few games. The gap between A and B also replicated (correlation 0.83, a spread of 0.195 from the covariance of the two runs). But it was as large when A and B differ by moves only (0.185), or when one plan is the other with a command more or less (0.206), as when they differ in trainings or buildings (0.196). That fits a game that is sensitive to any small change under near-fixed play, more than a difference in the plans' worth.
+
+**Varied playouts.** The playouts were played again, twice (seeds 11 and 22): on each turn, with a chance of one in two, a side plays a random one of the search's distinct candidates within 15 points of its best, instead of the best.
+- 22% of the plans still end all their playouts the same way;
+- 56% of the playouts are distinct games.
+
+| Measure | Fixed playouts | Varied playouts |
+| --- | ---: | ---: |
+| A and B's gap, correlation between two runs | 0.83 | 0.68 |
+| True spread of A's win rate minus B's (from the covariance of two runs) | 0.195 [0.161, 0.225] | 0.152 [0.125, 0.175] |
+| Spread when A and B differ in trainings or buildings (102 positions) | 0.196 | 0.182 |
+| Spread when they differ in moves only (64) | 0.185 | 0.152 |
+| Spread when one is the other with commands more or less (72) | 0.206 | 0.093 |
+| A's win rate minus B's, mean (the score's own choice) | +0.022 | +0.009 |
+| A perfect choice between A and B would gain | 0.067 | 0.056 |
+
+A and B differ by a median of 2 commands. In 43% of the positions they differ in trainings or buildings, in 27% in moves only, and in 30% one is the other with commands added.
+
+**Depth, judged again by the varied playouts** (the same depth scores as section 13):
+
+| Depth scorer | Gain over A, fixed playouts [s.e.] | Gain over A, varied playouts [s.e.] | Varied, by game turns 7 to 10, 11 to 14, 15 to 20, 21 to 30 |
+| --- | ---: | ---: | --- |
+| 2 replies, leaves of 600 tries | −0.001 [0.010] | +0.009 [0.007] | +0.001, +0.015, +0.023, −0.002 |
+| 4 replies, 600 tries | −0.002 [0.011] | +0.007 [0.008] | +0.006, +0.008, +0.005, +0.007 |
+| 2 replies, 3,000 tries | −0.003 [0.010] | +0.008 [0.008] | +0.005, +0.019, +0.013, −0.007 |
+| 4 replies, 3,000 tries | −0.004 [0.011] | +0.005 [0.008] | +0.007, +0.009, +0.002, +0.003 |
+
+(The fixed column pools the first runs and the replication, so it differs slightly from section 13's table.)
+
+**What is left of sections 12 and 13:**
+- **Inconclusive, not negative.** Against varied playouts, all four depth scorers lean positive (+0.005 to +0.009). None is clear, and the 95% intervals reach about +0.025, close to half of a perfect choice (0.056). The result depends on how the playouts are played, so this measure cannot decide whether depth helps. Section 13's "depth does not choose better" is withdrawn.
+- **The score's own choice between A and B is also weak** (+0.009 [0.010] under varied playouts). The two best plans are near ties for the evaluation, and nearly so in the playouts too: their true difference is mostly under 0.15 in win rate. Section 12's "a 0.2 spread that the scores do not predict" was inflated by the fixed playouts.
+- **What holds:**
+  - the opponent model's measures (M-A) and the scale (M-B);
+  - the score's preference over plans 0.7 log-odds or more below the best (that comparison is large and was not affected);
+  - the audit of section 10.
+- **A sound playout yardstick needs:**
+  - varied play in every playout;
+  - an A/A check (the same plan twice gives no gap) and a check on near-identical plans;
+  - positions where both sides still win often;
+  - a graded result (the value some turns later, or the land at the end) as well as the win;
+  - at least four times the positions to see gains of +0.01;
+  - the deep step in the playouts' own play, so that a plan that needs depth afterwards is not undervalued.
+
 ## How the measures were made
 
 - **Section 3:** `ice-and-fire-review codingame-surprise --data <the data branch claude/codingame-games at 2fbaaacc6>/ice-and-fire --me Tarleya --judge <ice-and-fire-v041's plan bot built with --features analysis> --release ice-and-fire-v041 --jobs 4 --out <dir>`. The tables come from its `rows.csv`, read by a short script:
@@ -485,3 +548,4 @@ That is two half-turns more than today's score. It was run as a scratch mode, `d
 - **Section 11:** a logistic fit per game turn of the result on the value after the opponent's turn (clipped to ±1,000), on section 3's plies, checked on held-out games (games split by the parity of their id). The audit's gaps of section 10 were converted with the same slopes.
 - **Section 12:** M-A from section 3's rows. M-B: `ice-and-fire-arena match` of v041 against itself (300 pairs, seed 91501) and against v030 (200 pairs, seed 91502), at `--time-scale 0.548 --time-tolerance-ms 6`, then `ice-and-fire-review bank --all-plies` and the plan bot's `terms` for the evaluation of every position. M-C: a scratch analysis mode `playout` on v041 (a hook records the final candidates and scores; not committed), on 240 positions drawn by game-turn band (seed 1214) from `codingame-judge --bank` of v041's plies, run in four processes (seeds 7 and 99, the second pair from the bank's end; repeated plans merged).
 - **Section 13:** a scratch mode `depth` beside `playout`, on the same positions and plans, with leaves of 600 and 3,000 tries, in four processes.
+- **Section 14:** the `playout` mode gained a replication of plans A and B (seed 4242), each plan's commands and each playout's result and length, and varied play (`--vary 50/15`: on each turn, with a chance of one in two, a random distinct candidate within 15 points of the best; seeds 11 and 22). The true spread is the covariance of the A-minus-B differences of two independent runs, with a 90% interval from resampling positions.
