@@ -165,6 +165,57 @@ pub fn dead_end(state: &State, me: usize, level1: Bits, cell: usize) -> bool {
     neutral && (Bits::cell(cell).neighbours() & level1.and_not(state.owned(me))).is_empty()
 }
 
+/// E149: the fewest steps from a cell to the enemy's land at which a
+/// level-1 training there counts as inside our land ([`inside`]) and is
+/// not offered; 0 for none (v041). In v041's CodinGame games against
+/// zasmu, about one game in two has such a training, mostly between game
+/// turns 14 and 19, and half of those units take 2 cells or fewer.
+pub const INSIDE: u8 = 0;
+
+/// E149: the most neutral cells within [`INSIDE_RANGE`] steps of a cell
+/// inside our land ([`inside`]): more leaves the unit land to take.
+pub const INSIDE_ROOM: u32 = 3;
+
+/// E149: the steps within which [`inside`] counts the neutral cells and
+/// looks for a mine spot to take.
+pub const INSIDE_RANGE: u8 = 3;
+
+/// Whether a level-1 training on `cell` puts a unit inside our land, with
+/// little to take (E149's [`INSIDE`]): the cell is not the enemy's, at
+/// least two of its neighbours are ours, the enemy's land is at least
+/// [`INSIDE`] steps away, at most [`INSIDE_ROOM`] neutral cells lie within
+/// [`INSIDE_RANGE`] steps, and no mine spot that is not ours lies there (a
+/// spot the unit could take soon). Steps go over the map's valid cells.
+pub fn inside(state: &State, me: usize, cell: usize) -> bool {
+    INSIDE != 0 && inside_at(state, me, cell, INSIDE)
+}
+
+/// [`inside`] with the enemy's land at least `away` steps away (1 or more).
+pub fn inside_at(state: &State, me: usize, cell: usize, away: u8) -> bool {
+    let valid = state.map().valid;
+    let mine = state.owned(me);
+    let enemy = state.owned(1 - me);
+    let here = Bits::cell(cell);
+    if enemy.test(cell) || (here.neighbours() & mine).count() < 2 {
+        return false;
+    }
+    let neutral = valid.and_not(mine | enemy);
+    let mut ball = here;
+    for step in 1..=(away - 1).max(INSIDE_RANGE) {
+        ball = (ball | ball.neighbours()) & valid;
+        if step < away && !(ball & enemy).is_empty() {
+            return false;
+        }
+        if step == INSIDE_RANGE
+            && ((ball & neutral).and_not(here).count() > INSIDE_ROOM
+                || !(ball & state.map().spots).and_not(mine).is_empty())
+        {
+            return false;
+        }
+    }
+    true
+}
+
 /// Cuts offered as macro actions.
 pub const MACRO_CUTS: usize = 4;
 /// Longest cut, in trainings: 5 since E014 (4 before).
@@ -244,6 +295,9 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
         let spawn = DEAD_END && level == 1 && state.game_turn() >= SPAWN_FROM;
         for cell in cells.iter() {
             if spawn && dead_end(state, me, enter[1], cell) {
+                continue;
+            }
+            if level == 1 && inside(state, me, cell) {
                 continue;
             }
             let (x, y) = xy(cell);

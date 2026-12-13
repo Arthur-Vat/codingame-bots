@@ -2108,6 +2108,39 @@ fn a_dead_end_training_leads_nowhere() {
 }
 
 #[test]
+fn a_training_inside_our_land_with_little_to_take_is_inside() {
+    use crate::actions::inside_at;
+    // E149: (5, 2) is a neutral hole in our land, far from blue; (9, 2)
+    // is next to blue's land; (4, 5) has neutral land below it; (1, 4) is
+    // a hole on a mine spot that is not ours.
+    let rows = [
+        "OOOOOOOOOO..",
+        "OOOOOOOOOO..",
+        "OOOOO.OOO.XX",
+        "OOOOOOOOOOXX",
+        "O.OOOOOOOO..",
+        "OOOO.O......",
+        "OOOOOO......",
+        "............",
+        "............",
+        "............",
+        "...........X",
+        "...........X",
+    ];
+    let state = position_with_spots("1\n1 4\n", rows, [50, 20], &[]);
+    let cell = |x: usize, y: usize| y * SIZE + x;
+    assert!(inside_at(&state, 0, cell(5, 2), 3));
+    // Blue's land at (10, 2) is 5 steps away: inside at 3 and 4, not at 6.
+    assert!(inside_at(&state, 0, cell(5, 2), 4));
+    assert!(!inside_at(&state, 0, cell(5, 2), 6));
+    assert!(!inside_at(&state, 0, cell(9, 2), 3));
+    assert!(!inside_at(&state, 0, cell(4, 5), 3));
+    assert!(!inside_at(&state, 0, cell(1, 4), 3));
+    // Off in v041: nothing is inside.
+    assert!(!crate::actions::inside(&state, 0, cell(5, 2)));
+}
+
+#[test]
 fn the_costliest_spots_keep_ties() {
     use crate::actions::{costliest, spot_costs};
     use ice_and_fire_tactics::chain::UNREACHABLE;
