@@ -11,6 +11,10 @@ Read at the start of every session; updated by the sessions as work moves (ADR 0
 
 ## In progress
 
+- **2026-12-13, owner: the position bank (plan v1, phase 1: area/theme banks and the labelling page) is PAUSED: "very hard for me to label them".** Open and not merged: #475, #476, #477, #478, #479, #480 (bank steps, renderer, cg-bank, opening proposer); the labelling artifact https://claude.ai/artifact/NYcSPLg8MHmDbnHdEhCDCC stays as is. Do not resume without the owner.
+- **2026-12-13, owner: study of units trained in our territory that gain a single cell (before any experiment).** Scratch replay tool and data in the session scratchpad (`onecell`): 2,365 v041 vs zasmu games (62 copies left out). First results given to the owner; waiting for his choice of the pattern to work on.
+- **2026-12-11/12: studio human play merged (#481, 97a923c14; ADR 0069) and units on cut-off cells shown faded with an explained refusal (#482, 1bae6fcbd); both on GitHub Pages.**
+
 - **2026-12-09, E148 dropped (owner, in a form), merged in #471 (dd6e6321a); its branch archived (Prune run 48384536821). The optional position check is in `docs/WORKFLOW.md` (#470, bc2e38bfd).**
   - Seven screenings against v041 were level. Adding the claim to the chosen plan gave a15m +1.3, a30m −1.3 and always −0.2.
   - The position check on 330 positions chosen by the owner shows the claim plays as intended: 44/83/100% of the claimable ones at a margin of 15/30/no limit.
