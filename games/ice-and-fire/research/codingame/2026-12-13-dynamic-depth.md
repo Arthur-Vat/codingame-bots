@@ -16,6 +16,7 @@ Written by Claude from the plan bot's code at `ice-and-fire-v041`, the journal (
   - the opponent model must not get lazier (E103).
 - **The most promising approach is dynamic depth:** in the turns a simple trigger marks (game turns 13 to 20, contact), give the deep step a guaranteed share of the turn, and prune it (cutoffs) so that each millisecond counts. The climbs' last quarter changes the plan played by 20 or more in only 4 to 5% of the turns (section 10): that is the time to give the deep step.
 - **Much of the turn's work does not reach the choice, and the order can improve (section 10).** About four fifths of the opponent-modelling time binds no contender. The shared memory of 8 replies is filled to 60% with replies to poor plans. In 2 to 6% of the turns, the chosen plan is overrated against replies the turn had already found. Six changes to the order are proposed. The cheapest, a final check against every reply found, costs under 1 ms.
+- **The evaluation's choice between close plans is the main limit found (section 12).** From near-even positions of v041's CodinGame games, the two best plans of the search differ by a median of 0.03 log-odds in score, but by about 0.2 in win rate when each is played out 24 or more times by the bot against itself. Below about 0.7 log-odds of gap, the score hardly predicts which plan plays out better. The opponent model misses a worse reply in 4 to 8% of the plies, and the scale of section 11 holds in self-play and against an older release.
 - **Tune before playing games.** About a dozen knobs interact through the turn's time. The proposal is an offline yardstick: the regret of a configuration's choice as judged by E118's deep teacher, on a bank of positions of game turns 9 to 20, checked first against results the games already gave. Then one experiment, E150, with three variants and an SPRT.
 
 ## 1. How v041 thinks a turn
@@ -341,6 +342,100 @@ Section 10's conclusions hold on this scale. The climbs' last quarter matters in
 - **The yardstick's regret should be in log-odds by game turn** (or in win chances), using this fit, and not in points. The same applies to the 20-point contender margin of any search rule that compares across game turns.
 - **The fit should be redone on other opponents and on self-play** before it serves as a yardstick. A finer model is also worth trying, for example by the share of the board and the gold, besides the value.
 
+## 12. Where the errors come from: the opponent model, the scale, and the evaluation against playouts
+
+Every measure above judges the search with its own evaluation. The owner asked (2026-12-13) whether the evaluation and the search's settings should be refitted too. Three measures were made to split the errors between the evaluation, the opponent model and the search.
+
+### M-A. The opponent model, against zasmu's real replies
+
+Section 3's plies (v041's CodinGame games), excluding those with the HQ term, in log-odds of section 11's scale:
+
+| Game turns | Real reply among the modeled | Worse than every modeled reply by 0.25 log-odds or more | By 5 points of win chance or more | Mean miss per ply | Mean amount the real reply was better for us than the worst modeled |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 7 to 9 | 2.5% | 8.1% | 4.4% | 0.09 | 0.34 |
+| 10 to 12 | 2.1% | 7.5% | 3.4% | 0.12 | 0.46 |
+| 13 to 15 | 1.7% | 7.7% | 3.3% | 0.19 | 0.74 |
+| 16 to 20 | 1.8% | 5.5% | 2.0% | 0.16 | 0.86 |
+| 21 to 30 | 2.6% | 3.9% | 1.6% | 0.08 | 0.61 |
+
+- **The model is a worst case, not a forecast.** The real reply is one of the modeled ones in about 2% of the plies. On average, it leaves us 0.3 to 0.9 log-odds better than the worst reply modeled. The plans are judged against a stronger opponent than zasmu usually is. Whether that makes the bot too careful is not measured here.
+- **The misses** (a real reply worse than every modeled one) are 8% of the plies up to game turn 15, then fewer. Of those at game turns 7 to 9:
+  - 44% remove none of our cells: the loss is in position, not in cells;
+  - 69% of those that remove cells need the units' moves;
+  - 61% of those that remove cells are cuts that neither cut finder finds.
+
+  From game turn 16 on, the search's own cut finder could find a cut as large in about half of them.
+
+### M-B. The win-chance scale on other games
+
+The same fit as section 11, on the evaluation at the start of each side's turn. Games played locally at CodinGame's speed: 600 games of v041 against itself (one timeout) and 400 of v041 against v030 (v041 +203 Elo). Slopes in log-odds per 100 points, with a 90% interval from resampling games:
+
+| Game turns | CodinGame, v041 against zasmu (mostly) | v041 against itself | v041 against v030 (v041 to act) | v030 against v041 (v030 to act) |
+| --- | --- | --- | --- | --- |
+| 7 to 8 | 2.69 [2.32, 2.97] | 2.28 [1.83, 2.88] | 2.06 [1.33, 2.90] | 2.67 [1.85, 3.54] |
+| 9 | 2.51 [2.26, 2.73] | 3.01 [2.53, 3.45] | 2.19 [1.63, 2.87] | 2.74 [2.17, 3.39] |
+| 10 | 1.97 [1.84, 2.16] | 2.55 [2.20, 2.94] | 2.51 [2.01, 2.97] | 2.60 [2.17, 3.16] |
+| 11 | 1.64 [1.50, 1.83] | 2.38 [2.04, 2.73] | 2.31 [2.00, 2.76] | 2.54 [2.23, 3.03] |
+| 12 | 1.37 [1.24, 1.53] | 2.17 [1.96, 2.49] | 2.21 [1.82, 2.66] | 2.36 [2.04, 2.85] |
+| 13 | 1.16 [1.05, 1.29] | 1.93 [1.69, 2.18] | 2.03 [1.71, 2.44] | 2.30 [1.76, 3.05] |
+| 14 to 15 | 1.26 to 1.28 | 1.90 to 2.08 | 1.92 to 2.14 | 1.86 to 2.01 |
+| 16 to 17 | 1.07 [0.97, 1.20] | 1.54 [1.34, 1.87] | 1.22 [0.89, 1.68] | 1.22 [0.85, 1.96] |
+| 18 to 20 | 0.84 [0.74, 0.94] | 1.24 [1.07, 1.50] | 1.09 [0.84, 1.56] | 1.49 [1.18, 1.94] |
+| 21 to 25 | 0.65 [0.56, 0.72] | 1.20 [0.99, 1.43] | 1.14 [0.91, 1.80] | 1.25 [0.89, 2.15] |
+
+- **The shape holds in every set:** a point of value counts 2 to 3 times more before game turn 16 than after it.
+- **The level depends on the opponent.** Against zasmu, the value predicts the result less from game turn 10 on: the slope is about two thirds of the self-play one. A yardstick played in self-play should use the self-play fit.
+- **One difference is open.** Against zasmu, the slope falls from game turn 10. In the arena games, it falls from 16. The evaluation may miss more of what matters against zasmu in the early middle game. These data cannot say why.
+
+### M-C. The evaluation against playouts
+
+The question: when the search ranks two plans, does the plan it prefers lead to better results?
+
+**The positions:** 240 of v041's CodinGame positions at game turns 7 to 30, 30 by band of turns, drawn among those whose value is near even (|log-odds| ≤ 1.2 on section 11's scale). A first draw without that filter was dropped: most of its positions were lost in every playout, and told nothing.
+
+**The plans:** the search (600 tries, no deadline) gave its candidate plans with their final scores. For each position, three distinct plans were kept:
+- A, the best;
+- B, the second best;
+- C, the one whose score is nearest 40 points below the best.
+
+**The playouts:** from each plan, the game was played out 24 to 48 times. Both sides were played by the same search at 400 tries (a random 200 to 600 each turn, which makes the games differ). The result is the plan's win rate. This is a scratch analysis mode (`playout`), not committed. 238 positions gave results, and 204 of them had a plan that won some playouts.
+
+| Game turns | A against B: median gap (log-odds) | A's win rate minus B's [s.e.] | B clearly better | A clearly better | Spread of the true differences | A against C: median gap | A's win rate minus C's [s.e.] | C clearly better | A clearly better |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 to 10 | 0.09 | +0.04 [0.03] | 12% | 12% | 0.23 | 0.97 | +0.19 [0.04] | 5% | 45% |
+| 11 to 14 | 0.03 | +0.01 [0.02] | 12% | 7% | 0.16 | 0.53 | +0.09 [0.04] | 9% | 31% |
+| 15 to 20 | 0.03 | +0.01 [0.03] | 8% | 12% | 0.19 | 0.45 | +0.02 [0.03] | 10% | 19% |
+| 21 to 30 | 0.02 | +0.06 [0.03] | 3% | 14% | 0.21 | 0.25 | +0.12 [0.04] | 9% | 28% |
+| All | 0.03 | +0.03 [0.01] | 9% | 11% | 0.20 | 0.49 | +0.11 [0.02] | 8% | 31% |
+
+"Clearly" means two standard errors. The spread of the true differences is the standard deviation of the win-rate difference, less the part the playouts' own noise explains.
+
+Over all pairs, by the score gap:
+
+| Score gap (log-odds) | Pairs | Playout win-rate difference, preferred plan minus the other [s.e.] |
+| --- | ---: | ---: |
+| below 0.1 | 173 | +0.03 [0.02] |
+| 0.1 to 0.3 | 106 | +0.07 [0.03] |
+| 0.3 to 0.7 | 129 | +0.04 [0.02] |
+| 0.7 or more | 63 | +0.21 [0.04] |
+
+- **The search's best plans are near ties in score but not in results.** The two best differ by a median 0.03 log-odds, yet their playout win rates differ by about 0.2 (standard deviation, noise removed). The preferred one does better by only 0.03 on average, and either one can be clearly better.
+- **Below about 0.7 log-odds, the score says little about which plan plays out better** (a rank correlation of 0.18 over all pairs). Above that, it says much (+0.21). In points, 0.7 log-odds is about 28 points at game turns 7 to 10 and 55 to 65 at 15 to 20.
+- **The weakest band is game turns 15 to 20.** There, even a plan 0.45 log-odds below the best plays out only 0.02 worse [0.03].
+- **What this implies, and its limits:**
+  - At the top of the candidate list, the turn's outcome depends on a choice that the evaluation, with today's model of the replies, cannot make. More climbs would not change that: they compare the same scores.
+  - What could: a deeper look (the deep step, whose own choice can be checked against these playouts), or a score fitted to playout results rather than game results.
+  - The playouts are self-play at 400 tries without the deep step, not games against zasmu. They measure which plan suits this bot's own play, not the best move.
+
+### What changes for the plan
+
+- **The evaluation's judgment between close plans is the main limit measured so far.** The opponent model misses in 4 to 8% of the plies. The climbs' time matters in 2 to 6% of the turns (section 10). Choosing between the two best plans leaves a 0.2 win-rate spread that the scores do not predict.
+- **Refitting:**
+  - The evaluation's weights should be fitted to pick the better of two sibling plans as playouts judge them, not to predict the game's winner. Plain outcome fits have been tried three times (E017, E132, E134).
+  - The playouts give that target directly.
+  - The search's settings should be tuned after the structure changes, with the yardstick.
+- **The yardstick changes.** A deep-teacher yardstick judges with the same evaluation, so it cannot see this. The first check should be whether the deep step, or E118's teacher, picks the plan that wins more playouts between A and B. If it does, depth is the remedy. If not, the evaluation is.
+
 ## How the measures were made
 
 - **Section 3:** `ice-and-fire-review codingame-surprise --data <the data branch claude/codingame-games at 2fbaaacc6>/ice-and-fire --me Tarleya --judge <ice-and-fire-v041's plan bot built with --features analysis> --release ice-and-fire-v041 --jobs 4 --out <dir>`. The tables come from its `rows.csv`, read by a short script:
@@ -352,3 +447,4 @@ Section 10's conclusions hold on this scale. The climbs' last quarter matters in
 - **Section 4:** `ice-and-fire-v041` with one `eprintln!` added after today's search in `think_in` (the game turn, whether it ended early, the time left, the climbs and plans, whether the deep step changed the move, the index of the plan chosen), played with `ice-and-fire-arena match --pairs 10 --seed 1213` then `--pairs 60 --seed 1214`, `--time-scale 0.548 --jobs 2 --show-bot-stderr`. The copy is not kept.
 - **Section 10:** the same copy with timers around action generation, each kind of reply search, the final choice and the deep step. Each reply is tagged with its kind and the plan it was found for. After the choice, every plan is scored against the final memory and against all replies found, and the binding reply of each contender is recorded. It was enabled by an environment variable and played `ice-and-fire-arena match --pairs 40 --seed 1215 --time-scale 0.548 --time-tolerance-ms 2000 --jobs 2`, with no fault.
 - **Section 11:** a logistic fit per game turn of the result on the value after the opponent's turn (clipped to ±1,000), on section 3's plies, checked on held-out games (games split by the parity of their id). The audit's gaps of section 10 were converted with the same slopes.
+- **Section 12:** M-A from section 3's rows. M-B: `ice-and-fire-arena match` of v041 against itself (300 pairs, seed 91501) and against v030 (200 pairs, seed 91502), at `--time-scale 0.548 --time-tolerance-ms 6`, then `ice-and-fire-review bank --all-plies` and the plan bot's `terms` for the evaluation of every position. M-C: a scratch analysis mode `playout` on v041 (a hook records the final candidates and scores; not committed), on 240 positions drawn by game-turn band (seed 1214) from `codingame-judge --bank` of v041's plies, run in four processes (seeds 7 and 99, the second pair from the bank's end; repeated plans merged).
