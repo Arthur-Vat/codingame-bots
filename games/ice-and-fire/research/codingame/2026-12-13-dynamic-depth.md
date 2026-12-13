@@ -14,7 +14,8 @@ Written by Claude from the plan bot's code at `ice-and-fire-v041`, the journal (
   - taking time from today's search in every turn loses (E119);
   - more candidates in free time gain nothing (E120);
   - the opponent model must not get lazier (E103).
-- **The most promising approach is dynamic depth:** in the turns a simple trigger marks (game turns 13 to 20, contact), give the deep step a guaranteed share of the turn, and prune it (cutoffs) so that each millisecond counts. Stopping today's search on a plateau would cost much, since the plan played is often found late (section 4).
+- **The most promising approach is dynamic depth:** in the turns a simple trigger marks (game turns 13 to 20, contact), give the deep step a guaranteed share of the turn, and prune it (cutoffs) so that each millisecond counts. The climbs' last quarter changes the plan played by 20 or more in only 4 to 5% of the turns (section 10): that is the time to give the deep step.
+- **Much of the turn's work does not reach the choice, and the order can improve (section 10).** About four fifths of the opponent-modelling time binds no contender. The shared memory of 8 replies is filled to 60% with replies to poor plans. In 2 to 6% of the turns, the chosen plan is overrated against replies the turn had already found. Six changes to the order are proposed. The cheapest, a final check against every reply found, costs under 1 ms.
 - **Tune before playing games.** About a dozen knobs interact through the turn's time. The proposal is an offline yardstick: the regret of a configuration's choice as judged by E118's deep teacher, on a bank of positions of game turns 9 to 20, checked first against results the games already gave. Then one experiment, E150, with three variants and an SPRT.
 
 ## 1. How v041 thinks a turn
@@ -98,7 +99,7 @@ A copy of v041 that prints, at each searched turn, whether today's search ended 
 
 What this says:
 - **The deep step runs least where the errors are.** At game turns 13 to 20, today's search uses the whole turn in about 60% of the turns, so E120's depth is absent from most of the turns that section 3 points to. In the quiet turns 7 to 9 it runs in 92%. This is the case for dynamic depth: the time is spent evenly, the need is not.
-- **A plateau stop would cost much.** In turns at the limit, the plan played was found anywhere among the plans: at a median of halfway through, and in the last third in 33 to 44% of the turns. Stopping the climbs once the best plan has not changed for a while would often stop before the plan that is played. Approach B below is weak.
+- **The plan played is often found late, but mostly by small margins.** In turns at the limit, it was found at a median of halfway through the plans, and in the last third in 33 to 44% of the turns. Section 10 measures what stopping earlier would cost: at 75% of the climbs' time, the best plan differs in 12% of the turns but is worse by 20 or more in only 4% (5% at game turns 13 to 20).
 - When the deep step runs, it changes the move in 13 to 22% of the turns, less than the 46% E120 measured on v035.
 
 ## 5. The aspects to take into account
@@ -133,7 +134,7 @@ What this says:
 | | Approach | How | For | Against | Cost |
 | --- | --- | --- | --- | --- | --- |
 | A | **Cutoffs in the deep step** | Today the second candidate's leaves are all searched, even when its first leaf already scores below the chosen plan's deep score, and its minimum can only go lower. Stop there (an alpha cutoff), and spend the saved time on a third or fourth candidate. | Exact for the decision given the leaf values; makes every millisecond of the deep step count, which C needs | Saves time only when the second candidate is worse, which is often but unmeasured | Small |
-| B | **Stop today's search on a plateau** | When the best plan has not changed for K climbs, stop the climbs: the deep step gets the rest | More turns get a deep step | Measured (section 4): at the time limit, the plan played is found in the last third of the plans in 33 to 44% of the turns, so a plateau stop would lose it often. Weak | Small |
+| B | **Stop today's search on a plateau** | When the best plan has not changed for K climbs, stop the climbs: the deep step gets the rest | More turns get a deep step | Measured (sections 4 and 10): the plan played is often found late, though mostly by small margins; stopping at 75% of the climbs' time loses 20 or more in 4 to 5% of the turns. A fixed cut is cheap, and a plateau rule is no better | Small |
 | C | **Deepen where it matters (dynamic depth proper)** | In turns a trigger marks (game turn, contact, the opponent's means, or today's search's own signals), cap today's search at X% of the turn and give the deep step the rest; elsewhere, as today | Puts depth where section 3 finds the errors, at game turns 13 to 20, where today the deep step runs in only about 40% of the turns (section 4) | E119 lost when the cut applied to every turn; the trigger must be good (lesson 6) | Medium: a trigger, its thresholds, X |
 | D | **Quiet and noisy leaves** | At the leaves, search only the noisy ones (the opponent can afford a large cut or a chain to our HQ next turn); value the quiet ones by the evaluation or one climb | Depth is cheaper, so more candidates | E119's climb leaves gave nothing; the noisy leaves are what count, and they are not cheaper | Medium |
 | E | **Exact speedups** | Profile v041 again; identical answers on the 2,031 positions; E100 did −38% of the instructions for +32.7 | Helps today's search and the deep step at once; no tuning | The gain is not known before; E117 says more time for today's search alone is worth little | Medium, low risk |
@@ -204,8 +205,84 @@ Each step ends at a gate where the owner decides on the numbers.
 Not proposed:
 - a third turn of ours or a sixth half-turn (no time);
 - pondering;
-- a plateau stop (section 4);
+- a plateau rule (a fixed share of the turn for the climbs does as well, section 10);
 - the static horizon term (F), unless step 1 shows the search sees nothing two turns ahead even with time.
+
+## 10. How the search spends a turn, and what of it counts (the owner's follow-up)
+
+The owner asked next (2026-12-13): "Could we try to go deeper with the share of 'relevant positions' analyzed? ... the idea is to know if our search or the enemy search is wasted somehow, and how it could potentially be improved. Also what is the current workflow now (us for many positions, then the opponent?) or otherwise? Is there something to improve with the order of the thinking, moreover within the adaptive framework?"
+
+### The order of the thinking today
+
+The two sides are interleaved, and the opponent's replies are shared across our plans:
+
+1. **Our climb 1** builds a plan action by action. It is scored against an empty memory, that is, as if the opponent passed.
+2. **The opponent's replies to that plan:**
+   - its chain to our HQ;
+   - its 3 best cuts;
+   - bronze's greedy turn;
+   - one climb from its seat: about 60 tries, which stops at its first local best, far below its cap of 300.
+
+   They join a **shared memory** of the 8 replies that left the lowest value on the plan they were found for.
+3. **Our climb 2**, and every later one, scores each try as the worst over that memory: about 4 evaluations a try.
+4. When a climb teaches nothing new (a plan found before, or no change to the memory), the next climb may not start with the same first action (E014).
+5. Steps 2 to 4 repeat until 32 climbs or 75% of the way from the soft to the hard limit. Then comes the **final choice**: each plan is scored against the memory and its own replies, and the best one's replies are checked.
+6. **The deep step** runs in the time left (E120).
+
+### An audit of a turn
+
+The same instrumented copy of v041 timed each part of each searched turn. After the move was chosen, and outside the timed search, it recorded which work counted for that choice. It played 80 local games against itself at CodinGame's speed (`--time-scale 0.548`), with 2 s of tolerance so that the after-turn audit could not time it out. The timers cost a little search time: answers took a median 24.6 ms at that scale against 22.7 ms without them. 2,624 searched turns; a turn takes about 40 ms at CodinGame's speed.
+
+**Where the time goes** (shares of the turn):
+
+| Game turns | Our climbs (generating actions) | Opponent's replies: its climb, greedy turn, chain, cuts | Final choice | Deep step |
+| --- | ---: | ---: | ---: | ---: |
+| 7 to 12 | 39% (3%) | 28%: 21.6, 4.3, 0.1, 0.8 | 4% | 28% |
+| 13 to 20 | 47% (15%) | 38%: 27.0, 4.6, 2.9, 2.8 | 3% | 11% |
+| 21 on | 42% (20%) | 38%: 25.2, 3.9, 5.1, 2.7 | 2% | 17% |
+
+At game turns 13 to 20, a turn holds about 20 climbs, 770 tries of ours (about 3,100 evaluations, some 4 µs each at CodinGame's speed), 15 reply searches and 960 tries of the opponent's climbs.
+
+**What of it counts.** "Counts" is judged after the turn, by the search's own scoring. A plan is a **contender** when its final score is within 20 of the best. A reply **binds** a plan when it is the one that sets the plan's score (the worst for it).
+
+| Measure | 7 to 12 | 13 to 20 | 21 on |
+| --- | ---: | ---: | ---: |
+| Our climb time spent on climbs that end as contenders | 42% | 45% | 46% |
+| Climbs that find a plan found before | 10% | 10% | 11% |
+| Our tries after a climb's last gain (confirming it is a local best) | 34% | 43% | 52% |
+| Opponent's tries after its climb's last gain | 17% | 25% | 29% |
+| Reply-search time whose replies bind a contender | 22% | 21% | 22% |
+| Binding replies that come from the opponent's climb | 96% | 88% | 72% |
+| Binding replies found for a plan more than 50 below the best | 24% | 34% | 35% |
+| Memory slots holding replies found for plans more than 50 below the best | 62% | 64% | 57% |
+| Turns where the chosen plan scores 20 or more lower against every reply found this turn | 3% | 6% | 2% |
+| Turns where, against every reply found, another plan beats the chosen one by 20 or more | 1% | 3% | 2% |
+| First climb (against no reply) ending more than 50 below the best | 40% | 55% | 44% |
+| Climbs stopped at 50% of their time: best plan worse by 20 or more | 4% | 13% | 11% |
+| Climbs stopped at 75% of their time: best plan worse by 20 or more | 2% | 5% | 4% |
+
+What this says, with the caution that "counts" is the search's own judgement and that a reply which binds nothing still shapes the climbs through the memory:
+- **The opponent's model is nearly all its climb.** The climb gives about 90% of the binding replies and costs a quarter of the turn. The chain and the cuts are cheap and rarely bind before game turn 21. The greedy turn costs 4% and binds 3 to 10%.
+- **About four fifths of the opponent's modelling binds no contender.** That is not all waste: replies found for weak plans bind a third of the contenders at game turns 13 to 20. They are the price of a shared memory, and the climbs need them to steer.
+- **The memory is kept by the wrong measure.** It keeps the 8 replies that left the lowest value on the plan they were found for. Replies found for poor plans have low values whatever they do, so they fill about 60% of the slots, while replies that hurt the best plans can be pushed out. Hence the 2 to 6% of turns where the chosen plan is overrated by 20 or more against replies the turn had already found, and the 1 to 3% where another plan would have been chosen.
+- **About half our climb time ends on plans that are not contenders,** and 34 to 52% of our tries confirm a local best that is already reached. Both are inherent to restarted hill climbing, which explores to find the contenders. A climb that can no longer become one could skip its confirming pass.
+- **The first climb is optimistic.** It is scored as if the opponent passed, and ends far below the best in about half the turns.
+- **The climbs' last quarter matters in few turns.** At game turns 13 to 20, stopping at 75% of their time leaves a plan 20 or more worse in 5% of the turns. That quarter is what a dynamic-depth turn would give to the deep step.
+
+### Improving the order, within an adaptive turn
+
+Each item is an approach for an experiment, with its expected effect. None is tested.
+
+| | Change | What it fixes (this audit) | Cost | Risk |
+| --- | --- | --- | --- | --- |
+| O1 | **Final check against every reply found:** score the top plans against all the turn's replies (about 26), not only the memory and their own | Chosen plan overrated by 20 or more in 2 to 6% of the turns, another plan better in 1 to 3% | About 130 evaluations, under 1 ms | Low: it only uses what the turn found; the gain is small (a few Elo at most) |
+| O2 | **Memory kept by relevance:** keep the replies that are worst for the current best plans, not those with the lowest value on their own plan | 60% of the slots hold replies of poor plans | Small (re-rank the memory against the top plans after each climb) | Medium: it changes how every climb scores, so the climbs steer differently |
+| O3 | **Seed the memory before the first climb** with the replies to passing (the threats already on the board) and last turn's binding replies, where they still apply | The first climb ends more than 50 below the best in about half the turns | Small | Low |
+| O4 | **Lazy confirmation:** skip a climb's confirming full pass when its plan is far below the best | 34 to 52% of our tries confirm a local best | Small | Medium: a plan that would have risen is lost; measure how often the full pass finds a gain on such plans |
+| O5 | **Reply searches for contenders first:** search the replies of a plan far below the best later, or with a shorter climb | Four fifths of reply time binds no contender | Small | High: replies of poor plans bind a third of the contenders, and a lazier opponent model lost 73 Elo (E103) |
+| O6 | **An adaptive split of the turn:** at game turns 13 to 20, climbs and replies until about 75% of the turn, then the deep step on the top candidates with cutoffs, then O1 | The deep step runs in only a third of these turns | Medium | The yardstick decides (section 9) |
+
+In an adaptive turn, O1 and O3 belong in every turn. O2 changes the core and needs its own screening. O6 is the dynamic depth of the steps above. O4 and O5 only free time, so they are worth trying once O6 can use that time.
 
 ## How the measures were made
 
@@ -216,3 +293,4 @@ Not proposed:
   - a game's first decisive event is its first ply of one of these kinds or a missed large removal;
   - the turning point is the first ply after which the expected value stays at −50 or below.
 - **Section 4:** `ice-and-fire-v041` with one `eprintln!` added after today's search in `think_in` (the game turn, whether it ended early, the time left, the climbs and plans, whether the deep step changed the move, the index of the plan chosen), played with `ice-and-fire-arena match --pairs 10 --seed 1213` then `--pairs 60 --seed 1214`, `--time-scale 0.548 --jobs 2 --show-bot-stderr`. The copy is not kept.
+- **Section 10:** the same copy with timers around action generation, each kind of reply search, the final choice and the deep step. Each reply is tagged with its kind and the plan it was found for. After the choice, every plan is scored against the final memory and against all replies found, and the binding reply of each contender is recorded. It was enabled by an environment variable and played `ice-and-fire-arena match --pairs 40 --seed 1215 --time-scale 0.548 --time-tolerance-ms 2000 --jobs 2`, with no fault.
