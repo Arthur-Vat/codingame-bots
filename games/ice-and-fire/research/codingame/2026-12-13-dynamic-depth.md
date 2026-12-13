@@ -461,7 +461,7 @@ That is two half-turns more than today's score. It was run as a scratch mode, `d
 - **The size of the stake.** Between A and B, the playouts' true differences have a standard deviation of 0.20, and B is 0.03 worse on average. A perfect choice between the two would gain about 0.065 of win rate per such position. The depth scores gain nothing of it: the upper end of their 95% intervals is about +0.015, under a quarter of it.
 - **Depth carries a little information:**
   - where it agrees with A, A plays out better by 0.043 [0.018];
-  - where it prefers B, the two are nearly level (−0.016 on average, over 96 positions);
+  - where it prefers B, the two are nearly level (B −0.02 on average, over 96 positions);
   - where it prefers B by 0.25 to 0.75 log-odds, B is better by +0.04 [0.04], within noise.
 - **Limits.** The playouts are this bot's own play, without the deep step, from near-even positions drawn at random, not against zasmu. They do not test the turns where a large removal followed. There, depth may still prevent the misses of sections 3 and 12. In these positions, though, it does not solve the choice between close plans.
 
