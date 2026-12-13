@@ -58,7 +58,7 @@ maps.
 | d3 | +0.2 [-7.8, +8.3] | 1/0/0 |
 | d4 | +1.7 [-6.2, +9.7] | 0/0/0 |
 
-Both variants are within noise of the control and of v041: no gain shows, and no loss either.
+Both variants are within noise of the control and of v041: no gain or loss larger than about 8 Elo shows.
 The rule leaves fewer than one training a game to change (about 0.5 a game in the study), so an
 effect, if any, is likely smaller than this screening can see.
 
