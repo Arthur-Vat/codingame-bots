@@ -170,7 +170,7 @@ pub fn dead_end(state: &State, me: usize, level1: Bits, cell: usize) -> bool {
 /// not offered; 0 for none (v041). In v041's CodinGame games against
 /// zasmu, about one game in two has such a training, mostly between game
 /// turns 14 and 19, and half of those units take 2 cells or fewer.
-pub const INSIDE: u8 = 4;
+pub const INSIDE: u8 = 3;
 
 /// E149: the most neutral cells within [`INSIDE_RANGE`] steps of a cell
 /// inside our land ([`inside`]): more leaves the unit land to take.
