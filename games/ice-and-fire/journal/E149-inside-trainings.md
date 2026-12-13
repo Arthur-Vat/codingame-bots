@@ -48,3 +48,16 @@ that the front not get weaker).
 ## Screening
 
 Variants against `ice-and-fire-v041`: control (`INSIDE` 0), d3 (3), d4 (4).
+Run [49119440360](https://github.com/Arthur-Vat/codingame-bots/actions/runs/49119440360):
+1,600 pairs per variant over 4 shards, at CodinGame's speed and real limit, on the run's own
+maps.
+
+| Variant | Elo over ice-and-fire-v041 [95%] | Faults (timeouts/crashes/invalid) |
+|---|---|---|
+| control | -2.8 [-10.2, +4.6] | 0/0/0 |
+| d3 | +0.2 [-7.8, +8.3] | 1/0/0 |
+| d4 | +1.7 [-6.2, +9.7] | 0/0/0 |
+
+Both variants are within noise of the control and of v041: no gain shows, and no loss either.
+The rule leaves fewer than one training a game to change (about 0.5 a game in the study), so an
+effect, if any, is likely smaller than this screening can see.
