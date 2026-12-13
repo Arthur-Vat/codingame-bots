@@ -1,7 +1,7 @@
 ---
 id: E151
 date: 2026-12-13
-pull_request: "#NN"
+pull_request: "#484"
 parent: ice-and-fire-v041
 hypothesis: Giving E120's deep step the rest of the turn at game turns 7 to 20 only when today's two best plans score close, rather than in every turn (E150), keeps the climbs' time where it matters and beats `ice-and-fire-v041`.
 change: A switch `CLOSE` (`bots/plan/src/search.rs`, `close_for`): within its game turns, today's search is either cut to a share of the turn with nothing after it, or checked once at the time its climbs would stop with that share, and when its two best plans then score within a gap, the climbs stop and `LEAN_DEPTH`'s step takes the rest of the turn; elsewhere, and in turns that are not close, v041.

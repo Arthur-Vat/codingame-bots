@@ -1,10 +1,10 @@
 ---
 id: E152
 date: 2026-12-13
-pull_request: "#NN"
+pull_request: "#484"
 parent: ice-and-fire-v041
-hypothesis: When today's best plans are near ties on their worst reply, choosing among them by the mean of their worst replies picks the plan that does better in play, keeps the worst-case score's safety elsewhere, and beats `ice-and-fire-v041`.
-change: A switch `NEAR_TIE` (`bots/plan/src/search.rs`, `near_choice`): after today's choice and its check, a plan scored within a margin of the best, its own replies searched, is played instead when the mean of its worst replies (as many as the switch says, among the memory's and its own) is higher; on a tie the best stays. `None` is v041.
+hypothesis: When today's best plans are near ties on their worst reply, choosing among them by the mean of their worst replies (all of them for `a15`) picks the plan that does better in play, keeps the worst-case score's safety elsewhere, and beats `ice-and-fire-v041`.
+change: A switch `NEAR_TIE` (`bots/plan/src/search.rs`, `near_choice`): after today's choice and its check, a plan scored within a margin of the best, its own replies searched, is played instead when the mean of its worst replies (as many as the switch says, among the memory's and its own) is higher; on a tie the best stays. It applies in every search of ours, so also in the leaves of E120's deep step, whose values can then be up to the margin below their best plan's. `None` is v041.
 release: ice-and-fire-v042
 sprt: pending
 elo: none
@@ -33,6 +33,12 @@ tie-breaks meanwhile.
 `NEAR_TIE: Option<(i64, usize)>`: the margin in points, and how many of a plan's worst
 replies are averaged (99: all of them). Only plans whose own replies were searched
 (E027) can be chosen; the deep step (E120) then starts from the plan chosen.
+
+The rule sits in `think_in`, so it applies in every search of ours, including the
+searches of our next turn at the leaves of E120's deep step: a leaf's value is then the
+score of the plan the rule chose there, up to the margin below the best plan's. A plan's
+own replies that are also in the memory count twice in its mean. The screenings and the
+SPRT measure the bot with both.
 
 A local check before the screening (the tests' positions at game turns 8 to 30, 723 turns,
 at CodinGame's speed): the mean of all replies changed the move in about 10% of the turns
