@@ -172,7 +172,7 @@ pub(crate) fn close_for(turn: u32) -> Option<CloseCall> {
 /// best mean of its worst replies, as many as the second number, among the
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
-pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 2));
+pub const NEAR_TIE: Option<(i64, usize)> = Some((30, 99));
 
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
