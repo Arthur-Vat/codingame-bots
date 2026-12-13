@@ -7,7 +7,7 @@ Written by Claude from the plan bot's code at `ice-and-fire-v041`, the journal (
 **In short:**
 
 - **The search already looks four half-turns ahead (us, them, us, them), but rarely where it matters.** E120's deep step re-ranks the 2 best plans by a whole turn search of ours after each of their 2 worst replies, only in the time today's search leaves. At game turns 13 to 20 that time exists in only about 40% of the turns, against 92% at turns 7 to 9 (section 4).
-- **The errors cluster at game turns 13 to 15, and losses turn earlier.** In v041's 2,674 games against zasmu (mostly), the large misses and foreseen large removals peak at turns 13 to 15. In lost games, the search's own value falls for good at a median game turn 11, mostly gradually and foreseen. Half the losses end on a threat on our HQ that the search has foreseen for two turns or more (section 3).
+- **The errors cluster at game turns 13 to 15 in points, but at 7 to 9 in win chances, and losses turn earlier.** In v041's 2,674 games against zasmu (mostly), the large misses and foreseen large removals peak at turns 13 to 15 when a loss is counted in points. Counted in win chances, which depend on the game turn, the misses are most frequent at turns 7 to 9 (section 11). In lost games, the search's own value falls for good at a median game turn 11, mostly gradually and foreseen. Half the losses end on a threat on our HQ that the search has foreseen for two turns or more (section 3).
 - **Depth's best target is the removals of turns 12 to 16 that the search did not see coming one to three turns before.** The HQ threats come too late for depth to matter, and the missed cuts need moves in the opponent's model, not depth.
 - **The journal narrows the options:**
   - depth gains far more than width (E118 against E117);
@@ -284,6 +284,63 @@ Each item is an approach for an experiment, with its expected effect. None is te
 
 In an adaptive turn, O1 and O3 belong in every turn. O2 changes the core and needs its own screening. O6 is the dynamic depth of the steps above. O4 and O5 only free time, so they are worth trying once O6 can use that time.
 
+## 11. Losses measured in win chances, not in points
+
+The owner objected (2026-12-13): "I think losses should not be measured with an absolute threshold. In the early game losing 1 or 2 units may be a big issue." Sections 3 and 10 count a loss as large from a fixed number of evaluation points (50, or 20 between plans). This section puts the points on a scale of win chances that depends on the game turn.
+
+**The scale.** For each game turn, a logistic fit relates the search's value of a position to whether the game was won:
+- the data: the 42,217 plies of v041 in section 3's games, of which 92% against zasmu, 17% won;
+- the value: clipped to ±1,000, so that the HQ terms (half a win or more) count as decided;
+- the check: fitted on half the games and tested on the other half.
+
+| Game turns | Log-odds per 100 points | 20 points, in log-odds | Win chance at the median value | A drop of 50 from the median value, in win chance |
+| --- | ---: | ---: | ---: | ---: |
+| 7 to 8 | 2.69 | 0.54 | 18% | −12.6 points |
+| 9 | 2.51 | 0.50 | 14% | −9.6 |
+| 10 | 1.97 | 0.39 | 12% | −7.3 |
+| 11 | 1.64 | 0.33 | 11% | −5.8 |
+| 12 | 1.37 | 0.27 | 10% | −4.6 |
+| 13 | 1.16 | 0.23 | 9% | −3.6 |
+| 14 to 15 | 1.27 | 0.25 | 4 to 6% | −1.8 to −2.7 |
+| 16 to 20 | 0.84 to 1.07 | 0.17 to 0.21 | 3% | −1.2 to −1.4 |
+| 21 to 30 | 0.57 to 0.65 | 0.11 to 0.13 | 4% | −1.1 |
+
+On the held-out games, the fit beats the base rate at every game turn (log loss 0.46 against 0.52 at turns 7 to 8, 0.18 against 0.45 at turns 16 to 17). It is a little pessimistic on the best fifth of the early positions (60% won against 54% predicted at game turn 10).
+
+**What it says.** At game turns 7 to 9, a point of value goes with about three times the change in win chances that it does at game turns 18 to 20. The owner's objection holds: a fixed threshold is too high early and too low late.
+
+**Section 3's misses, measured again.** Each row counts plies whose value after the opponent's turn fell below the search's forecast by the stated amount:
+
+| Game turns | 50 points or more | 5 points of win chance or more | 10 or more | 0.5 log-odds or more | Drops of 50 points worth under 2 points of win chance | Drops of 5 win points that are under 50 points |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 to 9 | 1.9% | 4.4% | 1.8% | 4.0% | 15% | 73% |
+| 10 to 12 | 3.0% | 3.4% | 1.6% | 4.4% | 25% | 49% |
+| 13 to 15 | 5.5% | 3.2% | 1.7% | 5.2% | 47% | 34% |
+| 16 to 20 | 5.1% | 1.9% | 0.9% | 3.9% | 59% | 23% |
+| 21 to 30 | 4.5% | 1.4% | 0.6% | 2.7% | 59% | 9% |
+| 31 on | 4.1% | 1.4% | 0.5% | 1.8% | 45% | 0% |
+
+- **In win chances, the misses are most frequent at game turns 7 to 9, not 13 to 15.** Three quarters of the early misses that cost 5 points of win chance are smaller than 50 points, so section 3 did not count them. Late, more than half the drops of 50 points happen in games already lost and change the win chance little.
+- **In log-odds,** which do not depend on how lost the game already is, the misses are nearly even from game turn 7 to 20 (4 to 5%), and highest at 13 to 15.
+- **The two scales answer different questions.** Win chances price a mistake by what it cost the result. That is what Elo counts, but it also says that nothing matters in a lost game. Log-odds price how far the position moved. Neither is the cause of anything: the fit describes how values and results went together in these games, against one main opponent.
+
+**Section 10's audit, measured again.** Threshold 0.25 log-odds: about 10 points at game turns 7 to 9, 20 at 13 to 15, 30 at 18 to 20, 40 at 21 on.
+
+| Game turns | Climbs stopped at 50% of their time: worse plan | At 75% | Chosen plan overrated against every reply found | Another plan better against every reply found |
+| --- | ---: | ---: | ---: | ---: |
+| 7 to 9 | 9% | 3% | 4% | 2% |
+| 10 to 12 | 7% | 3% | 5% | 3% |
+| 13 to 15 | 10% | 4% | 8% | 4% |
+| 16 to 20 | 13% | 6% | 3% | 2% |
+| 21 on | 8% | 2% | 1% | 1% |
+
+Section 10's conclusions hold on this scale. The climbs' last quarter matters in 2 to 6% of the turns. The information dropped by the memory matters most at game turns 13 to 15 (8% and 4%).
+
+**What changes for the plan.**
+- **The early middle game (game turns 7 to 12) needs a place in the dynamic-depth trigger.** Before this section, it was set aside as quiet. The deep step already runs there in 64 to 92% of the turns (section 4), so whether more depth would help there is open. That is a question for the yardstick.
+- **The yardstick's regret should be in log-odds by game turn** (or in win chances), using this fit, and not in points. The same applies to the 20-point contender margin of any search rule that compares across game turns.
+- **The fit should be redone on other opponents and on self-play** before it serves as a yardstick. A finer model is also worth trying, for example by the share of the board and the gold, besides the value.
+
 ## How the measures were made
 
 - **Section 3:** `ice-and-fire-review codingame-surprise --data <the data branch claude/codingame-games at 2fbaaacc6>/ice-and-fire --me Tarleya --judge <ice-and-fire-v041's plan bot built with --features analysis> --release ice-and-fire-v041 --jobs 4 --out <dir>`. The tables come from its `rows.csv`, read by a short script:
@@ -294,3 +351,4 @@ In an adaptive turn, O1 and O3 belong in every turn. O2 changes the core and nee
   - the turning point is the first ply after which the expected value stays at −50 or below.
 - **Section 4:** `ice-and-fire-v041` with one `eprintln!` added after today's search in `think_in` (the game turn, whether it ended early, the time left, the climbs and plans, whether the deep step changed the move, the index of the plan chosen), played with `ice-and-fire-arena match --pairs 10 --seed 1213` then `--pairs 60 --seed 1214`, `--time-scale 0.548 --jobs 2 --show-bot-stderr`. The copy is not kept.
 - **Section 10:** the same copy with timers around action generation, each kind of reply search, the final choice and the deep step. Each reply is tagged with its kind and the plan it was found for. After the choice, every plan is scored against the final memory and against all replies found, and the binding reply of each contender is recorded. It was enabled by an environment variable and played `ice-and-fire-arena match --pairs 40 --seed 1215 --time-scale 0.548 --time-tolerance-ms 2000 --jobs 2`, with no fault.
+- **Section 11:** a logistic fit per game turn of the result on the value after the opponent's turn (clipped to ±1,000), on section 3's plies, checked on held-out games (games split by the parity of their id). The audit's gaps of section 10 were converted with the same slopes.
