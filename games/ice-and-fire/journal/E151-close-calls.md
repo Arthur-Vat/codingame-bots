@@ -6,11 +6,11 @@ parent: ice-and-fire-v041
 hypothesis: Giving E120's deep step the rest of the turn at game turns 7 to 20 only when today's two best plans score close, rather than in every turn (E150), keeps the climbs' time where it matters and beats `ice-and-fire-v041`.
 change: A switch `CLOSE` (`bots/plan/src/search.rs`, `close_for`): within its game turns, today's search is either cut to a share of the turn with nothing after it, or checked once at the time its climbs would stop with that share, and when its two best plans then score within a gap, the climbs stop and `LEAN_DEPTH`'s step takes the rest of the turn; elsewhere, and in turns that are not close, v041.
 release: none
-sprt: pending
+sprt: not run
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: not reported
 ---
 
@@ -75,4 +75,31 @@ the check, and come out close to `g75`. `close2` fires only on the nearest ties.
 
 ## Results
 
-Pending.
+Screened on GitHub (run 49150613645), 1,600 pairs each against `ice-and-fire-v041`, the
+run's own maps, 4 shards, at CodinGame's speed and real limit. The commits are
+`2905a918a` (control), `914a9e258` (`cut75`), `6b2b7d81e` (`close15`) and `bd3d73676`
+(`close2`), on the branch `claude/ice-and-fire-e151-close-calls`.
+
+| Experiment | Variant | Elo over ice-and-fire-v041 [95%] |
+|---|---|---|
+| E151 | control | +5.2 [-2.3, +12.7] |
+| E151 | cut75 | -20.0 [-30.1, -10.0] |
+| E151 | close15 | -5.2 [-15.3, +4.9] |
+| E151 | close2 | +2.4 [-7.5, +12.3] |
+
+Two timeouts each for the control and `close15`, none for the others; no crash or invalid
+move.
+
+- Cutting the climbs at 75% with nothing after (`cut75`) loses about 25 Elo against the
+  control. `g75` (E150), the same cut with the deep step after it, lost about 9: the deep
+  step may win back some of it, but the two runs are different and their gap is about one
+  standard error, so it is not established. `cut75` also turns off v041's free-time deep
+  step at game turns 7 to 20.
+- Both close-call variants are at or below the control, `close15` by about 10 and `close2`
+  by about 3. The more rarely the deep step takes the climbs' time, the closer the bot
+  stays to v041.
+- By the rules set before the run, depth paid for with the climbs' time is not worth
+  pursuing in these forms. The owner turned (2026-12-13) to how plans are scored (E152) and
+  to a study of deeper cuts.
+
+Decision: dropped. The code stays reachable at the commits above (ADR 0065).

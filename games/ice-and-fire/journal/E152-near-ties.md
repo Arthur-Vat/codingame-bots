@@ -5,7 +5,7 @@ pull_request: "#NN"
 parent: ice-and-fire-v041
 hypothesis: When today's best plans are near ties on their worst reply, choosing among them by the mean of their worst replies picks the plan that does better in play, keeps the worst-case score's safety elsewhere, and beats `ice-and-fire-v041`.
 change: A switch `NEAR_TIE` (`bots/plan/src/search.rs`, `near_choice`): after today's choice and its check, a plan scored within a margin of the best, its own replies searched, is played instead when the mean of its worst replies (as many as the switch says, among the memory's and its own) is higher; on a tie the best stays. `None` is v041.
-release: none
+release: ice-and-fire-v042
 sprt: pending
 elo: none
 pairs: none
@@ -49,6 +49,8 @@ Set before the screening, against `ice-and-fire-v041`, 1,600 pairs each over 4 s
 | `a3` | `Some((3, 99))`: within 3 points, the mean of all replies |
 | `a15` | `Some((15, 99))` |
 | `m15` | `Some((15, 2))`: within 15 points, the mean of the 2 worst |
+| `a30` | `Some((30, 99))`, second screening |
+| `a50` | `Some((50, 99))`, second screening |
 
 - Worth pursuing: a variant at least 8 Elo above the control, its interval above 0. Then
   a confirmation on a fresh seed, or an SPRT.
@@ -59,4 +61,40 @@ Set before the screening, against `ice-and-fire-v041`, 1,600 pairs each over 4 s
 
 ## Results
 
-Pending.
+Two screenings on GitHub, 1,600 pairs each against `ice-and-fire-v041`, each run on its
+own maps, 4 shards, at CodinGame's speed and real limit. The commits are `62d26cb32`
+(control), `fc68fdd68` (`a3`), `1142086c6` (`a15`), `147674c5b` (`m15`), `adef08d52`
+(`a30`) and `59abcadf9` (`a50`), on the branch `claude/ice-and-fire-e152-near-ties`.
+
+First screening (run 49156305167):
+
+| Experiment | Variant | Elo over ice-and-fire-v041 [95%] |
+|---|---|---|
+| E152 | control | -2.2 [-9.0, +4.6] |
+| E152 | a3 | +6.5 [-3.1, +16.2] |
+| E152 | a15 | +10.2 [-0.6, +21.0] |
+| E152 | m15 | +6.7 [-2.8, +16.2] |
+
+All three leaned positive, none clearly: inconclusive by the rules above. The owner chose
+(2026-12-13) to screen wider margins, with `a15` again as the anchor.
+
+Second screening (run 49157440307):
+
+| Experiment | Variant | Elo over ice-and-fire-v041 [95%] |
+|---|---|---|
+| E152 | control | -0.4 [-7.9, +7.0] |
+| E152 | a15 | +10.9 [+0.1, +21.6] |
+| E152 | a30 | +3.9 [-6.6, +14.4] |
+| E152 | a50 | -17.0 [-28.1, -5.8] |
+
+At most one timeout a variant in each run, against up to three of v041 in the same games;
+no crash or invalid move.
+
+- `a15` came out about 11 Elo above its control in both runs, on different maps; in the
+  second its interval is above 0, which meets the rule for an SPRT.
+- The margin has a best point among those tried: about +9 over the control at 3 points,
+  +11 at 15, +4 at 30 and −17 at 50. A wide margin trades the safest plan for one
+  clearly worse in its worst case, as E063's blend did.
+- The owner chose (2026-12-13) to run the SPRT of `a15`, frozen as `ice-and-fire-v042`.
+
+SPRT: pending.
