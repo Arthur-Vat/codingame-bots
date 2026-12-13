@@ -221,7 +221,7 @@ test('against random: a training by keyboard, End turn, and the bot answers', as
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('the setup menu offers the releases, then the baseline bots, v041 against v040 first', async ({
+test('the setup menu offers the releases, then the baseline bots, v042 against v041 first', async ({
   page,
 }) => {
   await open(page, '/#/game/ice-and-fire');
@@ -234,10 +234,10 @@ test('the setup menu offers the releases, then the baseline bots, v041 against v
   await expect(dialog.getByText('This game has no bot yet')).toHaveCount(0);
   const red = dialog.getByLabel(/^Red \(moves first\)/);
   const blue = dialog.getByLabel('Blue', { exact: true });
-  await expect(red).toHaveValue('ice-and-fire-v041');
-  await expect(blue).toHaveValue('ice-and-fire-v040');
+  await expect(red).toHaveValue('ice-and-fire-v042');
+  await expect(blue).toHaveValue('ice-and-fire-v041');
   // The releases first, newest first, then the baseline bots in a group, by their folder.
-  await expect(red.locator(':scope > option')).toHaveCount(41);
+  await expect(red.locator(':scope > option')).toHaveCount(42);
   await expect(red.locator('optgroup')).toHaveAttribute('label', 'Baseline bots');
   await expect(red.locator('optgroup option')).toHaveText([
     'cutter',
@@ -268,7 +268,7 @@ test('the release plays random to the end in the browser and wins', async ({ pag
   await expect(page.getByTestId('playback')).toBeVisible({ timeout: 180_000 });
   await expect(page.getByTestId('result').filter({ visible: true })).toContainText('Red');
   await expect(page.getByTestId('player-0').filter({ visible: true })).toContainText(
-    'ice-and-fire-v041',
+    'ice-and-fire-v042',
   );
 });
 
