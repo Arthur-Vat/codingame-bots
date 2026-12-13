@@ -166,6 +166,14 @@ pub(crate) fn close_for(turn: u32) -> Option<CloseCall> {
         .map(|(_, _, share, gap)| (share, gap))
 }
 
+/// E152: the near ties of today's choice. A plan whose score (its worst
+/// reply) is within the first number, in points, of the best plan's, and
+/// whose own replies were searched, can be played instead: the one with the
+/// best mean of its worst replies, as many as the second number, among the
+/// memory's and its own; on a tie the best plan stays. `None`: v041, the best
+/// score alone.
+pub const NEAR_TIE: Option<(i64, usize)> = None;
+
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
@@ -933,6 +941,30 @@ impl Search {
     }
 }
 
+/// E152: among the plans scored within `near` of `top`, their replies
+/// searched, the one with the best `mean`, if it is not the best plan `index`
+/// itself; on a tie the best plan, then the earlier plan.
+pub(crate) fn near_choice(
+    scores: &[Option<i64>],
+    searched: &[bool],
+    (top, index): (i64, usize),
+    near: i64,
+    mut mean: impl FnMut(usize) -> i64,
+) -> Option<usize> {
+    let mut chosen = (mean(index), index);
+    for (other, score) in scores.iter().enumerate() {
+        let close = score.is_some_and(|score| score >= top.saturating_sub(near));
+        if other == index || !close || !searched[other] {
+            continue;
+        }
+        let value = mean(other);
+        if value > chosen.0 {
+            chosen = (value, other);
+        }
+    }
+    (chosen.1 != index).then_some(chosen.1)
+}
+
 /// `limit` with its clock and its tries cut to `share`% of what is left.
 fn lean_limit(limit: Limit, share: u32) -> Limit {
     let now = Instant::now();
@@ -947,6 +979,41 @@ fn lean_limit(limit: Limit, share: u32) -> Limit {
 }
 
 impl Search {
+    /// E152: among the plans scored within `near` points of the best's
+    /// `top`, its own replies searched, the one whose `worst` worst replies
+    /// (the memory's and its own, by the evaluation after each) have the best
+    /// mean, if it is not the best plan `index` itself.
+    fn near_tie(
+        &self,
+        plans: &[Plan],
+        scores: &[Option<i64>],
+        memory: &[Reply],
+        (top, index): (i64, usize),
+        (near, worst): (i64, usize),
+    ) -> Option<usize> {
+        let mean = |plan: &Plan| {
+            if plan.end.outcome() == Some(Outcome::Win(self.me)) {
+                return WIN;
+            }
+            let credit = self.credit(&plan.end);
+            let own = plan.own.as_deref().unwrap_or(&[]);
+            let mut values: Vec<i64> = memory
+                .iter()
+                .chain(own)
+                .map(|reply| self.value(&after_reply(&plan.end, &reply.commands)))
+                .collect();
+            if values.is_empty() {
+                return self.value(&plan.end).saturating_add(credit);
+            }
+            values.sort_unstable();
+            values.truncate(worst.max(1));
+            let sum: i64 = values.iter().fold(0i64, |a, &v| a.saturating_add(v));
+            (sum / values.len() as i64).saturating_add(credit)
+        };
+        let searched: Vec<bool> = plans.iter().map(|plan| plan.own.is_some()).collect();
+        near_choice(scores, &searched, (top, index), near, |i| mean(&plans[i]))
+    }
+
     /// The lean deep step (E119): the index of the plan to play among
     /// `plans`, or `None` to keep today's choice. The candidates are today's
     /// choice, then the best scored others, `lean.candidates` in all. A
@@ -1463,6 +1530,16 @@ pub(crate) fn think_in(
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));
         best = pick(&scores);
+    }
+    // E152: a near tie is broken by the mean of the plans' worst replies.
+    if let (Some((near, worst)), Some((top, index))) = (NEAR_TIE, best) {
+        if !late() {
+            if let Some(other) =
+                search.near_tie(&plans, &scores, &memory, (top, index), (near, worst))
+            {
+                best = Some((scores[other].unwrap_or(i64::MIN), other));
+            }
+        }
     }
     // E151: a close call gives the deep step the rest of the turn.
     let lean = if close_call {

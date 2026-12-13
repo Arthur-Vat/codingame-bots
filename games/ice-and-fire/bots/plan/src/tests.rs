@@ -2548,3 +2548,23 @@ fn close_calls_follow_the_gap() {
         "{cut_evals} tries cut, {full_evals} whole"
     );
 }
+
+/// E152: a near tie goes to the plan with the best mean of its worst
+/// replies, only among plans within the margin whose replies were searched.
+#[test]
+fn near_ties_follow_the_mean() {
+    use crate::search::near_choice;
+    let scores = [Some(100), Some(98), Some(90), None, Some(99)];
+    let means = [50, 70, 95, 99, 60];
+    let searched = [true, true, true, true, false];
+    let pick = |near| near_choice(&scores, &searched, (100, 0), near, |i| means[i]);
+    // Within 5: plan 1 (98) is close, plan 4 is close but not searched.
+    assert_eq!(pick(5), Some(1));
+    // Within 10: plan 2 (90) is close and has the best mean.
+    assert_eq!(pick(10), Some(2));
+    // Within 0: only the best plan.
+    assert_eq!(pick(0), None);
+    // A tie with the best keeps the best.
+    let same = |_: usize| 7;
+    assert_eq!(near_choice(&scores, &searched, (100, 0), 10, same), None);
+}
