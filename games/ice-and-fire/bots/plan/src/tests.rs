@@ -2489,29 +2489,62 @@ fn the_credit_counts_the_opponents_units_a_plan_removes() {
     assert!(found > 0, "no position where a training removes a unit");
 }
 
-/// E150: the deep step is guaranteed only within `GUARANTEED`'s game turns;
-/// elsewhere it is `LEAN_DEPTH` as it is.
+/// E151: `CLOSE` applies only within its game turns.
 #[test]
-fn guaranteed_depth_only_in_its_turns() {
-    use crate::search::{lean_for, GUARANTEED, LEAN_DEPTH};
+fn close_calls_only_in_their_turns() {
+    use crate::search::{close_for, CLOSE};
     for turn in 1..=200 {
-        let lean = lean_for(turn);
-        match (GUARANTEED, LEAN_DEPTH) {
-            (Some((first, last, share)), Some(base)) if (first..=last).contains(&turn) => {
-                let lean = lean.expect("a deep step");
-                assert!(!lean.free);
-                assert_eq!(lean.share, share);
-                assert_eq!(
-                    (lean.candidates, lean.replies),
-                    (base.candidates, base.replies)
-                );
+        match CLOSE {
+            Some((first, last, share, gap)) if (first..=last).contains(&turn) => {
+                assert_eq!(close_for(turn), Some((share, gap)));
             }
-            _ => {
-                assert_eq!(
-                    lean.map(|l| (l.free, l.share)),
-                    LEAN_DEPTH.map(|l| (l.free, l.share))
-                );
+            _ => assert_eq!(close_for(turn), None),
+        }
+    }
+}
+
+/// E151: a close call stops today's search for the deep step only when its
+/// two best plans are within the gap; a cut turn uses less of the turn and
+/// has no close call. Every turn still plays commands of the rules.
+#[test]
+fn close_calls_follow_the_gap() {
+    use crate::search::{think_in, LEAN_DEPTH};
+    let run = |state: &State, gap: Option<i64>| {
+        think_in(
+            state,
+            evals(200),
+            &mut opening(),
+            None,
+            (None, LEAN_DEPTH, Some((50, gap))),
+        )
+    };
+    let (mut calls, mut searched, mut cut_evals, mut full_evals) = (0, 0, 0, 0);
+    for seed in 0..6 {
+        for state in positions(seed, &[12, 28]) {
+            let never = run(&state, Some(i64::MIN));
+            if never.opening || never.climbs == 0 {
+                continue;
+            }
+            searched += 1;
+            assert!(!never.close, "seed {seed}");
+            let always = run(&state, Some(i64::MAX));
+            calls += usize::from(always.close);
+            let cut = run(&state, None);
+            assert!(!cut.close, "seed {seed}");
+            cut_evals += cut.evals;
+            full_evals += never.evals;
+            for thought in [&never, &always, &cut] {
+                let mut scratch = state.clone();
+                for &command in &thought.commands {
+                    assert!(scratch.apply(command), "seed {seed}: {command:?} refused");
+                }
             }
         }
     }
+    assert!(searched >= 6, "{searched} positions searched");
+    assert!(calls > 0, "no close call with an unbounded gap");
+    assert!(
+        cut_evals < full_evals,
+        "{cut_evals} tries cut, {full_evals} whole"
+    );
 }

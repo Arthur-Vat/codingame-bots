@@ -6,11 +6,11 @@ parent: ice-and-fire-v041
 hypothesis: Giving E120's deep step a guaranteed part of the turn at game turns 7 to 20, where today's search often uses the whole turn and the deep step rarely runs, makes the bot expose less in the early and middle game and beats `ice-and-fire-v041`.
 change: A switch `GUARANTEED` (`bots/plan/src/search.rs`, `lean_for`): within its game turns, `LEAN_DEPTH`'s deep step (2 candidates, their 2 worst replies, a whole turn search of ours after each) runs in every turn, today's search being cut to a share of the turn; elsewhere `LEAN_DEPTH` as in v041 (in free time only).
 release: none
-sprt: pending
+sprt: not run
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: not reported
 ---
 
@@ -58,4 +58,26 @@ Set before the screening, against `ice-and-fire-v041`, 1,600 pairs each over 4 s
 
 ## Results
 
-Pending.
+Screened on GitHub (run 49144865810), 1,600 pairs each against `ice-and-fire-v041`, the
+run's own maps, 4 shards, at CodinGame's speed and real limit. The commits are
+`d1c1dd3a5` (control), `9ac0e81a1` (`g75`) and `07e215d7f` (`g60`), on the branch
+`claude/ice-and-fire-e150-guaranteed-depth`.
+
+| Experiment | Variant | Elo over ice-and-fire-v041 [95%] |
+|---|---|---|
+| E150 | control | -2.4 [-9.7, +4.9] |
+| E150 | g75 | -11.5 [-21.9, -1.1] |
+| E150 | g60 | -17.6 [-28.2, -7.0] |
+
+One timeout in the control's 3,200 games, none in the others; no crash or invalid move.
+
+- Both variants are below the control, by about 9 and 15 Elo. The larger the share taken
+  from today's search, the larger the loss.
+- At game turns 7 to 9 the deep step already runs in 92% of the turns (the study's
+  section 4), so the cut binds mostly where today's search uses the whole turn, at game
+  turns 10 to 20. There, the time the climbs lose is worth more than what the deep step
+  does with it.
+- It does not say whether the deep step adds anything with that time: a cut with nothing
+  after it would. E151 measures it, and tries the deep step only on close calls.
+
+Decision: dropped. The owner chose (2026-12-13) to try another form of depth (E151).

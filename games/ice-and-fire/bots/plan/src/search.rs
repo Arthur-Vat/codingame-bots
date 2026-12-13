@@ -141,24 +141,29 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     leaf: Leaf::Think,
     free: true,
 });
-/// E150: the game turns (first and last) in which the deep step gets a
-/// guaranteed part of the turn, and today's search's share of the turn
-/// there: `LEAN_DEPTH`'s candidates, replies and leaf, but not in free time
-/// only. Elsewhere `LEAN_DEPTH` as it is. `None`: v041, `LEAN_DEPTH` in every
-/// turn.
-pub const GUARANTEED: Option<(u32, u32, u32)> = None;
+/// E151: the game turns (first and last) in which a turn spends its time
+/// otherwise, today's search's share of the turn there, and the gap:
+/// - with no gap (`None`), a cut turn: today's search has its share of the
+///   turn, as in a lean deep turn (E119), and the rest of the turn is not
+///   used: no deep step;
+/// - with a gap, today's search keeps the whole turn but is checked once, at
+///   the time its climbs would stop with its share of the turn: when its two
+///   best plans then score within the gap, in points, of each other, its
+///   climbs stop there and [`LEAN_DEPTH`]'s step takes the rest of the turn
+///   (not in free time only); otherwise it goes on as in v041.
+///
+/// Elsewhere, and with `None`, v041.
+pub const CLOSE: Option<(u32, u32, u32, Option<i64>)> = None;
 
-/// The deep step for a turn of game turn `turn`: [`LEAN_DEPTH`], or within
-/// [`GUARANTEED`]'s turns the same with today's search cut to its share.
-pub(crate) fn lean_for(turn: u32) -> Option<Lean> {
-    match (GUARANTEED, LEAN_DEPTH) {
-        (Some((first, last, share)), Some(lean)) if (first..=last).contains(&turn) => Some(Lean {
-            share,
-            free: false,
-            ..lean
-        }),
-        _ => LEAN_DEPTH,
-    }
+/// E151: a turn's share of the turn for today's search and its gap (see
+/// [`CLOSE`]).
+pub(crate) type CloseCall = (u32, Option<i64>);
+
+/// [`CLOSE`]'s share and gap for a turn of game turn `turn`, if any.
+pub(crate) fn close_for(turn: u32) -> Option<CloseCall> {
+    CLOSE
+        .filter(|&(first, last, _, _)| (first..=last).contains(&turn))
+        .map(|(_, _, share, gap)| (share, gap))
 }
 
 /// Replies kept in the memory.
@@ -244,6 +249,8 @@ pub struct Thought {
     pub strategic: bool,
     /// The strategic turn's pieces the plan played holds (E077).
     pub pieces: usize,
+    /// E151: whether today's search stopped on a close call for the deep step.
+    pub close: bool,
 }
 
 /// Whether the plan played must have had its own replies searched (E027).
@@ -921,7 +928,7 @@ impl Search {
                 max_evals: (limit.max_evals / share as u64).max(1),
             },
         };
-        let thought = think_in(state, leaf_limit, opening, None, (None, None));
+        let thought = think_in(state, leaf_limit, opening, None, (None, None, None));
         thought.score.unwrap_or_else(|| self.value(state))
     }
 }
@@ -1097,7 +1104,7 @@ impl Search {
         }
         match kind {
             Leaf::Think => {
-                let thought = think_in(state, limit, opening, None, (None, None));
+                let thought = think_in(state, limit, opening, None, (None, None, None));
                 thought.score.unwrap_or_else(|| self.value(state))
             }
             Leaf::Climb | Leaf::Fit => {
@@ -1188,7 +1195,7 @@ pub fn think_with(
         limit,
         opening,
         guide,
-        (DEEP, lean_for(state.game_turn())),
+        (DEEP, LEAN_DEPTH, close_for(state.game_turn())),
     );
     if let Some((_, mines)) = invested {
         thought.commands.splice(0..0, mines);
@@ -1206,13 +1213,14 @@ pub fn think_with(
 }
 
 /// [`think_with`] with the deep step's width: `deep` is [`DEEP`] for a turn
-/// and `None` inside the deep step's own searches (E118), never recursive.
-fn think_in(
+/// and `None` inside the deep step's own searches (E118), never recursive;
+/// `close` is [`close_for`]'s for a turn and `None` inside them.
+pub(crate) fn think_in(
     state: &State,
     limit: Limit,
     opening: &mut Planned,
     guide: Option<Guide>,
-    (deep, lean): (Option<usize>, Option<Lean>),
+    (deep, lean, close): (Option<usize>, Option<Lean>, Option<CloseCall>),
 ) -> Thought {
     let me = state.to_act();
     let mut thought = Thought::default();
@@ -1256,10 +1264,15 @@ fn think_in(
     }
     // A lean deep turn (E119) gives today's search a share of the turn.
     let full = limit;
+    // E151: a cut turn has no deep step.
+    let lean = lean.filter(|_| !matches!(close, Some((_, None))));
     // A free-time one (E120) leaves today's search all of it.
-    let limit = lean
-        .filter(|lean| !lean.free)
-        .map_or(limit, |lean| lean_limit(limit, lean.share));
+    let limit = match close {
+        Some((share, None)) => lean_limit(limit, share),
+        _ => lean
+            .filter(|lean| !lean.free)
+            .map_or(limit, |lean| lean_limit(limit, lean.share)),
+    };
     let at = |share: f64| match (limit.soft, limit.hard) {
         (Some(soft), Some(hard)) => Some(soft + (hard - soft).mul_f64(share)),
         _ => None,
@@ -1295,7 +1308,40 @@ fn think_in(
         .as_ref()
         .filter(|g| g.start)
         .map(|g| Action::Many(g.plan.clone()));
+    // E151: when today's search is checked for a close call (the time its
+    // climbs would stop with its share of the turn, or its share of the
+    // tries), and whether it was one.
+    let mut check = match close {
+        Some((share, Some(gap))) => {
+            let cut = lean_limit(limit, share);
+            let when = match (cut.soft, cut.hard) {
+                (Some(soft), Some(hard)) => Some(soft + (hard - soft).mul_f64(CLIMB_SHARE)),
+                _ => None,
+            };
+            Some((when, cut.max_evals, gap))
+        }
+        _ => None,
+    };
+    let mut close_call = false;
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
+        if let Some((when, tries, gap)) = check.filter(|_| !plans.is_empty()) {
+            let due = match when {
+                Some(when) => Instant::now() >= when,
+                None => search.evals >= tries,
+            };
+            if due {
+                check = None;
+                let mut scores: Vec<i64> = plans
+                    .iter()
+                    .map(|p| search.final_score(p, &memory))
+                    .collect();
+                scores.sort_unstable_by(|a, b| b.cmp(a));
+                if scores.len() >= 2 && scores[0].saturating_sub(scores[1]) <= gap {
+                    close_call = true;
+                    break;
+                }
+            }
+        }
         let started = match start.take() {
             Some(action) => search.forced(state, &action, &memory),
             None => None,
@@ -1418,6 +1464,16 @@ fn think_in(
         scores[index] = Some(search.final_score(&plans[index], &memory));
         best = pick(&scores);
     }
+    // E151: a close call gives the deep step the rest of the turn.
+    let lean = if close_call {
+        lean.map(|lean| Lean {
+            free: false,
+            ..lean
+        })
+    } else {
+        lean
+    };
+    thought.close = close_call;
     if let Some(lean) = lean.filter(|lean| !lean.free || ended_early) {
         let today = best.map(|(_, index)| index);
         let chosen = search.lean_step(&plans, &scores, &memory, (today, lean), (full, opening));
