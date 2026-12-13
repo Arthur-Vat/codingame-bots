@@ -146,7 +146,7 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// there: `LEAN_DEPTH`'s candidates, replies and leaf, but not in free time
 /// only. Elsewhere `LEAN_DEPTH` as it is. `None`: v041, `LEAN_DEPTH` in every
 /// turn.
-pub const GUARANTEED: Option<(u32, u32, u32)> = None;
+pub const GUARANTEED: Option<(u32, u32, u32)> = Some((7, 20, 75));
 
 /// The deep step for a turn of game turn `turn`: [`LEAN_DEPTH`], or within
 /// [`GUARANTEED`]'s turns the same with today's search cut to its share.
