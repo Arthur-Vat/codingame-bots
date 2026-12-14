@@ -66,3 +66,20 @@ Set before the screening, against `ice-and-fire-v042`, 2,400 pairs each over 4 s
 - `w2` or `dedup` at least 8 Elo above the control, interval above 0: worth an SPRT or
   a confirmation on a fresh seed.
 - More timeouts than the control count against a variant.
+
+## Results
+
+[Run 49235307431](https://github.com/Arthur-Vat/codingame-bots/actions/runs/49235307431), against `ice-and-fire-v042`, 2,400 pairs each over 4 shards, at CodinGame's speed and real limit:
+
+| Variant | Elo over ice-and-fire-v042 [95%] | Timeouts (variant / v042) |
+| --- | ---: | ---: |
+| `control` | +6.2 [+0.1, +12.3] | 1 / 2 |
+| `rnd` | −72.4 [−81.7, −63.2] | 0 / 1 |
+| `w2` | −9.4 [−17.9, −1.0] | 0 / 0 |
+| `dedup` | −3.2 [−10.3, +3.9] | 0 / 1 |
+
+Commits: `control` `5caa568`, `rnd` `3b6954e`, `w2` `b640b1f`, `dedup` `c51474a`.
+
+- The control plays as v042 does, so its +6.2 is noise. Its interval only just excludes 0, a reminder that a screening's single estimate can be off by about 6.
+- `rnd` lost by far the most. Near ties are common: in the CodinGame positions of game turns 10 to 20, 86% have another plan within 15 points of the best, about 4.6 plans with the best (at most 6 counted). A random pick therefore changes most moves, where the mean changes about 10%. The ranking among near ties carries much information, and v042's gain is not only from leaving the worst-case pick.
+- Neither refinement beat the mean of all replies: the second-worst reply lost (`w2`, about 16 below the control), and counting own replies once was level with v042 and below the control (`dedup`).
