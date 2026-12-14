@@ -15,7 +15,7 @@ use std::cell::{Cell, RefCell};
 use ice_and_fire_engine::{Command, State};
 
 use super::{Limit, Plan, Reply, Search};
-use crate::eval::eval;
+use crate::eval::{eval, TERMS, WEIGHTS};
 
 thread_local! {
     /// The plan to score on this thread's next search, if any.
@@ -29,6 +29,12 @@ thread_local! {
     static DEEPENED: Cell<Option<Deepened>> = const { Cell::new(None) };
     /// The candidates of the last deep step on this thread, in its order.
     static CANDIDATES: RefCell<Vec<Candidate>> = const { RefCell::new(Vec::new()) };
+    /// The weights of the evaluation on this thread in place of the bot's,
+    /// outside the deep step's leaves: E155's gate values the choice of a
+    /// search with other weights by the teacher with the bot's.
+    static ROOT_WEIGHTS: Cell<Option<[i64; TERMS]>> = const { Cell::new(None) };
+    /// Whether this thread is in a leaf search of the deep step.
+    static IN_LEAF: Cell<bool> = const { Cell::new(false) };
 }
 
 /// One candidate of a deep step (E155), from the searching side.
@@ -75,9 +81,32 @@ pub fn set_leaf_tries(tries: Option<u64>) {
 /// A leaf search's `limit`, with the tries set by [`set_leaf_tries`] if
 /// any.
 pub(super) fn leaf_limit(limit: Limit) -> Limit {
+    IN_LEAF.with(|leaf| leaf.set(true));
     match LEAF_TRIES.with(Cell::get) {
         Some(max_evals) => Limit { max_evals, ..limit },
         None => limit,
+    }
+}
+
+/// Called when a leaf search of the deep step ends.
+pub(super) fn leaf_done() {
+    IN_LEAF.with(|leaf| leaf.set(false));
+}
+
+/// Sets the weights of the evaluation on this thread outside the deep
+/// step's leaves, in place of [`WEIGHTS`] (`None`: the bot's).
+pub fn set_root_weights(weights: Option<[i64; TERMS]>) {
+    ROOT_WEIGHTS.with(|root| root.set(weights));
+}
+
+/// The weights the evaluation uses in place of `w`: those set by
+/// [`set_root_weights`] when `w` is the bot's and this thread is not in a
+/// leaf of the deep step, else `w` (other weights, such as the terms'
+/// check at 100, are kept).
+pub(crate) fn weights(w: &[i64; TERMS]) -> [i64; TERMS] {
+    match ROOT_WEIGHTS.with(Cell::get) {
+        Some(root) if *w == WEIGHTS && !IN_LEAF.with(Cell::get) => root,
+        _ => *w,
     }
 }
 

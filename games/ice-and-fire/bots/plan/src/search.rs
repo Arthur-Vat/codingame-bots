@@ -917,6 +917,8 @@ impl Search {
         #[cfg(feature = "analysis")]
         let leaf_limit = judge::leaf_limit(leaf_limit);
         let thought = think_in(state, leaf_limit, opening, None, (None, None));
+        #[cfg(feature = "analysis")]
+        judge::leaf_done();
         thought.score.unwrap_or_else(|| self.value(state))
     }
 }

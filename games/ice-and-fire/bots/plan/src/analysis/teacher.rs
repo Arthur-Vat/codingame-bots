@@ -4,7 +4,7 @@
 //!
 //! ```text
 //! teacher --positions BANK [--every K] [--part K/N] [--tries N] [--leaf-tries N] [--width N]
-//!         [--rows roots|candidates]
+//!         [--rows roots|candidates] [--weights W1,...,W17]
 //! ```
 //!
 //! The teacher is the turn's search from the position with the deep step
@@ -53,6 +53,14 @@
 //! after the reply its final score takes, from the side to act at the root;
 //! and its `plan`.
 //!
+//! With `--weights`, today's search evaluates with these 17 weights in place
+//! of the bot's (`crate::eval::WEIGHTS`), while the deep step's leaf
+//! searches keep the bot's: `today_deep` is then the teacher's value of the
+//! plan a search with these weights chooses (E155's gate). The leaves are
+//! the states after that search's replies, so its reply model differs too.
+//! The columns of the position's evaluation are the bot's weights' in every
+//! case.
+//!
 //! The scores are from the side to act, on the evaluation's scale. A
 //! position that cannot be read, or whose opening does not end, is reported
 //! on stderr and left out; so is a finished game.
@@ -64,7 +72,9 @@ use std::time::Instant;
 use super::terms::{fixed, raw, NAMES};
 use super::{read_bank, ready, Position};
 use crate::eval::{eval, eval_with, TERMS};
-use crate::search::judge::{clear_deepened, set_leaf_tries, take_candidates, take_deepened};
+use crate::search::judge::{
+    clear_deepened, set_leaf_tries, set_root_weights, take_candidates, take_deepened,
+};
 use crate::search::{think_in, Limit};
 use ice_and_fire_engine::{answer_line, State};
 use ice_and_fire_tactics::eval::WIN;
@@ -85,6 +95,9 @@ pub struct Settings {
     pub width: usize,
     /// One row a candidate rather than one a position.
     pub candidates: bool,
+    /// The weights of today's search in place of the bot's, if any; the
+    /// teacher's leaves keep the bot's.
+    pub weights: Option<[i64; TERMS]>,
 }
 
 /// The columns of a state's evaluation: `threat`, `eval`, `fixed` and the
@@ -141,8 +154,10 @@ pub fn rows(position: &Position, settings: Settings) -> Result<Vec<String>, Stri
     };
     let width = (settings.width > 0).then_some(settings.width);
     set_leaf_tries(Some(settings.leaf_tries));
+    set_root_weights(settings.weights);
     clear_deepened();
     let thought = think_in(&state, limit, &mut opening, None, (width, None));
+    set_root_weights(None);
     set_leaf_tries(None);
     let found = take_deepened();
     let candidates = take_candidates();
@@ -204,6 +219,21 @@ fn part(text: &str) -> Result<(usize, usize), String> {
     Ok((k, n))
 }
 
+/// The weights of `--weights`: 17 numbers separated by commas.
+fn weights(text: &str) -> Result<[i64; TERMS], String> {
+    let values: Vec<i64> = text
+        .split(',')
+        .map(|v| {
+            v.trim()
+                .parse()
+                .map_err(|_| format!("bad --weights value {v}"))
+        })
+        .collect::<Result<_, _>>()?;
+    values
+        .try_into()
+        .map_err(|_| format!("--weights needs {TERMS} values"))
+}
+
 /// Runs `teacher` with its arguments (after the word `teacher`), writing
 /// each row to `out` as soon as it is labelled, so that a run stopped early
 /// keeps the rows it wrote.
@@ -216,6 +246,7 @@ pub fn run_into(args: &[String], out: &mut dyn Write) -> Result<(), String> {
         leaf_tries: LEAF_TRIES,
         width: WIDTH,
         candidates: false,
+        weights: None,
     };
     let mut args = args.iter();
     while let Some(arg) = args.next() {
@@ -240,6 +271,7 @@ pub fn run_into(args: &[String], out: &mut dyn Write) -> Result<(), String> {
                     _ => return Err("--rows must be roots or candidates".into()),
                 };
             }
+            "--weights" => settings.weights = Some(weights(&value()?)?),
             other => return Err(format!("unknown argument {other}")),
         }
     }

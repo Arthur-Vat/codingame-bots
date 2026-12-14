@@ -154,6 +154,8 @@ fn bad_arguments_are_refused() {
         &["--rows", "all"],
         &["--leaf-tries", "0"],
         &["--nope", "1"],
+        &["--weights", "100,100"],
+        &["--weights", "a"],
         &["--tries"],
     ] {
         assert!(run(&args(&bank, extra)).is_err(), "{extra:?}");
@@ -238,4 +240,23 @@ fn run(args: &[String]) -> Result<String, String> {
 
 fn teacher_run(args: &[String]) -> String {
     run(args).expect("a run")
+}
+
+#[test]
+fn other_weights_move_todays_search_alone() {
+    let bank = bank_file("weights");
+    let plain = teacher_run(&args(&bank, &[]));
+    let bots: Vec<String> = crate::eval::WEIGHTS.iter().map(i64::to_string).collect();
+    let same = teacher_run(&args(&bank, &["--weights", &bots.join(",")]));
+    assert_eq!(plain, same, "the bot's own weights change nothing");
+    let flat = teacher_run(&args(&bank, &["--weights", &["100"; TERMS].join(",")]));
+    let (plain, flat) = (rows(&plain), rows(&flat));
+    assert_eq!(plain.len(), flat.len());
+    // The position's evaluation (`threat` to the last term) is the bot's.
+    let terms = 4..7 + TERMS;
+    for (a, b) in plain.iter().zip(&flat) {
+        assert_eq!(a[..4], b[..4]);
+        assert_eq!(a[terms.clone()], b[terms.clone()], "{}", a[0]);
+    }
+    let _ = std::fs::remove_dir_all(bank.parent().expect("a folder"));
 }

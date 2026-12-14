@@ -986,6 +986,9 @@ pub fn eval(state: &State, seat: usize) -> i64 {
 /// [`eval`] with the term weights `w` rather than [`WEIGHTS`].
 #[inline(always)]
 pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
+    // E155: the gate's weights, outside the teacher's leaves.
+    #[cfg(feature = "analysis")]
+    let w = &crate::search::judge::weights(w);
     let movers = [
         movers_from(state, seat, MARGIN_MOVER_LEVEL),
         movers_from(state, 1 - seat, MARGIN_MOVER_LEVEL),
