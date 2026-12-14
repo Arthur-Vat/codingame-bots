@@ -152,7 +152,7 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 /// [`NEAR_TIE`]'s mean: each reply weighs `exp(-(value - worst) / tau)`, with
 /// `tau` the first number up to game turn 12, the second up to 16 and the
 /// third after. `None`: E152's mean.
-pub const NEAR_SOFT: Option<[i64; 3]> = None;
+pub const NEAR_SOFT: Option<[i64; 3]> = Some([30, 100, 300]);
 /// E154: near ties ranked by a mean in which the opponent's climb found for
 /// the plan itself (E019, E027) weighs this many times each other reply.
 /// `None`: E152's mean, every reply alike.
