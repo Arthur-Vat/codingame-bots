@@ -4,13 +4,13 @@ date: 2026-12-14
 pull_request: "#NN"
 parent: ice-and-fire-v042
 hypothesis: The evaluation's 17 weights fitted to the values the deep teacher (E118, about 84 Elo stronger than v042) gives middle-game positions make today's two half-turn search score positions more as a search two half-turns deeper would, and beat `ice-and-fire-v042`.
-change: Step 2 (this commit) adds no change to play. An analysis mode `teacher` of the plan bot (`bots/plan/src/analysis/teacher.rs`) labels each position of a bank with the evaluation's terms and the teacher's value of it, and a study `teacher` of `scripts/study.sh` plays the bot against releases on GitHub, draws middle-game positions of those games and labels them. The candidate's change, the fitted weights, comes with step 3.
-release: none yet
-sprt: pending
-elo: pending
-pairs: pending
-full_time: pending
-decision: pending
+change: None kept; the bot is v042's. The candidates were the evaluation's 17 weights fitted to the teacher, by value (screened, lost) and by ranking (not screened). Tools kept: the plan bot's analysis mode `teacher` (`bots/plan/src/analysis/teacher.rs`: labels, candidate rows, `--weights`), the study `teacher` of `scripts/study.sh`, and the fit and gate scripts in `research/codingame/2026-12-14-teacher-fit/`.
+release: none
+sprt: not run
+elo: none
+pairs: none
+full_time: none
+decision: dropped
 cg_rank: not reported
 ---
 
@@ -182,3 +182,14 @@ leaves over several turns, which one valued choice does not show; or the
 teacher, whose leaves use v042's weights, shares v042's blind spots. Neither
 was tested. The ranking fit's small gains in agreement therefore do not
 predict a gain in games either way.
+
+## Decision
+
+Dropped by the owner (2026-12-14), with no screening of the ranking fit:
+the value fit lost in games, the ranking fit barely raised agreement with
+the teacher on held-out games, and the offline gate that was to decide
+whether to screen it did not see the value fit's losses, so it could not
+vouch for the ranking fit either. The bot stays v042. The teacher's labels,
+the candidate rows and the gate remain usable for other questions; what
+this experiment showed is that the teacher's value of one turn's choice is
+not, as measured here, a stand-in for games when the evaluation changes.
