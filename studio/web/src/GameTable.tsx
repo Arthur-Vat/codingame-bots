@@ -15,6 +15,7 @@ export function PlayerStrip({
   clocks,
   running,
   stats,
+  avatar,
 }: {
   gameId: string;
   session: Session | null;
@@ -24,6 +25,8 @@ export function PlayerStrip({
   running: number | null;
   /** The game's figures for this seat, before the clock. */
   stats?: ReactNode;
+  /** The game's picture of this seat, in place of its mark. */
+  avatar?: ReactNode;
 }) {
   const info = session?.seats[seat];
   const name = info?.name ?? `Player ${seat + 1}`;
@@ -64,7 +67,7 @@ export function PlayerStrip({
   return (
     <div className="player" data-testid={`player-${seat}`}>
       <div className="who">
-        <SeatMark seat={seat} className="chip" game={gameId} />
+        {avatar ?? <SeatMark seat={seat} className="chip" game={gameId} />}
         <b>{name}</b>
         <small>{sub}</small>
       </div>

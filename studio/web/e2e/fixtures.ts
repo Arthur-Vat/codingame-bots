@@ -122,8 +122,18 @@ export function setupMenu(page: Page): Locator {
   return page.getByRole('dialog', { name: 'Game setup' });
 }
 
-/** Opens the menu with the left column's New game button of the Play tab shown. */
+/**
+ * Shows the Options tab of the panel right of the board (off phones), where the game's facts, New
+ * game and the board's settings are while a game is on.
+ */
+export async function showOptions(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: 'Options' }).click();
+}
+
+/** Opens the menu with the New game button of the Play tab shown (in the Options tab). */
 export async function openSetup(page: Page): Promise<Locator> {
+  const tab = page.getByRole('tab', { name: 'Options' });
+  if (await tab.isVisible()) await tab.click();
   await page
     .getByRole('region', { name: 'New game' })
     .filter({ visible: true })

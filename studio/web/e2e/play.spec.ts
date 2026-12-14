@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseMode, openSetup, pageHeights, setupMenu } from './fixtures';
+import { chooseMode, openSetup, pageHeights, setupMenu, showOptions } from './fixtures';
 
 // The server is not run by this job: the API is mocked with page.route. The session below is
 // what the server would send; the mock changes it by hand where the server would.
@@ -610,6 +610,7 @@ test('the Play tab goes on while another tab is shown: its clock runs and its ti
     (route) => route.fulfill({ json: [] }),
   );
   await startTimedFriendGame(page);
+  await showOptions(page);
   await page.getByLabel('Show coordinates').check();
   await page.clock.runFor(5_000);
   await expect(page.getByTestId('clock-0')).toHaveText('0:25');
@@ -685,7 +686,9 @@ const VIEWPORTS = [
 // The squares of the board, without the room kept for the coordinates.
 const board = (page: Page) => page.locator('.uttt-board');
 
-test('the game page fits the window, and its table is as tall as the board', async ({ page }) => {
+test('the game page fits the window, and its panel is as tall as the strips and the board', async ({
+  page,
+}) => {
   const f1 = frame({ marks: [[4, 4, 0]], last: [4, 4] });
   await mockApi(
     page,
@@ -703,11 +706,17 @@ test('the game page fits the window, and its table is as tall as the board', asy
     const fit = await pageHeights(page);
     expect(fit.scroll, `${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(fit.inner);
     const squares = await board(page).boundingBox();
-    const table = await page.locator('.panel.table').boundingBox();
+    // The panel right of the board runs from the top of the opponent's strip, above the board, to
+    // the bottom of ours, under it.
+    const panel = await page.locator('.side-right').boundingBox();
+    const top = await page.getByTestId('player-1').boundingBox();
+    const bottom = await page.getByTestId('player-0').boundingBox();
     expect(squares).not.toBeNull();
-    expect(table).not.toBeNull();
-    expect(Math.abs(table!.y - squares!.y)).toBeLessThanOrEqual(1);
-    expect(Math.abs(table!.y + table!.height - (squares!.y + squares!.height))).toBeLessThanOrEqual(
+    expect(panel).not.toBeNull();
+    expect(top!.y + top!.height).toBeLessThanOrEqual(squares!.y);
+    expect(bottom!.y).toBeGreaterThanOrEqual(squares!.y + squares!.height);
+    expect(Math.abs(panel!.y - top!.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(panel!.y + panel!.height - (bottom!.y + bottom!.height))).toBeLessThanOrEqual(
       1,
     );
     expect(Math.abs(squares!.width - squares!.height)).toBeLessThanOrEqual(1);

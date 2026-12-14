@@ -142,21 +142,23 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   expect(top!.y + top!.height).toBeLessThanOrEqual(map!.y);
   expect(bottom!.y).toBeGreaterThanOrEqual(map!.y + map!.height);
   await expect(page.getByLabel('Moves', { exact: true })).toBeHidden();
-  // End turn is in the bar at the bottom of the screen, beside the menu.
+  // End turn is large, across the screen just above the tab bar at the bottom.
   const end = await panel.getByRole('button', { name: 'End turn' }).boundingBox();
-  const menu = await page.getByRole('button', { name: 'Menu' }).boundingBox();
-  expect(end!.y + end!.height).toBeLessThanOrEqual(844);
-  expect(end!.y).toBeGreaterThan(bottom!.y + bottom!.height);
-  expect(menu!.x + menu!.width).toBeLessThanOrEqual(end!.x);
-  // Nothing reaches under the bar, and its steps are not covered by the turn's buttons.
   const bar = await page.locator('.phone-bar').boundingBox();
+  expect(end!.y + end!.height).toBeLessThanOrEqual(bar!.y);
+  expect(end!.y).toBeGreaterThan(bottom!.y + bottom!.height);
+  expect(end!.width).toBeGreaterThan(390 / 2);
+  expect(bar!.y + bar!.height).toBeLessThanOrEqual(844);
+  // The tab bar's buttons have their names under their icons.
+  await expect(page.locator('.phone-bar')).toContainText('Options');
+  // Nothing of the turn reaches under End turn, and the bar's steps are not covered.
   const turn = await panel.boundingBox();
-  expect(turn!.y + turn!.height).toBeLessThanOrEqual(bar!.y);
+  expect(turn!.y + turn!.height).toBeLessThanOrEqual(end!.y);
   const onTop = (label: string) =>
     page.evaluate<boolean>(`(() => {
       const button = document.querySelector('[aria-label="${label}"]');
       const box = button.getBoundingClientRect();
-      return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === button;
+      return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
     })()`);
   expect(await onTop('Step back')).toBe(true);
   // Takeback is in the bar too, with nothing to take back yet.
@@ -181,7 +183,7 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   await expect(page.locator('.iaf-picker')).toBeHidden();
   const row = await actions.boundingBox();
   expect(row!.y).toBeGreaterThanOrEqual(bottom!.y + bottom!.height);
-  expect(row!.y + row!.height).toBeLessThanOrEqual(bar!.y);
+  expect(row!.y + row!.height).toBeLessThanOrEqual(end!.y);
   expect(await fits()).toBe(true);
   await actions.getByRole('button', { name: /^Level 1 at 1, 0/ }).click();
   await expect(actions).toBeHidden();
@@ -195,7 +197,11 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   const clipped = () =>
     page.evaluate<string[]>(`(() => {
       const out = [];
-      const boxes = [document.querySelector('.top'), ...document.querySelectorAll('.game.play .player')];
+      const boxes = [
+        document.querySelector('.top'),
+        document.querySelector('.phone-bar'),
+        ...document.querySelectorAll('.game.play .player'),
+      ];
       for (const box of boxes) {
         const outer = box.getBoundingClientRect();
         for (const child of box.children) {
@@ -228,16 +234,14 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   await expect(takeback).toBeDisabled();
 
   // The table's buttons are in the menu; after a resignation the result is shown, still in one screen.
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'true');
+  const options = page.getByRole('button', { name: 'Options' });
+  await options.click();
+  await expect(options).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: '⚑ Resign' }).click();
   await page.getByRole('button', { name: 'Confirm resign' }).click();
   await expect(page.getByTestId('result')).toBeVisible();
   await expect(page.getByTestId('result')).toContainText('wins');
-  await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  );
+  await expect(options).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: 'Previous move' })).toBeVisible();
   expect(await fits()).toBe(true);
   const after = await page.getByTestId('end-block').boundingBox();

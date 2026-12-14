@@ -26,6 +26,7 @@ import {
   ownEntry,
   renderers,
   resultDetailFor,
+  seatAvatars,
   seatNamesFor,
   seatStats,
   turnCounters,
@@ -169,6 +170,9 @@ export function GamePage({
   // The phone's menu (its button is drawn on phones only). It is open for the moment it was
   // opened in: a move, a new session, a game's end or the setup menu closes it.
   const [menuAt, setMenuAt] = useState<string | null>(null);
+  // The tab of the panel right of the board, off phones: the game, or the options (the phone's
+  // menu).
+  const [panelTab, setPanelTab] = useState<'play' | 'options'>('play');
   // A request of ours is in flight: input and clocks wait for its answer.
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
@@ -399,6 +403,13 @@ export function GamePage({
   // A hidden tab or the setup menu closes it, as a new moment does.
   if (menuAt !== null && (!active || dialogMode !== null)) setMenuAt(null);
   const menuOpen = menuAt === menuMoment;
+  // A new game, or the end of one, shows the Play tab: the turn, or the result.
+  const tabMoment = `${sessionId}|${over}`;
+  const [tabAt, setTabAt] = useState(tabMoment);
+  if (tabAt !== tabMoment) {
+    setTabAt(tabMoment);
+    setPanelTab('play');
+  }
   const toggleMenu = () => setMenuAt(menuOpen ? null : menuMoment);
 
   // Rematch or New game asked on the analysis board of this session, once the Play tab is shown
@@ -437,6 +448,18 @@ export function GamePage({
       <Stats frame={frame} seat={seat} interactive={playable} />
     );
   const counter = frame === undefined ? null : (ownEntry(turnCounters, gameId)?.(frame) ?? null);
+  const Avatar = ownEntry(seatAvatars, gameId);
+  const strip = (seat: number) => (
+    <PlayerStrip
+      gameId={gameId}
+      session={shownSession}
+      seat={seat}
+      clocks={clocks}
+      running={running}
+      stats={statsOf(seat)}
+      avatar={Avatar === undefined ? undefined : <Avatar seat={seat} />}
+    />
+  );
   const page = (
     <>
       {gamesState.error?.unreachable && (
@@ -445,69 +468,12 @@ export function GamePage({
         </div>
       )}
       <main
-        className={`wrap game play${menuOpen ? ' menu-open' : ''}${session === null ? ' no-game' : ''}`}
+        className={`wrap game play tab-${panelTab}${menuOpen ? ' menu-open' : ''}${session === null ? ' no-game' : ''}`}
         hidden={!active}
         data-testid="play-tab"
       >
-        <aside className="side side-left" id="play-menu">
-          {/* The phone's menu holds the table's buttons too: there, the table shows none. */}
-          {menuOpen && session !== null && (
-            <section className="panel menu-controls" aria-label="Game">
-              <Controls
-                sessionId={session.id}
-                showPlayControls={mode !== 'bots' && !over}
-                takebackTo={controls.takebackTo}
-                resignSeat={controls.resignSeat}
-                canSave={!playing && session.turns.length > 0}
-                saved={over && savedSession === session.id}
-                onTakeback={() => {
-                  setMenuAt(null);
-                  takeback();
-                }}
-                onResign={resign}
-                onSave={() => void save()}
-                onExport={() => void exportFile()}
-              />
-            </section>
-          )}
-          <InfoCard
-            game={game}
-            gameId={gameId}
-            session={shownSession}
-            move={session === null ? null : moveBeingPlayed(session)}
-            clock={clock}
-            problem={gameMissing ? problem : null}
-          />
-          <section className="panel new-game" aria-label="New game">
-            <button
-              className="btn primary"
-              type="button"
-              disabled={game === null}
-              onClick={() => openMenu(lastMode)}
-            >
-              New game
-            </button>
-          </section>
-          <section className="panel toggles" aria-label="Board settings">
-            <span className="label">Board</span>
-            <label className="switch">
-              Show coordinates
-              <input
-                type="checkbox"
-                checked={coordinates}
-                onChange={(event) => setCoordinates(event.target.checked)}
-              />
-            </label>
-            <ThemeSettings gameId={gameId} />
-            <p className="hint">
-              {over
-                ? 'Keys: ← → step, Home/End jump, Space plays.'
-                : 'Keys: ← → step, Home/End jump.'}
-            </p>
-          </section>
-        </aside>
-
         <section className="board-col">
+          {strip(1 - bottom)}
           <div className="board-row">
             <BoardSlot
               showCoordinates={coordinates}
@@ -531,9 +497,8 @@ export function GamePage({
                 />
               ) : undefined}
             </BoardSlot>
-            {/* The bar's place, right of the board, kept so that the board is where the analysis board has it. */}
-            <div className="evalbar off" aria-hidden="true" />
           </div>
+          {strip(bottom)}
           {over ? (
             <PlaybackBar
               cursor={playback.cursor}
@@ -550,16 +515,79 @@ export function GamePage({
         </section>
 
         <aside className="side side-right">
-          {turnPanel}
-          <section className="panel table">
-            <PlayerStrip
+          {/* Off phones: the panel's two tabs. On a phone the bar's Options opens the menu. */}
+          <div className="panel-tabs" role="tablist" aria-label="Panel">
+            {(['play', 'options'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={panelTab === tab}
+                onClick={() => setPanelTab(tab)}
+              >
+                {tab === 'play' ? 'Play' : 'Options'}
+              </button>
+            ))}
+          </div>
+          <aside className="side side-left" id="play-menu">
+            {/* The phone's menu holds the table's buttons too: there, the table shows none. */}
+            {menuOpen && session !== null && (
+              <section className="panel menu-controls" aria-label="Game">
+                <Controls
+                  sessionId={session.id}
+                  showPlayControls={mode !== 'bots' && !over}
+                  takebackTo={controls.takebackTo}
+                  resignSeat={controls.resignSeat}
+                  canSave={!playing && session.turns.length > 0}
+                  saved={over && savedSession === session.id}
+                  onTakeback={() => {
+                    setMenuAt(null);
+                    takeback();
+                  }}
+                  onResign={resign}
+                  onSave={() => void save()}
+                  onExport={() => void exportFile()}
+                />
+              </section>
+            )}
+            <InfoCard
+              game={game}
               gameId={gameId}
               session={shownSession}
-              seat={1 - bottom}
-              clocks={clocks}
-              running={running}
-              stats={statsOf(1 - bottom)}
+              move={session === null ? null : moveBeingPlayed(session)}
+              clock={clock}
+              problem={gameMissing ? problem : null}
             />
+            <section className="panel new-game" aria-label="New game">
+              <button
+                className="btn primary"
+                type="button"
+                disabled={game === null}
+                onClick={() => openMenu(lastMode)}
+              >
+                New game
+              </button>
+            </section>
+            <section className="panel toggles" aria-label="Board settings">
+              <span className="label">Board</span>
+              <label className="switch">
+                Show coordinates
+                <input
+                  type="checkbox"
+                  checked={coordinates}
+                  onChange={(event) => setCoordinates(event.target.checked)}
+                />
+              </label>
+              <ThemeSettings gameId={gameId} />
+              <p className="hint">
+                {over
+                  ? 'Keys: ← → step, Home/End jump, Space plays.'
+                  : 'Keys: ← → step, Home/End jump.'}
+              </p>
+            </section>
+          </aside>
+          {turnPanel}
+          <section className="panel table">
             <MoveList
               gameId={gameId}
               session={shownSession}
@@ -598,14 +626,6 @@ export function GamePage({
                 })}
               />
             )}
-            <PlayerStrip
-              gameId={gameId}
-              session={shownSession}
-              seat={bottom}
-              clocks={clocks}
-              running={running}
-              stats={statsOf(bottom)}
-            />
           </section>
         </aside>
         {/* On a phone the game's turn counter sits at the right end of the top bar. */}
@@ -615,19 +635,19 @@ export function GamePage({
             {counter}
           </span>
         )}
-        {/* On a phone: the bar along the bottom of the screen, with the menu, the steps back and
-            forward and Takeback. The turn's buttons and the playback cover its right part when
-            shown. */}
+        {/* On a phone: the tab bar along the bottom of the screen, with the menu (Options), the steps
+            back and forward and Takeback, each an icon over its name. The turn's buttons, or the
+            playback, are just above it. */}
         <div className="phone-bar">
           <button
             type="button"
             className="btn"
-            aria-label="Menu"
             aria-expanded={menuOpen}
             aria-controls="play-menu"
             onClick={toggleMenu}
           >
-            ☰
+            <span aria-hidden="true">☰</span>
+            <small>Options</small>
           </button>
           {!over && (
             <>
@@ -638,7 +658,8 @@ export function GamePage({
                 disabled={latest < 1 || shown <= 0}
                 onClick={() => step('ArrowLeft')}
               >
-                ◀
+                <span aria-hidden="true">◀</span>
+                <small>Back</small>
               </button>
               <button
                 type="button"
@@ -647,18 +668,19 @@ export function GamePage({
                 disabled={atLatest}
                 onClick={() => step('ArrowRight')}
               >
-                ▶
+                <span aria-hidden="true">▶</span>
+                <small>Forward</small>
               </button>
               {mode !== null && mode !== 'bots' && (
                 <button
                   type="button"
                   className="btn takeback"
                   aria-label="Take back the last turn"
-                  title="Takeback"
                   disabled={controls.takebackTo === null}
                   onClick={takeback}
                 >
-                  ↶
+                  <span aria-hidden="true">↶</span>
+                  <small>Take back</small>
                 </button>
               )}
             </>

@@ -1,6 +1,19 @@
+import { useGameTheme } from '../../gameThemes';
 import { useEditProps } from './Editor';
 import { BoltIcon, CoinIcon, TrendIcon } from './icons';
+import { pieceThemeOf, pieceUrl, sideName } from './themes';
 import { asIceAndFireFrame, TURNS } from './view';
+
+/** A seat's headquarters, in the chosen pieces, on a square tinted with the seat's side. */
+export function SeatAvatar({ seat }: { seat: number }) {
+  const pieces = pieceThemeOf(useGameTheme('ice-and-fire').pieces).id;
+  const side = seat === 0 ? 0 : 1;
+  return (
+    <span className={`avatar seat-${side}`} aria-hidden="true">
+      <img src={pieceUrl(pieces, `hq-${sideName(side)}`)} alt="" />
+    </span>
+  );
+}
 
 /**
  * A seat's gold, income and military power as chips with icons, for the player's strip. On the

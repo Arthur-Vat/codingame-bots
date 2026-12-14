@@ -9,6 +9,7 @@ import {
   record,
   recordView,
   setupMenu,
+  showOptions,
 } from './fixtures';
 import { mockAnalysis } from './analysisMock';
 
@@ -272,8 +273,11 @@ test('a finished session stays in the Play tab, and is saved and exported there'
   await page.route('**/api/sessions/ab12/record', (route) => route.fulfill({ json: record() }));
   await page.goto('/#/game/uttt/ab12');
 
+  // The game's facts are in the Options tab; the result, the end block and the buttons in Play.
+  await showOptions(page);
   await expect(shown(page.getByText('Played here'))).toBeVisible();
   await expect(page.getByText('uttt-v010, ≈ 100 ms').first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Play' }).click();
   await expect(page.getByTestId('result')).toContainText('0–1 · O wins');
   await expect(page.getByTestId('playback')).toBeVisible();
   const start = await slotBox(page);
@@ -386,7 +390,9 @@ test('a finished game stays in the Play tab: three after-game actions, the keys 
   await expect(page.getByTestId('playback-slot')).toHaveCount(0);
   // The engine's panel lives on the analysis board, never on the Play tab.
   await expect(page.getByTestId('engine-panel')).toHaveCount(0);
+  await showOptions(page);
   await expect(page.getByText('Keys: ← → step, Home/End jump, Space plays.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Play' }).click();
   // It opens on the first frame, paused (a game between two bots is not shown while it is played).
   await expect(cell(page, 4, 4, 'X')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'First move' })).toBeDisabled();
@@ -462,9 +468,12 @@ test('a game against a person ends with the end block and the Analysis board lin
   await expect(page).toHaveURL(/#\/game\/uttt\/ab12$/);
 });
 
-// With the engine's panel, bar and chart on the analysis board the board is where the game page has it.
+// The board stays where it is when the game ends (the playback bar takes the room kept for it), and
+// the analysis board has it in one place, with the engine's panel, bar and chart or without. The
+// Play tab, laid out as chess apps do (the players' strips above and below the board, one panel
+// right of it), has the board elsewhere than the analysis board.
 for (const analysis of [false, true]) {
-  test(`the board keeps its place: running game, finished game, analysis board${analysis ? ' with the engine' : ''}`, async ({
+  test(`the board keeps its place: running game and finished game, analysis boards${analysis ? ' with the engine' : ''}`, async ({
     page,
   }) => {
     await mockSaved(page, recordView(), analysis);
@@ -488,17 +497,17 @@ for (const analysis of [false, true]) {
 
     await page.goto(`/#/game/uttt/analysis/saved/${SAVED}`);
     await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
-    expect(await slotBox(page)).toEqual(running);
+    const board = await slotBox(page);
 
     // The analysis board of the game just played, too.
     await mockSessionView(page);
     await page.goto('/#/game/uttt/analysis/session/ab12');
     await expect(shown(page.getByText('Played here'))).toBeVisible();
-    expect(await slotBox(page)).toEqual(running);
+    expect(await slotBox(page)).toEqual(board);
   });
 }
 
-test('the analysis board fits the window, with the playback bar and a table as tall as the board', async ({
+test('the analysis board fits the window, with the playback bar and a table as tall as the board, and so does a finished game', async ({
   page,
 }) => {
   await mockSaved(page);
@@ -523,11 +532,19 @@ test('the analysis board fits the window, with the playback bar and a table as t
       expect(fit.scroll, name).toBeLessThanOrEqual(fit.inner);
       const bar = await shown(page.getByTestId('playback')).boundingBox();
       expect(bar!.y + bar!.height, name).toBeLessThanOrEqual(viewport.height);
-      const squares = await shown(page.locator('.uttt-board')).boundingBox();
-      const table = await shown(page.locator('.panel.table')).boundingBox();
-      expect(Math.abs(table!.y - squares!.y), name).toBeLessThanOrEqual(1);
+      // The analysis board's table is as tall as the squares; the Play tab's panel is as tall as
+      // the players' strips and the board between them.
+      const play = where === 'finished game';
+      const top = await shown(
+        play ? page.getByTestId('player-1') : page.locator('.uttt-board'),
+      ).boundingBox();
+      const bottom = await shown(
+        play ? page.getByTestId('player-0') : page.locator('.uttt-board'),
+      ).boundingBox();
+      const table = await shown(page.locator(play ? '.side-right' : '.panel.table')).boundingBox();
+      expect(Math.abs(table!.y - top!.y), name).toBeLessThanOrEqual(1);
       expect(
-        Math.abs(table!.y + table!.height - (squares!.y + squares!.height)),
+        Math.abs(table!.y + table!.height - (bottom!.y + bottom!.height)),
         name,
       ).toBeLessThanOrEqual(1);
     }

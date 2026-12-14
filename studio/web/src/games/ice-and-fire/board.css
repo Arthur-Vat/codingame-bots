@@ -366,7 +366,7 @@
   gap: 2px 8px;
   padding: 4px 6px;
   background: var(--panel-2, #2f2d2a);
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .turn-list .cmd {
@@ -391,6 +391,12 @@
 .turn-list button {
   min-width: 32px;
   min-height: 32px;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.turn-list button:hover {
+  background: var(--line, #3a3835);
 }
 
 .turn-panel .row {
