@@ -6,12 +6,12 @@ parent: ice-and-fire-v042
 hypothesis: Near ties ranked by a soft worst case of their replies, the worst counting most and milder replies less, the more so later in the game, pick better plans than v042's plain mean, because the soft worst case predicts the damage of real replies better than both the worst case and the mean.
 change: Two switches beside E152's (`bots/plan/src/search.rs`): `NEAR_SOFT` ranks near ties by the mean of their replies each weighing `exp(-(value - worst) / tau)`, `tau` by game turn; `NEAR_CLIMB` by a mean in which the opponent's climb found for the plan itself weighs more. Both off is v042.
 release: none
-sprt: pending
+sprt: not run
 elo: none
 pairs: none
 full_time: none
-decision: pending
-cg_rank: not reported
+decision: dropped
+cg_rank: none
 ---
 
 ## Why
@@ -88,3 +88,10 @@ Commits: `control` `4525292`, `soft` `96a9cd7`, `soft100` `ece7f4c`, `climb` `14
 - `soft` is about 6 above the control, below the 8 the rules ask, its interval across 0: inconclusive by the rules set before. Its 3 timeouts against none for the control count against it, though 3 in 4,800 games are within noise.
 - `soft100` lost to the control by about 3 and to `soft` by about 10: if the soft worst case helps, it is with a small `tau` early in the game, as the study fitted.
 - `climb` is level.
+
+## Decision
+
+The owner chose (2026-12-14) not to confirm `soft` and to drop E154: even if real, its gain
+would likely be below +15 and wait for another (ADR 0062). The next step is a bigger bet on
+the search or the evaluation. The code stays reachable on the branch
+`claude/ice-and-fire-e154-soft-worst` (commits above).
