@@ -109,7 +109,7 @@ test('the board fits a phone: no sideways scrolling at 360 px wide', async ({ pa
   expect(wider).toBe(false);
 });
 
-test('on a phone the Play page gives the map the whole width, without the move list, and keeps End turn in sight', async ({
+test('on a phone the Play page fits the screen: the map, the strips, the turn and a bar, never a scroll', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -124,7 +124,13 @@ test('on a phone the Play page gives the map the whole width, without the move l
   const panel = page.getByRole('region', { name: 'Your turn' });
   await expect(panel).toBeVisible({ timeout: 120_000 });
 
-  // The map spans the page but for a few pixels of margin, with the coordinates off by default.
+  // The page is the screen: nothing to scroll, either way.
+  const fits = () =>
+    page.evaluate<boolean>(
+      'document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth',
+    );
+  expect(await fits()).toBe(true);
+  // On a tall phone the map spans the width, square, with the coordinates off by default.
   const map = await page.getByRole('application', { name: /^Turn editor map/ }).boundingBox();
   expect(map).not.toBeNull();
   expect(map!.x).toBeLessThanOrEqual(12);
@@ -136,19 +142,26 @@ test('on a phone the Play page gives the map the whole width, without the move l
   expect(top!.y + top!.height).toBeLessThanOrEqual(map!.y);
   expect(bottom!.y).toBeGreaterThanOrEqual(map!.y + map!.height);
   await expect(page.getByLabel('Moves', { exact: true })).toBeHidden();
-  // End turn stays within the screen, without scrolling.
+  // End turn is in the bar at the bottom of the screen, beside the menu.
   const end = await panel.getByRole('button', { name: 'End turn' }).boundingBox();
+  const menu = await page.getByRole('button', { name: 'Menu' }).boundingBox();
   expect(end!.y + end!.height).toBeLessThanOrEqual(844);
-  const wider = await page.evaluate<boolean>(
-    'document.documentElement.scrollWidth > document.documentElement.clientWidth',
-  );
-  expect(wider).toBe(false);
+  expect(end!.y).toBeGreaterThan(bottom!.y + bottom!.height);
+  expect(menu!.x + menu!.width).toBeLessThanOrEqual(end!.x);
 
-  // The move list's result line is kept: after a resignation it says who won.
+  // The table's buttons are in the menu; after a resignation the result is shown, still in one screen.
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: '⚑ Resign' }).click();
   await page.getByRole('button', { name: 'Confirm resign' }).click();
   await expect(page.getByTestId('result')).toBeVisible();
   await expect(page.getByTestId('result')).toContainText('wins');
+  await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await expect(page.getByRole('button', { name: 'Previous move' })).toBeVisible();
+  expect(await fits()).toBe(true);
 });
 
 test('the board is drawn with the default themes, and the choice is made in Board settings and remembered', async ({

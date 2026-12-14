@@ -4,7 +4,8 @@
   "description": "Play and study the CodinGame bots.",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "background_color": "#161512",
   "theme_color": "#161512",
   "icons": [

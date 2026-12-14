@@ -164,6 +164,9 @@ export function GamePage({
   // The menu has opened by itself since the Play tab was last shown without a game.
   const [autoOpened, setAutoOpened] = useState(false);
   const [coordinates, setCoordinates] = useState(false);
+  // The phone's menu (its button is drawn on phones only). It is open for the moment it was
+  // opened in: a move, a new session, a game's end or the setup menu closes it.
+  const [menuAt, setMenuAt] = useState<string | null>(null);
   // A request of ours is in flight: input and clocks wait for its answer.
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
@@ -350,6 +353,13 @@ export function GamePage({
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
+  /** One step back or forward, as the keys ← → do: the phone has no keys. */
+  const step = (key: 'ArrowLeft' | 'ArrowRight') => {
+    if (over || latest < 0) return;
+    const next = cursorAfterKey(key, shown, latest);
+    if (next !== undefined) setPinned(next === null ? null : { sessionId, frame: next });
+  };
+
   const pickTurn = (turn: number) => {
     if (shownSession === null) return;
     const frame = frameAfterTurn(turn, shownSession.opening_turns);
@@ -378,6 +388,9 @@ export function GamePage({
       : null;
   const mode = shownSession === null ? null : sessionMode(shownSession);
   const gameInProgress = hasGameInProgress(session);
+  const menuMoment = `${sessionId}|${shownSession?.turns.length ?? -1}|${shownSession?.status}|${dialogMode}`;
+  const menuOpen = menuAt === menuMoment;
+  const toggleMenu = () => setMenuAt(menuOpen ? null : menuMoment);
 
   // Rematch or New game asked on the analysis board of this session, once the Play tab is shown
   // with the finished game. The request is cleared as it is taken; a request taken already (the
@@ -416,8 +429,32 @@ export function GamePage({
           <ServerNotice />
         </div>
       )}
-      <main className="wrap game play" hidden={!active} data-testid="play-tab">
-        <aside className="side side-left">
+      <main
+        className={`wrap game play${menuOpen ? ' menu-open' : ''}${session === null ? ' no-game' : ''}`}
+        hidden={!active}
+        data-testid="play-tab"
+      >
+        <aside className="side side-left" id="play-menu">
+          {/* The phone's menu holds the table's buttons too: there, the table shows none. */}
+          {menuOpen && session !== null && (
+            <section className="panel menu-controls" aria-label="Game">
+              <Controls
+                sessionId={session.id}
+                showPlayControls={mode !== 'bots' && !over}
+                takebackTo={controls.takebackTo}
+                resignSeat={controls.resignSeat}
+                canSave={!playing && session.turns.length > 0}
+                saved={over && savedSession === session.id}
+                onTakeback={() => {
+                  setMenuAt(null);
+                  takeback();
+                }}
+                onResign={resign}
+                onSave={() => void save()}
+                onExport={() => void exportFile()}
+              />
+            </section>
+          )}
           <InfoCard
             game={game}
             gameId={gameId}
@@ -554,6 +591,45 @@ export function GamePage({
             />
           </section>
         </aside>
+        {/* On a phone: the bar along the bottom of the screen, with the menu and the steps back
+            and forward. The turn's buttons and the playback cover its right part when shown. */}
+        <div className="phone-bar">
+          <button
+            type="button"
+            className="btn"
+            aria-label="Menu"
+            aria-expanded={menuOpen}
+            aria-controls="play-menu"
+            onClick={toggleMenu}
+          >
+            ☰
+          </button>
+          {!over && (
+            <>
+              <button
+                type="button"
+                className="btn"
+                aria-label="Step back"
+                disabled={latest < 1 || shown <= 0}
+                onClick={() => step('ArrowLeft')}
+              >
+                ◀
+              </button>
+              <button
+                type="button"
+                className="btn"
+                aria-label="Step forward"
+                disabled={atLatest}
+                onClick={() => step('ArrowRight')}
+              >
+                ▶
+              </button>
+            </>
+          )}
+        </div>
+        {menuOpen && (
+          <div className="menu-backdrop" aria-hidden="true" onClick={() => setMenuAt(null)} />
+        )}
       </main>
       <Toast text={active ? toast.text : null} />
       {active && dialogMode !== null && game !== null && (
