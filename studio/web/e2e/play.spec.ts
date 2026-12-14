@@ -681,6 +681,8 @@ const VIEWPORTS = [
   { width: 1536, height: 730 },
   { width: 1366, height: 650 },
   { width: 1920, height: 970 },
+  // Between a phone and the wide layout: two columns, the panel 320 px wide.
+  { width: 1024, height: 768 },
 ];
 
 // The squares of the board, without the room kept for the coordinates.

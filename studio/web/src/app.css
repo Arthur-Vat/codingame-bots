@@ -1987,6 +1987,14 @@ html {
   background: var(--seat-1-tint);
 }
 
+/* The side to move: a ring around its avatar (or mark). */
+.player.to-move .avatar,
+.player.to-move .chip {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent-text);
+}
+
 .player .stats {
   display: flex;
   gap: 6px;
@@ -2501,7 +2509,7 @@ button.engine-pick:disabled {
   border: 0;
   background: transparent;
   padding: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
 }
 

@@ -529,7 +529,7 @@ export function GamePage({
               </button>
             ))}
           </div>
-          <aside className="side side-left" id="play-menu">
+          <div className="side side-left" id="play-menu">
             {/* The phone's menu holds the table's buttons too: there, the table shows none. */}
             {menuOpen && session !== null && (
               <section className="panel menu-controls" aria-label="Game">
@@ -585,7 +585,7 @@ export function GamePage({
                   : 'Keys: ← → step, Home/End jump.'}
               </p>
             </section>
-          </aside>
+          </div>
           {turnPanel}
           <section className="panel table">
             <MoveList

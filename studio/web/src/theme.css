@@ -10,9 +10,11 @@
   --fg: #cbd5e1;
   --fg-strong: #f1f5f9;
   --muted: #8b98ad;
-  --accent: #6366f1;
-  --accent-hover: #7577f3;
-  --accent-edge: #4338ca;
+  --accent: #4f46e5;
+  --accent-hover: #5b53ea;
+  --accent-edge: #3730a3;
+  /* The accent as text, light enough to read on the panels. */
+  --accent-text: #818cf8;
   --accent-soft: rgba(99, 102, 241, 0.2);
   /* The bottom edge of a raised button. */
   --raise-edge: #0b1220;
