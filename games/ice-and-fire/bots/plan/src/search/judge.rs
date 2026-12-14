@@ -14,7 +14,7 @@ use std::cell::{Cell, RefCell};
 
 use ice_and_fire_engine::{Command, State};
 
-use super::{Plan, Reply, Search};
+use super::{Limit, Plan, Reply, Search};
 use crate::eval::eval;
 
 thread_local! {
@@ -52,9 +52,13 @@ pub fn set_leaf_tries(tries: Option<u64>) {
     LEAF_TRIES.with(|t| t.set(tries));
 }
 
-/// The tries of each leaf search, if set.
-pub(super) fn leaf_tries() -> Option<u64> {
-    LEAF_TRIES.with(Cell::get)
+/// A leaf search's `limit`, with the tries set by [`set_leaf_tries`] if
+/// any.
+pub(super) fn leaf_limit(limit: Limit) -> Limit {
+    match LEAF_TRIES.with(Cell::get) {
+        Some(max_evals) => Limit { max_evals, ..limit },
+        None => limit,
+    }
 }
 
 /// Called by the deep step for each candidate, `today` whether it is today's
@@ -69,22 +73,24 @@ pub(super) fn deep_candidate(today: bool, deep: i64) {
     }
 }
 
-/// Called by the deep step at its end: today's score, the deep score of the
-/// candidate played and whether it differs from today's, the candidates and
+/// Called by the deep step at its end: today's score, the candidates (by
+/// index among the plans), the best (its deep score, whether it is today's,
+/// its rank among the candidates) and today's index, and the candidates and
 /// their leaves.
 pub(super) fn deep_end(
-    today: i64,
-    best: Option<(i64, bool)>,
-    (candidates, leaves): (usize, usize),
+    today_score: i64,
+    candidates: &[usize],
+    (best, today): (Option<(i64, bool, usize)>, usize),
+    (count, leaves): (usize, usize),
 ) {
     DEEPENED.with(|d| {
         let mut found = d.get().unwrap_or_default();
-        found.today = today;
-        if let Some((deep, differs)) = best {
+        found.today = today_score;
+        if let Some((deep, _, rank)) = best {
             found.deep = deep;
-            found.differs = differs;
+            found.differs = candidates[rank] != today;
         }
-        found.candidates = candidates;
+        found.candidates = count;
         found.leaves = leaves;
         d.set(Some(found));
     });

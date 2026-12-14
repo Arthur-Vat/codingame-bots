@@ -10,7 +10,7 @@ name: Study
 # written to GitHub.
 #
 # Inputs (all text, checked by `plan` before anything is built):
-#   study   one of the studies in scripts/study.sh (today: oracle)
+#   study   one of the studies in scripts/study.sh (today: oracle, teacher)
 #   ref     a commit SHA (7 to 40 hex digits), a branch or a tag of this
 #           repository, whose tree holds the study's code
 #   args    the study's arguments, separated by spaces, checked by the
@@ -37,7 +37,7 @@ on:
   workflow_dispatch:
     inputs:
       study:
-        description: "Study, one of scripts/study.sh's list (oracle)"
+        description: "Study, one of scripts/study.sh's list (oracle, teacher)"
         type: string
         required: true
       ref:

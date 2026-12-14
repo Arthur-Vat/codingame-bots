@@ -882,11 +882,7 @@ impl Search {
             }
         }
         #[cfg(feature = "analysis")]
-        judge::deep_end(
-            score_of(today),
-            best.map(|(deep, _, rank)| (deep, candidates[rank] != today)),
-            self.deep_stats,
-        );
+        judge::deep_end(score_of(today), &candidates, (best, today), self.deep_stats);
         best.map(|(_, _, rank)| candidates[rank])
     }
 
@@ -919,10 +915,7 @@ impl Search {
         };
         // E155: the teacher's leaves get a set number of tries each.
         #[cfg(feature = "analysis")]
-        let leaf_limit = judge::leaf_tries().map_or(leaf_limit, |max_evals| Limit {
-            max_evals,
-            ..leaf_limit
-        });
+        let leaf_limit = judge::leaf_limit(leaf_limit);
         let thought = think_in(state, leaf_limit, opening, None, (None, None));
         thought.score.unwrap_or_else(|| self.value(state))
     }

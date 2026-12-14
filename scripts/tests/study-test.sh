@@ -45,7 +45,11 @@ git_in add -A
 git_in commit -q -m oracle
 first="$(git_in rev-parse HEAD)"
 git_in checkout -q -b claude/work
-git_in commit -q --allow-empty -m work
+mkdir -p "$repo/games/ice-and-fire/releases" "$repo/games/ice-and-fire/bots/plan/src/analysis"
+touch "$repo/games/ice-and-fire/releases/ice-and-fire-v041.rs" "$repo/games/ice-and-fire/releases/ice-and-fire-v040.rs"
+touch "$repo/games/ice-and-fire/bots/plan/src/analysis/teacher.rs"
+git_in add -A
+git_in commit -q -m work
 work="$(git_in rev-parse HEAD)"
 git_in tag v1 "$first"
 git_in checkout -q -b main-line "$first"
@@ -125,6 +129,39 @@ bad "plans with .." "--from must be" "--from games/ice-and-fire/a/../x.tsv"
 bad "plans that are a folder" "does not exist" "--from games/ice-and-fire/research/folder.tsv"
 bad "missing plans" "does not exist" "--from games/ice-and-fire/research/plans/run-2.tsv"
 bad "a line break in the arguments" "args may hold only" $'--player a\n::error::x'
+
+# ---- the teacher study ----
+teacher() { # teacher <args> [KEY=value]...: plan of the teacher study
+  run "$@" STUDY=teacher
+}
+teacher_bad() { # teacher_bad <description> <needle> <args> [KEY=value]...
+  local description="$1" needle="$2"
+  shift 2
+  bad "$description" "$needle" "$@" STUDY=teacher
+}
+teacher "--opponents ice-and-fire-v041,ice-and-fire-v040"
+expect "teacher, defaults: status" "$status" 0
+contains "teacher, defaults" "$output" "study=teacher"
+contains "teacher, defaults" "$output" "args=--opponents ice-and-fire-v041,ice-and-fire-v040 --pairs 125 --positions 1500 --seed 155"
+teacher "--width 4 --positions 20000 --opponents ice-and-fire-v041 --leaf-tries 800 --pairs 1000 --seed 7 --tries 100000"
+expect "teacher, every setting: status" "$status" 0
+contains "teacher, every setting, in a fixed order" "$output" "args=--opponents ice-and-fire-v041 --pairs 1000 --positions 20000 --seed 7 --tries 100000 --leaf-tries 800 --width 4"
+teacher_bad "teacher without opponents" "--opponents is required" "--pairs 10"
+teacher_bad "teacher, no arguments" "--opponents is required" ""
+teacher_bad "teacher, an opponent missing" "ice-and-fire-v039.rs does not exist" "--opponents ice-and-fire-v039"
+teacher_bad "teacher, an opponent not a release name" "--opponents must be" "--opponents v041"
+teacher_bad "teacher, an opponent outside the releases" "--opponents must be" "--opponents ice-and-fire-v041/../x"
+teacher_bad "teacher, 9 opponents" "--opponents must be" "--opponents $(printf 'ice-and-fire-v041,%.0s' 1 2 3 4 5 6 7 8)ice-and-fire-v040"
+teacher_bad "teacher, pairs 0" "--pairs must be" "--opponents ice-and-fire-v041 --pairs 0"
+teacher_bad "teacher, pairs 1001" "--pairs must be" "--opponents ice-and-fire-v041 --pairs 1001"
+teacher_bad "teacher, positions 20001" "--positions must be" "--opponents ice-and-fire-v041 --positions 20001"
+teacher_bad "teacher, a seed of 10 digits" "--seed must be" "--opponents ice-and-fire-v041 --seed 1234567890"
+teacher_bad "teacher, tries 0" "--tries must be" "--opponents ice-and-fire-v041 --tries 0"
+teacher_bad "teacher, leaf tries 100001" "--leaf-tries must be" "--opponents ice-and-fire-v041 --leaf-tries 100001"
+teacher_bad "teacher, width 33" "--width must be" "--opponents ice-and-fire-v041 --width 33"
+teacher_bad "teacher, an oracle flag" "unknown argument '--player'" "--opponents ice-and-fire-v041 --player a"
+teacher_bad "teacher, a flag twice" "is given twice" "--opponents ice-and-fire-v041 --opponents ice-and-fire-v040"
+teacher_bad "teacher, no mode at the ref" "teacher.rs does not exist" "--opponents ice-and-fire-v041" REF=v1
 
 # ---- run checks its own inputs ----
 status=0

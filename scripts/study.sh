@@ -184,6 +184,8 @@ teacher_args() {
   shift
   local words=("$@") kept=() flag value seen=" " i name names=()
   local -A settings=([--pairs]=125 [--positions]=1500 [--seed]=155)
+  git cat-file -e "$sha:games/ice-and-fire/bots/plan/src/analysis/teacher.rs" 2>/dev/null ||
+    die "teacher: games/ice-and-fire/bots/plan/src/analysis/teacher.rs does not exist at ${sha:0:7}"
   ((${#words[@]} % 2 == 0)) || die "teacher: arguments come as --flag value pairs"
   for ((i = 0; i < ${#words[@]}; i += 2)); do
     flag="${words[i]}"
@@ -230,8 +232,6 @@ teacher_args() {
     settings[$flag]="$value"
   done
   [[ -n ${settings[--opponents]:-} ]] || die "teacher: --opponents is required"
-  git cat-file -e "$sha:games/ice-and-fire/bots/plan/src/analysis/teacher.rs" 2>/dev/null ||
-    die "teacher: games/ice-and-fire/bots/plan/src/analysis/teacher.rs does not exist at ${sha:0:7}"
   for flag in --opponents --pairs --positions --seed --tries --leaf-tries --width; do
     if [[ -n ${settings[$flag]:-} ]]; then
       kept+=("$flag" "${settings[$flag]}")
