@@ -46,3 +46,37 @@ it, with the caps that a faster core would let grow with the time.
 `THINK_SCALE` multiplies the first turn's time too (capped at 10 there), as
 a faster core would. Against `ice-and-fire-v042`, 1,600 pairs a variant,
 5 shards.
+
+## Screening
+
+Against `ice-and-fire-v042`, 1,600 pairs a variant, 5 shards, 6,000 ms more
+before a timeout for every bot
+([run 49286652520](https://github.com/Arthur-Vat/codingame-bots/actions/runs/49286652520)):
+
+| Variant | Time | Caps | Elo over `ice-and-fire-v042` [95%] |
+|---|---:|---:|---|
+| `control` | 1 | 1 | +4.1 [−3.3, +11.5] |
+| `t05` | 0.5 | 1 | −62.3 [−73.4, −51.4] |
+| `t2` | 2 | 2 | +37.9 [+26.9, +49.0] |
+| `t4` | 4 | 4 | +55.6 [+44.2, +67.1] |
+
+Commits: `control` `588dfe28f`, `t05` `50a2a72e5`, `t2` `409f4b1dc`, `t4`
+`c79423246`. No fault in any variant or in the baseline.
+
+## What was learned
+
+v042 turns time into strength far better than v034 did (E117: three times
++17.6, ten times +23.3). Twice the time and caps is worth about +38 Elo, four
+times about +56, and half the time costs about 62. Each doubling is worth less
+than the one before: −62 → 0 → +38 → +56. The likely
+reason for the change since E117 is E120's deep step, which runs in the time
+today's search leaves free, but these games do not show it: the variants
+change the time and the caps together, and only against v042 in self-play.
+
+What it means for bet B: if a core's speed works as these variants' extra
+time did, a core twice as fast would be worth about +38 Elo in self-play,
+above the +20 that this entry set as worth building for, and each 10% of
+speed about +5 (a doubling's +38 spread on a log scale). Two things are not
+measured: how much of the gain the larger caps bring by themselves (E117's
+1,000 climbs at today's time brought nothing on v034), and whether the gain
+holds against other bots than v042.
