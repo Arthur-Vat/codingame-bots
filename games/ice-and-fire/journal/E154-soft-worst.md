@@ -71,3 +71,20 @@ Set before the screening, against `ice-and-fire-v042`, 2,400 pairs each over 4 s
   fresh seed.
 - Dropped: all variants at or below the control.
 - More timeouts than the control count against a variant.
+
+## Results
+
+[Run 49240013737](https://github.com/Arthur-Vat/codingame-bots/actions/runs/49240013737), against `ice-and-fire-v042`, 2,400 pairs each over 4 shards, at CodinGame's speed and real limit:
+
+| Variant | Elo over ice-and-fire-v042 [95%] | Timeouts (variant / v042) |
+| --- | ---: | ---: |
+| `control` | −3.2 [−9.4, +3.0] | 0 / 0 |
+| `soft` | +3.2 [−5.0, +11.4] | 3 / 0 |
+| `soft100` | −6.7 [−14.3, +1.0] | 1 / 3 |
+| `climb` | +0.4 [−7.6, +8.5] | 0 / 0 |
+
+Commits: `control` `4525292`, `soft` `96a9cd7`, `soft100` `ece7f4c`, `climb` `14f042d`.
+
+- `soft` is about 6 above the control, below the 8 the rules ask, its interval across 0: inconclusive by the rules set before. Its 3 timeouts against none for the control count against it, though 3 in 4,800 games are within noise.
+- `soft100` lost to the control by about 3 and to `soft` by about 10: if the soft worst case helps, it is with a small `tau` early in the game, as the study fitted.
+- `climb` is level.
