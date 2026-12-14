@@ -248,6 +248,15 @@ function EditLayer({ frame, edit }: { frame: IceAndFireFrame; edit: EditProps })
             <polygon className="tip" points={aim.head} />
           </g>
         )}
+        {edit.picker != null && (
+          <rect
+            className="selected picked"
+            x={edit.picker.at[0] + 0.04}
+            y={edit.picker.at[1] + 0.04}
+            width={0.92}
+            height={0.92}
+          />
+        )}
         <rect
           className="cursor"
           x={edit.cursor[0] + 0.02}

@@ -1587,12 +1587,11 @@ html {
 
   .game.play {
     --bar: calc(64px + env(safe-area-inset-bottom, 0px));
-    /* The game's strip above the map, and the least room kept for the turn or the result. */
-    --board-strip: 60px;
+    /* The least room kept for the turn or the result. */
     --mid: 72px;
     /* The board's side: the width, or the height left once the top bar, the bar, the two
        players' strips (40 px each), the gaps and paddings (30 px) and that room are taken out. */
-    --map: min(100%, 100dvh - var(--top) - var(--bar) - 110px - var(--mid) - var(--board-strip));
+    --map: min(100%, 100dvh - var(--top) - var(--bar) - 110px - var(--mid));
 
     flex: 1 1 0;
     min-height: 0;
@@ -1610,10 +1609,6 @@ html {
   /* A toast shows above the bar. */
   html:has(.game.play:not([hidden])) .toast {
     bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .game.play:has(.uttt) {
-    --board-strip: 0px;
   }
 
   .game.play:has(.table > .after) {
@@ -1669,6 +1664,7 @@ html {
   .game.play .clock.spent {
     font-size: 15px;
     min-width: 0;
+    white-space: nowrap;
   }
 
   /* The room left: the turn, or the result and what to do after the game. It scrolls inside
@@ -1779,6 +1775,114 @@ html {
     padding-block: 12px;
   }
 
+  /* Little text: the players' strips show the game's figures as icons, the turn counter sits in
+     the top bar, and the game's own strip over the map, the hints, the money line and the bots'
+     think times are left out. */
+  .game.play .iaf-strip,
+  .game.play .player .who small,
+  .game.play .turn-panel > .note,
+  .game.play .turn-panel > .money,
+  .game.play .turn-list .cmd {
+    display: none;
+  }
+
+  .player .stats {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .player .stat {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px 3px 6px;
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--fg-strong);
+    font-weight: 600;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .player .stat small {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    font-size: 12px;
+  }
+
+  .player .stat .icon,
+  .picker-row .icon {
+    width: 1.05em;
+    height: 1.05em;
+    flex: none;
+  }
+
+  .player .stat .icon.trend {
+    width: 0.8em;
+    height: 0.8em;
+  }
+
+  html:has(.game.play:not([hidden]) > .phone-turn) .top {
+    padding-right: 64px;
+  }
+
+  .game.play > .phone-turn {
+    position: fixed;
+    z-index: 21;
+    top: env(safe-area-inset-top, 0px);
+    right: 10px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--muted);
+    font: 600 13px var(--mono);
+    pointer-events: none;
+  }
+
+  /* The actions of a cell: a row of pieces under the map, not a box over it. */
+  .game.play .iaf-picker {
+    display: none;
+  }
+
+  .picker-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .picker-row .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 56px;
+    padding: 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+  }
+
+  .picker-row .btn img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .picker-row .cost {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .picker-row .close {
+    flex: none;
+    width: 44px;
+    font-size: 20px;
+  }
+
   /* No keyboard on a phone. */
   .game.play .toggles .hint {
     display: none;
@@ -1871,18 +1975,41 @@ html {
   }
 }
 
-/* Off phones the bar, the menu's backdrop and its copy of the table's buttons are not drawn (a
-   phone turned to landscape may cross the width with the menu open). */
+/* Off phones the bar, the turn counter, the strips' chips, the row of a cell's actions, the menu's
+   backdrop and its copy of the table's buttons are not drawn (a phone turned to landscape may cross
+   the width with the menu open). */
 @media not (max-width: 800px) {
   .phone-bar,
+  .phone-turn,
+  .player .stats,
+  .picker-row,
   .menu-backdrop,
   .menu-controls {
     display: none;
   }
 }
 
-/* The narrowest phones: the brand keeps its mark only, so that the tabs fit. */
+/* The narrowest phones: the brand keeps its mark only, so that the tabs fit, and the bar's
+   buttons narrow, so that End turn keeps its room. */
 @media (max-width: 359px) {
+  .phone-bar .btn,
+  .game.play .turn-panel .row .btn {
+    width: 40px;
+  }
+
+  .game.play .turn-panel .row {
+    left: 144px;
+  }
+
+  .player .stats {
+    gap: 4px;
+  }
+
+  .player .stat {
+    padding: 2px 6px 2px 4px;
+    font-size: 14px;
+  }
+
   .brand {
     font-size: 0;
     gap: 0;

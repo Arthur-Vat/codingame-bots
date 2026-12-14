@@ -27,6 +27,8 @@ import {
   renderers,
   resultDetailFor,
   seatNamesFor,
+  seatStats,
+  turnCounters,
 } from './games/registry';
 import { Controls, EndBlock, MoveList, PlayerStrip, Row } from './GameTable';
 import type { GamesState } from './hooks';
@@ -429,6 +431,12 @@ export function GamePage({
   const free = game?.free_turns === true ? ownEntry(freeTurns, gameId) : undefined;
   const humanSeat = shownSession?.to_act[0];
   const turnPanel = free === undefined ? null : <free.Panel />;
+  const Stats = ownEntry(seatStats, gameId);
+  const statsOf = (seat: number) =>
+    Stats === undefined || frame === undefined ? undefined : (
+      <Stats frame={frame} seat={seat} interactive={playable} />
+    );
+  const counter = frame === undefined ? null : (ownEntry(turnCounters, gameId)?.(frame) ?? null);
   const page = (
     <>
       {gamesState.error?.unreachable && (
@@ -550,6 +558,7 @@ export function GamePage({
               seat={1 - bottom}
               clocks={clocks}
               running={running}
+              stats={statsOf(1 - bottom)}
             />
             <MoveList
               gameId={gameId}
@@ -595,11 +604,18 @@ export function GamePage({
               seat={bottom}
               clocks={clocks}
               running={running}
+              stats={statsOf(bottom)}
             />
           </section>
         </aside>
         {/* On a phone: the bar along the bottom of the screen, with the menu and the steps back
             and forward. The turn's buttons and the playback cover its right part when shown. */}
+        {/* On a phone the game's turn counter sits at the right end of the top bar. */}
+        {counter !== null && (
+          <span className="phone-turn" aria-label={`Turn ${counter}`}>
+            {counter}
+          </span>
+        )}
         <div className="phone-bar">
           <button
             type="button"

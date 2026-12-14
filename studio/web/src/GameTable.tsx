@@ -14,6 +14,7 @@ export function PlayerStrip({
   seat,
   clocks,
   running,
+  stats,
 }: {
   gameId: string;
   session: Session | null;
@@ -21,6 +22,8 @@ export function PlayerStrip({
   clocks: ClockState | null;
   /** The human seat whose clock runs. */
   running: number | null;
+  /** The game's figures for this seat, before the clock. */
+  stats?: ReactNode;
 }) {
   const info = session?.seats[seat];
   const name = info?.name ?? `Player ${seat + 1}`;
@@ -65,6 +68,7 @@ export function PlayerStrip({
         <b>{name}</b>
         <small>{sub}</small>
       </div>
+      {stats}
       {clock}
     </div>
   );

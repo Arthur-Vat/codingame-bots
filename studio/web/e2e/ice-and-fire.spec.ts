@@ -159,6 +159,31 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   })()`);
   expect(stepOnTop).toBe(true);
 
+  // Little text: the figures are chips in the strips, and the turn counter is in the top bar.
+  const ours = page.getByTestId('player-0');
+  await expect(ours.getByRole('img', { name: /^\d+ gold, income [+-]\d+$/ })).toBeVisible();
+  await expect(ours.getByRole('img', { name: /^military power \d+$/ })).toBeVisible();
+  await expect(page.getByLabel('Turn 1/100')).toBeVisible();
+  const counter = await page.getByLabel('Turn 1/100').boundingBox();
+  expect(counter!.y + counter!.height).toBeLessThanOrEqual(map!.y);
+  const gold = await ours.getByRole('img', { name: /gold/ }).getAttribute('aria-label');
+
+  // A tap on the cell right of the HQ lists its actions under the map, not over it.
+  const cell = map!.width / 12;
+  await page.mouse.click(map!.x + 1.5 * cell, map!.y + 0.5 * cell);
+  const actions = page.getByRole('group', { name: 'Actions at 1, 0' });
+  await expect(actions).toBeVisible();
+  await expect(page.locator('.iaf-picker')).toBeHidden();
+  const row = await actions.boundingBox();
+  expect(row!.y).toBeGreaterThanOrEqual(bottom!.y + bottom!.height);
+  expect(row!.y + row!.height).toBeLessThanOrEqual(bar!.y);
+  expect(await fits()).toBe(true);
+  await actions.getByRole('button', { name: /^Level 1 at 1, 0/ }).click();
+  await expect(actions).toBeHidden();
+  await expect(panel.getByRole('list', { name: 'Actions of this turn' })).toBeVisible();
+  // Our gold counts the training.
+  await expect(ours.getByRole('img', { name: /gold/ })).not.toHaveAttribute('aria-label', gold!);
+
   // The table's buttons are in the menu; after a resignation the result is shown, still in one screen.
   await page.getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'true');
