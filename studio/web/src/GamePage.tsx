@@ -416,7 +416,7 @@ export function GamePage({
           <ServerNotice />
         </div>
       )}
-      <main className="wrap game" hidden={!active} data-testid="play-tab">
+      <main className="wrap game play" hidden={!active} data-testid="play-tab">
         <aside className="side side-left">
           <InfoCard
             game={game}

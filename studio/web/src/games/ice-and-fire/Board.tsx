@@ -71,8 +71,9 @@ export interface BoardProps {
 }
 
 const INDEXES = Array.from({ length: SIZE }, (_, i) => i);
-/** The room the coordinates take, left of and above the cells, in cell units. */
+/** The room the coordinates take, left of and above the cells, in cell units; none when they are hidden, so that the cells take the whole map (a phone's width). */
 const GUTTER = 0.9;
+const gutterOf = (showCoordinates: boolean) => (showCoordinates ? GUTTER : 0);
 const SEATS: Seat[] = [0, 1];
 
 const side = (seat: Seat): 'r' | 'b' => (seat === 0 ? 'r' : 'b');
@@ -163,10 +164,10 @@ const ARROW_KEYS: Record<string, Point> = {
 };
 
 /** The picker over the map, placed from the cell's position in the board's units. */
-function PickerView({ picker, edit }: { picker: Picker; edit: EditProps }) {
+function PickerView({ picker, edit, gutter }: { picker: Picker; edit: EditProps; gutter: number }) {
   const [x, y] = picker.at;
-  const left = ((x + 0.5 + GUTTER) / (SIZE + GUTTER)) * 100;
-  const top = ((y + 0.5 + GUTTER) / (SIZE + GUTTER)) * 100;
+  const left = ((x + 0.5 + gutter) / (SIZE + gutter)) * 100;
+  const top = ((y + 0.5 + gutter) / (SIZE + gutter)) * 100;
   const horizontal = x >= SIZE / 2 ? 'to-left' : 'to-right';
   const vertical = y >= SIZE - 4 ? 'to-top' : y < 2 ? 'to-bottom' : 'to-middle';
   return (
@@ -313,6 +314,7 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
   const answer = answerText(frame);
   const toMove = toMoveText(frame);
   const label = boardLabel(frame);
+  const gutter = gutterOf(showCoordinates);
 
   return (
     <div
@@ -361,7 +363,7 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
         )}
         <svg
           className="iaf-svg"
-          viewBox={`${-GUTTER} ${-GUTTER} ${SIZE + GUTTER} ${SIZE + GUTTER}`}
+          viewBox={`${-gutter} ${-gutter} ${SIZE + gutter} ${SIZE + gutter}`}
           preserveAspectRatio="xMidYMid meet"
           aria-hidden="true"
         >
@@ -469,7 +471,7 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
           )}
           {edit !== undefined && <EditLayer frame={frame} edit={edit} />}
         </svg>
-        {edit?.picker != null && <PickerView picker={edit.picker} edit={edit} />}
+        {edit?.picker != null && <PickerView picker={edit.picker} edit={edit} gutter={gutter} />}
       </div>
     </div>
   );

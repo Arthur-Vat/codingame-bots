@@ -1536,6 +1536,138 @@ html {
   }
 }
 
+/* The Play tab on a phone, as chess apps lay it out: the opponent's strip, the board from edge to
+   edge, our strip, then what a turn needs (the turn panel, the end block, the buttons) and the rest
+   below. The move list is left out: a game has too many moves to read there. The side columns and
+   the table let their parts be placed one by one. */
+@media (max-width: 800px) {
+  .game.play {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 6px 4px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .game.play > .side,
+  .game.play > .side-right > .table {
+    display: contents;
+  }
+
+  .game.play > .board-col {
+    order: 2;
+  }
+
+  .game.play .board-row {
+    width: 100%;
+  }
+
+  .game.play .evalbar.off {
+    display: none;
+  }
+
+  .game.play .table > .player {
+    border-radius: 4px;
+    padding: 6px 8px;
+  }
+
+  .game.play .table > .player:first-child {
+    order: 1;
+  }
+
+  .game.play .table > .player:last-child {
+    order: 3;
+  }
+
+  .game.play .table > .moves {
+    display: none;
+  }
+
+  .game.play .turn-panel {
+    order: 4;
+  }
+
+  .game.play .table > .after {
+    order: 5;
+    padding: 0;
+  }
+
+  .game.play .table > .controls {
+    order: 6;
+    padding: 0;
+  }
+
+  .game.play .table > .controls .ctrl {
+    padding-block: 10px;
+  }
+
+  .game.play .new-game {
+    order: 7;
+  }
+
+  .game.play .info {
+    order: 8;
+  }
+
+  .game.play .toggles {
+    order: 9;
+  }
+
+  /* No keyboard on a phone. */
+  .game.play .toggles .hint,
+  .game.play .turn-panel .keys {
+    display: none;
+  }
+
+  .game.play .clock {
+    font-size: 22px;
+    min-width: 88px;
+  }
+
+  .game.play .clock.spent {
+    font-size: 16px;
+    min-width: 0;
+  }
+
+  /* The turn's buttons in a bar along the bottom of the screen, always in reach of a thumb; the
+     page keeps room for it below its last panel. */
+  .game.play .turn-panel .row {
+    position: fixed;
+    z-index: 15;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    flex-wrap: nowrap;
+  }
+
+  .game.play .turn-panel .row .btn {
+    flex: 1;
+    min-height: 48px;
+  }
+
+  .game.play:has(.turn-panel .row) {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* The top bar in one line: the engine's note is in its title already. */
+  .top {
+    min-height: 44px;
+    padding-block: 0;
+  }
+
+  .top .engine {
+    display: none;
+  }
+
+  .brand {
+    font-size: 17px;
+  }
+}
+
 /* Development only: shown under the top bar when no studio server answered. */
 /* The notice of `npm run dev` without a server. Its rules ship in every build, but only a
    development build renders it. One line of a fixed height, which the board's height leaves out. */

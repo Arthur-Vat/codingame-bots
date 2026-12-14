@@ -109,6 +109,41 @@ test('the board fits a phone: no sideways scrolling at 360 px wide', async ({ pa
   expect(wider).toBe(false);
 });
 
+test('on a phone the Play page gives the map the whole width, without the move list, and keeps End turn in sight', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/#/game/ice-and-fire');
+  const dialog = page.getByRole('dialog', { name: 'Game setup' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog.getByLabel('Release', { exact: true }).selectOption('ice-and-fire-random');
+  await dialog.getByRole('button', { name: 'Play Red' }).click();
+  await dialog.getByLabel(/^Think time/).fill('0');
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  const panel = page.getByRole('region', { name: 'Your turn' });
+  await expect(panel).toBeVisible({ timeout: 120_000 });
+
+  // The map spans the page but for a few pixels of margin, with the coordinates off by default.
+  const map = await page.getByRole('application', { name: /^Turn editor map/ }).boundingBox();
+  expect(map).not.toBeNull();
+  expect(map!.x).toBeLessThanOrEqual(12);
+  expect(map!.width).toBeGreaterThanOrEqual(390 - 24);
+  // The opponent's strip is above the map and ours below, as in a chess app.
+  const top = await page.getByTestId('player-1').boundingBox();
+  const bottom = await page.getByTestId('player-0').boundingBox();
+  expect(top!.y + top!.height).toBeLessThanOrEqual(map!.y);
+  expect(bottom!.y).toBeGreaterThanOrEqual(map!.y + map!.height);
+  await expect(page.getByLabel('Moves', { exact: true })).toBeHidden();
+  // End turn stays within the screen, without scrolling.
+  const end = await panel.getByRole('button', { name: 'End turn' }).boundingBox();
+  expect(end!.y + end!.height).toBeLessThanOrEqual(844);
+  const wider = await page.evaluate<boolean>(
+    'document.documentElement.scrollWidth > document.documentElement.clientWidth',
+  );
+  expect(wider).toBe(false);
+});
+
 test('the board is drawn with the default themes, and the choice is made in Board settings and remembered', async ({
   page,
 }) => {

@@ -406,7 +406,7 @@ export function TurnPanel() {
           Clear
         </button>
       </div>
-      <p className="note">
+      <p className="note keys">
         Keys: arrows and Enter on the board, 1 2 3 in the picker, Esc, Ctrl+Z, Enter ends the turn.
       </p>
     </section>
