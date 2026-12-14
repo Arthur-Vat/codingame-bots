@@ -101,10 +101,20 @@
 @media (max-width: 640px) {
   .top {
     height: auto;
-    min-height: 52px;
+    min-height: 44px;
     flex-wrap: wrap;
     gap: 0 12px;
-    padding-block: 4px;
+    padding-block: 0;
+  }
+
+  .brand {
+    font-size: 17px;
+  }
+
+  /* The engine's note is left out to keep the bar on one line: a phone plays in the browser, as
+     the setup menu says. */
+  .top .engine {
+    display: none;
   }
 
   .nav a {
@@ -1538,7 +1548,7 @@ html {
 
 /* The Play tab on a phone, as chess apps lay it out: the opponent's strip, the board from edge to
    edge, our strip, then what a turn needs (the turn panel, the end block, the buttons) and the rest
-   below. The move list is left out: a game has too many moves to read there. The side columns and
+   below. The move list is left out, but for the result: a game has too many moves to read there. The side columns and
    the table let their parts be placed one by one. */
 @media (max-width: 800px) {
   .game.play {
@@ -1579,8 +1589,27 @@ html {
     order: 3;
   }
 
+  /* The list's moves are left out, not the lines below them: the result, a failure, a lost
+     connection. With none of those the list takes no room. */
   .game.play .table > .moves {
+    order: 5;
+    height: auto;
+    display: block;
+    border: 0;
+  }
+
+  .game.play .table > .moves > :not(.result, .failed, .lost) {
     display: none;
+  }
+
+  .game.play .table > .moves:not(:has(> .result, > .failed, > .lost)) {
+    display: none;
+  }
+
+  .game.play .table > .moves > .result {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--panel);
   }
 
   .game.play .turn-panel {
@@ -1651,20 +1680,6 @@ html {
 
   .game.play:has(.turn-panel .row) {
     padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* The top bar in one line: the engine's note is in its title already. */
-  .top {
-    min-height: 44px;
-    padding-block: 0;
-  }
-
-  .top .engine {
-    display: none;
-  }
-
-  .brand {
-    font-size: 17px;
   }
 }
 

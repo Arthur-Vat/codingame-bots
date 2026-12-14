@@ -129,6 +129,7 @@ test('on a phone the Play page gives the map the whole width, without the move l
   expect(map).not.toBeNull();
   expect(map!.x).toBeLessThanOrEqual(12);
   expect(map!.width).toBeGreaterThanOrEqual(390 - 24);
+  expect(Math.abs(map!.height - map!.width)).toBeLessThanOrEqual(1);
   // The opponent's strip is above the map and ours below, as in a chess app.
   const top = await page.getByTestId('player-1').boundingBox();
   const bottom = await page.getByTestId('player-0').boundingBox();
@@ -142,6 +143,12 @@ test('on a phone the Play page gives the map the whole width, without the move l
     'document.documentElement.scrollWidth > document.documentElement.clientWidth',
   );
   expect(wider).toBe(false);
+
+  // The move list's result line is kept: after a resignation it says who won.
+  await page.getByRole('button', { name: '⚑ Resign' }).click();
+  await page.getByRole('button', { name: 'Confirm resign' }).click();
+  await expect(page.getByTestId('result')).toBeVisible();
+  await expect(page.getByTestId('result')).toContainText('wins');
 });
 
 test('the board is drawn with the default themes, and the choice is made in Board settings and remembered', async ({
