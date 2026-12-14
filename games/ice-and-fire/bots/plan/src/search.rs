@@ -148,6 +148,17 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
 pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
+/// E153: a near tie ranked by the reply this many places above its worst
+/// (0 is the worst; the last one when it has fewer), rather than by the mean
+/// of [`NEAR_TIE`]'s second number. `None`: E152's mean.
+pub const NEAR_KTH: Option<usize> = None;
+/// E153: a near tie picked at random among the best plan and its near ties,
+/// seeded by the best plan's commands and score, rather than by its replies.
+/// `false`: E152's rule.
+pub const NEAR_RANDOM: bool = false;
+/// E153: an own reply that is also in the memory counted once among a near
+/// tie's replies. `false`: E152, counted twice.
+pub const NEAR_DEDUP: bool = false;
 
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
@@ -938,6 +949,27 @@ pub(crate) fn near_choice(
     (chosen.1 != index).then_some(chosen.1)
 }
 
+/// E153: the best plan `index` and the plans scored within `near` points of
+/// its `top`, their own replies searched, in order; one of them picked by
+/// `below(count)`, or `None` when it is the best plan itself.
+pub(crate) fn near_random(
+    scores: &[Option<i64>],
+    searched: &[bool],
+    (top, index): (i64, usize),
+    near: i64,
+    below: impl FnOnce(u64) -> u64,
+) -> Option<usize> {
+    let mut ties = vec![index];
+    for (other, score) in scores.iter().enumerate() {
+        let close = score.is_some_and(|score| score >= top.saturating_sub(near));
+        if other != index && close && searched[other] {
+            ties.push(other);
+        }
+    }
+    let pick = ties[below(ties.len() as u64) as usize];
+    (pick != index).then_some(pick)
+}
+
 /// `limit` with its clock and its tries cut to `share`% of what is left.
 fn lean_limit(limit: Limit, share: u32) -> Limit {
     let now = Instant::now();
@@ -970,20 +1002,30 @@ impl Search {
             }
             let credit = self.credit(&plan.end);
             let own = plan.own.as_deref().unwrap_or(&[]);
+            let seen: Vec<u64> = memory.iter().map(|reply| key(&reply.commands)).collect();
+            let fresh = |reply: &&Reply| !NEAR_DEDUP || !seen.contains(&key(&reply.commands));
             let mut values: Vec<i64> = memory
                 .iter()
-                .chain(own)
+                .chain(own.iter().filter(fresh))
                 .map(|reply| self.value(&after_reply(&plan.end, &reply.commands)))
                 .collect();
             if values.is_empty() {
                 return self.value(&plan.end).saturating_add(credit);
             }
             values.sort_unstable();
+            if let Some(kth) = NEAR_KTH {
+                return values[kth.min(values.len() - 1)].saturating_add(credit);
+            }
             values.truncate(worst.max(1));
             let sum: i64 = values.iter().fold(0i64, |a, &v| a.saturating_add(v));
             (sum / values.len() as i64).saturating_add(credit)
         };
         let searched: Vec<bool> = plans.iter().map(|plan| plan.own.is_some()).collect();
+        if NEAR_RANDOM {
+            let seed = key(&plans[index].commands) ^ top as u64;
+            let mut rng = cg_core::rng::Rng::new(seed);
+            return near_random(scores, &searched, (top, index), near, |n| rng.below(n));
+        }
         near_choice(scores, &searched, (top, index), near, |i| mean(&plans[i]))
     }
 

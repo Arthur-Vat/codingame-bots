@@ -2508,3 +2508,22 @@ fn near_ties_follow_the_mean() {
     let same = |_: usize| 7;
     assert_eq!(near_choice(&scores, &searched, (100, 0), 10, same), None);
 }
+
+#[test]
+fn near_random_picks_among_the_ties() {
+    use crate::search::near_random;
+    let scores = [Some(100), Some(98), Some(90), None, Some(99)];
+    let searched = [true, true, true, true, false];
+    // Within 10 the ties are plans 0 (the best), 1 and 2, in that order.
+    let pick = |n| {
+        near_random(&scores, &searched, (100, 0), 10, |count| {
+            assert_eq!(count, 3);
+            n
+        })
+    };
+    assert_eq!(pick(0), None);
+    assert_eq!(pick(1), Some(1));
+    assert_eq!(pick(2), Some(2));
+    // Within 0 only the best plan.
+    assert_eq!(near_random(&scores, &searched, (100, 0), 0, |_| 0), None);
+}
