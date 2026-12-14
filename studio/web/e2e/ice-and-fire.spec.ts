@@ -163,8 +163,8 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   const ours = page.getByTestId('player-0');
   await expect(ours.getByRole('img', { name: /^\d+ gold, income [+-]\d+$/ })).toBeVisible();
   await expect(ours.getByRole('img', { name: /^military power \d+$/ })).toBeVisible();
-  await expect(page.getByLabel('Turn 1/100')).toBeVisible();
-  const counter = await page.getByLabel('Turn 1/100').boundingBox();
+  await expect(page.locator('.phone-turn')).toHaveText('Turn 1/100');
+  const counter = await page.locator('.phone-turn').boundingBox();
   expect(counter!.y + counter!.height).toBeLessThanOrEqual(map!.y);
   const gold = await ours.getByRole('img', { name: /gold/ }).getAttribute('aria-label');
 
@@ -183,6 +183,30 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   await expect(panel.getByRole('list', { name: 'Actions of this turn' })).toBeVisible();
   // Our gold counts the training.
   await expect(ours.getByRole('img', { name: /gold/ })).not.toHaveAttribute('aria-label', gold!);
+
+  // On the narrowest phones nothing is clipped: each part of the top bar and of the strips ends
+  // inside its box (both hide what overflows, so the page itself would not scroll).
+  await page.setViewportSize({ width: 320, height: 640 });
+  const clipped = () =>
+    page.evaluate<string[]>(`(() => {
+      const out = [];
+      const boxes = [document.querySelector('.top'), ...document.querySelectorAll('.game.play .player')];
+      for (const box of boxes) {
+        const outer = box.getBoundingClientRect();
+        for (const child of box.children) {
+          const inner = child.getBoundingClientRect();
+          if (inner.width > 0 && (inner.left < outer.left - 0.5 || inner.right > outer.right + 0.5))
+            out.push(box.className + ' > ' + child.className);
+        }
+      }
+      const turn = document.querySelector('.phone-turn').getBoundingClientRect();
+      const tabs = document.querySelector('.top .tabs').getBoundingClientRect();
+      if (tabs.right > turn.left) out.push('tabs under the turn counter');
+      return out;
+    })()`);
+  expect(await clipped()).toEqual([]);
+  expect(await fits()).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
 
   // The table's buttons are in the menu; after a resignation the result is shown, still in one screen.
   await page.getByRole('button', { name: 'Menu' }).click();

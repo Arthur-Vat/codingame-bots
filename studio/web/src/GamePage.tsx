@@ -608,14 +608,15 @@ export function GamePage({
             />
           </section>
         </aside>
-        {/* On a phone: the bar along the bottom of the screen, with the menu and the steps back
-            and forward. The turn's buttons and the playback cover its right part when shown. */}
         {/* On a phone the game's turn counter sits at the right end of the top bar. */}
         {counter !== null && (
-          <span className="phone-turn" aria-label={`Turn ${counter}`}>
+          <span className="phone-turn">
+            <span className="visually-hidden">Turn </span>
             {counter}
           </span>
         )}
+        {/* On a phone: the bar along the bottom of the screen, with the menu and the steps back
+            and forward. The turn's buttons and the playback cover its right part when shown. */}
         <div className="phone-bar">
           <button
             type="button"

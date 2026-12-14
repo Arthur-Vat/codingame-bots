@@ -248,7 +248,7 @@ function EditLayer({ frame, edit }: { frame: IceAndFireFrame; edit: EditProps })
             <polygon className="tip" points={aim.head} />
           </g>
         )}
-        {edit.picker != null && (
+        {edit.picker !== null && (
           <rect
             className="selected picked"
             x={edit.picker.at[0] + 0.04}

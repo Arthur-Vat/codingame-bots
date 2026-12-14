@@ -21,8 +21,10 @@ export function SeatStats({
   const gold = checked.gold[seat];
   const income = checked.income[seat];
   const power = checked.military[seat];
+  // The seat that plays hears its gold change as it lists actions.
+  const playing = interactive && editing !== null && editing.edit.seat === seat;
   return (
-    <span className="stats">
+    <span className="stats" aria-live={playing ? 'polite' : undefined}>
       <span
         className="stat"
         role="img"
