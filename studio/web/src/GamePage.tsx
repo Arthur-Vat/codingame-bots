@@ -615,8 +615,9 @@ export function GamePage({
             {counter}
           </span>
         )}
-        {/* On a phone: the bar along the bottom of the screen, with the menu and the steps back
-            and forward. The turn's buttons and the playback cover its right part when shown. */}
+        {/* On a phone: the bar along the bottom of the screen, with the menu, the steps back and
+            forward and Takeback. The turn's buttons and the playback cover its right part when
+            shown. */}
         <div className="phone-bar">
           <button
             type="button"
@@ -648,6 +649,18 @@ export function GamePage({
               >
                 ▶
               </button>
+              {mode !== null && mode !== 'bots' && (
+                <button
+                  type="button"
+                  className="btn takeback"
+                  aria-label="Take back your last turn"
+                  title="Takeback"
+                  disabled={controls.takebackTo === null}
+                  onClick={takeback}
+                >
+                  ↶
+                </button>
+              )}
             </>
           )}
         </div>

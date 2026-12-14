@@ -152,12 +152,17 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   const bar = await page.locator('.phone-bar').boundingBox();
   const turn = await panel.boundingBox();
   expect(turn!.y + turn!.height).toBeLessThanOrEqual(bar!.y);
-  const stepOnTop = await page.evaluate<boolean>(`(() => {
-    const step = document.querySelector('[aria-label="Step back"]');
-    const box = step.getBoundingClientRect();
-    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === step;
-  })()`);
-  expect(stepOnTop).toBe(true);
+  const onTop = (label: string) =>
+    page.evaluate<boolean>(`(() => {
+      const button = document.querySelector('[aria-label="${label}"]');
+      const box = button.getBoundingClientRect();
+      return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === button;
+    })()`);
+  expect(await onTop('Step back')).toBe(true);
+  // Takeback is in the bar too, with nothing to take back yet.
+  const takeback = page.getByRole('button', { name: 'Take back your last turn' });
+  expect(await onTop('Take back your last turn')).toBe(true);
+  await expect(takeback).toBeDisabled();
 
   // Little text: the figures are chips in the strips, and the turn counter is in the top bar.
   const ours = page.getByTestId('player-0');
@@ -207,6 +212,18 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   expect(await clipped()).toEqual([]);
   expect(await fits()).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
+
+  // End turn, then take it back from the bar: the turn and the unit are gone.
+  await panel.getByRole('button', { name: 'End turn' }).click();
+  await expect(page.locator('.phone-turn')).toHaveText('Turn 2/100', { timeout: 60_000 });
+  await expect(takeback).toBeEnabled();
+  expect(await onTop('Take back your last turn')).toBe(true);
+  await takeback.click();
+  await expect(page.locator('.phone-turn')).toHaveText('Turn 1/100');
+  // The bot replays its turns first; then the turn is ours again, with no action listed.
+  await expect(panel.getByRole('button', { name: 'End turn' })).toBeVisible({ timeout: 60_000 });
+  await expect(panel.getByRole('list', { name: 'Actions of this turn' })).toBeHidden();
+  await expect(takeback).toBeDisabled();
 
   // The table's buttons are in the menu; after a resignation the result is shown, still in one screen.
   await page.getByRole('button', { name: 'Menu' }).click();
