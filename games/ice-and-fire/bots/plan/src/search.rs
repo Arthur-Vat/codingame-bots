@@ -148,6 +148,15 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
 pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
+/// E154: near ties ranked by a soft worst case of their replies rather than
+/// [`NEAR_TIE`]'s mean: each reply weighs `exp(-(value - worst) / tau)`, with
+/// `tau` the first number up to game turn 12, the second up to 16 and the
+/// third after. `None`: E152's mean.
+pub const NEAR_SOFT: Option<[i64; 3]> = None;
+/// E154: near ties ranked by a mean in which the opponent's climb found for
+/// the plan itself (E019, E027) weighs this many times each other reply.
+/// `None`: E152's mean, every reply alike.
+pub const NEAR_CLIMB: Option<i64> = None;
 
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
@@ -244,6 +253,9 @@ const VERIFY: bool = true;
 struct Reply {
     commands: Vec<Command>,
     damage: i64,
+    /// Whether it is the opponent's climb (E019), rather than a chain to our
+    /// HQ, a cut or a greedy turn (E154).
+    climb: bool,
 }
 
 /// A plan: the commands and the state after them.
@@ -731,7 +743,7 @@ impl Search {
     /// The replies of the opponent to the plan that ends in `end`: its
     /// lethal chain, its best cuts, bronze's greedy turn and its own plan
     /// (one climb), on the state after our turn ends.
-    fn replies(&self, end: &State) -> Vec<Vec<Command>> {
+    fn replies(&self, end: &State) -> Vec<(bool, Vec<Command>)> {
         let mut next = end.clone();
         next.end_turn();
         let mut out = Vec::new();
@@ -741,14 +753,14 @@ impl Search {
         let opponent = next.to_act();
         let gold = next.gold(opponent);
         if let Some(chain) = chain_to(&next, HQ[self.me], gold) {
-            out.push(chain.commands);
+            out.push((false, chain.commands));
         }
         for cut in cuts(&next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
-            out.push(cut.commands);
+            out.push((false, cut.commands));
         }
         let mut greedy = Vec::new();
         greedy_turn(&next, &mut greedy);
-        out.push(greedy);
+        out.push((false, greedy));
         // The opponent's own plan (E019): a climb from its seat, with moves,
         // trainings and cuts, scored by the evaluation from its side.
         let mut theirs = Search {
@@ -767,8 +779,8 @@ impl Search {
             deep_stats: (0, 0),
             prey: Vec::new(),
         };
-        out.push(theirs.climb(&next, &[], &[], true).commands);
-        out.retain(|commands| !commands.is_empty());
+        out.push((true, theirs.climb(&next, &[], &[], true).commands));
+        out.retain(|(_, commands)| !commands.is_empty());
         out
     }
 
@@ -776,9 +788,13 @@ impl Search {
     fn answers(&self, end: &State) -> Vec<Reply> {
         self.replies(end)
             .into_iter()
-            .map(|commands| {
+            .map(|(climb, commands)| {
                 let damage = self.value(&after_reply(end, &commands));
-                Reply { commands, damage }
+                Reply {
+                    commands,
+                    damage,
+                    climb,
+                }
             })
             .collect()
     }
@@ -938,6 +954,33 @@ pub(crate) fn near_choice(
     (chosen.1 != index).then_some(chosen.1)
 }
 
+/// E154: the soft worst case of `values`: their mean, each weighing
+/// `exp(-(value - worst) / tau)`, rounded down; the worst as `tau` nears 0,
+/// the plain mean as it grows.
+pub(crate) fn soft_worst(values: &[i64], tau: i64) -> i64 {
+    let Some(&worst) = values.iter().min() else {
+        return 0;
+    };
+    let tau = tau.max(1) as f64;
+    let (mut sum, mut total) = (0.0, 0.0);
+    for &value in values {
+        let weight = (-((value - worst) as f64) / tau).exp();
+        sum += weight * value as f64;
+        total += weight;
+    }
+    (sum / total).floor() as i64
+}
+
+/// E154: the mean of `values` weighted by `weights`, rounded down.
+pub(crate) fn weighted_mean(values: &[i64], weights: &[i64]) -> i64 {
+    let total: i64 = weights.iter().sum::<i64>().max(1);
+    let sum = values
+        .iter()
+        .zip(weights)
+        .fold(0i64, |a, (&v, &w)| a.saturating_add(v.saturating_mul(w)));
+    sum.div_euclid(total)
+}
+
 /// `limit` with its clock and its tries cut to `share`% of what is left.
 fn lean_limit(limit: Limit, share: u32) -> Limit {
     let now = Instant::now();
@@ -977,6 +1020,19 @@ impl Search {
                 .collect();
             if values.is_empty() {
                 return self.value(&plan.end).saturating_add(credit);
+            }
+            if let Some(taus) = NEAR_SOFT {
+                let turn = plan.end.game_turn();
+                let tau = taus[usize::from(turn > 12) + usize::from(turn > 16)];
+                return soft_worst(&values, tau).saturating_add(credit);
+            }
+            if let Some(weight) = NEAR_CLIMB {
+                let weights: Vec<i64> = memory
+                    .iter()
+                    .map(|_| 1)
+                    .chain(own.iter().map(|r| if r.climb { weight } else { 1 }))
+                    .collect();
+                return weighted_mean(&values, &weights).saturating_add(credit);
             }
             values.sort_unstable();
             values.truncate(worst.max(1));

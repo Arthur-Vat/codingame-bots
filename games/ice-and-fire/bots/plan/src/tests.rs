@@ -2508,3 +2508,19 @@ fn near_ties_follow_the_mean() {
     let same = |_: usize| 7;
     assert_eq!(near_choice(&scores, &searched, (100, 0), 10, same), None);
 }
+
+#[test]
+fn soft_worst_runs_from_the_worst_to_the_mean() {
+    use crate::search::{soft_worst, weighted_mean};
+    let values = [10, 40, 100];
+    // A small tau gives the worst, a large one about the mean (50).
+    assert_eq!(soft_worst(&values, 1), 10);
+    assert!((49..=50).contains(&soft_worst(&values, 1_000_000)));
+    // In between, between the two.
+    let mid = soft_worst(&values, 30);
+    assert!(mid > 10 && mid < 50, "{mid}");
+    assert_eq!(soft_worst(&[], 30), 0);
+    // A weighted mean: 10 weighs 3, the others 1: (30 + 40 + 100) / 5.
+    assert_eq!(weighted_mean(&values, &[3, 1, 1]), 34);
+    assert_eq!(weighted_mean(&[-7], &[1]), -7);
+}
