@@ -109,3 +109,76 @@ The linear fit's weights 25%, 50% and 100% of the way from v042's, against
 Every fitted variant plays worse than v042, more so the further it goes: a better
 prediction of the teacher's value of a position did not make better choices. These
 games do not say why.
+
+## Step 5: the ranking target
+
+The owner's next step: fit the weights to the teacher's order of its own
+candidate plans rather than to its value of the position, and first check
+offline whether the fitted weights agree more often with the teacher's
+choice; screen only if they do.
+
+**Labels.** The teacher mode writes one row per candidate of the deep step
+(`--rows candidates`): its final score today, its deep score, and the terms
+of its worst leaf. Study run
+[49272006400](https://github.com/Arthur-Vat/codingame-bots/actions/runs/49272006400)
+(branch `claude/study/49272006400`): opponents v041 to v038, 100 pairs and
+1,000 positions a shard, seed 255, 20 of 20 shards whole, 160,083 rows
+(about 20,000 positions, 8 candidates each). The 1,000 CodinGame positions of
+step 3 were labelled the same way locally.
+
+**Fit** ([`rank_fit.py`](../research/codingame/2026-12-14-teacher-fit/rank_fit.py),
+[report](../research/codingame/2026-12-14-teacher-fit/rank-report.md)).
+A candidate's score under new weights is its score today plus what its
+worst leaf's evaluation moves. This is an approximation: the worst leaf and
+the plans found are those of v042's search. Every pair of candidates whose
+deep scores differ by 20 points or more is a pair to rank (logistic loss,
+k = 0.02), each position weighing the same, with a pull towards v042's
+weights. Held-out games, 20%. Candidates often tie (plans that differ by a
+move that changes nothing), so "top-1" counts a choice with the teacher's
+deep score as agreeing:
+
+| Weights | Held-out pairs | Held-out top-1 | CodinGame pairs | CodinGame top-1 |
+|---|---|---|---|---|
+| v042's | 60.3% | 34.1% | 61.5% | 32.2% |
+| Ranking fit (pull 0.0001) | 61.9% | 34.5% | 64.2% | 36.2% |
+
+On held-out games, agreement on the first choice barely moved (+0.4 point).
+On the CodinGame positions it rose by about 3 points (910 positions, about
+1.6 points of standard error). The fit raises most weights by 1.3 to 2.7
+times, which makes the terms count more than the part no weight touches
+(E145's credit among others). It lowers `towers` to a quarter.
+
+**Gate** ([`gate.py`](../research/codingame/2026-12-14-teacher-fit/gate.py),
+[report](../research/codingame/2026-12-14-teacher-fit/gate-report.md)). A first
+version compared each variant's choice with the teacher's candidates. That
+favours v042 by construction: the candidates come from v042's search, and
+33% of w25's choices and 51% of w100's were none of them. The teacher mode's
+`--weights` replaced it. Today's search runs with the variant's weights and
+the deep step's leaf searches keep v042's, so the teacher values the
+variant's own choice. On the 1,000 CodinGame positions, the change in the
+win chance of that value (sigmoid(0.02 × value)) against v042's choice,
+paired by position:
+
+| Weights | Win chance vs v042's choice [95%] | Higher | Same | Lower | Screening (step 4) |
+|---|---|---|---|---|---|
+| w25 (value fit) | +0.07 pts [−0.46, +0.60] | 25.1% | 45.3% | 29.6% | −11.9 Elo |
+| w100 (value fit) | +0.25 pts [−0.34, +0.85] | 34.3% | 30.3% | 35.4% | −23.9 Elo |
+| r25 (ranking fit) | +0.34 pts [−0.17, +0.85] | 29.7% | 41.5% | 28.8% | not screened |
+| r100 (ranking fit) | +0.50 pts [−0.10, +1.11] | 36.7% | 29.3% | 34.0% | not screened |
+
+The leaves average 94 to 95 for every variant and for v042. The yardstick:
+the teacher's own choice is +3.25 points over v042's by the same measure
+(it plays +84 Elo), though that figure is inflated: the teacher picks the
+best of its own noisy values.
+
+**What this says.** The gate does not see the losses the screening
+measured: w100 lost 24 Elo in games, yet the teacher values its choices as
+well as v042's. Scaled by the teacher's own +3.25 points for +84 Elo, −24 Elo
+would be about −0.9 point, outside w100's interval. So a teacher's value of
+one turn's choice is not a reliable stand-in for games when the weights
+change. These measurements do not say why. Some explanations fit them: the
+weights also steer the search's model of the opponent's replies and its
+leaves over several turns, which one valued choice does not show; or the
+teacher, whose leaves use v042's weights, shares v042's blind spots. Neither
+was tested. The ranking fit's small gains in agreement therefore do not
+predict a gain in games either way.
