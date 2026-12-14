@@ -148,6 +148,16 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   expect(end!.y + end!.height).toBeLessThanOrEqual(844);
   expect(end!.y).toBeGreaterThan(bottom!.y + bottom!.height);
   expect(menu!.x + menu!.width).toBeLessThanOrEqual(end!.x);
+  // Nothing reaches under the bar, and its steps are not covered by the turn's buttons.
+  const bar = await page.locator('.phone-bar').boundingBox();
+  const turn = await panel.boundingBox();
+  expect(turn!.y + turn!.height).toBeLessThanOrEqual(bar!.y);
+  const stepOnTop = await page.evaluate<boolean>(`(() => {
+    const step = document.querySelector('[aria-label="Step back"]');
+    const box = step.getBoundingClientRect();
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === step;
+  })()`);
+  expect(stepOnTop).toBe(true);
 
   // The table's buttons are in the menu; after a resignation the result is shown, still in one screen.
   await page.getByRole('button', { name: 'Menu' }).click();
@@ -162,6 +172,9 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   );
   await expect(page.getByRole('button', { name: 'Previous move' })).toBeVisible();
   expect(await fits()).toBe(true);
+  const after = await page.getByTestId('end-block').boundingBox();
+  const playback = await page.getByTestId('playback').boundingBox();
+  expect(after!.y + after!.height).toBeLessThanOrEqual(playback!.y);
 });
 
 test('the board is drawn with the default themes, and the choice is made in Board settings and remembered', async ({

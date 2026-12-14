@@ -185,6 +185,7 @@ export function GamePage({
   const gameMissing = gamesState.games !== null && game === null;
   const closeDialog = useCallback(() => setDialogMode(null), []);
   const openMenu = (mode: Mode) => {
+    setMenuAt(null);
     setLastMode(mode);
     setDialogMode(mode);
   };
@@ -338,8 +339,12 @@ export function GamePage({
     if (timeoutSeat !== null) reportTimeout(timeoutSeat);
   }, [timeoutSeat]);
 
-  // ← → Home End look back and forward, as on Lichess.
+  // ← → Home End look back and forward, as on Lichess. Escape closes the phone's menu.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape' && menuAt !== null) {
+      setMenuAt(null);
+      return;
+    }
     if (!active || over || dialogMode !== null || latest < 0 || typesText(event.target)) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const next = cursorAfterKey(event.key, shown, latest);
@@ -388,7 +393,9 @@ export function GamePage({
       : null;
   const mode = shownSession === null ? null : sessionMode(shownSession);
   const gameInProgress = hasGameInProgress(session);
-  const menuMoment = `${sessionId}|${shownSession?.turns.length ?? -1}|${shownSession?.status}|${dialogMode}`;
+  const menuMoment = `${sessionId}|${shownSession?.turns.length ?? -1}|${shownSession?.status}`;
+  // A hidden tab or the setup menu closes it, as a new moment does.
+  if (menuAt !== null && (!active || dialogMode !== null)) setMenuAt(null);
   const menuOpen = menuAt === menuMoment;
   const toggleMenu = () => setMenuAt(menuOpen ? null : menuMoment);
 

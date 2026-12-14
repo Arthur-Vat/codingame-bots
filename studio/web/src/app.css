@@ -97,7 +97,7 @@
   opacity: 0.8;
 }
 
-/* At phone width the bar may take a second line (never a horizontal scroll). */
+/* At phone width the bar keeps to one line, a little tighter (never a horizontal scroll). */
 @media (max-width: 640px) {
   .top {
     height: auto;
@@ -119,6 +119,10 @@
 
   .nav a {
     padding: 8px;
+  }
+
+  .nav.tabs {
+    flex-wrap: nowrap;
   }
 
   .engine {
@@ -1588,10 +1592,7 @@ html {
     --mid: 72px;
     /* The board's side: the width, or the height left once the top bar, the bar, the two
        players' strips (40 px each), the gaps and paddings (30 px) and that room are taken out. */
-    --map: min(
-      100vw - 8px,
-      100dvh - var(--top) - var(--bar) - 110px - var(--mid) - var(--board-strip)
-    );
+    --map: min(100%, 100dvh - var(--top) - var(--bar) - 110px - var(--mid) - var(--board-strip));
 
     flex: 1 1 0;
     min-height: 0;
@@ -1816,7 +1817,6 @@ html {
     font-size: 18px;
   }
 
-  .game.play .turn-panel .row,
   .game.play .board-col > .playback {
     left: 60px;
     right: 0;
@@ -1824,8 +1824,40 @@ html {
     border-left: 0;
   }
 
+  .game.play .turn-panel .row {
+    left: 168px;
+    right: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+
   .game.play .turn-panel .row .btn {
+    flex: none;
+    width: 48px;
+    padding: 0;
+  }
+
+  .game.play .turn-panel .row .btn.primary {
     flex: 1;
+    width: auto;
+    white-space: nowrap;
+  }
+
+  /* Undo and Clear as icons; their names stay for screen readers. */
+  .game.play .turn-panel .row .btn:not(.primary) {
+    font-size: 0;
+  }
+
+  .game.play .turn-panel .row .btn:not(.primary)::after {
+    font-size: 20px;
+  }
+
+  .game.play .turn-panel .row .btn:nth-child(2)::after {
+    content: '↶';
+  }
+
+  .game.play .turn-panel .row .btn:nth-child(3)::after {
+    content: '✕';
   }
 
   .game.play .board-col > .playback button {
@@ -1839,11 +1871,29 @@ html {
   }
 }
 
-/* Off phones the bar and the menu's backdrop are not drawn. */
-@media (min-width: 801px) {
+/* Off phones the bar, the menu's backdrop and its copy of the table's buttons are not drawn (a
+   phone turned to landscape may cross the width with the menu open). */
+@media not (max-width: 800px) {
   .phone-bar,
-  .menu-backdrop {
+  .menu-backdrop,
+  .menu-controls {
     display: none;
+  }
+}
+
+/* The narrowest phones: the brand keeps its mark only, so that the tabs fit. */
+@media (max-width: 359px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .nav a {
+    padding: 8px 6px;
+  }
+
+  .top {
+    gap: 0 6px;
   }
 }
 
