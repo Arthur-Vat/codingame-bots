@@ -9,7 +9,11 @@ import {
 import { DEFAULT_SEAT_NAMES, type SeatNames } from '../sessionView';
 import { BoardThumb } from '../BoardThumb';
 import { IceAndFireThumb } from './ice-and-fire/Thumb';
-import { SeatStats as IceAndFireStats, turnCounter as iceAndFireTurn } from './ice-and-fire/Stats';
+import {
+  SeatAvatar as IceAndFireAvatar,
+  SeatStats as IceAndFireStats,
+  turnCounter as iceAndFireTurn,
+} from './ice-and-fire/Stats';
 import UtttBoard from './uttt/Board';
 export { themes, themesFor, type GameThemes, type ThemeChoice } from './themeChoices';
 import {
@@ -99,6 +103,11 @@ export interface SeatStatsProps {
 /** A game's figures for each seat (gold, power...), drawn in the players' strips on a phone. */
 export const seatStats: Record<string, ComponentType<SeatStatsProps>> = byId({
   'ice-and-fire': IceAndFireStats,
+});
+
+/** A game's picture of each seat (its headquarters, say), drawn in the players' strips. Optional. */
+export const seatAvatars: Record<string, ComponentType<{ seat: number }>> = byId({
+  'ice-and-fire': IceAndFireAvatar,
 });
 
 /** A game's turn counter ("4/100"), drawn in the top bar on a phone. Optional. */
