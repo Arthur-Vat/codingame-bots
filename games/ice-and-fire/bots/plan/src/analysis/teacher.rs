@@ -4,6 +4,7 @@
 //!
 //! ```text
 //! teacher --positions BANK [--every K] [--part K/N] [--tries N] [--leaf-tries N] [--width N]
+//!         [--rows roots|candidates]
 //! ```
 //!
 //! The teacher is the turn's search from the position with the deep step
@@ -33,6 +34,25 @@
 //!   once (a lethal chain) has no deep step: its three scores are the win's
 //!   and its candidates and leaves 0.
 //!
+//! - `plan`: the answer line of the plan the teacher plays.
+//!
+//! With `--width 0`, no deep step runs: the three scores are today's, the
+//! candidates and leaves 0, and `plan` is today's choice, the plan the bot's
+//! own search plays with these weights (E155's check of agreement with the
+//! teacher). The deep step's "today's choice" is the plan with the best final
+//! score, before E152's near-tie rule, which only the bot's own choice
+//! applies: the two can differ, by at most that rule's margin.
+//!
+//! With `--rows candidates`, one row for each candidate of the deep step that
+//! has replies, for fitting the weights to the teacher's order of them: the
+//! position's `name`, `ply`, `seat` and `turn`; `candidate`, its rank among
+//! the deep step's candidates; `today` and `teacher`, 1 if it is today's or
+//! the teacher's choice; `score`, its final score (its worst modeled reply,
+//! the evaluation after it plus E145's credit); `deep`, its deep score; then
+//! `threat`, `eval`, `fixed` and the 17 terms of its worst leaf, the state
+//! after the reply its final score takes, from the side to act at the root;
+//! and its `plan`.
+//!
 //! The scores are from the side to act, on the evaluation's scale. A
 //! position that cannot be read, or whose opening does not end, is reported
 //! on stderr and left out; so is a finished game.
@@ -44,8 +64,9 @@ use std::time::Instant;
 use super::terms::{fixed, raw, NAMES};
 use super::{read_bank, ready, Position};
 use crate::eval::{eval, eval_with, TERMS};
-use crate::search::judge::{clear_deepened, set_leaf_tries, take_deepened};
+use crate::search::judge::{clear_deepened, set_leaf_tries, take_candidates, take_deepened};
 use crate::search::{think_in, Limit};
+use ice_and_fire_engine::{answer_line, State};
 use ice_and_fire_tactics::eval::WIN;
 
 /// Today's tries when `--tries` is not given.
@@ -60,7 +81,38 @@ pub const WIDTH: usize = 8;
 pub struct Settings {
     pub tries: u64,
     pub leaf_tries: u64,
+    /// The deep step's candidates; 0 for none (today's choice alone).
     pub width: usize,
+    /// One row a candidate rather than one a position.
+    pub candidates: bool,
+}
+
+/// The columns of a state's evaluation: `threat`, `eval`, `fixed` and the
+/// terms, for the side `seat`.
+fn evaluation(state: &State, seat: usize) -> String {
+    let terms = raw(state, seat);
+    let rest = fixed(state, seat);
+    let sum: i64 = terms.iter().sum::<i64>() + rest;
+    // As `terms` reads it: the terms add up to the evaluation at weights of
+    // 100, but for the threat.
+    let threat = eval_with(state, seat, &[100; TERMS]) - sum == -WIN / 2;
+    let mut out = format!("{},{},{rest}", u8::from(threat), eval(state, seat));
+    for term in terms {
+        let _ = write!(out, ",{term}");
+    }
+    out
+}
+
+/// The header of the candidates' rows.
+pub fn candidates_header() -> String {
+    let mut out =
+        String::from("name,ply,seat,turn,candidate,today,teacher,score,deep,threat,eval,fixed");
+    for name in NAMES {
+        out.push(',');
+        out.push_str(name);
+    }
+    out.push_str(",plan");
+    out
 }
 
 /// The header of the rows.
@@ -70,51 +122,53 @@ pub fn header() -> String {
         out.push(',');
         out.push_str(name);
     }
-    out.push_str(",today,today_deep,deep,differs,candidates,leaves");
+    out.push_str(",today,today_deep,deep,differs,candidates,leaves,plan");
     out
 }
 
-/// The row of `position`, or why it is left out.
-pub fn row(position: &Position, settings: Settings) -> Result<String, String> {
+/// The rows of `position` (one, or one a candidate), or why it is left out.
+pub fn rows(position: &Position, settings: Settings) -> Result<Vec<String>, String> {
     let (state, mut opening) = ready(position)?;
     if state.outcome().is_some() {
         return Err(format!("{}: the game is over", position.name));
     }
     let seat = state.to_act();
-    let terms = raw(&state, seat);
-    let rest = fixed(&state, seat);
-    let sum: i64 = terms.iter().sum::<i64>() + rest;
-    // As `terms` reads it: the terms add up to the evaluation at weights of
-    // 100, but for the threat.
-    let threat = eval_with(&state, seat, &[100; TERMS]) - sum == -WIN / 2;
     let limit = Limit {
         soft: None,
         hard: None,
         deep: None,
         max_evals: settings.tries,
     };
+    let width = (settings.width > 0).then_some(settings.width);
     set_leaf_tries(Some(settings.leaf_tries));
     clear_deepened();
-    let thought = think_in(
-        &state,
-        limit,
-        &mut opening,
-        None,
-        (Some(settings.width), None),
-    );
+    let thought = think_in(&state, limit, &mut opening, None, (width, None));
     set_leaf_tries(None);
     let found = take_deepened();
-    let mut out = format!(
-        "{},{},{seat},{},{},{},{rest}",
-        position.name,
-        position.ply,
-        position.game_turn,
-        u8::from(threat),
-        eval(&state, seat)
+    let candidates = take_candidates();
+    let at = format!(
+        "{},{},{seat},{}",
+        position.name, position.ply, position.game_turn
     );
-    for term in terms {
-        let _ = write!(out, ",{term}");
+    if settings.candidates {
+        let mut out = Vec::new();
+        for (rank, c) in candidates.iter().enumerate() {
+            let Some(worst) = &c.worst else {
+                continue;
+            };
+            out.push(format!(
+                "{at},{rank},{},{},{},{},{},{}",
+                u8::from(c.today),
+                u8::from(c.teacher),
+                c.score,
+                c.deep,
+                evaluation(worst, seat),
+                answer_line(&c.commands)
+            ));
+        }
+        return Ok(out);
     }
+    let mut out = format!("{at},{}", evaluation(&state, seat));
     match found {
         Some(d) => {
             let _ = write!(
@@ -135,7 +189,8 @@ pub fn row(position: &Position, settings: Settings) -> Result<String, String> {
             let _ = write!(out, ",{score},{score},{score},0,0,0");
         }
     }
-    Ok(out)
+    let _ = write!(out, ",{}", answer_line(&thought.commands));
+    Ok(vec![out])
 }
 
 /// Reads `K/N` with K below N.
@@ -160,6 +215,7 @@ pub fn run_into(args: &[String], out: &mut dyn Write) -> Result<(), String> {
         tries: TRIES,
         leaf_tries: LEAF_TRIES,
         width: WIDTH,
+        candidates: false,
     };
     let mut args = args.iter();
     while let Some(arg) = args.next() {
@@ -177,11 +233,21 @@ pub fn run_into(args: &[String], out: &mut dyn Write) -> Result<(), String> {
                 settings.leaf_tries = value()?.parse().map_err(|_| "bad --leaf-tries")?;
             }
             "--width" => settings.width = value()?.parse().map_err(|_| "bad --width")?,
+            "--rows" => {
+                settings.candidates = match value()?.as_str() {
+                    "roots" => false,
+                    "candidates" => true,
+                    _ => return Err("--rows must be roots or candidates".into()),
+                };
+            }
             other => return Err(format!("unknown argument {other}")),
         }
     }
-    if every == 0 || settings.tries == 0 || settings.leaf_tries == 0 || settings.width == 0 {
-        return Err("--every, --tries, --leaf-tries and --width must be at least 1".into());
+    if every == 0 || settings.tries == 0 || settings.leaf_tries == 0 {
+        return Err("--every, --tries and --leaf-tries must be at least 1".into());
+    }
+    if settings.candidates && settings.width == 0 {
+        return Err("--rows candidates needs a deep step: --width at least 1".into());
     }
     let path = positions.ok_or("teacher needs --positions FILE")?;
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
@@ -195,12 +261,19 @@ pub fn run_into(args: &[String], out: &mut dyn Write) -> Result<(), String> {
         .map(|(_, p)| p)
         .collect();
     let written = |e: std::io::Error| format!("writing the rows: {e}");
-    writeln!(out, "{}", header()).map_err(written)?;
+    let header = if settings.candidates {
+        candidates_header()
+    } else {
+        header()
+    };
+    writeln!(out, "{header}").map_err(written)?;
     let started = Instant::now();
     for (done, position) in chosen.iter().enumerate() {
-        match row(position, settings) {
-            Ok(line) => {
-                writeln!(out, "{line}").map_err(written)?;
+        match rows(position, settings) {
+            Ok(lines) => {
+                for line in lines {
+                    writeln!(out, "{line}").map_err(written)?;
+                }
                 out.flush().map_err(written)?;
             }
             Err(err) => eprintln!("left out: {err}"),

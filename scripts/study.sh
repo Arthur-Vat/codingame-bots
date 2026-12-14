@@ -60,8 +60,9 @@
 #           NAME[,NAME...] (1 to 8 releases, required), --pairs N (1 to
 #           1000, default 125), --positions N (1 to 20000, default 1500),
 #           --seed N (up to 9 digits, default 155), --tries N and
-#           --leaf-tries N (each 1 to 100000) and --width N (1 to 32), the
-#           teacher's (its defaults when not given).
+#           --leaf-tries N (each 1 to 100000), --width N (1 to 32) and
+#           --rows roots|candidates (one row a position, or one a candidate
+#           plan of the teacher's), the mode's (its defaults when not given).
 #
 # Exit status: 0 on success; 1 for a bad input of `plan`, a failed `run` or a
 # missing shard in `collect`; 2 for a usage error.
@@ -225,14 +226,17 @@ teacher_args() {
         die "teacher: --width must be a number from 1 to 32"
       fi
       ;;
+    --rows)
+      [[ $value == roots || $value == candidates ]] || die "teacher: --rows must be roots or candidates"
+      ;;
     *)
-      die "teacher: unknown argument '$flag' (allowed: --opponents, --pairs, --positions, --seed, --tries, --leaf-tries, --width)"
+      die "teacher: unknown argument '$flag' (allowed: --opponents, --pairs, --positions, --seed, --tries, --leaf-tries, --width, --rows)"
       ;;
     esac
     settings[$flag]="$value"
   done
   [[ -n ${settings[--opponents]:-} ]] || die "teacher: --opponents is required"
-  for flag in --opponents --pairs --positions --seed --tries --leaf-tries --width; do
+  for flag in --opponents --pairs --positions --seed --tries --leaf-tries --width --rows; do
     if [[ -n ${settings[$flag]:-} ]]; then
       kept+=("$flag" "${settings[$flag]}")
     fi
@@ -355,7 +359,7 @@ teacher_run() {
     --seed "$((${arg[--seed]} + shard))" --jobs "$jobs" "$games"/*.json >&2 ||
     die "could not draw the positions of shard $shard"
   local options=() flag
-  for flag in --tries --leaf-tries --width; do
+  for flag in --tries --leaf-tries --width --rows; do
     if [[ -n ${arg[$flag]:-} ]]; then
       options+=("$flag" "${arg[$flag]}")
     fi

@@ -27,6 +27,26 @@ thread_local! {
     static LEAF_TRIES: Cell<Option<u64>> = const { Cell::new(None) };
     /// What the last deep step on this thread found.
     static DEEPENED: Cell<Option<Deepened>> = const { Cell::new(None) };
+    /// The candidates of the last deep step on this thread, in its order.
+    static CANDIDATES: RefCell<Vec<Candidate>> = const { RefCell::new(Vec::new()) };
+}
+
+/// One candidate of a deep step (E155), from the searching side.
+#[derive(Clone, Debug)]
+pub struct Candidate {
+    /// The plan's commands.
+    pub commands: Vec<Command>,
+    /// Whether it is today's choice.
+    pub today: bool,
+    /// Whether the deep step plays it: the teacher's choice.
+    pub teacher: bool,
+    /// Its final score, today's (its worst modeled reply).
+    pub score: i64,
+    /// Its deep score (its worst leaf after our next turn's search).
+    pub deep: i64,
+    /// The state after its worst reply by the evaluation, the leaf its final
+    /// score takes, if it has replies.
+    pub worst: Option<State>,
 }
 
 /// What a deep step (E118) found, from the searching side: the teacher's
@@ -61,9 +81,16 @@ pub(super) fn leaf_limit(limit: Limit) -> Limit {
     }
 }
 
-/// Called by the deep step for each candidate, `today` whether it is today's
-/// choice, then at its end with the choice: records what it found.
-pub(super) fn deep_candidate(today: bool, deep: i64) {
+/// Called by the deep step for each candidate, in its order: the plan, its
+/// leaves (the states after its replies), its index among the plans, today's
+/// choice's and its deep score, and the plans' final scores. Records it.
+pub(super) fn candidate(
+    plan: &Plan,
+    leaves: &[State],
+    (index, today, deep): (usize, usize, i64),
+    scores: &[Option<i64>],
+) {
+    let (today, score) = (index == today, scores[index]);
     if today {
         DEEPENED.with(|d| {
             let mut found = d.get().unwrap_or_default();
@@ -71,6 +98,20 @@ pub(super) fn deep_candidate(today: bool, deep: i64) {
             d.set(Some(found));
         });
     }
+    let worst = leaves
+        .iter()
+        .min_by_key(|leaf| eval(leaf, leaf.to_act()))
+        .cloned();
+    CANDIDATES.with(|c| {
+        c.borrow_mut().push(Candidate {
+            commands: plan.commands.clone(),
+            today,
+            teacher: false,
+            score: score.unwrap_or(i64::MIN),
+            deep,
+            worst,
+        })
+    });
 }
 
 /// Called by the deep step at its end: today's score, the candidates (by
@@ -89,6 +130,11 @@ pub(super) fn deep_end(
         if let Some((deep, _, rank)) = best {
             found.deep = deep;
             found.differs = candidates[rank] != today;
+            CANDIDATES.with(|c| {
+                if let Some(chosen) = c.borrow_mut().get_mut(rank) {
+                    chosen.teacher = true;
+                }
+            });
         }
         found.candidates = count;
         found.leaves = leaves;
@@ -99,6 +145,12 @@ pub(super) fn deep_end(
 /// Clears what the deep step on this thread found.
 pub fn clear_deepened() {
     DEEPENED.with(|d| d.set(None));
+    CANDIDATES.with(|c| c.borrow_mut().clear());
+}
+
+/// The candidates of the last deep step on this thread.
+pub fn take_candidates() -> Vec<Candidate> {
+    CANDIDATES.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
 /// What the last deep step on this thread found, if one ran.

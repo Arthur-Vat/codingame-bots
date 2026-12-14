@@ -874,7 +874,7 @@ impl Search {
                 deep = deep.min(value);
             }
             #[cfg(feature = "analysis")]
-            judge::deep_candidate(index == today, deep);
+            judge::candidate(&plans[index], &leaves[rank], (index, today, deep), scores);
             let key = (deep, index == today, std::cmp::Reverse(rank));
             let better = best.is_none_or(|(d, t, r)| key > (d, t, std::cmp::Reverse(r)));
             if better {

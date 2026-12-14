@@ -65,11 +65,11 @@ fn rows(text: &str) -> Vec<Vec<String>> {
 fn the_header_names_the_terms_and_the_teachers_scores() {
     let header = header();
     let columns: Vec<&str> = header.split(',').collect();
-    assert_eq!(columns.len(), 7 + TERMS + 6);
+    assert_eq!(columns.len(), 7 + TERMS + 7);
     assert_eq!(columns[7], "gold");
     assert_eq!(columns[7 + TERMS - 1], "flank");
     assert_eq!(
-        columns[7 + TERMS..],
+        columns[7 + TERMS..7 + TERMS + 6],
         [
             "today",
             "today_deep",
@@ -93,7 +93,7 @@ fn the_teacher_labels_every_position_the_same_way_twice() {
     assert!(rows.len() <= positions.len());
     let mut deepened = 0;
     for row in &rows {
-        assert_eq!(row.len(), 7 + TERMS + 6, "{row:?}");
+        assert_eq!(row.len(), 7 + TERMS + 7, "{row:?}");
         let number = |i: usize| row[i].parse::<i64>().expect("a number");
         let (today_deep, deep, differs) = (
             number(7 + TERMS + 1),
@@ -150,7 +150,8 @@ fn bad_arguments_are_refused() {
         &["--part", "1"],
         &["--part", "0/0"],
         &["--every", "0"],
-        &["--width", "0"],
+        &["--rows", "candidates", "--width", "0"],
+        &["--rows", "all"],
         &["--leaf-tries", "0"],
         &["--nope", "1"],
         &["--tries"],
@@ -161,6 +162,70 @@ fn bad_arguments_are_refused() {
         run(&["--tries".to_string(), "5".to_string()]).is_err(),
         "no bank"
     );
+    let _ = std::fs::remove_dir_all(bank.parent().expect("a folder"));
+}
+
+/// The rows of a run of candidates, the header apart, each split on commas.
+fn candidate_rows(text: &str) -> Vec<Vec<String>> {
+    let mut lines = text.lines();
+    assert_eq!(lines.next(), Some(candidates_header().as_str()));
+    lines
+        .map(|l| l.split(',').map(str::to_string).collect())
+        .collect()
+}
+
+#[test]
+fn the_candidates_hold_todays_choice_and_the_teachers() {
+    let bank = bank_file("candidates");
+    let roots = rows(&teacher_run(&args(&bank, &[])));
+    let all = candidate_rows(&teacher_run(&args(&bank, &["--rows", "candidates"])));
+    let today = rows(&teacher_run(&args(&bank, &["--width", "0"])));
+    assert_eq!(
+        today.len(),
+        roots.len(),
+        "width 0 labels every position too"
+    );
+    let plan = 7 + TERMS + 6;
+    let columns = 12 + TERMS + 1;
+    let mut checked = 0;
+    for (root, alone) in roots.iter().zip(&today) {
+        assert_eq!(root[0], alone[0]);
+        // Without a deep step, the three scores are today's.
+        assert_eq!(alone[7 + TERMS + 4], "0");
+        let cands: Vec<&Vec<String>> = all
+            .iter()
+            .filter(|c| c[0] == root[0] && c[1] == root[1])
+            .collect();
+        if root[7 + TERMS + 4] == "0" {
+            assert!(cands.is_empty());
+            continue;
+        }
+        for c in &cands {
+            assert_eq!(c.len(), columns, "{c:?}");
+            let deep: i64 = c[8].parse().expect("a number");
+            assert!(deep <= root[7 + TERMS + 2].parse::<i64>().expect("a number"));
+        }
+        let teacher: Vec<&&Vec<String>> = cands.iter().filter(|c| c[6] == "1").collect();
+        assert!(teacher.len() <= 1);
+        if let Some(t) = teacher.first() {
+            // The teacher plays the plan it marks, at the best deep score.
+            assert_eq!(t[columns - 1], root[plan]);
+            assert_eq!(t[8], root[7 + TERMS + 2]);
+        }
+        if let Some(d) = cands.iter().find(|c| c[5] == "1") {
+            // Today's choice in the deep step is the best final score; the
+            // search without one may play a near tie instead (E152), within
+            // its margin.
+            let best: i64 = d[7].parse().expect("a number");
+            let played: i64 = alone[7 + TERMS].parse().expect("a number");
+            assert!(played <= best && played >= best - 15, "{best} {played}");
+            if d[columns - 1] == alone[plan] {
+                assert_eq!(best, played);
+            }
+            checked += 1;
+        }
+    }
+    assert!(checked > 0, "some positions compared");
     let _ = std::fs::remove_dir_all(bank.parent().expect("a folder"));
 }
 

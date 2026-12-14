@@ -146,6 +146,10 @@ contains "teacher, defaults" "$output" "args=--opponents ice-and-fire-v041,ice-a
 teacher "--width 4 --positions 20000 --opponents ice-and-fire-v041 --leaf-tries 800 --pairs 1000 --seed 7 --tries 100000"
 expect "teacher, every setting: status" "$status" 0
 contains "teacher, every setting, in a fixed order" "$output" "args=--opponents ice-and-fire-v041 --pairs 1000 --positions 20000 --seed 7 --tries 100000 --leaf-tries 800 --width 4"
+teacher "--rows candidates --opponents ice-and-fire-v041"
+expect "teacher, candidates: status" "$status" 0
+contains "teacher, candidates" "$output" "args=--opponents ice-and-fire-v041 --pairs 125 --positions 1500 --seed 155 --rows candidates"
+teacher_bad "teacher, rows of another kind" "--rows must be roots or candidates" "--opponents ice-and-fire-v041 --rows all"
 teacher_bad "teacher without opponents" "--opponents is required" "--pairs 10"
 teacher_bad "teacher, no arguments" "--opponents is required" ""
 teacher_bad "teacher, an opponent missing" "ice-and-fire-v039.rs does not exist" "--opponents ice-and-fire-v039"
