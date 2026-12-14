@@ -61,3 +61,51 @@ took about 1.8 s.
 The study plays the plan bot of the commit studied against a release (each shard one
 of `--opponents`): with the bot against itself, a seat-swapped pair repeats one game
 and its positions.
+
+## Step 2: what the study gave
+
+[Run 49254471610](https://github.com/Arthur-Vat/codingame-bots/actions/runs/49254471610):
+30,000 rows, the 20 shards whole, 125 pairs a shard against v041, v040, v039 or v038
+(results branch `claude/study/49254471610`). The fit kept 29,116 (865 decided games and
+19 threats to the HQ left out). A test set never fitted on: 1,000 of our positions of
+CodinGame games, one per game drawn at random among 2,674, labelled locally by the same
+mode (777 kept).
+
+## Step 3: the fit
+
+`research/codingame/2026-12-14-teacher-fit/fit.py`, k = 0.02 (its report:
+`fit-report.md`). The loss is on win chances, on held-out games (split by game, so on
+maps the fit never saw) and on the CodinGame test set. Today's one-turn search value is
+given as the yardstick of what a deeper look adds; "gap" is the share of the distance
+from v042's weights to it that a model closes. `capacity.py` compares models on the
+same features:
+
+| Model | Parameters | Held-out | Gap | CodinGame test | Gap |
+|---|---|---|---|---|---|
+| v042's weights | 0 | 0.0380 | | 0.0445 | |
+| Linear fit | 17 | 0.0358 | 14% | 0.0383 | 24% |
+| Linear, weights blended by game turn | 34 | 0.0346 | 21% | 0.0371 | 28% |
+| Small network, 8 hidden units | 169 | 0.0310 | 43% | 0.0323 | 46% |
+| Small network, 32 hidden units | 673 | 0.0307 | 45% | 0.0335 | 42% |
+| Today's search value | | 0.0217 | 100% | 0.0182 | 100% |
+
+The fitted weights move cells, idle units, mines and income up and the goal term down,
+in the same directions at k = 0.01 and 0.03. `voronoi` and `flank` are zero in every
+row, and `standing` and `debt` non-zero in fewer than 30: they keep v042's weights.
+
+## Step 4: screening
+
+The linear fit's weights 25%, 50% and 100% of the way from v042's, against
+`ice-and-fire-v042`, 1,600 pairs a variant, 5 shards
+([run 49260969175](https://github.com/Arthur-Vat/codingame-bots/actions/runs/49260969175)):
+
+| Variant | Weights | Elo over `ice-and-fire-v042` [95%] | Timeouts (baseline's) |
+|---|---|---|---|
+| `control` | v042's | +2.2 [−5.2, +9.6] | 1 (0) |
+| `w25` | `[81, 114, 137, 87, 79, 93, 123, 90, 92, 109, 136, 123, 118, 89, 90, 100, 100]` | −11.9 [−22.7, −1.2] | 3 (2) |
+| `w50` | `[81, 118, 149, 88, 78, 89, 123, 87, 88, 112, 146, 126, 126, 90, 80, 100, 100]` | −11.9 [−23.0, −1.0] | 2 (0) |
+| `w100` | `[80, 126, 175, 89, 75, 80, 123, 83, 79, 117, 167, 130, 143, 93, 59, 100, 100]` | −23.9 [−35.4, −12.5] | 1 (0) |
+
+Every fitted variant plays worse than v042, more so the further it goes: a better
+prediction of the teacher's value of a position did not make better choices. These
+games do not say why.
