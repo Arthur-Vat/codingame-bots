@@ -102,6 +102,7 @@ describe('the picker', () => {
     ]);
     expect(options.map((o) => o.disabled)).toEqual([false, false, true]);
     expect(options.map((o) => o.key)).toEqual(['1', '2', '3']);
+    expect(options.map((o) => o.piece)).toEqual(['unit-1', 'unit-2', 'unit-3']);
   });
 
   it('offers a mine on a mine spot, a tower elsewhere, disabled under 15 gold', () => {
@@ -109,11 +110,13 @@ describe('the picker', () => {
       command: 'BUILD MINE 3 3',
       label: 'Build mine',
       disabled: false,
+      piece: 'mine',
     });
     expect(buildOption([2, 2], false, 14)).toMatchObject({
       command: 'BUILD TOWER 2 2',
       label: 'Build tower',
       disabled: true,
+      piece: 'tower',
     });
   });
 

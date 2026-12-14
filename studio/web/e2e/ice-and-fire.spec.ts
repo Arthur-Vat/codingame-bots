@@ -109,6 +109,123 @@ test('the board fits a phone: no sideways scrolling at 360 px wide', async ({ pa
   expect(wider).toBe(false);
 });
 
+test('on a phone the Play page fits the screen: the map, the strips, the turn and a bar, never a scroll', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/#/game/ice-and-fire');
+  const dialog = page.getByRole('dialog', { name: 'Game setup' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog.getByLabel('Release', { exact: true }).selectOption('ice-and-fire-random');
+  await dialog.getByRole('button', { name: 'Play Red' }).click();
+  await dialog.getByLabel(/^Think time/).fill('0');
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  const panel = page.getByRole('region', { name: 'Your turn' });
+  await expect(panel).toBeVisible({ timeout: 120_000 });
+
+  // The page is the screen: nothing to scroll, either way.
+  const fits = () =>
+    page.evaluate<boolean>(
+      'document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth',
+    );
+  expect(await fits()).toBe(true);
+  // On a tall phone the map spans the width, square, with the coordinates off by default.
+  const map = await page.getByRole('application', { name: /^Turn editor map/ }).boundingBox();
+  expect(map).not.toBeNull();
+  expect(map!.x).toBeLessThanOrEqual(12);
+  expect(map!.width).toBeGreaterThanOrEqual(390 - 24);
+  expect(Math.abs(map!.height - map!.width)).toBeLessThanOrEqual(1);
+  // The opponent's strip is above the map and ours below, as in a chess app.
+  const top = await page.getByTestId('player-1').boundingBox();
+  const bottom = await page.getByTestId('player-0').boundingBox();
+  expect(top!.y + top!.height).toBeLessThanOrEqual(map!.y);
+  expect(bottom!.y).toBeGreaterThanOrEqual(map!.y + map!.height);
+  await expect(page.getByLabel('Moves', { exact: true })).toBeHidden();
+  // End turn is in the bar at the bottom of the screen, beside the menu.
+  const end = await panel.getByRole('button', { name: 'End turn' }).boundingBox();
+  const menu = await page.getByRole('button', { name: 'Menu' }).boundingBox();
+  expect(end!.y + end!.height).toBeLessThanOrEqual(844);
+  expect(end!.y).toBeGreaterThan(bottom!.y + bottom!.height);
+  expect(menu!.x + menu!.width).toBeLessThanOrEqual(end!.x);
+  // Nothing reaches under the bar, and its steps are not covered by the turn's buttons.
+  const bar = await page.locator('.phone-bar').boundingBox();
+  const turn = await panel.boundingBox();
+  expect(turn!.y + turn!.height).toBeLessThanOrEqual(bar!.y);
+  const stepOnTop = await page.evaluate<boolean>(`(() => {
+    const step = document.querySelector('[aria-label="Step back"]');
+    const box = step.getBoundingClientRect();
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === step;
+  })()`);
+  expect(stepOnTop).toBe(true);
+
+  // Little text: the figures are chips in the strips, and the turn counter is in the top bar.
+  const ours = page.getByTestId('player-0');
+  await expect(ours.getByRole('img', { name: /^\d+ gold, income [+-]\d+$/ })).toBeVisible();
+  await expect(ours.getByRole('img', { name: /^military power \d+$/ })).toBeVisible();
+  await expect(page.locator('.phone-turn')).toHaveText('Turn 1/100');
+  const counter = await page.locator('.phone-turn').boundingBox();
+  expect(counter!.y + counter!.height).toBeLessThanOrEqual(map!.y);
+  const gold = await ours.getByRole('img', { name: /gold/ }).getAttribute('aria-label');
+
+  // A tap on the cell right of the HQ lists its actions under the map, not over it.
+  const cell = map!.width / 12;
+  await page.mouse.click(map!.x + 1.5 * cell, map!.y + 0.5 * cell);
+  const actions = page.getByRole('group', { name: 'Actions at 1, 0' });
+  await expect(actions).toBeVisible();
+  await expect(page.locator('.iaf-picker')).toBeHidden();
+  const row = await actions.boundingBox();
+  expect(row!.y).toBeGreaterThanOrEqual(bottom!.y + bottom!.height);
+  expect(row!.y + row!.height).toBeLessThanOrEqual(bar!.y);
+  expect(await fits()).toBe(true);
+  await actions.getByRole('button', { name: /^Level 1 at 1, 0/ }).click();
+  await expect(actions).toBeHidden();
+  await expect(panel.getByRole('list', { name: 'Actions of this turn' })).toBeVisible();
+  // Our gold counts the training.
+  await expect(ours.getByRole('img', { name: /gold/ })).not.toHaveAttribute('aria-label', gold!);
+
+  // On the narrowest phones nothing is clipped: each part of the top bar and of the strips ends
+  // inside its box (both hide what overflows, so the page itself would not scroll).
+  await page.setViewportSize({ width: 320, height: 640 });
+  const clipped = () =>
+    page.evaluate<string[]>(`(() => {
+      const out = [];
+      const boxes = [document.querySelector('.top'), ...document.querySelectorAll('.game.play .player')];
+      for (const box of boxes) {
+        const outer = box.getBoundingClientRect();
+        for (const child of box.children) {
+          const inner = child.getBoundingClientRect();
+          if (inner.width > 0 && (inner.left < outer.left - 0.5 || inner.right > outer.right + 0.5))
+            out.push(box.className + ' > ' + child.className);
+        }
+      }
+      const turn = document.querySelector('.phone-turn').getBoundingClientRect();
+      const tabs = document.querySelector('.top .tabs').getBoundingClientRect();
+      if (tabs.right > turn.left) out.push('tabs under the turn counter');
+      return out;
+    })()`);
+  expect(await clipped()).toEqual([]);
+  expect(await fits()).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // The table's buttons are in the menu; after a resignation the result is shown, still in one screen.
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: '⚑ Resign' }).click();
+  await page.getByRole('button', { name: 'Confirm resign' }).click();
+  await expect(page.getByTestId('result')).toBeVisible();
+  await expect(page.getByTestId('result')).toContainText('wins');
+  await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await expect(page.getByRole('button', { name: 'Previous move' })).toBeVisible();
+  expect(await fits()).toBe(true);
+  const after = await page.getByTestId('end-block').boundingBox();
+  const playback = await page.getByTestId('playback').boundingBox();
+  expect(after!.y + after!.height).toBeLessThanOrEqual(playback!.y);
+});
+
 test('the board is drawn with the default themes, and the choice is made in Board settings and remembered', async ({
   page,
 }) => {

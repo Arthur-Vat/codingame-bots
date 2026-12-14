@@ -12,8 +12,11 @@ import {
   type ReactNode,
 } from 'react';
 import { postPreview } from '../../api';
+import { useGameTheme } from '../../gameThemes';
 import { isTextEntry } from '../../play';
 import type { EditProps } from './Board';
+import { CoinIcon } from './icons';
+import { pieceThemeOf, pieceUrl, sideName } from './themes';
 import {
   acceptedAnswer,
   answerOf,
@@ -313,6 +316,9 @@ export function TurnPanel() {
   return (
     <section className="panel turn-panel" aria-label="Your turn">
       <h3>Your turn as {seatName(seat)}</h3>
+      {editor.edit.picker !== null && (
+        <PickerRow picker={editor.edit.picker} seat={seat} edit={editor.edit} />
+      )}
       <div className="money" aria-live="polite">
         <span>
           Gold {start.gold[seat]}
@@ -406,9 +412,52 @@ export function TurnPanel() {
           Clear
         </button>
       </div>
-      <p className="note">
+      <p className="note keys">
         Keys: arrows and Enter on the board, 1 2 3 in the picker, Esc, Ctrl+Z, Enter ends the turn.
       </p>
     </section>
+  );
+}
+
+/**
+ * The picker as a row of pieces under the map, for a phone, where the one beside the cell would
+ * cover the map: each button shows the piece it adds and its cost.
+ */
+function PickerRow({ picker, seat, edit }: { picker: Picker; seat: 0 | 1; edit: EditProps }) {
+  const pieces = pieceThemeOf(useGameTheme('ice-and-fire').pieces).id;
+  const [x, y] = picker.at;
+  const side = sideName(seat);
+  return (
+    <div className="picker-row" role="group" aria-label={`Actions at ${x}, ${y}`}>
+      {picker.options.map((option) => {
+        const name = option.piece.startsWith('unit-')
+          ? `unit-${side}-${option.piece.slice(5)}`
+          : `${option.piece}-${side}`;
+        return (
+          <button
+            key={option.command}
+            type="button"
+            className="btn pick"
+            disabled={option.disabled}
+            aria-label={`${option.label} at ${x}, ${y}: ${option.detail}`}
+            onClick={() => edit.onPick(option)}
+          >
+            <img src={pieceUrl(pieces, name)} alt="" />
+            <span className="cost">
+              <CoinIcon />
+              {option.cost}
+            </span>
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        className="btn close"
+        aria-label="Close the actions"
+        onClick={edit.onClosePicker}
+      >
+        ×
+      </button>
+    </div>
   );
 }

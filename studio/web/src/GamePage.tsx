@@ -27,6 +27,8 @@ import {
   renderers,
   resultDetailFor,
   seatNamesFor,
+  seatStats,
+  turnCounters,
 } from './games/registry';
 import { Controls, EndBlock, MoveList, PlayerStrip, Row } from './GameTable';
 import type { GamesState } from './hooks';
@@ -164,6 +166,9 @@ export function GamePage({
   // The menu has opened by itself since the Play tab was last shown without a game.
   const [autoOpened, setAutoOpened] = useState(false);
   const [coordinates, setCoordinates] = useState(false);
+  // The phone's menu (its button is drawn on phones only). It is open for the moment it was
+  // opened in: a move, a new session, a game's end or the setup menu closes it.
+  const [menuAt, setMenuAt] = useState<string | null>(null);
   // A request of ours is in flight: input and clocks wait for its answer.
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
@@ -182,6 +187,7 @@ export function GamePage({
   const gameMissing = gamesState.games !== null && game === null;
   const closeDialog = useCallback(() => setDialogMode(null), []);
   const openMenu = (mode: Mode) => {
+    setMenuAt(null);
     setLastMode(mode);
     setDialogMode(mode);
   };
@@ -335,8 +341,12 @@ export function GamePage({
     if (timeoutSeat !== null) reportTimeout(timeoutSeat);
   }, [timeoutSeat]);
 
-  // ← → Home End look back and forward, as on Lichess.
+  // ← → Home End look back and forward, as on Lichess. Escape closes the phone's menu.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape' && menuAt !== null) {
+      setMenuAt(null);
+      return;
+    }
     if (!active || over || dialogMode !== null || latest < 0 || typesText(event.target)) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const next = cursorAfterKey(event.key, shown, latest);
@@ -349,6 +359,13 @@ export function GamePage({
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, []);
+
+  /** One step back or forward, as the keys ← → do: the phone has no keys. */
+  const step = (key: 'ArrowLeft' | 'ArrowRight') => {
+    if (over || latest < 0) return;
+    const next = cursorAfterKey(key, shown, latest);
+    if (next !== undefined) setPinned(next === null ? null : { sessionId, frame: next });
+  };
 
   const pickTurn = (turn: number) => {
     if (shownSession === null) return;
@@ -378,6 +395,11 @@ export function GamePage({
       : null;
   const mode = shownSession === null ? null : sessionMode(shownSession);
   const gameInProgress = hasGameInProgress(session);
+  const menuMoment = `${sessionId}|${shownSession?.turns.length ?? -1}|${shownSession?.status}`;
+  // A hidden tab or the setup menu closes it, as a new moment does.
+  if (menuAt !== null && (!active || dialogMode !== null)) setMenuAt(null);
+  const menuOpen = menuAt === menuMoment;
+  const toggleMenu = () => setMenuAt(menuOpen ? null : menuMoment);
 
   // Rematch or New game asked on the analysis board of this session, once the Play tab is shown
   // with the finished game. The request is cleared as it is taken; a request taken already (the
@@ -409,6 +431,12 @@ export function GamePage({
   const free = game?.free_turns === true ? ownEntry(freeTurns, gameId) : undefined;
   const humanSeat = shownSession?.to_act[0];
   const turnPanel = free === undefined ? null : <free.Panel />;
+  const Stats = ownEntry(seatStats, gameId);
+  const statsOf = (seat: number) =>
+    Stats === undefined || frame === undefined ? undefined : (
+      <Stats frame={frame} seat={seat} interactive={playable} />
+    );
+  const counter = frame === undefined ? null : (ownEntry(turnCounters, gameId)?.(frame) ?? null);
   const page = (
     <>
       {gamesState.error?.unreachable && (
@@ -416,8 +444,32 @@ export function GamePage({
           <ServerNotice />
         </div>
       )}
-      <main className="wrap game" hidden={!active} data-testid="play-tab">
-        <aside className="side side-left">
+      <main
+        className={`wrap game play${menuOpen ? ' menu-open' : ''}${session === null ? ' no-game' : ''}`}
+        hidden={!active}
+        data-testid="play-tab"
+      >
+        <aside className="side side-left" id="play-menu">
+          {/* The phone's menu holds the table's buttons too: there, the table shows none. */}
+          {menuOpen && session !== null && (
+            <section className="panel menu-controls" aria-label="Game">
+              <Controls
+                sessionId={session.id}
+                showPlayControls={mode !== 'bots' && !over}
+                takebackTo={controls.takebackTo}
+                resignSeat={controls.resignSeat}
+                canSave={!playing && session.turns.length > 0}
+                saved={over && savedSession === session.id}
+                onTakeback={() => {
+                  setMenuAt(null);
+                  takeback();
+                }}
+                onResign={resign}
+                onSave={() => void save()}
+                onExport={() => void exportFile()}
+              />
+            </section>
+          )}
           <InfoCard
             game={game}
             gameId={gameId}
@@ -506,6 +558,7 @@ export function GamePage({
               seat={1 - bottom}
               clocks={clocks}
               running={running}
+              stats={statsOf(1 - bottom)}
             />
             <MoveList
               gameId={gameId}
@@ -551,9 +604,56 @@ export function GamePage({
               seat={bottom}
               clocks={clocks}
               running={running}
+              stats={statsOf(bottom)}
             />
           </section>
         </aside>
+        {/* On a phone the game's turn counter sits at the right end of the top bar. */}
+        {counter !== null && (
+          <span className="phone-turn">
+            <span className="visually-hidden">Turn </span>
+            {counter}
+          </span>
+        )}
+        {/* On a phone: the bar along the bottom of the screen, with the menu and the steps back
+            and forward. The turn's buttons and the playback cover its right part when shown. */}
+        <div className="phone-bar">
+          <button
+            type="button"
+            className="btn"
+            aria-label="Menu"
+            aria-expanded={menuOpen}
+            aria-controls="play-menu"
+            onClick={toggleMenu}
+          >
+            ☰
+          </button>
+          {!over && (
+            <>
+              <button
+                type="button"
+                className="btn"
+                aria-label="Step back"
+                disabled={latest < 1 || shown <= 0}
+                onClick={() => step('ArrowLeft')}
+              >
+                ◀
+              </button>
+              <button
+                type="button"
+                className="btn"
+                aria-label="Step forward"
+                disabled={atLatest}
+                onClick={() => step('ArrowRight')}
+              >
+                ▶
+              </button>
+            </>
+          )}
+        </div>
+        {menuOpen && (
+          <div className="menu-backdrop" aria-hidden="true" onClick={() => setMenuAt(null)} />
+        )}
       </main>
       <Toast text={active ? toast.text : null} />
       {active && dialogMode !== null && game !== null && (

@@ -21,6 +21,12 @@
   user-select: none;
 }
 
+/* Taps on the map act at once: no double-tap zoom, no grey flash. */
+.iaf-map {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 .iaf-strip {
   min-width: 0;
   display: flex;
@@ -400,4 +406,22 @@
 .turn-panel .note {
   color: var(--muted, #8b8885);
   margin: 0;
+}
+
+/* On a phone the map takes the whole width, and the strip its own line above it: the component is no
+   longer square, and nor is the slot that holds it. */
+@media (max-width: 800px) {
+  .iaf {
+    aspect-ratio: auto;
+    grid-template-rows: auto auto;
+  }
+
+  .iaf-map {
+    width: 100%;
+    height: auto;
+  }
+
+  .board-wrap.bare .board-slot:has(> .iaf) {
+    aspect-ratio: auto;
+  }
 }

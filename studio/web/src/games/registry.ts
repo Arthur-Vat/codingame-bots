@@ -9,6 +9,7 @@ import {
 import { DEFAULT_SEAT_NAMES, type SeatNames } from '../sessionView';
 import { BoardThumb } from '../BoardThumb';
 import { IceAndFireThumb } from './ice-and-fire/Thumb';
+import { SeatStats as IceAndFireStats, turnCounter as iceAndFireTurn } from './ice-and-fire/Stats';
 import UtttBoard from './uttt/Board';
 export { themes, themesFor, type GameThemes, type ThemeChoice } from './themeChoices';
 import {
@@ -85,6 +86,24 @@ export const freeTurns = byId({
 export const renderers: Record<string, ComponentType<RendererProps>> = byId({
   uttt: Uttt,
   'ice-and-fire': IceAndFire,
+});
+
+/** What the shell gives a game's stats for one seat, drawn in that player's strip. */
+export interface SeatStatsProps {
+  frame: unknown;
+  seat: number;
+  /** True on a human's turn, when the turn editor's frame is the one to count. */
+  interactive: boolean;
+}
+
+/** A game's figures for each seat (gold, power...), drawn in the players' strips on a phone. */
+export const seatStats: Record<string, ComponentType<SeatStatsProps>> = byId({
+  'ice-and-fire': IceAndFireStats,
+});
+
+/** A game's turn counter ("4/100"), drawn in the top bar on a phone. Optional. */
+export const turnCounters: Record<string, (frame: unknown) => string | null> = byId({
+  'ice-and-fire': iceAndFireTurn,
 });
 
 /**

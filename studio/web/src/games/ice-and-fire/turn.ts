@@ -128,6 +128,8 @@ export interface PickerOption {
   disabled: boolean;
   /** The key that picks it while the picker is open. */
   key: string | null;
+  /** The piece it adds, without its side: `unit-1` to `unit-3`, `mine` or `tower`. */
+  piece: string;
 }
 
 /** The three training choices, disabled when `gold` (the previewed gold) is short. */
@@ -139,6 +141,7 @@ export function trainOptions(at: Point, gold: number): PickerOption[] {
     cost: TRAIN_COST[level],
     disabled: gold < TRAIN_COST[level],
     key: String(level),
+    piece: `unit-${level}`,
   }));
 }
 
@@ -152,6 +155,7 @@ export function buildOption(at: Point, mineSpot: boolean, gold: number): PickerO
     cost: BUILD_COST,
     disabled: gold < BUILD_COST,
     key: null,
+    piece: kind,
   };
 }
 
