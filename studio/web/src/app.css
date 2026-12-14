@@ -1928,8 +1928,9 @@ html {
     border-left: 0;
   }
 
+  /* Right of the menu, the two steps and Takeback (8 + 4 x 48 + 3 x 6 px). */
   .game.play .turn-panel .row {
-    left: 168px;
+    left: 222px;
     right: 0;
     padding-left: 0;
     border-left: 0;
@@ -1947,21 +1948,19 @@ html {
     white-space: nowrap;
   }
 
-  /* Undo and Clear as icons; their names stay for screen readers. */
-  .game.play .turn-panel .row .btn:not(.primary) {
+  /* Undo as an icon, a backspace, so that it is not taken for Takeback; its name stays for screen
+     readers. Clear is left out: Undo, or the × of an action in the list, removes actions. */
+  .game.play .turn-panel .row .btn:nth-child(2) {
     font-size: 0;
   }
 
-  .game.play .turn-panel .row .btn:not(.primary)::after {
-    font-size: 20px;
-  }
-
   .game.play .turn-panel .row .btn:nth-child(2)::after {
-    content: '↶';
+    font-size: 20px;
+    content: '⌫';
   }
 
-  .game.play .turn-panel .row .btn:nth-child(3)::after {
-    content: '✕';
+  .game.play .turn-panel .row .btn:nth-child(3) {
+    display: none;
   }
 
   .game.play .board-col > .playback button {
@@ -1999,7 +1998,7 @@ html {
   }
 
   .game.play .turn-panel .row {
-    left: 144px;
+    left: 190px;
   }
 
   .player .stats {
