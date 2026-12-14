@@ -155,7 +155,7 @@ pub const NEAR_KTH: Option<usize> = None;
 /// E153: a near tie picked at random among the best plan and its near ties,
 /// seeded by the best plan's commands and score, rather than by its replies.
 /// `false`: E152's rule.
-pub const NEAR_RANDOM: bool = false;
+pub const NEAR_RANDOM: bool = true;
 /// E153: an own reply that is also in the memory counted once among a near
 /// tie's replies. `false`: E152, counted twice.
 pub const NEAR_DEDUP: bool = false;
