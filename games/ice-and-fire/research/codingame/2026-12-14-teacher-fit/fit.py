@@ -7,7 +7,12 @@ analysis mode `teacher`: the evaluation, its 17 terms before their weights,
 the part no weight touches (`fixed`), and the teacher's value (`deep`), all
 from the side to act.
 
-  fit.py --rows teacher.csv --base-weights 82,110,... [--k 0.02]
+  fit.py --rows teacher.csv --base-weights 82,110,... [--k 0.02] [--test-rows FILE]
+
+With --test-rows, a second file of rows (E155: positions of our CodinGame
+games, labelled the same way) is never fitted on: each model's loss on it is
+reported in a column of its own, to see whether a fit on positions of games
+between our releases holds against other opponents.
 
 Model: the evaluation with each term's weight multiplied by w_i, plus a
 constant b (which the bot does not need: the search only compares values
@@ -133,6 +138,7 @@ def main():
     ap.add_argument("--rows", required=True)
     ap.add_argument("--base-weights", required=True)
     ap.add_argument("--k", type=float, default=0.02)
+    ap.add_argument("--test-rows")
     args = ap.parse_args()
     base = [int(v) for v in args.base_weights.split(",")]
     if len(base) != len(NAMES):
@@ -152,6 +158,18 @@ def main():
     print(f"The terms rebuild the evaluation within {off.max():.0f} points "
           f"(median {np.median(off):.1f}; the weights round down in the bot).\n")
 
+    test = None
+    if args.test_rows:
+        _, tx, tfixed, tevals, tdeep, ttoday, tleft = load(args.test_rows, base)
+        test = (tx, tfixed, tdeep, ttoday)
+        print(f"Test rows ({args.test_rows.rsplit('/', 1)[-1]}): {tleft}.\n")
+
+    def on_test(w, b):
+        if test is None:
+            return ""
+        tx, tfixed, tdeep, _ = test
+        return f" {loss(w, b, tx, tfixed, tdeep, k):.5f} |"
+
     b0 = fit_bias(fixed[train], x[train], deep[train], k)
     base_loss = loss(np.ones(len(NAMES)), b0, x[held], fixed[held], deep[held], k)
     b_today = fit_bias(today[train], np.zeros((int(train.sum()), 0)), deep[train], k)
@@ -159,21 +177,35 @@ def main():
     corr = np.corrcoef(evals, deep)[0, 1]
     corr_today = np.corrcoef(today, deep)[0, 1]
 
-    print("| Model | Held-out loss | |")
-    print("|---|---|---|")
-    print(f"| The bot's weights, best constant | {base_loss:.5f} | correlation with the teacher {corr:.3f} |")
-    print(f"| Today's search value, best constant | {today_loss:.5f} | correlation {corr_today:.3f} |")
+    head = " Test loss |" if test is not None else ""
+    print(f"| Model | Held-out loss |{head} |")
+    print("|---|---|" + ("---|" if test is not None else "") + "---|")
+    test_today = ""
+    if test is not None:
+        tx, _, tdeep, ttoday = test
+        test_today = f" {loss(np.zeros(0), b_today, np.zeros((len(tdeep), 0)), ttoday, tdeep, k):.5f} |"
+    print(f"| The bot's weights, best constant | {base_loss:.5f} |{on_test(np.ones(len(NAMES)), b0)} "
+          f"correlation with the teacher {corr:.3f} |")
+    print(f"| Today's search value, best constant | {today_loss:.5f} |{test_today} correlation {corr_today:.3f} |")
     results = []
     for lam in LAMBDAS:
         w, b = fit(x[train], fixed[train], deep[train], k, lam)
         hl = loss(w, b, x[held], fixed[held], deep[held], k)
         results.append((hl, lam, w, b))
-        print(f"| Fit, pull {lam:g} | {hl:.5f} | constant {b:.1f} |")
+        print(f"| Fit, pull {lam:g} | {hl:.5f} |{on_test(w, b)} constant {b:.1f} |")
     hl, lam, w, b = min(results, key=lambda r: r[0])
     # The chosen pull, fitted again on every row.
     w, b = fit(x, fixed, deep, k, lam)
     print(f"\nChosen pull: {lam:g} (held-out loss {hl:.5f} against the bot's {base_loss:.5f}, "
-          f"{100 * (base_loss - hl) / base_loss:.1f}% less).\n")
+          f"{100 * (base_loss - hl) / base_loss:.1f}% less).")
+    if test is not None:
+        # The weights fitted on every row, with the bot's on the test rows.
+        tx, tfixed, tdeep, _ = test
+        mine = loss(w, b, tx, tfixed, tdeep, k)
+        bots = loss(np.ones(len(NAMES)), b0, tx, tfixed, tdeep, k)
+        print(f"On the test rows, the chosen fit's loss is {mine:.5f} against the bot's {bots:.5f}, "
+              f"{100 * (bots - mine) / bots:.1f}% less.")
+    print()
 
     print("| Term | Bot | w | Fitted | 25% | 50% | 100% |")
     print("|---|---|---|---|---|---|---|")
