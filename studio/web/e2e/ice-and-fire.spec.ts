@@ -160,8 +160,8 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
     })()`);
   expect(await onTop('Step back')).toBe(true);
   // Takeback is in the bar too, with nothing to take back yet.
-  const takeback = page.getByRole('button', { name: 'Take back your last turn' });
-  expect(await onTop('Take back your last turn')).toBe(true);
+  const takeback = page.getByRole('button', { name: 'Take back the last turn' });
+  expect(await onTop('Take back the last turn')).toBe(true);
   await expect(takeback).toBeDisabled();
 
   // Little text: the figures are chips in the strips, and the turn counter is in the top bar.
@@ -210,6 +210,8 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
       return out;
     })()`);
   expect(await clipped()).toEqual([]);
+  expect(await onTop('Take back the last turn')).toBe(true);
+  expect(await onTop('Step back')).toBe(true);
   expect(await fits()).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
 
@@ -217,7 +219,7 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   await panel.getByRole('button', { name: 'End turn' }).click();
   await expect(page.locator('.phone-turn')).toHaveText('Turn 2/100', { timeout: 60_000 });
   await expect(takeback).toBeEnabled();
-  expect(await onTop('Take back your last turn')).toBe(true);
+  expect(await onTop('Take back the last turn')).toBe(true);
   await takeback.click();
   await expect(page.locator('.phone-turn')).toHaveText('Turn 1/100');
   // The bot replays its turns first; then the turn is ours again, with no action listed.

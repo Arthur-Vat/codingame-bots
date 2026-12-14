@@ -653,7 +653,7 @@ export function GamePage({
                 <button
                   type="button"
                   className="btn takeback"
-                  aria-label="Take back your last turn"
+                  aria-label="Take back the last turn"
                   title="Takeback"
                   disabled={controls.takebackTo === null}
                   onClick={takeback}
