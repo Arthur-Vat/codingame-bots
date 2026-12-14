@@ -255,6 +255,10 @@ const VERIFY: bool = true;
 struct Reply {
     commands: Vec<Command>,
     damage: i64,
+    /// Where it came from (the reply-weights study): 0 the chain to our HQ,
+    /// 1 to 3 the cuts in the finder's order, 4 the greedy turn, 5 the
+    /// opponent's climb.
+    kind: u8,
 }
 
 /// A plan: the commands and the state after them.
@@ -742,7 +746,7 @@ impl Search {
     /// The replies of the opponent to the plan that ends in `end`: its
     /// lethal chain, its best cuts, bronze's greedy turn and its own plan
     /// (one climb), on the state after our turn ends.
-    fn replies(&self, end: &State) -> Vec<Vec<Command>> {
+    fn replies(&self, end: &State) -> Vec<(u8, Vec<Command>)> {
         let mut next = end.clone();
         next.end_turn();
         let mut out = Vec::new();
@@ -752,14 +756,17 @@ impl Search {
         let opponent = next.to_act();
         let gold = next.gold(opponent);
         if let Some(chain) = chain_to(&next, HQ[self.me], gold) {
-            out.push(chain.commands);
+            out.push((0, chain.commands));
         }
-        for cut in cuts(&next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
-            out.push(cut.commands);
+        for (i, cut) in cuts(&next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS)
+            .into_iter()
+            .enumerate()
+        {
+            out.push((1 + i.min(2) as u8, cut.commands));
         }
         let mut greedy = Vec::new();
         greedy_turn(&next, &mut greedy);
-        out.push(greedy);
+        out.push((4, greedy));
         // The opponent's own plan (E019): a climb from its seat, with moves,
         // trainings and cuts, scored by the evaluation from its side.
         let mut theirs = Search {
@@ -778,8 +785,8 @@ impl Search {
             deep_stats: (0, 0),
             prey: Vec::new(),
         };
-        out.push(theirs.climb(&next, &[], &[], true).commands);
-        out.retain(|commands| !commands.is_empty());
+        out.push((5, theirs.climb(&next, &[], &[], true).commands));
+        out.retain(|(_, commands)| !commands.is_empty());
         out
     }
 
@@ -787,9 +794,13 @@ impl Search {
     fn answers(&self, end: &State) -> Vec<Reply> {
         self.replies(end)
             .into_iter()
-            .map(|commands| {
+            .map(|(kind, commands)| {
                 let damage = self.value(&after_reply(end, &commands));
-                Reply { commands, damage }
+                Reply {
+                    commands,
+                    damage,
+                    kind,
+                }
             })
             .collect()
     }
@@ -1540,7 +1551,7 @@ fn think_in(
     // After the deep step, whose leaf searches observe theirs first: the
     // turn's own search is the one recorded.
     #[cfg(feature = "analysis")]
-    judge::observe(&search, state, &memory, best);
+    judge::observe(&search, state, &memory, best, (&plans, &scores));
     thought.score = best.map(|(score, _)| score);
     if let Some((_, index)) = best {
         thought.strategic = search
