@@ -10,7 +10,7 @@
 //! state searched (`Search::answers`, which has no deadline here), and the
 //! score taken against the final memory and those replies.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use ice_and_fire_engine::{Command, State};
 
@@ -22,6 +22,82 @@ thread_local! {
     static PLAYED: RefCell<Option<Vec<Command>>> = const { RefCell::new(None) };
     /// What the last search scored.
     static JUDGED: RefCell<Option<Judged>> = const { RefCell::new(None) };
+    /// The tries of each leaf search of the deep step on this thread, in
+    /// place of an even share of the turn's (the teacher, E155).
+    static LEAF_TRIES: Cell<Option<u64>> = const { Cell::new(None) };
+    /// What the last deep step on this thread found.
+    static DEEPENED: Cell<Option<Deepened>> = const { Cell::new(None) };
+}
+
+/// What a deep step (E118) found, from the searching side: the teacher's
+/// value of the root (E155).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Deepened {
+    /// The final score of today's choice, before the deep step.
+    pub today: i64,
+    /// Today's choice's deep score: its worst leaf.
+    pub today_deep: i64,
+    /// The deep score of the candidate played: the best of the candidates'.
+    pub deep: i64,
+    /// Whether the candidate played is not today's choice.
+    pub differs: bool,
+    /// The candidates and their leaves.
+    pub candidates: usize,
+    pub leaves: usize,
+}
+
+/// Sets the tries of each leaf search of the deep steps on this thread
+/// (`None`: an even share of the turn's tries, as the bot has it).
+pub fn set_leaf_tries(tries: Option<u64>) {
+    LEAF_TRIES.with(|t| t.set(tries));
+}
+
+/// The tries of each leaf search, if set.
+pub(super) fn leaf_tries() -> Option<u64> {
+    LEAF_TRIES.with(Cell::get)
+}
+
+/// Called by the deep step for each candidate, `today` whether it is today's
+/// choice, then at its end with the choice: records what it found.
+pub(super) fn deep_candidate(today: bool, deep: i64) {
+    if today {
+        DEEPENED.with(|d| {
+            let mut found = d.get().unwrap_or_default();
+            found.today_deep = deep;
+            d.set(Some(found));
+        });
+    }
+}
+
+/// Called by the deep step at its end: today's score, the deep score of the
+/// candidate played and whether it differs from today's, the candidates and
+/// their leaves.
+pub(super) fn deep_end(
+    today: i64,
+    best: Option<(i64, bool)>,
+    (candidates, leaves): (usize, usize),
+) {
+    DEEPENED.with(|d| {
+        let mut found = d.get().unwrap_or_default();
+        found.today = today;
+        if let Some((deep, differs)) = best {
+            found.deep = deep;
+            found.differs = differs;
+        }
+        found.candidates = candidates;
+        found.leaves = leaves;
+        d.set(Some(found));
+    });
+}
+
+/// Clears what the deep step on this thread found.
+pub fn clear_deepened() {
+    DEEPENED.with(|d| d.set(None));
+}
+
+/// What the last deep step on this thread found, if one ran.
+pub fn take_deepened() -> Option<Deepened> {
+    DEEPENED.with(|d| d.take())
 }
 
 /// The scores of one search.

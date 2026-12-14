@@ -873,12 +873,20 @@ impl Search {
                 left -= 1;
                 deep = deep.min(value);
             }
+            #[cfg(feature = "analysis")]
+            judge::deep_candidate(index == today, deep);
             let key = (deep, index == today, std::cmp::Reverse(rank));
             let better = best.is_none_or(|(d, t, r)| key > (d, t, std::cmp::Reverse(r)));
             if better {
                 best = Some((deep, index == today, rank));
             }
         }
+        #[cfg(feature = "analysis")]
+        judge::deep_end(
+            score_of(today),
+            best.map(|(deep, _, rank)| (deep, candidates[rank] != today)),
+            self.deep_stats,
+        );
         best.map(|(_, _, rank)| candidates[rank])
     }
 
@@ -909,6 +917,12 @@ impl Search {
                 max_evals: (limit.max_evals / share as u64).max(1),
             },
         };
+        // E155: the teacher's leaves get a set number of tries each.
+        #[cfg(feature = "analysis")]
+        let leaf_limit = judge::leaf_tries().map_or(leaf_limit, |max_evals| Limit {
+            max_evals,
+            ..leaf_limit
+        });
         let thought = think_in(state, leaf_limit, opening, None, (None, None));
         thought.score.unwrap_or_else(|| self.value(state))
     }
@@ -1248,7 +1262,7 @@ pub fn think_with(
 
 /// [`think_with`] with the deep step's width: `deep` is [`DEEP`] for a turn
 /// and `None` inside the deep step's own searches (E118), never recursive.
-fn think_in(
+pub(crate) fn think_in(
     state: &State,
     limit: Limit,
     opening: &mut Planned,

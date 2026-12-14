@@ -48,6 +48,20 @@
 #           Each shard runs on all the runner's processors and, when the
 #           solver at SHA can, also writes the best plans it found,
 #           STUDY-SHARD.plans.tsv.
+#   teacher The deep teacher's values of middle-game positions, for fitting
+#           the evaluation's weights to them (E155, the plan bot's analysis
+#           mode `teacher`). Each shard plays the plan bot at SHA against a
+#           release of games/ice-and-fire/releases/ at SHA (the shard's
+#           number modulo their count picks it among --opponents), --pairs
+#           seat-swapped pairs at CodinGame's time scale with 100 ms of
+#           tolerance, draws --positions middle-game positions of those
+#           games (`ice-and-fire-review bank`) and labels each with the
+#           teacher on all the runner's processors. ARGS: --opponents
+#           NAME[,NAME...] (1 to 8 releases, required), --pairs N (1 to
+#           1000, default 125), --positions N (1 to 20000, default 1500),
+#           --seed N (up to 9 digits, default 155), --tries N and
+#           --leaf-tries N (each 1 to 100000) and --width N (1 to 32), the
+#           teacher's (its defaults when not given).
 #
 # Exit status: 0 on success; 1 for a bad input of `plan`, a failed `run` or a
 # missing shard in `collect`; 2 for a usage error.
@@ -55,7 +69,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-readonly STUDIES="oracle"
+readonly STUDIES="oracle teacher"
 readonly MAX_SHARDS=20
 readonly WORD_RE='^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$'
 # The most minutes a shard's study runs: the workflow's job allows 330, and
@@ -163,6 +177,69 @@ oracle_args() {
   CHECKED=(--suite "$suite" "${kept[@]}")
 }
 
+# Checks the words of the teacher study's ARGS at SHA and sets CHECKED to
+# them, every setting given.
+teacher_args() {
+  local sha="$1"
+  shift
+  local words=("$@") kept=() flag value seen=" " i name names=()
+  local -A settings=([--pairs]=125 [--positions]=1500 [--seed]=155)
+  ((${#words[@]} % 2 == 0)) || die "teacher: arguments come as --flag value pairs"
+  for ((i = 0; i < ${#words[@]}; i += 2)); do
+    flag="${words[i]}"
+    value="${words[i + 1]}"
+    [[ $seen != *" $flag "* ]] || die "teacher: $flag is given twice"
+    seen+="$flag "
+    case "$flag" in
+    --opponents)
+      [[ $value =~ ^ice-and-fire-v[0-9]{3}(,ice-and-fire-v[0-9]{3}){0,7}$ ]] ||
+        die "teacher: --opponents must be 1 to 8 releases ice-and-fire-vNNN, separated by commas"
+      IFS=, read -r -a names <<<"$value"
+      for name in "${names[@]}"; do
+        [[ "$(git cat-file -t "$sha:games/ice-and-fire/releases/$name.rs" 2>/dev/null)" == blob ]] ||
+          die "teacher: games/ice-and-fire/releases/$name.rs does not exist at ${sha:0:7}"
+      done
+      ;;
+    --pairs)
+      if ! [[ $value =~ ^[1-9][0-9]{0,3}$ ]] || ((value > 1000)); then
+        die "teacher: --pairs must be a number from 1 to 1000"
+      fi
+      ;;
+    --positions)
+      if ! [[ $value =~ ^[1-9][0-9]{0,4}$ ]] || ((value > 20000)); then
+        die "teacher: --positions must be a number from 1 to 20000"
+      fi
+      ;;
+    --seed)
+      [[ $value =~ ^[0-9]{1,9}$ ]] || die "teacher: --seed must be a number of up to 9 digits"
+      ;;
+    --tries | --leaf-tries)
+      if ! [[ $value =~ ^[1-9][0-9]{0,5}$ ]] || ((value > 100000)); then
+        die "teacher: $flag must be a number from 1 to 100000"
+      fi
+      ;;
+    --width)
+      if ! [[ $value =~ ^[1-9][0-9]?$ ]] || ((value > 32)); then
+        die "teacher: --width must be a number from 1 to 32"
+      fi
+      ;;
+    *)
+      die "teacher: unknown argument '$flag' (allowed: --opponents, --pairs, --positions, --seed, --tries, --leaf-tries, --width)"
+      ;;
+    esac
+    settings[$flag]="$value"
+  done
+  [[ -n ${settings[--opponents]:-} ]] || die "teacher: --opponents is required"
+  git cat-file -e "$sha:games/ice-and-fire/bots/plan/src/analysis/teacher.rs" 2>/dev/null ||
+    die "teacher: games/ice-and-fire/bots/plan/src/analysis/teacher.rs does not exist at ${sha:0:7}"
+  for flag in --opponents --pairs --positions --seed --tries --leaf-tries --width; do
+    if [[ -n ${settings[$flag]:-} ]]; then
+      kept+=("$flag" "${settings[$flag]}")
+    fi
+  done
+  CHECKED=("${kept[@]}")
+}
+
 plan() {
   local study="${STUDY:-}" ref="${REF:-}" args="${ARGS:-}" shards="${SHARDS:-}" sha words=()
   [[ " $STUDIES " == *" $study "* ]] || die "study must be one of: $STUDIES"
@@ -230,11 +307,90 @@ run() {
       die "the oracle failed or ran out of time on shard $shard; its rows so far are kept"
     fi
     ;;
+  teacher)
+    teacher_run "$src" "$target_dir" "$work" "$base" "$shard"
+    ;;
   esac
   # The mark of a whole shard: `collect` reports a shard without it as
   # partial.
   touch "$base.done"
   echo "shard $shard of $shards: $(($(wc -l <"$base.csv") - 1)) rows in $base.csv"
+}
+
+# The teacher study's shard (see the list of studies), with CHECKED set: in
+# the worktree SRC, building into TARGET, working in WORK, writing BASE.csv,
+# BASE.md and BASE.log. Stops at STUDY_MINUTES with the rows labelled so far.
+teacher_run() {
+  local src="$1" target="$2" work="$3" base="$4" shard="$5"
+  local -A arg=()
+  local i
+  for ((i = 0; i < ${#CHECKED[@]}; i += 2)); do
+    arg[${CHECKED[i]}]="${CHECKED[i + 1]}"
+  done
+  local deadline=$((SECONDS + STUDY_MINUTES * 60)) jobs names opponent
+  jobs="$(nproc)"
+  IFS=, read -r -a names <<<"${arg[--opponents]}"
+  opponent="${names[shard % ${#names[@]}]}"
+  rm -f "$base.csv" "$base.md" "$base.log" "$base.done"
+  (cd "$src" && CARGO_TARGET_DIR="$target" cargo build --release --locked -p ice-and-fire-arena -p ice-and-fire-review) ||
+    die "could not build the arena and the review tool at ${src##*/}"
+  (cd "$src" && CARGO_TARGET_DIR="$target" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis) ||
+    die "could not build the plan bot's analysis mode"
+  local bot="$work/teacher-bot" bins="$work/bin" games="$work/teacher-records-$shard" bank="$work/teacher-bank-$shard.txt"
+  cp "$target/release/ice-and-fire-bot-plan" "$bot"
+  mkdir -p "$bins"
+  (cd "$src" && CG_BIN_DIR="$bins" scripts/cg-check.sh "games/ice-and-fire/releases/$opponent.rs" >&2) ||
+    die "the opponent $opponent does not compile"
+  rm -rf "$games" "$bank"
+  # CodinGame's time scale; the games only supply positions, so a slow turn
+  # is tolerated.
+  if ! timeout $((deadline - SECONDS)) "$target/release/ice-and-fire-arena" match \
+    --bot "plan=$bot" --bot "$opponent=$bins/$opponent" --pairs "${arg[--pairs]}" \
+    --seed "${arg[--seed]}" --shard "$shard" --jobs "$jobs" --time-tolerance-ms 100 \
+    --records "$games" >"$work/teacher-match-$shard.txt" 2>&1; then
+    tail -n 20 "$work/teacher-match-$shard.txt" >&2
+    die "the games of shard $shard failed or ran out of time"
+  fi
+  "$target/release/ice-and-fire-review" bank --out "$bank" --count "${arg[--positions]}" \
+    --seed "$((${arg[--seed]} + shard))" --jobs "$jobs" "$games"/*.json >&2 ||
+    die "could not draw the positions of shard $shard"
+  local options=() flag
+  for flag in --tries --leaf-tries --width; do
+    if [[ -n ${arg[$flag]:-} ]]; then
+      options+=("$flag" "${arg[$flag]}")
+    fi
+  done
+  # One part of the positions on each processor, each writing its rows as it
+  # labels them.
+  local pids=() k failed=0
+  for ((k = 0; k < jobs; k++)); do
+    timeout $((deadline - SECONDS)) "$bot" teacher --positions "$bank" --part "$k/$jobs" "${options[@]}" \
+      >"$work/teacher-part-$shard-$k.csv" 2>"$work/teacher-part-$shard-$k.log" &
+    pids+=($!)
+  done
+  for k in "${!pids[@]}"; do
+    wait "${pids[k]}" || failed=1
+  done
+  head -n 1 "$work/teacher-part-$shard-0.csv" >"$base.csv"
+  for ((k = 0; k < jobs; k++)); do
+    tail -n +2 "$work/teacher-part-$shard-$k.csv" >>"$base.csv"
+    grep -v '^DEEP ' "$work/teacher-part-$shard-$k.log" >>"$base.log" || true
+  done
+  {
+    echo "# Study teacher, shard $shard"
+    echo
+    echo "- Games: ${arg[--pairs]} pairs of the plan bot against $opponent, seed ${arg[--seed]}"
+    echo "- Positions drawn: $(grep -c '^position ' "$bank")"
+    echo "- Rows: $(($(wc -l <"$base.csv") - 1))"
+    echo "- Teacher: ${options[*]:-its defaults}"
+    echo
+    echo "The games, as the arena summed them up:"
+    echo
+    echo '```text'
+    cat "$work/teacher-match-$shard.txt"
+    echo '```'
+  } >"$base.md"
+  ((failed == 0)) || die "the teacher failed or ran out of time on shard $shard; its rows so far are kept"
 }
 
 collect() {

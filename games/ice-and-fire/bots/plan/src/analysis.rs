@@ -22,6 +22,8 @@
 //! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
 //!   terms --positions FILE [--every K]
 //! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
+//!   teacher --positions FILE [--every K] [--part K/N] [--tries N] [--leaf-tries N] [--width N]
+//! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
 //!   types-table --json FILE --out FILE
 //! ```
 //!
@@ -31,6 +33,10 @@
 //!
 //! `terms` (the [`terms`] module) prints the value of each term of the
 //! evaluation on each position of a bank, for fitting their weights (E116).
+//!
+//! `teacher` (the [`teacher`] module) prints, on each position of a bank,
+//! the evaluation's terms and the deep teacher's value of the position, for
+//! fitting the weights to it (E155).
 //!
 //! `speed` (the [`speed`] module) times the search alone on a bank.
 //!
@@ -71,6 +77,7 @@ pub mod guide;
 pub mod judge;
 pub mod speed;
 pub mod surprise;
+pub mod teacher;
 pub mod terms;
 pub mod typing;
 
@@ -560,6 +567,16 @@ pub fn main_if_asked() {
             }
             Err(err) => {
                 eprintln!("plan judge: {err}");
+                std::process::exit(2);
+            }
+        }
+    }
+    if args.first().map(String::as_str) == Some("teacher") {
+        let stdout = std::io::stdout();
+        match teacher::run_into(&args[1..], &mut stdout.lock()) {
+            Ok(()) => std::process::exit(0),
+            Err(err) => {
+                eprintln!("plan teacher: {err}");
                 std::process::exit(2);
             }
         }
