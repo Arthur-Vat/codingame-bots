@@ -68,7 +68,7 @@ const REPLY_CUT_EXTRA: usize = 0;
 /// after the reply, its score taken, and the worst reply counting), and play
 /// the best. `None`: today's search alone, as in every release. Offline only:
 /// a deep turn takes [`DEEP_MS`], far beyond CodinGame's limit.
-pub const DEEP: Option<usize> = None;
+pub const DEEP: Option<usize> = Some(8);
 /// A deep turn's budget in milliseconds at CodinGame's time scale, multiplied
 /// by `CG_TIME_SCALE` as the other budgets are (E118). Today's search keeps
 /// its own budget at the start of it; the deep step runs until this.
@@ -134,13 +134,7 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 /// (E120) runs it in free time only: 2 candidates, their 2 worst replies,
 /// a whole turn search of ours at each leaf, after today's search has
 /// stopped on its own.
-pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
-    share: 100,
-    candidates: 2,
-    replies: 2,
-    leaf: Leaf::Think,
-    free: true,
-});
+pub const LEAN_DEPTH: Option<Lean> = None;
 /// E152: the near ties of today's choice. A plan whose score (its worst
 /// reply) is within the first number, in points, of the best plan's, and
 /// whose own replies were searched, can be played instead: the one with the
