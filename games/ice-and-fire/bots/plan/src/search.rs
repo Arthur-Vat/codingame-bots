@@ -151,11 +151,11 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 /// E153: a near tie ranked by the reply this many places above its worst
 /// (0 is the worst; the last one when it has fewer), rather than by the mean
 /// of [`NEAR_TIE`]'s second number. `None`: E152's mean.
-pub const NEAR_KTH: Option<usize> = None;
+pub const NEAR_KTH: Option<usize> = Some(1);
 /// E153: a near tie picked at random among the best plan and its near ties,
 /// seeded by the best plan's commands and score, rather than by its replies.
 /// `false`: E152's rule.
-pub const NEAR_RANDOM: bool = true;
+pub const NEAR_RANDOM: bool = false;
 /// E153: an own reply that is also in the memory counted once among a near
 /// tie's replies. `false`: E152, counted twice.
 pub const NEAR_DEDUP: bool = false;
