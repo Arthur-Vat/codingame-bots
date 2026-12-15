@@ -75,3 +75,25 @@ The early exit alone is level with the control, as its 6% of time would
 predict (about +3 Elo by E156). Early exit and cache score 7 above the
 control, near the +9 that 18% less time predicts, but within a
 screening's noise (controls have read from -8 to +11).
+
+The owner chose to carry exitcache forward and to add more exact
+speed-ups on top (branches `claude/ice-and-fire-cut-cache`, then
+`claude/ice-and-fire-speed-pack`): a cache of the cut finder, per-cell
+entry checks, no refill of the opponent's land when a capture cannot
+split it, the Fx hasher, a bound on the replies' lethal search, a
+one-cell grow of our land, and weakness floods started nearer the joint.
+Each is checked against the old code on every call in debug builds, and
+the answers on the speed bank are identical. CPU time against v042,
+paired runs with one-crate LTO: -29.8% ± 1.0%.
+
+Run 49593163909, 1,600 pairs a variant (4 shards) against
+`ice-and-fire-v042`, the run's own maps:
+
+| Variant | Commit | Elo over ice-and-fire-v042 [95%] | Timeouts (variant / v042) |
+|---|---|---|---|
+| control | b1b61fd71 (v042's code) | +1.3 [-7.0, +9.6] | 1 / 1 |
+| stack | 8dfdeeeed | +30.0 [+20.3, +39.8] | 1 / 1 |
+
+The whole stack scores 29 above the control, more than the +19 that
+30% less time would predict from E156 (2x time, +38), but within a
+screening's noise of it.
