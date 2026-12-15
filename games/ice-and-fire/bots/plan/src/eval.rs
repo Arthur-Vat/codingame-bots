@@ -359,7 +359,61 @@ fn possibly_cut(active: Bits) -> Bits {
 /// enemy's in v033's CodinGame games); each one left is taken away and the
 /// land flooded again from the HQ, the cells it no longer reaches being
 /// those the joint cuts off. The same value as the depth-first search.
+///
+/// The floods start not from the HQ alone but from every cell fewer steps
+/// from it than the joint: a shortest path to such a cell holds only cells
+/// nearer still, so it never passes the joint, and the flood without the
+/// joint reaches it. The land is walked out from the HQ one step at a time,
+/// and each joint is taken away when its step comes.
 pub fn weakness_near(active: Bits, root: usize, near: Bits) -> i64 {
+    if !active.test(root) {
+        return 0;
+    }
+    let total = active.count();
+    let mut left = (possibly_cut(active) & near).and_not(Bits::cell(root));
+    let mut joints = 0i64;
+    let mut most = 0i64;
+    let mut add = |region: Bits| {
+        let cut = i64::from(total - 1 - region.count());
+        if cut > 0 {
+            joints += 4;
+            most = most.max(4 * cut);
+        }
+    };
+    // `seen`: the cells fewer steps from the HQ than those of `layer`.
+    let mut seen = Bits::cell(root);
+    while !left.is_empty() {
+        let layer = (seen.neighbours() & active).and_not(seen);
+        if layer.is_empty() {
+            // Joints the HQ does not reach cut off what it does not reach.
+            for _ in left.iter() {
+                add(seen);
+            }
+            break;
+        }
+        for v in (layer & left).iter() {
+            let rest = active.and_not(Bits::cell(v));
+            let mut region = seen;
+            loop {
+                let next = (region | region.neighbours()) & rest;
+                if next == region {
+                    break;
+                }
+                region = next;
+            }
+            add(region);
+        }
+        left = left.and_not(layer);
+        seen |= layer;
+    }
+    let value = (joints + most) / 4;
+    debug_assert_eq!(value, weakness_near_from_hq(active, root, near));
+    value
+}
+
+/// [`weakness_near`] with each flood from the HQ alone, as first written:
+/// the check of debug builds.
+fn weakness_near_from_hq(active: Bits, root: usize, near: Bits) -> i64 {
     if !active.test(root) {
         return 0;
     }
