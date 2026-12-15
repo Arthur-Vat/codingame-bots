@@ -61,3 +61,17 @@ A local match of (1) and (2) against v042 at CodinGame's limit, 200 pairs:
   every patched state), but only 5.6% to 15% of the states qualify.
 
 ## Screening
+
+Run 49516267744 on GitHub, 1,600 pairs a variant (4 shards) against
+`ice-and-fire-v042` at CodinGame's speed and limit, the run's own maps:
+
+| Variant | Commit | Elo over ice-and-fire-v042 [95%] | Timeouts (variant / v042) |
+|---|---|---|---|
+| control | b1b61fd71 (v042's code) | +1.7 [-5.6, +9.1] | 1 / 1 |
+| exit | 1d33a36b0 | +2.0 [-6.5, +10.4] | 2 / 0 |
+| exitcache | 226922b69 | +8.9 [-0.3, +18.1] | 0 / 0 |
+
+The early exit alone is level with the control, as its 6% of time would
+predict (about +3 Elo by E156). Early exit and cache score 7 above the
+control, near the +9 that 18% less time predicts, but within a
+screening's noise (controls have read from -8 to +11).
