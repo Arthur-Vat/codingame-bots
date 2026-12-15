@@ -147,6 +147,12 @@ pub fn tower_term(state: &State, seat: usize) -> i64 {
     TOWER_VALUE * (towers(state, seat) - towers(state, 1 - seat))
 }
 
+/// The variant of this thread as a number, which the evaluation's cache
+/// adds to its key.
+pub fn variant_code() -> u64 {
+    VARIANT.with(Cell::get) as u64
+}
+
 /// What the variant of this thread removes from the score of `seat` in a
 /// game that is not over; `crate::eval::eval` subtracts it.
 pub fn removed(state: &State, seat: usize) -> i64 {
