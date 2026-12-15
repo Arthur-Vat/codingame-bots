@@ -38,8 +38,8 @@ pub enum Outcome {
 enum Capture {
     /// The cell was already the player's.
     Same,
-    /// The cell was neutral.
-    Neutral,
+    /// The cell, given, was neutral.
+    Neutral(usize),
     /// The cell, given, was the opponent's.
     Opponent(usize),
 }
@@ -165,6 +165,18 @@ pub(crate) fn joined_around(land: Bits, cell: usize) -> bool {
         }
     }
     runs <= 1
+}
+
+/// [`grow`] after `own` gained `cell`: when `cell` touches `region` and its
+/// other neighbours in `own` are all in `region` already, it joins nothing
+/// else, and the region only gains `cell`.
+fn grow_by(region: Bits, own: Bits, cell: usize) -> Bits {
+    let around = Bits::cell(cell).neighbours();
+    if !(around & region).is_empty() && (around & own).and_not(region).is_empty() {
+        region | Bits::cell(cell)
+    } else {
+        grow(region, own)
+    }
 }
 
 /// The cells joined to `hq` through the cells of `own`.
@@ -622,11 +634,11 @@ impl State {
             Capture::Same => {}
             // The seat's cells only grew: its marked land grows from where it
             // was (the HQ's land holds it). The opponent's may have split.
-            Capture::Neutral if self.marked => {
-                self.active[seat] = grow(self.active[seat], self.own[seat]);
+            Capture::Neutral(cell) if self.marked => {
+                self.active[seat] = grow_by(self.active[seat], self.own[seat], cell);
             }
             Capture::Opponent(cell) if self.marked => {
-                self.active[seat] = grow(self.active[seat], self.own[seat]);
+                self.active[seat] = grow_by(self.active[seat], self.own[seat], cell);
                 let theirs = self.active[1 - seat];
                 // An inactive cell taken leaves the active land as it was;
                 // an active one whose neighbours stay joined around it
@@ -639,7 +651,7 @@ impl State {
                     flood(self.own[1 - seat], HQ[1 - seat])
                 };
             }
-            Capture::Neutral => self.active[seat] = flood(self.own[seat], HQ[seat]),
+            Capture::Neutral(_) => self.active[seat] = flood(self.own[seat], HQ[seat]),
             Capture::Opponent(_) => {
                 self.active = [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])];
             }
@@ -689,7 +701,7 @@ impl State {
             Capture::Same
         } else {
             self.own[seat].set(cell);
-            Capture::Neutral
+            Capture::Neutral(cell)
         }
     }
 
