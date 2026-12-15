@@ -1,0 +1,63 @@
+---
+id: E157
+date: 2026-12-15
+pull_request: "#NN"
+parent: ice-and-fire-v042
+hypothesis: Two changes that make v042's search about 18% faster without changing any of its answers (an early exit from the HQ threat check, and an exact evaluation cache) let it try more plans in CodinGame's time and beat `ice-and-fire-v042` (about +9 Elo expected from E156's +38 for twice the time).
+change: (1) `tactics/src/eval.rs`, `may_threaten`: the threat check's copy of the position and chain search are skipped when a safe bound shows the opponent cannot afford any chain to our HQ at its next turn. (2) `bots/plan/src/eval.rs`, `eval`: a 4,096-slot cache of the evaluation by an exact key of the position.
+release: none
+sprt: pending
+elo: pending
+pairs: pending
+full_time: pending
+decision: pending
+cg_rank: not reported
+---
+
+## Why
+
+The owner asked (2026-12-15) for a faster core, then for exact speed-ups first. A
+measure of where the search's time goes (100 positions of the speed bank, 600 tries)
+found the evaluation at 51.6% of it, and its check of a threat to our HQ at 7.5%,
+although the check finds no threat 99% of the time. The same positions also come
+back: 37% of the evaluations in one search are of a position already evaluated.
+
+## The changes
+
+1. **Early exit.** The evaluation of a position where we are to act asks whether the
+   opponent, at its next start of turn, can pay a chain of trainings to our HQ. At
+   that start of turn its gold is at most its gold now, plus one a cell it owns and four
+   a mine on them (no upkeep counted, never below 0). A training costs at least 10 and
+   takes one cell next to its land, and a unit may first step one cell. So if no cell
+   it owns lies within gold / 10 steps of our HQ (side to side), and no unit within one
+   more, no chain is affordable and the search is skipped. Over the speed bank at 600
+   and 2,000 tries, every skipped check was asserted to find no threat when searched:
+   it never did. It skips 79% of the checks at 600 tries, 73% at 2,000.
+2. **Evaluation cache.** 4,096 slots, one entry a slot, keyed by everything the
+   evaluation reads: both sides' cells, active cells, units and their levels, mines,
+   towers, the units that may move, the map's cells and mine spots, gold, income, the
+   seat, the side to act, the league, the game turn and the outcome. About 1.5 MB.
+
+All 200 answers of the speed bank are unchanged at 600 and 2,000 tries (`speed
+--expect`), with the caches emptied before each position.
+
+| Build | CPU time, speed bank at 600 tries (median of 15) |
+| --- | ---: |
+| v042 | 2.065 s |
+| (1) | 1.932 s (−6%) |
+| (1) and (2) | 1.690 s (−18%) |
+
+Instructions (valgrind): v042 22.995 billion, (1) 21.924 billion (−4.7%).
+A local match of (1) and (2) against v042 at CodinGame's limit, 200 pairs:
+−1.7 [−28.4, +24.9], 5 timeouts against v042's 12.
+
+## Tried and left out
+
+- Bigger caches (the whole evaluation in 2^17 slots, the action lists, the opponent's
+  replies): no faster once measured fairly, and more timeouts at 45 MB. An earlier
+  reading of 2.5× was an artifact of the speed tool keeping the fastest of three runs
+  while the caches carried over between them.
+- Patching the states after a reply rather than replaying it: exact (checked equal on
+  every patched state), but only 5.6% to 15% of the states qualify.
+
+## Screening
