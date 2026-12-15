@@ -3,7 +3,7 @@
 //! The weights are placeholders, to be tuned by later experiments (with the
 //! SPRT, one change at a time); they are not fitted to anything yet.
 
-use ice_and_fire_engine::{Bits, Outcome, State, HQ};
+use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 
 use crate::chain::{cost_to, cost_to_moving_within, cost_to_within, reach_and_cost, UNREACHABLE};
 
@@ -131,6 +131,49 @@ pub fn evaluate_with_movers(state: &State, seat: usize, movers: [Bits; 2]) -> (i
     })
 }
 
+/// Whether `seat` might afford, at its next start of turn, a chain of
+/// trainings to `target` (an HQ) after its units step: false only when it
+/// surely cannot, so that the chain need not be searched. At that start of
+/// turn its gold is at most its gold now plus one a cell it owns and four a
+/// mine on them (no upkeep counted, and never less than 0), each training
+/// costs at least 10 gold and takes one cell next to its land, and a unit
+/// steps at most one cell first: the chain starts from a cell it owns, or
+/// next to one of its units, and is at least as long as that cell's
+/// distance to `target`.
+fn may_threaten(state: &State, seat: usize, target: usize) -> bool {
+    let own = state.owned(seat);
+    let gold =
+        state.gold(seat) + i64::from(own.count()) + 4 * i64::from((own & state.mines()).count());
+    let steps = gold.max(0) / 10;
+    let balls = balls(target);
+    if steps + 1 >= balls.len() as i64 {
+        return true;
+    }
+    let steps = steps as usize;
+    !(own & balls[steps]).is_empty() || !(state.units(seat) & balls[steps + 1]).is_empty()
+}
+
+/// The cells within each distance of `target`, an HQ: `balls(target)[d]`
+/// holds those at most `d` steps away, counting steps between cells side by
+/// side, whatever stands on them.
+fn balls(target: usize) -> &'static [Bits; 2 * SIZE - 1] {
+    static BALLS: std::sync::OnceLock<[[Bits; 2 * SIZE - 1]; 2]> = std::sync::OnceLock::new();
+    let all = BALLS.get_or_init(|| {
+        let mut out = [[Bits::EMPTY; 2 * SIZE - 1]; 2];
+        for (seat, balls) in out.iter_mut().enumerate() {
+            let (hx, hy) = (HQ[seat] % SIZE, HQ[seat] / SIZE);
+            for cell in 0..CELLS {
+                let d = (cell % SIZE).abs_diff(hx) + (cell / SIZE).abs_diff(hy);
+                for ball in balls.iter_mut().skip(d) {
+                    ball.set(cell);
+                }
+            }
+        }
+        out
+    });
+    &all[usize::from(target != HQ[0])]
+}
+
 /// [`evaluate_with_movers`] whose margins, of `seat` then of the other seat,
 /// `margins` gives; it is called only when the game is not over (E124).
 pub fn evaluate_with(
@@ -145,7 +188,7 @@ pub fn evaluate_with(
         None => {}
     }
     let mut score = side(state, seat) - side(state, other);
-    if seat == state.to_act() {
+    if seat == state.to_act() && may_threaten(state, other, HQ[seat]) {
         let mut next = state.clone();
         next.end_turn();
         // E124: only whether the chain fits the gold matters, so its search
