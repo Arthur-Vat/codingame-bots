@@ -36,12 +36,12 @@ use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 use std::time::{Duration, Instant};
 
+use crate::cuts::cuts;
 use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, Outcome, State, HQ, SIZE};
 use ice_and_fire_opening::planned::Planned;
 use ice_and_fire_policy::greedy_turn;
 use ice_and_fire_tactics::chain::{chain_to, cost_to, cost_to_moving, UNREACHABLE};
-use ice_and_fire_tactics::cut::cuts;
 use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH};

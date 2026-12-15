@@ -53,6 +53,7 @@
 mod actions;
 #[cfg(feature = "analysis")]
 mod analysis;
+mod cuts;
 mod eval;
 mod mines;
 mod search;
