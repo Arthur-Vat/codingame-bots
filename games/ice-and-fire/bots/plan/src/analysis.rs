@@ -88,7 +88,7 @@ use ice_and_fire_opening::planned::Planned;
 use ice_and_fire_tactics::chain::{cost_to, UNREACHABLE};
 use ice_and_fire_tactics::eval::evaluate;
 
-use crate::eval::eval;
+use crate::eval::{eval_with, WEIGHTS};
 use crate::search::{think, Limit};
 
 /// The evaluation with one of its terms removed, for the whole search (both
@@ -347,7 +347,8 @@ pub fn measure(position: &Position, tries: u64, reps: u32) -> Result<Measure, St
     let state = position.state()?;
     let me = state.to_act();
     let micros = [
-        micros(reps, || eval(black_box(&state), me)),
+        // The evaluation itself, not its cache's lookup (E157).
+        micros(reps, || eval_with(black_box(&state), me, &WEIGHTS)),
         micros(reps, || evaluate(black_box(&state), me)),
         micros(reps, || pressure_term(black_box(&state), me)),
     ];

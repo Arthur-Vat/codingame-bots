@@ -1,7 +1,7 @@
 ---
 id: E157
 date: 2026-12-15
-pull_request: "#NN"
+pull_request: "#490"
 parent: ice-and-fire-v042
 hypothesis: Exact speed-ups that make v042's search about 30% faster without changing any of its answers let it try more plans in CodinGame's time and beat `ice-and-fire-v042` (about +19 Elo expected from E156's +38 for twice the time).
 change: (1) `tactics/src/eval.rs`, `may_threaten`: an early exit from the HQ threat check when the opponent cannot afford any chain to our HQ. (2) `bots/plan/src/eval.rs`, `eval`: a 4,096-slot cache of the evaluation by an exact key. (3) `bots/plan/src/cuts.rs`: a cache of the cut finder keyed by what it reads. (4) Engine: per-cell entry checks (`can_enter`), no refill of the opponent's land after a capture that cannot split it, a one-cell grow of our land; the Fx hasher in the cut index and the planner's gains. (5) `policy/src/plan.rs`: the planner's lethal search skipped out of the gold's reach. (6) `weakness_near`: floods started from the cells nearer the HQ than the joint.
@@ -11,7 +11,7 @@ elo: pending
 pairs: pending
 full_time: pending
 decision: pending
-cg_rank: not reported
+cg_rank: Legend, 2nd of 104 (2nd of 954 overall), score 33.59 (leader 37.09), ranking ended 2026-12-16: submitted through the API on the owner's approval before the SPRT ended, without test games (the test-game limit was used up) (submission 42017420); 3 of its 160 ranking games lost to a timeout of ours
 ---
 
 ## Why
@@ -82,8 +82,12 @@ speed-ups on top (branches `claude/ice-and-fire-cut-cache`, then
 entry checks, no refill of the opponent's land when a capture cannot
 split it, the Fx hasher, a bound on the replies' lethal search, a
 one-cell grow of our land, and weakness floods started nearer the joint.
-Each is checked against the old code on every call in debug builds, and
-the answers on the speed bank are identical. CPU time against v042,
+Debug builds check the per-cell entry checks, the planner's lethal bound
+and the new weakness floods against the old code on every call, and the
+opponent's and our land after a capture against a fresh flood at the start
+of each turn; the cut cache's hits and the early exit were checked against
+a fresh search while they were written, not in the code. The answers on the
+speed bank are identical at 600 and 2,000 tries. CPU time against v042,
 paired runs with one-crate LTO: -29.8% ± 1.0%.
 
 Run 49593163909, 1,600 pairs a variant (4 shards) against
@@ -97,3 +101,16 @@ Run 49593163909, 1,600 pairs a variant (4 shards) against
 The whole stack scores 29 above the control, more than the +19 that
 30% less time would predict from E156 (2x time, +38), but within a
 screening's noise of it.
+
+## SPRT
+
+On #490 at head `3ee82f9c0`, at CodinGame's speed and real limit, in blocks
+of 10 pairs over 8 runners, on the candidate's own seed 174919125396175192
+(ADR 0066) ([run 49888162334](https://github.com/Arthur-Vat/codingame-bots/actions/runs/49888162334)):
+the smoke test against `random` won its 100 pairs; against
+`ice-and-fire-v042`, after 1,040 pairs (2,080 games), +20.1 [+6.6, +33.5],
+LLR 3.22 (bounds ±2.94), but rejected for faults: 48 timeouts of v043 in
+2,080 games, over the 20 allowed. v042 timed out 50 times in the same games
+(8 in 1,920 in its own SPRT), on every runner: the runners were slow, not
+the candidate, whose CodinGame ranking lost 3 of 160 games to a timeout, as
+v042's did. The owner asked to run the SPRT again with the review's fixes.

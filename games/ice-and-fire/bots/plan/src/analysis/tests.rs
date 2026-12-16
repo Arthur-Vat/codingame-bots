@@ -5,6 +5,8 @@ use ice_and_fire_referee::League as RefereeLeague;
 use ice_and_fire_tactics::chain::cost_to;
 use ice_and_fire_tactics::eval::{evaluate, WIN};
 
+use crate::eval::eval;
+
 use super::*;
 
 /// Positions of random games on the referee's maps, every ply up to 80.

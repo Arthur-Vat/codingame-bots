@@ -1030,6 +1030,8 @@ fn a_cell_splits_nothing_when_its_neighbours_stay_joined_around_it() {
         cells_at(&[(0, 0), (1, 0), (0, 1), (1, 1)]),
         at(0, 0)
     ));
+    // A side neighbour and a corner touching only it: nothing to split.
+    assert!(joined_around(cells_at(&[(5, 5), (5, 4), (6, 6)]), at(5, 5)));
     // Two arcs, each with a side neighbour: split.
     assert!(!joined_around(
         cells_at(&[(5, 5), (5, 4), (6, 4), (5, 6), (4, 6)]),
