@@ -3,9 +3,9 @@ id: E157
 date: 2026-12-15
 pull_request: "#NN"
 parent: ice-and-fire-v042
-hypothesis: Two changes that make v042's search about 18% faster without changing any of its answers (an early exit from the HQ threat check, and an exact evaluation cache) let it try more plans in CodinGame's time and beat `ice-and-fire-v042` (about +9 Elo expected from E156's +38 for twice the time).
-change: (1) `tactics/src/eval.rs`, `may_threaten`: the threat check's copy of the position and chain search are skipped when a safe bound shows the opponent cannot afford any chain to our HQ at its next turn. (2) `bots/plan/src/eval.rs`, `eval`: a 4,096-slot cache of the evaluation by an exact key of the position.
-release: none
+hypothesis: Exact speed-ups that make v042's search about 30% faster without changing any of its answers let it try more plans in CodinGame's time and beat `ice-and-fire-v042` (about +19 Elo expected from E156's +38 for twice the time).
+change: (1) `tactics/src/eval.rs`, `may_threaten`: an early exit from the HQ threat check when the opponent cannot afford any chain to our HQ. (2) `bots/plan/src/eval.rs`, `eval`: a 4,096-slot cache of the evaluation by an exact key. (3) `bots/plan/src/cuts.rs`: a cache of the cut finder keyed by what it reads. (4) Engine: per-cell entry checks (`can_enter`), no refill of the opponent's land after a capture that cannot split it, a one-cell grow of our land; the Fx hasher in the cut index and the planner's gains. (5) `policy/src/plan.rs`: the planner's lethal search skipped out of the gold's reach. (6) `weakness_near`: floods started from the cells nearer the HQ than the joint.
+release: ice-and-fire-v043
 sprt: pending
 elo: pending
 pairs: pending
