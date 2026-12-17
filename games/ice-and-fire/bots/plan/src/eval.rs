@@ -1019,7 +1019,7 @@ pub const L3_FRONT: i64 = 20;
 /// See [`L3_FRONT`]: the side's own level 3s at the front count for it once
 /// the free cells of the map (owned by neither side) are at most this many
 /// (`u32::MAX`: always; `None`: never).
-pub const L3_OWN_FROM: Option<u32> = None;
+pub const L3_OWN_FROM: Option<u32> = Some(30);
 /// See [`L3_FRONT`]: the enemy's level 3s at the side's front count against
 /// it once the free cells are at most this many, as [`L3_OWN_FROM`].
 pub const L3_ENEMY_FROM: Option<u32> = Some(u32::MAX);
