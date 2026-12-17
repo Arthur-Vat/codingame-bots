@@ -63,7 +63,7 @@ pub const WALL_TOWERS: bool = false;
 /// 2, none (E045's screening); 3, only the holes in our front at the game
 /// turns [`HOLE_TURNS`] (E162). E044's blockers may still offer a unit on a
 /// cell a reply enters.
-pub const OWN_CELLS: u8 = 3;
+pub const OWN_CELLS: u8 = 2;
 
 /// The step-and-guard macro action (E070): a unit steps into a neutral cell
 /// from a cell of ours the enemy can reach at its next turn, and that cell
