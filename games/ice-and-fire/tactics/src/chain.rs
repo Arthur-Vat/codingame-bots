@@ -172,8 +172,9 @@ fn flood_from(
     let mut entry = [Bits::EMPTY; 3];
     let mut enterable = [Bits::EMPTY; 3];
     let mut seen = Bits::EMPTY;
+    let by_level = state.enterable_by_level(seat);
     for level in 1..=max {
-        let bits = state.enterable(seat, level);
+        let bits = by_level[usize::from(level) - 1];
         enterable[usize::from(level) - 1] = bits;
         entry[usize::from(level) - 1] = bits.and_not(seen);
         seen |= bits;
@@ -215,9 +216,8 @@ impl Reach {
     pub fn new(state: &State, seat: usize, moves: bool) -> Reach {
         let max = usize::from(state.league().max_level());
         let mut enter = [Bits::EMPTY; 3];
-        for (index, bits) in enter.iter_mut().enumerate().take(max) {
-            *bits = state.enterable(seat, index as u8 + 1);
-        }
+        let by_level = state.enterable_by_level(seat);
+        enter[..max].copy_from_slice(&by_level[..max]);
         let active = state.active(seat);
         let neighbours = &state.map().neighbours[0];
         let mut cost = [UNREACHABLE; CELLS];
@@ -311,7 +311,7 @@ pub struct Chain {
 
 /// The lowest level at which `seat` may enter `cell` in `state`.
 fn lowest_level(state: &State, seat: usize, cell: usize) -> Option<u8> {
-    (1..=state.league().max_level()).find(|&level| state.enterable(seat, level).test(cell))
+    (1..=state.league().max_level()).find(|&level| state.can_enter(seat, level, cell))
 }
 
 /// Trains, one cell at a time with the costs replanned after each training,

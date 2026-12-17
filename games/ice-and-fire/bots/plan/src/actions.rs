@@ -11,10 +11,10 @@
 //! unclaimed mine spots within easy reach (E141). Every action is checked by applying it on a clone, so a list may hold
 //! some that the rules refuse.
 
+use crate::cuts::cuts;
 use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, State, HQ, SIZE};
 use ice_and_fire_tactics::chain::{chain_to, cost_to, costs_moving};
-use ice_and_fire_tactics::cut::cuts;
 
 use crate::eval::{threatened, SPAWN_FROM};
 
@@ -202,8 +202,9 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
     let me = state.to_act();
     let max = state.league().max_level();
     let mut enter = [Bits::EMPTY; 4];
+    let by_level = state.enterable_by_level(me);
     for level in 1..=max {
-        enter[usize::from(level)] = state.enterable(me, level);
+        enter[usize::from(level)] = by_level[usize::from(level) - 1];
     }
 
     // Moves.

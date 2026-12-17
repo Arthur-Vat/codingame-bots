@@ -38,10 +38,10 @@ pub enum Outcome {
 enum Capture {
     /// The cell was already the player's.
     Same,
-    /// The cell was neutral.
-    Neutral,
-    /// The cell was the opponent's.
-    Opponent,
+    /// The cell, given, was neutral.
+    Neutral(usize),
+    /// The cell, given, was the opponent's.
+    Opponent(usize),
 }
 
 /// A game of A Code of Ice and Fire. Seats are absolute: 0 is red (HQ at
@@ -114,6 +114,68 @@ fn grow(mut region: Bits, own: Bits) -> Bits {
             return region;
         }
         region = next;
+    }
+}
+
+/// Whether the cells of `land` next to `cell` (one of `land`'s) stay joined
+/// to each other through the eight cells around `cell` once it leaves
+/// `land`: all of them lie on one run of `land`'s cells around it, whose
+/// consecutive cells are neighbours. Then a path through `cell` can go
+/// round it, and taking `cell` splits nothing off. False also when the
+/// cells around do not show it.
+pub(crate) fn joined_around(land: Bits, cell: usize) -> bool {
+    const RING: [(i32, i32); 8] = [
+        (0, -1),
+        (1, -1),
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        (-1, 1),
+        (-1, 0),
+        (-1, -1),
+    ];
+    let size = SIZE as i32;
+    let (x, y) = ((cell % SIZE) as i32, (cell / SIZE) as i32);
+    let mut held = [false; 8];
+    for (on, &(dx, dy)) in held.iter_mut().zip(RING.iter()) {
+        let (nx, ny) = (x + dx, y + dy);
+        *on = (0..size).contains(&nx)
+            && (0..size).contains(&ny)
+            && land.test((ny * size + nx) as usize);
+    }
+    let Some(start) = held.iter().position(|&on| !on) else {
+        return true;
+    };
+    // Runs of held cells that hold a side neighbour (even index), walking
+    // round from a cell that is not held, so every run ends inside the walk.
+    let mut runs = 0;
+    let mut side = false;
+    let mut in_run = false;
+    for step in 1..=8 {
+        let at = (start + step) % 8;
+        if held[at] {
+            if !in_run {
+                in_run = true;
+                side = false;
+            }
+            side |= at % 2 == 0;
+        } else if in_run {
+            in_run = false;
+            runs += usize::from(side);
+        }
+    }
+    runs <= 1
+}
+
+/// [`grow`] after `own` gained `cell`: when `cell` touches `region` and its
+/// other neighbours in `own` are all in `region` already, it joins nothing
+/// else, and the region only gains `cell`.
+fn grow_by(region: Bits, own: Bits, cell: usize) -> Bits {
+    let around = Bits::cell(cell).neighbours();
+    if !(around & region).is_empty() && (around & own).and_not(region).is_empty() {
+        region | Bits::cell(cell)
+    } else {
+        grow(region, own)
     }
 }
 
@@ -468,6 +530,72 @@ impl State {
         }
     }
 
+    /// [`State::enterable`] for levels 1, 2 and 3 at once, sharing the work
+    /// the three have in common.
+    pub fn enterable_by_level(&self, seat: usize) -> [Bits; 3] {
+        let opponent = 1 - seat;
+        let units = self.units[0] | self.units[1];
+        let empty = self.empty_cells();
+        let theirs = self.own[opponent];
+        let strong = self.level[1] | self.level[2];
+        let weak_beaten_by = if self.league == League::Wood3 {
+            strong
+        } else {
+            units
+        };
+        let blocked = self.blocked(opponent);
+        let all = [
+            (empty | theirs.and_not(weak_beaten_by)).and_not(blocked),
+            (empty | theirs.and_not(strong)).and_not(blocked),
+            empty | theirs,
+        ];
+        debug_assert!(
+            (1..=3u8).all(|level| all[usize::from(level) - 1] == self.enterable(seat, level))
+        );
+        all
+    }
+
+    /// Whether `enterable(seat, level)` holds `cell`, a cell of the grid,
+    /// from the bits of `cell` and its neighbours alone.
+    pub fn can_enter(&self, seat: usize, level: u8, cell: usize) -> bool {
+        let opponent = 1 - seat;
+        let has_unit = self.units[0].test(cell) || self.units[1].test(cell);
+        let can = if self.own[opponent].test(cell) {
+            // The opponent's cell: open unless a unit there is not beaten.
+            let strong = self.level[1].test(cell) || self.level[2].test(cell);
+            let beaten = match level {
+                1 if self.league == League::Wood3 => !strong,
+                1 => !has_unit,
+                2 => !strong,
+                _ => true,
+            };
+            beaten && (level >= 3 || !self.blocks(opponent, cell))
+        } else {
+            // Any other cell: open when empty; only the opponent's cells
+            // are blocked.
+            self.map.valid.test(cell)
+                && !has_unit
+                && !self.mine.test(cell)
+                && !self.tower.test(cell)
+                && cell != HQ[0]
+                && cell != HQ[1]
+        };
+        debug_assert_eq!(can, self.enterable(seat, level).test(cell));
+        can
+    }
+
+    /// Whether `blocked(opponent)` holds `cell`, one of the opponent's
+    /// cells: a tower of its own, or an active cell next to an active tower.
+    fn blocks(&self, opponent: usize, cell: usize) -> bool {
+        let guard = |at: usize| self.tower.test(at) && self.active[opponent].test(at);
+        self.tower.test(cell)
+            || (self.active[opponent].test(cell)
+                && self.map.neighbours[0][cell]
+                    .iter()
+                    .take_while(|&&next| next != NONE)
+                    .any(|&next| guard(usize::from(next))))
+    }
+
     /// The cells that are the seat's active cells or next to one.
     pub fn near_active(&self, seat: usize) -> Bits {
         self.active[seat] | self.active[seat].neighbours()
@@ -506,15 +634,25 @@ impl State {
             Capture::Same => {}
             // The seat's cells only grew: its marked land grows from where it
             // was (the HQ's land holds it). The opponent's may have split.
-            Capture::Neutral if self.marked => {
-                self.active[seat] = grow(self.active[seat], self.own[seat]);
+            Capture::Neutral(cell) if self.marked => {
+                self.active[seat] = grow_by(self.active[seat], self.own[seat], cell);
             }
-            Capture::Opponent if self.marked => {
-                self.active[seat] = grow(self.active[seat], self.own[seat]);
-                self.active[1 - seat] = flood(self.own[1 - seat], HQ[1 - seat]);
+            Capture::Opponent(cell) if self.marked => {
+                self.active[seat] = grow_by(self.active[seat], self.own[seat], cell);
+                let theirs = self.active[1 - seat];
+                // An inactive cell taken leaves the active land as it was;
+                // an active one whose neighbours stay joined around it
+                // splits nothing off. Else the land is flooded again.
+                self.active[1 - seat] = if !theirs.test(cell) {
+                    theirs
+                } else if cell != HQ[1 - seat] && joined_around(theirs, cell) {
+                    theirs.and_not(Bits::cell(cell))
+                } else {
+                    flood(self.own[1 - seat], HQ[1 - seat])
+                };
             }
-            Capture::Neutral => self.active[seat] = flood(self.own[seat], HQ[seat]),
-            Capture::Opponent => {
+            Capture::Neutral(_) => self.active[seat] = flood(self.own[seat], HQ[seat]),
+            Capture::Opponent(_) => {
                 self.active = [flood(self.own[0], HQ[0]), flood(self.own[1], HQ[1])];
             }
         }
@@ -525,7 +663,7 @@ impl State {
         // any other command leaves the opponent's income as it was. A
         // position read from text keeps the opponent's income it was given
         // until then, which is the rules' for every input CodinGame sends.
-        if capture == Capture::Opponent {
+        if matches!(capture, Capture::Opponent(_)) {
             self.compute_incomes();
         } else {
             self.compute_income(seat);
@@ -558,12 +696,12 @@ impl State {
         if self.own[opponent].test(cell) {
             self.own[opponent].clear(cell);
             self.own[seat].set(cell);
-            Capture::Opponent
+            Capture::Opponent(cell)
         } else if self.own[seat].test(cell) {
             Capture::Same
         } else {
             self.own[seat].set(cell);
-            Capture::Neutral
+            Capture::Neutral(cell)
         }
     }
 
@@ -575,7 +713,7 @@ impl State {
         let cost = 10 * i64::from(level);
         if self.gold[seat] < cost
             || !self.near_active(seat).test(cell)
-            || !self.enterable(seat, level).test(cell)
+            || !self.can_enter(seat, level, cell)
         {
             return None;
         }
@@ -600,9 +738,8 @@ impl State {
             return None;
         }
         let level = self.level_at(from);
-        let enter = self.enterable(seat, level);
         let around = self.map.neighbours[seat][from];
-        if around.contains(&(target as u8)) && !enter.test(target) {
+        if around.contains(&(target as u8)) && !self.can_enter(seat, level, target) {
             return None;
         }
         // The first neighbour in the order wins a tie: only a strictly
@@ -612,7 +749,7 @@ impl State {
         for &next in around.iter().take_while(|&&next| next != NONE) {
             let next = usize::from(next);
             let distance = self.map.distance(next, target);
-            if distance < best && enter.test(next) {
+            if distance < best && self.can_enter(seat, level, next) {
                 best = distance;
                 destination = Some(next);
             }

@@ -86,7 +86,7 @@
 //!   ([`spot_claim`]), so that units are trained to take unclaimed spots
 //!   (offered as chains by `actions::SPOT_REACH`); off (v038).
 
-use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
+use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
 use ice_and_fire_tactics::eval::{
     evaluate_with, evaluate_with_movers, margin_and_reach, pressure, side_parts,
@@ -359,7 +359,61 @@ fn possibly_cut(active: Bits) -> Bits {
 /// enemy's in v033's CodinGame games); each one left is taken away and the
 /// land flooded again from the HQ, the cells it no longer reaches being
 /// those the joint cuts off. The same value as the depth-first search.
+///
+/// The floods start not from the HQ alone but from every cell fewer steps
+/// from it than the joint: a shortest path to such a cell holds only cells
+/// nearer still, so it never passes the joint, and the flood without the
+/// joint reaches it. The land is walked out from the HQ one step at a time,
+/// and each joint is taken away when its step comes.
 pub fn weakness_near(active: Bits, root: usize, near: Bits) -> i64 {
+    if !active.test(root) {
+        return 0;
+    }
+    let total = active.count();
+    let mut left = (possibly_cut(active) & near).and_not(Bits::cell(root));
+    let mut joints = 0i64;
+    let mut most = 0i64;
+    let mut add = |region: Bits| {
+        let cut = i64::from(total - 1 - region.count());
+        if cut > 0 {
+            joints += 4;
+            most = most.max(4 * cut);
+        }
+    };
+    // `seen`: the cells fewer steps from the HQ than those of `layer`.
+    let mut seen = Bits::cell(root);
+    while !left.is_empty() {
+        let layer = (seen.neighbours() & active).and_not(seen);
+        if layer.is_empty() {
+            // Joints the HQ does not reach cut off what it does not reach.
+            for _ in left.iter() {
+                add(seen);
+            }
+            break;
+        }
+        for v in (layer & left).iter() {
+            let rest = active.and_not(Bits::cell(v));
+            let mut region = seen;
+            loop {
+                let next = (region | region.neighbours()) & rest;
+                if next == region {
+                    break;
+                }
+                region = next;
+            }
+            add(region);
+        }
+        left = left.and_not(layer);
+        seen |= layer;
+    }
+    let value = (joints + most) / 4;
+    debug_assert_eq!(value, weakness_near_from_hq(active, root, near));
+    value
+}
+
+/// [`weakness_near`] with each flood from the HQ alone, as first written:
+/// the check of debug builds.
+fn weakness_near_from_hq(active: Bits, root: usize, near: Bits) -> i64 {
     if !active.test(root) {
         return 0;
     }
@@ -980,7 +1034,75 @@ fn scaled(term: i64, weight: i64) -> i64 {
 
 /// The score of `state` for `seat`, higher is better for it.
 pub fn eval(state: &State, seat: usize) -> i64 {
-    eval_with(state, seat, &WEIGHTS)
+    let (key, hash) = eval_key(state, seat);
+    let slot = (hash as usize) & (EVAL_SLOTS - 1);
+    let hit = EVAL_CACHE.with(|cache| {
+        let cache = cache.borrow();
+        let (k, v) = &cache[slot];
+        (*k == key).then_some(*v)
+    });
+    if let Some(value) = hit {
+        return value;
+    }
+    let value = eval_with(state, seat, &WEIGHTS);
+    EVAL_CACHE.with(|cache| cache.borrow_mut()[slot] = (key, value));
+    value
+}
+
+/// Slots of the cache of [`eval`], a power of two.
+const EVAL_SLOTS: usize = 1 << 12;
+/// Words of an [`eval`] key.
+const KEY_WORDS: usize = 45;
+
+thread_local! {
+    /// [`eval`] by everything it reads of the position (an exact key, so a
+    /// hit is the value the evaluation would compute), one entry a slot.
+    static EVAL_CACHE: std::cell::RefCell<Vec<([u64; KEY_WORDS], i64)>> =
+        std::cell::RefCell::new(vec![([u64::MAX; KEY_WORDS], 0); EVAL_SLOTS]);
+}
+
+/// The exact key of `state` seen from `seat`, and its hash.
+fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
+    let mut k = [0u64; KEY_WORDS];
+    let mut i = 0;
+    let mut put = |b: Bits| {
+        k[i..i + 3].copy_from_slice(&b.words());
+        i += 3;
+    };
+    for s in 0..2 {
+        put(state.owned(s));
+        put(state.active(s));
+        put(state.units(s));
+    }
+    for level in 1..=3u8 {
+        put(state.units_of_level(level));
+    }
+    put(state.mines());
+    put(state.towers());
+    put(state.movable_units());
+    put(state.map().valid);
+    put(state.map().spots);
+    k[39] = state.gold(0) as u64;
+    k[40] = state.gold(1) as u64;
+    k[41] = state.income(0) as u64;
+    k[42] = state.income(1) as u64;
+    k[43] = (seat as u64)
+        | (state.to_act() as u64) << 2
+        | (state.league() as u64) << 4
+        | u64::from(state.game_turn()) << 8;
+    let outcome = match state.outcome() {
+        None => 0,
+        Some(Outcome::Draw) => 1,
+        Some(Outcome::Win(winner)) => 2 + winner as u64,
+    };
+    #[cfg(feature = "analysis")]
+    let outcome = outcome | crate::analysis::variant_code() << 8;
+    k[44] = outcome;
+    let mut h: u64 = 0;
+    for w in k {
+        h = (h.rotate_left(5) ^ w).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+    (k, h ^ (h >> 29))
 }
 
 /// [`eval`] with the term weights `w` rather than [`WEIGHTS`].
