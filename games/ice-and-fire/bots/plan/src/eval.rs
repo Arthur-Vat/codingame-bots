@@ -1014,10 +1014,10 @@ pub const HOLE_TURNS: (u32, u32) = (7, 12);
 /// See [`HOLE`]: what a front cell held by an unguarded level-1 unit of the
 /// side counts, in halves of a hole (an enemy level 2 takes it for 20 gold);
 /// 0 for nothing.
-pub const HOLE_L1: i64 = 1;
+pub const HOLE_L1: i64 = 0;
 /// See [`HOLE`]: whether the enemy's holes count for the side too; false
 /// for its own holes only.
-pub const HOLE_ENEMY: bool = true;
+pub const HOLE_ENEMY: bool = false;
 
 /// The holes in the front of `seat` (E162, [`HOLE`]).
 pub(crate) fn hole_cells(state: &State, seat: usize) -> Bits {
