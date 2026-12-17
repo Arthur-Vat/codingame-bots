@@ -806,10 +806,10 @@ pub const WALL: i64 = 8;
 /// and the games are decided in the few turns after it.
 pub const CONTACT_EVAL_TURNS: (u32, u32) = (8, 12);
 /// E160: [`WALL`] at the contact turns; `None`: [`WALL`] (v043).
-pub const CONTACT_WALL: Option<i64> = Some(4);
+pub const CONTACT_WALL: Option<i64> = None;
 /// E160: points for each level of each active unit of a side at the contact
 /// turns, beyond its training cost; 0 for none (v043).
-pub const CONTACT_ARMY: i64 = 3;
+pub const CONTACT_ARMY: i64 = 0;
 
 /// E160: whether the contact weights apply to `state`.
 fn contact_turn(state: &State) -> bool {
