@@ -1017,7 +1017,7 @@ pub const HOLE_TURNS: (u32, u32) = (7, 12);
 pub const HOLE_L1: i64 = 0;
 /// See [`HOLE`]: whether the enemy's holes count for the side too; false
 /// for its own holes only.
-pub const HOLE_ENEMY: bool = false;
+pub const HOLE_ENEMY: bool = true;
 
 /// The holes in the front of `seat` (E162, [`HOLE`]).
 pub(crate) fn hole_cells(state: &State, seat: usize) -> Bits {
