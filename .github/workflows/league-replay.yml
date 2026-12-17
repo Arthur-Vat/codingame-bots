@@ -179,7 +179,7 @@ jobs:
             echo
             echo "$(grep -c . target/replay/league.jsonl) pairings, in the stored order (a fresh league: $LEAGUE_REPLAY_FRESH). Replace \`games/$GAME/league.jsonl\` with the lines between the markers of this job's log, then regenerate \`LEADERBOARD.md\` on Linux:"
             echo
-            echo "\`cargo run --release -p $GAME-arena -- leaderboard --results games/$GAME/league.jsonl --anchor $anchor --journal games/$GAME/journal/README.md --out games/$GAME/LEADERBOARD.md\`"
+            echo "\`cargo run --release -p $GAME-arena --bin $GAME-arena -- leaderboard --results games/$GAME/league.jsonl --anchor $anchor --journal games/$GAME/journal/README.md --out games/$GAME/LEADERBOARD.md\`"
             echo
             cat target/replay/LEADERBOARD.md
           } >>"$GITHUB_STEP_SUMMARY"
