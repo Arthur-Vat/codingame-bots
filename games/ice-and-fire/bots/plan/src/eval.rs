@@ -85,6 +85,10 @@
 //!   enemy cannot take at its next turn counts [`SPOT_CLAIM`] for it
 //!   ([`spot_claim`]), so that units are trained to take unclaimed spots
 //!   (offered as chains by `actions::SPOT_REACH`); off (v038).
+//! - **Level 3s at the front** (E163): each level-3 unit of a side on its
+//!   active cells next to the enemy's land counts [`L3_FRONT`] for it
+//!   ([`front_threes`]), so that an enemy level 3 at our front is killed
+//!   sooner and ours are used to break the enemy's tower walls.
 
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
@@ -1003,6 +1007,21 @@ pub fn flank(state: &State, seat: usize) -> i64 {
     FLANK * (weaker_flank(state, seat) - weaker_flank(state, 1 - seat))
 }
 
+/// E163: what each level-3 unit of a side on its active cells next to the
+/// enemy's active land counts for it: an enemy level 3 at our front can take
+/// any cell or unit of ours at its next turn, tower or not, and in v043's
+/// CodinGame games we killed zasmu's at our next turn only 34 to 43% of the
+/// time though we could pay for a level 3 nearly 9 times in 10. 0 for
+/// nothing (v043).
+pub const L3_FRONT: i64 = 0;
+
+/// The level-3 units of `seat` on its active cells next to the enemy's
+/// active land (E163, [`L3_FRONT`]).
+pub(crate) fn front_threes(state: &State, seat: usize) -> i64 {
+    let threes = state.units(seat) & state.active(seat) & state.units_of_level(3);
+    i64::from((threes & state.active(1 - seat).neighbours()).count())
+}
+
 /// The number of terms of the score that [`WEIGHTS`] weighs.
 pub const TERMS: usize = 17;
 
@@ -1178,4 +1197,5 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + scaled(goal(state, seat), w[14])
         + scaled(voronoi(state, seat), w[15])
         + scaled(flank(state, seat), w[16])
+        + L3_FRONT * (front_threes(state, seat) - front_threes(state, 1 - seat))
 }
