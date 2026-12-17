@@ -10,7 +10,10 @@ name: League replay
 # repository and posts nothing: Claude reads the merged lines in the job log
 # (skill github-api) and replaces games/<game>/league.jsonl and
 # LEADERBOARD.md with them in a pull request. A failed shard leaves the merge
-# failing: re-run the failed jobs.
+# failing: re-run the failed jobs. With `fresh`, a fresh league: one line for
+# each pair of bots, its first stored one, with `pairs` pairs each, so that a
+# league whose nights stored several lines for a pair is played again alike
+# (scripts/league-replay.sh, LEAGUE_REPLAY_FRESH).
 on:
   workflow_dispatch:
     inputs:
@@ -23,6 +26,14 @@ on:
         description: "Parallel jobs (1 to 20)"
         required: false
         default: "15"
+      pairs:
+        description: "Pairs a pairing plays; empty: the game's LEAGUE_PAIRS"
+        required: false
+        default: ""
+      fresh:
+        description: "A fresh league: one line for each pair of bots"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,6 +68,7 @@ jobs:
         env:
           GAME: ${{ inputs.game }}
           SHARDS: ${{ inputs.shards }}
+          PAIRS: ${{ inputs.pairs }}
         run: |
           # The inputs are text from whoever starts the run: they are checked
           # before they reach a path or a command.
@@ -69,6 +81,10 @@ jobs:
             echo "::error title=League replay::shards must be a number from 1 to 20"
             exit 1
           fi
+          if [[ -n $PAIRS && ! $PAIRS =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error title=League replay::pairs must be empty or a positive number"
+            exit 1
+          fi
           list="$(seq -s, 0 $((SHARDS - 1)))"
           echo "shards=[$list]" >>"$GITHUB_OUTPUT"
           echo "count=$SHARDS" >>"$GITHUB_OUTPUT"
@@ -77,7 +93,8 @@ jobs:
     name: Shard
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    # GitHub's limit for a job on its runners is 360 minutes.
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
@@ -98,6 +115,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ needs.plan.outputs.count }}
           LEAGUE_COMMIT: ${{ github.sha }}
+          LEAGUE_REPLAY_PAIRS: ${{ inputs.pairs }}
+          LEAGUE_REPLAY_FRESH: ${{ inputs.fresh }}
         run: |
           mkdir -p target
           scripts/annotate.sh run "Replay of shard $SHARD" \
@@ -138,6 +157,7 @@ jobs:
       - name: Merge the shards and generate the leaderboard
         env:
           GAME: ${{ inputs.game }}
+          LEAGUE_REPLAY_FRESH: ${{ inputs.fresh }}
         run: |
           shopt -s nullglob
           files=(target/replay/"$GAME"-replay-*.jsonl)
@@ -157,7 +177,7 @@ jobs:
           {
             echo "## League replay: $GAME"
             echo
-            echo "$(grep -c . target/replay/league.jsonl) pairings, in the stored order. Replace \`games/$GAME/league.jsonl\` with the lines between the markers of this job's log, then regenerate \`LEADERBOARD.md\` on Linux:"
+            echo "$(grep -c . target/replay/league.jsonl) pairings, in the stored order (a fresh league: $LEAGUE_REPLAY_FRESH). Replace \`games/$GAME/league.jsonl\` with the lines between the markers of this job's log, then regenerate \`LEADERBOARD.md\` on Linux:"
             echo
             echo "\`cargo run --release -p $GAME-arena -- leaderboard --results games/$GAME/league.jsonl --anchor $anchor --journal games/$GAME/journal/README.md --out games/$GAME/LEADERBOARD.md\`"
             echo

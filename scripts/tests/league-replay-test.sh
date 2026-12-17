@@ -3,7 +3,8 @@
 # merge of scripts/league-replay.sh, in a repository of its own with stand-in
 # tools: a calibration bot that prints known speeds gives a known scale and
 # tolerance; shards merged in any order give the stored order back; a
-# missing, repeated or unknown pairing is an error.
+# missing, repeated or unknown pairing is an error; a fresh league replays
+# and merges the first line of each pair of bots alone.
 # Usage: scripts/tests/league-replay-test.sh
 set -euo pipefail
 
@@ -145,6 +146,35 @@ echo '{"b":"x","a":"y"}' >"$tmp_dir/odd.jsonl"
 checks=$((checks + 1))
 if merge "$tmp_dir/shard-1.jsonl" "$tmp_dir/shard-0.jsonl" "$tmp_dir/odd.jsonl" >/dev/null 2>&1; then
   fail "a line that does not start like a pairing should be an error"
+fi
+
+# A fresh league: the nights stored v002,v001 again, in the other order, and
+# bronze,random again; only the first line of each pair is replayed.
+{
+  line bronze random 4
+  line v001 bronze 3
+  line v002 v001 2
+  line v001 v002 5
+  line v002 bronze 1
+  line bronze random 6
+} >"$repo/games/toy/league.jsonl"
+fresh_list="$(cd "$repo" && LEAGUE_REPLAY_FRESH=true scripts/league-replay.sh --list toy 2>&1)"
+expect_equal "fresh league's lines" "$(sed -n '1,3p;5p' "$repo/games/toy/league.jsonl")" "$fresh_list"
+expect_equal "every line without a fresh league" "$(cat "$repo/games/toy/league.jsonl")" \
+  "$(cd "$repo" && scripts/league-replay.sh --list toy 2>&1)"
+expect_equal "fresh league merged" "$(sed -n '1,3p;5p' "$repo/games/toy/league.jsonl" | sed 's/"wins":[0-9]*/"wins":0/')" \
+  "$(LEAGUE_REPLAY_FRESH=true merge "$tmp_dir/shard-1.jsonl" "$tmp_dir/shard-0.jsonl" 2>&1)"
+checks=$((checks + 1))
+if merge "$tmp_dir/shard-1.jsonl" "$tmp_dir/shard-0.jsonl" >/dev/null 2>&1; then
+  fail "stored lines of a pair replayed once should be an error without a fresh league"
+fi
+checks=$((checks + 1))
+if (cd "$repo" && LEAGUE_REPLAY_FRESH=yes scripts/league-replay.sh --list toy) >/dev/null 2>&1; then
+  fail "LEAGUE_REPLAY_FRESH other than true or false should be an error"
+fi
+checks=$((checks + 1))
+if (cd "$repo" && LEAGUE_REPLAY_PAIRS=0 scripts/league-replay.sh --list toy) >/dev/null 2>&1; then
+  fail "LEAGUE_REPLAY_PAIRS of 0 should be an error"
 fi
 
 if ((failures > 0)); then
