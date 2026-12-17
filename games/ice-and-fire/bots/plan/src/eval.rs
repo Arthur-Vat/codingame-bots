@@ -1008,7 +1008,7 @@ pub fn flank(state: &State, seat: usize) -> i64 {
 /// active land with no unit of the side, not its HQ and not guarded by one
 /// of its towers, which an enemy level 1 can take for 10 gold or by a move.
 /// 0 for nothing (v043).
-pub const HOLE: i64 = 3;
+pub const HOLE: i64 = 2;
 /// See [`HOLE`]: the first and last game turns it counts.
 pub const HOLE_TURNS: (u32, u32) = (7, 12);
 /// See [`HOLE`]: what a front cell held by an unguarded level-1 unit of the
