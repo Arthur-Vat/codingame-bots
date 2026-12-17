@@ -39,4 +39,19 @@ Played locally against `ice-and-fire-v043`, 200 pairs each on the maps of seed 3
 
 ## Result
 
-Pending.
+Local games against `ice-and-fire-v043`, 200 pairs (400 games) each, two jobs,
+CodinGame's limits with a tolerance of 20 ms; no fault on either side. Holes are the mean
+holes of a side after its own move at game turns 7 to 12; cells are the active cells at
+turn 12 (scratch script, not kept).
+
+| Variant | Maps (seed) | Elo over v043 [95%] | Holes (variant / v043) | Active cells at turn 12 (variant / v043) |
+| --- | --- | --- | --- | --- |
+| `h3` | 31 | +10.4 [−20.8, +41.8] | 0.16 / 0.21 | 35.1 / 34.4 |
+| `h3` | 41 | +12.2 [−17.3, +41.8] | | |
+| `h6` | 31 | −20.9 [−51.5, +9.5] | 0.15 / 0.22 | 34.9 / 34.6 |
+| `h10` | 31 | −33.1 [−64.8, −2.0] | 0.14 / 0.24 | 35.0 / 34.7 |
+| `h6all` | | not run: `h6` already lost at turns 7 to 12 | | |
+
+Holes are rare in v043's play against itself (about 0.2 a position), so the term changes
+few decisions. The lightest weight is level or slightly ahead on two sets of maps; the
+heavier ones lose, more with the weight.
