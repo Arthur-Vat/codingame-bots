@@ -257,7 +257,7 @@ prepare_bots() {
 
 # One line on a runner's calibration.
 calibration_line() { # calibration_line <label>
-  echo "  $1: $CALIBRATION_BOT workload at $MACHINE_SPEED units a millisecond, $CALIBRATION_JOBS games at a time (CodinGame $CG_SPEED): time scale $TIME_SCALE, tolerance $TIME_TOLERANCE_MS ms"
+  echo "  $1: $CALIBRATION_BOT workload${CALIBRATION_FILE:+ (frozen, ADR 0070)} at $MACHINE_SPEED units a millisecond, $CALIBRATION_JOBS games at a time (CodinGame $CG_SPEED): time scale $TIME_SCALE, tolerance $TIME_TOLERANCE_MS ms"
 }
 
 # The settings in words, apart from each runner's calibration.
