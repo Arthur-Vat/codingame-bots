@@ -11,7 +11,7 @@
 #   scripts/league-replay.sh --list GAME
 #
 # The first form plays the pairings whose 0-based line number N, among the
-# pairings of the file, has N % SHARDS == SHARD, with the game's settings
+# replayed lines (see --list), has N % SHARDS == SHARD, with the game's settings
 # (calibrated on this machine when TIME_SCALE is auto). It writes them to
 # target/league/GAME-replay-SHARD.jsonl and prints them between the lines
 # `---- replayed results of shard SHARD ----` and `---- end ----`. A fault
@@ -19,9 +19,11 @@
 # stop the replay.
 #
 # The second form prints, in the order of games/GAME/league.jsonl, the
-# replayed line of each stored pairing found in the FILEs. It fails if a
-# stored pairing has no replayed line, or more than one, or a FILE holds a
-# line of no stored pairing.
+# replayed line of each replayed pairing (see --list) found in the FILEs. It
+# fails if one has no replayed line, or more than one, or a FILE holds a line
+# of no replayed pairing. Without a fresh league, the first form refuses a
+# file that stores a pair of bots more than once, since the arena replays
+# every line of a pair for each of them and the merge would fail.
 #
 # The third form prints the stored lines that the first two replay.
 #
@@ -140,6 +142,13 @@ if [[ ! -f $stored ]]; then
   exit 2
 fi
 check_lines "$stored"
+if [[ ${LEAGUE_REPLAY_FRESH:-false} != true ]]; then
+  repeated="$(awk -F'"' '{ key = ($4 < $8) ? $4 " " $8 : $8 " " $4; if (seen[key]++ == 1) n++ } END { print n + 0 }' "$stored")"
+  if ((repeated > 0)); then
+    echo "error: $stored stores $repeated pairs of bots more than once: replay it as a fresh league (LEAGUE_REPLAY_FRESH=true)" >&2
+    exit 2
+  fi
+fi
 load_settings "$game"
 pairs="${LEAGUE_REPLAY_PAIRS:-$LEAGUE_PAIRS}"
 TIME_SCALE="${SPRT_TIME_SCALE:-$TIME_SCALE}"

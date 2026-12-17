@@ -169,6 +169,11 @@ if merge "$tmp_dir/shard-1.jsonl" "$tmp_dir/shard-0.jsonl" >/dev/null 2>&1; then
   fail "stored lines of a pair replayed once should be an error without a fresh league"
 fi
 checks=$((checks + 1))
+refused="$(cd "$repo"; scripts/league-replay.sh toy 0 1 2>&1 >/dev/null)" || true
+if [[ $refused != *"more than once"* ]]; then
+  fail "a shard of a league that stores a pair twice should be refused without a fresh league"
+fi
+checks=$((checks + 1))
 if (cd "$repo" && LEAGUE_REPLAY_FRESH=yes scripts/league-replay.sh --list toy) >/dev/null 2>&1; then
   fail "LEAGUE_REPLAY_FRESH other than true or false should be an error"
 fi
