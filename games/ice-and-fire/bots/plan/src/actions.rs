@@ -16,7 +16,7 @@ use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, State, HQ, SIZE};
 use ice_and_fire_tactics::chain::{chain_to, cost_to, costs_moving};
 
-use crate::eval::{threatened, SPAWN_FROM};
+use crate::eval::{hole_cells, threatened, HOLE_TURNS, SPAWN_FROM};
 
 /// Whether a tower that raises the enemy's chain to our HQ, while the enemy
 /// can pay for it within two of its turns, is offered too (E026's second
@@ -60,7 +60,8 @@ pub const WALL_TOWERS: bool = false;
 
 /// Which of our own empty active cells get a training offered (E045): 0,
 /// all of them (v021); 1, those next to a cell that is not active for us;
-/// 2, none (E045's screening). E044's blockers may still offer a unit on a
+/// 2, none (E045's screening); 3, only the holes in our front at the game
+/// turns [`HOLE_TURNS`] (E162). E044's blockers may still offer a unit on a
 /// cell a reply enters.
 pub const OWN_CELLS: u8 = 2;
 
@@ -230,6 +231,15 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
         1 => {
             let border = state.map().valid.and_not(active).neighbours() & active;
             near.and_not(active) | border
+        }
+        3 => {
+            let turn = state.game_turn();
+            let holes = if (HOLE_TURNS.0..=HOLE_TURNS.1).contains(&turn) {
+                hole_cells(state, me)
+            } else {
+                Bits::EMPTY
+            };
+            near.and_not(active) | holes
         }
         _ => near.and_not(active),
     };

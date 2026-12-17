@@ -1011,14 +1011,33 @@ pub fn flank(state: &State, seat: usize) -> i64 {
 pub const HOLE: i64 = 0;
 /// See [`HOLE`]: the first and last game turns it counts.
 pub const HOLE_TURNS: (u32, u32) = (7, 12);
+/// See [`HOLE`]: what a front cell held by an unguarded level-1 unit of the
+/// side counts, in halves of a hole (an enemy level 2 takes it for 20 gold);
+/// 0 for nothing.
+pub const HOLE_L1: i64 = 0;
+/// See [`HOLE`]: whether the enemy's holes count for the side too; false
+/// for its own holes only.
+pub const HOLE_ENEMY: bool = true;
 
 /// The holes in the front of `seat` (E162, [`HOLE`]).
-pub(crate) fn holes(state: &State, seat: usize) -> i64 {
+pub(crate) fn hole_cells(state: &State, seat: usize) -> Bits {
     let active = state.active(seat);
     let front = active & state.active(1 - seat).neighbours();
     let hq = Bits::cell(HQ[seat]);
-    let open = front.and_not(state.units(seat) | guarded(state, seat) | hq);
-    i64::from(open.count())
+    front.and_not(state.units(seat) | guarded(state, seat) | hq)
+}
+
+/// The holes in the front of `seat`, in halves of a hole: two for each
+/// hole and [`HOLE_L1`] for each unguarded front cell held by a level 1.
+pub(crate) fn holes(state: &State, seat: usize) -> i64 {
+    let mut halves = 2 * i64::from(hole_cells(state, seat).count());
+    if HOLE_L1 != 0 {
+        let active = state.active(seat);
+        let front = active & state.active(1 - seat).neighbours();
+        let ones = front & state.units(seat) & state.units_of_level(1);
+        halves += HOLE_L1 * i64::from(ones.and_not(guarded(state, seat)).count());
+    }
+    halves
 }
 
 /// [`HOLE`] for `seat`: its weight times the enemy's holes less ours; 0
@@ -1028,7 +1047,12 @@ fn hole_term(state: &State, seat: usize) -> i64 {
     if HOLE == 0 || turn < HOLE_TURNS.0 || turn > HOLE_TURNS.1 {
         return 0;
     }
-    HOLE * (holes(state, 1 - seat) - holes(state, seat))
+    let theirs = if HOLE_ENEMY {
+        holes(state, 1 - seat)
+    } else {
+        0
+    };
+    HOLE * (theirs - holes(state, seat)) / 2
 }
 
 /// The number of terms of the score that [`WEIGHTS`] weighs.
