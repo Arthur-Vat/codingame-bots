@@ -88,7 +88,9 @@
 //! - **Level 3s at the front** (E163): each level-3 unit of a side on its
 //!   active cells next to the enemy's land counts [`L3_FRONT`] for it
 //!   ([`front_threes`]), so that an enemy level 3 at our front is killed
-//!   sooner and ours are used to break the enemy's tower walls.
+//!   sooner and ours are used to break the enemy's tower walls; each part
+//!   only once the free cells of the map are few enough ([`L3_OWN_FROM`],
+//!   [`L3_ENEMY_FROM`]).
 
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
@@ -1014,12 +1016,41 @@ pub fn flank(state: &State, seat: usize) -> i64 {
 /// time though we could pay for a level 3 nearly 9 times in 10. 0 for
 /// nothing (v043).
 pub const L3_FRONT: i64 = 0;
+/// See [`L3_FRONT`]: the side's own level 3s at the front count for it once
+/// the free cells of the map (owned by neither side) are at most this many
+/// (`u32::MAX`: always; `None`: never).
+pub const L3_OWN_FROM: Option<u32> = Some(u32::MAX);
+/// See [`L3_FRONT`]: the enemy's level 3s at the side's front count against
+/// it once the free cells are at most this many, as [`L3_OWN_FROM`].
+pub const L3_ENEMY_FROM: Option<u32> = Some(u32::MAX);
 
 /// The level-3 units of `seat` on its active cells next to the enemy's
 /// active land (E163, [`L3_FRONT`]).
 pub(crate) fn front_threes(state: &State, seat: usize) -> i64 {
     let threes = state.units(seat) & state.active(seat) & state.units_of_level(3);
     i64::from((threes & state.active(1 - seat).neighbours()).count())
+}
+
+/// [`L3_FRONT`] for `seat`: its level 3s at the front less the enemy's, each
+/// while its gate is open.
+fn l3_front(state: &State, seat: usize) -> i64 {
+    if L3_FRONT == 0 {
+        return 0;
+    }
+    let free = state
+        .map()
+        .valid
+        .and_not(state.owned(0) | state.owned(1))
+        .count();
+    let open = |gate: Option<u32>| gate.is_some_and(|at_most| free <= at_most);
+    let mut net = 0;
+    if open(L3_OWN_FROM) {
+        net += front_threes(state, seat);
+    }
+    if open(L3_ENEMY_FROM) {
+        net -= front_threes(state, 1 - seat);
+    }
+    L3_FRONT * net
 }
 
 /// The number of terms of the score that [`WEIGHTS`] weighs.
@@ -1197,5 +1228,5 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + scaled(goal(state, seat), w[14])
         + scaled(voronoi(state, seat), w[15])
         + scaled(flank(state, seat), w[16])
-        + L3_FRONT * (front_threes(state, seat) - front_threes(state, 1 - seat))
+        + l3_front(state, seat)
 }

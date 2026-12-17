@@ -4,7 +4,7 @@ date: 2026-12-17
 pull_request: "none yet"
 parent: ice-and-fire-v043
 hypothesis: Counting each level-3 unit of a side at its front (on its active cells next to the enemy's land) for it makes the bot kill an enemy level 3 at its front sooner and break the enemy's tower walls with its own, as zasmu does against us, and beats `ice-and-fire-v043`.
-change: "`L3_FRONT` in `bots/plan/src/eval.rs`: `L3_FRONT` times our level-3 units at the front less the enemy's; 0 is v043."
+change: "`L3_FRONT`, `L3_OWN_FROM` and `L3_ENEMY_FROM` in `bots/plan/src/eval.rs`: `L3_FRONT` times our level-3 units at the front less the enemy's, each part once the free cells of the map are at most its gate; `L3_FRONT` 0 is v043."
 release: none
 sprt: pending
 elo: none
@@ -70,6 +70,47 @@ No timeouts, crashes or invalid answers. In `k20`'s games against v043, `k20`
 kills an enemy level 3 at its next turn 54% of the time and v043 38%; against
 `pA` 51%, where v043 does 35%. It also trains about twice as many level 3s
 by game turn 14 as v043 does (1.13 a game against 0.64).
+
+## Where it works
+
+Asked by the owner on 2026-12-17: on which maps or in which situations.
+Pair scores on the same 200 maps of seed 31 correlate across `k10`, `k20`,
+`k30` and `pA` (0.19 to 0.32) but not across variants close to v043 (E161's
+`by1`, E162's `h3`, `h6`, `h10`: about 0), so the level-3 variants win and
+lose on maps of their own. In score points above 50%, by the map's playable
+cells:
+
+| Maps | Seed 31: `k20` | Seed 41: `k20` | Seed 31: `k10`, `k20`, `k30`, `pA` | Seed 31: `by1`, `h3`, `h6`, `h10` |
+| --- | ---: | ---: | ---: | ---: |
+| Small (at most 100) | +8.8 | +8.6 | +5.1 | −1.9 |
+| Middle (101 to 114) | +7.4 | −6.1 | +7.5 | −1.1 |
+| Large (more than 114) | −5.2 | −2.4 | −6.0 | −1.3 |
+
+On large maps `k20` trains more level 3s by game turn 14 than v043 does (0.73
+a game against 0.46), each takes fewer cells (8.5 at once against 11.0), and
+it is 5.7 cells and 6 of income behind at game turn 14 (the reference 1.8 and
+1.3): early level 3s cost 20 a turn while there is still free land to claim.
+On small maps it kills v043's level 3s at once 62% of the time (the
+reference 53%), and theirs gain it 2.0 cells in three turns (3.6). Free land
+runs out at different turns: about 34 free cells are left at game turn 9 on
+small maps, 53 on middle ones and 68 on large ones.
+
+Variants made from this, played on the fresh maps of seed 51 (200 pairs
+each, against v043):
+
+| Variant | `L3_FRONT` | `L3_OWN_FROM` | `L3_ENEMY_FROM` | Against v043 | Small / middle / large maps |
+| --- | ---: | --- | --- | --- | --- |
+| `k20` | 20 | always | always | +17.4 [−11.8, +46.8] | 0.0 / +8.6 / 0.0 |
+| `kS110` | 20, maps of at most 110 cells | always | always | +10.4 [−15.9, +36.9] | −2.1 / +3.4 / +3.6 |
+| `kN30` | 20 | 30 | 30 | +31.4 [+8.6, +54.4] | +6.8 / +5.2 / +1.4 |
+| `kN20` | 20 | 20 | 20 | +29.6 [+8.7, +50.8] | +8.9 / +4.3 / −0.7 |
+| `kD20` | 20 | never | always | +27.9 [+5.5, +50.4] | +4.8 / +6.0 / +1.4 |
+| `kDN` | 20 | 30 | always | +20.9 [−3.5, +45.5] | +3.4 / +4.3 / +1.4 |
+
+No timeouts, crashes or invalid answers. The map-size gate (`kS110`, built
+in scratch code) did not hold on the fresh maps; gating by the free land left,
+or counting the enemy's level 3s only, did as well as `k20` or better, without
+its losses on large maps.
 
 ## Also tried, all against v043 (seed 31), all dropped
 
