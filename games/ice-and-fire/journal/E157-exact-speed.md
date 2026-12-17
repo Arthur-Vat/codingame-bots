@@ -6,11 +6,11 @@ parent: ice-and-fire-v042
 hypothesis: Exact speed-ups that make v042's search about 30% faster without changing any of its answers let it try more plans in CodinGame's time and beat `ice-and-fire-v042` (about +19 Elo expected from E156's +38 for twice the time).
 change: (1) `tactics/src/eval.rs`, `may_threaten`: an early exit from the HQ threat check when the opponent cannot afford any chain to our HQ. (2) `bots/plan/src/eval.rs`, `eval`: a 4,096-slot cache of the evaluation by an exact key. (3) `bots/plan/src/cuts.rs`: a cache of the cut finder keyed by what it reads. (4) Engine: per-cell entry checks (`can_enter`), no refill of the opponent's land after a capture that cannot split it, a one-cell grow of our land; the Fx hasher in the cut index and the planner's gains. (5) `policy/src/plan.rs`: the planner's lethal search skipped out of the gold's reach. (6) `weakness_near`: floods started from the cells nearer the HQ than the joint.
 release: ice-and-fire-v043
-sprt: pending
-elo: pending
-pairs: pending
-full_time: pending
-decision: pending
+sprt: accepted
+elo: +8.4 [+1.8, +15.0]
+pairs: 2400
+full_time: +8.4 [+1.8, +15.0]
+decision: promoted
 cg_rank: Legend, 2nd of 104 (2nd of 954 overall), score 33.59 (leader 37.09), ranking ended 2026-12-16: submitted through the API on the owner's approval before the SPRT ended, without test games (the test-game limit was used up) (submission 42017420); 3 of its 160 ranking games lost to a timeout of ours
 ---
 
@@ -114,3 +114,28 @@ LLR 3.22 (bounds ±2.94), but rejected for faults: 48 timeouts of v043 in
 (8 in 1,920 in its own SPRT), on every runner: the runners were slow, not
 the candidate, whose CodinGame ranking lost 3 of 160 games to a timeout, as
 v042's did. The owner asked to run the SPRT again with the review's fixes.
+
+At head `7662bbf57`, with the review's fixes
+([run 49921083423](https://github.com/Arthur-Vat/codingame-bots/actions/runs/49921083423)):
+after 1,440 pairs, +15.9 [+4.6, +27.3], LLR 3.27, again rejected for faults:
+35 timeouts of v043 and 40 of v042 in 2,880 games.
+
+The runners were not slow. The calibration bundled its workload from the
+branch's sources, and E157 made that workload about 3.5 times faster, so
+both runs gave each bot about a tenth of CodinGame's time
+([ADR 0070](../../../docs/adr/0070-ice-and-fire-frozen-calibration-workload.md)).
+The two estimates above were measured at that fraction.
+
+After ADR 0070 (#492, a frozen workload measured on CodinGame), at head
+`8cf8a2617`
+([run 50004755744](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50004755744)):
+the smoke test won its 100 pairs; against `ice-and-fire-v042`, after 2,400
+pairs (4,800 games), +8.4 [+1.8, +15.0], LLR 2.99 (bounds ±2.94),
+**accepted**, with no timeout on either side. The runners' time scales went
+from 0.684 to 1.463.
+
+The gain at CodinGame's time is about half the +16 to +20 measured at a
+tenth of it, and below the +19 that E156 predicted from 30% less time. Below
++15, it would have waited for the next experiment (ADR 0062); the owner
+chose to merge it at once (2026-12-17, "Merge it now"), since v043 was
+already the bot submitted on CodinGame.
