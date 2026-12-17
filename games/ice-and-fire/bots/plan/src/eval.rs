@@ -1010,11 +1010,11 @@ pub fn flank(state: &State, seat: usize) -> i64 {
 /// 0 for nothing (v043).
 pub const HOLE: i64 = 3;
 /// See [`HOLE`]: the first and last game turns it counts.
-pub const HOLE_TURNS: (u32, u32) = (7, 16);
+pub const HOLE_TURNS: (u32, u32) = (7, 12);
 /// See [`HOLE`]: what a front cell held by an unguarded level-1 unit of the
 /// side counts, in halves of a hole (an enemy level 2 takes it for 20 gold);
 /// 0 for nothing.
-pub const HOLE_L1: i64 = 0;
+pub const HOLE_L1: i64 = 1;
 /// See [`HOLE`]: whether the enemy's holes count for the side too; false
 /// for its own holes only.
 pub const HOLE_ENEMY: bool = true;
