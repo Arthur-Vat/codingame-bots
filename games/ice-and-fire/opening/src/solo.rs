@@ -306,6 +306,28 @@ impl Decay {
 /// lexicographically.
 pub type Key = [i64; 4];
 
+/// E161: how `Order::Frontier` counts the backyard gaps, the neutral cells
+/// of the map next to our active land and at least [`BACKYARD_STEPS`] from
+/// the enemy's active land when the plan is made: 0, not at all (v043); 1,
+/// fewer gaps after the frontier distance; 2, fewer gaps before it; 3,
+/// first the active cells times [`BACKYARD_TRADE`] less the gaps, so that a
+/// gap costs that fraction of a cell.
+pub const BACKYARD_MODE: u8 = 0;
+/// See [`BACKYARD_MODE`]: the gaps that cost one active cell in mode 3.
+pub const BACKYARD_TRADE: i64 = 2;
+/// See [`BACKYARD_MODE`].
+pub const BACKYARD_STEPS: u8 = 5;
+
+/// The backyard gaps of `seat` (E161, [`BACKYARD_MODE`]).
+pub fn backyard_gaps(state: &State, seat: usize, backyard: Bits) -> i64 {
+    let taken = state.owned(0) | state.owned(1);
+    i64::from(
+        (state.active(seat).neighbours() & state.map().valid & backyard)
+            .and_not(taken)
+            .count(),
+    )
+}
+
 impl Objective {
     /// A cell is worth 4, a turn of income 3 and a gold 1, as in the shared
     /// evaluation (gold weighted 2 or 3 played worse: E010); each cell a single capture would cut off costs 2, each joint 2 and
@@ -471,6 +493,9 @@ pub struct Zones {
     /// Steps to the frontline behind it for `Order::BehindFront`
     /// ([`to_front`]).
     pub front: [u8; CELLS],
+    /// The cells at least [`BACKYARD_STEPS`] from the enemy's active land
+    /// for [`BACKYARD_MODE`] (E161).
+    pub backyard: Bits,
 }
 
 impl Default for Zones {
@@ -482,6 +507,7 @@ impl Default for Zones {
             rings: [i64::MAX; CELLS],
             frontier: Bits::EMPTY,
             front: [u8::MAX; CELLS],
+            backyard: Bits::EMPTY,
         }
     }
 }
@@ -516,7 +542,17 @@ impl Zones {
             }
             _ => ([i64::MAX; CELLS], Bits::EMPTY),
         };
+        let mut backyard = Bits::EMPTY;
+        if BACKYARD_MODE != 0 {
+            let d = econ::distances(state, state.active(1 - state.to_act()));
+            for (c, &steps) in d.iter().enumerate() {
+                if steps >= BACKYARD_STEPS {
+                    backyard.set(c);
+                }
+            }
+        }
         Zones {
+            backyard,
             weights,
             rings: ring_of,
             frontier,
@@ -558,7 +594,16 @@ pub fn key(state: &State, seat: usize, objective: &Objective, zones: Zones) -> K
                 .iter()
                 .map(|c| i64::from(d[c]).min(cap))
                 .sum();
-            [i64::from(active.count()), -far, sum, 0]
+            let cells = i64::from(active.count());
+            if BACKYARD_MODE == 0 {
+                return [cells, -far, sum, 0];
+            }
+            let gaps = backyard_gaps(state, seat, zones.backyard);
+            match BACKYARD_MODE {
+                1 => [cells, -far, -gaps, sum],
+                2 => [cells, -gaps, -far, sum],
+                _ => [cells * BACKYARD_TRADE - gaps, -far, sum, 0],
+            }
         }
         Order::Claim {
             band,
