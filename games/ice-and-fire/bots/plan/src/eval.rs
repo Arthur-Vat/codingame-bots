@@ -801,6 +801,35 @@ pub(crate) fn over(state: &State, seat: usize) -> i64 {
 /// (E068): 0 for nothing (v027).
 pub const WALL: i64 = 8;
 
+/// E160: the game turns, inclusive, of the contact weights: the first
+/// contact is at game turn 8 in almost every game against the top players,
+/// and the games are decided in the few turns after it.
+pub const CONTACT_EVAL_TURNS: (u32, u32) = (8, 12);
+/// E160: [`WALL`] at the contact turns; `None`: [`WALL`] (v043).
+pub const CONTACT_WALL: Option<i64> = None;
+/// E160: points for each level of each active unit of a side at the contact
+/// turns, beyond its training cost; 0 for none (v043).
+pub const CONTACT_ARMY: i64 = 0;
+
+/// E160: whether the contact weights apply to `state`.
+fn contact_turn(state: &State) -> bool {
+    let turn = state.game_turn();
+    turn >= CONTACT_EVAL_TURNS.0 && turn <= CONTACT_EVAL_TURNS.1
+}
+
+/// E160: [`CONTACT_ARMY`] for each level of each active unit of `seat`, at
+/// the contact turns.
+fn contact_army(state: &State, seat: usize) -> i64 {
+    if CONTACT_ARMY == 0 || !contact_turn(state) {
+        return 0;
+    }
+    let units = state.units(seat) & state.active(seat);
+    let levels: i64 = (1..=3u8)
+        .map(|level| i64::from(level) * i64::from((units & state.units_of_level(level)).count()))
+        .sum();
+    CONTACT_ARMY * levels
+}
+
 /// The active cells of `seat` next to an enemy cell (its frontier), and
 /// those of them that are an active tower of `seat`'s or next to one.
 pub fn frontier(state: &State, seat: usize) -> (Bits, Bits) {
@@ -813,10 +842,14 @@ pub fn frontier(state: &State, seat: usize) -> (Bits, Bits) {
 /// What the tower wall of `seat` counts (E068): [`WALL`] for each of its
 /// frontier cells guarded by one of its towers.
 pub(crate) fn wall(state: &State, seat: usize) -> i64 {
-    if WALL == 0 {
+    let weight = match CONTACT_WALL {
+        Some(weight) if contact_turn(state) => weight,
+        _ => WALL,
+    };
+    if weight == 0 {
         return 0;
     }
-    WALL * i64::from(frontier(state, seat).1.count())
+    weight * i64::from(frontier(state, seat).1.count())
 }
 
 /// The opening's goal kept in the search (E073), as weights of its parts,
@@ -1178,4 +1211,6 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + scaled(goal(state, seat), w[14])
         + scaled(voronoi(state, seat), w[15])
         + scaled(flank(state, seat), w[16])
+        + contact_army(state, seat)
+        - contact_army(state, 1 - seat)
 }
