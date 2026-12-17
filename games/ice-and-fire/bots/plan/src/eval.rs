@@ -1013,7 +1013,7 @@ pub fn flank(state: &State, seat: usize) -> i64 {
 /// CodinGame games we killed zasmu's at our next turn only 34 to 43% of the
 /// time though we could pay for a level 3 nearly 9 times in 10. 0 for
 /// nothing (v043).
-pub const L3_FRONT: i64 = 25;
+pub const L3_FRONT: i64 = 30;
 
 /// The level-3 units of `seat` on its active cells next to the enemy's
 /// active land (E163, [`L3_FRONT`]).
