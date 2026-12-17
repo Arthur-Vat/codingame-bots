@@ -52,4 +52,24 @@ Played locally against `ice-and-fire-v043`, 200 pairs each on the maps of seed 3
 
 ## Result
 
-Pending.
+Local games against `ice-and-fire-v043`, 200 pairs (400 games) each on the maps of seed
+31, two jobs, CodinGame's limits with a tolerance of 20 ms; no fault on either side. The
+gaps, cells and holes are the means of each side in the same games (scratch script, not
+kept).
+
+| Variant | Elo over v043 [95%] | Backyard gaps at turn 6 (variant / v043) | Active cells at turn 12 (variant / v043) |
+| --- | --- | --- | --- |
+| `by1` | +3.5 [−25.5, +32.5] | 9.65 / 9.76 | 34.7 / 34.6 |
+| `by2` | −54.3 [−88.8, −20.8] | 7.65 / 9.99 | 35.5 / 37.0 |
+| `byt2` | −47.2 [−80.9, −14.4] | 7.38 / 10.05 | 35.8 / 36.8 |
+| `byt1` | not run: a heavier `byt2` | | |
+
+`by2` and `byt2` did what they were meant to (about 2.5 fewer gaps at turn 6, with as
+many cells) and lost clearly, a cell or more behind at turn 12. `by1`, the gaps as a last
+tie-break, almost never changed the opening's choice. Filling the backyard costs the
+opening's reach toward the whole frontier, which is worth more: the link between gaps and
+lost games in the CodinGame games is not one that the opening can use this way.
+
+## What was learned
+
+Not screened on GitHub. Recorded as dropped once the owner agrees.
