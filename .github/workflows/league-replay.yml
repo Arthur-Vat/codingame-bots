@@ -167,7 +167,7 @@ jobs:
           fi
           scripts/league-replay.sh --merge "$GAME" "${files[@]}" >target/replay/league.jsonl
           anchor="$(sed -n 's/^LEAGUE_ANCHOR=//p' "games/$GAME/evaluation.env")"
-          cargo run --quiet --release --locked -p "$GAME-arena" -- leaderboard \
+          cargo run --quiet --release --locked -p "$GAME-arena" --bin "$GAME-arena" -- leaderboard \
             --results target/replay/league.jsonl --anchor "$anchor" \
             --journal "games/$GAME/journal/README.md" --releases "games/$GAME/releases" \
             --out target/replay/LEADERBOARD.md
