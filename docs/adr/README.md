@@ -85,5 +85,6 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | --- | --- | --- |
 | [0039](0039-ice-and-fire-maps-and-studio.md) | A Code of Ice and Fire: our own map generator, and replay before human play in the studio | Accepted; decisions 1 and 3 superseded by 0041, decision 4 by 0069 |
 | [0041](0041-ice-and-fire-source-maps-from-a-spec.md) | A Code of Ice and Fire: the source's maps, rebuilt from a written spec | Accepted |
-| [0048](0048-ice-and-fire-codingame-speed.md) | A Code of Ice and Fire: evaluations at CodinGame's speed and real limit, calibrated on each machine | Accepted; the tolerance's formula in decision 1 superseded by 0064 |
+| [0048](0048-ice-and-fire-codingame-speed.md) | A Code of Ice and Fire: evaluations at CodinGame's speed and real limit, calibrated on each machine | Accepted; the tolerance's formula in decision 1 superseded by 0064; decision 1's workload and speed completed by 0070 |
 | [0064](0064-ice-and-fire-tolerance-floor.md) | A Code of Ice and Fire: a floor of 6 ms on the calibrated tolerance | Accepted |
+| [0070](0070-ice-and-fire-frozen-calibration-workload.md) | A Code of Ice and Fire: a frozen calibration workload, measured on CodinGame | Accepted |

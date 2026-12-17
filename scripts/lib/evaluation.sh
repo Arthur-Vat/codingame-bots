@@ -44,7 +44,9 @@ releases() {
 # this machine with the game's CALIBRATION_BOT and sets them to give
 # CodinGame's speed and real limit: TIME_SCALE = CG_SPEED / the machine's
 # speed, TIME_TOLERANCE_MS = CG_EXTRA_MS x TIME_SCALE, rounded, and at least
-# CG_MIN_TOLERANCE_MS when the game sets it (ADR 0064). Sets
+# CG_MIN_TOLERANCE_MS when the game sets it (ADR 0064). The workload is the
+# frozen file CALIBRATION_FILE when the game sets it (ADR 0070), else
+# CALIBRATION_BOT bundled from the sources. Sets
 # MACHINE_SPEED (units a millisecond of the bot's workload), and
 # CALIBRATION_JOBS, to the empty string for fixed settings. $1 is the game,
 # $2 a working directory. The bot runs in CALIBRATION_JOBS copies at once
@@ -79,7 +81,15 @@ calibrate_settings() {
     exit 2
   fi
   mkdir -p "$dir/bin"
-  bundle_bot "$1" "$CALIBRATION_BOT" "$dir"
+  if [[ -n ${CALIBRATION_FILE:-} ]]; then
+    if [[ ! -f $CALIBRATION_FILE ]]; then
+      echo "error: no calibration file $CALIBRATION_FILE" >&2
+      exit 2
+    fi
+    cp "$CALIBRATION_FILE" "$dir/$1-$CALIBRATION_BOT.rs"
+  else
+    bundle_bot "$1" "$CALIBRATION_BOT" "$dir"
+  fi
   CG_BIN_DIR="$dir/bin" scripts/cg-check.sh --any-size "$dir/$1-$CALIBRATION_BOT.rs" >&2
   bin="$dir/bin/$1-$CALIBRATION_BOT"
   # Files of an earlier run cut short would join the median.
