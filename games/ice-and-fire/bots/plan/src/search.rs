@@ -151,11 +151,11 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 
 /// E159: the deep step of the contact turns ([`contact`]), in place of
 /// [`LEAN_DEPTH`]; `None`: [`LEAN_DEPTH`] in every turn, as v043.
-pub const CONTACT_LEAN: Option<Lean> = Some(Lean { share: 60, candidates: 2, replies: 2, leaf: Leaf::Think, free: false });
+pub const CONTACT_LEAN: Option<Lean> = None;
 /// E159: the share, in percent, of the worth of our best cut after a plan's
 /// worst reply that the contact turns credit to the best
 /// [`CONTACT_FINALISTS`] plans; 0 for none, as v043.
-pub const CONTACT_COUNTER: i64 = 0;
+pub const CONTACT_COUNTER: i64 = 25;
 /// E159: the plans the counter credit rescores.
 const CONTACT_FINALISTS: usize = 4;
 /// E159: the game turns where a turn may be a contact turn.
