@@ -155,11 +155,11 @@ pub const CONTACT_LEAN: Option<Lean> = Some(Lean { share: 60, candidates: 3, rep
 /// E159: the share, in percent, of the worth of our best cut after a plan's
 /// worst reply that the contact turns credit to the best
 /// [`CONTACT_FINALISTS`] plans; 0 for none, as v043.
-pub const CONTACT_COUNTER: i64 = 0;
+pub const CONTACT_COUNTER: i64 = 25;
 /// E159: the plans the counter credit rescores.
 const CONTACT_FINALISTS: usize = 4;
 /// E159: the game turns where a turn may be a contact turn.
-pub const CONTACT_TURNS: (u32, u32) = (8, 13);
+pub const CONTACT_TURNS: (u32, u32) = (8, 11);
 /// E159: the largest material lead, either way, of a contact turn.
 pub const CONTACT_LEAD: i64 = 80;
 
