@@ -1003,6 +1003,34 @@ pub fn flank(state: &State, seat: usize) -> i64 {
     FLANK * (weaker_flank(state, seat) - weaker_flank(state, 1 - seat))
 }
 
+/// E162: what each hole in a side's front costs it, net of the enemy's, at
+/// game turns [`HOLE_TURNS`]: a hole is an active cell next to the enemy's
+/// active land with no unit of the side, not its HQ and not guarded by one
+/// of its towers, which an enemy level 1 can take for 10 gold or by a move.
+/// 0 for nothing (v043).
+pub const HOLE: i64 = 0;
+/// See [`HOLE`]: the first and last game turns it counts.
+pub const HOLE_TURNS: (u32, u32) = (7, 12);
+
+/// The holes in the front of `seat` (E162, [`HOLE`]).
+pub(crate) fn holes(state: &State, seat: usize) -> i64 {
+    let active = state.active(seat);
+    let front = active & state.active(1 - seat).neighbours();
+    let hq = Bits::cell(HQ[seat]);
+    let open = front.and_not(state.units(seat) | guarded(state, seat) | hq);
+    i64::from(open.count())
+}
+
+/// [`HOLE`] for `seat`: its weight times the enemy's holes less ours; 0
+/// outside [`HOLE_TURNS`].
+fn hole_term(state: &State, seat: usize) -> i64 {
+    let turn = state.game_turn();
+    if HOLE == 0 || turn < HOLE_TURNS.0 || turn > HOLE_TURNS.1 {
+        return 0;
+    }
+    HOLE * (holes(state, 1 - seat) - holes(state, seat))
+}
+
 /// The number of terms of the score that [`WEIGHTS`] weighs.
 pub const TERMS: usize = 17;
 
@@ -1178,4 +1206,5 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + scaled(goal(state, seat), w[14])
         + scaled(voronoi(state, seat), w[15])
         + scaled(flank(state, seat), w[16])
+        + hole_term(state, seat)
 }
