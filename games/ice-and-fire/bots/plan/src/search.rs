@@ -149,6 +149,43 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// score alone.
 pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 
+/// E159: the deep step of the contact turns ([`contact`]), in place of
+/// [`LEAN_DEPTH`]; `None`: [`LEAN_DEPTH`] in every turn, as v043.
+pub const CONTACT_LEAN: Option<Lean> = None;
+/// E159: the share, in percent, of the worth of our best cut after a plan's
+/// worst reply that the contact turns credit to the best
+/// [`CONTACT_FINALISTS`] plans; 0 for none, as v043.
+pub const CONTACT_COUNTER: i64 = 0;
+/// E159: the plans the counter credit rescores.
+const CONTACT_FINALISTS: usize = 4;
+/// E159: the game turns where a turn may be a contact turn.
+pub const CONTACT_TURNS: (u32, u32) = (8, 11);
+/// E159: the largest material lead, either way, of a contact turn.
+pub const CONTACT_LEAD: i64 = 80;
+
+/// A side's material, as the reviews count it: gold, 3 x income, 4 x
+/// active cells, the army's training cost and 10 x towers.
+fn material(state: &State, seat: usize) -> i64 {
+    let cells = i64::from(state.active(seat).count());
+    let towers = i64::from((state.towers() & state.owned(seat)).count());
+    state.military_power(seat) + 3 * state.income(seat) + 4 * cells + 10 * towers
+}
+
+/// E159: whether `state` (us to act) is a contact turn: within
+/// [`CONTACT_TURNS`], our active land touches the opponent's, and neither
+/// side leads by more than [`CONTACT_LEAD`] in material. The study of
+/// v040-v043's CodinGame games found the games decided in the few turns
+/// after the first contact, while still level.
+pub(crate) fn contact(state: &State) -> bool {
+    let turn = state.game_turn();
+    if turn < CONTACT_TURNS.0 || turn > CONTACT_TURNS.1 || state.outcome().is_some() {
+        return false;
+    }
+    let me = state.to_act();
+    let touching = !(state.active(me).neighbours() & state.owned(1 - me)).is_empty();
+    touching && (material(state, me) - material(state, 1 - me)).abs() <= CONTACT_LEAD
+}
+
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
@@ -987,6 +1024,33 @@ impl Search {
         near_choice(scores, &searched, (top, index), near, |i| mean(&plans[i]))
     }
 
+    /// E159: the worth (4 a cell, the units' training cost, 10 a building)
+    /// of our best cut at our next turn after the worst of the replies to
+    /// `plan` (the memory's and its own).
+    fn counter(&self, plan: &Plan, memory: &[Reply]) -> i64 {
+        if plan.end.outcome().is_some() {
+            return 0;
+        }
+        let own = plan.own.as_deref().unwrap_or(&[]);
+        let worst = memory
+            .iter()
+            .chain(own)
+            .map(|reply| after_reply(&plan.end, &reply.commands))
+            .min_by_key(|after| self.value(after));
+        let Some(ours) = worst else {
+            return 0;
+        };
+        if ours.outcome().is_some() {
+            return 0;
+        }
+        cuts(&ours, CUT_LENGTH, ours.gold(self.me), REPLY_CUTS)
+            .iter()
+            .map(|cut| 4 * cut.cells + cut.units + 10 * cut.buildings)
+            .max()
+            .unwrap_or(0)
+            .max(0)
+    }
+
     /// The lean deep step (E119): the index of the plan to play among
     /// `plans`, or `None` to keep today's choice. The candidates are today's
     /// choice, then the best scored others, `lean.candidates` in all. A
@@ -1230,7 +1294,12 @@ pub fn think_with(
         .then(|| crate::mines::invest(start))
         .filter(|(_, mines)| !mines.is_empty());
     let base = invested.as_ref().map_or(start, |(after, _)| after);
-    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH));
+    // E159: the contact turns' own deep step.
+    let lean = match CONTACT_LEAN {
+        Some(lean) if contact(base) => Some(lean),
+        _ => LEAN_DEPTH,
+    };
+    let mut thought = think_in(base, limit, opening, guide, (DEEP, lean));
     if let Some((_, mines)) = invested {
         thought.commands.splice(0..0, mines);
     }
@@ -1457,6 +1526,20 @@ fn think_in(
         plans[index].own = Some(found);
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));
+        best = pick(&scores);
+    }
+    // E159: at a contact turn, the best plans credited with our best cut
+    // after their worst reply (the turn's own search only: `lean` is set).
+    if CONTACT_COUNTER > 0 && lean.is_some() && !late() && contact(state) {
+        let mut order: Vec<usize> = (0..plans.len()).filter(|&i| scores[i].is_some()).collect();
+        order.sort_by_key(|&i| std::cmp::Reverse((scores[i], i)));
+        for &index in order.iter().take(CONTACT_FINALISTS) {
+            if late() {
+                break;
+            }
+            let credit = search.counter(&plans[index], &memory) * CONTACT_COUNTER / 100;
+            scores[index] = scores[index].map(|s| s.saturating_add(credit));
+        }
         best = pick(&scores);
     }
     // E152: a near tie is broken by the mean of the plans' worst replies.
