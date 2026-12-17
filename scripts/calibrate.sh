@@ -7,7 +7,9 @@
 #
 # The game's evaluation.env must set TIME_SCALE=auto and
 # TIME_TOLERANCE_MS=auto, its CALIBRATION_BOT, CG_SPEED and CG_EXTRA_MS, and
-# may set CG_MIN_TOLERANCE_MS, the least tolerance (ADR 0064). The
+# may set CG_MIN_TOLERANCE_MS, the least tolerance (ADR 0064), and
+# CALIBRATION_FILE, a frozen bundle of the calibration bot that is compiled
+# in place of a bundle of the sources (ADR 0070). The
 # calibration bot runs its workload in JOBS copies at once, as many as the
 # games the screening will play at a time (the number of CPUs by default, the
 # arena's default --jobs): a machine whose CPUs share physical cores is

@@ -172,7 +172,7 @@ describe_settings() {
   percent="$(awk -v rate="$MAX_TIMEOUT_RATE" 'BEGIN { print rate * 100 }')"
   local calibration=""
   if [[ -n ${MACHINE_SPEED:-} ]]; then
-    calibration=" (calibrated to CodinGame's speed: this machine runs the $CALIBRATION_BOT bot's workload at $MACHINE_SPEED units a millisecond, $CALIBRATION_JOBS at a time, CodinGame at $CG_SPEED; ADR 0048)"
+    calibration=" (calibrated to CodinGame's speed: this machine runs the $CALIBRATION_BOT bot's workload${CALIBRATION_FILE:+ (frozen in $CALIBRATION_FILE, ADR 0070)} at $MACHINE_SPEED units a millisecond, $CALIBRATION_JOBS at a time, CodinGame at $CG_SPEED; ADR 0048)"
   fi
   echo "time scale $TIME_SCALE, tolerance $TIME_TOLERANCE_MS ms$calibration, opening plies $OPENING_PLIES, seed $SEED${SEED_ORIGIN:+ (from $SEED_ORIGIN, ADR 0066)}, timeouts allowed in up to $percent% of games"
 }

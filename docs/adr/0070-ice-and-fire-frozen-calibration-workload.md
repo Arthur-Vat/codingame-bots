@@ -23,15 +23,15 @@ Measured on one machine, one copy at a time, in units a millisecond:
 
 The consequences:
 - **Since late November,** evaluations played at about a third to two fifths of CodinGame's time, depending on the machine.
-- **On E157's branch,** about a tenth. Its two SPRTs (#490) passed the strength bound and were rejected for timeouts: 48 of v043's and 50 of v042's in 2,080 games, then 35 and 40 in 2,880.
+- **On E157's branch** (#490, candidate `ice-and-fire-v043`), about a tenth. Its two SPRTs passed the strength bound and were rejected for timeouts: 48 of v043's and 50 of v042's in 2,080 games, then 35 and 40 in 2,880.
 - **The "fast runners"** that [ADR 0064](0064-ice-and-fire-tolerance-floor.md) answered on 2026-11-29 (24 to 51 units a millisecond, after E100) were most likely this.
-- **Relative results stand,** since both bots of a game had the same scale. Results that depend on the time itself, such as E156's strength by time, were measured at that fraction.
+- **Relative results stand,** since both bots of a game had the same scale. Results that depend on the time itself, such as E156's strength by time (screening run 49286652520), were measured at that fraction.
 
 The owner first chose fewer games at a time on fast runners. Shown that the runners were not faster, he chose (2026-12-17, "Yes") to freeze the workload and measure it on CodinGame, then to rerun v043's SPRT.
 
 ## Decision
 
-1. **Every calibration compiles one frozen file.** That file is the `timing` bot's minified bundle as main built it on 2026-12-17 (6aa75bcf9), at `games/ice-and-fire/calibration/ice-and-fire-timing.rs`, named by `CALIBRATION_FILE` in the game's `evaluation.env`. It never changes. Engine and policy changes no longer move the calibration. When `CALIBRATION_FILE` is empty or absent, the bot is bundled from the sources, as before (`scripts/lib/evaluation.sh`).
+1. **Every calibration compiles one frozen file.** That file is the `timing` bot's minified bundle as main built it on 2026-12-17 (6aa75bcf9), at `games/ice-and-fire/calibration/ice-and-fire-timing.rs`, named by `CALIBRATION_FILE` in the game's `evaluation.env`. It never changes. Engine and policy changes no longer move the calibration. When a game's `evaluation.env` leaves `CALIBRATION_FILE` empty or out, the bot is bundled from the sources, as before (`scripts/lib/evaluation.sh`). The environment can name another file, but cannot clear it.
 2. **`CG_SPEED` is that file's speed on CodinGame: 35 units a millisecond.** It comes from three self-play test games through the API on 2026-12-17 (946521107, 946521193 and 946521215). They ran 30.4 to 37.6 units a millisecond, with a median of 34.6 over 129 later turns and 36.2 over the first turns. Answers held to 63 ms were accepted and 64 ms timed out, so `CG_EXTRA_MS` stays 13.
 3. **A new workload is a new file.** It comes with its own `CG_SPEED` from new games on CodinGame, cited in its pull request, and a new record.
 
