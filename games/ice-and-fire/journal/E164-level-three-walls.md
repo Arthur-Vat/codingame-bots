@@ -59,3 +59,25 @@ A tower guards the front when it is on an active cell of its side that is
 next to, or is, one of that side's active cells next to the enemy's active
 land. The analysis mode's decomposition now calls the bot's own term rather
 than a copy.
+
+## Result
+
+Local games against `ice-and-fire-v044`, 200 pairs (400 games) each on the
+maps of seeds 71 and 81, two jobs, CodinGame's limits with a tolerance of
+20 ms; no fault on either side.
+
+| Variant | Seed 71 | Seed 81 | Our level 3s at the front, game turns 9 to 12 | Level-3 trainings a turn, game turns 9 to 12 |
+| --- | --- | --- | ---: | ---: |
+| `ctl164` | +6.9 [−13.5, +27.4] | −1.7 [−19.4, +16.0] | 0.032 | 0.090 |
+| `w1` | +1.7 [−22.6, +26.1] | −1.7 [−25.1, +21.6] | 0.052 | 0.109 |
+| `w2` | −8.7 [−31.6, +14.1] | +6.9 [−16.6, +30.6] | 0.037 | 0.099 |
+| `w1b` | −15.6 [−44.5, +13.0] | −17.4 [−39.5, +4.6] | 0.056 | 0.109 |
+| `w2b` | +8.7 [−15.6, +33.1] | −15.6 [−36.4, +5.0] | 0.043 | 0.101 |
+
+The wall gate does what it was meant to (up to 60% more of our level 3s at
+the front at game turns 9 to 12) but gains nothing against v044, and
+counting the enemy's level 3s too (`w1b`) loses on both seeds. v044 builds
+towers as v043 did, nearly twice as often as zasmu, so these games are not
+the opponent the study was about; but no variant shows a gain worth a
+GitHub screening. Not screened on GitHub. Recorded as dropped once the owner
+agrees.
