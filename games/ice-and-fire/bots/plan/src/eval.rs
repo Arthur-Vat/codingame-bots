@@ -152,18 +152,18 @@ pub fn threatened(state: &State, seat: usize) -> i64 {
 
 /// E166: the share, in percent, of the training cost of `seat`'s units at
 /// risk that the evaluation charges it (0: off).
-pub const RISK_SHARE: i64 = 0;
+pub const RISK_SHARE: i64 = 20;
 /// E166: units on cells the enemy can take at its next turn are at risk.
 pub const RISK_DIRECT: bool = true;
 /// E166: so are units the enemy cuts off by taking one such cell.
 pub const RISK_CUT: bool = false;
 /// E166: the share, in percent, of the training cost of the enemy's units
 /// at risk that the evaluation credits `seat` (0: none).
-pub const RISK_ENEMY_SHARE: i64 = 50;
+pub const RISK_ENEMY_SHARE: i64 = 20;
 /// E166: only the costliest unit at risk counts, not their sum.
-pub const RISK_MAX: bool = true;
+pub const RISK_MAX: bool = false;
 /// E166: the highest level of the units at risk that count.
-pub const RISK_MAX_LEVEL: u8 = 3;
+pub const RISK_MAX_LEVEL: u8 = 1;
 /// E166: the game turn from which units at risk count (1: from the start).
 pub const RISK_FROM: u32 = 1;
 
