@@ -71,3 +71,13 @@ v044 falls behind in the turns where it loses no unit about as much as in those 
 | u75 | 75 |
 | u60 | 60 |
 | u45 | 45 |
+
+Run [50388982591](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50388982591), on the run's own maps. No faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E172 | u75 | +9.6 [-5.5, +24.7] |
+| E172 | u60 | -3.9 [-19.2, +11.4] |
+| E172 | u45 | -50.7 [-66.7, -35.0] |
+
+v044's weight of 86 sits near the top: from 60 to 110 the screening sees no difference, and outside it loses fast. A third run screens u75 over 1,600 pairs.
