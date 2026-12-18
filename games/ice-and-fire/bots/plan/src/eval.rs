@@ -1058,7 +1058,7 @@ fn l3_front(state: &State, seat: usize) -> i64 {
 /// v040 to v044's CodinGame games against zasmu, at game turns 9 to 12, 0.19
 /// of our level-1 units a turn stood next to an enemy cell they could take,
 /// zasmu's 0.41, and zasmu took 3.7 cells a turn by moves to our 2.9.
-pub const CAPTURE_UNIT: i64 = 3;
+pub const CAPTURE_UNIT: i64 = 5;
 
 /// The units of `seat` on its active cells next to a cell of the enemy that
 /// their level may enter (E168, [`CAPTURE_UNIT`]).
