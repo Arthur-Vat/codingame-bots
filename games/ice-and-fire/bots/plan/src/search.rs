@@ -150,7 +150,7 @@ pub const WARM_TURNS: Option<(u32, u32)> = Some((5, 15));
 pub const WARM_HINTS: bool = true;
 /// E177: with [`WARM_HINTS`], only the gains above 0 are kept: an action
 /// that did not pay last turn is tried as a new one.
-pub const WARM_POSITIVE: bool = false;
+pub const WARM_POSITIVE: bool = true;
 /// E177: the first climb starts with the plan the lean deep step's leaf
 /// search found for our next turn after the played plan, under the reply
 /// whose position is the nearest to the one the turn starts from; its
