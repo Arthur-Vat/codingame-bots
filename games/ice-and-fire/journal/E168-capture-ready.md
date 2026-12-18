@@ -46,3 +46,20 @@ All against v044 (`ice-and-fire-v044`); `control` is v044's bot with E168's swit
 | tw60 | towers weighed 60 |
 
 Tries a ms on 922 positions (600-try searches): 108 to 120 for every variant, the noise of the machine.
+
+## Screening on GitHub
+
+Run [50355259548](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50355259548): 800 pairs a variant over 2 shards on calibrated runners, against ice-and-fire-v044, the run's own maps. No faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E168 | control | +0.9 [-5.5, +7.2] |
+| E168 | mv1 | -2.6 [-17.2, +12.0] |
+| E168 | mv1m1 | -6.5 [-22.1, +9.1] |
+| E168 | cap3 | +0.9 [-13.5, +15.2] |
+| E168 | cap5 | -2.6 [-17.8, +12.6] |
+| E168 | f2x5 | -10.4 [-24.7, +3.8] |
+| E168 | f2x10 | -36.2 [-51.1, -21.4] |
+| E168 | tw60 | +6.5 [-7.0, +20.1] |
+
+Counting level-1 moves or the units ready to take a cell changes nothing measurable; level 2s at the front lose, the more so the more they count; towers weighed less is within noise.
