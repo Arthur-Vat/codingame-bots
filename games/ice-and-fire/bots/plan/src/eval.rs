@@ -1087,7 +1087,7 @@ pub(crate) fn capture(state: &State, seat: usize) -> i64 {
 /// enemy's active land counts for it, less the enemy's (none when 0): zasmu
 /// keeps about three times as many level-2 and level-3 units at the front
 /// at game turns 9 to 12.
-pub const L2_FRONT: i64 = 5;
+pub const L2_FRONT: i64 = 10;
 
 /// [`L2_FRONT`] for `seat`.
 pub(crate) fn l2_front(state: &State, seat: usize) -> i64 {
