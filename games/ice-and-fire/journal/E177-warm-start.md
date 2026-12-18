@@ -30,3 +30,16 @@ All against v044, 800 pairs each over 2 shards, the run's own maps; game turns 5
 | whp | yes | yes | no |
 | wp | no | no | yes |
 | wpwh | yes | yes | yes |
+
+## Screening
+
+[Run 50403526235](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50403526235), 800 pairs per variant, 2 shards, no faults on either side.
+
+| Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|
+| wh | +0.9 [−12.0, +13.8] |
+| whp | −2.6 [−16.0, +10.8] |
+| wp | −3.0 [−16.4, +10.3] |
+| wpwh | +13.0 [−0.3, +26.5] |
+
+Only wpwh, both switches on, is above zero, and its interval touches zero; each switch alone is level. Among four variants one this high can come by chance, so wpwh is screened again on fresh maps (below), beside `wall`: the same switches from game turn 5 to the end of the game.
