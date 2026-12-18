@@ -841,7 +841,7 @@ pub const GOAL: i64 = 0;
 /// See [`GOAL`].
 pub const GOAL_MARGIN: u8 = 1;
 /// See [`GOAL`].
-pub const GOAL_OWNED: i64 = 3;
+pub const GOAL_OWNED: i64 = 2;
 /// See [`GOAL`].
 pub const GOAL_GUARD: i64 = 0;
 /// See [`GOAL`].
@@ -1062,7 +1062,7 @@ fn l3_front(state: &State, seat: usize) -> i64 {
 /// as many as zasmu did.
 pub const FREE_UNIT: i64 = 3;
 /// See [`FREE_UNIT`].
-pub const FREE_UNTIL: u32 = 12;
+pub const FREE_UNTIL: u32 = 14;
 
 /// [`FREE_UNIT`] for `seat`.
 pub(crate) fn free_units(state: &State, seat: usize) -> i64 {
