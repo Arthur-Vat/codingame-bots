@@ -81,3 +81,11 @@ Run [50388982591](https://github.com/Arthur-Vat/codingame-bots/actions/runs/5038
 | E172 | u45 | -50.7 [-66.7, -35.0] |
 
 v044's weight of 86 sits near the top: from 60 to 110 the screening sees no difference, and outside it loses fast. A third run screens u75 over 1,600 pairs.
+
+Run [50391463078](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50391463078), on the run's own maps. No faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E172 | u75 (1,600 pairs) | +9.6 [-1.0, +20.1] |
+
+u75 over its two runs, 2,400 pairs on different maps: +9.6 both times. The only variant of E166 to E174 to hold up on a second run; the SPRT would decide.
