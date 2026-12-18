@@ -112,6 +112,47 @@ in scratch code) did not hold on the fresh maps; gating by the free land left,
 or counting the enemy's level 3s only, did as well as `k20` or better, without
 its losses on large maps.
 
+## Other signals
+
+Asked by the owner on 2026-12-18: which other signals make the strategy work
+better or worse, alone or with the map. A baseline of v043 against itself
+(`v043b`) was played on the maps of seeds 31, 41 and 51 (+12.2, −1.7 and
+−5.2), and each game's map and its state at game turn 7 (before the search
+plays; the opening is the same) were measured. Elo of the variant over the
+baseline on the same maps, 1,200 games of each:
+
+| Signal | `k20` | `kN30` |
+| --- | --- | --- |
+| Waist (the fewest playable cells at one distance from the HQ): at most 3 / 4 to 5 / 6 or more | +53 / +12 / −27 | +64 / +59 / +17 |
+| Free cells reach 30 (per map, in the baseline) by game turn 11 / 13 / 15 / later | +23 / +31 / −13 / +9 | +72 / +61 / +29 / +18 |
+| Narrow maps (waist at most 3): red / blue | +33 / +73 | +53 / +118 |
+| Wide maps: red / blue | −34 / +8 | +14 / +34 |
+| Wide maps, territory outlook (Voronoi) at game turn 7: behind / level or ahead | −44 / +23 | +15 / +34 |
+
+The playable cells, the room to grow at game turn 7 and the openness of the
+map say about the same as the waist (they correlate at 0.6 to 0.7). The mine
+spots near the middle, the chokes, the gold at game turn 7 and whether the
+lands already touch showed no clear effect. As blue, v043's level 3s gain
+4.4 cells in three turns against 6.8 as red; with the term, 7.3 and 7.7. Our
+level 3s pay most against many enemy towers (7.7 to 9.7 cells in three turns
+with more than 4, 0.4 to 2.2 with at most 2) and when our income is above 25.
+
+Variants made from these, all against v043 on the fresh maps of seed 61, and
+`kN30` on more maps:
+
+| Variant | Change from `kN30` | Elo [95%] |
+| --- | --- | --- |
+| `kN30` | | +27.9 [+6.1, +49.9] (seed 31: +57.9 [+31.6, +84.8]; 41: +63.2 [+38.3, +88.9]; 51: +31.4) |
+| `kN30W` | weight 30, 20 or 10 by the waist (at most 3, 4 to 5, more) | +26.1 [+5.1, +47.3] |
+| `kN30I` | each side's level 3s count only while its income is at least 25 | −6.9 [−28.5, +14.6] |
+| `kN30T` | each side's level 3s count only while the enemy has 3 active towers | +3.5 [−17.5, +24.5] |
+| `kD20` | the enemy's level 3s only, always | seed 31: −3.5 [−30.4, +23.4]; 41: −3.5 [−28.6, +21.6] |
+
+Against `pA`, `kN30` scores +43.7 [+15.0, +72.9] (seed 31), where v043
+scores −6.9: the gate keeps the strategy's gain where it pays and drops its
+losses on wide maps, and the gain is larger against an opponent that trains
+more level 3s. No variant had a timeout, crash or invalid answer.
+
 ## Also tried, all against v043 (seed 31), all dropped
 
 The tower wall counted only where the enemy cannot break it: `tw1`, frontier
