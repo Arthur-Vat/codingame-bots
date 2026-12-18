@@ -80,8 +80,8 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
 /// The part of the score of `seat` in a game not over that no weight
 /// touches, besides the threat to the HQ: E121's [`stuck`] and E141's
 /// [`crowd`], [`crowd_back`], [`over`] and [`spot_claim`], and E142's
-/// [`surplus`], ours less theirs, and E163's level 3s at the front
-/// ([`l3_front`]).
+/// [`surplus`], ours less theirs, E163's level 3s at the front
+/// ([`l3_front`]) and E169's [`free_units`].
 pub fn fixed(state: &State, seat: usize) -> i64 {
     let other = 1 - seat;
     let (ours, theirs) = (exposed(state, seat), exposed(state, other));
@@ -95,6 +95,7 @@ pub fn fixed(state: &State, seat: usize) -> i64 {
         + spot_claim(state, seat, ours)
         - spot_claim(state, other, theirs)
         + l3_front(state, seat)
+        + free_units(state, seat)
 }
 
 /// E163's term ([`L3_FRONT`]), as `eval` adds it (a copy: making the bot's

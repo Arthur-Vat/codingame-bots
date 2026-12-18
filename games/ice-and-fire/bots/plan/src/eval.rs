@@ -1053,6 +1053,28 @@ fn l3_front(state: &State, seat: usize) -> i64 {
     L3_FRONT * net
 }
 
+/// E169: what each unit of a side on its active cells next to a free cell
+/// (owned by neither side) counts for it, less the enemy's, until game turn
+/// [`FREE_UNTIL`] (none when 0). In v044's CodinGame games against zasmu, at
+/// game turns 9 and 10, 4.15 and 3.60 of our units stood next to a free cell
+/// at the start of our turn, 4.51 and 3.98 of zasmu's, and zasmu took 0.4
+/// more free cells a turn by moves; our search, in zasmu's positions, took
+/// as many as zasmu did.
+pub const FREE_UNIT: i64 = 0;
+/// See [`FREE_UNIT`].
+pub const FREE_UNTIL: u32 = 12;
+
+/// [`FREE_UNIT`] for `seat`.
+pub(crate) fn free_units(state: &State, seat: usize) -> i64 {
+    if FREE_UNIT == 0 || state.game_turn() > FREE_UNTIL {
+        return 0;
+    }
+    let valid = state.map().valid;
+    let near = valid.and_not(state.owned(0) | state.owned(1)).neighbours();
+    let count = |side: usize| i64::from((state.units(side) & state.active(side) & near).count());
+    FREE_UNIT * (count(seat) - count(1 - seat))
+}
+
 /// The number of terms of the score that [`WEIGHTS`] weighs.
 pub const TERMS: usize = 17;
 
@@ -1229,4 +1251,5 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + scaled(voronoi(state, seat), w[15])
         + scaled(flank(state, seat), w[16])
         + l3_front(state, seat)
+        + free_units(state, seat)
 }
