@@ -1059,9 +1059,9 @@ fn l3_front(state: &State, seat: usize) -> i64 {
 /// 0.68 towers a turn, zasmu 0.25 to 0.50, for the same gold; zasmu trained
 /// more level-1 units onto our cells, and from turn 9 its units grew to 6.7
 /// while ours stayed near 5.2.
-pub const TOWER_EARLY_UNTIL: Option<u32> = None;
+pub const TOWER_EARLY_UNTIL: Option<u32> = Some(11);
 /// See [`TOWER_EARLY_UNTIL`].
-pub const TOWER_EARLY_WEIGHT: i64 = 81;
+pub const TOWER_EARLY_WEIGHT: i64 = 60;
 
 /// The number of terms of the score that [`WEIGHTS`] weighs.
 pub const TERMS: usize = 17;
