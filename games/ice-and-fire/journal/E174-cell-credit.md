@@ -35,3 +35,15 @@ All against v044, 800 pairs each over 2 shards, the run's own maps.
 | cc2 | 2 |
 | cc4 | 4 |
 | cc8 | 8 |
+
+## Screening
+
+Run [50387085649](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50387085649), on the run's own maps. No faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E174 | cc2 | +2.6 [-10.0, +15.2] |
+| E174 | cc4 | +5.2 [-7.6, +18.1] |
+| E174 | cc8 | -21.3 [-34.6, -8.0] |
+
+Half a cell's worth of credit (4) or less makes no difference this screening can see; a full cell's worth loses. A second run screens cc4 over 1,600 pairs.
