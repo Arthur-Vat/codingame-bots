@@ -46,3 +46,17 @@ cg_rank: not reported
 | e50f9 | e50 from turn 9 | -40.1 [-69.8, -11.0] |
 
 Charging our own units makes the bot passive. The search scores a plan at the start of our next turn, after the enemy's modelled reply, when the units the term counts can still be moved or guarded. In d50's games (seed 91, turns 9 to 12) the bot keeps 2.54 units next to enemy land a turn instead of 3.00, and half as many of level 2 or 3. It takes 0.54 cells a turn instead of 0.69, and its unguarded level-1 units at the front are lost more often (19.4% instead of 16.1%). Crediting the enemy's units at risk is level with the control locally. The local games are noisy (the same control gave +12.2 and 0.0 on seed 91 in two runs), so the enemy credit goes to a screening on GitHub's calibrated runners.
+
+## Screening on GitHub
+
+[Run 50322526830](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50322526830): 800 pairs per variant against `ice-and-fire-v044` on 4 calibrated runners each, at CodinGame's speed, on the run's own maps, without faults. The variants are commits of this branch.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E166 | control | -6.5 [-14.0, +0.9] |
+| E166 | e15 | -1.7 [-16.8, +13.3] |
+| E166 | e25 | -13.0 [-28.2, +2.1] |
+| E166 | e50max | -1.3 [-15.7, +13.1] |
+| E166 | d20L1 | -12.6 [-27.6, +2.4] |
+
+No variant beats the control by more than the noise: e15 and e50max are about 5 above it, e25 (+41.9 on one local seed) and d20L1 about 6 below it.
