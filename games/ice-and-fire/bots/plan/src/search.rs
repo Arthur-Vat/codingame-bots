@@ -68,14 +68,14 @@ const REPLY_CUT_EXTRA: usize = 0;
 /// after the reply, its score taken, and the worst reply counting), and play
 /// the best. `None`: today's search alone, as in every release. Offline only:
 /// a deep turn takes [`DEEP_MS`], far beyond CodinGame's limit.
-pub const DEEP: Option<usize> = Some(8);
+pub const DEEP: Option<usize> = None;
 /// A deep turn's budget in milliseconds at CodinGame's time scale, multiplied
 /// by `CG_TIME_SCALE` as the other budgets are (E118). Today's search keeps
 /// its own budget at the start of it; the deep step runs until this.
 pub const DEEP_MS: f64 = 2000.0;
 /// E175: the game turns, first and last, in which the deep step runs;
 /// `None`: every turn, as in E118.
-pub const DEEP_TURNS: Option<(u32, u32)> = Some((10, 15));
+pub const DEEP_TURNS: Option<(u32, u32)> = None;
 /// What a lean deep leaf is (E119).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Leaf {
