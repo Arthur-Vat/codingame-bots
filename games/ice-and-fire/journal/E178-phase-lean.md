@@ -28,3 +28,16 @@ All against v044, 800 pairs each over 2 shards, the run's own maps; the deep ste
 | l4c | 60% | 4 × 2 | climb | no |
 | l2t | 60% | 2 × 2 | whole search | no |
 | f3x | 100% | 3 × 2 | whole search, or a climb when short | yes |
+
+## Screening
+
+[Run 50403025410](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50403025410), 800 pairs per variant, 2 shards, no faults on either side.
+
+| Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|
+| l3c | −6.1 [−19.8, +7.6] |
+| l4c | −5.6 [−20.0, +8.7] |
+| l2t | −4.8 [−13.5, +3.9] |
+| f3x | −2.2 [−15.2, +10.9] |
+
+All four are within noise and none is above zero. A two-turn check that fits within 50 ms, forced in turns 5 to 15, does not gain: the time it takes from today's search costs about what its foresight brings.
