@@ -41,7 +41,7 @@ use ice_and_fire_engine::{Bits, Command, Outcome, State, HQ, SIZE};
 use ice_and_fire_opening::planned::Planned;
 use ice_and_fire_policy::greedy_turn;
 use ice_and_fire_tactics::chain::{chain_to, cost_to, cost_to_moving, UNREACHABLE};
-use ice_and_fire_tactics::cut::FxHasher;
+use ice_and_fire_tactics::cut::{Cut, FxHasher};
 use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH};
@@ -151,8 +151,11 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
-/// The opponent's best cuts added to the memory after a climb.
+/// The opponent's best cuts among its replies.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
+/// E167: also a reply made of the two best cuts the opponent can pay
+/// together, among its best [`PAIR_POOL`] cuts (none when 0 or 1).
+const PAIR_POOL: usize = 0;
 /// Most climbs in one turn.
 const MAX_CLIMBS: usize = 32 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
@@ -408,6 +411,27 @@ pub(crate) fn blockers_of<'a>(
             }
         }
     }
+}
+
+/// E167: the two cuts of `found` with the highest scores together that the
+/// side to act in `state` can pay for with `gold` and play one after the
+/// other, as one reply.
+fn best_pair(state: &State, found: &[Cut], gold: i64) -> Option<Vec<Command>> {
+    let mut best: Option<(i64, Vec<Command>)> = None;
+    for (i, a) in found.iter().enumerate() {
+        for b in &found[i + 1..] {
+            let score = a.score + b.score;
+            if a.cost + b.cost > gold || best.as_ref().is_some_and(|(s, _)| *s >= score) {
+                continue;
+            }
+            let mut commands = a.commands.clone();
+            commands.extend_from_slice(&b.commands);
+            if apply_all(&mut state.clone(), &commands) {
+                best = Some((score, commands));
+            }
+        }
+    }
+    best.map(|(_, commands)| commands)
 }
 
 /// Whether every command of `commands` is accepted in order by `state`.
@@ -743,8 +767,17 @@ impl Search {
         if let Some(chain) = chain_to(&next, HQ[self.me], gold) {
             out.push(chain.commands);
         }
-        for cut in cuts(&next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
-            out.push(cut.commands);
+        let found = cuts(
+            &next,
+            CUT_LENGTH + REPLY_CUT_EXTRA,
+            gold,
+            REPLY_CUTS.max(PAIR_POOL),
+        );
+        for cut in found.iter().take(REPLY_CUTS) {
+            out.push(cut.commands.clone());
+        }
+        if let Some(pair) = best_pair(&next, &found[..found.len().min(PAIR_POOL)], gold) {
+            out.push(pair);
         }
         let mut greedy = Vec::new();
         greedy_turn(&next, &mut greedy);
