@@ -29,3 +29,15 @@ All against v044, 800 pairs each over 2 shards, the run's own maps.
 | k50 | 50 |
 | k100 | 100 |
 | k200 | 200 |
+
+## Screening
+
+Run [50386540046](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50386540046), on the run's own maps. No faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E173 | k50 | +0.9 [-13.1, +14.9] |
+| E173 | k100 | -20.9 [-36.0, -5.8] |
+| E173 | k200 | -95.3 [-111.0, -79.9] |
+
+Charging a plan for the units the worst reply would take loses, the more the larger the charge. With E172, keeping our units alive is not worth what it costs: the units v044 loses in the opponent's turn seem mostly the price of the land it takes.
