@@ -97,8 +97,8 @@ pub fn fixed(state: &State, seat: usize) -> i64 {
         + l3_front(state, seat)
 }
 
-/// E163's term ([`L3_FRONT`]), as `eval` adds it (that function is private
-/// to the released bot's sources, which never change): the level 3s of
+/// E163's term ([`L3_FRONT`]), as `eval` adds it (a copy: making the bot's
+/// own function public would change the frozen v044 bundles): the level 3s of
 /// `seat` at its front less the enemy's, each while its gate is open.
 pub fn l3_front(state: &State, seat: usize) -> i64 {
     let free = state

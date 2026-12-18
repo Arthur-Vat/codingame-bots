@@ -3,15 +3,15 @@ id: E163
 date: 2026-12-17
 pull_request: "#495"
 parent: ice-and-fire-v043
-hypothesis: Counting each level-3 unit of a side at its front (on its active cells next to the enemy's land) for it makes the bot kill an enemy level 3 at its front sooner and break the enemy's tower walls with its own, as zasmu does against us, and beats `ice-and-fire-v043`.
+hypothesis: Counting each level-3 unit of a side at its front (on its active cells next to the enemy's active land) for it makes the bot kill an enemy level 3 at its front sooner and break the enemy's tower walls with its own, as zasmu does against us, and beats `ice-and-fire-v043`.
 change: "`L3_FRONT`, `L3_OWN_FROM` and `L3_ENEMY_FROM` in `bots/plan/src/eval.rs`: `L3_FRONT` times our level-3 units at the front less the enemy's, each part once the free cells of the map are at most its gate; `L3_FRONT` 0 is v043."
 release: ice-and-fire-v044
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +23.9 [+10.5, +37.4]
+pairs: 640
+full_time: +23.9 [+10.5, +37.4]
 decision: pending
-cg_rank: "submitted through the API on 2026-12-18 on the owner's approval, before its SPRT ended, after 3 test games won against the default bot (submission 42031551, SHA-256 01cf3323f16175f038794ceefca75fa4cfd30f4e13bb6c7ee49cd532c20002e5); ranking in progress"
+cg_rank: "Legend, 2nd of 104 (2nd of 954 overall), score 32.97 (leader 37.38), ranking ended 2026-12-18: submitted through the API on the owner's approval before the SPRT ended, after 3 test games won against the default bot (submission 42031551, SHA-256 01cf3323f16175f038794ceefca75fa4cfd30f4e13bb6c7ee49cd532c20002e5); no timeout in its 160 ranking games"
 ---
 
 ## Why
@@ -176,6 +176,17 @@ No faults. The gates from 20 to 40 free cells and the weights 15 and 20 do about
 variant best supported by the local runs, is the candidate,
 `ice-and-fire-v044`. The owner asked for its SPRT and its submission to
 CodinGame at once (2026-12-18).
+
+## SPRT
+
+On #495 at head `5e4fa7e2a`, at CodinGame's speed and real limit, in blocks
+of 10 pairs over 8 runners, on the candidate's own seed 525045995925073127
+(ADR 0066) ([run 50248134574](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50248134574)):
+the smoke test against `random` won its 100 pairs; against
+`ice-and-fire-v043`, accepted after 640 pairs (1,280 games), +23.9 [+10.5,
++37.4], LLR 4.03 (bounds ±2.94), 684 wins and 596 losses, pairs by v044's
+points (0, 1, 2) 59, 478 and 103. No timeout, crash or invalid answer on
+either side; slowest answers 902 ms (v044) and 896 ms (v043).
 
 ## Also tried, all against v043 (seed 31), all dropped
 
