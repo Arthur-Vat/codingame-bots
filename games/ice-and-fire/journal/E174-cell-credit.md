@@ -47,3 +47,11 @@ Run [50387085649](https://github.com/Arthur-Vat/codingame-bots/actions/runs/5038
 | E174 | cc8 | -21.3 [-34.6, -8.0] |
 
 Half a cell's worth of credit (4) or less makes no difference this screening can see; a full cell's worth loses. A second run screens cc4 over 1,600 pairs.
+
+Run [50389706545](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50389706545), on the run's own maps. No faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E174 | cc4 (1,600 pairs) | +1.1 [-8.3, +10.4] |
+
+cc4 over its two runs, 2,400 pairs: about +2, within noise. Crediting the opponent's cells a plan removes does not make the search stronger at any weight screened.
