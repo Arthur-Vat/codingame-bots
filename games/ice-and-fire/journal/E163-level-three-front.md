@@ -1,7 +1,7 @@
 ---
 id: E163
 date: 2026-12-17
-pull_request: "none yet"
+pull_request: "#495"
 parent: ice-and-fire-v043
 hypothesis: Counting each level-3 unit of a side at its front (on its active cells next to the enemy's land) for it makes the bot kill an enemy level 3 at its front sooner and break the enemy's tower walls with its own, as zasmu does against us, and beats `ice-and-fire-v043`.
 change: "`L3_FRONT`, `L3_OWN_FROM` and `L3_ENEMY_FROM` in `bots/plan/src/eval.rs`: `L3_FRONT` times our level-3 units at the front less the enemy's, each part once the free cells of the map are at most its gate; `L3_FRONT` 0 is v043."
@@ -11,7 +11,7 @@ elo: none
 pairs: none
 full_time: none
 decision: pending
-cg_rank: not reported
+cg_rank: "submitted through the API on 2026-12-18 on the owner's approval, before its SPRT ended, after 3 test games won against the default bot (submission 42031551, SHA-256 01cf3323f16175f038794ceefca75fa4cfd30f4e13bb6c7ee49cd532c20002e5); ranking in progress"
 ---
 
 ## Why

@@ -80,7 +80,8 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
 /// The part of the score of `seat` in a game not over that no weight
 /// touches, besides the threat to the HQ: E121's [`stuck`] and E141's
 /// [`crowd`], [`crowd_back`], [`over`] and [`spot_claim`], and E142's
-/// [`surplus`], ours less theirs.
+/// [`surplus`], ours less theirs, and E163's level 3s at the front
+/// ([`l3_front`]).
 pub fn fixed(state: &State, seat: usize) -> i64 {
     let other = 1 - seat;
     let (ours, theirs) = (exposed(state, seat), exposed(state, other));
@@ -93,6 +94,27 @@ pub fn fixed(state: &State, seat: usize) -> i64 {
         + surplus(state, other)
         + spot_claim(state, seat, ours)
         - spot_claim(state, other, theirs)
+        + l3_front(state, seat)
+}
+
+/// E163's term ([`L3_FRONT`]), as `eval` adds it (that function is private
+/// to the released bot's sources, which never change): the level 3s of
+/// `seat` at its front less the enemy's, each while its gate is open.
+pub fn l3_front(state: &State, seat: usize) -> i64 {
+    let free = state
+        .map()
+        .valid
+        .and_not(state.owned(0) | state.owned(1))
+        .count();
+    let open = |gate: Option<u32>| gate.is_some_and(|at_most| free <= at_most);
+    let mut net = 0;
+    if open(L3_OWN_FROM) {
+        net += front_threes(state, seat);
+    }
+    if open(L3_ENEMY_FROM) {
+        net -= front_threes(state, 1 - seat);
+    }
+    L3_FRONT * net
 }
 
 /// Runs `terms` with its arguments (after the word `terms`).

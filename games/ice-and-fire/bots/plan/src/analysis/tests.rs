@@ -311,7 +311,7 @@ fn speed_writes_answers_that_it_then_expects() {
 
 /// The evaluation as it was before the term weights (E116), copied, with
 /// E121's unweighted charge for stuck level-1 units and E141's for crowded,
-/// extra level-1 units and claimed spots.
+/// extra level-1 units and claimed spots, and E163's level 3s at the front.
 fn unweighted(state: &State, seat: usize) -> i64 {
     use crate::eval::*;
     let movers = [
@@ -351,6 +351,7 @@ fn unweighted(state: &State, seat: usize) -> i64 {
         + goal(state, seat)
         + voronoi(state, seat)
         + flank(state, seat)
+        + terms::l3_front(state, seat)
 }
 
 #[test]
