@@ -351,7 +351,7 @@ fn unweighted(state: &State, seat: usize) -> i64 {
         + goal(state, seat)
         + voronoi(state, seat)
         + flank(state, seat)
-        + terms::l3_front(state, seat)
+        + l3_front(state, seat)
 }
 
 #[test]

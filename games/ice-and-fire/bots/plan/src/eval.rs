@@ -1023,6 +1023,15 @@ pub const L3_OWN_FROM: Option<u32> = Some(30);
 /// See [`L3_FRONT`]: the enemy's level 3s at the side's front count against
 /// it once the free cells are at most this many, as [`L3_OWN_FROM`].
 pub const L3_ENEMY_FROM: Option<u32> = Some(30);
+/// E164: the side's own level 3s at the front also count for it, whatever
+/// the free land, while the enemy has at least this many towers guarding
+/// its front ([`wall_towers`]): where a level 3 is the only unit that can
+/// break in. `None` for never (v044).
+pub const L3_OWN_WALL: Option<u32> = None;
+/// E164: the enemy's level 3s at the side's front also count against it,
+/// whatever the free land, while the side has at least this many towers
+/// guarding its own front, as [`L3_OWN_WALL`]. `None` for never (v044).
+pub const L3_ENEMY_WALL: Option<u32> = None;
 
 /// The level-3 units of `seat` on its active cells next to the enemy's
 /// active land (E163, [`L3_FRONT`]).
@@ -1031,9 +1040,18 @@ pub(crate) fn front_threes(state: &State, seat: usize) -> i64 {
     i64::from((threes & state.active(1 - seat).neighbours()).count())
 }
 
+/// The towers of `seat` on its active cells that guard its front: the tower
+/// is on, or next to, one of its active cells next to the enemy's active
+/// land (E164).
+pub(crate) fn wall_towers(state: &State, seat: usize) -> u32 {
+    let front = state.active(seat) & state.active(1 - seat).neighbours();
+    let guarding = front | front.neighbours();
+    (state.towers() & state.active(seat) & guarding).count()
+}
+
 /// [`L3_FRONT`] for `seat`: its level 3s at the front less the enemy's, each
 /// while its gate is open.
-fn l3_front(state: &State, seat: usize) -> i64 {
+pub(crate) fn l3_front(state: &State, seat: usize) -> i64 {
     if L3_FRONT == 0 {
         return 0;
     }
@@ -1043,11 +1061,14 @@ fn l3_front(state: &State, seat: usize) -> i64 {
         .and_not(state.owned(0) | state.owned(1))
         .count();
     let open = |gate: Option<u32>| gate.is_some_and(|at_most| free <= at_most);
+    let walled = |gate: Option<u32>, wall: usize| {
+        gate.is_some_and(|at_least| wall_towers(state, wall) >= at_least)
+    };
     let mut net = 0;
-    if open(L3_OWN_FROM) {
+    if open(L3_OWN_FROM) || walled(L3_OWN_WALL, 1 - seat) {
         net += front_threes(state, seat);
     }
-    if open(L3_ENEMY_FROM) {
+    if open(L3_ENEMY_FROM) || walled(L3_ENEMY_WALL, seat) {
         net -= front_threes(state, 1 - seat);
     }
     L3_FRONT * net

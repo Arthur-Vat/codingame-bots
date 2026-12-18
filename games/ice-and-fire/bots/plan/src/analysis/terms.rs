@@ -97,26 +97,6 @@ pub fn fixed(state: &State, seat: usize) -> i64 {
         + l3_front(state, seat)
 }
 
-/// E163's term ([`L3_FRONT`]), as `eval` adds it (a copy: making the bot's
-/// own function public would change the frozen v044 bundles): the level 3s of
-/// `seat` at its front less the enemy's, each while its gate is open.
-pub fn l3_front(state: &State, seat: usize) -> i64 {
-    let free = state
-        .map()
-        .valid
-        .and_not(state.owned(0) | state.owned(1))
-        .count();
-    let open = |gate: Option<u32>| gate.is_some_and(|at_most| free <= at_most);
-    let mut net = 0;
-    if open(L3_OWN_FROM) {
-        net += front_threes(state, seat);
-    }
-    if open(L3_ENEMY_FROM) {
-        net -= front_threes(state, 1 - seat);
-    }
-    L3_FRONT * net
-}
-
 /// Runs `terms` with its arguments (after the word `terms`).
 pub fn run(args: &[String]) -> Result<String, String> {
     let mut positions = None;
