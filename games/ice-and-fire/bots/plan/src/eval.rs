@@ -159,6 +159,8 @@ pub const RISK_DIRECT: bool = true;
 pub const RISK_CUT: bool = false;
 /// E166: the enemy's units at risk count for `seat` too.
 pub const RISK_ENEMY: bool = true;
+/// E166: the highest level of the units at risk that count.
+pub const RISK_MAX_LEVEL: u8 = 3;
 /// E166: the game turn from which units at risk count (1: from the start).
 pub const RISK_FROM: u32 = 1;
 
@@ -191,7 +193,12 @@ pub(crate) fn at_risk(state: &State, seat: usize, exposed: Bits) -> i64 {
             risk |= rest.and_not(flood_from(rest, HQ[seat]));
         }
     }
-    RISK_SHARE * ice_and_fire_tactics::eval::unit_cost(state, risk & state.units(seat)) / 100
+    let mut units = Bits::EMPTY;
+    for level in 1..=RISK_MAX_LEVEL {
+        units |= state.units_of_level(level);
+    }
+    RISK_SHARE * ice_and_fire_tactics::eval::unit_cost(state, risk & units & state.units(seat))
+        / 100
 }
 
 /// The active cells of a side for which each of its mines counts one more
