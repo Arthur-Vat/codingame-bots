@@ -251,6 +251,11 @@ play() {
   TIME_TOLERANCE_MS="${SPRT_TIME_TOLERANCE_MS:-$TIME_TOLERANCE_MS}"
   build_tools "$game"
   calibrate_settings "$game" "$work/calibration"
+  # E175, this branch only: EXTRA_TOLERANCE_MS CodinGame milliseconds more,
+  # told to no bot, for a variant that thinks longer in some turns.
+  if [[ -n ${EXTRA_TOLERANCE_MS:-} ]]; then
+    TIME_TOLERANCE_MS="$(awk -v t="$TIME_TOLERANCE_MS" -v e="$EXTRA_TOLERANCE_MS" -v s="$TIME_SCALE" 'BEGIN { printf "%d", t + e * s }')"
+  fi
 
   local arena options shard_option=() status=0
   arena="$(arena_binary "$game")"

@@ -73,6 +73,9 @@ pub const DEEP: Option<usize> = None;
 /// by `CG_TIME_SCALE` as the other budgets are (E118). Today's search keeps
 /// its own budget at the start of it; the deep step runs until this.
 pub const DEEP_MS: f64 = 2000.0;
+/// E175: the game turns, first and last, in which the deep step runs;
+/// `None`: every turn, as in E118.
+pub const DEEP_TURNS: Option<(u32, u32)> = None;
 /// What a lean deep leaf is (E119).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Leaf {
@@ -1230,7 +1233,9 @@ pub fn think_with(
         .then(|| crate::mines::invest(start))
         .filter(|(_, mines)| !mines.is_empty());
     let base = invested.as_ref().map_or(start, |(after, _)| after);
-    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH));
+    let turn = state.game_turn();
+    let deep = DEEP.filter(|_| DEEP_TURNS.is_none_or(|(from, to)| (from..=to).contains(&turn)));
+    let mut thought = think_in(base, limit, opening, guide, (deep, LEAN_DEPTH));
     if let Some((_, mines)) = invested {
         thought.commands.splice(0..0, mines);
     }

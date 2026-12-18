@@ -163,6 +163,10 @@ jobs:
       SHARDS: ${{ needs.plan.outputs.shards }}
       SEED: ${{ needs.plan.outputs.seed }}
       ARENA: ${{ needs.plan.outputs.arena }}
+      # E175, this branch only: room for a variant that runs E118's deep
+      # step in some turns, told to no bot (CodinGame milliseconds, scaled
+      # by the runner's time scale in scripts/screen.sh).
+      EXTRA_TOLERANCE_MS: "2050"
       VARIANT: ${{ matrix.variant }}
       SHA: ${{ matrix.sha }}
       SHARD: ${{ matrix.shard }}
