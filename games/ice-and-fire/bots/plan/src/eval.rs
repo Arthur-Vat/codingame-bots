@@ -105,7 +105,7 @@ pub const SPAWN_FROM: u32 = 9;
 
 /// The lowest level of a unit whose moves count in [`exposed`] (E037): 1 to
 /// 3, or 4 for none (v016). Level 2 won the screening.
-pub const MOVER_LEVEL: u8 = 1
+pub const MOVER_LEVEL: u8 = 2;
 
 /// What a threatened cell costs its side, in quarters: 7 in E023 (a quarter
 /// of a cell's value of 7), 5 since E037, which finds more of them.
@@ -575,7 +575,7 @@ pub fn standing(margin: i64) -> i64 {
 /// The lowest level of a unit whose moves count in the chain to the enemy
 /// HQ of the pressure term and of [`standing`] (E043): 1 to 3, or 4 for
 /// none (v019). Level 2 won the screening.
-pub const MARGIN_MOVER_LEVEL: u8 = 1;
+pub const MARGIN_MOVER_LEVEL: u8 = 2;
 
 /// What each step of a unit's distance to the nearest cell that is not its
 /// side's costs that side, beyond the first (E060): 0 for nothing (v025).
@@ -1058,7 +1058,7 @@ fn l3_front(state: &State, seat: usize) -> i64 {
 /// v040 to v044's CodinGame games against zasmu, at game turns 9 to 12, 0.19
 /// of our level-1 units a turn stood next to an enemy cell they could take,
 /// zasmu's 0.41, and zasmu took 3.7 cells a turn by moves to our 2.9.
-pub const CAPTURE_UNIT: i64 = 0;
+pub const CAPTURE_UNIT: i64 = 3;
 
 /// The units of `seat` on its active cells next to a cell of the enemy that
 /// their level may enter (E168, [`CAPTURE_UNIT`]).
