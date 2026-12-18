@@ -24,7 +24,7 @@ v044's 102 CodinGame games against zasmu, zasmu's turns at game turns 8 to 12 (5
 | as many | 349 | 0.32 / 0.32 | 0.45 / 0.44 | 4.46 / 4.53 | 0.97 / 1.01 | 14 |
 | our search trains more | 58 | 0.52 / 1.83 | 0.57 / 0.16 | 4.57 / 5.81 | 1.90 / 4.24 | 41.5 |
 
-At game turns 12 to 24 (102 turns) the split is alike: in 24 turns zasmu trains more onto our cells (1.75 against 0.62), with a median gap of 42.5.
+At game turns 13 to 24 (875 turns) the split is alike: in 122 turns zasmu trains more onto our cells (2.18 against 0.55), with a median gap of 44.5.
 
 ## Variants
 
