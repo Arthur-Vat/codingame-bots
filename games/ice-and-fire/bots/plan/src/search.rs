@@ -145,9 +145,9 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// place of [`LEAN_DEPTH`]; `None`: [`LEAN_DEPTH`] in every turn, as in v044.
 pub const PHASE_LEAN: Option<Lean> = Some(Lean {
     share: 60,
-    candidates: 4,
+    candidates: 2,
     replies: 2,
-    leaf: Leaf::Climb,
+    leaf: Leaf::Think,
     free: false,
 });
 /// E178: the game turns, first and last, of [`PHASE_LEAN`].
