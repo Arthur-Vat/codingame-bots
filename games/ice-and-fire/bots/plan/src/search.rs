@@ -1235,7 +1235,10 @@ pub fn think_with(
     let base = invested.as_ref().map_or(start, |(after, _)| after);
     let turn = state.game_turn();
     let deep = DEEP.filter(|_| DEEP_TURNS.is_none_or(|(from, to)| (from..=to).contains(&turn)));
-    let mut thought = think_in(base, limit, opening, guide, (deep, LEAN_DEPTH));
+    // The lean deep step would run first whenever today's search ends early
+    // (E120): in a deep turn it is left out.
+    let lean = if deep.is_some() { None } else { LEAN_DEPTH };
+    let mut thought = think_in(base, limit, opening, guide, (deep, lean));
     if let Some((_, mines)) = invested {
         thought.commands.splice(0..0, mines);
     }
