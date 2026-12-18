@@ -158,7 +158,7 @@ const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// At game turns 8 to 11 of v044's CodinGame games against zasmu, zasmu cut
 /// off or killed our units in twice as many turns as we did its units, and
 /// our search had foreseen 92% of those losses.
-pub const KILL_SHARE: i64 = 100;
+pub const KILL_SHARE: i64 = 200;
 
 /// Most climbs in one turn.
 const MAX_CLIMBS: usize = 32 * CAP_SCALE;
