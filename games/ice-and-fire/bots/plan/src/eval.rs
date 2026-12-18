@@ -1053,6 +1053,54 @@ fn l3_front(state: &State, seat: usize) -> i64 {
     L3_FRONT * net
 }
 
+/// E168: what each unit of a side on its active cells that can take an
+/// enemy cell by a move counts for it, less the enemy's (none when 0). In
+/// v040 to v044's CodinGame games against zasmu, at game turns 9 to 12, 0.19
+/// of our level-1 units a turn stood next to an enemy cell they could take,
+/// zasmu's 0.41, and zasmu took 3.7 cells a turn by moves to our 2.9.
+pub const CAPTURE_UNIT: i64 = 0;
+
+/// The units of `seat` on its active cells next to a cell of the enemy that
+/// their level may enter (E168, [`CAPTURE_UNIT`]).
+pub(crate) fn capture_ready(state: &State, seat: usize) -> i64 {
+    let enter = state.enterable_by_level(seat);
+    let theirs = state.owned(1 - seat);
+    let units = state.units(seat) & state.active(seat);
+    let mut ready = 0;
+    for level in 1..=3u8 {
+        let near = (enter[usize::from(level) - 1] & theirs).neighbours();
+        ready += i64::from((units & state.units_of_level(level) & near).count());
+    }
+    ready
+}
+
+/// [`CAPTURE_UNIT`] for `seat`: its units ready to take an enemy cell less
+/// the enemy's.
+pub(crate) fn capture(state: &State, seat: usize) -> i64 {
+    if CAPTURE_UNIT == 0 {
+        return 0;
+    }
+    CAPTURE_UNIT * (capture_ready(state, seat) - capture_ready(state, 1 - seat))
+}
+
+/// E168: what each level-2 unit of a side on its active cells next to the
+/// enemy's active land counts for it, less the enemy's (none when 0): zasmu
+/// keeps about three times as many level-2 and level-3 units at the front
+/// at game turns 9 to 12.
+pub const L2_FRONT: i64 = 0;
+
+/// [`L2_FRONT`] for `seat`.
+pub(crate) fn l2_front(state: &State, seat: usize) -> i64 {
+    if L2_FRONT == 0 {
+        return 0;
+    }
+    let twos = |side: usize| {
+        let units = state.units(side) & state.active(side) & state.units_of_level(2);
+        i64::from((units & state.active(1 - side).neighbours()).count())
+    };
+    L2_FRONT * (twos(seat) - twos(1 - seat))
+}
+
 /// The number of terms of the score that [`WEIGHTS`] weighs.
 pub const TERMS: usize = 17;
 
@@ -1229,4 +1277,6 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + scaled(voronoi(state, seat), w[15])
         + scaled(flank(state, seat), w[16])
         + l3_front(state, seat)
+        + capture(state, seat)
+        + l2_front(state, seat)
 }
