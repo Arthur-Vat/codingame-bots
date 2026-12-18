@@ -144,18 +144,18 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// E177: the game turns, first and last, in which a turn's search starts
 /// warm from the last turn's (see [`WARM_HINTS`] and [`WARM_PLAN`]);
 /// `None`: never, as in v044.
-pub const WARM_TURNS: Option<(u32, u32)> = Some((5, 15));
+pub const WARM_TURNS: Option<(u32, u32)> = None;
 /// E177: the climbs start from the gains the actions had in the last turn's
 /// search, where they would start from none.
-pub const WARM_HINTS: bool = true;
+pub const WARM_HINTS: bool = false;
 /// E177: with [`WARM_HINTS`], only the gains above 0 are kept: an action
 /// that did not pay last turn is tried as a new one.
-pub const WARM_POSITIVE: bool = true;
+pub const WARM_POSITIVE: bool = false;
 /// E177: the first climb starts with the plan the lean deep step's leaf
 /// search found for our next turn after the played plan, under the reply
 /// whose position is the nearest to the one the turn starts from; its
 /// commands that no longer apply are dropped.
-pub const WARM_PLAN: bool = true;
+pub const WARM_PLAN: bool = false;
 
 thread_local! {
     /// E177: the gains of the last turn's search.
