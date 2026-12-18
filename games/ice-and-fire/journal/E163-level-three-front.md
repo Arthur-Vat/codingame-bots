@@ -5,7 +5,7 @@ pull_request: "none yet"
 parent: ice-and-fire-v043
 hypothesis: Counting each level-3 unit of a side at its front (on its active cells next to the enemy's land) for it makes the bot kill an enemy level 3 at its front sooner and break the enemy's tower walls with its own, as zasmu does against us, and beats `ice-and-fire-v043`.
 change: "`L3_FRONT`, `L3_OWN_FROM` and `L3_ENEMY_FROM` in `bots/plan/src/eval.rs`: `L3_FRONT` times our level-3 units at the front less the enemy's, each part once the free cells of the map are at most its gate; `L3_FRONT` 0 is v043."
-release: none
+release: ice-and-fire-v044
 sprt: pending
 elo: none
 pairs: none
@@ -152,6 +152,30 @@ Against `pA`, `kN30` scores +43.7 [+15.0, +72.9] (seed 31), where v043
 scores −6.9: the gate keeps the strategy's gain where it pays and drops its
 losses on wide maps, and the gain is larger against an opponent that trains
 more level 3s. No variant had a timeout, crash or invalid answer.
+
+## Screening
+
+On GitHub ([run 50243436501](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50243436501)),
+against `ice-and-fire-v043` at CodinGame's speed and limits, on the run's own
+maps, 1,600 pairs each. `kN30x15` and `kN30x30` are `kN30` with `L3_FRONT` 15
+and 30; `kN20` and `kN40` gate both sides at 20 and 40 free cells; `kDN`
+counts our level 3s from 30 free cells and the enemy's always.
+
+| Experiment | Variant | Elo over ice-and-fire-v043 [95%] |
+|---|---|---|
+| E163 | control | +2.0 [-4.0, +7.9] |
+| E163 | k20 | +18.5 [+9.1, +27.9] |
+| E163 | kN20 | +26.8 [+19.2, +34.4] |
+| E163 | kN30 | +28.7 [+20.5, +37.0] |
+| E163 | kN40 | +26.8 [+18.2, +35.4] |
+| E163 | kN30x15 | +29.6 [+21.2, +38.1] |
+| E163 | kN30x30 | +15.9 [+7.3, +24.4] |
+| E163 | kDN | +8.5 [-0.9, +17.8] |
+
+No faults. The gates from 20 to 40 free cells and the weights 15 and 20 do about as well, the weight 30 less; `kN30`, the
+variant best supported by the local runs, is the candidate,
+`ice-and-fire-v044`. The owner asked for its SPRT and its submission to
+CodinGame at once (2026-12-18).
 
 ## Also tried, all against v043 (seed 31), all dropped
 
