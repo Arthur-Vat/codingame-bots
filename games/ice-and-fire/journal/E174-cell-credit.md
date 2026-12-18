@@ -1,0 +1,37 @@
+---
+id: E174
+date: 2026-12-18
+pull_request: "none yet"
+parent: ice-and-fire-v044
+hypothesis: On its own positions at game turns 8 to 12, zasmu trains onto our cells more often than our search would there (in a fifth of its turns: 1.55 such trainings against 0.34, where our search builds 0.67 towers), and our search rates those plans of zasmu's a median 38 points lower, the worst modeled reply taking the cells back. As E145's credit for the opponent's units, a credit for the opponent's cells a plan takes or cuts off, added after the worst reply, should make our search attack as zasmu does.
+change: `CELL_CREDIT` points for each of the opponent's active cells at the start of the turn that the plan leaves not active for it, added to the plan's score at the root after the worst modeled reply; 2, 4 or 8.
+release: none
+sprt: pending
+elo: pending
+pairs: pending
+full_time: pending
+decision: pending
+cg_rank: not reported
+---
+
+## Why
+
+v044's 102 CodinGame games against zasmu, zasmu's turns at game turns 8 to 12 (510), its played plan against the plan of our search (the opening ended) on the same position:
+
+| Turns | Count | Trainings onto our cells, zasmu / our search | Towers, zasmu / our search | Cells gained, zasmu / our search | Our cells removed, zasmu / our search | Median score gap (our search's own plan less zasmu's, by our search) |
+|---|---|---|---|---|---|---|
+| zasmu trains more onto our cells | 103 | 1.55 / 0.34 | 0.15 / 0.67 | 5.35 / 4.39 | 3.00 / 1.09 | 38 |
+| as many | 349 | 0.32 / 0.32 | 0.45 / 0.44 | 4.46 / 4.53 | 0.97 / 1.01 | 14 |
+| our search trains more | 58 | 0.52 / 1.83 | 0.57 / 0.16 | 4.57 / 5.81 | 1.90 / 4.24 | 41.5 |
+
+On our own positions the two plans agree in 478 of 508 turns.
+
+## Variants
+
+All against v044, 800 pairs each over 2 shards, the run's own maps.
+
+| Variant | `CELL_CREDIT` |
+|---|---|
+| cc2 | 2 |
+| cc4 | 4 |
+| cc8 | 8 |
