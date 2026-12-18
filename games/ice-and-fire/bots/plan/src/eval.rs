@@ -150,6 +150,50 @@ pub fn threatened(state: &State, seat: usize) -> i64 {
     i64::from(exposed(state, seat).count())
 }
 
+/// E166: the share, in percent, of the training cost of `seat`'s units at
+/// risk that the evaluation charges it (0: off).
+pub const RISK_SHARE: i64 = 0;
+/// E166: units on cells the enemy can take at its next turn are at risk.
+pub const RISK_DIRECT: bool = true;
+/// E166: so are units the enemy cuts off by taking one such cell.
+pub const RISK_CUT: bool = false;
+/// E166: the enemy's units at risk count for `seat` too.
+pub const RISK_ENEMY: bool = true;
+/// E166: the game turn from which units at risk count (1: from the start).
+pub const RISK_FROM: u32 = 1;
+
+/// The cells of `cells` joined to `start` through `cells`.
+fn flood_from(cells: Bits, start: usize) -> Bits {
+    let mut seen = Bits::cell(start) & cells;
+    loop {
+        let next = (seen | seen.neighbours()) & cells;
+        if next == seen {
+            return seen;
+        }
+        seen = next;
+    }
+}
+
+/// E166: [`RISK_SHARE`] of the training cost of `seat`'s units that the
+/// enemy can kill at its next turn, by taking their cell ([`RISK_DIRECT`])
+/// or by taking one cell of `exposed` that cuts them off ([`RISK_CUT`]).
+/// `exposed` is `exposed(state, seat)`.
+pub(crate) fn at_risk(state: &State, seat: usize, exposed: Bits) -> i64 {
+    if RISK_SHARE == 0 || state.game_turn() < RISK_FROM || exposed.is_empty() {
+        return 0;
+    }
+    let active = state.active(seat);
+    let mut risk = if RISK_DIRECT { exposed } else { Bits::EMPTY };
+    if RISK_CUT {
+        let joints = possibly_cut(active) & exposed;
+        for joint in joints.and_not(Bits::cell(HQ[seat])).iter() {
+            let rest = active.and_not(Bits::cell(joint));
+            risk |= rest.and_not(flood_from(rest, HQ[seat]));
+        }
+    }
+    RISK_SHARE * ice_and_fire_tactics::eval::unit_cost(state, risk & state.units(seat)) / 100
+}
+
 /// The active cells of a side for which each of its mines counts one more
 /// than its income (E033).
 pub const MINE_PER_CELLS: i64 = 4;
@@ -1229,4 +1273,10 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + scaled(voronoi(state, seat), w[15])
         + scaled(flank(state, seat), w[16])
         + l3_front(state, seat)
+        - at_risk(state, seat, ours)
+        + if RISK_ENEMY {
+            at_risk(state, 1 - seat, theirs)
+        } else {
+            0
+        }
 }
