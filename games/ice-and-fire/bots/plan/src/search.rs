@@ -317,7 +317,7 @@ pub const PREY_SHARE: i64 = 25;
 /// zasmu, in a fifth of zasmu's turns it trained onto our cells where our
 /// search, on the same position, built towers, and our search rated those
 /// plans of zasmu's lower by a median of 38 points.
-pub const CELL_CREDIT: i64 = 2;
+pub const CELL_CREDIT: i64 = 4;
 
 /// The blockers offered (E044): towers on our cells that the opponent's
 /// remembered replies enter. Towers alone won the screening.
