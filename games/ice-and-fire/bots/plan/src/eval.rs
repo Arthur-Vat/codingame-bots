@@ -105,7 +105,7 @@ pub const SPAWN_FROM: u32 = 9;
 
 /// The lowest level of a unit whose moves count in [`exposed`] (E037): 1 to
 /// 3, or 4 for none (v016). Level 2 won the screening.
-pub const MOVER_LEVEL: u8 = 2;
+pub const MOVER_LEVEL: u8 = 1;
 
 /// What a threatened cell costs its side, in quarters: 7 in E023 (a quarter
 /// of a cell's value of 7), 5 since E037, which finds more of them.
@@ -575,7 +575,7 @@ pub fn standing(margin: i64) -> i64 {
 /// The lowest level of a unit whose moves count in the chain to the enemy
 /// HQ of the pressure term and of [`standing`] (E043): 1 to 3, or 4 for
 /// none (v019). Level 2 won the screening.
-pub const MARGIN_MOVER_LEVEL: u8 = 2;
+pub const MARGIN_MOVER_LEVEL: u8 = 1;
 
 /// What each step of a unit's distance to the nearest cell that is not its
 /// side's costs that side, beyond the first (E060): 0 for nothing (v025).
