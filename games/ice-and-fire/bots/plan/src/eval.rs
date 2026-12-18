@@ -1080,7 +1080,7 @@ pub const TERMS: usize = 17;
 /// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
 /// fit itself lost, a quarter, a half and three quarters of the way won.
 pub const WEIGHTS: [i64; TERMS] = [
-    82, 110, 124, 86, 40, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 
 /// `term` at `weight` percent.
