@@ -841,7 +841,7 @@ pub const GOAL: i64 = 0;
 /// See [`GOAL`].
 pub const GOAL_MARGIN: u8 = 1;
 /// See [`GOAL`].
-pub const GOAL_OWNED: i64 = 4;
+pub const GOAL_OWNED: i64 = 2;
 /// See [`GOAL`].
 pub const GOAL_GUARD: i64 = 0;
 /// See [`GOAL`].
@@ -1060,7 +1060,7 @@ fn l3_front(state: &State, seat: usize) -> i64 {
 /// at the start of our turn, 4.51 and 3.98 of zasmu's, and zasmu took 0.4
 /// more free cells a turn by moves; our search, in zasmu's positions, took
 /// as many as zasmu did.
-pub const FREE_UNIT: i64 = 0;
+pub const FREE_UNIT: i64 = 3;
 /// See [`FREE_UNIT`].
 pub const FREE_UNTIL: u32 = 12;
 
@@ -1092,7 +1092,7 @@ pub const TERMS: usize = 17;
 /// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
 /// fit itself lost, a quarter, a half and three quarters of the way won.
 pub const WEIGHTS: [i64; TERMS] = [
-    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 80, 109, 88, 100, 100, 100,
+    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 
 /// `term` at `weight` percent.
