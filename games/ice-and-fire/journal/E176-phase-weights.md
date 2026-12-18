@@ -1,0 +1,32 @@
+---
+id: E176
+date: 2026-12-18
+pull_request: "none yet"
+parent: ice-and-fire-v044
+hypothesis: v044's weights were fitted and tuned over whole games, while game turns 5 to 15 (the land race and the first contact) ask for other trade-offs: there zasmu ends with more cells and more units than v044 (E172), and v044 spends its gold on towers where zasmu trains. Weights of their own for that phase, one term changed at a time, find a direction that beats ice-and-fire-v044.
+change: `PHASE_WEIGHTS` replace `WEIGHTS` in the evaluation of positions of game turns 5 to 15 (`PHASE`); one term changed a variant.
+release: none
+sprt: pending
+elo: pending
+pairs: pending
+full_time: pending
+decision: pending
+cg_rank: not reported
+---
+
+## Why
+
+The owner asked (2026-12-18) for work on game turns 5 to 15 at several levels; this is the level of the evaluation's weights. E172 found the unit weight at 75 rather than 86 +9.6 Elo over the whole game, twice; the other terms were last tuned for whole games (E116, E120).
+
+## Variants
+
+All against v044, 800 pairs each over 2 shards, the run's own maps. The term, v044's weight and the phase's.
+
+| Variant | Term | `WEIGHTS` | `PHASE_WEIGHTS` |
+|---|---|---|---|
+| g60p | gold | 82 | 60 |
+| i135p | 3 × income | 110 | 135 |
+| c150p | 4 × active cells | 124 | 150 |
+| u75p | units by training cost | 86 | 75 |
+| id90p | idle units | 126 | 90 |
+| th90p | threatened cells | 121 | 90 |
