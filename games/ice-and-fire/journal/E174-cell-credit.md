@@ -4,7 +4,7 @@ date: 2026-12-18
 pull_request: "none yet"
 parent: ice-and-fire-v044
 hypothesis: On its own positions at game turns 8 to 12, zasmu trains onto our cells more often than our search would there (in a fifth of its turns: 1.55 such trainings against 0.34, where our search builds 0.67 towers), and our search rates those plans of zasmu's a median 38 points lower, the worst modeled reply taking the cells back. As E145's credit for the opponent's units, a credit for the opponent's cells a plan takes or cuts off, added after the worst reply, should make our search attack as zasmu does.
-change: `CELL_CREDIT` points for each of the opponent's active cells at the start of the turn that the plan leaves not active for it, added to the plan's score at the root after the worst modeled reply; 2, 4 or 8.
+change: `CELL_CREDIT` points for each of the opponent's active cells at the start of the turn that the plan leaves not active for it, added to the plan's score at the root after the worst modeled reply; 2, 4 or 8 (a cell is worth about 8 points in the evaluation).
 release: none
 sprt: pending
 elo: pending
@@ -24,7 +24,7 @@ v044's 102 CodinGame games against zasmu, zasmu's turns at game turns 8 to 12 (5
 | as many | 349 | 0.32 / 0.32 | 0.45 / 0.44 | 4.46 / 4.53 | 0.97 / 1.01 | 14 |
 | our search trains more | 58 | 0.52 / 1.83 | 0.57 / 0.16 | 4.57 / 5.81 | 1.90 / 4.24 | 41.5 |
 
-On our own positions the two plans agree in 478 of 508 turns.
+At game turns 12 to 24 (102 turns) the split is alike: in 24 turns zasmu trains more onto our cells (1.75 against 0.62), with a median gap of 42.5.
 
 ## Variants
 
