@@ -26,3 +26,17 @@ A scratch analysis mode replays every turn of v044's 102 CodinGame games against
 | both | 5.5% | 11.8% | 14.9 | 101.8 |
 
 The same check found that our search foresees 91% of the units zasmu kills at turns 9 to 16, and that 72% of them had just been moved or trained there by our plan, a trade the search chose (zasmu's own: 77%). Played on for three turns by our bot on both sides, these trades gain cells and income over the same plan without them, and zasmu punishes them no harder than our bot does. So E167 targets only the small unforeseen part.
+
+## Screening on GitHub
+
+Run [50345351158](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50345351158): 800 pairs a variant over 4 shards on calibrated runners, against ice-and-fire-v044, the run's own maps. `control` is v044's search with E167's code switched off.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E167 | control | -0.0 [-8.2, +8.2] |
+| E167 | rc6 | -6.9 [-19.2, +5.3] |
+| E167 | rc12 | +8.7 [-3.8, +21.2] |
+| E167 | pair6 | +6.1 [-4.5, +16.6] |
+| E167 | both | -7.8 [-19.7, +4.0] |
+
+Faults: one timeout for rc12 (and one for its baseline), none elsewhere. Every interval holds zero, and 6 cuts loses where 12 gains, so no trend shows: the replies modelled are not what holds the bot back at this depth of search.
