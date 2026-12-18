@@ -62,3 +62,16 @@ Run [50368670433](https://github.com/Arthur-Vat/codingame-bots/actions/runs/5036
 | E169 | fu3go2 | +10.4 [-4.5, +25.4] |
 
 The goal band is worth keeping: without it the bot loses 32 Elo, and ending it at turn 10 loses 15. Units next to free land at 3 a unit, with the band halved, is the best (within noise).
+
+Second round, run [50371848519](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50371848519), the same settings on the run's own maps:
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E169 | fu3go2 | +0.9 [-14.5, +16.2] |
+| E169 | fu3 | +3.0 [-11.3, +17.4] |
+| E169 | fu2go2 | +6.9 [-8.5, +22.4] |
+| E169 | fu4go2 | +0.4 [-15.0, +15.8] |
+| E169 | fu3go3 | +4.3 [-10.5, +19.2] |
+| E169 | fu3go2u14 | -4.3 [-19.4, +10.7] |
+
+fu3go2 falls back from +10.4 to +0.9 (about +5.6 over both rounds), fu3 from +5.6 to +3.0: no variant stands out of the noise.
