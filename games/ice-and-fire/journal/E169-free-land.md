@@ -45,3 +45,20 @@ All against v044; `control` is v044's bot with E169's switch off.
 | gu10 | `GOAL_UNTIL` 10 |
 | thr80 | threatened cells weighed 80 |
 | fu3go2 | `FREE_UNIT` 3 and `GOAL_OWNED` 2 |
+
+## Screening on GitHub
+
+Run [50368670433](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50368670433): 800 pairs a variant over 2 shards on calibrated runners, against ice-and-fire-v044, the run's own maps. No faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E169 | control | -3.5 [-11.3, +4.3] |
+| E169 | fu3 | +5.6 [-9.2, +20.5] |
+| E169 | fu6 | -4.3 [-19.5, +10.8] |
+| E169 | go2 | -5.2 [-20.4, +9.9] |
+| E169 | go0 | -32.2 [-47.8, -16.8] |
+| E169 | gu10 | -15.2 [-27.3, -3.1] |
+| E169 | thr80 | -2.6 [-17.0, +11.8] |
+| E169 | fu3go2 | +10.4 [-4.5, +25.4] |
+
+The goal band is worth keeping: without it the bot loses 32 Elo, and ending it at turn 10 loses 15. Units next to free land at 3 a unit, with the band halved, is the best (within noise).
