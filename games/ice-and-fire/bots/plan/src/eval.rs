@@ -159,7 +159,7 @@ pub const RISK_DIRECT: bool = true;
 pub const RISK_CUT: bool = false;
 /// E166: the share, in percent, of the training cost of the enemy's units
 /// at risk that the evaluation credits `seat` (0: none).
-pub const RISK_ENEMY_SHARE: i64 = 0;
+pub const RISK_ENEMY_SHARE: i64 = 15;
 /// E166: only the costliest unit at risk counts, not their sum.
 pub const RISK_MAX: bool = false;
 /// E166: the highest level of the units at risk that count.
