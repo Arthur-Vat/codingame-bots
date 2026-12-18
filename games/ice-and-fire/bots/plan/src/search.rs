@@ -152,7 +152,7 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts among its replies.
-const REPLY_CUTS: usize = 6 * CAP_SCALE;
+const REPLY_CUTS: usize = 12 * CAP_SCALE;
 /// E167: also a reply made of the two best cuts the opponent can pay
 /// together, among its best [`PAIR_POOL`] cuts (none when 0 or 1).
 const PAIR_POOL: usize = 0;
