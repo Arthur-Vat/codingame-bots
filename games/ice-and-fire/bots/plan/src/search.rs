@@ -141,6 +141,11 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     leaf: Leaf::Think,
     free: true,
 });
+/// E178: the lean deep step of the game turns of [`PHASE_LEAN_TURNS`], in
+/// place of [`LEAN_DEPTH`]; `None`: [`LEAN_DEPTH`] in every turn, as in v044.
+pub const PHASE_LEAN: Option<Lean> = None;
+/// E178: the game turns, first and last, of [`PHASE_LEAN`].
+pub const PHASE_LEAN_TURNS: (u32, u32) = (5, 15);
 /// E152: the near ties of today's choice. A plan whose score (its worst
 /// reply) is within the first number, in points, of the best plan's, and
 /// whose own replies were searched, can be played instead: the one with the
@@ -1230,7 +1235,12 @@ pub fn think_with(
         .then(|| crate::mines::invest(start))
         .filter(|(_, mines)| !mines.is_empty());
     let base = invested.as_ref().map_or(start, |(after, _)| after);
-    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH));
+    let turn = state.game_turn();
+    let lean = match PHASE_LEAN {
+        Some(lean) if (PHASE_LEAN_TURNS.0..=PHASE_LEAN_TURNS.1).contains(&turn) => Some(lean),
+        _ => LEAN_DEPTH,
+    };
+    let mut thought = think_in(base, limit, opening, guide, (DEEP, lean));
     if let Some((_, mines)) = invested {
         thought.commands.splice(0..0, mines);
     }
