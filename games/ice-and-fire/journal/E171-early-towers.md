@@ -37,3 +37,16 @@ All against v044, 800 pairs each over 2 shards.
 | te40 | towers at 40 up to game turn 11 |
 | te60u14 | towers at 60 up to game turn 14 |
 | tw60 | towers at 60 in every turn (`WEIGHTS[4]`) |
+
+## Screening on GitHub
+
+Run [50372229427](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50372229427): 800 pairs a variant over 2 shards on calibrated runners, against ice-and-fire-v044, the run's own maps. No faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E171 | te60 | -7.4 [-21.0, +6.2] |
+| E171 | te40 | -9.1 [-23.4, +5.1] |
+| E171 | te60u14 | -12.2 [-26.1, +1.7] |
+| E171 | tw60 | +11.3 [-2.8, +25.5] |
+
+Towers weighed less only early lean negative, while in every turn they lean positive again (E168's tw60: +6.5 [-7.0, +20.1]; about +9 over 1,600 pairs): the gain, if any, is not where the hypothesis put it.
