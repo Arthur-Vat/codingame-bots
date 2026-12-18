@@ -50,3 +50,15 @@ Run [50372229427](https://github.com/Arthur-Vat/codingame-bots/actions/runs/5037
 | E171 | tw60 | +11.3 [-2.8, +25.5] |
 
 Towers weighed less only early lean negative, while in every turn they lean positive again (E168's tw60: +6.5 [-7.0, +20.1]; about +9 over 1,600 pairs): the gain, if any, is not where the hypothesis put it.
+
+Second round on the run's own maps: run [50374954241](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50374954241) (tw60, 1,600 pairs over 4 shards) and run [50374978392](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50374978392) (800 pairs over 2 shards). No faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E171 | tw60 (1,600 pairs) | +2.8 [-6.7, +12.4] |
+| E171 | tw40 | +1.3 [-12.7, +15.3] |
+| E171 | tw50 | +2.2 [-11.9, +16.3] |
+| E171 | tw70 | -4.8 [-18.3, +8.8] |
+| E171 | tl60 (60 from game turn 12 only) | -5.6 [-16.5, +5.2] |
+
+tw60 over its three runs, 3,200 pairs: about +6, within noise. The tower weight between 40 and 81 makes no difference this screening can see.
