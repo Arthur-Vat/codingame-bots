@@ -1061,7 +1061,7 @@ fn l3_front(state: &State, seat: usize) -> i64 {
 /// while ours stayed near 5.2.
 pub const TOWER_EARLY_UNTIL: Option<u32> = Some(11);
 /// See [`TOWER_EARLY_UNTIL`].
-pub const TOWER_EARLY_WEIGHT: i64 = 60;
+pub const TOWER_EARLY_WEIGHT: i64 = 40;
 
 /// The number of terms of the score that [`WEIGHTS`] weighs.
 pub const TERMS: usize = 17;
