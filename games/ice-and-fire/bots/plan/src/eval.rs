@@ -1060,7 +1060,7 @@ fn l3_front(state: &State, seat: usize) -> i64 {
 /// at the start of our turn, 4.51 and 3.98 of zasmu's, and zasmu took 0.4
 /// more free cells a turn by moves; our search, in zasmu's positions, took
 /// as many as zasmu did.
-pub const FREE_UNIT: i64 = 3;
+pub const FREE_UNIT: i64 = 6;
 /// See [`FREE_UNIT`].
 pub const FREE_UNTIL: u32 = 12;
 
