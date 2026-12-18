@@ -75,7 +75,7 @@ pub const DEEP: Option<usize> = Some(8);
 pub const DEEP_MS: f64 = 2000.0;
 /// E175: the game turns, first and last, in which the deep step runs;
 /// `None`: every turn, as in E118.
-pub const DEEP_TURNS: Option<(u32, u32)> = Some((5, 9));
+pub const DEEP_TURNS: Option<(u32, u32)> = Some((10, 15));
 /// What a lean deep leaf is (E119).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Leaf {
