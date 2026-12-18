@@ -42,7 +42,7 @@ use ice_and_fire_opening::planned::Planned;
 use ice_and_fire_policy::greedy_turn;
 use ice_and_fire_tactics::chain::{chain_to, cost_to, cost_to_moving, UNREACHABLE};
 use ice_and_fire_tactics::cut::FxHasher;
-use ice_and_fire_tactics::eval::WIN;
+use ice_and_fire_tactics::eval::{unit_cost, WIN};
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH};
 use crate::eval::eval;
@@ -153,6 +153,13 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
+/// E173: the share, in percent, of the training cost of our units that a
+/// modelled reply removes, taken from that reply's evaluation (none when 0).
+/// At game turns 8 to 11 of v044's CodinGame games against zasmu, zasmu cut
+/// off or killed our units in twice as many turns as we did its units, and
+/// our search had foreseen 92% of those losses.
+pub const KILL_SHARE: i64 = 0;
+
 /// Most climbs in one turn.
 const MAX_CLIMBS: usize = 32 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
@@ -530,12 +537,25 @@ impl Search {
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
         for reply in memory {
-            worst = worst.min(self.value(&after_reply(end, &reply.commands)));
+            worst = worst.min(self.reply_value(end, &reply.commands));
             if worst <= bound {
                 break;
             }
         }
         worst.saturating_add(credit)
+    }
+
+    /// The evaluation after `reply` to the plan ending in `end`, less
+    /// [`KILL_SHARE`]% of the training cost of our units the reply removes
+    /// (E173).
+    fn reply_value(&self, end: &State, reply: &[Command]) -> i64 {
+        let after = after_reply(end, reply);
+        let value = self.value(&after);
+        if KILL_SHARE == 0 || after.outcome().is_some() {
+            return value;
+        }
+        let lost = end.units(self.me).and_not(after.units(self.me));
+        value - unit_cost(end, lost) * KILL_SHARE / 100
     }
 
     /// [`PREY_SHARE`]% of the training cost of the root's opponent units
@@ -777,7 +797,7 @@ impl Search {
         self.replies(end)
             .into_iter()
             .map(|commands| {
-                let damage = self.value(&after_reply(end, &commands));
+                let damage = self.reply_value(end, &commands);
                 Reply { commands, damage }
             })
             .collect()
@@ -973,7 +993,7 @@ impl Search {
             let mut values: Vec<i64> = memory
                 .iter()
                 .chain(own)
-                .map(|reply| self.value(&after_reply(&plan.end, &reply.commands)))
+                .map(|reply| self.reply_value(&plan.end, &reply.commands))
                 .collect();
             if values.is_empty() {
                 return self.value(&plan.end).saturating_add(credit);
