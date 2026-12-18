@@ -287,6 +287,10 @@ struct Search {
     /// own position; empty in the opponent's model, the climbs at the
     /// leaves, and at a share of 0.
     prey: Vec<(usize, i64)>,
+    /// The opponent's active cells at the start of this search, that
+    /// [`CELL_CREDIT`] credits a plan for removing (E174), where `prey` is
+    /// set; empty elsewhere and at a credit of 0.
+    land: Bits,
 }
 
 /// The strike reserve (E069, stage B of the curriculum in
@@ -305,6 +309,15 @@ pub const STRIKE_TURNS: i64 = 0;
 /// opponent does nothing, by the upkeep of the units they need and the gold
 /// they spend (`research/codingame/2026-12-05-our-cuts.md`). 0: none.
 pub const PREY_SHARE: i64 = 25;
+
+/// E174: what each active cell of the opponent at the start of the turn
+/// that a plan of ours takes or cuts off adds to the plan's score at the
+/// root, after the worst modeled reply, as [`PREY_SHARE`] does for its
+/// units (0: none). At game turns 8 to 12 of v044's CodinGame games against
+/// zasmu, in a fifth of zasmu's turns it trained onto our cells where our
+/// search, on the same position, built towers, and our search rated those
+/// plans of zasmu's lower by a median of 38 points.
+pub const CELL_CREDIT: i64 = 0;
 
 /// The blockers offered (E044): towers on our cells that the opponent's
 /// remembered replies enter. Towers alone won the screening.
@@ -541,10 +554,15 @@ impl Search {
     /// [`PREY_SHARE`]% of the training cost of the root's opponent units
     /// that the plan ending in `end` removed (E145).
     fn credit(&self, end: &State) -> i64 {
-        if self.prey.is_empty() {
-            return 0;
+        let mut credit = 0;
+        if !self.prey.is_empty() {
+            credit += removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100;
         }
-        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
+        if CELL_CREDIT > 0 && !self.land.is_empty() {
+            let removed = self.land.and_not(end.active(1 - self.me));
+            credit += CELL_CREDIT * i64::from(removed.count());
+        }
+        credit
     }
 
     /// The evaluation of `state` for us, with the objectives' term of the
@@ -766,6 +784,7 @@ impl Search {
             guide: None,
             deep_stats: (0, 0),
             prey: Vec::new(),
+            land: Bits::EMPTY,
         };
         out.push(theirs.climb(&next, &[], &[], true).commands);
         out.retain(|commands| !commands.is_empty());
@@ -1162,6 +1181,7 @@ impl Search {
                     guide: None,
                     deep_stats: (0, 0),
                     prey: Vec::new(),
+                    land: Bits::EMPTY,
                 };
                 let plan = search.climb(state, &[], &[], true);
                 search.rate(&plan.end, &[], i64::MIN)
@@ -1322,6 +1342,11 @@ fn think_in(
             prey(state, me)
         } else {
             Vec::new()
+        },
+        land: if CELL_CREDIT > 0 {
+            state.active(1 - me)
+        } else {
+            Bits::EMPTY
         },
     };
     let mut memory = Vec::new();
