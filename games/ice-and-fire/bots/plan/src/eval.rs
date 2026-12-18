@@ -1087,7 +1087,7 @@ pub(crate) fn capture(state: &State, seat: usize) -> i64 {
 /// enemy's active land counts for it, less the enemy's (none when 0): zasmu
 /// keeps about three times as many level-2 and level-3 units at the front
 /// at game turns 9 to 12.
-pub const L2_FRONT: i64 = 10;
+pub const L2_FRONT: i64 = 0;
 
 /// [`L2_FRONT`] for `seat`.
 pub(crate) fn l2_front(state: &State, seat: usize) -> i64 {
@@ -1118,7 +1118,7 @@ pub const TERMS: usize = 17;
 /// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
 /// fit itself lost, a quarter, a half and three quarters of the way won.
 pub const WEIGHTS: [i64; TERMS] = [
-    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+    82, 110, 124, 86, 60, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 
 /// `term` at `weight` percent.
