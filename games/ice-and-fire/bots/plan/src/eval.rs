@@ -1053,6 +1053,16 @@ fn l3_front(state: &State, seat: usize) -> i64 {
     L3_FRONT * net
 }
 
+/// E171: the last game turn at which towers weigh [`TOWER_EARLY_WEIGHT`]
+/// percent instead of their weight in [`WEIGHTS`] (`None` for never). In v044's
+/// CodinGame games against zasmu, at game turns 8 to 12, we built 0.52 to
+/// 0.68 towers a turn, zasmu 0.25 to 0.50, for the same gold; zasmu trained
+/// more level-1 units onto our cells, and from turn 9 its units grew to 6.7
+/// while ours stayed near 5.2.
+pub const TOWER_EARLY_UNTIL: Option<u32> = None;
+/// See [`TOWER_EARLY_UNTIL`].
+pub const TOWER_EARLY_WEIGHT: i64 = 81;
+
 /// The number of terms of the score that [`WEIGHTS`] weighs.
 pub const TERMS: usize = 17;
 
@@ -1158,6 +1168,17 @@ fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
 /// [`eval`] with the term weights `w` rather than [`WEIGHTS`].
 #[inline(always)]
 pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
+    // E171: towers weighed [`TOWER_EARLY_WEIGHT`] up to game turn
+    // [`TOWER_EARLY_UNTIL`].
+    let early;
+    let w = if TOWER_EARLY_UNTIL.is_some_and(|until| state.game_turn() <= until) {
+        let mut copy = *w;
+        copy[4] = TOWER_EARLY_WEIGHT;
+        early = copy;
+        &early
+    } else {
+        w
+    };
     let movers = [
         movers_from(state, seat, MARGIN_MOVER_LEVEL),
         movers_from(state, 1 - seat, MARGIN_MOVER_LEVEL),
