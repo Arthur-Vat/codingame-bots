@@ -1073,6 +1073,24 @@ pub const WEIGHTS: [i64; TERMS] = [
     82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 
+/// E176: the game turns, first and last, in which [`PHASE_WEIGHTS`] replace
+/// [`WEIGHTS`].
+pub const PHASE: (u32, u32) = (5, 15);
+/// E176: the weights of the game turns of [`PHASE`]; [`WEIGHTS`] in v044.
+pub const PHASE_WEIGHTS: [i64; TERMS] = [
+    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+];
+/// Whether [`PHASE_WEIGHTS`] differ from [`WEIGHTS`].
+const PHASED: bool = {
+    let mut i = 0;
+    let mut differ = false;
+    while i < TERMS {
+        differ |= PHASE_WEIGHTS[i] != WEIGHTS[i];
+        i += 1;
+    }
+    differ
+};
+
 /// `term` at `weight` percent.
 fn scaled(term: i64, weight: i64) -> i64 {
     if weight == 100 {
@@ -1094,7 +1112,13 @@ pub fn eval(state: &State, seat: usize) -> i64 {
     if let Some(value) = hit {
         return value;
     }
-    let value = eval_with(state, seat, &WEIGHTS);
+    let turn = state.game_turn();
+    let weights = if PHASED && (PHASE.0..=PHASE.1).contains(&turn) {
+        &PHASE_WEIGHTS
+    } else {
+        &WEIGHTS
+    };
+    let value = eval_with(state, seat, weights);
     EVAL_CACHE.with(|cache| cache.borrow_mut()[slot] = (key, value));
     value
 }
