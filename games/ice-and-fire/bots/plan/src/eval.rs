@@ -157,8 +157,11 @@ pub const RISK_SHARE: i64 = 0;
 pub const RISK_DIRECT: bool = true;
 /// E166: so are units the enemy cuts off by taking one such cell.
 pub const RISK_CUT: bool = false;
-/// E166: the enemy's units at risk count for `seat` too.
-pub const RISK_ENEMY: bool = true;
+/// E166: the share, in percent, of the training cost of the enemy's units
+/// at risk that the evaluation credits `seat` (0: none).
+pub const RISK_ENEMY_SHARE: i64 = 0;
+/// E166: only the costliest unit at risk counts, not their sum.
+pub const RISK_MAX: bool = false;
 /// E166: the highest level of the units at risk that count.
 pub const RISK_MAX_LEVEL: u8 = 3;
 /// E166: the game turn from which units at risk count (1: from the start).
@@ -176,12 +179,12 @@ fn flood_from(cells: Bits, start: usize) -> Bits {
     }
 }
 
-/// E166: [`RISK_SHARE`] of the training cost of `seat`'s units that the
+/// E166: `share`% of the training cost of `seat`'s units that the
 /// enemy can kill at its next turn, by taking their cell ([`RISK_DIRECT`])
 /// or by taking one cell of `exposed` that cuts them off ([`RISK_CUT`]).
 /// `exposed` is `exposed(state, seat)`.
-pub(crate) fn at_risk(state: &State, seat: usize, exposed: Bits) -> i64 {
-    if RISK_SHARE == 0 || state.game_turn() < RISK_FROM || exposed.is_empty() {
+pub(crate) fn at_risk(state: &State, seat: usize, exposed: Bits, share: i64) -> i64 {
+    if share == 0 || state.game_turn() < RISK_FROM || exposed.is_empty() {
         return 0;
     }
     let active = state.active(seat);
@@ -197,8 +200,16 @@ pub(crate) fn at_risk(state: &State, seat: usize, exposed: Bits) -> i64 {
     for level in 1..=RISK_MAX_LEVEL {
         units |= state.units_of_level(level);
     }
-    RISK_SHARE * ice_and_fire_tactics::eval::unit_cost(state, risk & units & state.units(seat))
-        / 100
+    let risk = risk & units & state.units(seat);
+    let cost = if RISK_MAX {
+        risk.iter()
+            .map(|cell| ice_and_fire_tactics::eval::unit_cost(state, Bits::cell(cell)))
+            .max()
+            .unwrap_or(0)
+    } else {
+        ice_and_fire_tactics::eval::unit_cost(state, risk)
+    };
+    share * cost / 100
 }
 
 /// The active cells of a side for which each of its mines counts one more
@@ -1280,10 +1291,6 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + scaled(voronoi(state, seat), w[15])
         + scaled(flank(state, seat), w[16])
         + l3_front(state, seat)
-        - at_risk(state, seat, ours)
-        + if RISK_ENEMY {
-            at_risk(state, 1 - seat, theirs)
-        } else {
-            0
-        }
+        - at_risk(state, seat, ours, RISK_SHARE)
+        + at_risk(state, 1 - seat, theirs, RISK_ENEMY_SHARE)
 }
