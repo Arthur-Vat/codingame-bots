@@ -30,3 +30,18 @@ All against v044, 800 pairs each over 2 shards, the run's own maps. The term, v0
 | u75p | units by training cost | 86 | 75 |
 | id90p | idle units | 126 | 90 |
 | th90p | threatened cells | 121 | 90 |
+
+## Screening
+
+Run [50401372799](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50401372799), on the run's own maps. No faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E176 | g60p | +6.5 [-8.1, +21.2] |
+| E176 | i135p | +0.4 [-14.3, +15.2] |
+| E176 | c150p | +2.2 [-12.2, +16.6] |
+| E176 | u75p | +3.9 [-10.7, +18.5] |
+| E176 | id90p | +7.8 [-6.1, +21.8] |
+| E176 | th90p | -8.7 [-22.7, +5.3] |
+
+No variant stands out of the noise. The search plays from game turn 7 (`HANDOVER_TURN`), so the phase's weights act in game turns 7 to 15 only. u75p (+3.9) keeps about half of u75's +9.6 over whole games (E172), within noise.
