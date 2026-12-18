@@ -32,3 +32,14 @@ As red, the opening trains at turn 6 as zasmu does (0.99 against 0.93). E067 scr
 |---|---|
 | control | none |
 | idle6 | `HANDOVER_IDLE` true |
+
+## Screening on GitHub
+
+Run [50369401135](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50369401135): 800 pairs a variant over 2 shards on calibrated runners, against ice-and-fire-v044, the run's own maps. No faults. The variant idle6 is commit `880115cc2`, wrongly titled "E170 switch back off" (the commit after it says so).
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E170 | control | +2.6 [-4.7, +9.9] |
+| E170 | idle6 | -6.1 [-18.4, +6.2] |
+
+No gain: in v044's games against itself the rule changes few turns, and those it changes do not pay. With it on, the test that the search plays from game turn 7 fails, as it should.
