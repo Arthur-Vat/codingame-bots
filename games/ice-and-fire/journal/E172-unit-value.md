@@ -52,4 +52,22 @@ Run [50385960694](https://github.com/Arthur-Vat/codingame-bots/actions/runs/5038
 | E172 | u160 | -130.4 [-147.6, -113.9] |
 | E172 | u200 | -260.5 [-282.8, -239.9] |
 
-The loss grows with the weight, steeply. The weight values both sides' units, so a higher one also makes a training worth more than the gold it costs and an enemy unit worth more to kill: the screening does not tell which of these costs the games. Units valued at their training cost (86) or above do not help; E175 tries below.
+The loss grows with the weight, steeply. The weight values both sides' units, so a higher one also makes a training worth more than the gold it costs and an enemy unit worth more to kill: the screening does not tell which of these costs the games. Weights above 86 do not help; a second round tries below.
+
+### Second round
+
+Units lost in the opponent's turn, v044's 102 CodinGame games against zasmu, game turns 8 to 11, turns whose played plan our search would also play: the change of the cell lead (ours less the opponent's) from the start of the turn to the start of the turns that follow.
+
+| Units lost in the opponent's reply | Turns, v044 / zasmu | Cells gained by the plan, v044 / zasmu | Lead change after 1 / 2 / 3 turns, v044 | the same, zasmu |
+|---|---|---|---|---|
+| 0 | 273 / 337 | 3.80 / 4.74 | -0.40 / -2.08 / -3.82 | +1.69 / +2.97 / +3.64 |
+| 1 | 77 / 48 | 4.14 / 4.58 | -2.57 / -4.35 / -6.08 | -0.79 / -0.56 / +0.94 |
+| 2 or more | 58 / 23 | 4.41 / 5.74 | -3.66 / -4.57 / -5.43 | -5.91 / -4.00 / -1.30 |
+
+v044 falls behind in the turns where it loses no unit about as much as in those where it does (273 turns at -3.82 against 135 at about -5.8 after three turns): the units lost are not the main source of the gap. The second round lowers the weight instead.
+
+| Variant | `WEIGHTS[3]` |
+|---|---|
+| u75 | 75 |
+| u60 | 60 |
+| u45 | 45 |
