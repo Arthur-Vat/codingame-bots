@@ -1015,14 +1015,14 @@ pub fn flank(state: &State, seat: usize) -> i64 {
 /// CodinGame games we killed zasmu's at our next turn only 34 to 43% of the
 /// time though we could pay for a level 3 nearly 9 times in 10. 0 for
 /// nothing (v043).
-pub const L3_FRONT: i64 = 15;
+pub const L3_FRONT: i64 = 0;
 /// See [`L3_FRONT`]: the side's own level 3s at the front count for it once
 /// the free cells of the map (owned by neither side) are at most this many
 /// (`u32::MAX`: always; `None`: never).
-pub const L3_OWN_FROM: Option<u32> = Some(30);
+pub const L3_OWN_FROM: Option<u32> = Some(u32::MAX);
 /// See [`L3_FRONT`]: the enemy's level 3s at the side's front count against
 /// it once the free cells are at most this many, as [`L3_OWN_FROM`].
-pub const L3_ENEMY_FROM: Option<u32> = Some(30);
+pub const L3_ENEMY_FROM: Option<u32> = Some(u32::MAX);
 
 /// The level-3 units of `seat` on its active cells next to the enemy's
 /// active land (E163, [`L3_FRONT`]).
