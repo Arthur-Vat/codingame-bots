@@ -40,3 +40,16 @@ All against v044, 800 pairs each over 2 shards, the run's own maps.
 | u130 | 130 |
 | u160 | 160 |
 | u200 | 200 |
+
+## Screening
+
+Run [50385960694](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50385960694), on the run's own maps. No faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E172 | u110 | -6.9 [-21.9, +8.0] |
+| E172 | u130 | -57.9 [-73.5, -42.4] |
+| E172 | u160 | -130.4 [-147.6, -113.9] |
+| E172 | u200 | -260.5 [-282.8, -239.9] |
+
+The loss grows with the weight, steeply. The weight values both sides' units, so a higher one also makes a training worth more than the gold it costs and an enemy unit worth more to kill: the screening does not tell which of these costs the games. Units valued at their training cost (86) or above do not help; E175 tries below.
