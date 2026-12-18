@@ -144,11 +144,11 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// E178: the lean deep step of the game turns of [`PHASE_LEAN_TURNS`], in
 /// place of [`LEAN_DEPTH`]; `None`: [`LEAN_DEPTH`] in every turn, as in v044.
 pub const PHASE_LEAN: Option<Lean> = Some(Lean {
-    share: 60,
-    candidates: 2,
+    share: 100,
+    candidates: 3,
     replies: 2,
-    leaf: Leaf::Think,
-    free: false,
+    leaf: Leaf::Fit,
+    free: true,
 });
 /// E178: the game turns, first and last, of [`PHASE_LEAN`].
 pub const PHASE_LEAN_TURNS: (u32, u32) = (5, 15);
