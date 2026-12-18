@@ -141,6 +141,52 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     leaf: Leaf::Think,
     free: true,
 });
+/// E177: the game turns, first and last, in which a turn's search starts
+/// warm from the last turn's (see [`WARM_HINTS`] and [`WARM_PLAN`]);
+/// `None`: never, as in v044.
+pub const WARM_TURNS: Option<(u32, u32)> = None;
+/// E177: the climbs start from the gains the actions had in the last turn's
+/// search, where they would start from none.
+pub const WARM_HINTS: bool = false;
+/// E177: with [`WARM_HINTS`], only the gains above 0 are kept: an action
+/// that did not pay last turn is tried as a new one.
+pub const WARM_POSITIVE: bool = false;
+/// E177: the first climb starts with the plan the lean deep step's leaf
+/// search found for our next turn after the played plan, under the reply
+/// whose position is the nearest to the one the turn starts from; its
+/// commands that no longer apply are dropped.
+pub const WARM_PLAN: bool = false;
+
+thread_local! {
+    /// E177: the gains of the last turn's search.
+    static WARM_GAINS: std::cell::RefCell<Gains> = std::cell::RefCell::new(Gains::default());
+    /// E177: the lean deep step's leaf plans of this turn, by candidate.
+    static LEAF_STASH: std::cell::RefCell<Vec<(usize, State, Vec<Command>)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+    /// E177: the leaf plans of the plan played last turn.
+    static WARM_LEAVES: std::cell::RefCell<Vec<(State, Vec<Command>)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// E177: the start of a warm turn's first climb, from [`WARM_LEAVES`].
+fn warm_start(state: &State) -> Option<Action> {
+    let leaves = WARM_LEAVES.with(|w| std::mem::take(&mut *w.borrow_mut()));
+    let apart = |a: Bits, b: Bits| (a.and_not(b) | b.and_not(a)).count();
+    let distance = |leaf: &State| {
+        (0..2)
+            .map(|s| apart(leaf.owned(s), state.owned(s)) + apart(leaf.units(s), state.units(s)))
+            .sum::<u32>()
+    };
+    let (_, commands) = leaves.iter().min_by_key(|(leaf, _)| distance(leaf))?;
+    let mut scratch = state.clone();
+    let kept: Vec<Command> = commands
+        .iter()
+        .copied()
+        .filter(|&command| scratch.apply(command))
+        .collect();
+    (!kept.is_empty()).then_some(Action::Many(kept))
+}
+
 /// E152: the near ties of today's choice. A plan whose score (its worst
 /// reply) is within the first number, in points, of the best plan's, and
 /// whose own replies were searched, can be played instead: the one with the
@@ -1116,7 +1162,11 @@ impl Search {
                     leaf_limit.hard = Some(now + room);
                     leaf_limit.max_evals = u64::MAX;
                 }
-                let value = self.lean_leaf(leaf, kind, leaf_limit, opening);
+                let (value, commands) = self.lean_leaf(leaf, kind, leaf_limit, opening);
+                if WARM_PLAN && !commands.is_empty() {
+                    LEAF_STASH
+                        .with(|stash| stash.borrow_mut().push((index, leaf.clone(), commands)));
+                }
                 left -= 1;
                 deep = deep.min(value);
             }
@@ -1138,18 +1188,25 @@ impl Search {
 
     /// The value of the leaf `state`, the start of our next turn, within
     /// `limit`.
-    fn lean_leaf(&self, state: &State, kind: Leaf, limit: Limit, opening: &mut Planned) -> i64 {
+    fn lean_leaf(
+        &self,
+        state: &State,
+        kind: Leaf,
+        limit: Limit,
+        opening: &mut Planned,
+    ) -> (i64, Vec<Command>) {
         if state.outcome().is_some() {
-            return self.value(state);
+            return (self.value(state), Vec::new());
         }
         match kind {
             Leaf::Think => {
                 let thought = think_in(state, limit, opening, None, (None, None));
-                thought.score.unwrap_or_else(|| self.value(state))
+                let score = thought.score.unwrap_or_else(|| self.value(state));
+                (score, thought.commands)
             }
             Leaf::Climb | Leaf::Fit => {
                 if lethal(state).is_some() {
-                    return WIN;
+                    return (WIN, Vec::new());
                 }
                 let mut search = Search {
                     me: self.me,
@@ -1164,7 +1221,7 @@ impl Search {
                     prey: Vec::new(),
                 };
                 let plan = search.climb(state, &[], &[], true);
-                search.rate(&plan.end, &[], i64::MIN)
+                (search.rate(&plan.end, &[], i64::MIN), Vec::new())
             }
         }
     }
@@ -1256,6 +1313,13 @@ fn think_in(
     (deep, lean): (Option<usize>, Option<Lean>),
 ) -> Thought {
     let me = state.to_act();
+    // E177: the turn's own search, not a leaf's.
+    let top = deep.is_some() || lean.is_some();
+    let turn = state.game_turn();
+    let warm = top && WARM_TURNS.is_some_and(|(from, to)| (from..=to).contains(&turn));
+    if top && WARM_PLAN {
+        LEAF_STASH.with(|stash| stash.borrow_mut().clear());
+    }
     let mut thought = Thought::default();
     if state.outcome().is_some() {
         return thought;
@@ -1313,7 +1377,15 @@ fn think_in(
             ..limit
         },
         evals: 0,
-        hints: Gains::default(),
+        hints: if warm && WARM_HINTS {
+            let mut gains = WARM_GAINS.with(|g| std::mem::take(&mut *g.borrow_mut()));
+            if WARM_POSITIVE {
+                gains.retain(|_, gain| *gain > 0);
+            }
+            gains
+        } else {
+            Gains::default()
+        },
         root_actions: None,
         strike: strike_reserve(state),
         guide,
@@ -1336,8 +1408,14 @@ fn think_in(
         .as_ref()
         .filter(|g| g.start)
         .map(|g| Action::Many(g.plan.clone()));
+    // E177: then with the next-turn plan found last turn.
+    let mut warm_plan = if warm && WARM_PLAN {
+        warm_start(state)
+    } else {
+        None
+    };
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
-        let started = match start.take() {
+        let started = match start.take().or_else(|| warm_plan.take()) {
             Some(action) => search.forced(state, &action, &memory),
             None => None,
         };
@@ -1518,6 +1596,21 @@ fn think_in(
                 thought.commands.push(command);
             }
         }
+    }
+    if top && WARM_HINTS {
+        WARM_GAINS.with(|g| *g.borrow_mut() = search.hints.clone());
+    }
+    if top && WARM_PLAN {
+        let chosen = best.map(|(_, index)| index);
+        let leaves: Vec<(State, Vec<Command>)> = LEAF_STASH.with(|stash| {
+            stash
+                .borrow_mut()
+                .drain(..)
+                .filter(|(index, _, _)| Some(*index) == chosen)
+                .map(|(_, leaf, commands)| (leaf, commands))
+                .collect()
+        });
+        WARM_LEAVES.with(|w| *w.borrow_mut() = leaves);
     }
     thought
 }
