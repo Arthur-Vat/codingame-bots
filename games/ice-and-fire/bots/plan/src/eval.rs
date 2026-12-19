@@ -619,7 +619,7 @@ pub const HQ_BONUS: i64 = 0;
 /// Halves of the gold left after paying for that chain that count too (2,
 /// all of it, won the screening), up
 /// to [`HQ_MARGIN_CAP`] (E042).
-pub const HQ_MARGIN_HALVES: i64 = 3;
+pub const HQ_MARGIN_HALVES: i64 = 2;
 /// The most of that gold counted.
 pub const HQ_MARGIN_CAP: i64 = 100;
 
@@ -645,7 +645,7 @@ pub const MARGIN_MOVER_LEVEL: u8 = 2;
 pub const IDLE_STEP: i64 = 2;
 
 /// The farthest distance counted (E060).
-pub const IDLE_CAP: i64 = 3;
+pub const IDLE_CAP: i64 = 4;
 
 /// The highest level of a unit counted (E060).
 pub const IDLE_LEVEL: u8 = 3;
@@ -688,7 +688,7 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
 /// tower makes it untakeable, so it pays nothing there; in 1,204 games
 /// against zasmu, our level 1 units stood still 7.4 points more often than
 /// his, on the border and on a joint above all.
-pub const STUCK_STEP: i64 = 1;
+pub const STUCK_STEP: i64 = 2;
 
 /// The game turn from which [`stuck`] counts (E121).
 pub const STUCK_FROM: u32 = 7;
@@ -1104,7 +1104,7 @@ pub const L3_FRONT: i64 = 24;
 /// See [`L3_FRONT`]: the side's own level 3s at the front count for it once
 /// the free cells of the map (owned by neither side) are at most this many
 /// (`u32::MAX`: always; `None`: never).
-pub const L3_OWN_FROM: Option<u32> = Some(45);
+pub const L3_OWN_FROM: Option<u32> = Some(30);
 /// See [`L3_FRONT`]: the enemy's level 3s at the side's front count against
 /// it once the free cells are at most this many, as [`L3_OWN_FROM`].
 pub const L3_ENEMY_FROM: Option<u32> = Some(30);
