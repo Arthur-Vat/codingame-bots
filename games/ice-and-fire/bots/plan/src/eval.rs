@@ -102,7 +102,7 @@ use ice_and_fire_tactics::eval::{
 /// E141: the game turn from which the switches that curb the level-1
 /// trainings count ([`CROWD`], [`CROWD_BACK`], [`L1_OVER`], and the generator's
 /// `DEAD_END`).
-pub const SPAWN_FROM: u32 = 8;
+pub const SPAWN_FROM: u32 = 9;
 
 /// The lowest level of a unit whose moves count in [`exposed`] (E037): 1 to
 /// 3, or 4 for none (v016). Level 2 won the screening.
@@ -153,7 +153,7 @@ pub fn threatened(state: &State, seat: usize) -> i64 {
 
 /// The active cells of a side for which each of its mines counts one more
 /// than its income (E033).
-pub const MINE_PER_CELLS: i64 = 3;
+pub const MINE_PER_CELLS: i64 = 4;
 
 /// What each mine of a side with `cells` active cells counts beyond its
 /// income.
@@ -212,7 +212,7 @@ pub const EARLY_MINE_TURN: u32 = 15;
 
 /// What a safe mine counts more until [`EARLY_MINE_TURN`] (E058): 6 won the
 /// screening (4 and 8 did less).
-pub const EARLY_MINE_BONUS: i64 = 4;
+pub const EARLY_MINE_BONUS: i64 = 5;
 
 /// The active cells for which a safe mine counts one more until
 /// [`EARLY_MINE_TURN`] (E058): [`MINE_PER_CELLS`] in v024.
@@ -856,12 +856,12 @@ pub(crate) fn claimed_spots(state: &State, seat: usize, exposed: Bits) -> Bits {
 /// E141: the level-1 units of a side on its active cells that cost nothing,
 /// from game turn [`SPAWN_FROM`]; each beyond them costs [`L1_OVER`]. 5
 /// since E141 (screened 4 and 5).
-pub const L1_FREE: i64 = 4;
+pub const L1_FREE: i64 = 6;
 
 /// E141: what each level-1 unit of a side on its active cells beyond
 /// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]: 6 since E141
 /// (screened 4, 6 and 10); 0 for nothing (v038).
-pub const L1_OVER: i64 = 4;
+pub const L1_OVER: i64 = 5;
 
 /// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141). The
 /// evaluation counts it from the counts it shares ([`over_if_late`]); this is
