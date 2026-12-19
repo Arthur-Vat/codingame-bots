@@ -6,11 +6,11 @@ parent: ice-and-fire-v044
 hypothesis: Each turn's search starts cold, though in game turns 5 to 15 the position changes little from one turn to the next and last turn's search already found which actions pay and, in its lean deep step, a plan for this very turn. Starting warm from that work lets the 50 ms go further where E117 found the search short of good starts rather than of time, and beats ice-and-fire-v044.
 change: In game turns 5 to 15 (`WARM_TURNS`), `WARM_HINTS` starts the climbs from the gains the actions had in last turn's search (`WARM_POSITIVE`: only those above 0), and `WARM_PLAN` starts the first climb with the plan the lean deep step's leaf search found for this turn after the played plan, under the reply whose position is the nearest to this turn's, its commands that no longer apply dropped.
 release: none
-sprt: pending
+sprt: not run
 elo: pending
 pairs: pending
 full_time: pending
-decision: pending
+decision: dropped
 cg_rank: not reported
 ---
 
@@ -43,3 +43,14 @@ All against v044, 800 pairs each over 2 shards, the run's own maps; game turns 5
 | wpwh | +13.0 [−0.3, +26.5] |
 
 Only wpwh, both switches on, is above zero, and its interval touches zero; each switch alone is level. Among four variants one this high can come by chance, so wpwh is screened again on fresh maps (below), beside `wall`: the same switches from game turn 5 to the end of the game.
+
+## Confirmation
+
+[Run 50408265042](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50408265042), 1,600 pairs per variant over 4 shards, the run's own maps (new ones), no faults on either side.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E177 | wpwh | −3.0 [−12.7, +6.6] |
+| E177 | wall | +0.9 [−8.7, +10.5] |
+
+The first screening's +13.0 did not hold: on fresh maps wpwh is level, and so is the same warm start from game turn 5 to the end. Last turn's plan, carried over as hints or as a start, does not make the search stronger. Dropped.
