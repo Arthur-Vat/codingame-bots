@@ -10,7 +10,7 @@ sprt: accepted
 elo: +28.5 [+11.7, +45.5]
 pairs: 720
 full_time: +28.5 [+11.7, +45.5]
-decision: pending
+decision: promoted
 cg_rank: none
 ---
 

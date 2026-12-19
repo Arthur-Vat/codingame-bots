@@ -10,7 +10,7 @@ sprt: accepted
 elo: +23.9 [+10.5, +37.4]
 pairs: 640
 full_time: +23.9 [+10.5, +37.4]
-decision: pending
+decision: promoted
 cg_rank: "Legend, 2nd of 104 (2nd of 954 overall), score 32.97 (leader 37.38), ranking ended 2026-12-18: submitted through the API on the owner's approval before the SPRT ended, after 3 test games won against the default bot (submission 42031551, SHA-256 01cf3323f16175f038794ceefca75fa4cfd30f4e13bb6c7ee49cd532c20002e5); no timeout in its 160 ranking games"
 ---
 
