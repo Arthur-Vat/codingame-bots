@@ -32,3 +32,24 @@ games (collection at `1e12cf29b`), head to head:
 
 The first is a matter of position (the units E196 counts), the second of
 search: our root only offers cuts of at most 5 trainings, 4 of them.
+
+## Screening
+
+On GitHub (`screen.yml`), each variant against `ice-and-fire-v045` at
+CodinGame's speed and time, on the run's own maps; no faults on either side.
+`rc7` is `ROOT_CUTS` (7, 8), `rc8` (8, 12); `rx1` and `rx2` are
+`REPLY_CUT_EXTRA` 1 and 2; `cl48` and `cl56` are E197's `MAX_CLIMBS`.
+
+| Run | Variant | Pairs | Elo [95%] |
+|---|---|---:|---|
+| 50531496957 | rc7 | 800 | +6.5 [−3.4, +16.5] |
+| | rc8 | 800 | +7.8 [−3.0, +18.7] |
+| | cl48rc7 | 800 | +11.7 [−0.4, +23.9] |
+| | cl48rc8 | 800 | +5.2 [−7.7, +18.1] |
+| 50532925167 | rx1 | 800 | −0.0 [−7.9, +7.9] |
+| | rx2 | 800 | +10.0 [+2.0, +18.0] |
+| | cl56rc7rx2 | 800 | +9.6 [−1.7, +20.8] |
+| | cl56rc8rx2 | 800 | +20.0 [+8.1, +32.0] |
+
+Each change leads a little alone; together with more climbs, (8, 12) at the
+root and 2 more cells in the replies led by +20.

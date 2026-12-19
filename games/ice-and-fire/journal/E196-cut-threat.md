@@ -50,3 +50,30 @@ take at its next turn, not the cells their capture would cut off, and the
 shape term (E010) counts a side's joints and its largest possible cut,
 whoever can reach them. Nothing counts the cut a side can actually make at
 its next turn.
+
+## Screening
+
+On GitHub (`screen.yml`), each variant against `ice-and-fire-v045` at
+CodinGame's speed and time, on the run's own maps; no faults on either side.
+`CUT_THREAT_IDLE_PCT` is the share of the term counted for the side not to
+act (100 counts both alike), `CUT_THREAT_UNIT_PCT` adds the training cost of
+the units cut off.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50528142336 | control | none | 800 | −5.2 [−11.3, +0.9] |
+| | ct2 | `CUT_THREAT_QUARTERS` 2 | 800 | −8.3 [−21.9, +5.3] |
+| | ct4 | 4 | 800 | −3.5 [−17.1, +10.1] |
+| | ct8 | 8 | 800 | −27.4 [−42.1, −12.9] |
+| 50530650063 | ct4i0 | 4, idle side 0 | 800 | +10.9 [−3.1, +24.8] |
+| | ct4u50 | 4, units at 50% | 800 | −59.6 [−74.7, −44.8] |
+| | u100i0 | units alone at 100%, idle side 0 | 800 | −41.5 [−56.5, −26.6] |
+| | ct4s1 | 4, `SHAPE` 1 | 800 | −2.6 [−16.9, +11.7] |
+| 50532143270 | ct2i0 | 2, idle side 0 | 1,200 | +2.6 [−7.8, +13.0] |
+| | ct4i0 | 4, idle side 0 | 1,200 | +9.3 [−1.9, +20.5] |
+| | ct6i0 | 6, idle side 0 | 1,200 | −0.0 [−11.8, +11.8] |
+
+Counting the side not to act loses or does nothing: its cut waits a turn,
+while the side to act can meet it. Pricing the units cut off loses heavily.
+With the idle side at 0, 4 quarters led twice (+10.9 in 800 pairs, +9.3 in
+1,200), but 2 and 6 did not, so the peak may be partly noise.
