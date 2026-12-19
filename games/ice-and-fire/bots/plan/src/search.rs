@@ -155,6 +155,13 @@ const MEMORY_CAP: usize = 8 * CAP_SCALE;
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
 pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
+/// E200: a new plan whose score against the memory is no more than the best
+/// final score of the plans whose replies were searched, less this margin in
+/// points, has its own replies left unsearched, and its first action banned
+/// as after a climb that learns nothing; the plan played still has its
+/// replies searched (E027). `None`: every new plan's replies are searched
+/// (v046).
+pub(crate) const SKIP_WEAK: Option<i64> = None;
 /// E197: the steps of a climb, from its first, whose actions include the
 /// macro cuts (the cut finder was 12% of the search's work in E197's
 /// profile of v045); `usize::MAX` for every step (v045).
@@ -1364,6 +1371,8 @@ fn think_in(
     // Set when no first action left improves the plan (E029).
     let mut exhausted = false;
     let mut forced: Vec<Action> = Vec::new();
+    // E200: the best final score of the plans whose replies were searched.
+    let mut incumbent: Option<i64> = None;
     // The first climb starts with the strategic turn (E077).
     let mut start = search
         .guide
@@ -1396,11 +1405,24 @@ fn think_in(
         let stop = search.spent();
         let mut plan = plan;
         let mut more = false;
-        if !stop && !same {
+        // E200: a plan already below the best searched one by the margin
+        // keeps its replies unsearched.
+        let weak = match (SKIP_WEAK, incumbent) {
+            (Some(margin), Some(top)) => {
+                let bound = top.saturating_sub(margin);
+                !stop && !same && search.rate(&plan.end, &memory, bound) <= bound
+            }
+            _ => false,
+        };
+        if !stop && !same && !weak {
             let found =
                 known_answers(&plans, &plan.end).unwrap_or_else(|| search.answers(&plan.end));
             more = remember(&found, &mut memory);
             plan.own = Some(found);
+            if SKIP_WEAK.is_some() {
+                let score = search.final_score(&plan, &memory);
+                incumbent = Some(incumbent.map_or(score, |top| top.max(score)));
+            }
         }
         if !same {
             plans.push(plan);
