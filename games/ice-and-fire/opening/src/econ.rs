@@ -26,13 +26,13 @@ use ice_and_fire_engine::{Bits, Command, State, CELLS, HQ, SIZE};
 
 /// The opening is played while the territories are more than this many steps
 /// apart; at this gap or less the plan search plays.
-pub const GAP: u8 = 2;
+pub const GAP: u8 = 4;
 
 /// The game turn by which a purchase of the opening must pay back...
 pub const HORIZON: i64 = 15;
 /// ...but never fewer than this many turns from now, since a game between
 /// bots that survive the opening lasts about 20 turns.
-pub const MIN_TURNS_LEFT: i64 = 8;
+pub const MIN_TURNS_LEFT: i64 = 4;
 
 /// Cost of a level 1 unit.
 const UNIT_COST: i64 = 10;
