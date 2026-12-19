@@ -29,3 +29,54 @@ the cells the other side could take after the side to act has played.
 With every switch at v045's value the branch plays as v045: same answers on
 the 40 positions of the speed bank at 600 tries (callgrind, 2,283.7 million
 instructions).
+
+## Screening
+
+On GitHub (`screen.yml`), each variant against `ice-and-fire-v045` at
+CodinGame's speed and time, on each run's own maps, 1,200 pairs a variant;
+no faults of the variants (one timeout of `ice-and-fire-v045` against
+`s2`, one of `s2ct3`). `st1` is E196's term at 4 quarters with the side not to
+act at 0 and E197's `MAX_CLIMBS` 56; `st2` and `st3` add E198's `ROOT_CUTS`
+(7, 8) and (8, 12); `x` adds E198's `REPLY_CUT_EXTRA` 2. `s2` is `st2`; the
+later variants each change one thing of it.
+
+| Run | Variant | Change | Elo [95%] |
+|---|---|---|---|
+| 50534398304 | st1 | | +22.9 [+12.0, +33.9] |
+| | st2 | | +27.9 [+16.8, +38.9] |
+| | st3 | | +26.1 [+14.9, +37.4] |
+| | ti50 | `THREAT_IDLE_PCT` 50 alone | +0.6 [−10.7, +11.9] |
+| | ti25 | 25 alone | +8.4 [−2.8, +19.6] |
+| | c6 | `CUT_LENGTH` 6 alone | −0.6 [−7.8, +6.6] |
+| 50535363716 | st2x | | +14.2 [+2.9, +25.6] |
+| | st3x | | +15.4 [+4.1, +26.6] |
+| 50537155897 | s2 | | +23.8 [+12.5, +35.1] |
+| | s2l10 | `LEVEL2_DISCOUNT` 10 | +7.2 [−4.7, +19.2] |
+| | s2l20 | 20 | +15.9 [+4.7, +27.2] |
+| | s2ti25 | `THREAT_IDLE_PCT` 25 | +3.5 [−8.1, +15.0] |
+| | s2cl72 | `MAX_CLIMBS` 72 | +18.0 [+6.6, +29.3] |
+| | s2rc5 | `REPLY_CUTS` 5 | +15.4 [+3.7, +27.1] |
+| 50539235546 | s2u5 | `CUT_THREAT_UNIT_PCT` 5 | +16.8 [+5.4, +28.2] |
+| | s2u10 | 10 | +9.0 [−2.0, +20.0] |
+| | s2u20 | 20 | +11.9 [+0.4, +23.3] |
+| | s2ct3 | `CUT_THREAT_QUARTERS` 3 | +24.9 [+14.1, +35.8] |
+| | s2ct5 | 5 | +16.8 [+5.6, +28.0] |
+| | s2i25 | `CUT_THREAT_IDLE_PCT` 25 | +20.6 [+9.5, +31.7] |
+| 50540384331 | s2kt10 | `KILL_THREAT_PCT` 10 | +14.8 [+3.5, +26.1] |
+| | s2kt25 | 25 | +29.0 [+17.5, +40.6] |
+| | s2kt50 | 50 | +20.6 [+9.2, +32.0] |
+| 50541302927 | s2cs85 | `CLIMB_SHARE` 0.85 | +12.7 [+1.4, +24.1] |
+| | s2cs90 | 0.9 | +16.5 [+5.1, +28.0] |
+
+The three leads add up to about +25 (`s2`, twice), while each led by about
++10 alone. Nothing tried on top of `s2` led it clearly: the threats term
+of the side not to act at a share, the level-2 discount, more climbs or
+reply cuts, the units in the cut threat, its weight, and a longer climb share
+all scored at or below it, and the reply cuts 2 cells longer lowered the
+stack. The kill threat at 25% led its two neighbours and scored about as
+`s2`.
+
+With `s2`, the turns are bound by the time, not by the cap: in 3 local pairs
+of `s2` against itself at a time scale of 0.55, 7 of 216 turns after the
+first reached 56 climbs; most ran out of first actions and spent the rest in
+E029's forced climbs, whose plan was played in about a third of those turns.
