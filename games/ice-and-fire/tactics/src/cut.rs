@@ -15,7 +15,7 @@ use std::hash::BuildHasherDefault;
 use ice_and_fire_engine::{Bits, Command, Outcome, State, SIZE};
 
 /// Most trainings simulated by one call of [`cuts`], to bound its time.
-pub const MAX_NODES: usize = 10_000;
+pub const MAX_NODES: usize = 20_000;
 
 /// A short chain of trainings that removes opponent cells from its HQ's territory.
 #[derive(Clone, Debug, PartialEq, Eq)]

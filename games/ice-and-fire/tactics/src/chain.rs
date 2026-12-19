@@ -16,7 +16,7 @@ use ice_and_fire_engine::{Bits, Command, Outcome, State, CELLS, SIZE};
 pub const UNREACHABLE: i64 = i64::MAX;
 
 /// Most enemy towers [`chain_to`] tries to take on the way.
-const MAX_TOWER_VARIANTS: usize = 4;
+const MAX_TOWER_VARIANTS: usize = 8;
 
 /// The cheapest cost, in gold, for a seat to take each cell by a chain of
 /// trainings, on the costs of the state it was built from.
