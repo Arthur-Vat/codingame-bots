@@ -1150,6 +1150,13 @@ fn l3_front(state: &State, seat: usize) -> i64 {
 /// The number of terms of the score that [`WEIGHTS`] weighs.
 pub const TERMS: usize = 17;
 
+/// E185: the side to act that can pay now for its chain of trainings to the
+/// other's HQ (`ice_and_fire_tactics::eval::can_take_hq_now`) wins this turn,
+/// so it counts this many points more, and the shared evaluation's threat on
+/// its own HQ (`WIN / 2`, which assumes it passes) is left out. `None`: v044,
+/// which counts such a chance only as a standing threat ([`standing`]).
+pub const WIN_FIRST: Option<i64> = Some(1000);
+
 /// The weight of each term of the score, in percent (E116): 100 is the
 /// evaluation as it was, `term * weight / 100` what a term counts. In order,
 /// each term being ours less theirs: the shared evaluation's five parts of
@@ -1163,13 +1170,6 @@ pub const TERMS: usize = 17;
 /// games are not weighed. A quarter of the way from 100 to the weights
 /// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
 /// fit itself lost, a quarter, a half and three quarters of the way won.
-/// E185: the side to act that can pay now for its chain of trainings to the
-/// other's HQ (`ice_and_fire_tactics::eval::can_take_hq_now`) wins this turn,
-/// so it counts this many points more, and the shared evaluation's threat on
-/// its own HQ (`WIN / 2`, which assumes it passes) is left out. `None`: v044,
-/// which counts such a chance only as a standing threat ([`standing`]).
-pub const WIN_FIRST: Option<i64> = Some(1000);
-
 pub const WEIGHTS: [i64; TERMS] = [
     82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
