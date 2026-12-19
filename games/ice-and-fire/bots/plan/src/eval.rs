@@ -230,7 +230,7 @@ const SHAPE: i64 = 2;
 /// ice-and-fire-v032: +75.4 and +67.7 in screening on two seeds.
 pub const SHAPE_REACH: u8 = 1;
 /// See [`SHAPE_REACH`].
-pub const SHAPE_NEAR: u8 = 4;
+pub const SHAPE_NEAR: u8 = 2;
 /// See [`SHAPE_REACH`].
 pub const SHAPE_FAR: u8 = 5;
 
@@ -619,9 +619,9 @@ pub const HQ_BONUS: i64 = 0;
 /// Halves of the gold left after paying for that chain that count too (2,
 /// all of it, won the screening), up
 /// to [`HQ_MARGIN_CAP`] (E042).
-pub const HQ_MARGIN_HALVES: i64 = 3;
+pub const HQ_MARGIN_HALVES: i64 = 1;
 /// The most of that gold counted.
-pub const HQ_MARGIN_CAP: i64 = 150;
+pub const HQ_MARGIN_CAP: i64 = 60;
 
 /// What a side whose margin (`ice_and_fire_tactics::eval::margin`) is
 /// `margin` counts for its standing threat on the enemy HQ (E042).
@@ -645,7 +645,7 @@ pub const MARGIN_MOVER_LEVEL: u8 = 2;
 pub const IDLE_STEP: i64 = 2;
 
 /// The farthest distance counted (E060).
-pub const IDLE_CAP: i64 = 6;
+pub const IDLE_CAP: i64 = 3;
 
 /// The highest level of a unit counted (E060).
 pub const IDLE_LEVEL: u8 = 3;
@@ -1104,10 +1104,10 @@ pub const L3_FRONT: i64 = 20;
 /// See [`L3_FRONT`]: the side's own level 3s at the front count for it once
 /// the free cells of the map (owned by neither side) are at most this many
 /// (`u32::MAX`: always; `None`: never).
-pub const L3_OWN_FROM: Option<u32> = Some(45);
+pub const L3_OWN_FROM: Option<u32> = Some(20);
 /// See [`L3_FRONT`]: the enemy's level 3s at the side's front count against
 /// it once the free cells are at most this many, as [`L3_OWN_FROM`].
-pub const L3_ENEMY_FROM: Option<u32> = Some(45);
+pub const L3_ENEMY_FROM: Option<u32> = Some(20);
 
 /// The level-3 units of `seat` on its active cells next to the enemy's
 /// active land (E163, [`L3_FRONT`]).
