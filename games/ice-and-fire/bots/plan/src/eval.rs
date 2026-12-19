@@ -197,7 +197,7 @@ pub const SURPLUS_GOLD: i64 = 30;
 
 /// E142: the percent of the gold above [`SURPLUS_GOLD`] that it costs: 0
 /// for nothing (v039).
-pub const SURPLUS_SHARE: i64 = 20;
+pub const SURPLUS_SHARE: i64 = 0;
 
 /// What the gold of `seat` above [`SURPLUS_GOLD`] costs it (E142).
 pub(crate) fn surplus(state: &State, seat: usize) -> i64 {
@@ -210,7 +210,7 @@ pub(crate) fn surplus(state: &State, seat: usize) -> i64 {
 /// The last game turn on which a safe mine counts [`EARLY_MINE_BONUS`] more
 /// and one more per [`EARLY_MINE_PER_CELLS`] active cells (E058): 0 for
 /// none (v024); 15 won the screening (12 and 18 did less).
-pub const EARLY_MINE_TURN: u32 = 13;
+pub const EARLY_MINE_TURN: u32 = 17;
 
 /// What a safe mine counts more until [`EARLY_MINE_TURN`] (E058): 6 won the
 /// screening (4 and 8 did less). E189: 4, with the rest of E188's low corner.
@@ -218,7 +218,7 @@ pub const EARLY_MINE_BONUS: i64 = 4;
 
 /// The active cells for which a safe mine counts one more until
 /// [`EARLY_MINE_TURN`] (E058): [`MINE_PER_CELLS`] in v024.
-pub const EARLY_MINE_PER_CELLS: i64 = 2;
+pub const EARLY_MINE_PER_CELLS: i64 = 4;
 
 /// The weight of a joint and of a cell that one capture cuts off.
 const SHAPE: i64 = 2;
@@ -230,7 +230,7 @@ const SHAPE: i64 = 2;
 /// its distance from it, fully up to [`SHAPE_NEAR`] steps, then less and
 /// less to nothing at [`SHAPE_FAR`]. 1 with 3 steps (k3) is
 /// ice-and-fire-v032: +75.4 and +67.7 in screening on two seeds.
-pub const SHAPE_REACH: u8 = 2;
+pub const SHAPE_REACH: u8 = 1;
 /// See [`SHAPE_REACH`]: 3 before E189. E189: 2, with the rest of E190's step.
 pub const SHAPE_NEAR: u8 = 2;
 /// See [`SHAPE_REACH`].

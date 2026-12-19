@@ -42,7 +42,7 @@ pub const LOSS: i64 = 1_000;
 /// The longest cut the exposure looks at, in trainings.
 const CUT_LENGTH: usize = 5;
 /// The enemy's cuts that [`exposure`] weighs, the cut finder's best first.
-const CUTS_KEPT: usize = 12;
+const CUTS_KEPT: usize = 4;
 
 /// The score's setting: turns into the middle game at which the economy is
 /// counted ([`TURNS`] for the score of E004; others to check that a ranking
