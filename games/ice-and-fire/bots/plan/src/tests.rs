@@ -675,14 +675,14 @@ fn the_cut_threat_finds_the_largest_cut_of_one_capture() {
     let mut cuts = 0;
     for seed in 1..40 {
         for state in positions(seed, &PHASES) {
-            for side in 0..2 {
+            for (side, &hq) in HQ.iter().enumerate() {
                 let active = state.active(side);
                 let cells = exposed(&state, side);
                 let mut most = 0i64;
-                if active.test(HQ[side]) {
-                    for v in cells.and_not(Bits::cell(HQ[side])).iter() {
+                if active.test(hq) {
+                    for v in cells.and_not(Bits::cell(hq)).iter() {
                         let rest = active.and_not(Bits::cell(v));
-                        let mut region = Bits::cell(HQ[side]);
+                        let mut region = Bits::cell(hq);
                         loop {
                             let next = (region | region.neighbours()) & rest;
                             if next == region {
@@ -695,7 +695,7 @@ fn the_cut_threat_finds_the_largest_cut_of_one_capture() {
                 }
                 for _ in 0..2 {
                     let units = CutUnits::of(&state, side);
-                    let found = exposed_cut(active, HQ[side], cells, units);
+                    let found = exposed_cut(active, hq, cells, units);
                     assert_eq!(found, CUT_THREAT_QUARTERS * most, "seed {seed} side {side}");
                 }
                 cuts += usize::from(most > 0);
