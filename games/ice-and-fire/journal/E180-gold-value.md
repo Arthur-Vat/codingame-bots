@@ -36,3 +36,16 @@ All against v044, 800 pairs each over 2 shards, the run's own maps.
 | g110 | 110 | all |
 | g130 | 130 | all |
 | g110p | 110 | game turns 5 to 15 |
+
+## Screening
+
+[Run 50405210665](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50405210665), 800 pairs per variant, 2 shards, no faults on either side.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E180 | g95 | −10.4 [−25.5, +4.6] |
+| E180 | g110 | +10.4 [−4.3, +25.1] |
+| E180 | g130 | −0.9 [−15.8, +14.0] |
+| E180 | g110p | +12.2 [−3.0, +27.4] |
+
+Both variants at 110 are above zero, in every turn or in turns 5 to 15 alone; 95 is below, 130 level. Each interval reaches zero. They are screened again on fresh maps, 1,600 pairs each, with 100 and 120 in turns 5 to 15 for the shape of the curve.
