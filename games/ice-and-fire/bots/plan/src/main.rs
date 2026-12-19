@@ -182,7 +182,7 @@ const OPENING_SAFE_SPOT: u8 = u8::MAX;
 /// How much less a cell is worth to the opening's moves and trainings for
 /// each of our units next to it (E051): 0 in v022; 2 won the screening (4
 /// did less, 8 and 16 lost). E189: 1, with the rest of E188's low corner.
-const OPENING_CROWD: i64 = 1;
+const OPENING_CROWD: i64 = 0;
 
 /// E133: whom the opening picks the tie order for, raw or mirrored, by a
 /// playout of both sides' greedy openings up to the handover (the order with
@@ -194,7 +194,7 @@ const TIE_PICK: TiePick = TiePick::Blue;
 /// screening (17 and 19 did not gain, 21 lost), so that the opening buys a
 /// few more units once they spread (E051). E189: 16, with the rest of
 /// E188's low corner.
-const OPENING_HORIZON: i64 = 16;
+const OPENING_HORIZON: i64 = 14;
 
 /// The cells a unit is expected to take after the territories meet
 /// (`Params::after_contact`, E056): 0 in v023.

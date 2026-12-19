@@ -214,7 +214,7 @@ pub const EARLY_MINE_TURN: u32 = 15;
 
 /// What a safe mine counts more until [`EARLY_MINE_TURN`] (E058): 6 won the
 /// screening (4 and 8 did less). E189: 4, with the rest of E188's low corner.
-pub const EARLY_MINE_BONUS: i64 = 4;
+pub const EARLY_MINE_BONUS: i64 = 2;
 
 /// The active cells for which a safe mine counts one more until
 /// [`EARLY_MINE_TURN`] (E058): [`MINE_PER_CELLS`] in v024.
@@ -869,7 +869,7 @@ pub const L1_FREE: i64 = 4;
 /// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]: 6 since E141
 /// (screened 4, 6 and 10); 0 for nothing (v038). E189: 4, with the rest of
 /// E188's low corner.
-pub const L1_OVER: i64 = 4;
+pub const L1_OVER: i64 = 2;
 
 /// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141). The
 /// evaluation counts it from the counts it shares ([`over_if_late`]); this is
