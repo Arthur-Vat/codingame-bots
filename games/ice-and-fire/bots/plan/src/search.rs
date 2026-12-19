@@ -161,7 +161,7 @@ pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
 /// as after a climb that learns nothing; the plan played still has its
 /// replies searched (E027). `None`: every new plan's replies are searched
 /// (v046).
-pub(crate) const SKIP_WEAK: Option<i64> = None;
+pub(crate) const SKIP_WEAK: Option<i64> = Some(0);
 /// E197: the steps of a climb, from its first, whose actions include the
 /// macro cuts (the cut finder was 12% of the search's work in E197's
 /// profile of v045); `usize::MAX` for every step (v045).
