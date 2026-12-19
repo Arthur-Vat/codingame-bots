@@ -1,0 +1,40 @@
+---
+id: E182
+date: 2026-12-19
+pull_request: "none yet"
+parent: ice-and-fire-v044
+hypothesis: Exact speed-ups of v044's evaluation, engine and cost floods, which leave every answer unchanged, let the search try more plans in CodinGame's time and beat `ice-and-fire-v044`.
+change: 13 speed-ups of the evaluation (side parts and unit counts computed once, idle units counted until all are seen, the weakness cache keyed on the joints near the enemy, a cheaper cache slot), of the shared cost floods (bucketed, stopping at the goal), of the engine (captures' cell tests, incomes kept at a start of turn), of the opponent's replies (one start of its turn for all) and of the cut finder's hasher.
+release: none
+sprt: pending
+elo: pending
+pairs: pending
+full_time: pending
+decision: pending
+cg_rank: not reported
+---
+
+## Why
+
+The owner asked (2026-12-18) for work at several levels, this being the second direction
+(D2): time. More time is worth much to v042's search (E156: half the time −62 Elo, twice the
+time +38), and E157's exact speed-ups (about 30% faster) passed their SPRT at +8.4. A
+callgrind profile of v044 on 8 positions put the cost floods (14%), the engine's `apply`
+(14%) and the evaluation's weakness (13%) first.
+
+## Change
+
+An `implementer` agent made the speed-ups, one commit each (`perf(ice-and-fire): ...` on
+this branch), each checked to answer as v044 on the speed bank. A last commit keeps clippy
+clean (two reference functions now used only by the tests and the analysis).
+
+## Checks
+
+- Same answers as v044 on the 200 positions of `bots/plan/speed-bank.txt`, at 600 and at
+  2,000 tries (`speed --answers` on v044, `--expect` on this branch, both exit 0).
+- Time on that bank at 600 tries, 9 runs of each build interleaved on one machine (a session's
+  machine, noisy): median 1,655.5 ms for v044 and 1,309.4 ms for this branch, −20.9%.
+- The engine's tests pass, among them its parity with the referee on thousands of random
+  games; the arena judges with the referee, which is unchanged.
+- `cargo fmt`, clippy with and without `analysis`, the tests of the engine, the tactics and
+  the plan bot; the bundle is 69,595 characters and compiles alone.
