@@ -260,8 +260,35 @@ fn weakness(state: &State, seat: usize) -> i64 {
     } else {
         state.active(1 - seat)
     };
+    let index = slot_of(active, enemy, seat);
+    let hit = WEAKNESS.with(|cache| {
+        let slot = &cache.borrow()[index];
+        (slot.0 == active && slot.1 == enemy && slot.2 == seat as u8 + 1).then_some(slot.3)
+    });
+    if let Some(value) = hit {
+        return value;
+    }
+    let value = if SHAPE_REACH == 0 {
+        weakness_of(active, HQ[seat])
+    } else if SHAPE_REACH == 1 {
+        weakness_by_joints(state, seat, active, enemy)
+    } else {
+        let d = ice_and_fire_opening::econ::distances(state, enemy);
+        let mut weights = [0u8; CELLS];
+        for (w, &steps) in weights.iter_mut().zip(d.iter()) {
+            *w = joint_weight(SHAPE_REACH, SHAPE_NEAR, SHAPE_FAR, steps);
+        }
+        weakness_weighted(active, HQ[seat], &weights)
+    };
+    WEAKNESS.with(|cache| cache.borrow_mut()[index] = (active, enemy, seat as u8 + 1, value));
+    value
+}
+
+/// The slot of a cache of [`weakness`] of the territory `active` for the
+/// enemy's `other` (its land or its joints) and `seat`.
+fn slot_of(active: Bits, other: Bits, seat: usize) -> usize {
     let [a, b, c] = active.words();
-    let [e, f, g] = enemy.words();
+    let [e, f, g] = other.words();
     let mut hash = (a
         ^ b.rotate_left(21)
         ^ c.rotate_left(42)
@@ -269,49 +296,59 @@ fn weakness(state: &State, seat: usize) -> i64 {
         ^ seat as u64)
         .wrapping_mul(0x9e37_79b9_7f4a_7c15);
     hash ^= hash >> 29;
-    let index = (hash as usize) & (WEAKNESS_SLOTS - 1);
-    WEAKNESS.with(|cache| {
-        let mut cache = cache.borrow_mut();
-        let slot = &mut cache[index];
-        if slot.0 == active && slot.1 == enemy && slot.2 == seat as u8 + 1 {
-            return slot.3;
-        }
-        let value = if SHAPE_REACH == 0 {
-            weakness_of(active, HQ[seat])
-        } else if SHAPE_REACH == 1 {
-            // The cells within SHAPE_NEAR steps of the enemy's land, as
-            // `econ::distances` counts steps (through cells of the map).
-            let valid = state.map().valid;
-            let mut near = enemy & valid;
-            for _ in 0..SHAPE_NEAR {
-                near = (near | near.neighbours()) & valid;
-            }
-            weakness_near(active, HQ[seat], near)
-        } else {
-            let d = ice_and_fire_opening::econ::distances(state, enemy);
-            let mut weights = [0u8; CELLS];
-            for (w, &steps) in weights.iter_mut().zip(d.iter()) {
-                *w = joint_weight(SHAPE_REACH, SHAPE_NEAR, SHAPE_FAR, steps);
-            }
-            weakness_weighted(active, HQ[seat], &weights)
-        };
-        *slot = (active, enemy, seat as u8 + 1, value);
-        value
-    })
+    (hash as usize) & (WEAKNESS_SLOTS - 1)
 }
 
-/// Slots of the cache of [`weakness`], a power of two.
+/// [`weakness`] with [`SHAPE_REACH`] 1, which is a function of the
+/// territory and of its joints near the enemy's land, the cells of `near`
+/// (within [`SHAPE_NEAR`] steps of the enemy's active land, as
+/// `econ::distances` counts steps, through cells of the map) that
+/// [`possibly_cut`] leaves: no joint, no weakness; else a second cache is
+/// keyed by them, so that two enemy lands with the same joints near them
+/// share a value.
+fn weakness_by_joints(state: &State, seat: usize, active: Bits, enemy: Bits) -> i64 {
+    let root = HQ[seat];
+    if !active.test(root) {
+        return 0;
+    }
+    let valid = state.map().valid;
+    let mut near = enemy & valid;
+    for _ in 0..SHAPE_NEAR {
+        near = (near | near.neighbours()) & valid;
+    }
+    let joints = (possibly_cut(active) & near).and_not(Bits::cell(root));
+    if joints.is_empty() {
+        return 0;
+    }
+    let index = slot_of(active, joints, seat);
+    let hit = JOINTS.with(|cache| {
+        let slot = &cache.borrow()[index];
+        (slot.0 == active && slot.1 == joints && slot.2 == seat as u8 + 1).then_some(slot.3)
+    });
+    if let Some(value) = hit {
+        return value;
+    }
+    let value = weakness_joints(active, root, joints);
+    debug_assert_eq!(value, weakness_near(active, root, near));
+    JOINTS.with(|cache| cache.borrow_mut()[index] = (active, joints, seat as u8 + 1, value));
+    value
+}
+
+/// Slots of the caches of [`weakness`], a power of two.
 const WEAKNESS_SLOTS: usize = 1 << 15;
 
 thread_local! {
     /// [`weakness`] by territory, the enemy's active land (empty when
     /// [`SHAPE_REACH`] is 0) and seat (the seat plus one, 0 for an empty
-    /// slot), so that a territory a search meets again is not searched again:
-    /// most actions leave one side's territory as it was. The map is not in
-    /// the key: a bot plays one map, but the analysis modes, which read
-    /// positions of many games in one thread, could reuse a value of another
-    /// map with the same two lands.
+    /// slot), so that a territory a search meets again is not searched
+    /// again: most actions leave one side's territory as it was. The map is
+    /// not in the key: a bot plays one map, but the analysis modes, which
+    /// read positions of many games in one thread, could reuse a value of
+    /// another map with the same two lands.
     static WEAKNESS: std::cell::RefCell<Vec<(Bits, Bits, u8, i64)>> =
+        std::cell::RefCell::new(vec![(Bits::EMPTY, Bits::EMPTY, 0, 0); WEAKNESS_SLOTS]);
+    /// [`weakness_by_joints`] by territory, joints and seat, as above.
+    static JOINTS: std::cell::RefCell<Vec<(Bits, Bits, u8, i64)>> =
         std::cell::RefCell::new(vec![(Bits::EMPTY, Bits::EMPTY, 0, 0); WEAKNESS_SLOTS]);
 }
 
@@ -375,8 +412,20 @@ pub fn weakness_near(active: Bits, root: usize, near: Bits) -> i64 {
     if !active.test(root) {
         return 0;
     }
+    let left = (possibly_cut(active) & near).and_not(Bits::cell(root));
+    let value = weakness_joints(active, root, left);
+    debug_assert_eq!(value, weakness_near_from_hq(active, root, near));
+    value
+}
+
+/// [`weakness_near`] given its joints, the cells of `near` that
+/// [`possibly_cut`] leaves, but the HQ: the value depends on `near` only
+/// through them.
+fn weakness_joints(active: Bits, root: usize, mut left: Bits) -> i64 {
+    if !active.test(root) {
+        return 0;
+    }
     let total = active.count();
-    let mut left = (possibly_cut(active) & near).and_not(Bits::cell(root));
     let mut joints = 0i64;
     let mut most = 0i64;
     let mut add = |region: Bits| {
@@ -412,9 +461,7 @@ pub fn weakness_near(active: Bits, root: usize, near: Bits) -> i64 {
         left = left.and_not(layer);
         seen |= layer;
     }
-    let value = (joints + most) / 4;
-    debug_assert_eq!(value, weakness_near_from_hq(active, root, near));
-    value
+    (joints + most) / 4
 }
 
 /// [`weakness_near`] with each flood from the HQ alone, as first written:
