@@ -171,3 +171,101 @@ fn evaluate_with_movers_gives_each_seat_its_own_movers() {
         "{differ} positions where moves change a margin"
     );
 }
+
+/// Rows with red's row 0 and column 11 down to y = `last`, then `rest`
+/// (the cells of column 11 below), all active.
+fn column_rows(last: usize, rest: [&'static str; 12]) -> [&'static str; 12] {
+    const ROW0: &str = "OOOOOOOOOOOO";
+    const RED: &str = "###########O";
+    let mut rows = rest;
+    rows[0] = ROW0;
+    for row in rows.iter_mut().take(last + 1).skip(1) {
+        *row = RED;
+    }
+    rows
+}
+
+/// Red's land with a blue tower on (11, 10) and blue's HQ below.
+fn tower_position(gold: i64) -> State {
+    const VOID: &str = "###########.";
+    let mut rest = [VOID; 12];
+    rest[10] = "###########X";
+    rest[11] = "###########X";
+    Position {
+        rows: column_rows(9, rest),
+        gold: [gold, 0],
+        buildings: &[(1, 2, 11, 10)],
+        units: &[],
+    }
+    .state()
+}
+
+#[test]
+fn a_chain_that_first_destroys_an_enemy_tower_is_found() {
+    // The tower on (11, 10) keeps units below level 3 out of it: the static
+    // search prices that cell at 30 and the HQ at 10 more on the starting
+    // position, but after TRAIN 3 destroys the tower, TRAIN 1 takes the HQ.
+    // 40 gold pays for both; 39 does not.
+    let state = tower_position(40);
+    assert!(can_take_hq_now(&state, 0));
+    let chain = crate::chain::chain_to(&state, HQ[1], 40).expect("a chain");
+    let mut played = state.clone();
+    for command in &chain.commands {
+        assert!(played.apply(*command), "{command:?}");
+    }
+    assert_eq!(played.outcome(), Some(Outcome::Win(0)));
+    assert!(!can_take_hq_now(&tower_position(39), 0));
+}
+
+/// Red holds row 0 and column 11 down to (11, 8), where a level 1 unit that
+/// has not moved stands; (11, 9) and (11, 10) are neutral.
+fn unit_position(gold: i64) -> State {
+    const VOID: &str = "###########.";
+    let mut rest = [VOID; 12];
+    rest[11] = "###########X";
+    Position {
+        rows: column_rows(8, rest),
+        gold: [gold, 0],
+        buildings: &[],
+        units: &[(0, 1, 1, 11, 8)],
+    }
+    .state()
+}
+
+#[test]
+fn a_chain_that_needs_a_unit_to_move_first_is_found() {
+    // The unit steps to (11, 9); then TRAIN 1 on (11, 10) and (11, 11) cost
+    // 20. Without the unit's move, three trainings (30) would be needed.
+    assert!(can_take_hq_now(&unit_position(20), 0));
+    assert!(!can_take_hq_now(&unit_position(19), 0));
+}
+
+#[test]
+fn the_side_that_is_not_to_act_cannot_take_the_hq_now() {
+    // Red wins from this position, so blue, not to act, gets false.
+    let state = tower_position(40);
+    assert!(can_take_hq_now(&state, 0));
+    assert!(!can_take_hq_now(&state, 1));
+}
+
+/// Red's land down column 11 to `last`, neutral cells below it.
+fn free_path(last: usize, gold: i64) -> State {
+    const VOID: &str = "###########.";
+    let mut rest = [VOID; 12];
+    rest[11] = "###########X";
+    Position {
+        rows: column_rows(last, rest),
+        gold: [gold, 0],
+        buildings: &[],
+        units: &[],
+    }
+    .state()
+}
+
+#[test]
+fn the_prefilter_boundary_is_gold_over_ten_steps() {
+    // With 20 gold, (11, 9) is 2 steps from blue's HQ: two trainings win.
+    // (11, 8) is 3 steps away: the pre-filter says no.
+    assert!(can_take_hq_now(&free_path(9, 20), 0));
+    assert!(!can_take_hq_now(&free_path(8, 20), 0));
+}

@@ -5,7 +5,9 @@
 
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 
-use crate::chain::{cost_to, cost_to_moving_within, cost_to_within, reach_and_cost, UNREACHABLE};
+use crate::chain::{
+    chain_to, cost_to, cost_to_moving_within, cost_to_within, reach_and_cost, UNREACHABLE,
+};
 
 /// Score of a won or lost game.
 pub const WIN: i64 = 1_000_000;
@@ -160,7 +162,11 @@ fn may_threaten(state: &State, seat: usize, target: usize) -> bool {
 /// chain of trainings (its units that may still move stepping first) that
 /// takes the other side's HQ: it then wins this turn (E185). The search is
 /// skipped when no cell it owns lies within its gold / 10 steps of that HQ
-/// and no unit within one more, as in [`may_threaten`].
+/// and no unit within one more, as in [`may_threaten`]. The static search
+/// prices the cells on the starting position, so a chain that first takes or
+/// cuts off an enemy tower is missed there; when it finds no chain and the
+/// enemy owns a tower, `chain_to`, which replans after each training and
+/// tries enemy towers as stops, is asked then (E194).
 pub fn can_take_hq_now(state: &State, seat: usize) -> bool {
     if seat != state.to_act() || state.outcome().is_some() {
         return false;
@@ -177,7 +183,10 @@ pub fn can_take_hq_now(state: &State, seat: usize) -> bool {
             return false;
         }
     }
-    cost_to_within(state, seat, true, target, gold) != UNREACHABLE
+    if cost_to_within(state, seat, true, target, gold) != UNREACHABLE {
+        return true;
+    }
+    !(state.towers() & state.owned(1 - seat)).is_empty() && chain_to(state, target, gold).is_some()
 }
 
 /// The cells within each distance of `target`, an HQ: `balls(target)[d]`
