@@ -150,7 +150,7 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 
 /// Replies kept in the memory.
-const MEMORY_CAP: usize = 10 * CAP_SCALE;
+const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
