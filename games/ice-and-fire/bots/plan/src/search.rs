@@ -153,7 +153,7 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 /// [`MEMORY_CAP`] most damaging, is the evaluation after it less the
 /// evaluation after the opponent passes, rather than the evaluation after it
 /// alone (false before E206).
-const RELATIVE_DAMAGE: bool = false;
+const RELATIVE_DAMAGE: bool = true;
 
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
