@@ -1,7 +1,7 @@
 ---
 id: E155
 date: 2026-12-14
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v042
 hypothesis: The evaluation's 17 weights fitted to the values the deep teacher (E118, about 84 Elo stronger than v042) gives middle-game positions make today's two half-turn search score positions more as a search two half-turns deeper would, and beat `ice-and-fire-v042`.
 change: None kept; the bot is v042's. The candidates were the evaluation's 17 weights fitted to the teacher, by value (screened, lost) and by ranking (not screened). Tools kept: the plan bot's analysis mode `teacher` (`bots/plan/src/analysis/teacher.rs`: labels, candidate rows, `--weights`), the study `teacher` of `scripts/study.sh`, and the fit and gate scripts in `research/codingame/2026-12-14-teacher-fit/`.

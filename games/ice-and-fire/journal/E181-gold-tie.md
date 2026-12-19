@@ -1,7 +1,7 @@
 ---
 id: E181
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: Among today's near ties, preferring the plan that keeps more gold picks the plan a search one turn deeper would choose more often, and beats `ice-and-fire-v044`.
 change: E152's near-tie choice adds a bonus a piece of gold the plan keeps after our commands (`GOLD_TIE`: the width of the near ties and the bonus a gold).

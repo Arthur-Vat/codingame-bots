@@ -1,7 +1,7 @@
 ---
 id: ENNN
 date: YYYY-MM-DD
-pull_request: "#NN"
+pull_request: "#497"
 parent: the release (or baseline bot) the candidate is tested against
 hypothesis: One sentence on what should get stronger, and why.
 change: One sentence on what the code does differently.

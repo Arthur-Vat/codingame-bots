@@ -1,7 +1,7 @@
 ---
 id: E171
 date: 2026-12-18
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: From game turn 8 to 12 we spend on towers what zasmu spends on level-1 trainings onto our cells, and from turn 9 our units stay near 5.2 while zasmu's grow to 6.7. Towers weighed less in the early middle game should turn that gold into units and cells.
 change: Up to game turn `TOWER_EARLY_UNTIL`, towers weigh `TOWER_EARLY_WEIGHT` percent instead of 81 (the material term of 10 a tower; their effect on the threatened cells is unchanged).

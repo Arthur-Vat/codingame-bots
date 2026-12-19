@@ -1,7 +1,7 @@
 ---
 id: E184
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: Charging a position where the opponent could pay for its chain of trainings to our HQ within two of its turns makes the search see the HQ race a turn sooner, as a search one turn deeper does, and beats `ice-and-fire-v044`.
 change: The plan bot's evaluation takes `TWO_TURN_THREAT` points from a side whose opponent cannot pay for its chain to the side's HQ at its next turn but could with one more turn's income (and, in one variant, adds them for the side's own such chance).

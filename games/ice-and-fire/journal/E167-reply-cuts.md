@@ -1,7 +1,7 @@
 ---
 id: E167
 date: 2026-12-18
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: In v044's CodinGame games against zasmu, 8.4% of the training cost of our units that zasmu kills at turns 9 to 16 is killed by replies our search does not model; modelling more of the opponent's cuts, alone or two at once, should foresee them and keep those units.
 change: The opponent's replies hold its best 6 or 12 cuts instead of 3 (`REPLY_CUTS`), and a reply made of its two best cuts it can pay together, among its best 6 (`PAIR_POOL`).

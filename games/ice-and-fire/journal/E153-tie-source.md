@@ -1,7 +1,7 @@
 ---
 id: E153
 date: 2026-12-14
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v042
 hypothesis: E152's gain comes from the information in the mean of a near tie's replies, not only from leaving the worst-case pick, so a near tie picked at random does worse than v042, and a better second criterion (the second-worst reply, or the mean with each reply counted once) does better.
 change: Three switches beside E152's (`bots/plan/src/search.rs`): `NEAR_RANDOM` picks a near tie at random, seeded by the best plan's commands and score; `NEAR_KTH` ranks near ties by the reply that many places above the worst; `NEAR_DEDUP` counts once an own reply that is also in the memory. All off is v042.

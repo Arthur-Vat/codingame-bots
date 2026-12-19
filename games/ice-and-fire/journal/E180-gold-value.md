@@ -1,7 +1,7 @@
 ---
 id: E180
 date: 2026-12-18
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: A one-turn search with a static evaluation spends its gold too soon: gold kept buys next turn's options (a level-2 or level-3 training, a cut, an answer to the opponent's move), which the evaluation does not see. Our deep step, which sees our next turn, spends less, keeps more gold and takes fewer cells at once than v044 in game turns 7 to 15; a higher weight for gold makes the one-turn search play more like it and beats ice-and-fire-v044.
 change: The gold term's weight (`WEIGHTS[0]`, 82 in v044) raised in every turn, or in game turns 5 to 15 only (`PHASE_WEIGHTS`, E176).

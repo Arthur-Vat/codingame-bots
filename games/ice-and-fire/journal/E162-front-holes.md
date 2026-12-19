@@ -1,7 +1,7 @@
 ---
 id: E162
 date: 2026-12-17
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v043
 hypothesis: Charging the evaluation, at game turns 7 to 12, for each hole in our front (an active cell next to the enemy's land with no unit of ours, not the HQ and not guarded by a tower), which an enemy level 1 takes for 10 gold or a move, keeps fewer cheap entries open at the contact and beats `ice-and-fire-v043`.
 change: "`HOLE` and `HOLE_TURNS` in `bots/plan/src/eval.rs`: `HOLE` times the enemy's holes less ours, at game turns `HOLE_TURNS` only; 0 is v043."

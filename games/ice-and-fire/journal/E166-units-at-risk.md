@@ -1,7 +1,7 @@
 ---
 id: E166
 date: 2026-12-18
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: In the CodinGame games, zasmu kills 27% of our unguarded level-1 units at the front at its next turn (we kill 15% of its), mostly by cutting off one-cell tips; counting the units that can be killed next turn in the evaluation should make the bot keep fewer units where they die and set up more kills of its own.
 change: A term charges a share of the training cost of a side's units that the enemy can take or cut off at its next turn, and credits a share of the enemy's; every switch is off by default.

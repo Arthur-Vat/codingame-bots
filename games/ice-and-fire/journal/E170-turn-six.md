@@ -1,7 +1,7 @@
 ---
 id: E170
 date: 2026-12-18
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: As the second player (blue), v044's opening trains at game turn 6 in only 27% of its CodinGame games against zasmu, where zasmu trains in 100% and our search, left alone, in 100%; the turn without a training costs 0.7 cells that turn and a unit from then on. Handing the turn to the search when the opening would keep the gold of a training should gain those cells.
 change: `HANDOVER_IDLE` on (E067's variant h): from game turn 6, the first turn the opening would buy nothing while we hold 10 gold, the search plays from then on.

@@ -1,7 +1,7 @@
 ---
 id: E187
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: A designed experiment on 15 of the search's limits and the evaluation's constants, all moved at once, measures each one's effect on game results, and the constants moved along the measured effects beat `ice-and-fire-v044`.
 change: Each run of the design sets 15 constants of the plan bot to a low or a high level around v044's.

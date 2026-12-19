@@ -1,7 +1,7 @@
 ---
 id: E173
 date: 2026-12-18
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: Our search foresees 92% of the units zasmu cuts off or kills at game turns 8 to 11 and accepts the loss, because the evaluation after the reply values a lost level-1 unit at about 5 points. Taking a share of the training cost of the units a modelled reply removes from that reply's score should make the search avoid those losses, without making trainings cheaper as heavier units (E172) would.
 change: `KILL_SHARE`, in percent: each modelled reply's evaluation (the plan's worst reply, the damage that orders the replies, and the final choice) loses that share of the training cost of our units it removes; 50, 100 or 200.

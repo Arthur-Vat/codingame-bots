@@ -1,7 +1,7 @@
 ---
 id: E154
 date: 2026-12-14
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v042
 hypothesis: Near ties ranked by a soft worst case of their replies, the worst counting most and milder replies less, the more so later in the game, pick better plans than v042's plain mean, because the soft worst case predicts the damage of real replies better than both the worst case and the mean.
 change: Two switches beside E152's (`bots/plan/src/search.rs`): `NEAR_SOFT` ranks near ties by the mean of their replies each weighing `exp(-(value - worst) / tau)`, `tau` by game turn; `NEAR_CLIMB` by a mean in which the opponent's climb found for the plan itself weighs more. Both off is v042.

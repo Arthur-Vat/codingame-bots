@@ -1,7 +1,7 @@
 ---
 id: E177
 date: 2026-12-18
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: Each turn's search starts cold, though in game turns 5 to 15 the position changes little from one turn to the next and last turn's search already found which actions pay and, in its lean deep step, a plan for this very turn. Starting warm from that work lets the 50 ms go further where E117 found the search short of good starts rather than of time, and beats ice-and-fire-v044.
 change: In game turns 5 to 15 (`WARM_TURNS`), `WARM_HINTS` starts the climbs from the gains the actions had in last turn's search (`WARM_POSITIVE`: only those above 0), and `WARM_PLAN` starts the first climb with the plan the lean deep step's leaf search found for this turn after the played plan, under the reply whose position is the nearest to this turn's, its commands that no longer apply dropped.

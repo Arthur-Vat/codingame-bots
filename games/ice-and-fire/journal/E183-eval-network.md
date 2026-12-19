@@ -1,7 +1,7 @@
 ---
 id: E183
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: A small network added to the evaluation, fitted so that the search's scores rank the deep teacher's candidate plans as the teacher does, corrects what the hand-made terms miss and beats `ice-and-fire-v044`.
 change: None in the bot: an offline fit on E155's candidate rows decided against building it.

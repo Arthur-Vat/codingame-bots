@@ -1,7 +1,7 @@
 ---
 id: E169
 date: 2026-12-18
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: zasmu's lead in cells at game turns 9 to 12 comes from its own turns, by moves into free land, and not from better choices on the same position - our search, in zasmu's positions, takes as many cells as zasmu does. At the start of turns 8 to 10 more of zasmu's units stand next to free cells, while more of ours stand at the front at turns 8 and 9. Pulling our units less toward the middle and the front (the goal band, the threatened cells) or counting units next to free land should keep them expanding.
 change: Variants of the evaluation, each alone unless named - each unit next to a free cell counts 3 or 6 until game turn 12 (`FREE_UNIT`); a band cell held counts 2 or 0 instead of 4 (`GOAL_OWNED`); the goal band counts until game turn 10 instead of 14 (`GOAL_UNTIL`); the threatened cells weighed 80% instead of 121% (`WEIGHTS[11]`); `FREE_UNIT` 3 with `GOAL_OWNED` 2.

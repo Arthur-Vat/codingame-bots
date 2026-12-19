@@ -1,7 +1,7 @@
 ---
 id: E164
 date: 2026-12-18
-pull_request: "#NN"
+pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: Counting a side's level 3s at the front also while the enemy guards its front with towers, whatever the free land, makes the bot break tower walls with level 3s during the first contact (game turns 9 to 12), where zasmu gains on us, and beats `ice-and-fire-v044`.
 change: "`L3_OWN_WALL` and `L3_ENEMY_WALL` in `bots/plan/src/eval.rs`: E163's term for our level 3s also counts while the enemy has at least `L3_OWN_WALL` towers on or next to its front cells, and for the enemy's while we have at least `L3_ENEMY_WALL`; `None` for both is v044."
