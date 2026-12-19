@@ -346,7 +346,7 @@ fn a_search_that_learns_nothing_new_climbs_from_other_first_actions() {
     // until E023, whose evaluation ends a climb there on an empty plan).
     let state = &positions(2, &[30])[1];
     let thought = think(state, evals(1_000_000), &mut opening());
-    assert_eq!(thought.climbs, 32);
+    assert_eq!(thought.climbs, crate::search::MAX_CLIMBS);
     assert!(thought.plans > 8, "{} plans", thought.plans);
     assert!(thought.memory <= 8);
     let mut scratch = state.clone();
@@ -1087,7 +1087,7 @@ fn a_side_that_can_pay_for_its_chain_to_the_enemy_hq_holds_a_threat() {
 
 #[test]
 fn an_enemy_unit_of_level_two_moves_toward_our_hq() {
-    use crate::eval::{shape, strong_units, threatened, THREAT_QUARTERS};
+    use crate::eval::{cut_threat, exposed, kill_threat, shape, strong_units, threat_points};
     use ice_and_fire_engine::{Bits, SIZE};
     use ice_and_fire_tactics::eval::{margin, margin_moving};
     // E043: blue's level-2 unit on (6, 11) steps first onto red's (5, 11),
@@ -1114,12 +1114,15 @@ fn an_enemy_unit_of_level_two_moves_toward_our_hq() {
     assert!((-200..-10).contains(&still), "{still}");
     // The bot's evaluation is the shared one with both sides' movers and the
     // terms these positions hold (no debt, no mine), the opening's goal
-    // included (E073).
+    // included (E073), and E196's and E199's threats of the side to act.
+    let (ours, theirs) = (exposed(&state, 0), exposed(&state, 1));
     let expected = bot_shared(&state, 0) + shape(&state, 0) + strong_units(&state, 0)
         - strong_units(&state, 1)
-        + THREAT_QUARTERS * (threatened(&state, 1) - threatened(&state, 0)) / 4
+        + threat_points(&state, 0, ours, theirs)
         + crate::eval::goal(&state, 0)
-        + crate::eval::flank(&state, 0);
+        + crate::eval::flank(&state, 0)
+        + cut_threat(&state, 0, ours, theirs)
+        + kill_threat(&state, 0, ours, theirs);
     assert_eq!(eval100(&state, 0), expected);
 }
 

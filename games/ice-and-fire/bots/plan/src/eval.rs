@@ -122,7 +122,7 @@ pub const THREAT_IDLE_PCT: i64 = 100;
 /// that `seat` can take at its next turn (`theirs`), less as much for each of
 /// its own the enemy can take (`ours`), the side not to act counting
 /// [`THREAT_IDLE_PCT`] of it.
-fn threat_points(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
+pub(crate) fn threat_points(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
     let (theirs, ours) = (i64::from(theirs.count()), i64::from(ours.count()));
     if THREAT_IDLE_PCT == 100 {
         return THREAT_QUARTERS * (theirs - ours) / 4;
@@ -740,7 +740,7 @@ fn most_cut(active: Bits, root: usize, mut left: Bits, units: CutUnits) -> i64 {
 /// same for ours, the side not to act counting [`CUT_THREAT_IDLE_PCT`]%.
 /// `ours` and `theirs` are the active cells of each side that the other can
 /// take at its next turn.
-fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
+pub(crate) fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
     if CUT_THREAT_QUARTERS == 0 && CUT_THREAT_UNIT_PCT == 0 {
         return 0;
     }
@@ -786,7 +786,7 @@ pub const KILL_THREAT_PCT: i64 = 0;
 /// [`KILL_THREAT_PCT`] of the training cost of the strongest unit of the
 /// side not to act on the cells the side to act can take (`theirs` when
 /// `seat` is to act, `ours` otherwise), for `seat` or against it.
-fn kill_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
+pub(crate) fn kill_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
     if KILL_THREAT_PCT == 0 {
         return 0;
     }
