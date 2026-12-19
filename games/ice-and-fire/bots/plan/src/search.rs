@@ -149,6 +149,12 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// score alone.
 pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 
+/// E206: whether a reply's damage, by which the memory keeps the
+/// [`MEMORY_CAP`] most damaging, is the evaluation after it less the
+/// evaluation after the opponent passes, rather than the evaluation after it
+/// alone (false before E206).
+const RELATIVE_DAMAGE: bool = false;
+
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
@@ -815,10 +821,17 @@ impl Search {
     /// The replies to the plan that ends in `end`, each with its damage.
     fn answers(&self, end: &State) -> Vec<Reply> {
         let turn = after_turn(end);
+        // E206: measured from the opponent's pass, so that the replies to
+        // weak plans do not fill the memory by their plan's weakness alone.
+        let base = if RELATIVE_DAMAGE {
+            self.value(&then_reply(&turn, &[]))
+        } else {
+            0
+        };
         self.replies(&turn)
             .into_iter()
             .map(|commands| {
-                let damage = self.value(&then_reply(&turn, &commands));
+                let damage = self.value(&then_reply(&turn, &commands)) - base;
                 Reply { commands, damage }
             })
             .collect()

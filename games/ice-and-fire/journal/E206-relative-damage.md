@@ -1,0 +1,37 @@
+---
+id: E206
+date: 2026-12-19
+pull_request: "#NN"
+parent: ice-and-fire-v046
+hypothesis: The memory keeps the opponent's replies whose evaluation after them is lowest, so the replies to weak plans fill it by their plan's weakness rather than by the harm they do; measuring each reply's damage from the opponent's pass after the same plan keeps the replies that hurt most, which E202 found to matter (a larger memory +15 Elo), and beats `ice-and-fire-v046`.
+change: "`RELATIVE_DAMAGE` (false before E206, off by default): a reply's damage is the evaluation after it less the evaluation after the opponent passes; alone, with `MEMORY_CAP` 12, and with `MEMORY_CAP` 12 and `REPLY_EVALS` 400 (E205)."
+release: none
+sprt: pending
+elo: none
+pairs: none
+full_time: none
+decision: pending
+cg_rank: none
+---
+## Why
+
+After each climb, the opponent's replies to the plan found (its lethal
+chain, its best cuts, a greedy turn, a climb of its own) join the memory,
+which keeps the `MEMORY_CAP` replies with the lowest evaluation after them
+for the plan they were found for, and scores every later plan against them,
+the lowest first. A reply found against a weak plan scores low because the
+plan was weak: it may push out a reply that hurts good plans more. In E202,
+a memory of 10 replies beat one of 6 by +15.2 Elo (z 4.2), so which replies
+the memory keeps matters.
+
+## Change
+
+`search.rs`: with `RELATIVE_DAMAGE`, `answers` also evaluates the position
+after the opponent passes and takes each reply's damage as the evaluation
+after it less that one. Off by default: the answers on the 40 positions of
+the time bank are those of v046. On, 17 of the 40 answers change and the
+search takes 2.5% more instructions (2,466.0 M against 2,404.7 M).
+
+## Screening
+
+Pending.

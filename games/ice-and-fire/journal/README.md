@@ -201,3 +201,4 @@ One entry per experiment, failures included, so that ideas are not retried blind
 | [E203](E203-safe-salients.md) | 2026-12-19 | Scoring each side's safe salients (cells pushed into the other's land that no single capture cuts off) until game turn 12 beats `ice-and-fire-v046` | −3.0 to −13.9 (screening, 800 pairs) | Dropped |
 | [E204](E204-killable-movers.md) | 2026-12-19 | At the leaves, counting less of the threats of the opponent's units that we can take first beats `ice-and-fire-v046` | Pending | Pending |
 | [E205](E205-memory-replies.md) | 2026-12-19 | E202's leads, a larger memory of the opponent's replies and longer reply climbs, beat `ice-and-fire-v046` alone and together | Pending | Pending |
+| [E206](E206-relative-damage.md) | 2026-12-19 | Keeping in the memory the replies that lower their plan's evaluation most, rather than those after which it is lowest, beats `ice-and-fire-v046` | Pending | Pending |
