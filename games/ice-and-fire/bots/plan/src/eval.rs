@@ -816,9 +816,9 @@ pub(crate) fn kill_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) 
 /// such cell went with about 0.4 to 1.0 more active cells four turns later
 /// at game turns 8 to 12, beyond the land, gold and units held, and with
 /// none after; the salients one capture cuts off went with 1.6 to 2.6 fewer.
-pub const SALIENT_POINTS: i64 = 0;
+pub const SALIENT_POINTS: i64 = 4;
 /// E203: the last game turn that counts [`SALIENT_POINTS`].
-pub const SALIENT_UNTIL: u32 = 12;
+pub const SALIENT_UNTIL: u32 = 15;
 
 /// The cells of `cells` with two neighbours or more in `around`.
 fn two_or_more(cells: Bits, around: Bits) -> Bits {
