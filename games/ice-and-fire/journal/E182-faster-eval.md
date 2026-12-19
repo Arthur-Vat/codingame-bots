@@ -1,7 +1,7 @@
 ---
 id: E182
 date: 2026-12-19
-pull_request: "none yet"
+pull_request: "#496"
 parent: ice-and-fire-v044
 hypothesis: Exact speed-ups of v044's evaluation, engine and cost floods, which leave every answer unchanged, let the search try more plans in CodinGame's time and beat `ice-and-fire-v044`.
 change: 13 speed-ups of the evaluation (side parts and unit counts computed once, idle units counted until all are seen, the weakness cache keyed on the joints near the enemy, a cheaper cache slot), of the shared cost floods (bucketed, stopping at the goal), of the engine (captures' cell tests, incomes kept at a start of turn), of the opponent's replies (one start of its turn for all) and of the cut finder's hasher.
