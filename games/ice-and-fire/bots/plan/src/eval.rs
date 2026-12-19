@@ -101,16 +101,17 @@ use ice_and_fire_tactics::eval::{
 
 /// E141: the game turn from which the switches that curb the level-1
 /// trainings count ([`CROWD`], [`CROWD_BACK`], [`L1_OVER`], and the generator's
-/// `DEAD_END`).
-pub const SPAWN_FROM: u32 = 9;
+/// `DEAD_END`): 9 before E189. E189: 8, with the rest of E188's low corner.
+pub const SPAWN_FROM: u32 = 8;
 
 /// The lowest level of a unit whose moves count in [`exposed`] (E037): 1 to
 /// 3, or 4 for none (v016). Level 2 won the screening.
 pub const MOVER_LEVEL: u8 = 2;
 
 /// What a threatened cell costs its side, in quarters: 7 in E023 (a quarter
-/// of a cell's value of 7), 5 since E037, which finds more of them.
-pub const THREAT_QUARTERS: i64 = 5;
+/// of a cell's value of 7), 5 since E037, which finds more of them. E189: 6,
+/// with the rest of E190's step.
+pub const THREAT_QUARTERS: i64 = 6;
 
 /// The units of `seat` whose moves count in [`exposed`]: those on its active
 /// cells of at least [`MOVER_LEVEL`], all of which may move at its next turn.
@@ -152,8 +153,9 @@ pub fn threatened(state: &State, seat: usize) -> i64 {
 }
 
 /// The active cells of a side for which each of its mines counts one more
-/// than its income (E033).
-pub const MINE_PER_CELLS: i64 = 4;
+/// than its income (E033): 4 before E189. E189: 3, with the rest of
+/// E188's low corner.
+pub const MINE_PER_CELLS: i64 = 3;
 
 /// What each mine of a side with `cells` active cells counts beyond its
 /// income.
@@ -164,8 +166,8 @@ pub fn mine_bonus(cells: i64) -> i64 {
 /// E142: the share, in percent, of the bonus of [`mines`] that a mine the
 /// enemy can take at its next turn counts, so that the spots nearer the
 /// front are worth a mine too: 100 since E142 (screened 50 and 100), 0 in
-/// v039.
-pub const MINE_EXPOSED_SHARE: i64 = 100;
+/// v039. E189: 60, with the rest of E190's step.
+pub const MINE_EXPOSED_SHARE: i64 = 60;
 
 /// What the mines of `seat` count beyond their income: [`mine_bonus`] for
 /// each on its active cells that the enemy cannot take at its next turn,
@@ -211,8 +213,8 @@ pub(crate) fn surplus(state: &State, seat: usize) -> i64 {
 pub const EARLY_MINE_TURN: u32 = 15;
 
 /// What a safe mine counts more until [`EARLY_MINE_TURN`] (E058): 6 won the
-/// screening (4 and 8 did less).
-pub const EARLY_MINE_BONUS: i64 = 6;
+/// screening (4 and 8 did less). E189: 4, with the rest of E188's low corner.
+pub const EARLY_MINE_BONUS: i64 = 4;
 
 /// The active cells for which a safe mine counts one more until
 /// [`EARLY_MINE_TURN`] (E058): [`MINE_PER_CELLS`] in v024.
@@ -229,8 +231,8 @@ const SHAPE: i64 = 2;
 /// less to nothing at [`SHAPE_FAR`]. 1 with 3 steps (k3) is
 /// ice-and-fire-v032: +75.4 and +67.7 in screening on two seeds.
 pub const SHAPE_REACH: u8 = 1;
-/// See [`SHAPE_REACH`].
-pub const SHAPE_NEAR: u8 = 3;
+/// See [`SHAPE_REACH`]: 3 before E189. E189: 2, with the rest of E190's step.
+pub const SHAPE_NEAR: u8 = 2;
 /// See [`SHAPE_REACH`].
 pub const SHAPE_FAR: u8 = 6;
 
@@ -618,8 +620,8 @@ fn strong_units_of([_, twos, threes]: [i64; 3]) -> i64 {
 pub const HQ_BONUS: i64 = 0;
 /// Halves of the gold left after paying for that chain that count too (2,
 /// all of it, won the screening), up
-/// to [`HQ_MARGIN_CAP`] (E042).
-pub const HQ_MARGIN_HALVES: i64 = 2;
+/// to [`HQ_MARGIN_CAP`] (E042). E189: 3, with the rest of E190's step.
+pub const HQ_MARGIN_HALVES: i64 = 3;
 /// The most of that gold counted.
 pub const HQ_MARGIN_CAP: i64 = 100;
 
@@ -641,11 +643,13 @@ pub const MARGIN_MOVER_LEVEL: u8 = 2;
 /// side's costs that side, beyond the first (E060): 0 for nothing (v025).
 /// A walk through our own land toward free or enemy cells then raises the
 /// score at each step, as the top bots' units walk for several turns; 2 won
-/// the screening (1, 3 and 4 did a little less).
-pub const IDLE_STEP: i64 = 2;
+/// the screening (1, 3 and 4 did a little less). E189: 1, with the rest of
+/// E188's low corner.
+pub const IDLE_STEP: i64 = 1;
 
-/// The farthest distance counted (E060).
-pub const IDLE_CAP: i64 = 4;
+/// The farthest distance counted (E060): 4 before E189. E189: 3, with the rest
+/// of E190's step.
+pub const IDLE_CAP: i64 = 3;
 
 /// The highest level of a unit counted (E060).
 pub const IDLE_LEVEL: u8 = 3;
@@ -687,15 +691,18 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
 /// and a unit on the border is next to an enemy cell even when a unit or a
 /// tower makes it untakeable, so it pays nothing there; in 1,204 games
 /// against zasmu, our level 1 units stood still 7.4 points more often than
-/// his, on the border and on a joint above all.
-pub const STUCK_STEP: i64 = 2;
+/// his, on the border and on a joint above all. 2 before E189. E189: 1, with
+/// the rest of E190's step.
+pub const STUCK_STEP: i64 = 1;
 
-/// The game turn from which [`stuck`] counts (E121).
-pub const STUCK_FROM: u32 = 9;
+/// The game turn from which [`stuck`] counts (E121): 9 before E189. E189: 7,
+/// with the rest of E190's step.
+pub const STUCK_FROM: u32 = 7;
 
 /// The farthest distance [`stuck`] counts (E121): a unit farther, or with no
-/// takeable cell over its side's land, is at this distance.
-pub const STUCK_CAP: i64 = 3;
+/// takeable cell over its side's land, is at this distance. 3 before E189.
+/// E189: 2, with the rest of E190's step.
+pub const STUCK_CAP: i64 = 2;
 
 /// Whether a unit with an enemy unit within 2 steps pays nothing in
 /// [`stuck`], since it guards (E121).
@@ -855,13 +862,14 @@ pub(crate) fn claimed_spots(state: &State, seat: usize, exposed: Bits) -> Bits {
 
 /// E141: the level-1 units of a side on its active cells that cost nothing,
 /// from game turn [`SPAWN_FROM`]; each beyond them costs [`L1_OVER`]. 5
-/// since E141 (screened 4 and 5).
-pub const L1_FREE: i64 = 5;
+/// since E141 (screened 4 and 5). E189: 4, with the rest of E188's low corner.
+pub const L1_FREE: i64 = 4;
 
 /// E141: what each level-1 unit of a side on its active cells beyond
 /// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]: 6 since E141
-/// (screened 4, 6 and 10); 0 for nothing (v038).
-pub const L1_OVER: i64 = 6;
+/// (screened 4, 6 and 10); 0 for nothing (v038). E189: 4, with the rest of
+/// E188's low corner.
+pub const L1_OVER: i64 = 4;
 
 /// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141). The
 /// evaluation counts it from the counts it shares ([`over_if_late`]); this is
@@ -1103,8 +1111,9 @@ pub fn flank(state: &State, seat: usize) -> i64 {
 pub const L3_FRONT: i64 = 20;
 /// See [`L3_FRONT`]: the side's own level 3s at the front count for it once
 /// the free cells of the map (owned by neither side) are at most this many
-/// (`u32::MAX`: always; `None`: never).
-pub const L3_OWN_FROM: Option<u32> = Some(30);
+/// (`u32::MAX`: always; `None`: never). 30 before E189, which takes 45, with
+/// the rest of E190's step.
+pub const L3_OWN_FROM: Option<u32> = Some(45);
 /// See [`L3_FRONT`]: the enemy's level 3s at the side's front count against
 /// it once the free cells are at most this many, as [`L3_OWN_FROM`].
 pub const L3_ENEMY_FROM: Option<u32> = Some(30);
