@@ -582,11 +582,11 @@ pub(crate) fn debt(state: &State, seat: usize) -> i64 {
 }
 
 /// How much less than its training cost a level-2 unit is worth (E020).
-pub const LEVEL2_DISCOUNT: i64 = 15;
+pub const LEVEL2_DISCOUNT: i64 = 18;
 
 /// The turns of upkeep the evaluation charges for a level-2 and a level-3
 /// unit (E036); the shared evaluation charges 3, its weight of income.
-pub const UPKEEP_TURNS: [i64; 2] = [3, 1];
+pub const UPKEEP_TURNS: [i64; 2] = [4, 1];
 
 /// The upkeep of a level-2 and a level-3 unit (RULES.md, "Income").
 const UPKEEP: [i64; 2] = [4, 20];
@@ -1100,7 +1100,7 @@ pub fn flank(state: &State, seat: usize) -> i64 {
 /// CodinGame games we killed zasmu's at our next turn only 34 to 43% of the
 /// time though we could pay for a level 3 nearly 9 times in 10. 0 for
 /// nothing (v043).
-pub const L3_FRONT: i64 = 20;
+pub const L3_FRONT: i64 = 24;
 /// See [`L3_FRONT`]: the side's own level 3s at the front count for it once
 /// the free cells of the map (owned by neither side) are at most this many
 /// (`u32::MAX`: always; `None`: never).
@@ -1162,7 +1162,7 @@ pub const TERMS: usize = 17;
 pub const WIN_FIRST: Option<i64> = Some(1000);
 
 pub const WEIGHTS: [i64; TERMS] = [
-    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+    90, 121, 124, 86, 81, 97, 123, 92, 96, 96, 126, 121, 109, 88, 100, 100, 100,
 ];
 
 /// E176: the game turns, first and last, in which [`PHASE_WEIGHTS`] replace
@@ -1170,7 +1170,7 @@ pub const WEIGHTS: [i64; TERMS] = [
 pub const PHASE: (u32, u32) = (5, 15);
 /// E176: the weights of the game turns of [`PHASE`]; [`WEIGHTS`] in v044.
 pub const PHASE_WEIGHTS: [i64; TERMS] = [
-    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+    90, 121, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 /// Whether [`PHASE_WEIGHTS`] differ from [`WEIGHTS`].
 const PHASED: bool = {
