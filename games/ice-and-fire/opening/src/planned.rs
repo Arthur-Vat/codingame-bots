@@ -43,8 +43,21 @@ pub enum Planner {
         replan_from: u32,
     },
     /// E072: [`assign::turn`] every turn, no plan kept; the opening ends
-    /// only at the middle game.
+    /// only at the middle game. Played only when
+    /// [`assign::JOINT_ASSIGNMENT`] is set.
     Assign(assign::Settings),
+}
+
+/// E133: whom the opening picks the tie order for, by
+/// [`crate::ties::mirrored_is_better`], when it makes its first plan.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TiePick {
+    /// No pick: the weight sets' ties stay as they are.
+    Off,
+    /// Blue (seat 1) only.
+    Blue,
+    /// Either seat.
+    Both,
 }
 
 /// The opening's memory between turns.
@@ -60,6 +73,8 @@ pub struct Planned {
     played: usize,
     /// Plans made so far, the first included.
     pub plans: u32,
+    /// E133: whom the tie order is picked for.
+    pub tie_pick: TiePick,
     /// Whether the middle game has begun: the opening is then over for good.
     over: bool,
 }
@@ -74,8 +89,15 @@ impl Planned {
             expected: Vec::new(),
             played: 0,
             plans: 0,
+            tie_pick: TiePick::Off,
             over: false,
         }
+    }
+
+    /// This opening with the tie order picked as `tie_pick` says (E133).
+    pub fn with_tie_pick(mut self, tie_pick: TiePick) -> Planned {
+        self.tie_pick = tie_pick;
+        self
     }
 
     /// Whether the opening still plays in `state`, at our start of turn. It
@@ -100,6 +122,24 @@ impl Planned {
     /// The commands of our turn in `state`: the plan's next step, after a new
     /// plan if needed, searched until `deadline`.
     pub fn turn(&mut self, state: &State, deadline: Option<Instant>) -> Vec<Command> {
+        if self.plans == 0 && matches!(self.planner, Planner::Solo { .. }) {
+            let me = state.to_act();
+            let applies = match self.tie_pick {
+                TiePick::Off => false,
+                TiePick::Blue => me == 1,
+                TiePick::Both => true,
+            };
+            if applies {
+                let mirrored = crate::ties::mirrored_is_better(state, me);
+                for params in self.sets.iter_mut() {
+                    if me == 1 {
+                        params.symmetric = mirrored;
+                    } else {
+                        params.mirror_red = mirrored;
+                    }
+                }
+            }
+        }
         let ctx = Context {
             sets: &self.sets,
             model: self.model,
@@ -110,10 +150,13 @@ impl Planned {
             deadline,
             settings: Settings::DEFAULT,
         };
-        if let Planner::Assign(settings) = self.planner {
-            self.plans += 1;
-            self.played += 1;
-            return assign::turn(state, &settings);
+        // Read through the switch, so that the bundler can drop the branch.
+        if assign::JOINT_ASSIGNMENT {
+            if let Planner::Assign(settings) = self.planner {
+                self.plans += 1;
+                self.played += 1;
+                return assign::turn(state, &settings);
+            }
         }
         let me = state.to_act();
         let on_track = self.expected.get(self.played) == Some(&side_key(state, me));

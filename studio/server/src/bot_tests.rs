@@ -324,3 +324,71 @@ fn a_name_that_is_not_a_bot_of_the_game_is_refused_before_any_path_is_made() {
         assert_eq!(error["error"], format!("unknown release {name:?}"));
     }
 }
+
+/// Plays the answer `line` as the human of seat 0.
+fn play_answer(state: &State, id: &str, line: &str) -> Value {
+    let (status, next) = call(
+        state,
+        "POST",
+        &format!("/api/sessions/{id}/move"),
+        &json!({"seat": 0, "answer": line}),
+    );
+    assert_eq!(status, 200, "{next}");
+    next
+}
+
+#[test]
+fn a_human_turn_and_the_bots_reply_of_a_free_turn_game_are_taken_back() {
+    let state = bot_state();
+    let id = create_game(
+        &state,
+        "ice-and-fire",
+        json!([
+            {"kind": "human", "name": "Me"},
+            {"kind": "bot", "release": "ice-and-fire-wood3", "think_ms": 10, "mode": "fixed"},
+        ]),
+    );
+    let session = wait_for(&state, &id, "the bot to be ready", |s| {
+        s["status"] == "waiting_human"
+    });
+    assert_eq!(session["human_moves"], json!([]));
+
+    // Two turns of mine, two replies of the bot.
+    let answers = ["WAIT", "MSG again"];
+    let mut session = session;
+    for (index, answer) in answers.iter().enumerate() {
+        play_answer(&state, &id, answer);
+        session = wait_for(&state, &id, "the bot's reply", |s| {
+            turns(s) == 2 * (index + 1) && s["status"] == "waiting_human"
+        });
+    }
+    let bots_second_reply = session["turns"][3][0]["lines"].clone();
+
+    // Taking back two turns takes back my second turn and the bot's reply.
+    let (status, back) = call(
+        &state,
+        "POST",
+        &format!("/api/sessions/{id}/takeback"),
+        &json!({"turns": 2}),
+    );
+    assert_eq!(status, 200, "{back}");
+    assert_eq!(back["status"], "rewinding");
+    let session = wait_for(&state, &id, "the replay", |s| {
+        s["status"] == "waiting_human"
+    });
+    assert_eq!(turns(&session), 2);
+    assert_eq!(session["to_act"], json!([0]));
+
+    // The same turn gets the same reply.
+    play_answer(&state, &id, answers[1]);
+    let session = wait_for(&state, &id, "the same reply", |s| {
+        turns(s) == 4 && s["status"] == "waiting_human"
+    });
+    assert_eq!(session["turns"][3][0]["lines"], bots_second_reply);
+    call(
+        &state,
+        "DELETE",
+        &format!("/api/sessions/{id}"),
+        &Value::Null,
+    );
+}

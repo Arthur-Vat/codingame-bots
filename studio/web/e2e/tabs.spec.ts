@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { gameFrames, gameTurns, mockGames, record, recordView } from './fixtures';
+import { gameFrames, gameTurns, mockGames, record, recordView, showOptions } from './fixtures';
 
 // One page per game, with the Play and History tabs and the analysis board. The API is mocked with page.route.
 
@@ -133,6 +133,7 @@ test('Play, History and back: the same session, nothing refetched from scratch',
   await mockAll(page);
   await page.goto('/#/game/uttt/ab12');
   await expect(page.getByTestId('player-0')).toContainText('Alice');
+  await showOptions(page);
   await page.getByLabel('Show coordinates').check();
   await page.keyboard.press('ArrowLeft');
   await expect(cell(page, 4, 5, 'O')).toHaveCount(0);

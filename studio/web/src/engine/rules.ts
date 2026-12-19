@@ -72,6 +72,13 @@ export interface Settled {
   bot_seeds: [string | null, string | null];
 }
 
+/**
+ * The answer of the `preview` op: the line a move would record and the game's own preview, or the
+ * server's refusal (its status and message).
+ */
+export type PreviewReply =
+  { line: string; preview: unknown } | { refused: { status: number; message: string } };
+
 /** A line of the history, as `GET /api/history` lists it. */
 export interface HistoryRow {
   id: string;

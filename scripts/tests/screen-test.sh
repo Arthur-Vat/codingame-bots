@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 repo_root="$PWD"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
-unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY MATRIX
+unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY MATRIX GITHUB_RUN_ID
 unset GAME BOT VARIANTS BASELINE PAIRS SHARDS SEED
 
 checks=0
@@ -102,6 +102,20 @@ out_file="$tmp_dir/output"
   GITHUB_OUTPUT="$out_file" GAME=toy BOT=plan VARIANTS="a=$first" BASELINE="" PAIRS=10 SHARDS=1 SEED="" scripts/screen.sh plan >/dev/null
 )
 contains "GITHUB_OUTPUT" "$(cat "$out_file")" "baseline_name=toy-v002"
+
+# ---- the seed (ADR 0066) ----
+seed_out() { # seed_out <env assignment>...: the seed the plan emits
+  : >"$out_file"
+  (
+    cd "$repo"
+    env GITHUB_OUTPUT="$out_file" GAME=toy BOT=plan VARIANTS="a=$first" BASELINE="" PAIRS=10 SHARDS=1 "$@" scripts/screen.sh plan >/dev/null
+  )
+  sed -n 's/^seed=//p' "$out_file"
+}
+expect "empty seed, run id" "$(seed_out SEED= GITHUB_RUN_ID=123456)" 123456
+expect "empty seed, no run id" "$(seed_out SEED= GITHUB_RUN_ID=)" 7
+expect "empty seed, bad run id" "$(seed_out SEED= GITHUB_RUN_ID=abc)" 7
+expect "explicit seed wins" "$(seed_out SEED=99 GITHUB_RUN_ID=123456)" 99
 
 # ---- bad inputs ----
 bad "unknown arena" "arena must be empty or early" "a=$first" ARENA=late

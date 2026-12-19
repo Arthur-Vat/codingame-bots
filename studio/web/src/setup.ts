@@ -210,3 +210,20 @@ export function minutesLabel(minutes: number): string {
 export function clockLabel(clock: ClockSettings): string {
   return `${minutesLabel(clock.minutes)} + ${clock.incrementSeconds}`;
 }
+
+/** Games whose baseline bots ignore the think time (their releases and the plan bot honour it). */
+const BASELINES_IGNORING_THINK_TIME: readonly string[] = ['ice-and-fire'];
+
+/** Whether the chosen bot plays at its own speed: a baseline bot of a game whose baselines ignore the think time. */
+export function playsAtOwnSpeed(
+  game: string | undefined,
+  bot: string,
+  baselines: readonly string[],
+): boolean {
+  return (
+    game !== undefined && BASELINES_IGNORING_THINK_TIME.includes(game) && baselines.includes(bot)
+  );
+}
+
+/** The line shown beside the think time for such a bot. */
+export const OWN_SPEED_NOTE = 'This bot plays at its own speed.';

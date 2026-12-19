@@ -17,11 +17,16 @@
 //! ice-and-fire-review codingame-surprise --data DIR --me NAME --judge BIN [--release NAME] [--top N] [--tries N] [--limit PLIES] [--jobs N] [--leaderboard FILE] [--pass] --out DIR
 //! ice-and-fire-review codingame-style --data DIR --me NAME [--kinds ranking,test] [--release NAME] [--players A,B] [--top N] [--leaderboard FILE] [--jobs N] > style.md
 //! ice-and-fire-review codingame-early --data DIR --me NAME [--kinds ranking,test] [--turns T] > early.csv
+//! ice-and-fire-review codingame-test-day --data DIR --batch NAME [--turn 14] [--resamples 10000] [--seed 1] > test-day.md
+//! ice-and-fire-review codingame-approach --data DIR --me NAME [--release NAME] [--kinds ranking,test] [--jobs N] --out DIR
+//! ice-and-fire-review opening-proxy --opening NAME --child COMMAND
+//! ice-and-fire-review opening-study --dir DIR [--jobs N] > report.md
 //! ice-and-fire-review codingame-capability-suite --data DIR --me NAME [--reference PLAYER] [--per N] [--per-game N] [--seed S] [--mover PLAYER] [--kinds ranking,test] [--release NAME] [--jobs N] > suite.tsv
 //! ice-and-fire-review codingame-capabilities --data DIR --me NAME --suite FILE [--bot NAME=COMMAND...] [--tries N] [--reference PLAYER] [--csv FILE] [--jobs N] > capabilities.md
 //! ice-and-fire-review codingame-judge --data DIR --me NAME (--judge BIN --out DIR | --bank FILE) [--release NAME] [--players A,B | --top N] [--tries N] [--limit PLIES] [--jobs N]
 //! ```
 
+mod approach;
 mod bank;
 mod capabilities;
 mod codingame;
@@ -31,12 +36,15 @@ mod mincut;
 mod opening;
 mod profiles;
 mod profiling;
+mod proxy;
+mod proxy_study;
 mod replay;
 mod roles;
 mod screening;
 mod study;
 mod style;
 mod surprise;
+mod test_day;
 #[cfg(test)]
 mod test_util;
 mod trace;
@@ -437,6 +445,79 @@ enum Command {
         /// The last game turn written.
         #[arg(long, default_value_t = 15)]
         turns: u32,
+    },
+    /// Prints the result of a test day (ADR 0067), read from its batch
+    /// (`DIR/batches/NAME.json`) and the logs of its games: per bot the games,
+    /// results and win rate with a 95% interval, and the land (our active
+    /// cells minus the opponent's) at the start of a game turn; and, over the
+    /// maps both bots played, the candidate's minus the release's land and
+    /// win rate with a 95% percentile interval from resampling the maps.
+    /// Games that cannot be read or replayed are counted and left out; exact
+    /// copies are not removed.
+    CodingameTestDay {
+        /// The game's data directory, for example `data/ice-and-fire`.
+        #[arg(long)]
+        data: PathBuf,
+        /// The batch's name, the file `DIR/batches/NAME.json` without `.json`.
+        #[arg(long)]
+        batch: String,
+        /// The game turn whose start the land is read at.
+        #[arg(long, default_value_t = 14)]
+        turn: u32,
+        /// Draws of the resampling of the maps.
+        #[arg(long, default_value_t = 10_000)]
+        resamples: usize,
+        /// The seed of the resampling.
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+    },
+    /// Plays alternative openings for our side on each of our CodinGame
+    /// games' maps, the opponent replaying its real commands, and compares
+    /// them at the middle game's turn (at most 9) by the approach measures
+    /// (`reach`, `exposed30`, `inner_units`, `frontier_units`, `cells`).
+    /// Writes `rows.csv` and `README.md` to `--out`.
+    CodingameApproach {
+        /// The game's data directory, for example `data/ice-and-fire`.
+        #[arg(long)]
+        data: PathBuf,
+        /// Our nickname on CodinGame, for games whose index has no seat.
+        #[arg(long)]
+        me: String,
+        /// Only our games played by this release (see `codingame-report`).
+        #[arg(long)]
+        release: Option<String>,
+        /// The kinds of games to use, separated by commas.
+        #[arg(long, value_delimiter = ',', default_values_t = ["ranking".to_string(), "test".to_string(), "replay".to_string()])]
+        kinds: Vec<String>,
+        /// Games played at the same time.
+        #[arg(long, default_value_t = 4)]
+        jobs: usize,
+        /// The directory to write to, created if missing.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// A bot for the arena: the plan bot (`--child`) plays, but before its
+    /// handover from the opening to the middle game the proxy answers with
+    /// an alternative opening's commands (`pass`, `bot-sym`, `bot-asym`,
+    /// `pfNN-sym`, `pfNN-asym`; `pass` is the control).
+    OpeningProxy {
+        /// The alternative opening.
+        #[arg(long)]
+        opening: String,
+        /// The command of the real bot, split on spaces.
+        #[arg(long)]
+        child: String,
+    },
+    /// Reports a self-play study of alternative openings: reads, in `--dir`,
+    /// each alternative's `NAME.jsonl` and `records-NAME/` (`arena match
+    /// --out` and `--records`), and writes `README.md` there.
+    OpeningStudy {
+        /// The study's directory.
+        #[arg(long)]
+        dir: PathBuf,
+        /// Records replayed at the same time.
+        #[arg(long, default_value_t = 4)]
+        jobs: usize,
     },
     /// Prints a suite of capability tests drawn from the CodinGame games
     /// (`games/ice-and-fire/capabilities/README.md`): positions where a side
@@ -1082,6 +1163,42 @@ fn run(cli: Cli) -> Result<(), String> {
                 turns,
             )?;
             print!("{text}");
+            Ok(())
+        }
+        Command::CodingameTestDay {
+            data,
+            batch,
+            turn,
+            resamples,
+            seed,
+        } => {
+            print!("{}", test_day::run(&data, &batch, turn, resamples, seed)?);
+            Ok(())
+        }
+        Command::CodingameApproach {
+            data,
+            me,
+            release,
+            kinds,
+            jobs,
+            out,
+        } => {
+            let text = approach::run(&approach::Request {
+                data,
+                me,
+                kinds,
+                release,
+                jobs,
+                out,
+            })?;
+            eprintln!("{text}");
+            Ok(())
+        }
+        Command::OpeningProxy { opening, child } => {
+            proxy::run(proxy::parse_opening(&opening)?, &child)
+        }
+        Command::OpeningStudy { dir, jobs } => {
+            print!("{}", proxy_study::run(&dir, jobs)?);
             Ok(())
         }
         Command::CodingameCapabilitySuite {

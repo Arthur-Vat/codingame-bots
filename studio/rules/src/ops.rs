@@ -10,8 +10,8 @@ use serde_json::{json, Value};
 use studio_core::games;
 use studio_core::history::{self, Filter, Row};
 use studio_core::request::{self, CreateRequest};
-use studio_core::session::{GameState, Next, SEVERAL_SEATS};
-use studio_game::StudioGame;
+use studio_core::session::{free_answer_line, GameState, Next, SEVERAL_SEATS};
+use studio_game::{PreviewError, StudioGame};
 
 use crate::wire::{to_state, StateWire};
 
@@ -22,6 +22,7 @@ pub fn run(op: &str, request: &Value) -> Result<Value, String> {
         "new" => new(args(request)?),
         "settle" => settle(args(request)?),
         "play" => play(args(request)?),
+        "preview" => preview(args(request)?),
         "replay" => replay(args(request)?),
         "record" => record(args(request)?),
         "check" => check(args(request)?),
@@ -67,6 +68,7 @@ fn list_games() -> Value {
                 "id": info.id,
                 "name": info.name,
                 "human_play": game.human_play(),
+                "free_turns": game.free_turns(),
                 "baselines": studio_game::baseline_names(game.as_ref()),
             })
         })
@@ -176,6 +178,42 @@ fn play(args: PlayArgs) -> Result<Value, String> {
         "turns": state.turns_json(),
         "result": state.result_json(),
     }))
+}
+
+#[derive(Deserialize)]
+struct PreviewArgs {
+    state: StateWire,
+    seat: usize,
+    answer: String,
+}
+
+/// What a free answer of `seat` would do, for a game with free turns
+/// (`StudioGame::preview`): `{"line", "preview"}`, where `line` is the answer
+/// line a move would record (an empty answer is `WAIT`). The server's
+/// refusals come as `{"refused": {"status", "message"}}`, the status being
+/// the server's: 400 for an answer that cannot be read, 409 for a game
+/// without preview, a broken record, another seat's turn or a finished game.
+/// The caller makes the checks of a session (waiting for a human, that seat's
+/// turn) first.
+fn preview(args: PreviewArgs) -> Result<Value, String> {
+    let games = games::registered();
+    let (state, game) = state_of(args.state, &games)?;
+    let refused = |status: u16, message: String| {
+        Ok(json!({ "refused": { "status": status, "message": message } }))
+    };
+    if !game.free_turns() {
+        return refused(409, "this game has no preview".to_string());
+    }
+    let line = match free_answer_line(&args.answer) {
+        Ok(line) => line,
+        Err(message) => return refused(400, message),
+    };
+    let (_, valid) = state.position(game);
+    match game.preview(&state.setup(), &state.turns[..valid], args.seat, &line) {
+        Ok(preview) => Ok(json!({ "line": line, "preview": preview })),
+        Err(PreviewError::BadAnswer(message)) => refused(400, message),
+        Err(error) => refused(409, error.to_string()),
+    }
 }
 
 #[derive(Deserialize)]

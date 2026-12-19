@@ -94,23 +94,54 @@ fn check_bot(package: &str, rustc: &prune::Rustc) {
         .stages
         .as_ref()
         .expect("a minified bundle has stages");
-    let (pruned, flattened, renamed) = (
+    let (terse, folded, pruned, flattened, renamed) = (
+        stages.terse.as_str(),
+        stages.folded.as_str(),
         stages.pruned.as_str(),
         stages.flattened.as_str(),
         stages.renamed.as_str(),
     );
 
+    // The messages of panics dropped, in the minified bundle only.
+    let report = bundled
+        .terse
+        .as_ref()
+        .expect("a minified bundle has a panic report");
+    assert_eq!(report.undone, None, "{package}: the stage is undone");
+    prune::check(terse, rustc).unwrap_or_else(|err| panic!("{package}: {err}"));
+    check_terse(package, &joined, terse, report);
+    let readable_report = bundle_report(
+        &plan,
+        Options {
+            format: true,
+            minify: false,
+        },
+    )
+    .unwrap();
+    assert!(readable_report.terse.is_none(), "{package}");
+
+    // The conditions that constants decide folded, in the minified bundle
+    // only, and the result compiles.
+    let report = bundled
+        .folded
+        .as_ref()
+        .expect("a minified bundle has a fold report");
+    assert_eq!(report.undone, None, "{package}: the stage is undone");
+    assert!(readable_report.folded.is_none(), "{package}");
+    prune::check(folded, rustc).unwrap_or_else(|err| panic!("{package}: {err}"));
+    assert!(folded.len() <= terse.len() + 2 * report.ifs, "{package}");
+
     // Unused items removed.
     assert!(bundled.pruned.is_some(), "{package}");
     prune::check(pruned, rustc).unwrap_or_else(|err| panic!("{package}: {err}"));
-    // The pruned code is the joined code with items removed: its tokens are
-    // the joined code's, in order, with some left out.
-    let (kept, all) = (tokens(pruned).unwrap(), tokens(&joined).unwrap());
+    // The pruned code is the folded code with items removed: its tokens are
+    // the folded code's, in order, with some left out.
+    let (kept, all) = (tokens(pruned).unwrap(), tokens(folded).unwrap());
     let mut rest = all.iter();
     for token in &kept {
         assert!(
             rest.any(|t| t.text == token.text),
-            "{package}: the pruned code's `{}` is not in the joined code, in order",
+            "{package}: the pruned code's `{}` is not in the folded code, in order",
             token.text
         );
     }
@@ -152,6 +183,71 @@ fn check_bot(package: &str, rustc: &prune::Rustc) {
         cg_size(&readable)
     );
     assert!(cg_size(&bundled.code) < SIZE_LIMIT, "{package}");
+}
+
+/// Checks that `terse` is `joined` with only the messages of panics gone:
+/// its tokens are those of `joined`, in order, with some left out inside
+/// the parentheses of the panic family's macros, and each `expect("..")`
+/// written `unwrap()`; it has the same `println!`, `eprintln!`, `print!`
+/// and `write!` calls, and the report's counts match.
+fn check_terse(package: &str, joined: &str, terse: &str, report: &cg_bundler::terse::Report) {
+    let (old, new) = (tokens(joined).unwrap(), tokens(terse).unwrap());
+    let mut from = 0;
+    let mut expects = 0;
+    for (i, token) in new.iter().enumerate() {
+        let is_unwrap = token.text == "unwrap"
+            && new.get(i + 1).is_some_and(|t| t.text == "(")
+            && new.get(i + 2).is_some_and(|t| t.text == ")");
+        let found = old[from..].iter().position(|t| {
+            t.same(token) || (is_unwrap && t.text == "expect" && t.kind == Kind::Ident)
+        });
+        let Some(found) = found else {
+            panic!(
+                "{package}: the terse code's `{}` is not in the joined code",
+                token.text
+            );
+        };
+        if is_unwrap && old[from + found].text == "expect" {
+            expects += 1;
+        }
+        from += found + 1;
+    }
+    assert_eq!(expects, report.expects, "{package}");
+    // Every call that prints is still there.
+    for name in [
+        "println", "eprintln", "print", "eprint", "write", "writeln", "format",
+    ] {
+        let count = |tokens: &[Token]| {
+            (0..tokens.len().saturating_sub(1))
+                .filter(|&i| tokens[i].text == name && tokens[i + 1].text == "!")
+                .count()
+        };
+        assert_eq!(
+            count(&old),
+            count(&new),
+            "{package}: `{name}!` calls changed"
+        );
+    }
+    // No panic macro keeps an argument.
+    for i in 0..new.len().saturating_sub(3) {
+        if matches!(
+            new[i].text.as_str(),
+            "panic" | "unreachable" | "todo" | "unimplemented"
+        ) && new[i + 1].text == "!"
+            && new[i - usize::from(i > 0)].text != "."
+        {
+            assert!(
+                new[i + 3].text == ")" || new[i + 3].text == "]" || new[i + 3].text == "}",
+                "{package}: `{}!` keeps its arguments at token {i}",
+                new[i].text
+            );
+        }
+    }
+    assert_eq!(
+        report.panics + report.asserts + report.expects > 0,
+        report.saved > 0,
+        "{package}"
+    );
 }
 
 /// Checks that `flattened` has no module, `pub` or path through `crate`,
@@ -238,7 +334,8 @@ fn check_flattening(package: &str, pruned: &str, flattened: &str, report: &flatt
 /// names: each old name to one new name and no two old names to one, except
 /// at the places [`rename::kept`] keeps; `self` to `report.self_name`, after
 /// a declaration of that name in each method that uses it; each aliased type
-/// to its alias, after the alias's declarations; numbers without their digit
+/// to its alias, after the alias's declarations; each aliased std path to
+/// its alias, after the alias's declaration; numbers without their digit
 /// separators; format strings whose captured names became arguments, which
 /// [`check_format_string`] reads on its own: `rename::calls` only says
 /// where the new arguments are, to line the tokens up.
@@ -262,6 +359,12 @@ fn check_renaming(package: &str, flattened: &str, renamed: &str, report: &rename
         .iter()
         .map(|(ty, alias, _)| (alias.as_str(), ty.as_str()))
         .collect();
+    let paths: BTreeMap<&str, &str> = report
+        .paths
+        .iter()
+        .map(|(path, alias, _)| (alias.as_str(), path.as_str()))
+        .collect();
+    let mut declared_paths = 0;
     let text = |tokens: &[Token], at: usize| tokens.get(at).map(|t| t.text.clone());
     let starts_with = |at: usize, expected: &str| {
         let expected = tokens(expected).unwrap();
@@ -301,6 +404,28 @@ fn check_renaming(package: &str, flattened: &str, renamed: &str, report: &rename
                 j += length;
                 continue;
             }
+        }
+        if text(&new, j).as_deref() == Some("use") {
+            let declared = report.paths.iter().find_map(|(path, alias, _)| {
+                starts_with(j, &rename::path_declaration(alias, path))
+            });
+            if let Some(length) = declared {
+                declared_paths += 1;
+                j += length;
+                continue;
+            }
+        }
+        if let Some(path) = text(&new, j).and_then(|n| paths.get(n.as_str()).copied()) {
+            // An alias replaces the names and `::`s of its path.
+            let names: Vec<&str> = path.split("::").collect();
+            let same = names.iter().enumerate().all(|(k, name)| {
+                text(&old, i + 2 * k).as_deref() == Some(name)
+                    && (k + 1 == names.len() || text(&old, i + 2 * k + 1).as_deref() == Some("::"))
+            });
+            assert!(same, "{package}: the alias of {path} is not at that path");
+            i += 2 * names.len() - 1;
+            j += 1;
+            continue;
         }
         for _ in 0..arguments.remove(&i).unwrap_or(0) {
             assert_eq!(text(&new, j).as_deref(), Some(","), "{package}");
@@ -426,6 +551,7 @@ fn check_renaming(package: &str, flattened: &str, renamed: &str, report: &rename
     assert_eq!(declared_selves, report.methods, "{package}");
     let declarations: usize = report.aliases.iter().map(|(_, _, n)| n).sum();
     assert_eq!(declared_aliases, declarations, "{package}");
+    assert_eq!(declared_paths, report.paths.len(), "{package}");
     let changed = new_of.iter().filter(|(old, new)| old != new).count();
     assert_eq!(changed, report.renamed, "{package}");
 }

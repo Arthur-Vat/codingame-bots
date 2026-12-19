@@ -232,12 +232,14 @@ describe('a real program', () => {
           id: 'uttt',
           name: 'Ultimate Tic-Tac-Toe',
           human_play: true,
+          free_turns: false,
           baselines: ['uttt-greedy', 'uttt-random'],
         },
         {
           id: 'ice-and-fire',
           name: 'A Code of Ice and Fire',
-          human_play: false,
+          human_play: true,
+          free_turns: true,
           baselines: [
             'ice-and-fire-cutter',
             'ice-and-fire-guard',

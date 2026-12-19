@@ -5,6 +5,8 @@ use ice_and_fire_referee::League as RefereeLeague;
 use ice_and_fire_tactics::chain::cost_to;
 use ice_and_fire_tactics::eval::{evaluate, WIN};
 
+use crate::eval::eval;
+
 use super::*;
 
 /// Positions of random games on the referee's maps, every ply up to 80.
@@ -308,22 +310,42 @@ fn speed_writes_answers_that_it_then_expects() {
 }
 
 /// The evaluation as it was before the term weights (E116), copied, with
-/// E121's unweighted charge for stuck level-1 units.
+/// E121's unweighted charge for stuck level-1 units and E141's for crowded,
+/// extra level-1 units and claimed spots, E163's level 3s at the front and
+/// E185's points for a win now.
 fn unweighted(state: &State, seat: usize) -> i64 {
     use crate::eval::*;
     let movers = [
         movers_from(state, seat, MARGIN_MOVER_LEVEL),
         movers_from(state, 1 - seat, MARGIN_MOVER_LEVEL),
     ];
-    let (score, margins) = ice_and_fire_tactics::eval::evaluate_with_movers(state, seat, movers);
-    let score = score + standing(margins[0]) - standing(margins[1]);
+    let (shared, margins) = ice_and_fire_tactics::eval::evaluate_with_movers(state, seat, movers);
+    let score = shared + standing(margins[0]) - standing(margins[1]);
     if state.outcome().is_some() {
         return score;
     }
+    // E185: the side to act that can take the other's HQ now loses the
+    // threat on its own HQ and counts `WIN_FIRST` more.
+    let first = terms::win_first(state, seat);
+    let score = if first != 0 && seat == state.to_act() && shared <= -WIN / 4 {
+        score + WIN / 2
+    } else {
+        score
+    } + first;
     let ours = exposed(state, seat);
     let theirs = exposed(state, 1 - seat);
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
-    score - stuck(state, seat) + stuck(state, 1 - seat) - 2 * debt(state, seat)
+    score - stuck(state, seat) + stuck(state, 1 - seat) - crowd(state, seat)
+        + crowd(state, 1 - seat)
+        - crowd_back(state, seat)
+        + crowd_back(state, 1 - seat)
+        - over(state, seat)
+        + over(state, 1 - seat)
+        - surplus(state, seat)
+        + surplus(state, 1 - seat)
+        + spot_claim(state, seat, ours)
+        - spot_claim(state, 1 - seat, theirs)
+        - 2 * debt(state, seat)
         + 2 * debt(state, 1 - seat)
         + shape(state, seat)
         + strong_units(state, seat)
@@ -338,6 +360,7 @@ fn unweighted(state: &State, seat: usize) -> i64 {
         + goal(state, seat)
         + voronoi(state, seat)
         + flank(state, seat)
+        + terms::l3_front(state, seat)
 }
 
 #[test]

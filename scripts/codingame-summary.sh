@@ -28,13 +28,22 @@ fetched="$(sed -n 's/^fetched: //p' "$fetch_log" 2>/dev/null | tail -n 1 || true
 echo "- Games fetched (our new ranking games): ${fetched:-unknown (no fetch output)}"
 if [[ -s $batch_log ]]; then
   played="$(grep -cE '^game [0-9]+/[0-9]+: vs .*, (won|lost|draw), ' "$batch_log" || true)"
-  echo "- Test games played in this run: $played"
+  cand_played="$(grep -cE '^game [0-9]+/[0-9]+: vs .* \(candidate\), .*, (won|lost|draw), ' "$batch_log" || true)"
+  if grep -qE '^  .*, candidate: played ' "$batch_log"; then
+    echo "- Test games played in this run: $played (release $((played - cand_played)), candidate $cand_played)"
+  else
+    echo "- Test games played in this run: $played"
+  fi
   quota="$(sed -n 's/.*quota left \([0-9][0-9]*\).*/\1/p' "$batch_log" | tail -n 1)"
   echo "- Test games left in the quota window as of the last game: ${quota:-unknown}"
   stop="$(grep -E '^(stopped|stopping)' "$batch_log" | tail -n 1 || true)"
   [[ -z $stop ]] || echo "- Run ended: ${stop%%;*}"
   echo
-  echo "### Won and lost today, by opponent (the day's batch, all its runs)"
+  if grep -qE '^  .*, candidate: played ' "$batch_log"; then
+    echo "### Won and lost today, by opponent and bot (the day's test day, all its runs)"
+  else
+    echo "### Won and lost today, by opponent (the day's batch, all its runs)"
+  fi
   echo
   echo '```'
   sed -n '/^totals of batch/,$p' "$batch_log"

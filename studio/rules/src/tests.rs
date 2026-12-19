@@ -84,9 +84,10 @@ fn the_games_are_listed() {
     assert_eq!(
         ok(json!({"op": "games"})),
         json!([
-            {"id": "uttt", "name": "Ultimate Tic-Tac-Toe", "human_play": true,
+            {"id": "uttt", "name": "Ultimate Tic-Tac-Toe", "human_play": true, "free_turns": false,
              "baselines": ["uttt-greedy", "uttt-random"]},
-            {"id": "ice-and-fire", "name": "A Code of Ice and Fire", "human_play": false,
+            {"id": "ice-and-fire", "name": "A Code of Ice and Fire", "human_play": true,
+             "free_turns": true,
              "baselines": ["ice-and-fire-cutter", "ice-and-fire-guard", "ice-and-fire-chain",
                            "ice-and-fire-bronze", "ice-and-fire-wood1", "ice-and-fire-wood2",
                            "ice-and-fire-wood3", "ice-and-fire-random"]},
@@ -179,7 +180,9 @@ fn a_new_game_is_validated_like_a_session() {
 }
 
 #[test]
-fn a_game_without_human_play_takes_bot_seats_only() {
+fn a_game_with_free_turns_takes_human_seats_and_lists_no_moves() {
+    // The refusal of a human seat in a game without human play is tested in
+    // `studio-core`: every registered game has human play now.
     let human = json!({"kind": "human"});
     let ice_bot = bot("ice-and-fire-v001", 100, "fixed");
     let releases = json!(["ice-and-fire-v001"]);
@@ -187,29 +190,106 @@ fn a_game_without_human_play_takes_bot_seats_only() {
         json!({"op": "new", "releases": releases,
                "request": {"game": "ice-and-fire", "seed": 1, "seats": seats}})
     };
-    for seats in [
-        json!([human, ice_bot]),
-        json!([ice_bot, human]),
-        json!([human, human]),
-    ] {
-        assert_eq!(
-            error(new(seats)),
-            "this game has no human play: both seats must be bots"
-        );
+    for seats in [json!([human, ice_bot]), json!([ice_bot, human])] {
+        let state = ok(new(seats));
+        assert_eq!(state["game"], "ice-and-fire");
     }
     // Two bots are checked as before.
     assert_eq!(
         error(new(json!([ice_bot, bot("nope", 100, "fixed")]))),
         "unknown release \"nope\""
     );
-    let state = ok(new(json!([ice_bot, ice_bot])));
-    assert_eq!(state["game"], "ice-and-fire");
+    let state = ok(new(json!([human, human])));
     let settled = ok(json!({"op": "settle", "state": state}));
-    assert_eq!(settled["next"]["kind"], "bot");
-    assert_eq!(settled["next"]["seat"], 0);
+    assert_eq!(settled["next"], json!({"kind": "human", "seat": 0}));
     assert_eq!(settled["human_moves"], json!([]));
     assert_eq!(settled["frames"].as_array().unwrap().len(), 1);
     assert_eq!(settled["frames"][0]["to_move"], 0);
+    let state = ok(new(json!([ice_bot, ice_bot])));
+    let settled = ok(json!({"op": "settle", "state": state}));
+    assert_eq!(settled["next"]["kind"], "bot");
+    assert_eq!(settled["next"]["seat"], 0);
+}
+
+fn ice_humans() -> Value {
+    let request = json!({"game": "ice-and-fire", "seed": 1,
+                         "seats": [{"kind": "human", "name": "Ann"}, {"kind": "human"}]});
+    new_game(request)
+}
+
+#[test]
+fn preview_shows_the_position_after_the_commands_with_a_verdict_each() {
+    let state = ice_humans();
+    let settled = ok(json!({"op": "settle", "state": state}));
+    let frame = &settled["frames"][0];
+    let (x, y) = [(1usize, 0usize), (0, 1)]
+        .into_iter()
+        .find(|&(x, y)| frame["void"][y][x] == json!(false))
+        .unwrap();
+    let gold = frame["gold"][0].as_i64().unwrap();
+    let answer = format!("TRAIN 1 {x} {y};TRAIN 3 {x} {y}");
+    let shown = ok(json!({"op": "preview", "state": state, "seat": 0, "answer": answer}));
+    assert_eq!(shown["line"], answer);
+    assert_eq!(shown["preview"]["frame"]["gold"][0], gold - 10);
+    assert_eq!(shown["preview"]["frame"]["to_move"], 0);
+    assert_eq!(
+        shown["preview"]["commands"],
+        json!([
+            {"text": format!("TRAIN 1 {x} {y}"), "ok": true},
+            {"text": format!("TRAIN 3 {x} {y}"), "ok": false,
+             "reason": format!("needs 30 gold, {} left", gold - 10)},
+        ])
+    );
+    // The line is what a move records: an empty answer is WAIT.
+    let shown = ok(json!({"op": "preview", "state": state, "seat": 0, "answer": " "}));
+    assert_eq!(shown["line"], "WAIT");
+    // Nothing is held: the state is unchanged.
+    assert_eq!(state["turns"], json!([]));
+}
+
+#[test]
+fn preview_refuses_with_the_status_of_the_server() {
+    let state = ice_humans();
+    let refused = |request: Value| {
+        let answer = ok(request);
+        let refused = &answer["refused"];
+        (
+            refused["status"].as_u64().unwrap(),
+            refused["message"].as_str().unwrap().to_string(),
+        )
+    };
+    let preview = |state: &Value, seat: u64, answer: &str| json!({"op": "preview", "state": state, "seat": seat, "answer": answer});
+    assert_eq!(
+        refused(preview(&state, 1, "WAIT")),
+        (409, "it is not seat 1's turn".to_string())
+    );
+    assert_eq!(
+        refused(preview(&state, 0, "DANCE")),
+        (400, "unrecognised command \"DANCE\"".to_string())
+    );
+    assert_eq!(
+        refused(preview(&state, 0, "WAIT\nWAIT")),
+        (
+            400,
+            "invalid request body: answer must be one line".to_string()
+        )
+    );
+    // A last turn the rules reject is not part of the position: the preview is of what came before.
+    let mut broken = state.clone();
+    broken["turns"] = json!([[{"seat": 1, "lines": ["WAIT"], "ms": 0.0}]]);
+    let shown = ok(preview(&broken, 0, "WAIT"));
+    assert_eq!(shown["line"], "WAIT");
+    // A game with listed moves has no preview.
+    let uttt = new_game(two_humans());
+    assert_eq!(
+        refused(preview(&uttt, 0, "WAIT")),
+        (409, "this game has no preview".to_string())
+    );
+    // An unknown state is an error of the request, as in every operation.
+    assert!(
+        error(json!({"op": "preview", "state": 3, "seat": 0, "answer": ""}))
+            .starts_with("invalid request")
+    );
 }
 
 #[test]

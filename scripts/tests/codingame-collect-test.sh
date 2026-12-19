@@ -124,6 +124,53 @@ bad event 's|^(          set \+e)|\1\n          echo ${{ github.event.inputs.pla
 bad file 's|^(          git fetch --quiet)|          cat "$CODINGAME_TOKEN_FILE"\n\1|' "the token file is named in the step"
 bad path 's|^(          git config user.name)|          cat "$RUNNER_TEMP/codingame-token"\n\1|' "the token file is named in the step"
 
+# A test day's candidate (ADR 0067): its inputs are validated strictly, the step
+# that reads it has no secret and no token file and comes before the one that
+# writes the token, and the batch gets the candidate or --candidate-of-the-day.
+step_of() { # step_of <name fragment>: the lines of the step whose name has it
+  awk -v n="$1" '/^      - / { on = (index($0, n) > 0) } on' "$good"
+}
+cand_step="$(step_of "Read the candidate")"
+cand_line="$(grep -n 'Read the candidate' "$good" | head -n 1 | cut -d: -f1)"
+token_line="$(grep -n 'name: Write the token to a file' "$good" | head -n 1 | cut -d: -f1)"
+same "the candidate step exists" yes "$([[ -n $cand_step ]] && echo yes || echo no)"
+same "the candidate step comes before the token's" yes "$([[ -n $cand_line && -n $token_line && $cand_line -lt $token_line ]] && echo yes || echo no)"
+lacks "the candidate step has no secret" "$cand_step" "secrets"
+lacks "the candidate step has no token" "$cand_step" "CODINGAME_TOKEN"
+lacks "the candidate step has no token file" "$cand_step" "codingame-token"
+contains "the candidate step fetches by SHA" "$cand_step" 'git fetch --quiet --depth=1 origin "$CAND_COMMIT"'
+contains "the candidate step only shows the file" "$cand_step" 'git show "$CAND_COMMIT:$CAND_PATH" >"$RUNNER_TEMP/candidate.rs"'
+lacks "the candidate step runs nothing from the commit" "$cand_step" "checkout"
+lacks "the candidate step runs no script of the commit" "$cand_step" "cargo"
+for input in candidate_commit candidate_path candidate_name; do
+  contains "the input $input exists" "$(cat "$good")" "      $input:"
+done
+contains "the commit is a full SHA" "$cand_step" '^[0-9a-f]{40}$'
+contains "the path is a .rs file" "$cand_step" '\.rs$'
+contains "the path has no .." "$cand_step" '!= *..*'
+contains "the path has no leading /" "$cand_step" '!= /*'
+contains "the name is checked" "$cand_step" '^[A-Za-z0-9][A-Za-z0-9._+-]*$'
+contains "the three are given together" "$cand_step" "given together, or none"
+# The same regexes, run on samples.
+sha_re='^[0-9a-f]{40}$'
+path_ok() { [[ $1 =~ ^[A-Za-z0-9._/+-]+\.rs$ ]] && [[ $1 != /* ]] && [[ $1 != *..* ]] && echo ok || echo bad; }
+same "a good SHA" ok "$([[ $(printf 'a%.0s' {1..40}) =~ $sha_re ]] && echo ok || echo bad)"
+same "a short SHA" bad "$([[ abc123 =~ $sha_re ]] && echo ok || echo bad)"
+same "a branch name" bad "$([[ main =~ $sha_re ]] && echo ok || echo bad)"
+same "a good path" ok "$(path_ok target/cg/e140.rs)"
+same "a path with .." bad "$(path_ok ../x.rs)"
+same "a path with a leading /" bad "$(path_ok /etc/x.rs)"
+same "a path that is not .rs" bad "$(path_ok games/x/readme.md)"
+same "a path with a space" bad "$(path_ok 'a b.rs')"
+batch_step="$(step_of "Fetch our games and play")"
+contains "the candidate batch: the file" "$batch_step" '--candidate "$RUNNER_TEMP/candidate.rs" --candidate-name "$CAND_NAME"'
+contains "the candidate batch: 250 maps" "$batch_step" "--games-per-opponent 250"
+contains "the candidate batch: its name" "$batch_step" '--name "$day-$release-$CAND_NAME-$OPPONENT"'
+contains "scheduled runs pass --candidate-of-the-day" "$batch_step" "--candidate-of-the-day"
+contains "without a candidate: 500 games" "$batch_step" "--games-per-opponent 500"
+contains "the candidate name reaches the batch step by env" "$batch_step" "CAND_NAME: "
+lacks "the batch step does not use the inputs in its script" "$batch_step" '${{ inputs.candidate'
+
 # Another file than the workflow: the shape of each rule on a minimal one.
 cat >"$tmp_dir/one-line.yml" <<'EOF2'
 on: push

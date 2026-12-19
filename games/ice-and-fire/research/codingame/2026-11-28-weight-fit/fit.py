@@ -26,6 +26,13 @@ split 80/20 into train and held-out with a fixed seed.
 Step 1 fits k alone with all w = 1. Step 2 fits all w with k fixed from step 1
 and a pull towards 1.0, mean log-loss + lam * sum (w_i - 1)^2, lam chosen on
 the held-out games. Prints a Markdown report.
+
+  --base-weights W    17 comma-separated percentages, the bot's `WEIGHTS`
+                      (E134): each term is taken at that weight, so that
+                      w = 1 is the bot's evaluation; the report then also
+                      gives the weights in the bot's terms (base x w)
+  --with-fixed        add the evaluation's unweighted part (the terms'
+                      `fixed`, E121's charge) to every position's score
 """
 
 import argparse
@@ -44,9 +51,15 @@ SEED = 116
 LAMBDAS = [0.0, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1]
 
 
+BASE = [100] * 17
+WITH_FIXED = False
+
+
 def load(terms_path, labels):
-    """Rows (game, X, y) of the positions that count; labels: name -> 0/1."""
-    games, xs, ys = [], [], []
+    """Rows (game, X, y, offset) of the positions that count; labels:
+    name -> 0/1. Each term is taken at its BASE weight; the offset is the
+    unweighted part with WITH_FIXED, else 0."""
+    games, xs, ys, offs = [], [], [], []
     left = {"early": 0, "finished": 0, "threat": 0, "unlabelled": 0, "kept": 0}
     with open(terms_path) as f:
         for line in f:
@@ -66,10 +79,12 @@ def load(terms_path, labels):
                 continue
             # The label is a seat's result; the side to act is d["seat"].
             games.append(d["name"])
-            xs.append([d["terms"][n] for n in NAMES])
+            xs.append([d["terms"][n] * BASE[i] / 100 for i, n in enumerate(NAMES)])
             ys.append(win[d["seat"]])
+            offs.append(d.get("fixed", 0) if WITH_FIXED else 0)
             left["kept"] += 1
-    return np.array(games), np.array(xs, dtype=float), np.array(ys, dtype=float), left
+    return (np.array(games), np.array(xs, dtype=float), np.array(ys, dtype=float),
+            left, np.array(offs, dtype=float))
 
 
 def cg_labels(index_path, strong=None):
@@ -130,9 +145,9 @@ def logloss(z, y):
     return float(np.mean(np.logaddexp(0.0, -s)))
 
 
-def fit_k(x, y):
-    """The scale k of sigmoid(k * sum(x)) alone, by Newton's method."""
-    s = x.sum(axis=1)
+def fit_k(x, y, off=None):
+    """The scale k of sigmoid(k * (sum(x) + off)) alone, by Newton's method."""
+    s = x.sum(axis=1) + (0 if off is None else off)
     k = 0.01
     for _ in range(100):
         p = sigmoid(k * s)
@@ -145,14 +160,15 @@ def fit_k(x, y):
     return k
 
 
-def fit_w(x, y, k, lam, iters=100):
+def fit_w(x, y, k, lam, off, iters=100):
     """All weights, k fixed: Newton's method on the mean log-loss plus
     lam * sum (w - 1)^2."""
     n, m = x.shape
     w = np.ones(m)
     xs = k * x
+    ko = k * off
     for _ in range(iters):
-        p = sigmoid(xs @ w)
+        p = sigmoid(xs @ w + ko)
         g = xs.T @ (p - y) / n + 2 * lam * (w - 1)
         h = (xs * (p * (1 - p))[:, None]).T @ xs / n + 2 * lam * np.eye(m)
         h += 1e-9 * np.eye(m)
@@ -163,15 +179,16 @@ def fit_w(x, y, k, lam, iters=100):
     return w
 
 
-def evaluate(name, x, y, train):
+def evaluate(name, x, y, train, off):
     xt, yt, xh, yh = x[train], y[train], x[~train], y[~train]
-    k = fit_k(xt, yt)
-    base = logloss(k * xh.sum(axis=1), yh)
+    ot, oh = off[train], off[~train]
+    k = fit_k(xt, yt, ot)
+    base = logloss(k * (xh.sum(axis=1) + oh), yh)
     best = None
     rows = []
     for lam in LAMBDAS:
-        w = fit_w(xt, yt, k, lam)
-        loss = logloss(k * (xh @ w), yh)
+        w = fit_w(xt, yt, k, lam, ot)
+        loss = logloss(k * (xh @ w + oh), yh)
         rows.append((lam, loss))
         if best is None or loss < best[1]:
             best = (lam, loss, w)
@@ -181,13 +198,15 @@ def evaluate(name, x, y, train):
             "held": int((~train).sum())}
 
 
-def cross(r, x, y, train):
+def cross(r, x, y, train, off):
     """Held-out log-loss of the weights of fit `r` on another source: k is
     refitted on that source's training games, so only the weights differ."""
     xt, yt, xh, yh = x[train], y[train], x[~train], y[~train]
-    kt = fit_k((xt @ r["w"])[:, None], yt)
-    k0 = fit_k(xt, yt)
-    return logloss(k0 * xh.sum(axis=1), yh), logloss(kt * (xh @ r["w"]), yh)
+    ot, oh = off[train], off[~train]
+    kt = fit_k((xt @ r["w"])[:, None], yt, ot)
+    k0 = fit_k(xt, yt, ot)
+    return (logloss(k0 * (xh.sum(axis=1) + oh), yh),
+            logloss(kt * (xh @ r["w"] + oh), yh))
 
 
 def pct(w):
@@ -202,7 +221,18 @@ def main():
     ap.add_argument("--top", type=int, default=10)
     ap.add_argument("--arena-terms")
     ap.add_argument("--arena-records")
+    ap.add_argument("--base-weights")
+    ap.add_argument("--with-fixed", action="store_true")
     args = ap.parse_args()
+    global BASE, WITH_FIXED
+    if args.base_weights:
+        try:
+            BASE = [int(v) for v in args.base_weights.split(",")]
+        except ValueError:
+            ap.error("--base-weights takes whole numbers separated by commas")
+        if len(BASE) != len(NAMES):
+            ap.error(f"--base-weights needs {len(NAMES)} values")
+    WITH_FIXED = args.with_fixed
 
     sources = {}
     if args.arena_terms:
@@ -217,8 +247,8 @@ def main():
             print(f"strong opponents (top {args.top}, newest snapshot): {sorted(strong)}\n")
 
     data = {}
-    for name, (games, x, y, left) in sources.items():
-        data[name] = (games, x, y, split(games))
+    for name, (games, x, y, left, off) in sources.items():
+        data[name] = (games, x, y, split(games), off)
         print(f"## {name}\n")
         print(f"{len(set(games))} games, {left['kept']} positions kept; left out: "
               f"{left['early']} before turn {FROM_TURN}, {left['finished']} finished, "
@@ -230,9 +260,9 @@ def main():
     if "codingame" in data and "arena" in data:
         # Names never collide: CodinGame ids are numbers.
         parts = [data["codingame"], data["arena"]]
-        data["both"] = tuple(np.concatenate([d[i] for d in parts]) for i in range(4))
+        data["both"] = tuple(np.concatenate([d[i] for d in parts]) for i in range(5))
 
-    results = {name: evaluate(name, d[1], d[2], d[3]) for name, d in data.items()}
+    results = {name: evaluate(name, d[1], d[2], d[3], d[4]) for name, d in data.items()}
     for name, d in data.items():
         results[name]["games"] = len(set(d[0]))
     print("## Held-out log-loss, each fit on its own source\n")
@@ -249,7 +279,7 @@ def main():
         for src, d in data.items():
             if src == "both":
                 continue
-            base, got = cross(r, d[1], d[2], d[3])
+            base, got = cross(r, d[1], d[2], d[3], d[4])
             print(f"| {fit} | {src} | {base:.5f} | {got:.5f} |")
     print()
     print("## Multipliers (percent, rounded, clamped to 25 to 300; unclamped in brackets)\n")
@@ -267,7 +297,13 @@ def main():
         print(f"| {lam:g} | " + " | ".join(f"{results[c]['grid'][j][1]:.5f}" for c in cols) + " |")
     print()
     for c in cols:
-        print(f"WEIGHTS {c}: {pct(results[c]['w'])}")
+        label = "multipliers of the base" if BASE != [100] * len(NAMES) else "WEIGHTS"
+        print(f"{label} {c}: {pct(results[c]['w'])}")
+    if BASE != [100] * len(NAMES):
+        print(f"\nbase weights: {BASE}")
+        for c in cols:
+            w = results[c]["w"]
+            print(f"in the bot's terms, {c}: {[round(b * v) for b, v in zip(BASE, w)]}")
 
 
 if __name__ == "__main__":

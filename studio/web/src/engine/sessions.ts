@@ -20,6 +20,7 @@ import {
   botSeeds,
   type GameResult,
   type Next,
+  type PreviewReply,
   type ReplayStep,
   type Rules,
   type RulesState,
@@ -137,24 +138,49 @@ export class Sessions {
     this.sessions.delete(id);
   }
 
-  move(id: string, seat: number, index: number): unknown {
+  /**
+   * A human's move: the `index` of a listed move, or in a game with free turns an `answer` line.
+   * The server's checks, in its order.
+   */
+  move(id: string, seat: number, index: number | undefined, answer: string | undefined): unknown {
     const session = this.get(id);
-    if (session.status !== 'waiting_human') {
-      throw new HttpError(409, `not waiting for a move (status ${session.status})`);
+    const freeTurns = this.freeTurns(session);
+    if (freeTurns && index !== undefined) {
+      throw new HttpError(400, 'invalid request body: this game takes an answer, not a move index');
     }
-    const settled = this.settledOf(session);
-    const human = session.state.seats[seat]?.kind === 'human';
-    if (settled.to_act.length !== 1 || settled.to_act[0] !== seat || !human) {
-      throw new HttpError(409, "it is not that human's turn");
+    if (!freeTurns && answer !== undefined) {
+      throw new HttpError(400, 'invalid request body: this game takes a move index, not an answer');
     }
-    const moves = settled.human_moves;
-    const chosen = moves[index];
-    if (chosen === undefined) {
-      throw new HttpError(409, `index ${index} is not one of the ${moves.length} moves`);
+    if (freeTurns && answer === undefined) {
+      throw new HttpError(400, 'invalid request body: missing field `answer`');
     }
-    this.apply(session, { seat, lines: chosen.lines, ms: 0 });
+    if (!freeTurns && index === undefined) {
+      throw new HttpError(400, 'invalid request body: missing field `index`');
+    }
+    this.checkHumanTurn(session, seat);
+    let lines: string[];
+    if (answer !== undefined) {
+      // An answer that cannot be read would lose the game: it is refused, not played.
+      lines = [this.previewOf(session, seat, answer).line];
+    } else {
+      const moves = this.settledOf(session).human_moves;
+      const chosen = index === undefined ? undefined : moves[index];
+      if (chosen === undefined) {
+        throw new HttpError(409, `index ${index} is not one of the ${moves.length} moves`);
+      }
+      lines = chosen.lines;
+    }
+    this.apply(session, { seat, lines, ms: 0 });
     if (this.settle(session) !== null) void this.drive(session, session.generation);
     return this.viewOf(session);
+  }
+
+  /** What a free answer would do now, without playing it: the game's own JSON. */
+  preview(id: string, seat: number, answer: string): unknown {
+    const session = this.get(id);
+    if (!this.freeTurns(session)) throw new HttpError(409, 'this game has no preview');
+    this.checkHumanTurn(session, seat);
+    return this.previewOf(session, seat, answer).preview;
   }
 
   takeback(id: string, turns: number): unknown {
@@ -222,6 +248,40 @@ export class Sessions {
   }
 
   // ---- bookkeeping ----
+
+  /** Whether the session's game takes free answer lines (`free_turns`). */
+  private freeTurns(session: Session): boolean {
+    const games = this.deps.rules.call<{ id: string; free_turns?: boolean }[]>({ op: 'games' });
+    return games.find((game) => game.id === session.state.game)?.free_turns === true;
+  }
+
+  /** The checks of a human's move or preview: waiting for a move, and that human's turn. */
+  private checkHumanTurn(session: Session, seat: number): void {
+    if (session.status !== 'waiting_human') {
+      throw new HttpError(409, `not waiting for a move (status ${session.status})`);
+    }
+    const settled = this.settledOf(session);
+    const human = session.state.seats[seat]?.kind === 'human';
+    if (settled.to_act.length !== 1 || settled.to_act[0] !== seat || !human) {
+      throw new HttpError(409, "it is not that human's turn");
+    }
+  }
+
+  /** The rules' preview of an answer, or their refusal as the server gives it. */
+  private previewOf(
+    session: Session,
+    seat: number,
+    answer: string,
+  ): { line: string; preview: unknown } {
+    const reply = this.deps.rules.call<PreviewReply>({
+      op: 'preview',
+      state: session.state,
+      seat,
+      answer,
+    });
+    if ('refused' in reply) throw new HttpError(reply.refused.status, reply.refused.message);
+    return reply;
+  }
 
   private get(id: string): Session {
     const session = this.sessions.get(id);

@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::owned::{owned, Own};
 use super::{captures, group_end, is_fixed, StdNames, OTHERS, TEXT_MACROS};
 use crate::minify::{Kind, Token};
 
@@ -79,7 +80,7 @@ pub fn kept(tokens: &[Token], std: &StdNames) -> Kept {
                 {
                     kept.names.insert(name.to_string());
                 } else if std.member(name)
-                    && (matches!(before, Some("." | "::" | "fn" | "type"))
+                    && (matches!(before, Some("." | "::" | "fn" | "type" | "const"))
                         || (matches!(before, Some("<" | ",")) && text(at + 1) == Some("=")))
                 {
                     members.push(at);
@@ -100,6 +101,7 @@ pub fn kept(tokens: &[Token], std: &StdNames) -> Kept {
                         positions: &mut kept.positions,
                         aliases: &mut aliases,
                         in_use,
+                        std,
                     };
                     path.walk(at);
                 }
@@ -212,7 +214,9 @@ pub fn kept(tokens: &[Token], std: &StdNames) -> Kept {
     );
     // A free `fn` or `type` is no member: it is renamed with its bare uses.
     let fields = Fields::of(tokens);
-    members.retain(|&at| !matches!(text(at - 1), Some("fn" | "type")) || !fields.is_free(at));
+    members.retain(|&at| {
+        !matches!(text(at - 1), Some("fn" | "type" | "const")) || !fields.is_free(at)
+    });
     // A name that std defines as a member keeps it at its member places
     // and at its field places, and may be renamed elsewhere: a local
     // `next` is not `it.next()`.
@@ -221,14 +225,33 @@ pub fn kept(tokens: &[Token], std: &StdNames) -> Kept {
         .map(|&at| tokens[at].text.as_str())
         .filter(|name| !kept.names.contains(*name))
         .collect();
+    // A name that the bundle owns (see [`owned`]) is renamed at its member
+    // places too, except where a path may lead into std: `Vec::new` keeps
+    // its `new`, `Self::new` and `Grid::new` do not.
+    let own = Own::of(tokens);
+    let owned_names = owned(tokens, &fields, &own);
+    let owns = |at: usize| {
+        let name = tokens[at].text.as_str();
+        if !owned_names.contains(name) {
+            return false;
+        }
+        match text(at - 1) {
+            Some("::") => at >= 2 && is_ident(at - 2) && own.leads(&tokens[at - 2].text),
+            Some("." | "fn" | "const" | "type") => true,
+            _ => false,
+        }
+    };
     kept.positions.extend(
         members
             .iter()
             .copied()
-            .filter(|&at| split.contains(tokens[at].text.as_str())),
+            .filter(|&at| split.contains(tokens[at].text.as_str()) && !owns(at)),
     );
     for (at, token) in tokens.iter().enumerate() {
-        if token.kind != Kind::Ident || !split.contains(token.text.as_str()) {
+        if token.kind != Kind::Ident
+            || !split.contains(token.text.as_str())
+            || owned_names.contains(&token.text)
+        {
             continue;
         }
         if fields.is_field(at) {
@@ -245,7 +268,7 @@ pub fn kept(tokens: &[Token], std: &StdNames) -> Kept {
 }
 
 /// Where the fields of structs are named: each token's innermost group.
-struct Fields<'a> {
+pub(super) struct Fields<'a> {
     tokens: &'a [Token],
     /// The index of the `(`, `[` or `{` of each token's innermost group.
     parent: Vec<Option<usize>>,
@@ -254,7 +277,7 @@ struct Fields<'a> {
 }
 
 impl<'a> Fields<'a> {
-    fn of(tokens: &'a [Token]) -> Fields<'a> {
+    pub(super) fn of(tokens: &'a [Token]) -> Fields<'a> {
         let mut parent = Vec::with_capacity(tokens.len());
         let mut opener = BTreeMap::new();
         let mut stack: Vec<usize> = Vec::new();
@@ -284,6 +307,11 @@ impl<'a> Fields<'a> {
 
     fn text(&self, at: usize) -> Option<&str> {
         self.tokens.get(at).map(|t| t.text.as_str())
+    }
+
+    /// The index of the `(`, `[` or `{` around the token at `at`.
+    pub(super) fn parent_of(&self, at: usize) -> Option<usize> {
+        self.parent[at]
     }
 
     /// Whether the token at `at` is in braces.
@@ -325,7 +353,7 @@ impl<'a> Fields<'a> {
     /// name after `{` or a comma in braces, and before one `:` (not `::`).
     /// Nothing else in braces is a name and a colon there: a block holds
     /// no such statement.
-    fn is_field(&self, at: usize) -> bool {
+    pub(super) fn is_field(&self, at: usize) -> bool {
         if self.text(at + 1) != Some(":") || !self.in_braces(at) {
             return false;
         }
@@ -417,6 +445,7 @@ struct StdPath<'a> {
     aliases: &'a mut BTreeSet<String>,
     /// Whether the path is that of a `use` declaration.
     in_use: bool,
+    std: &'a StdNames,
 }
 
 impl StdPath<'_> {
@@ -431,10 +460,9 @@ impl StdPath<'_> {
     /// Walks the path from its name at `at`.
     fn walk(&mut self, mut at: usize) {
         loop {
-            let name = self.tokens[at].text.clone();
             if self.text(at + 1) != Some("::") {
                 // The last segment.
-                self.names.insert(name);
+                self.end(at);
                 if self.in_use && self.text(at + 1) == Some("as") && self.is_ident(at + 2) {
                     self.aliases.insert(self.tokens[at + 2].text.clone());
                 }
@@ -451,11 +479,22 @@ impl StdPath<'_> {
                     self.positions.insert(at);
                 }
                 // `std::mem::size_of::<T>`: the name ends the path.
-                _ => {
-                    self.names.insert(name);
-                }
+                _ => self.end(at),
             }
             return;
+        }
+    }
+
+    /// Keeps the name that ends the path at `at`: everywhere, unless it is
+    /// a member of std that the path only uses, `new` in
+    /// `std::cell::RefCell::new`, and no `use` imports it: then only there,
+    /// so that the bundle's own `new` can be renamed.
+    fn end(&mut self, at: usize) {
+        let name = self.tokens[at].text.clone();
+        if !self.in_use && self.std.member(&name) {
+            self.positions.insert(at);
+        } else {
+            self.names.insert(name);
         }
     }
 

@@ -383,8 +383,28 @@ fn forms_the_flattener_does_not_read_leave_the_bundle_as_it_is() {
             "on a `use` other than `allow`",
         ),
         (
-            "mod a { fn f() { use crate::b::g; } }\nmod b { pub fn g() {} }\nfn main() {}",
-            "function body",
+            "mod a { fn f() { use crate::b; } }\nmod b { pub fn g() {} }\nfn main() {}",
+            "a `use` of a module in a function body",
+        ),
+        (
+            "mod a { fn f() { use crate::b::*; } }\nmod b { pub fn g() {} }\nfn main() {}",
+            "glob",
+        ),
+        (
+            "mod a { fn f() -> u32 { #[cfg(any())] use crate::b::g; g() } }\nmod b { pub fn g() -> u32 { 1 } }\nfn main() {}",
+            "a `use` in a function body with an attribute other than `allow`",
+        ),
+        (
+            "mod a { #![cfg(any())] }\nfn main() {}",
+            "an inner attribute at the root or other than `allow`",
+        ),
+        (
+            "#![allow(dead_code)]\nmod a {}\nfn main() {}",
+            "an inner attribute at the root or other than `allow`",
+        ),
+        (
+            "mod a { pub enum K { X } fn f() { use K::{self, X}; } }\nfn main() {}",
+            "that does not start with",
         ),
     ] {
         let tokens = tokens(source).unwrap();
@@ -413,4 +433,206 @@ fn std_imports_are_grouped_by_their_parent() {
         std_imports(&imports).unwrap(),
         "use std::fmt::Write;\nuse std::io::{self,BufRead,Write as _};\nuse std::time::Instant as Clock;"
     );
+}
+
+/// A program whose function bodies import the bundle's items with `use`.
+const BODY_USES: &str = r#"
+mod shapes {
+    pub fn area(n: u32) -> u32 { n * n }
+    pub fn grow(n: u32) -> u32 { n + 1 }
+    pub fn shrink(n: u32) -> u32 { n - 1 }
+    pub mod deep {
+        pub fn twice(n: u32) -> u32 {
+            use super::area;
+            use self::helper as h;
+            area(n) + h()
+        }
+        fn helper() -> u32 { 1 }
+        pub fn braced() -> u32 {
+            use crate::shapes::{grow, shrink as less};
+            { use crate::shapes::area as sq; sq(2) + grow(1) + less(5) }
+        }
+    }
+}
+
+fn main() {
+    use crate::shapes::grow;
+    println!("{} {} {}", shapes::deep::twice(3), shapes::deep::braced(), grow(2));
+}
+"#;
+
+#[test]
+fn a_use_of_the_bundles_items_in_a_function_body_goes() {
+    // `grow` and `area` bind their own names; `helper`, `shrink` and `area`
+    // under another one are imported from the root with it.
+    let text = assert_flattens(BODY_USES, "body-uses");
+    assert!(!words(&text).contains(&"shapes".to_string()), "{text}");
+    assert!(!words(&text).contains(&"super".to_string()), "{text}");
+    assert!(!has(&text, "use crate::grow;"), "{text}");
+    assert!(!has(&text, "use crate::area;"), "{text}");
+    assert!(has(&text, "use crate::helper as h;"), "{text}");
+    assert!(has(&text, "use crate::shrink as less;"), "{text}");
+    assert!(has(&text, "use crate::area as sq;"), "{text}");
+}
+
+#[test]
+fn a_use_in_a_body_that_binds_another_name_imports_from_the_root() {
+    // The `Circle` of `b` is renamed by the clash: the body keeps its name.
+    let source = r#"
+mod a {
+    pub struct Circle(pub u32);
+    pub fn make() -> Circle { Circle(1) }
+}
+mod b {
+    pub struct Circle(pub u32);
+    pub fn make() -> u32 {
+        use crate::b::Circle as Disc;
+        use crate::b::Circle;
+        let d = Disc(5);
+        d.0 + Circle(2).0
+    }
+}
+fn main() {
+    let c = a::make();
+    println!("{} {}", c.0, b::make());
+}
+"#;
+    let text = assert_flattens(source, "body-use-clash");
+    assert!(has(&text, "use crate::Circle1 as Circle;"), "{text}");
+    assert!(has(&text, "use crate::Circle1 as Disc;"), "{text}");
+}
+
+#[test]
+fn a_tuple_field_read_from_a_path_is_not_a_change() {
+    // rustc spans `a::make().0` from the `a`, which goes.
+    let source = r#"
+mod a {
+    pub struct S(pub u32);
+    pub fn make() -> S { S(1) }
+}
+mod b {
+    pub struct S(pub u32);
+    pub fn make() -> S { S(2) }
+}
+fn main() {
+    println!("{} {}", a::make().0, b::make().0);
+}
+"#;
+    let text = assert_flattens(source, "tuple-field");
+    assert!(has(&text, "make1().0"), "{text}");
+}
+
+#[test]
+fn a_body_use_of_a_name_that_the_module_binds_keeps_its_block() {
+    // `m` binds `a` too, and `s::a` keeps the name at the root: the `a` of
+    // the block is the import, and stays.
+    let first = r#"
+mod s {
+    pub fn a() -> u32 { 1 }
+}
+mod m {
+    pub fn a() -> u32 { 2 }
+    pub fn f() -> u32 { let x = a(); use crate::s::a; x + a() * 10 }
+}
+fn main() {
+    println!("{} {}", m::a(), m::f());
+}
+"#;
+    let text = assert_flattens(first, "body-use-bound");
+    assert!(has(&text, "fn a1() -> u32"), "{text}");
+    assert!(has(&text, "let x = a();"), "{text}");
+    assert!(has(&text, "x + a() * 10"), "{text}");
+    // And with `m` first: `s::a` is renamed, and the import says so.
+    let second = r#"
+mod m {
+    pub fn a() -> u32 { 2 }
+    pub fn f() -> u32 { use crate::z::a; a() }
+}
+mod z {
+    pub fn a() -> u32 { 1 }
+}
+fn main() {
+    println!("{} {}", m::a(), m::f());
+}
+"#;
+    let text = assert_flattens(second, "body-use-bound-2");
+    assert!(has(&text, "use crate::a1 as a;"), "{text}");
+}
+
+#[test]
+fn allow_attributes_on_body_uses_and_in_modules_go() {
+    let source = r#"
+mod a {
+    #![allow(dead_code)]
+    pub fn one() -> u32 { 1 }
+    pub fn two() -> u32 {
+        #[allow(unused_imports)]
+        use crate::a::one;
+        one() + 1
+    }
+}
+fn main() {
+    println!("{}", a::two());
+}
+"#;
+    let text = assert_flattens(source, "allow-attributes");
+    assert!(!text.contains('#'), "{text}");
+}
+
+#[test]
+fn a_body_use_of_an_enums_variants_follows_the_enums_new_name() {
+    let source = r#"
+mod a {
+    #[derive(Clone, Copy)]
+    pub enum Dir { Up, Down }
+    pub fn first() -> Dir { Dir::Up }
+}
+mod b {
+    #[derive(Clone, Copy)]
+    pub enum Dir { Left, Right }
+    pub fn name(d: Dir) -> u32 {
+        use Dir::*;
+        match d { Left => 1, Right => 2 }
+    }
+    pub fn other(d: Dir) -> u32 {
+        use Dir::{Left as L, Right};
+        match d { L => 3, Right => 4 }
+    }
+}
+fn main() {
+    let _ = a::first();
+    println!("{} {}", b::name(b::Dir::Right), b::other(b::Dir::Left));
+}
+"#;
+    let text = assert_flattens(source, "enum-uses");
+    assert!(has(&text, "use Dir1::*;"), "{text}");
+    assert!(has(&text, "use Dir1::{Left as L, Right};"), "{text}");
+}
+
+#[test]
+fn a_variant_named_like_a_renamed_fn_keeps_its_meaning() {
+    // Variant `P` of `b::E` is matched through a body glob, while `a` has
+    // an `E` with the same variants and a function `P`: the flat names must
+    // keep each `P` and each `E` what it was.
+    let source = r#"
+mod a {
+    #[derive(Clone, Copy)]
+    pub enum E { P, Q }
+    #[allow(non_snake_case)]
+    pub fn P() -> u32 { 7 }
+}
+mod b {
+    #[derive(Clone, Copy)]
+    pub enum E { P, Q }
+    pub fn name(e: E) -> u32 {
+        use E::*;
+        match e { P => 1, Q => 2 }
+    }
+}
+fn main() {
+    println!("{} {} {}", a::P(), b::name(b::E::Q), matches!(a::E::P, a::E::Q));
+}
+"#;
+    let text = assert_flattens(source, "variant-and-fn");
+    assert!(has(&text, "use E1::*;"), "{text}");
 }

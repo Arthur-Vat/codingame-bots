@@ -17,6 +17,7 @@ clap.workspace = true
 ice-and-fire-early.workspace = true
 ice-and-fire-engine.workspace = true
 ice-and-fire-opening.workspace = true
+ice-and-fire-policy.workspace = true
 ice-and-fire-referee.workspace = true
 ice-and-fire-tactics.workspace = true
 serde_json.workspace = true

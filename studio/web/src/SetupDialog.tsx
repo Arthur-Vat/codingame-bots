@@ -23,6 +23,8 @@ import {
   releaseLabel,
   resolveSeed,
   thinkLabel,
+  playsAtOwnSpeed,
+  OWN_SPEED_NOTE,
   type Mode,
   type SetupForm,
   type Side,
@@ -335,6 +337,9 @@ export function SetupDialog({
                   index={thinkIndex}
                   onChange={setThinkIndex}
                 />
+                {playsAtOwnSpeed(game, release, baselines) && (
+                  <p className="hint own-speed">{OWN_SPEED_NOTE}</p>
+                )}
               </div>
             </>
           )}

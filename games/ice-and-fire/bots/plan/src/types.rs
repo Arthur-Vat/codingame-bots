@@ -18,6 +18,8 @@ use std::sync::OnceLock;
 use ice_and_fire_engine::{Bits, State, CELLS, HQ};
 use ice_and_fire_tactics::chain::{cost_to, UNREACHABLE};
 
+// Packed characters include ones that clippy takes for invisible.
+#[allow(clippy::invisible_characters)]
 mod table;
 #[cfg(test)]
 mod tests;
@@ -430,12 +432,12 @@ impl Table {
         Ok(table)
     }
 
-    /// The table of a packed text (`cg_pack`): empty for no text.
+    /// The table of a compressed, packed text (`cg_pack`): empty for no text.
     pub fn decode(packed: &str) -> Result<Table, String> {
         if packed.is_empty() {
             return Ok(Table::default());
         }
-        let bytes = cg_pack::unpack(packed).ok_or("the table is not packed text")?;
+        let bytes = cg_pack::unpack_compressed(packed).ok_or("the table is not packed text")?;
         Table::from_bytes(&bytes)
     }
 }

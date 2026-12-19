@@ -108,8 +108,14 @@ fn the_settings_are_those_of_the_newest_release() {
     let network = released_text(&release, "NNUE_WEIGHTS").unwrap_or_else(|| {
         panic!("{name} holds no NNUE_WEIGHTS: it is not the NNUE bot that the analysis program searches as")
     });
+    // The bot's text is compressed; a release's may be only packed.
+    let ours = cg_pack::unpack_compressed(nnue_weights::NNUE_WEIGHTS).unwrap();
     assert!(
-        network == nnue_weights::NNUE_WEIGHTS,
+        [
+            cg_pack::unpack_compressed(network),
+            cg_pack::unpack(network)
+        ]
+        .contains(&Some(ours)),
         "{name}'s network differs"
     );
 }

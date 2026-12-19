@@ -17,8 +17,9 @@
 # baseline's name; REF is a commit SHA of 7 to 40 hexadecimal digits, a branch
 # or a tag), BASELINE (a release name such as ice-and-fire-v014, empty for the
 # newest release), PAIRS (2 to 8000 in all, a multiple of SHARDS, at most 1,000 a shard), SHARDS (1 to
-# 8; variants x shards at most 20) and SEED (a decimal u64, empty for the
-# game's SEED in evaluation.env), and ARENA (empty for whole games with the
+# 8; variants x shards at most 20) and SEED (a decimal u64; empty for the
+# workflow run's id, GITHUB_RUN_ID, so that the run plays maps of its own, ADR
+# 0066; outside a run, the game's SEED in evaluation.env), and ARENA (empty for whole games with the
 # game's arena, or `early` for games cut at the early arena's turn with
 # games/GAME/arena/src/bin/GAME-arena-early.rs). A bad input is an `::error`
 # annotation and
@@ -150,6 +151,9 @@ plan() {
   ((pairs % shards == 0)) || die "pairs ($pairs) must be a multiple of shards ($shards)"
   ((pairs / shards <= MAX_SHARD_PAIRS)) || die "at most $MAX_SHARD_PAIRS pairs a shard: raise shards (now $shards for $pairs pairs)"
 
+  if [[ -z $seed && ${GITHUB_RUN_ID:-} =~ ^[0-9]{1,18}$ ]]; then
+    seed="$GITHUB_RUN_ID"
+  fi
   if [[ -z $seed ]]; then
     seed="$(sed -n 's/^SEED=//p' "games/$game/evaluation.env" | head -n 1)"
   fi

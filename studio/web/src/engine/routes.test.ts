@@ -92,6 +92,7 @@ describe('the routes', () => {
         baselines: ['uttt-greedy', 'uttt-random'],
         analysis: true,
         human_play: true,
+        free_turns: false,
       },
       {
         id: 'ice-and-fire',
@@ -99,7 +100,8 @@ describe('the routes', () => {
         releases: [],
         baselines: ICE_AND_FIRE_BASELINES,
         analysis: false,
-        human_play: false,
+        human_play: true,
+        free_turns: true,
       },
     ]);
   });
@@ -124,6 +126,7 @@ describe('the routes', () => {
         baselines: [],
         analysis: true,
         human_play: true,
+        free_turns: false,
       },
       {
         id: 'ice-and-fire',
@@ -131,7 +134,8 @@ describe('the routes', () => {
         releases: [],
         baselines: [],
         analysis: false,
-        human_play: false,
+        human_play: true,
+        free_turns: true,
       },
     ]);
   });
@@ -748,5 +752,162 @@ describe('the saved games', () => {
     expect((await request(engine, 'GET', '/api/history')).status).toBe(200);
     expect((await request(engine, 'GET', '/api/history')).status).toBe(200);
     expect(attempts).toBe(2);
+  });
+});
+
+/* A game with free turns, A Code of Ice and Fire: the same answers as the server's tests of
+   studio/server/src/tests.rs (`a_free_turn_game_is_played_by_answer_and_previewed_first`). */
+describe('a game with free turns', () => {
+  const iceFriends = {
+    game: 'ice-and-fire',
+    seed: 1,
+    seats: [
+      { kind: 'human', name: 'Ann' },
+      { kind: 'human', name: 'Bob' },
+    ],
+  };
+
+  interface Shown {
+    frame: { to_move: number | null; turn: number; gold: number[] };
+    commands: { text: string; ok: boolean; reason?: string }[];
+  }
+
+  const answerOf = (engine: Engine, id: string, seat: number, answer: unknown) =>
+    request(engine, 'POST', `/api/sessions/${id}/move`, { seat, answer });
+  const previewOf = (engine: Engine, id: string, seat: number, answer: unknown) =>
+    request(engine, 'POST', `/api/sessions/${id}/preview`, { seat, answer });
+
+  it('plays by answer, previews first, and takes turns back', async () => {
+    const { engine } = await testEngine();
+    const id = await start(engine, iceFriends);
+    const session = await view(engine, id);
+    expect(session.status).toBe('waiting_human');
+    expect(session.to_act).toEqual([0]);
+    expect(session.human_moves).toEqual([]);
+    const frame0 = session.frames[0] as { void: boolean[][]; gold: number[] };
+    const [x, y] = ([[1, 0] as const, [0, 1] as const].find(
+      ([cx, cy]) => frame0.void[cy]?.[cx] === false,
+    ) ?? [1, 0]) as [number, number];
+    const gold = frame0.gold[0] ?? 0;
+
+    const answer = `TRAIN 1 ${x} ${y};TRAIN 3 ${x} ${y}`;
+    const shown = await previewOf(engine, id, 0, answer);
+    expect(shown.status).toBe(200);
+    const preview = shown.body as Shown;
+    expect(preview.frame.to_move).toBe(0);
+    expect(preview.frame.gold[0]).toBe(gold - 10);
+    expect(preview.commands[0]).toEqual({ text: `TRAIN 1 ${x} ${y}`, ok: true });
+    expect(preview.commands[1]).toEqual({
+      text: `TRAIN 3 ${x} ${y}`,
+      ok: false,
+      reason: `needs 30 gold, ${gold - 10} left`,
+    });
+    // A preview changes nothing.
+    expect((await view(engine, id)).turns).toEqual([]);
+    // An empty answer previews as WAIT.
+    const waited = await previewOf(engine, id, 0, '');
+    expect(waited.status).toBe(200);
+    expect((waited.body as Shown).commands).toEqual([{ text: 'WAIT', ok: true }]);
+
+    // The refusals of the preview.
+    const outOfTurn = await previewOf(engine, id, 1, 'WAIT');
+    expect([outOfTurn.status, outOfTurn.body]).toEqual([
+      409,
+      { error: "it is not that human's turn" },
+    ]);
+    const unreadable = await previewOf(engine, id, 0, 'DANCE');
+    expect([unreadable.status, unreadable.body]).toEqual([
+      400,
+      { error: 'unrecognised command "DANCE"' },
+    ]);
+    const twoLines = await previewOf(engine, id, 0, 'WAIT\nWAIT');
+    expect([twoLines.status, twoLines.body]).toEqual([
+      400,
+      { error: 'invalid request body: answer must be one line' },
+    ]);
+    for (const body of [{ seat: 0 }, { answer: 'WAIT' }, { seat: 0, answer: 3 }]) {
+      expect((await request(engine, 'POST', `/api/sessions/${id}/preview`, body)).status).toBe(400);
+    }
+    expect((await previewOf(engine, 'nope', 0, '')).status).toBe(404);
+    expect((await request(engine, 'GET', `/api/sessions/${id}/preview`)).status).toBe(405);
+
+    // The move route takes an answer, not an index.
+    const index = await move(engine, id, 0, 0);
+    expect([index.status, index.body]).toEqual([
+      400,
+      { error: 'invalid request body: this game takes an answer, not a move index' },
+    ]);
+    const missing = await request(engine, 'POST', `/api/sessions/${id}/move`, { seat: 0 });
+    expect([missing.status, missing.body]).toEqual([
+      400,
+      { error: 'invalid request body: missing field `answer`' },
+    ]);
+    expect((await answerOf(engine, id, 1, 'WAIT')).status).toBe(409);
+    // An answer the referee cannot read is refused, not played: it would lose the game.
+    const bad = await answerOf(engine, id, 0, 'TRAIN 1');
+    expect(bad.status).toBe(400);
+    expect((await view(engine, id)).turns).toEqual([]);
+
+    // A turn with a command the rules ignore is played, and recorded as typed.
+    const played = await answerOf(engine, id, 0, answer);
+    expect(played.status).toBe(200);
+    const after = played.body as View;
+    expect(after.turns[0]).toMatchObject([{ seat: 0, lines: [answer] }]);
+    expect(after.to_act).toEqual([1]);
+    expect(after.frames).toHaveLength(2);
+    // The preview is now for the other seat.
+    expect((await previewOf(engine, id, 0, 'WAIT')).status).toBe(409);
+    const next = await previewOf(engine, id, 1, 'WAIT');
+    expect(next.status).toBe(200);
+    expect((next.body as Shown).frame.turn).toBe(1);
+
+    // An empty answer is WAIT.
+    const blank = await answerOf(engine, id, 1, ' ');
+    expect(blank.status).toBe(200);
+    expect((blank.body as View).turns[1]).toMatchObject([{ lines: ['WAIT'] }]);
+
+    // Takebacks of the humans' turns.
+    const back = await request(engine, 'POST', `/api/sessions/${id}/takeback`, { turns: 1 });
+    expect(back.status).toBe(200);
+    expect((back.body as View).turns).toHaveLength(1);
+    expect((back.body as View).to_act).toEqual([1]);
+    const start0 = await request(engine, 'POST', `/api/sessions/${id}/takeback`, { turns: 0 });
+    expect((start0.body as View).to_act).toEqual([0]);
+    expect((start0.body as View).frames).toHaveLength(1);
+
+    // The record keeps the answers as typed.
+    expect((await answerOf(engine, id, 0, 'MSG hello')).status).toBe(200);
+    const record = await request(engine, 'GET', `/api/sessions/${id}/record`);
+    expect(record.body).toMatchObject({
+      game: 'ice-and-fire',
+      turns: [[{ lines: ['MSG hello'] }]],
+    });
+
+    // A finished game refuses both.
+    const end = await request(engine, 'POST', `/api/sessions/${id}/end`, {
+      seat: 1,
+      reason: 'resign',
+    });
+    expect(end.status).toBe(200);
+    expect((await previewOf(engine, id, 0, 'WAIT')).status).toBe(409);
+    expect((await answerOf(engine, id, 0, 'WAIT')).status).toBe(409);
+  });
+
+  it('has no preview and takes no answer where moves are listed', async () => {
+    const { engine } = await testEngine();
+    const id = await start(engine);
+    const shown = await previewOf(engine, id, 0, 'WAIT');
+    expect([shown.status, shown.body]).toEqual([409, { error: 'this game has no preview' }]);
+    const answer = await answerOf(engine, id, 0, 'WAIT');
+    expect([answer.status, answer.body]).toEqual([
+      400,
+      { error: 'invalid request body: this game takes a move index, not an answer' },
+    ]);
+    const missing = await request(engine, 'POST', `/api/sessions/${id}/move`, { seat: 0 });
+    expect([missing.status, missing.body]).toEqual([
+      400,
+      { error: 'invalid request body: missing field `index`' },
+    ]);
+    expect((await view(engine, id)).turns).toEqual([]);
   });
 });

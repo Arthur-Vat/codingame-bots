@@ -288,6 +288,19 @@ export function hatchPath(cells: readonly Point[]): string {
     .join('');
 }
 
+/**
+ * Whether a unit stands on a cell of its owner that is cut off from the owner's HQ. Such a unit
+ * stays on the board, and can still block or be beaten, until the start of its owner's next turn,
+ * when it dies (games/ice-and-fire/RULES.md, "Start of a player's turn" and "Active cells").
+ */
+export function isDoomed(frame: IceAndFireFrame, unit: Unit): boolean {
+  return frame.owner[unit.y]?.[unit.x] === unit.owner && frame.active[unit.y]?.[unit.x] !== true;
+}
+
+/** The words that say when a unit on a cut-off cell dies. */
+export const doomNote = (unit: Unit): string =>
+  `cut off, dies at the start of ${seatName(unit.owner)}'s turn`;
+
 /** The cells a seat owns that are cut off from its HQ (owned but not active). */
 export function inactiveCells(frame: IceAndFireFrame, owner: Seat): Point[] {
   const cells: Point[] = [];

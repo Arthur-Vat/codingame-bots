@@ -4,9 +4,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use cg_arena::record::{PlayerKind, Record};
-use serde_json::{json, Value};
+use std::sync::Arc;
+use std::time::Instant;
 
+use cg_arena::live::ReplayError;
+use cg_arena::record::{PlayerKind, Record, RecordedAnswer};
+use cg_arena::referee::{GameSetup, Referee};
+use serde_json::{json, Value};
+use studio_game::{GameInfo, HumanMove, StudioGame};
+use uttt_studio::Uttt;
+
+use crate::analysis::{Analyses, ANALYSIS_IDLE};
 use crate::server::{
     bind_address, body_limit, request_allowed, serve, BIND_ADDRESS, MAX_BODY, MAX_FILTER_BODY,
 };
@@ -101,9 +109,11 @@ fn the_games_list_has_the_games_their_releases_and_whether_humans_play() {
     assert_eq!(games[0]["id"], "uttt");
     assert_eq!(games[0]["name"], "Ultimate Tic-Tac-Toe");
     assert_eq!(games[0]["human_play"], true);
+    assert_eq!(games[0]["free_turns"], false);
     assert_eq!(games[1]["id"], "ice-and-fire");
     assert_eq!(games[1]["name"], "A Code of Ice and Fire");
-    assert_eq!(games[1]["human_play"], false);
+    assert_eq!(games[1]["human_play"], true);
+    assert_eq!(games[1]["free_turns"], true);
     assert_eq!(games[1]["analysis"], false);
     assert!(games[1]["releases"].is_array());
     assert_eq!(games[0]["baselines"], json!(["uttt-greedy", "uttt-random"]));
@@ -134,19 +144,65 @@ fn the_games_list_has_the_games_their_releases_and_whether_humans_play() {
     assert!(releases[0] > "uttt-v009");
 }
 
+/// A game like Ultimate Tic-Tac-Toe that no human can play.
+struct BotsOnly;
+
+impl StudioGame for BotsOnly {
+    fn info(&self) -> GameInfo {
+        GameInfo {
+            id: "bots-only",
+            name: "Bots only",
+        }
+    }
+
+    fn new_referee(&self, setup: &GameSetup) -> Box<dyn Referee> {
+        Uttt.new_referee(setup)
+    }
+
+    fn opening_turns(&self, setup: &GameSetup) -> usize {
+        Uttt.opening_turns(setup)
+    }
+
+    fn frames(
+        &self,
+        setup: &GameSetup,
+        turns: &[Vec<RecordedAnswer>],
+    ) -> Result<Vec<Value>, ReplayError> {
+        Uttt.frames(setup, turns)
+    }
+
+    fn human_moves(
+        &self,
+        setup: &GameSetup,
+        turns: &[Vec<RecordedAnswer>],
+        seat: usize,
+    ) -> Result<Vec<HumanMove>, ReplayError> {
+        Uttt.human_moves(setup, turns, seat)
+    }
+
+    fn human_play(&self) -> bool {
+        false
+    }
+}
+
 #[test]
 fn a_game_without_human_play_refuses_human_seats() {
     let dir = TempDir::new("no-human-play");
-    let state = plain_state(&dir);
+    let state = State::build(
+        repo_root(),
+        dir.path().join("web"),
+        dir.path().join("data"),
+        vec![Box::new(BotsOnly), Box::new(Uttt)],
+        Analyses::new(ANALYSIS_IDLE, Arc::new(Instant::now)),
+    );
     let human = json!({"kind": "human"});
-    let bot =
-        json!({"kind": "bot", "release": "ice-and-fire-v999", "think_ms": 100, "mode": "fixed"});
+    let bot = json!({"kind": "bot", "release": "bots-only-v999", "think_ms": 100, "mode": "fixed"});
     for seats in [
         json!([human, bot]),
         json!([bot, human]),
         json!([human, human]),
     ] {
-        let body = json!({"game": "ice-and-fire", "seed": 1, "seats": seats});
+        let body = json!({"game": "bots-only", "seed": 1, "seats": seats});
         let (status, error) = call(&state, "POST", "/api/sessions", &body);
         assert_eq!(status, 400, "{body}");
         assert_eq!(
@@ -155,10 +211,10 @@ fn a_game_without_human_play_refuses_human_seats() {
         );
     }
     // Two bots are checked as before: this release does not exist.
-    let body = json!({"game": "ice-and-fire", "seed": 1, "seats": [bot, bot]});
+    let body = json!({"game": "bots-only", "seed": 1, "seats": [bot, bot]});
     let (status, error) = call(&state, "POST", "/api/sessions", &body);
     assert_eq!(status, 400, "{body}");
-    assert_eq!(error["error"], "unknown release \"ice-and-fire-v999\"");
+    assert_eq!(error["error"], "unknown release \"bots-only-v999\"");
     // The game that has human play still takes humans.
     let body = json!({"game": "uttt", "seed": 1, "seats": [human, human]});
     let (status, _) = call(&state, "POST", "/api/sessions", &body);
@@ -552,4 +608,254 @@ fn a_baseline_bot_that_cannot_be_bundled_gives_a_clear_error() {
     // A name that is neither a release nor a baseline is refused alike.
     let error = releases.compile(game.as_ref(), "uttt-nope").unwrap_err();
     assert_eq!(error, "unknown release \"uttt-nope\"");
+}
+
+// --- A game with free turns: A Code of Ice and Fire, played by answer lines ---
+
+/// A session of two humans in A Code of Ice and Fire.
+fn ice_friends(state: &State) -> String {
+    let (status, created) = call(
+        state,
+        "POST",
+        "/api/sessions",
+        &json!({
+            "game": "ice-and-fire",
+            "seed": 1,
+            "seats": [{"kind": "human", "name": "Ann"}, {"kind": "human", "name": "Bob"}],
+        }),
+    );
+    assert_eq!(status, 200, "{created}");
+    created["id"].as_str().unwrap().to_string()
+}
+
+/// A neighbour of red's HQ that is not void.
+fn step_from_red_hq(session: &Value) -> (usize, usize) {
+    let frame = &session["frames"][0];
+    [(1usize, 0usize), (0, 1)]
+        .into_iter()
+        .find(|&(x, y)| frame["void"][y][x] == json!(false))
+        .unwrap()
+}
+
+#[test]
+fn a_free_turn_game_is_played_by_answer_and_previewed_first() {
+    let dir = TempDir::new("free-turns");
+    let state = plain_state(&dir);
+    let id = ice_friends(&state);
+    let session = get(&state, &id);
+    assert_eq!(session["status"], "waiting_human");
+    assert_eq!(session["to_act"], json!([0]));
+    assert_eq!(session["human_moves"], json!([]));
+    let (x, y) = step_from_red_hq(&session);
+    let gold = session["frames"][0]["gold"][0].as_i64().unwrap();
+
+    let preview = format!("/api/sessions/{id}/preview");
+    let path = format!("/api/sessions/{id}/move");
+    let answer = format!("TRAIN 1 {x} {y};TRAIN 3 {x} {y}");
+    let (status, shown) = call(
+        &state,
+        "POST",
+        &preview,
+        &json!({"seat": 0, "answer": answer}),
+    );
+    assert_eq!(status, 200, "{shown}");
+    assert_eq!(shown["frame"]["to_move"], 0);
+    assert_eq!(shown["frame"]["gold"][0], gold - 10);
+    assert_eq!(
+        shown["commands"][0],
+        json!({"text": format!("TRAIN 1 {x} {y}"), "ok": true})
+    );
+    assert_eq!(shown["commands"][1]["ok"], false);
+    assert_eq!(
+        shown["commands"][1]["reason"],
+        format!("needs 30 gold, {} left", gold - 10)
+    );
+    // A preview changes nothing.
+    let session = get(&state, &id);
+    assert_eq!(session["turns"], json!([]));
+    assert_eq!(session["status"], "waiting_human");
+    // An empty answer previews as WAIT.
+    let (status, shown) = call(&state, "POST", &preview, &json!({"seat": 0, "answer": ""}));
+    assert_eq!(status, 200, "{shown}");
+    assert_eq!(shown["commands"], json!([{"text": "WAIT", "ok": true}]));
+
+    // The refusals of the preview.
+    let (status, error) = call(
+        &state,
+        "POST",
+        &preview,
+        &json!({"seat": 1, "answer": "WAIT"}),
+    );
+    assert_eq!(
+        (status, &error["error"]),
+        (409, &json!("it is not that human's turn"))
+    );
+    let (status, error) = call(
+        &state,
+        "POST",
+        &preview,
+        &json!({"seat": 0, "answer": "DANCE"}),
+    );
+    assert_eq!(status, 400, "{error}");
+    assert_eq!(error["error"], "unrecognised command \"DANCE\"");
+    let (status, error) = call(
+        &state,
+        "POST",
+        &preview,
+        &json!({"seat": 0, "answer": "WAIT\nWAIT"}),
+    );
+    assert_eq!(status, 400, "{error}");
+    assert_eq!(
+        error["error"],
+        "invalid request body: answer must be one line"
+    );
+    for body in [
+        json!({"seat": 0}),
+        json!({"answer": "WAIT"}),
+        json!({"seat": 0, "answer": 3}),
+    ] {
+        let (status, _) = call(&state, "POST", &preview, &body);
+        assert_eq!(status, 400, "{body}");
+    }
+    let (status, _) = call(
+        &state,
+        "POST",
+        "/api/sessions/nope/preview",
+        &json!({"seat": 0, "answer": ""}),
+    );
+    assert_eq!(status, 404);
+    let (status, _) = call(&state, "GET", &preview, &Value::Null);
+    assert_eq!(status, 405);
+
+    // The move route takes an answer, not an index.
+    let (status, error) = call(&state, "POST", &path, &json!({"seat": 0, "index": 0}));
+    assert_eq!(status, 400, "{error}");
+    assert_eq!(
+        error["error"],
+        "invalid request body: this game takes an answer, not a move index"
+    );
+    let (status, error) = call(&state, "POST", &path, &json!({"seat": 0}));
+    assert_eq!(status, 400, "{error}");
+    assert_eq!(
+        error["error"],
+        "invalid request body: missing field `answer`"
+    );
+    let (status, _) = call(&state, "POST", &path, &json!({"seat": 1, "answer": "WAIT"}));
+    assert_eq!(status, 409);
+    // An answer the referee cannot read is refused, not played: it would lose the game.
+    let (status, error) = call(
+        &state,
+        "POST",
+        &path,
+        &json!({"seat": 0, "answer": "TRAIN 1"}),
+    );
+    assert_eq!(status, 400, "{error}");
+    assert_eq!(get(&state, &id)["turns"], json!([]));
+
+    // A turn with a command the rules ignore is played, and recorded as typed.
+    let (status, session) = call(&state, "POST", &path, &json!({"seat": 0, "answer": answer}));
+    assert_eq!(status, 200, "{session}");
+    assert_eq!(session["turns"][0][0]["lines"], json!([answer]));
+    assert_eq!(session["to_act"], json!([1]));
+    assert_eq!(session["frames"].as_array().unwrap().len(), 2);
+    assert_eq!(session["frames"][1]["units"].as_array().unwrap().len(), 1);
+    // The preview is now for the other seat.
+    let (status, _) = call(
+        &state,
+        "POST",
+        &preview,
+        &json!({"seat": 0, "answer": "WAIT"}),
+    );
+    assert_eq!(status, 409);
+    let (status, shown) = call(
+        &state,
+        "POST",
+        &preview,
+        &json!({"seat": 1, "answer": "WAIT"}),
+    );
+    assert_eq!(status, 200, "{shown}");
+    assert_eq!(shown["frame"]["turn"], 1);
+
+    // An empty answer is WAIT.
+    let (status, session) = call(&state, "POST", &path, &json!({"seat": 1, "answer": " "}));
+    assert_eq!(status, 200, "{session}");
+    assert_eq!(session["turns"][1][0]["lines"], json!(["WAIT"]));
+    assert_eq!(session["frames"][2]["turn"], 2);
+
+    // Takebacks of the humans' turns.
+    let takeback = format!("/api/sessions/{id}/takeback");
+    let (status, session) = call(&state, "POST", &takeback, &json!({"turns": 1}));
+    assert_eq!(status, 200, "{session}");
+    assert_eq!(session["turns"].as_array().unwrap().len(), 1);
+    assert_eq!(session["to_act"], json!([1]));
+    let (status, session) = call(&state, "POST", &takeback, &json!({"turns": 0}));
+    assert_eq!(status, 200, "{session}");
+    assert_eq!(session["to_act"], json!([0]));
+    assert_eq!(session["frames"].as_array().unwrap().len(), 1);
+
+    // The record keeps the answers as typed.
+    let (status, _) = call(
+        &state,
+        "POST",
+        &path,
+        &json!({"seat": 0, "answer": "MSG hello"}),
+    );
+    assert_eq!(status, 200);
+    let (_, record) = call(
+        &state,
+        "GET",
+        &format!("/api/sessions/{id}/record"),
+        &Value::Null,
+    );
+    assert_eq!(record["game"], "ice-and-fire");
+    assert_eq!(record["turns"][0][0]["lines"], json!(["MSG hello"]));
+
+    // Resigning and a finished game refuse a preview.
+    let (status, _) = call(
+        &state,
+        "POST",
+        &format!("/api/sessions/{id}/end"),
+        &json!({"seat": 1, "reason": "resign"}),
+    );
+    assert_eq!(status, 200);
+    let (status, _) = call(
+        &state,
+        "POST",
+        &preview,
+        &json!({"seat": 0, "answer": "WAIT"}),
+    );
+    assert_eq!(status, 409);
+    let (status, _) = call(&state, "POST", &path, &json!({"seat": 0, "answer": "WAIT"}));
+    assert_eq!(status, 409);
+}
+
+#[test]
+fn a_game_with_listed_moves_has_no_preview_and_takes_no_answer() {
+    let dir = TempDir::new("listed-moves");
+    let state = plain_state(&dir);
+    let id = friends(&state);
+    let (status, error) = call(
+        &state,
+        "POST",
+        &format!("/api/sessions/{id}/preview"),
+        &json!({"seat": 0, "answer": "WAIT"}),
+    );
+    assert_eq!(
+        (status, &error["error"]),
+        (409, &json!("this game has no preview"))
+    );
+    let path = format!("/api/sessions/{id}/move");
+    let (status, error) = call(&state, "POST", &path, &json!({"seat": 0, "answer": "WAIT"}));
+    assert_eq!(status, 400, "{error}");
+    assert_eq!(
+        error["error"],
+        "invalid request body: this game takes a move index, not an answer"
+    );
+    let (status, error) = call(&state, "POST", &path, &json!({"seat": 0}));
+    assert_eq!(status, 400, "{error}");
+    assert_eq!(
+        error["error"],
+        "invalid request body: missing field `index`"
+    );
+    assert_eq!(get(&state, &id)["turns"], json!([]));
 }

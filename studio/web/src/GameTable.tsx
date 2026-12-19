@@ -14,6 +14,8 @@ export function PlayerStrip({
   seat,
   clocks,
   running,
+  stats,
+  avatar,
 }: {
   gameId: string;
   session: Session | null;
@@ -21,6 +23,10 @@ export function PlayerStrip({
   clocks: ClockState | null;
   /** The human seat whose clock runs. */
   running: number | null;
+  /** The game's figures for this seat, before the clock. */
+  stats?: ReactNode;
+  /** The game's picture of this seat, in place of its mark. */
+  avatar?: ReactNode;
 }) {
   const info = session?.seats[seat];
   const name = info?.name ?? `Player ${seat + 1}`;
@@ -30,6 +36,8 @@ export function PlayerStrip({
       : seatMark(seat, seatNamesFor(gameId))
     : '';
   const left = clocks?.remaining[seat] ?? null;
+  // The side to move is marked, so that who plays shows without the game's card.
+  const toMove = session !== null && session.status !== 'over' && session.to_act.includes(seat);
   let clock;
   if (session !== null && info?.kind === 'bot') {
     const thinking = session.status === 'bot_thinking' && session.to_act.includes(seat);
@@ -59,12 +67,14 @@ export function PlayerStrip({
     );
   }
   return (
-    <div className="player" data-testid={`player-${seat}`}>
+    <div className={`player${toMove ? ' to-move' : ''}`} data-testid={`player-${seat}`}>
       <div className="who">
-        <SeatMark seat={seat} className="chip" game={gameId} />
+        {avatar ?? <SeatMark seat={seat} className="chip" game={gameId} />}
         <b>{name}</b>
+        {toMove && <span className="visually-hidden">, to move</span>}
         <small>{sub}</small>
       </div>
+      {stats}
       {clock}
     </div>
   );

@@ -10,6 +10,7 @@ use cg_arena::live::{LiveGame, ReplayError};
 use cg_arena::record::RecordedAnswer;
 use cg_arena::referee::{GameSetup, Referee};
 use serde::Serialize;
+use std::fmt;
 
 /// Which game an adapter is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,6 +31,33 @@ pub struct HumanMove {
     /// The answer lines to send the referee when the move is chosen.
     pub lines: Vec<String>,
 }
+
+/// Why [`StudioGame::preview`] gave no preview.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PreviewError {
+    /// The turns played break the rules: a broken record, with the index of
+    /// the turn.
+    Broken(ReplayError),
+    /// The position does not allow the request: not this seat's turn, the game
+    /// is over, or the game has no preview. A conflict with the game, not a
+    /// malformed request.
+    NotAllowed(String),
+    /// The answer cannot be read, so the game would be lost for it.
+    BadAnswer(String),
+}
+
+impl fmt::Display for PreviewError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            PreviewError::Broken(error) => write!(f, "{error}"),
+            PreviewError::NotAllowed(message) | PreviewError::BadAnswer(message) => {
+                write!(f, "{message}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for PreviewError {}
 
 /// What a game gives the studio.
 pub trait StudioGame: Send + Sync {
@@ -81,6 +109,41 @@ pub trait StudioGame: Send + Sync {
     /// (ADR 0039, decision 4).
     fn human_play(&self) -> bool {
         true
+    }
+
+    /// Whether a human gives a free answer line, not one of the listed moves.
+    /// When true, a human's turn is any answer the referee reads (a turn of A
+    /// Code of Ice and Fire is any combination of commands, which cannot be
+    /// listed): the move route takes `{"seat", "answer"}` instead of an index,
+    /// [`human_moves`](StudioGame::human_moves) may stay empty, and
+    /// [`preview`](StudioGame::preview) shows what an answer would do. When
+    /// false (the default), a human picks one of the listed moves by its
+    /// index.
+    fn free_turns(&self) -> bool {
+        false
+    }
+
+    /// The position after `seat`'s commands of `answer`, carried out in order
+    /// on the position after `turns`, **before the turn ends**, and one
+    /// verdict per command. The JSON is the game's own; the studio only
+    /// passes it on. Nothing is recorded: the answer is not played.
+    ///
+    /// Fails with [`PreviewError::Broken`] when the turns break the rules,
+    /// [`PreviewError::NotAllowed`] when it is not `seat`'s turn or the game
+    /// is over, and [`PreviewError::BadAnswer`] when the answer cannot be
+    /// read at all. The default refuses: a game with no free turns has no
+    /// preview.
+    fn preview(
+        &self,
+        setup: &GameSetup,
+        turns: &[Vec<RecordedAnswer>],
+        seat: usize,
+        answer: &str,
+    ) -> Result<serde_json::Value, PreviewError> {
+        let _ = (setup, turns, seat, answer);
+        Err(PreviewError::NotAllowed(
+            "this game has no preview".to_string(),
+        ))
     }
 
     /// The game's baseline bots (ADR 0040): folder names under

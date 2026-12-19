@@ -21,6 +21,10 @@
 # its opponent, a timeout just loses its game. Games are written to
 # target/sprt/.
 #
+# Seed (ADR 0066): the smoke test, the SPRT and the confirmation play maps of
+# the candidate's own: the seed comes from its name, or from SPRT_SEED in the
+# environment when set (a decimal number below 2^64). The report states it.
+#
 # Environment: when RECORDS_DIR is set and not empty, each step also keeps a
 # sample of its games as game records (ADR 0027), in its own folder of
 # RECORDS_DIR: CANDIDATE-smoke, CANDIDATE-sprt and CANDIDATE-confirmation
@@ -48,6 +52,7 @@ game="$1"
 candidate="$2"
 baseline="${3:-}"
 load_settings "$game"
+use_candidate_seed "$candidate"
 TIME_SCALE="${SPRT_TIME_SCALE:-$TIME_SCALE}"
 TIME_TOLERANCE_MS="${SPRT_TIME_TOLERANCE_MS:-$TIME_TOLERANCE_MS}"
 build_tools "$game"

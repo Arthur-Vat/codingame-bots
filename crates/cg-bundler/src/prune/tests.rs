@@ -532,7 +532,27 @@ fn fake_rustc(name: &str, body: &str) -> std::path::PathBuf {
     let path = dir.join("rustc");
     std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    wait_until_executable(&path);
     path
+}
+
+/// Waits until `path` can be executed. Another test thread may fork while the
+/// script was open for writing; until that child execs, it holds the file
+/// open for writing and an exec of the script fails with ETXTBSY ("Text file
+/// busy"). The write is finished, so the child's copy goes away soon.
+#[cfg(unix)]
+fn wait_until_executable(path: &std::path::Path) {
+    const ETXTBSY: i32 = 26;
+    for _ in 0..500 {
+        match std::process::Command::new(path).arg("--version").output() {
+            Err(e) if e.raw_os_error() == Some(ETXTBSY) => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(e) => panic!("{} cannot run: {e}", path.display()),
+            Ok(_) => return,
+        }
+    }
+    panic!("{} stays busy", path.display());
 }
 
 #[cfg(unix)]

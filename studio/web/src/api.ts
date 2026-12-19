@@ -15,6 +15,12 @@ export interface GameSummary {
   analysis: boolean;
   /** Whether a person can play it; when false, both seats must be bots. */
   human_play: boolean;
+  /**
+   * Whether a person answers with a free answer line (`POST .../move` takes `answer`, and
+   * `POST .../preview` shows it) instead of one of the session's listed `human_moves`. Absent
+   * means false.
+   */
+  free_turns?: boolean;
 }
 
 export type BotMode = 'fixed' | 'realtime';
@@ -231,6 +237,28 @@ export function postMove(id: string, seat: number, index: number): Promise<Sessi
     JSON.stringify({ seat, index }),
     true,
   );
+}
+
+/**
+ * Plays a free answer line for the human in `seat` (a game with `free_turns`): an empty answer is
+ * the game's wait, one line only. Answers with the session.
+ */
+export function postAnswer(id: string, seat: number, answer: string): Promise<Session> {
+  return callText(
+    'POST',
+    `/api/sessions/${encodeURIComponent(id)}/move`,
+    JSON.stringify({ seat, answer }),
+    true,
+  );
+}
+
+/**
+ * The game's own preview of the position after `answer`, before the turn ends, with a verdict per
+ * command (a game with `free_turns`). The shape is the game's: its renderer reads it. Nothing is
+ * played or recorded.
+ */
+export function postPreview(id: string, seat: number, answer: string): Promise<unknown> {
+  return call('POST', `/api/sessions/${encodeURIComponent(id)}/preview`, { seat, answer });
 }
 
 /** Keeps the first `turns` turns. Answers with the session. */

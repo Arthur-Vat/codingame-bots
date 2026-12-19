@@ -191,6 +191,12 @@ describe('runningSeat and canPlay', () => {
     );
     expect(canPlay(session({}), false, true)).toBe(false);
   });
+
+  it('accepts input with no listed move in a game with free turns', () => {
+    expect(canPlay(session({}), false, true, true)).toBe(true);
+    expect(canPlay(session({}), false, false, true)).toBe(false);
+    expect(canPlay(session({ status: 'bot_thinking' }), false, true, true)).toBe(false);
+  });
 });
 
 describe('timeoutDue', () => {

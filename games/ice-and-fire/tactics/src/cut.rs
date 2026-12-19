@@ -9,7 +9,6 @@
 //! depth-first search over the chains of trainings that stay on the enemy's
 //! territory and the cells next to it.
 
-use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 
@@ -34,6 +33,40 @@ pub struct Cut {
     pub income: i64,
     /// 3 × cells + units + 10 × buildings + 2 × income − cost.
     pub score: i64,
+}
+
+/// A fast hasher for keys made of whole words, with no random keys: a
+/// multiply and rotate a word, as rustc's own `FxHasher`.
+#[derive(Clone, Copy, Default)]
+pub struct FxHasher(u64);
+
+impl std::hash::Hasher for FxHasher {
+    fn finish(&self) -> u64 {
+        self.0 ^ (self.0 >> 29)
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        // A key of whole words arrives as one slice of bytes: a word at a
+        // time, then the rest a byte at a time. The hash only places keys
+        // in the map, which is never iterated.
+        let mut words = bytes.chunks_exact(8);
+        for word in &mut words {
+            let mut eight = [0u8; 8];
+            eight.copy_from_slice(word);
+            self.write_u64(u64::from_le_bytes(eight));
+        }
+        for &byte in words.remainder() {
+            self.write_u64(u64::from(byte));
+        }
+    }
+
+    fn write_u64(&mut self, word: u64) {
+        self.0 = (self.0.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+
+    fn write_usize(&mut self, word: usize) {
+        self.write_u64(word as u64);
+    }
 }
 
 /// What a side holds that a cut can take from it.
@@ -72,10 +105,10 @@ struct Search {
     found: Vec<Cut>,
     /// For each set of cells (a [`Key`]) the index in `found` of its cut.
     /// Only looked up, never iterated, so the output does not depend on its
-    /// order. Its hasher has fixed keys: the default one asks the system for
-    /// random numbers, which the studio's browser engine does not give (its
-    /// WASI has no `random_get`), so a bot using it crashed there.
-    index: HashMap<Key, usize, BuildHasherDefault<DefaultHasher>>,
+    /// order. Its hasher has no random keys: the default one asks the system
+    /// for random numbers, which the studio's browser engine does not give
+    /// (its WASI has no `random_get`), so a bot using it crashed there.
+    index: HashMap<Key, usize, BuildHasherDefault<FxHasher>>,
 }
 
 /// The words of a set of cells, to key a map by.
@@ -95,13 +128,12 @@ impl Search {
         let me = self.me;
         let options = match last {
             None => scratch.near_active(me),
-            Some(cell) => Bits::cell(cell).neighbours(),
+            Some(cell) => Bits::around(cell),
         } & self.zone;
         let options = options.and_not(scratch.owned(me));
         let mut enter = [Bits::EMPTY; 3];
-        for level in 1..=scratch.league().max_level() {
-            enter[usize::from(level) - 1] = scratch.enterable(me, level);
-        }
+        let max = usize::from(scratch.league().max_level());
+        enter[..max].copy_from_slice(&scratch.enterable_by_level(me)[..max]);
         for cell in options.iter() {
             let max = usize::from(scratch.league().max_level());
             let Some(index) = enter[..max].iter().position(|bits| bits.test(cell)) else {

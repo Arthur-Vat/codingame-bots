@@ -97,18 +97,32 @@
   opacity: 0.8;
 }
 
-/* At phone width the bar may take a second line (never a horizontal scroll). */
+/* At phone width the bar keeps to one line, a little tighter (never a horizontal scroll). */
 @media (max-width: 640px) {
   .top {
     height: auto;
-    min-height: 52px;
+    min-height: 44px;
     flex-wrap: wrap;
     gap: 0 12px;
-    padding-block: 4px;
+    padding-block: 0;
+  }
+
+  .brand {
+    font-size: 17px;
+  }
+
+  /* The engine's note is left out to keep the bar on one line: a phone plays in the browser, as
+     the setup menu says. */
+  .top .engine {
+    display: none;
   }
 
   .nav a {
     padding: 8px;
+  }
+
+  .nav.tabs {
+    flex-wrap: nowrap;
   }
 
   .engine {
@@ -438,7 +452,7 @@
 }
 
 .chart .area {
-  fill: rgba(54, 146, 231, 0.14);
+  fill: rgba(99, 102, 241, 0.14);
 }
 
 .chart .curve {
@@ -572,7 +586,7 @@
 }
 
 .playback .play:hover:not(:disabled) {
-  background: #2b7fcf;
+  background: var(--accent-hover);
   color: #fff;
 }
 
@@ -678,9 +692,9 @@
   font-size: 26px;
   font-weight: 700;
   padding: 2px 10px;
-  border-radius: 3px;
-  background: var(--bg);
-  color: var(--muted);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--fg);
   font-variant-numeric: tabular-nums;
   min-width: 104px;
   text-align: right;
@@ -779,11 +793,13 @@
   cursor: default;
 }
 
+/* Buttons are raised: a darker bottom edge, deeper on the primary one. */
 .btn {
   flex: 1;
   border: 0;
-  border-radius: 4px;
-  padding: 10px;
+  border-bottom: 3px solid var(--raise-edge);
+  border-radius: 6px;
+  padding: 9px 10px 7px;
   background: var(--panel-2);
   color: var(--fg-strong);
   font-weight: 600;
@@ -795,12 +811,21 @@
 }
 
 .btn.primary {
+  border-bottom: 4px solid var(--accent-edge);
+  border-radius: 8px;
+  padding-bottom: 6px;
   background: var(--accent);
   color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: #2b7fcf;
+  background: var(--accent-hover);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn:disabled {
@@ -1336,8 +1361,8 @@ td .res + .tag {
 }
 
 .clock.run {
-  background: var(--accent);
-  color: #fff;
+  background: var(--clock-on);
+  color: var(--clock-on-fg);
 }
 
 .clock.low {
@@ -1533,6 +1558,717 @@ html {
 
   .moves {
     height: 180px;
+  }
+}
+
+/* The Play tab on a phone, as chess apps lay it out, in one screen that never scrolls: the
+   opponent's strip, the board as large as the screen allows, our strip, the turn (or the result)
+   in the room left, the turn's buttons (or the playback) and a tab bar along the bottom with the
+   menu, the steps and Takeback. The move list is left out, but for the result: a game has too
+   many moves to read there. The menu (the Options panel, shown as a sheet) holds the rest. The
+   side columns and the table let their parts be placed one by one. */
+@media (max-width: 800px) {
+  /* In full screen the page runs under the phone's status bar: the top bar keeps clear of it. */
+  :root {
+    --top: calc(44px + env(safe-area-inset-top, 0px));
+  }
+
+  .top {
+    top: 0;
+    height: var(--top);
+    min-height: 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: 0;
+  }
+
+  /* The page is the screen: the top bar, then the game in the height left. */
+  html:has(.game.play:not([hidden])),
+  html:has(.game.play:not([hidden])) body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  #root:has(> .game.play:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  .game.play {
+    /* The tab bar, and above it the row of the turn's buttons or the playback (64 px), kept in
+       every state so that the board does not move. */
+    --tabbar: calc(58px + env(safe-area-inset-bottom, 0px));
+    --bar: calc(var(--tabbar) + 64px);
+    /* The least room kept for the turn or the result. */
+    --mid: 72px;
+    /* The board's side: the width, or the height left once the top bar, the bar, the two
+       players' strips (40 px each), the gaps and paddings (30 px) and that room are taken out. */
+    --map: min(100%, 100dvh - var(--top) - var(--bar) - 110px - var(--mid));
+
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 6px;
+    padding: 6px 4px var(--bar);
+    touch-action: manipulation;
+  }
+
+  /* A toast shows above the bar. */
+  html:has(.game.play:not([hidden])) .toast {
+    bottom: calc(var(--tabbar) + 76px);
+  }
+
+  .game.play:has(.table > .after) {
+    --mid: 112px;
+  }
+
+  .game.play .side,
+  .game.play .side-right > .table {
+    display: contents;
+  }
+
+  .game.play .panel-tabs {
+    display: none;
+  }
+
+  .game.play > .board-col {
+    order: 2;
+    flex: none;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .game.play .board-row {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .game.play .board-wrap {
+    flex: none;
+    width: var(--map);
+  }
+
+  .game.play .board-col > .player {
+    flex: none;
+    box-sizing: border-box;
+    height: 40px;
+    padding: 0 6px;
+    background: transparent;
+  }
+
+  .game.play .avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .game.play .clock {
+    font-size: 20px;
+    min-width: 84px;
+    padding-block: 2px;
+  }
+
+  .game.play .clock.spent {
+    font-size: 15px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  /* The room left: the turn, or the result and what to do after the game. It scrolls inside
+     itself when the turn has many actions. */
+  .game.play .turn-panel,
+  .game.play .table > .moves,
+  .game.play .table > .after {
+    order: 4;
+  }
+
+  .game.play .turn-panel {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px 10px;
+  }
+
+  .game.play .turn-panel h3,
+  .game.play .turn-panel .keys {
+    display: none;
+  }
+
+  .game.play .table > .moves {
+    flex: none;
+    height: auto;
+    display: block;
+    border: 0;
+  }
+
+  .game.play .table > .moves > :not(.result, .failed, .lost) {
+    display: none;
+  }
+
+  .game.play .table > .moves:not(:has(> .result, > .failed, > .lost)) {
+    display: none;
+  }
+
+  .game.play .table > .moves > .result {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--panel);
+    padding: 8px;
+  }
+
+  .game.play .table > .after {
+    flex: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .game.play .table > .after .wide {
+    grid-column: auto;
+  }
+
+  /* The table's buttons are in the menu. */
+  .game.play .table > .controls {
+    display: none;
+  }
+
+  /* The menu: the Options panel as a sheet over the page, above the tab bar. */
+  .game.play .side-left {
+    display: none;
+  }
+
+  /* With no game, New game is shown in the room left, outside the menu. */
+  .game.play.no-game:not(.menu-open) .side-left {
+    display: contents;
+  }
+
+  .game.play.no-game:not(.menu-open) .side-left > :not(.new-game) {
+    display: none;
+  }
+
+  .game.play.no-game:not(.menu-open) .new-game {
+    order: 4;
+  }
+
+  .game.play.menu-open .side-left {
+    display: flex;
+    position: fixed;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    bottom: var(--tabbar);
+    max-height: calc(100dvh - var(--tabbar) - 64px);
+    overflow-y: auto;
+    padding: 12px 8px;
+    gap: 8px;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    border-radius: 12px 12px 0 0;
+  }
+
+  .menu-backdrop {
+    position: fixed;
+    z-index: 19;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .game.play .menu-controls {
+    padding: 0;
+  }
+
+  .game.play .menu-controls .ctrl {
+    padding-block: 12px;
+  }
+
+  /* Little text: the players' strips show the game's figures as icons, the turn counter sits in
+     the top bar, and the game's own strip over the map, the hints, the money line and the bots'
+     think times are left out. */
+  .game.play .iaf-strip,
+  .game.play .player .who small,
+  .game.play .turn-panel > .note,
+  .game.play .turn-panel > .money,
+  .game.play .turn-list .cmd {
+    display: none;
+  }
+
+  html:has(.game.play:not([hidden]) > .phone-turn) .top {
+    padding-right: 64px;
+  }
+
+  .game.play > .phone-turn {
+    position: fixed;
+    z-index: 21;
+    top: env(safe-area-inset-top, 0px);
+    right: 10px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--muted);
+    font: 600 13px var(--mono);
+    pointer-events: none;
+  }
+
+  /* The actions of a cell: a row of pieces under the map, not a box over it. */
+  .game.play .iaf-picker {
+    display: none;
+  }
+
+  .picker-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .picker-row .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 56px;
+    padding: 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+  }
+
+  .picker-row .btn img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .picker-row .cost {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .picker-row .close {
+    flex: none;
+    width: 44px;
+    font-size: 20px;
+  }
+
+  /* No keyboard on a phone. */
+  .game.play .toggles .hint {
+    display: none;
+  }
+
+  /* The tab bar along the bottom: the menu and the steps, each an icon over its name. Just above
+     it, the turn's buttons (End turn, large, and Undo) or the playback of a finished game. */
+  .phone-bar,
+  .game.play .turn-panel .row,
+  .game.play .board-col > .playback {
+    position: fixed;
+    z-index: 18;
+    left: 0;
+    right: 0;
+    box-sizing: border-box;
+    margin: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .phone-bar {
+    z-index: 17;
+    bottom: 0;
+    height: var(--tabbar);
+    padding: 4px 4px env(safe-area-inset-bottom, 0px);
+    justify-content: space-around;
+    background: var(--panel);
+  }
+
+  .phone-bar .btn {
+    flex: 0 1 76px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .phone-bar .btn small {
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .phone-bar .btn[aria-expanded='true'] {
+    color: var(--fg-strong);
+    background: var(--panel-2);
+  }
+
+  .game.play .turn-panel .row,
+  .game.play .board-col > .playback {
+    bottom: var(--tabbar);
+    height: 64px;
+    padding: 4px 8px 8px;
+    background: var(--bg);
+  }
+
+  .game.play .turn-panel .row .btn {
+    flex: none;
+    width: 60px;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .game.play .turn-panel .row .btn.primary {
+    flex: 1;
+    width: auto;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+
+  /* Undo as an icon, a backspace, so that it is not taken for Takeback; its name stays for screen
+     readers. Clear is left out: Undo, or the × of an action in the list, removes actions. */
+  .game.play .turn-panel .row .btn:nth-child(2) {
+    font-size: 0;
+  }
+
+  .game.play .turn-panel .row .btn:nth-child(2)::after {
+    font-size: 22px;
+    content: '⌫';
+  }
+
+  .game.play .turn-panel .row .btn:nth-child(3) {
+    display: none;
+  }
+
+  .game.play .board-col > .playback button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0;
+  }
+
+  .game.play .board-col > .playback .speed {
+    display: none;
+  }
+}
+
+/* The players' strips: an avatar, the name, the game's figures as chips with icons, the clock. */
+.avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+
+.avatar img {
+  width: 80%;
+  height: 80%;
+}
+
+.avatar.seat-0 {
+  background: var(--seat-0-tint);
+}
+
+.avatar.seat-1 {
+  background: var(--seat-1-tint);
+}
+
+/* The side to move: a ring around its avatar (or mark). */
+.player.to-move .avatar,
+.player.to-move .chip {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent-text);
+}
+
+.player .stats {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.player .stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  color: var(--fg-strong);
+  font-weight: 600;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.player .stat small {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 12px;
+}
+
+.player .stat .icon,
+.picker-row .icon {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+}
+
+.player .stat .icon.trend {
+  width: 0.8em;
+  height: 0.8em;
+}
+
+/* Off phones the tab bar, the turn counter, the row of a cell's actions, the menu's backdrop and
+   its copy of the table's buttons are not drawn (a phone turned to landscape may cross
+   the width with the menu open). */
+@media not (max-width: 800px) {
+  .phone-bar,
+  .phone-turn,
+  .picker-row,
+  .edit-marks .picked,
+  .menu-backdrop,
+  .menu-controls {
+    display: none;
+  }
+}
+
+/* The Play tab off phones, as chess apps lay it out: the opponent's strip, the board and our strip
+   in the first column, the playback under them once the game is over; right of them a panel as
+   tall as the three, with two tabs: Play (the turn, the moves, the game's buttons) and Options
+   (what the phone's menu holds). The board is as large as the window's height leaves once the
+   strips (--strips) are taken out. */
+@media (min-width: 801px) {
+  .game.play {
+    --strips: 100px;
+    --row-max: min(
+      900px,
+      max(280px, 100dvh - 85px - var(--bar) - var(--notice, 0px) - var(--strips))
+    );
+
+    grid-template-columns: minmax(0, var(--row-max)) 320px;
+    grid-template-rows: auto auto auto auto;
+    gap: 0 20px;
+  }
+
+  .game.play > .board-col {
+    display: contents;
+  }
+
+  .game.play .board-col > .player {
+    grid-column: 1;
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0 2px;
+    background: transparent;
+  }
+
+  .game.play .board-col > .player:first-child {
+    grid-row: 1;
+    margin-bottom: 6px;
+  }
+
+  .game.play .board-row {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+  }
+
+  .game.play .board-row + .player {
+    grid-row: 3;
+    margin-top: 6px;
+  }
+
+  .game.play .board-col > .playback {
+    grid-column: 1;
+    grid-row: 4;
+    margin-top: 12px;
+    height: 40px;
+    flex-wrap: nowrap;
+  }
+
+  .game.play .player .who b {
+    font-size: 15px;
+  }
+
+  .game.play .player .stats {
+    margin-left: 14px;
+    margin-right: auto;
+    gap: 10px;
+  }
+
+  /* The panel takes the height of the strips and the board, and no more. */
+  .game.play > .side-right {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: stretch;
+    contain: size;
+    margin-top: 0;
+    gap: 0;
+    background: var(--panel);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .game.play .side-right .panel {
+    background: transparent;
+    border-radius: 0;
+  }
+
+  .panel-tabs {
+    flex: none;
+    display: flex;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .panel-tabs button {
+    flex: 1;
+    padding: 12px 0 9px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .panel-tabs button:hover {
+    color: var(--fg-strong);
+  }
+
+  .panel-tabs button[aria-selected='true'] {
+    color: var(--fg-strong);
+    border-bottom-color: var(--accent);
+  }
+
+  .game.play .side-right > .table {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .game.play .side-right .moves {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  .game.play .controls,
+  .game.play .table > .after {
+    border-top: 1px solid var(--line);
+  }
+
+  /* Play: the game's facts and New game are there only when there is no game (the end block has
+     its own New game). */
+  .game.play.tab-play .side-left {
+    display: contents;
+  }
+
+  .game.play.tab-play .side-left > :not(.new-game, .info),
+  .game.play.tab-play:not(.no-game) .side-left > * {
+    display: none;
+  }
+
+  .game.play .new-game {
+    padding: 12px;
+  }
+
+  /* Options: the game's facts, New game and the board's settings. */
+  .game.play.tab-options .turn-panel,
+  .game.play.tab-options .side-right > .table {
+    display: none;
+  }
+
+  .game.play.tab-options .side-left {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 0;
+    gap: 0;
+  }
+
+  .game.play.tab-options .side-left > .panel + .panel {
+    border-top: 1px solid var(--line);
+  }
+
+  /* The turn: a large End turn over Undo and Clear. Less text: the board's own strip (the
+     players' figures are in their strips), the hints and the commands are left out. */
+  .game.play .turn-panel {
+    flex: none;
+    max-height: 60%;
+    overflow-y: auto;
+    padding: 14px;
+    gap: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .game.play .turn-panel h3 {
+    font-size: 16px;
+  }
+
+  .game.play .turn-panel .row .btn.primary {
+    flex: 1 1 100%;
+    min-height: 56px;
+    font-size: 19px;
+  }
+
+  .game.play .iaf {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .game.play .iaf-strip,
+  .game.play .player .who small,
+  .game.play .turn-panel > .note,
+  .game.play .turn-list .cmd {
+    display: none;
+  }
+}
+
+@media (min-width: 1181px) {
+  .game.play {
+    grid-template-columns: minmax(0, var(--row-max)) 360px;
+    gap: 0 24px;
+  }
+}
+
+/* The narrowest phones: the brand keeps its mark only, so that the tabs fit, and Undo narrows. */
+@media (max-width: 359px) {
+  .game.play .turn-panel .row .btn {
+    width: 52px;
+  }
+
+  .player .stats {
+    gap: 4px;
+  }
+
+  .player .stat {
+    padding: 2px;
+    font-size: 14px;
+  }
+
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .nav a {
+    padding: 8px 6px;
+  }
+
+  .top {
+    gap: 0 6px;
   }
 }
 
@@ -1773,7 +2509,7 @@ button.engine-pick:disabled {
   border: 0;
   background: transparent;
   padding: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
 }
 

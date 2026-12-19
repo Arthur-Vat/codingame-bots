@@ -511,8 +511,9 @@ fn the_frames_are_deterministic_for_a_seed() {
 }
 
 #[test]
-fn the_game_has_no_human_play() {
-    assert!(!IceAndFire.human_play());
+fn humans_play_with_free_turns_and_no_listed_moves() {
+    assert!(IceAndFire.human_play());
+    assert!(IceAndFire.free_turns());
     for seat in 0..2 {
         assert!(IceAndFire
             .human_moves(&setup(1), &[], seat)
@@ -528,6 +529,168 @@ fn the_game_has_no_human_play() {
         .human_moves(&setup(1), &[turn(1, "WAIT")], 0)
         .unwrap_err();
     assert_eq!(error.turn, 0);
+}
+
+/// A non-void neighbour of red's HQ, in frame 0 of `seed`.
+fn step_from_red_hq(seed: u64) -> (usize, usize) {
+    let frame = &frames_of(seed, &[])[0];
+    [(1usize, 0usize), (0, 1)]
+        .into_iter()
+        .find(|&(x, y)| frame["void"][y][x] == json!(false))
+        .expect("red's HQ has a neighbour")
+}
+
+fn commands_of(preview: &Value) -> Vec<(String, bool, Option<String>)> {
+    preview["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|command| {
+            (
+                command["text"].as_str().unwrap().to_string(),
+                command["ok"].as_bool().unwrap(),
+                command["reason"].as_str().map(str::to_string),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_preview_shows_the_position_after_the_commands_before_the_turn_ends() {
+    let (x, y) = step_from_red_hq(1);
+    let start = &frames_of(1, &[])[0];
+    let gold = start["gold"][0].as_i64().unwrap();
+    let answer = format!("TRAIN 1 {x} {y};WAIT");
+    let preview = IceAndFire.preview(&setup(1), &[], 0, &answer).unwrap();
+    assert_eq!(
+        commands_of(&preview),
+        vec![
+            (format!("TRAIN 1 {x} {y}"), true, None),
+            ("WAIT".to_string(), true, None)
+        ]
+    );
+    let frame = &preview["frame"];
+    assert_eq!(frame["to_move"], json!(0), "the turn did not end");
+    assert_eq!(frame["turn"], start["turn"]);
+    assert_eq!(frame["gold"], json!([gold - 10, start["gold"][1]]));
+    assert_eq!(frame["units"].as_array().unwrap().len(), 1);
+    assert_eq!(frame["owner"][y][x], json!(0));
+    assert_eq!(frame["last"]["seat"], json!(0));
+    assert_eq!(frame["last"]["answer"], json!(answer));
+    assert_eq!(
+        frame["last"]["trained"],
+        json!([{ "id": 1, "level": 1, "x": x, "y": y }])
+    );
+    // The preview does not play: the same position again gives the same answer.
+    assert_eq!(
+        preview,
+        IceAndFire.preview(&setup(1), &[], 0, &answer).unwrap()
+    );
+    // A preview of what the answer would play ends up where the game does,
+    // for the cells and the buildings.
+    let played = frames_of(1, &[turn(0, &answer)]);
+    for key in ["owner", "active", "buildings"] {
+        assert_eq!(frame[key], played[1][key], "{key}");
+    }
+}
+
+#[test]
+fn a_preview_gives_the_reason_of_a_command_the_rules_ignore() {
+    let (x, y) = step_from_red_hq(1);
+    let answer = format!("TRAIN 3 {x} {y};TRAIN 1 {x} {y};MOVE 9 5 5;BUILD MINE 5 5");
+    let preview = IceAndFire.preview(&setup(1), &[], 0, &answer).unwrap();
+    let commands = commands_of(&preview);
+    let gold = frames_of(1, &[])[0]["gold"][0].as_i64().unwrap();
+    assert_eq!(
+        commands[0],
+        (
+            format!("TRAIN 3 {x} {y}"),
+            false,
+            Some(format!("needs 30 gold, {gold} left"))
+        )
+    );
+    assert!(commands[1].1);
+    assert!(!commands[2].1);
+    assert_eq!(commands[2].2.as_deref(), Some("you have no unit 9"));
+    assert!(!commands[3].1);
+    assert_eq!(
+        commands[3].2.as_deref(),
+        Some("the cell is not on or next to your active land")
+    );
+    // The refused commands changed nothing: one unit, one price.
+    assert_eq!(preview["frame"]["units"].as_array().unwrap().len(), 1);
+    assert_eq!(preview["frame"]["gold"][0], json!(gold - 10));
+}
+
+#[test]
+fn a_preview_shows_the_land_a_move_cuts_off() {
+    // Over bot games, find a turn whose commands cut enemy land off: more
+    // cells that have an owner but are not active after than before.
+    let cut = |frame: &Value, seat: usize| -> usize {
+        let (owner, active) = (&frame["owner"], &frame["active"]);
+        (0..SIZE)
+            .flat_map(|y| (0..SIZE).map(move |x| (x, y)))
+            .filter(|&(x, y)| owner[y][x] == json!(seat) && active[y][x] == json!(false))
+            .count()
+    };
+    let mut found = false;
+    'seeds: for seed in 1..=30 {
+        let turns = policy_game(seed, [true, true], 120);
+        let frames = frames_of(seed, &turns);
+        for (index, played) in turns.iter().enumerate() {
+            let seat = played[0].seat;
+            let answer = &played[0].lines[0];
+            let preview = IceAndFire
+                .preview(&setup(seed), &turns[..index], seat, answer)
+                .unwrap();
+            let (before, after) = (&frames[index], &preview["frame"]);
+            // What the game's frame shows for the cells is what the preview did.
+            assert_eq!(after["owner"], frames[index + 1]["owner"], "seed {seed}");
+            assert_eq!(after["active"], frames[index + 1]["active"], "seed {seed}");
+            if cut(after, 1 - seat) > cut(before, 1 - seat) {
+                found = true;
+                break 'seeds;
+            }
+        }
+    }
+    assert!(found, "no bot game cuts land off in the first 30 seeds");
+}
+
+#[test]
+fn a_preview_refuses_another_seat_a_finished_game_and_a_broken_record() {
+    let not_allowed = |result: Result<Value, PreviewError>| match result {
+        Err(PreviewError::NotAllowed(message)) => message,
+        other => panic!("not refused as expected: {other:?}"),
+    };
+    assert_eq!(
+        not_allowed(IceAndFire.preview(&setup(1), &[], 1, "WAIT")),
+        "it is not seat 1's turn"
+    );
+    assert_eq!(
+        not_allowed(IceAndFire.preview(&setup(1), &[turn(0, "WAIT")], 0, "WAIT")),
+        "it is not seat 0's turn"
+    );
+    let over = policy_game(2, [true, true], 400);
+    assert!(
+        IceAndFire.frames(&setup(2), &over).unwrap().last().unwrap()["result"].is_object(),
+        "the game ends"
+    );
+    for seat in 0..2 {
+        assert_eq!(
+            not_allowed(IceAndFire.preview(&setup(2), &over, seat, "WAIT")),
+            "the game is over"
+        );
+    }
+    match IceAndFire.preview(&setup(1), &[turn(1, "WAIT")], 0, "WAIT") {
+        Err(PreviewError::Broken(error)) => assert_eq!(error.turn, 0),
+        other => panic!("not a broken record: {other:?}"),
+    }
+    match IceAndFire.preview(&setup(1), &[], 0, "TRAIN 1 1 0;DANCE") {
+        Err(PreviewError::BadAnswer(message)) => {
+            assert_eq!(message, "unrecognised command \"DANCE\"");
+        }
+        other => panic!("not a bad answer: {other:?}"),
+    }
 }
 
 #[test]

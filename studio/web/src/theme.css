@@ -1,16 +1,29 @@
-/* Dark only, by the owner's choice. The tokens come from the approved mockup. Fonts are not
-   loaded from the network: Noto Sans is used when installed, else the system fonts. */
+/* Dark only, by the owner's choice. The colours are the "Slate" palette the owner chose
+   (2026-12-14): slate greys, an indigo primary, raised buttons with a darker bottom edge. Fonts are
+   not loaded from the network: Noto Sans is used when installed, else the system fonts. */
 :root {
   color-scheme: dark;
-  --bg: #161512;
-  --panel: #262421;
-  --panel-2: #2f2d2a;
-  --line: #3a3835;
-  --fg: #bababa;
-  --fg-strong: #e8e6e3;
-  --muted: #8b8885;
-  --accent: #3692e7;
-  --accent-soft: rgba(54, 146, 231, 0.18);
+  --bg: #0f172a;
+  --panel: #162036;
+  --panel-2: #1e293b;
+  --line: #263449;
+  --fg: #cbd5e1;
+  --fg-strong: #f1f5f9;
+  --muted: #8b98ad;
+  --accent: #4f46e5;
+  --accent-hover: #5b53ea;
+  --accent-edge: #3730a3;
+  /* The accent as text, light enough to read on the panels. */
+  --accent-text: #818cf8;
+  --accent-soft: rgba(99, 102, 241, 0.2);
+  /* The bottom edge of a raised button. */
+  --raise-edge: #0b1220;
+  /* A running clock: light, with dark figures. */
+  --clock-on: #e2e8f0;
+  --clock-on-fg: #0f172a;
+  /* The players' avatars, tinted by side. */
+  --seat-0-tint: #4c1d24;
+  --seat-1-tint: #1e3a5f;
   --good: #629924;
   --bad: #cc4b3a;
   --sq-light: #dee3e6;

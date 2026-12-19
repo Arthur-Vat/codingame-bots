@@ -154,3 +154,121 @@ fn the_format_stays_the_one_codingame_accepted() {
     assert_eq!(packed.chars().count(), 3 * BLOCK_CHARS);
     assert_eq!(hash, 14_360_896_311_314_249_363);
 }
+
+/// Data whose bytes depend on the byte `lag` before them, as records do.
+fn records(len: usize, lag: usize, seed: u64) -> Vec<u8> {
+    let noise = noise(len, seed);
+    let mut data: Vec<u8> = Vec::with_capacity(len);
+    for i in 0..len {
+        let before = if i >= lag { data[i - lag] } else { 0 };
+        data.push(if noise[i].is_multiple_of(4) {
+            noise[i]
+        } else {
+            before / 2 + (i % 3) as u8
+        });
+    }
+    data
+}
+
+#[test]
+fn compressed_data_round_trips() {
+    let mut inputs: Vec<Vec<u8>> = vec![vec![], vec![0], vec![255], vec![7; 1000]];
+    for (len, seed) in [(1, 1), (2, 2), (125, 3), (126, 4), (127, 5), (1000, 6)] {
+        inputs.push(noise(len, seed));
+    }
+    for (len, lag) in [(3000, 1), (3000, 8), (5000, 256), (5000, 512)] {
+        inputs.push(records(len, lag, len as u64));
+    }
+    inputs.push((0..=255u8).cycle().take(4000).collect());
+    inputs.push(vec![0xFF; 4000]);
+    for data in &inputs {
+        for (lag, shift) in [(0, 0), (1, 0), (8, 4), (256, 2), (512, 7), (65_535, 3)] {
+            let packed = pack_compressed(data, lag, shift);
+            assert_eq!(
+                cg_pack::unpack_compressed(&packed).as_deref(),
+                Some(&data[..]),
+                "{} bytes, lag {lag}, shift {shift}",
+                data.len()
+            );
+        }
+    }
+}
+
+#[test]
+fn compression_shrinks_what_is_predictable() {
+    let data = records(20_000, 8, 9);
+    let ((lag, _), best) = best_context(&data, [1, 2, 4, 8, 16]);
+    assert_eq!(lag, 8);
+    assert!(best < data.len() * 6 / 10, "{best} of {}", data.len());
+    assert!(compress(&vec![0u8; 10_000], 0, 0).len() < 200);
+    // Noise grows by the models' learning cost, a few percent.
+    let data = noise(10_000, 11);
+    assert!(compress(&data, 0, 0).len() < data.len() * 21 / 20);
+}
+
+#[test]
+fn the_stream_is_the_whole_input_of_the_decoder() {
+    let data = records(3000, 8, 5);
+    let stream = compress(&data, 8, 0);
+    // A byte more or less is not accepted.
+    let mut longer = stream.clone();
+    longer.push(0);
+    let shorter = &stream[..stream.len() - 1];
+    assert!(cg_pack::unpack_compressed(&pack(&stream)).is_some());
+    assert_eq!(cg_pack::unpack_compressed(&pack(&longer)), None);
+    assert_eq!(cg_pack::unpack_compressed(&pack(shorter)), None);
+}
+
+#[test]
+fn malformed_compressed_input_gives_none_and_never_panics() {
+    assert_eq!(cg_pack::unpack_compressed(""), None);
+    // Packed bytes that are not a stream: too short for a header, a header
+    // alone, a length with no stream, and noise.
+    for bytes in [
+        vec![],
+        vec![1, 2, 3],
+        vec![0; 7],
+        vec![0, 0, 0, 5, 0, 0, 0, 1, 2, 3, 4],
+        vec![0xFF; 40],
+    ] {
+        assert_eq!(cg_pack::unpack_compressed(&pack(&bytes)), None, "{bytes:?}");
+    }
+    for seed in 0..200 {
+        let mut bytes = noise(7 + (seed as usize * 13) % 300, seed + 1);
+        bytes[3..7].copy_from_slice(&(seed as u32 * 997).to_le_bytes());
+        // Whatever it decodes to, it must not panic.
+        let _ = cg_pack::unpack_compressed(&pack(&bytes));
+    }
+    // A truncated or altered real stream.
+    let data = records(2000, 4, 3);
+    let stream = compress(&data, 4, 2);
+    for cut in [0, 1, 6, 7, 10, stream.len() / 2, stream.len() - 1] {
+        assert_eq!(
+            cg_pack::unpack_compressed(&pack(&stream[..cut])),
+            None,
+            "cut at {cut}"
+        );
+    }
+    for at in (0..stream.len()).step_by(37) {
+        let mut bad = stream.clone();
+        bad[at] ^= 0x55;
+        // Altered bytes decode to other data or to nothing, never panic.
+        let _ = cg_pack::unpack_compressed(&pack(&bad));
+    }
+    // A text that is not packed text at all.
+    assert_eq!(cg_pack::unpack_compressed("not packed"), None);
+}
+
+#[test]
+fn writes_a_compressed_module() {
+    let data = records(1000, 8, 2);
+    let module = rust_module_compressed(&data, 8, 4, "TABLE", "a test").unwrap();
+    assert!(module.contains("cg_pack::unpack_compressed"));
+    let start = module.find("= \"").unwrap() + 3;
+    let end = module.rfind("\";").unwrap();
+    assert_eq!(
+        cg_pack::unpack_compressed(&module[start..end]),
+        Some(data.clone())
+    );
+    assert!(rust_module_compressed(&data, 8, 4, "table", "x").is_err());
+}

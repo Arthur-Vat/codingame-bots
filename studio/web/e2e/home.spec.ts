@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseMode, openSetup, setupMenu } from './fixtures';
+import { chooseMode, openSetup, setupMenu, showOptions } from './fixtures';
 
 // The server is not run by this job: the API is mocked with page.route.
 
@@ -122,6 +122,7 @@ test('playing the computer sends a human seat and a fixed bot seat', async ({ pa
   await expect(page.getByLabel('Moves', { exact: true })).toContainText('4 4');
   await expect(page.getByLabel('Moves', { exact: true })).toContainText('4 5');
   await expect(page.getByLabel('Moves', { exact: true })).toContainText('5 0');
+  await showOptions(page);
   await expect(page.getByText('uttt-v003 is thinking…')).toBeVisible();
 });
 
@@ -161,6 +162,7 @@ test('the board slot keeps its size when the coordinates are shown', async ({ pa
   const slot = page.getByTestId('board-slot');
   await expect(slot).toBeVisible();
   const before = await slot.boundingBox();
+  await showOptions(page);
   await page.getByLabel('Show coordinates').check();
   await expect(page.getByTestId('board-wrap')).toHaveClass(/coords/);
   const after = await slot.boundingBox();

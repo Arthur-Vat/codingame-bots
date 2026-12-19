@@ -398,9 +398,10 @@ fn the_train_workflow_plays_as_the_newest_release() {
         .any(|line| line == "const PRIORS: bool = true;"));
     let path = flag_value(options, "--network").unwrap();
     let network = std::fs::read_to_string(root.join(path)).unwrap();
-    assert_eq!(
-        read_constant(&network, "NNUE_WEIGHTS"),
-        read_constant(&release, "NNUE_WEIGHTS"),
+    // The release's text is the one before the compression, the file's is
+    // compressed: compare the networks they hold.
+    assert!(
+        read_network(&network).unwrap() == read_network(&release).unwrap(),
         "{path} is not {newest}'s network"
     );
 }

@@ -1,0 +1,352 @@
+game,opponent,seat,class,turning_point,last_turn,decisive_kind,decisive_ply,before_it,cut_ply,cut_surprise
+ice-and-fire-20015-p0-0,v015,red,T,,6,,,,,
+ice-and-fire-20015-p100-1,v015,blue,A,10,18,large cut,18,large miss,18,missed
+ice-and-fire-20015-p109-1,v015,blue,A,10,15,large cut,18,slide,18,foreseen
+ice-and-fire-20015-p118-0,v015,red,A,9,26,HQ threat,51,slide,,
+ice-and-fire-20015-p119-1,v015,blue,B,12,23,large cut,22,large miss,22,missed
+ice-and-fire-20015-p124-0,v015,red,A,10,22,HQ threat,43,slide,,
+ice-and-fire-20015-p136-1,v015,blue,A,10,17,large cut,18,large miss,18,missed
+ice-and-fire-20015-p138-0,v015,red,C',14,34,large cut,19,slide,19,foreseen
+ice-and-fire-20015-p140-0,v015,red,B,13,25,large cut,17,large miss,17,missed
+ice-and-fire-20015-p149-1,v015,blue,B,12,23,large cut,22,large miss,22,missed
+ice-and-fire-20015-p152-1,v015,blue,T,,18,,,,,
+ice-and-fire-20015-p159-1,v015,blue,A,11,14,large cut,20,slide,20,foreseen
+ice-and-fire-20015-p162-0,v015,red,A,11,14,large cut,17,large miss,17,missed
+ice-and-fire-20015-p165-1,v015,blue,C,12,19,HQ threat,36,slide,,
+ice-and-fire-20015-p180-0,v015,red,A,11,19,large cut,17,large miss,17,missed
+ice-and-fire-20015-p183-0,v015,red,B,12,28,large cut,19,neither,19,missed
+ice-and-fire-20015-p188-1,v015,blue,B,12,19,large cut,22,slide,22,foreseen
+ice-and-fire-20015-p191-1,v015,blue,A,9,16,large cut,16,large miss,16,missed
+ice-and-fire-20015-p209-0,v015,red,C,12,19,large cut,27,slide,27,foreseen
+ice-and-fire-20015-p236-1,v015,blue,A,10,15,large cut,18,large miss,18,missed
+ice-and-fire-20015-p244-1,v015,blue,A,8,15,large cut,20,large miss,20,foreseen
+ice-and-fire-20015-p245-0,v015,red,C',13,25,HQ threat,47,slide,,
+ice-and-fire-20015-p251-1,v015,blue,A,10,23,large cut,18,slide,18,foreseen
+ice-and-fire-20015-p257-0,v015,red,B,16,22,large cut,29,slide,29,foreseen
+ice-and-fire-20015-p269-0,v015,red,A,10,21,HQ threat,41,large miss,,
+ice-and-fire-20015-p27-0,v015,red,C,12,16,large cut,25,slide,25,foreseen
+ice-and-fire-20015-p280-1,v015,blue,A,10,17,large cut,18,slide,18,foreseen
+ice-and-fire-20015-p287-1,v015,blue,A,10,20,large cut,22,slide,22,foreseen
+ice-and-fire-20015-p289-1,v015,blue,A,10,17,large cut,18,slide,18,foreseen
+ice-and-fire-20015-p304-0,v015,red,A,11,18,large cut,27,slide,27,foreseen
+ice-and-fire-20015-p316-1,v015,blue,A,10,16,large cut,18,large miss,18,missed
+ice-and-fire-20015-p317-0,v015,red,A,10,13,large cut,21,large miss,21,missed
+ice-and-fire-20015-p325-0,v015,red,B,14,21,large cut,25,slide,25,foreseen
+ice-and-fire-20015-p346-1,v015,blue,A,11,13,large cut,20,slide,20,foreseen
+ice-and-fire-20015-p356-0,v015,red,A,10,24,large cut,43,slide,43,foreseen
+ice-and-fire-20015-p358-1,v015,blue,A,11,14,large cut,20,large miss,20,missed
+ice-and-fire-20015-p368-1,v015,blue,A,9,16,large cut,16,large miss,16,missed
+ice-and-fire-20015-p388-1,v015,blue,A,10,19,large cut,22,slide,22,foreseen
+ice-and-fire-20015-p39-0,v015,red,B,12,17,large cut,21,slide,21,foreseen
+ice-and-fire-20015-p423-1,v015,blue,A,11,12,large cut,20,large miss,20,missed
+ice-and-fire-20015-p425-1,v015,blue,A,10,19,large cut,16,large miss,16,missed
+ice-and-fire-20015-p443-1,v015,blue,C,13,27,HQ threat,52,large miss,,
+ice-and-fire-20015-p495-0,v015,red,B,12,13,large cut,21,large miss,21,missed
+ice-and-fire-20015-p537-0,v015,red,B,12,15,large cut,21,large miss,21,missed
+ice-and-fire-20015-p540-1,v015,blue,C',13,19,large cut,26,slide,26,foreseen
+ice-and-fire-20015-p562-0,v015,red,B,12,20,large cut,17,large miss,17,missed
+ice-and-fire-20015-p574-0,v015,red,B,13,27,large cut,21,slide,21,foreseen
+ice-and-fire-20015-p59-0,v015,red,D,,26,large cut,29,neither,29,foreseen
+ice-and-fire-20015-p596-0,v015,red,A,11,15,large cut,19,slide,19,missed
+ice-and-fire-20015-p607-0,v015,red,B,16,25,large cut,17,large miss,17,missed
+ice-and-fire-20015-p619-0,v015,red,C',13,23,HQ threat,45,slide,,
+ice-and-fire-20015-p619-1,v015,blue,A,10,15,large cut,18,large miss,18,missed
+ice-and-fire-20015-p62-0,v015,red,C',15,24,large cut,31,slide,31,foreseen
+ice-and-fire-20015-p675-1,v015,blue,A,9,13,large cut,16,large miss,16,missed
+ice-and-fire-20015-p679-1,v015,blue,C',12,22,large cut,34,slide,34,foreseen
+ice-and-fire-20015-p696-0,v015,red,B,12,18,large cut,21,slide,21,foreseen
+ice-and-fire-20015-p705-1,v015,blue,C,18,29,HQ threat,52,slide,,
+ice-and-fire-20015-p707-1,v015,blue,A,10,29,HQ threat,56,slide,,
+ice-and-fire-20015-p711-1,v015,blue,A,9,15,large cut,16,large miss,16,missed
+ice-and-fire-20015-p728-0,v015,red,C,12,27,large cut,29,slide,29,foreseen
+ice-and-fire-20015-p738-0,v015,red,A,9,21,HQ threat,41,large miss,,
+ice-and-fire-20015-p751-1,v015,blue,D,,21,HQ threat,40,slide,,
+ice-and-fire-20015-p765-0,v015,red,A,9,17,large cut,25,slide,25,foreseen
+ice-and-fire-20015-p770-0,v015,red,A,10,22,large cut,17,large miss,17,missed
+ice-and-fire-20015-p778-1,v015,blue,A,11,21,large cut,20,large miss,20,missed
+ice-and-fire-20015-p787-0,v015,red,A,10,16,large cut,17,large miss,17,missed
+ice-and-fire-20015-p789-0,v015,red,A,10,22,large cut,17,large miss,17,foreseen
+ice-and-fire-20015-p790-0,v015,red,C',16,26,large cut,29,slide,29,foreseen
+ice-and-fire-20015-p802-0,v015,red,T,,13,,,,,
+ice-and-fire-20015-p810-0,v015,red,B,15,21,large cut,27,slide,27,foreseen
+ice-and-fire-20015-p828-0,v015,red,A,11,24,large cut,19,large miss,19,missed
+ice-and-fire-20015-p830-0,v015,red,A,11,20,large cut,17,large miss,17,missed
+ice-and-fire-20015-p833-1,v015,blue,A,11,21,large cut,20,large miss,20,missed
+ice-and-fire-20015-p849-0,v015,red,A,11,19,large cut,19,large miss,19,missed
+ice-and-fire-20015-p849-1,v015,blue,A,10,15,large cut,18,slide,18,foreseen
+ice-and-fire-20015-p866-1,v015,blue,C,14,18,HQ threat,34,slide,,
+ice-and-fire-20015-p872-1,v015,blue,A,10,16,large cut,28,large miss,28,missed
+ice-and-fire-20015-p879-0,v015,red,T,,7,,,,,
+ice-and-fire-20015-p888-0,v015,red,A,9,21,HQ threat,41,large miss,,
+ice-and-fire-20015-p889-0,v015,red,T,,8,,,,,
+ice-and-fire-20015-p899-1,v015,blue,B,12,14,large cut,22,large miss,22,missed
+ice-and-fire-20015-p9-1,v015,blue,A,9,17,large cut,16,large miss,16,missed
+ice-and-fire-20015-p908-0,v015,red,B,13,13,large cut,23,large miss,23,missed
+ice-and-fire-20015-p909-1,v015,blue,A,10,15,large cut,18,large miss,18,missed
+ice-and-fire-20015-p910-1,v015,blue,A,9,20,large cut,32,large miss,32,missed
+ice-and-fire-20015-p938-1,v015,blue,A,10,15,large cut,18,large miss,18,missed
+ice-and-fire-20015-p942-1,v015,blue,C',12,29,large cut,36,slide,36,foreseen
+ice-and-fire-20015-p952-0,v015,red,B,15,18,large cut,27,slide,27,foreseen
+ice-and-fire-20015-p976-1,v015,blue,B,15,18,large cut,28,large miss,28,missed
+ice-and-fire-20015-p98-0,v015,red,A,9,27,HQ threat,47,slide,,
+ice-and-fire-20015-p985-1,v015,blue,A,10,13,large cut,18,large miss,18,missed
+ice-and-fire-20020-p124-0,v020,red,A,10,14,large cut,17,large miss,17,missed
+ice-and-fire-20020-p128-1,v020,blue,A,10,16,large cut,18,slide,18,foreseen
+ice-and-fire-20020-p139-1,v020,blue,B,19,23,large cut,36,neither,36,foreseen
+ice-and-fire-20020-p141-0,v020,red,C',16,20,large cut,21,slide,21,foreseen
+ice-and-fire-20020-p141-1,v020,blue,B,16,34,large cut,30,large miss,30,missed
+ice-and-fire-20020-p149-0,v020,red,B,13,16,large cut,23,slide,23,foreseen
+ice-and-fire-20020-p16-1,v020,blue,A,11,13,large cut,20,large miss,20,missed
+ice-and-fire-20020-p17-1,v020,blue,B,13,15,large cut,24,slide,24,foreseen
+ice-and-fire-20020-p192-1,v020,blue,A,9,32,large cut,16,large miss,16,missed
+ice-and-fire-20020-p196-0,v020,red,B,12,14,large cut,21,large miss,21,missed
+ice-and-fire-20020-p206-1,v020,blue,T,,12,,,,,
+ice-and-fire-20020-p209-0,v020,red,B,12,12,large cut,21,large miss,21,missed
+ice-and-fire-20020-p21-1,v020,blue,C,12,15,HQ threat,28,large miss,,
+ice-and-fire-20020-p213-0,v020,red,C,18,21,HQ threat,41,slide,,
+ice-and-fire-20020-p215-1,v020,blue,T,,9,,,,,
+ice-and-fire-20020-p231-0,v020,red,A,11,14,large cut,19,large miss,19,missed
+ice-and-fire-20020-p233-1,v020,blue,C',24,28,HQ threat,54,slide,,
+ice-and-fire-20020-p234-0,v020,red,A,9,26,large cut,39,large miss,39,missed
+ice-and-fire-20020-p243-0,v020,red,A,10,15,large cut,17,large miss,17,missed
+ice-and-fire-20020-p254-0,v020,red,A,9,13,large cut,21,slide,21,foreseen
+ice-and-fire-20020-p280-1,v020,blue,A,10,21,large cut,30,large miss,30,missed
+ice-and-fire-20020-p286-0,v020,red,B,15,28,large cut,27,large miss,27,missed
+ice-and-fire-20020-p302-1,v020,blue,A,9,35,large cut,52,slide,52,foreseen
+ice-and-fire-20020-p305-1,v020,blue,T,,9,,,,,
+ice-and-fire-20020-p313-0,v020,red,A,9,20,large cut,15,large miss,15,missed
+ice-and-fire-20020-p332-0,v020,red,C',14,19,large cut,35,large miss,35,missed
+ice-and-fire-20020-p336-1,v020,blue,C',13,33,large cut,40,slide,40,foreseen
+ice-and-fire-20020-p340-1,v020,blue,C,14,20,large cut,30,slide,30,foreseen
+ice-and-fire-20020-p35-1,v020,blue,T,,8,,,,,
+ice-and-fire-20020-p352-0,v020,red,T,,6,,,,,
+ice-and-fire-20020-p354-0,v020,red,A,9,15,large cut,23,slide,23,foreseen
+ice-and-fire-20020-p358-0,v020,red,C,16,26,HQ threat,51,slide,,
+ice-and-fire-20020-p360-1,v020,blue,A,11,13,large cut,20,large miss,20,missed
+ice-and-fire-20020-p364-0,v020,red,A,11,17,HQ threat,33,slide,,
+ice-and-fire-20020-p374-0,v020,red,T,,10,,,,,
+ice-and-fire-20020-p397-1,v020,blue,B,12,15,large cut,22,large miss,22,missed
+ice-and-fire-20020-p399-1,v020,blue,T,,7,,,,,
+ice-and-fire-20020-p401-0,v020,red,A,10,19,large cut,17,slide,17,foreseen
+ice-and-fire-20020-p403-0,v020,red,B,13,23,large cut,23,slide,23,foreseen
+ice-and-fire-20020-p405-1,v020,blue,C,12,18,large cut,24,slide,24,foreseen
+ice-and-fire-20020-p414-0,v020,red,C',19,23,HQ threat,45,slide,,
+ice-and-fire-20020-p415-0,v020,red,T,,9,,,,,
+ice-and-fire-20020-p415-1,v020,blue,A,8,21,HQ threat,40,slide,,
+ice-and-fire-20020-p425-0,v020,red,T,,11,,,,,
+ice-and-fire-20020-p426-1,v020,blue,A,11,14,large cut,20,large miss,20,missed
+ice-and-fire-20020-p431-0,v020,red,A,9,17,large cut,27,slide,27,foreseen
+ice-and-fire-20020-p448-0,v020,red,B,13,18,large cut,23,slide,23,foreseen
+ice-and-fire-20020-p451-1,v020,blue,T,,11,,,,,
+ice-and-fire-20020-p457-0,v020,red,A,9,14,large cut,23,large miss,23,missed
+ice-and-fire-20020-p465-0,v020,red,C',13,17,large cut,21,large miss,21,missed
+ice-and-fire-20020-p467-0,v020,red,C',14,19,large cut,29,large miss,29,foreseen
+ice-and-fire-20020-p482-1,v020,blue,A,8,14,large cut,14,large miss,14,missed
+ice-and-fire-20020-p486-0,v020,red,C,16,33,large cut,39,large miss,39,foreseen
+ice-and-fire-20020-p493-0,v020,red,T,,14,,,,,
+ice-and-fire-20020-p501-0,v020,red,T,,6,,,,,
+ice-and-fire-20020-p514-0,v020,red,A,9,17,HQ threat,33,large miss,,
+ice-and-fire-20020-p52-1,v020,blue,A,9,14,,,,,
+ice-and-fire-20020-p535-1,v020,blue,A,10,22,large cut,36,slide,36,foreseen
+ice-and-fire-20020-p56-1,v020,blue,A,11,17,large cut,30,slide,30,foreseen
+ice-and-fire-20020-p565-0,v020,red,B,13,15,large cut,21,large miss,21,missed
+ice-and-fire-20020-p572-0,v020,red,B,12,12,large cut,21,large miss,21,missed
+ice-and-fire-20020-p572-1,v020,blue,A,9,20,large cut,32,large miss,32,foreseen
+ice-and-fire-20020-p59-0,v020,red,A,9,20,HQ threat,39,large miss,,
+ice-and-fire-20020-p602-1,v020,blue,C,28,32,HQ threat,60,slide,,
+ice-and-fire-20020-p604-1,v020,blue,A,10,24,large cut,18,large miss,18,missed
+ice-and-fire-20020-p616-0,v020,red,A,10,16,large cut,19,slide,19,foreseen
+ice-and-fire-20020-p627-0,v020,red,A,9,26,large cut,37,slide,37,foreseen
+ice-and-fire-20020-p629-0,v020,red,C,16,23,large cut,15,large miss,15,missed
+ice-and-fire-20020-p739-0,v020,red,A,10,14,large cut,17,large miss,17,missed
+ice-and-fire-20020-p754-0,v020,red,C',12,25,large cut,19,large miss,19,missed
+ice-and-fire-20020-p771-1,v020,blue,A,11,17,large cut,20,large miss,20,missed
+ice-and-fire-20020-p788-0,v020,red,A,11,16,large cut,23,slide,23,foreseen
+ice-and-fire-20020-p792-1,v020,blue,C',22,33,large cut,28,neither,28,foreseen
+ice-and-fire-20020-p804-0,v020,red,A,10,15,large cut,17,large miss,17,missed
+ice-and-fire-20020-p81-0,v020,red,A,9,25,large cut,27,slide,27,foreseen
+ice-and-fire-20020-p81-1,v020,blue,A,10,19,large cut,18,slide,18,foreseen
+ice-and-fire-20020-p811-1,v020,blue,B,14,22,large cut,32,large miss,32,foreseen
+ice-and-fire-20020-p82-0,v020,red,C',16,20,large cut,29,large miss,29,foreseen
+ice-and-fire-20020-p821-0,v020,red,B,27,31,large cut,29,neither,29,foreseen
+ice-and-fire-20020-p827-1,v020,blue,A,9,23,large cut,40,large miss,40,missed
+ice-and-fire-20020-p829-0,v020,red,A,10,16,large cut,17,large miss,17,missed
+ice-and-fire-20020-p831-0,v020,red,C',30,42,large cut,27,slide,27,foreseen
+ice-and-fire-20020-p865-1,v020,blue,C,21,22,HQ threat,42,slide,,
+ice-and-fire-20020-p874-1,v020,blue,C',19,22,large cut,30,large miss,30,missed
+ice-and-fire-20020-p889-0,v020,red,A,10,19,HQ threat,37,slide,,
+ice-and-fire-20020-p898-1,v020,blue,C,22,30,HQ threat,58,slide,,
+ice-and-fire-20020-p905-1,v020,blue,A,11,20,large cut,26,slide,26,foreseen
+ice-and-fire-20020-p937-0,v020,red,A,10,16,large cut,17,large miss,17,missed
+ice-and-fire-20020-p944-1,v020,blue,C',15,21,large cut,28,slide,28,foreseen
+ice-and-fire-20020-p951-1,v020,blue,A,11,15,large cut,20,large miss,20,missed
+ice-and-fire-20020-p954-0,v020,red,A,10,13,large cut,17,large miss,17,missed
+ice-and-fire-20020-p962-0,v020,red,A,10,18,large cut,25,large miss,25,foreseen
+ice-and-fire-20020-p985-0,v020,red,B,13,21,HQ threat,41,slide,,
+ice-and-fire-20025-p101-1,v025,blue,C,24,24,HQ threat,44,slide,,
+ice-and-fire-20025-p104-0,v025,red,A,11,22,large cut,29,large miss,29,foreseen
+ice-and-fire-20025-p115-0,v025,red,B,12,16,large cut,19,large miss,19,missed
+ice-and-fire-20025-p123-0,v025,red,C',12,15,large cut,21,large miss,21,missed
+ice-and-fire-20025-p128-0,v025,red,B,15,20,HQ threat,39,large miss,,
+ice-and-fire-20025-p132-0,v025,red,B,12,14,large cut,21,slide,21,foreseen
+ice-and-fire-20025-p14-0,v025,red,A,9,22,large cut,33,slide,33,foreseen
+ice-and-fire-20025-p149-1,v025,blue,B,20,30,large cut,40,slide,40,foreseen
+ice-and-fire-20025-p157-0,v025,red,D,,18,,,,,
+ice-and-fire-20025-p159-0,v025,red,A,9,17,large cut,25,slide,25,missed
+ice-and-fire-20025-p163-1,v025,blue,C,21,30,HQ threat,58,slide,,
+ice-and-fire-20025-p166-0,v025,red,C',19,23,large cut,33,slide,33,foreseen
+ice-and-fire-20025-p171-1,v025,blue,C,14,24,large cut,36,slide,36,missed
+ice-and-fire-20025-p18-0,v025,red,A,11,14,large cut,21,slide,21,foreseen
+ice-and-fire-20025-p198-0,v025,red,C,19,22,HQ threat,43,slide,,
+ice-and-fire-20025-p203-1,v025,blue,B,30,37,large cut,58,slide,58,foreseen
+ice-and-fire-20025-p213-0,v025,red,A,9,20,HQ threat,39,slide,,
+ice-and-fire-20025-p215-0,v025,red,A,10,20,debt,37,slide,,
+ice-and-fire-20025-p226-1,v025,blue,C',16,21,large cut,30,slide,30,foreseen
+ice-and-fire-20025-p241-1,v025,blue,B,17,31,large cut,32,large miss,32,missed
+ice-and-fire-20025-p246-0,v025,red,A,11,13,large cut,19,slide,19,foreseen
+ice-and-fire-20025-p25-0,v025,red,C,13,18,large cut,29,slide,29,foreseen
+ice-and-fire-20025-p251-0,v025,red,A,9,22,large cut,29,slide,29,foreseen
+ice-and-fire-20025-p251-1,v025,blue,D,,20,HQ threat,36,slide,,
+ice-and-fire-20025-p255-0,v025,red,C',24,30,large cut,45,large miss,45,missed
+ice-and-fire-20025-p256-1,v025,blue,A,11,17,large cut,24,slide,24,foreseen
+ice-and-fire-20025-p268-0,v025,red,C,15,22,large cut,19,slide,19,foreseen
+ice-and-fire-20025-p268-1,v025,blue,C,15,24,large cut,38,slide,38,foreseen
+ice-and-fire-20025-p269-1,v025,blue,B,27,33,large cut,38,large miss,38,missed
+ice-and-fire-20025-p277-0,v025,red,C',26,29,HQ threat,57,slide,,
+ice-and-fire-20025-p277-1,v025,blue,C,18,20,HQ threat,38,slide,,
+ice-and-fire-20025-p28-0,v025,red,C,16,24,large cut,31,neither,31,foreseen
+ice-and-fire-20025-p280-0,v025,red,D,,20,HQ threat,39,slide,,
+ice-and-fire-20025-p284-0,v025,red,B,19,26,large cut,27,large miss,27,missed
+ice-and-fire-20025-p289-0,v025,red,A,11,20,large cut,33,slide,33,foreseen
+ice-and-fire-20025-p299-1,v025,blue,C',22,28,large cut,30,slide,30,foreseen
+ice-and-fire-20025-p302-0,v025,red,C,12,19,large cut,35,slide,35,foreseen
+ice-and-fire-20025-p303-0,v025,red,C,28,31,debt,59,slide,,
+ice-and-fire-20025-p306-1,v025,blue,A,10,18,large cut,18,large miss,18,missed
+ice-and-fire-20025-p316-0,v025,red,A,10,11,large cut,17,slide,17,foreseen
+ice-and-fire-20025-p322-0,v025,red,B,14,22,large cut,25,large miss,25,missed
+ice-and-fire-20025-p333-1,v025,blue,D,,23,HQ threat,44,large miss,,
+ice-and-fire-20025-p343-0,v025,red,B,12,19,large cut,21,large miss,21,missed
+ice-and-fire-20025-p355-0,v025,red,C,19,20,debt,37,slide,,
+ice-and-fire-20025-p358-0,v025,red,C,18,22,debt,33,slide,,
+ice-and-fire-20025-p361-0,v025,red,A,11,16,large cut,19,slide,19,foreseen
+ice-and-fire-20025-p38-0,v025,red,T,,15,,,,,
+ice-and-fire-20025-p382-1,v025,blue,A,9,17,large cut,26,slide,26,foreseen
+ice-and-fire-20025-p389-1,v025,blue,T,,15,,,,,
+ice-and-fire-20025-p391-0,v025,red,C',15,21,,,,,
+ice-and-fire-20025-p391-1,v025,blue,D,,34,HQ threat,66,slide,,
+ice-and-fire-20025-p394-0,v025,red,B,14,17,large cut,23,large miss,23,missed
+ice-and-fire-20025-p397-0,v025,red,C,24,28,debt,37,slide,,
+ice-and-fire-20025-p399-0,v025,red,C,20,23,HQ threat,41,slide,,
+ice-and-fire-20025-p399-1,v025,blue,A,8,22,HQ threat,38,large miss,,
+ice-and-fire-20025-p405-0,v025,red,C',16,27,large cut,33,slide,33,missed
+ice-and-fire-20025-p411-0,v025,red,B,17,27,large cut,27,slide,27,foreseen
+ice-and-fire-20025-p412-0,v025,red,D,,25,large cut,33,large miss,33,missed
+ice-and-fire-20025-p415-1,v025,blue,A,10,13,large cut,18,slide,18,missed
+ice-and-fire-20025-p416-0,v025,red,A,9,21,large cut,27,slide,27,foreseen
+ice-and-fire-20025-p420-0,v025,red,A,9,16,HQ threat,31,large miss,,
+ice-and-fire-20025-p427-0,v025,red,A,11,21,large cut,33,slide,33,foreseen
+ice-and-fire-20025-p437-0,v025,red,A,9,16,HQ threat,31,large miss,,
+ice-and-fire-20025-p438-1,v025,blue,C,17,19,debt,34,slide,,
+ice-and-fire-20025-p439-0,v025,red,C,24,26,large cut,29,slide,29,foreseen
+ice-and-fire-20025-p444-1,v025,blue,C,20,21,HQ threat,32,slide,,
+ice-and-fire-20025-p461-0,v025,red,D,,26,HQ threat,51,slide,,
+ice-and-fire-20025-p467-1,v025,blue,B,14,21,large cut,24,large miss,24,missed
+ice-and-fire-20025-p475-0,v025,red,A,9,20,large cut,31,slide,31,foreseen
+ice-and-fire-20025-p479-1,v025,blue,B,22,27,large cut,42,slide,42,foreseen
+ice-and-fire-20025-p487-0,v025,red,C',15,25,large cut,27,slide,27,foreseen
+ice-and-fire-20025-p489-0,v025,red,D,,18,,,,,
+ice-and-fire-20025-p496-0,v025,red,D,,22,,,,,
+ice-and-fire-20025-p497-1,v025,blue,B,18,28,large cut,40,large miss,40,missed
+ice-and-fire-20025-p504-0,v025,red,A,10,18,HQ threat,35,slide,,
+ice-and-fire-20025-p517-0,v025,red,D,,20,,,,,
+ice-and-fire-20025-p518-0,v025,red,B,13,22,large cut,29,slide,29,missed
+ice-and-fire-20025-p520-0,v025,red,A,11,17,HQ threat,33,slide,,
+ice-and-fire-20025-p525-0,v025,red,B,14,25,large cut,25,large miss,25,missed
+ice-and-fire-20025-p536-0,v025,red,A,10,17,HQ threat,33,slide,,
+ice-and-fire-20025-p538-0,v025,red,C,17,22,HQ threat,43,slide,,
+ice-and-fire-20025-p542-0,v025,red,C',12,18,large cut,25,large miss,25,missed
+ice-and-fire-20025-p542-1,v025,blue,C',20,33,large cut,40,large miss,40,foreseen
+ice-and-fire-20025-p551-1,v025,blue,T,,13,,,,,
+ice-and-fire-20025-p553-0,v025,red,C,13,22,HQ threat,35,slide,,
+ice-and-fire-20025-p554-0,v025,red,B,16,23,large cut,29,large miss,29,missed
+ice-and-fire-20025-p566-0,v025,red,C,15,19,HQ threat,37,slide,,
+ice-and-fire-20025-p575-1,v025,blue,A,10,17,HQ threat,32,slide,,
+ice-and-fire-20025-p578-0,v025,red,B,14,17,large cut,25,slide,25,foreseen
+ice-and-fire-20025-p578-1,v025,blue,A,10,15,large cut,18,large miss,18,missed
+ice-and-fire-20025-p58-0,v025,red,C,28,30,large cut,41,neither,41,foreseen
+ice-and-fire-20025-p594-1,v025,blue,D,,17,,,,,
+ice-and-fire-20025-p608-1,v025,blue,D,,21,HQ threat,40,large miss,,
+ice-and-fire-20025-p626-1,v025,blue,A,10,15,large cut,18,large miss,18,missed
+ice-and-fire-20025-p633-0,v025,red,C',13,21,HQ threat,41,slide,,
+ice-and-fire-20025-p643-1,v025,blue,C,24,26,large cut,30,slide,30,foreseen
+ice-and-fire-20025-p652-0,v025,red,A,11,20,HQ threat,39,slide,,
+ice-and-fire-20025-p653-1,v025,blue,C,24,29,debt,54,slide,,
+ice-and-fire-20025-p659-0,v025,red,C,22,38,debt,47,large miss,49,foreseen
+ice-and-fire-20025-p665-0,v025,red,D,,18,,,,,
+ice-and-fire-20025-p673-0,v025,red,C,16,18,HQ threat,35,slide,,
+ice-and-fire-20025-p676-0,v025,red,C,15,29,HQ threat,57,slide,,
+ice-and-fire-20025-p677-1,v025,blue,C,37,48,debt,80,slide,,
+ice-and-fire-20025-p687-0,v025,red,C,18,22,HQ threat,43,slide,,
+ice-and-fire-20025-p688-0,v025,red,B,12,27,large cut,21,slide,21,foreseen
+ice-and-fire-20025-p697-1,v025,blue,B,12,33,large cut,22,large miss,22,missed
+ice-and-fire-20025-p711-0,v025,red,C',15,29,large cut,43,slide,43,foreseen
+ice-and-fire-20025-p713-0,v025,red,B,21,34,large cut,33,slide,33,foreseen
+ice-and-fire-20025-p727-1,v025,blue,D,,21,,,,,
+ice-and-fire-20025-p729-0,v025,red,A,11,13,large cut,19,slide,19,foreseen
+ice-and-fire-20025-p73-0,v025,red,C,14,19,large cut,33,slide,33,foreseen
+ice-and-fire-20025-p73-1,v025,blue,A,11,15,large cut,20,slide,20,foreseen
+ice-and-fire-20025-p731-0,v025,red,B,19,31,large cut,27,large miss,27,missed
+ice-and-fire-20025-p732-0,v025,red,C',18,23,large cut,33,slide,33,foreseen
+ice-and-fire-20025-p732-1,v025,blue,B,27,46,large cut,38,slide,38,foreseen
+ice-and-fire-20025-p739-0,v025,red,B,15,24,large cut,27,slide,27,foreseen
+ice-and-fire-20025-p74-1,v025,blue,T,,11,,,,,
+ice-and-fire-20025-p742-1,v025,blue,D,,30,HQ threat,58,slide,,
+ice-and-fire-20025-p75-0,v025,red,C',12,24,large cut,37,slide,37,foreseen
+ice-and-fire-20025-p751-1,v025,blue,C',19,24,HQ threat,38,slide,38,foreseen
+ice-and-fire-20025-p755-1,v025,blue,A,11,28,HQ threat,52,large miss,,
+ice-and-fire-20025-p759-0,v025,red,C,13,23,HQ threat,45,slide,,
+ice-and-fire-20025-p767-0,v025,red,D,,37,debt,71,slide,,
+ice-and-fire-20025-p767-1,v025,blue,C,22,32,HQ threat,60,slide,,
+ice-and-fire-20025-p777-0,v025,red,B,13,16,large cut,19,slide,19,foreseen
+ice-and-fire-20025-p780-1,v025,blue,C,17,24,debt,44,slide,,
+ice-and-fire-20025-p797-0,v025,red,B,15,18,large cut,27,large miss,27,missed
+ice-and-fire-20025-p799-0,v025,red,T,,28,large cut,41,neither,41,foreseen
+ice-and-fire-20025-p804-0,v025,red,A,11,18,large cut,17,large miss,17,missed
+ice-and-fire-20025-p811-0,v025,red,B,12,18,large cut,21,slide,21,foreseen
+ice-and-fire-20025-p819-0,v025,red,C',48,61,HQ threat,117,slide,,
+ice-and-fire-20025-p821-0,v025,red,C,18,23,debt,43,slide,,
+ice-and-fire-20025-p821-1,v025,blue,C,29,32,debt,60,slide,,
+ice-and-fire-20025-p835-1,v025,blue,C,17,18,HQ threat,32,slide,,
+ice-and-fire-20025-p836-0,v025,red,B,14,21,large cut,25,large miss,25,missed
+ice-and-fire-20025-p836-1,v025,blue,D,,33,large cut,32,large miss,32,missed
+ice-and-fire-20025-p843-0,v025,red,C',16,28,large cut,41,slide,41,foreseen
+ice-and-fire-20025-p844-0,v025,red,C',15,15,large cut,27,large miss,27,missed
+ice-and-fire-20025-p846-1,v025,blue,A,11,18,large cut,26,slide,26,foreseen
+ice-and-fire-20025-p849-1,v025,blue,C,43,52,HQ threat,94,slide,,
+ice-and-fire-20025-p851-0,v025,red,A,10,14,HQ threat,27,large miss,,
+ice-and-fire-20025-p857-0,v025,red,B,17,22,large cut,29,large miss,29,missed
+ice-and-fire-20025-p858-0,v025,red,B,25,30,large cut,41,slide,41,foreseen
+ice-and-fire-20025-p871-1,v025,blue,A,11,21,HQ threat,40,slide,,
+ice-and-fire-20025-p872-0,v025,red,T,,24,,,,,
+ice-and-fire-20025-p883-0,v025,red,C',23,37,large cut,37,neither,37,foreseen
+ice-and-fire-20025-p891-1,v025,blue,C,29,40,HQ threat,36,slide,,
+ice-and-fire-20025-p898-0,v025,red,C',18,22,HQ threat,43,slide,,
+ice-and-fire-20025-p898-1,v025,blue,A,9,18,HQ threat,34,slide,,
+ice-and-fire-20025-p912-0,v025,red,C',22,27,HQ threat,53,slide,,
+ice-and-fire-20025-p914-1,v025,blue,D,,19,,,,,
+ice-and-fire-20025-p921-0,v025,red,D,,25,large cut,31,large miss,31,missed
+ice-and-fire-20025-p923-0,v025,red,A,11,13,large cut,19,slide,19,foreseen
+ice-and-fire-20025-p927-1,v025,blue,C,19,22,HQ threat,40,slide,,
+ice-and-fire-20025-p932-0,v025,red,B,14,15,large cut,25,large miss,25,missed
+ice-and-fire-20025-p945-1,v025,blue,T,,10,,,,,
+ice-and-fire-20025-p948-0,v025,red,C,22,29,large cut,45,slide,45,foreseen
+ice-and-fire-20025-p95-1,v025,blue,C,20,30,HQ threat,56,slide,,
+ice-and-fire-20025-p950-1,v025,blue,C,26,34,debt,52,slide,54,foreseen
+ice-and-fire-20025-p961-0,v025,red,A,11,13,large cut,19,slide,19,foreseen
+ice-and-fire-20025-p963-0,v025,red,A,9,22,HQ threat,43,slide,,
+ice-and-fire-20025-p967-0,v025,red,C',22,35,large cut,33,neither,33,foreseen
+ice-and-fire-20025-p969-0,v025,red,C',22,30,large cut,43,slide,43,foreseen
+ice-and-fire-20025-p97-1,v025,blue,B,16,36,large cut,30,large miss,30,missed
+ice-and-fire-20025-p970-1,v025,blue,A,9,17,large cut,30,large miss,30,missed
+ice-and-fire-20025-p983-1,v025,blue,C,35,40,large cut,30,large miss,30,missed
+ice-and-fire-20025-p995-0,v025,red,C',16,19,large cut,29,slide,29,foreseen

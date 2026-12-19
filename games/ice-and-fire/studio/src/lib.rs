@@ -4,8 +4,10 @@
 //!
 //! It holds no rules. Positions come from replaying [`IceAndFireReferee`]
 //! (Bronze) and reading its protocol text, and what changed in a turn comes
-//! from comparing two positions. The game has no human play: bots only
-//! ([`StudioGame::human_play`]).
+//! from comparing two positions. A human plays with free turns
+//! ([`StudioGame::free_turns`]): a turn is any answer line, and
+//! [`StudioGame::preview`] shows the position after its commands, with a
+//! verdict for each (see "Preview").
 //!
 //! Seat 0 is red (HQ at x 0, y 0, plays first), seat 1 is blue (HQ at x 11,
 //! y 11).
@@ -50,6 +52,33 @@
 //!   `"hq"` when the loser's HQ cell is owned by the winner, else `"turns"`
 //!   (100 game turns played; `winner` is `null` for a draw).
 //!
+//! # Preview
+//!
+//! `preview` answers `{"frame": ..., "commands": [...]}`:
+//!
+//! - `frame`: a frame as above, for the position after the commands of the
+//!   answer, carried out in order by
+//!   [`IceAndFireReferee::run_answer`](ice_and_fire_referee::IceAndFireReferee::run_answer)
+//!   and **before the turn ends**. `to_move` is still the answering seat (null
+//!   if a command took the opponent's HQ, with `result` set), `turn` is
+//!   unchanged, and `gold` and `income` are the ones the commands leave: gold
+//!   is paid for, and the income counts the land, mines and upkeep of the
+//!   position after the commands, which the next start of turn pays; the
+//!   start of turn's own steps (a cut-off unit dies, debt) have not run for
+//!   the seat's next turn. `last` is the frame's `last` for the commands
+//!   carried out so far (`answer` is the line as sent). Cells taken and lost
+//!   are not listed: they are the cells whose `owner` differs from the
+//!   previous frame, and land cut off is a cell whose `owner` is set and
+//!   `active` false;
+//! - `commands`: one `{"text", "ok", "reason"}` per command, in order: the
+//!   command trimmed, `ok` true when it was carried out (`WAIT` and `MSG`
+//!   do nothing and are ok), else `ok` false with the referee's own `reason`
+//!   (its `Refusal`), and no `reason` key when ok.
+//!
+//! It fails when the turns break the rules, when it is not the seat's turn,
+//! when the game is over, and when a part of the answer is not a command (the
+//! game would be lost for such an answer).
+//!
 //! The state is read from the referee's text for seat 0 (`turn_input(0)` and
 //! `initial_input(0)`), with its public `military_power` and `game_turn`.
 //! Turns that break the rules are an error with the index of the turn; the
@@ -60,7 +89,7 @@ use cg_arena::record::RecordedAnswer;
 use cg_arena::referee::{Answer, GameSetup, Outcome, Referee};
 use ice_and_fire_referee::{IceAndFireReferee, SIZE};
 use serde_json::{json, Value};
-use studio_game::{live_game, GameInfo, HumanMove, StudioGame};
+use studio_game::{live_game, GameInfo, HumanMove, PreviewError, StudioGame};
 
 /// The studio's A Code of Ice and Fire.
 pub struct IceAndFire;
@@ -328,6 +357,16 @@ fn frame(
     })
 }
 
+/// The answers of a recorded turn, as the referee plays them.
+fn answers_of(turn: &[RecordedAnswer]) -> Vec<Answer> {
+    turn.iter()
+        .map(|answer| Answer {
+            seat: answer.seat,
+            lines: answer.lines.clone(),
+        })
+        .collect()
+}
+
 impl StudioGame for IceAndFire {
     fn info(&self) -> GameInfo {
         GameInfo {
@@ -367,14 +406,7 @@ impl StudioGame for IceAndFire {
                 turn: index,
                 invalid,
             })?;
-            let answers: Vec<Answer> = turn
-                .iter()
-                .map(|answer| Answer {
-                    seat: answer.seat,
-                    lines: answer.lines.clone(),
-                })
-                .collect();
-            game.play(&answers)
+            game.play(&answers_of(turn))
                 .expect("the live game accepted the turn");
             let first = turn.first().expect("the live game accepted a turn");
             let answer = first.lines.first().map_or("", String::as_str);
@@ -398,7 +430,58 @@ impl StudioGame for IceAndFire {
     }
 
     fn human_play(&self) -> bool {
-        false
+        true
+    }
+
+    fn free_turns(&self) -> bool {
+        true
+    }
+
+    fn preview(
+        &self,
+        setup: &GameSetup,
+        turns: &[Vec<RecordedAnswer>],
+        seat: usize,
+        answer: &str,
+    ) -> Result<Value, PreviewError> {
+        let live = live_game(self, *setup, turns).map_err(PreviewError::Broken)?;
+        match live.to_act()[..] {
+            [] => return Err(PreviewError::NotAllowed("the game is over".to_string())),
+            [acting] if acting == seat => {}
+            _ => {
+                return Err(PreviewError::NotAllowed(format!(
+                    "it is not seat {seat}'s turn"
+                )))
+            }
+        }
+        // The live game judged the turns; the concrete referee follows it.
+        let mut game = IceAndFireReferee::new(setup);
+        for turn in turns {
+            game.play(&answers_of(turn))
+                .expect("the live game accepted the turn");
+        }
+        let spots = mine_spots(&game);
+        let before = Position::read(&game);
+        let verdicts = game
+            .run_answer(seat, answer)
+            .map_err(PreviewError::BadAnswer)?;
+        let after = Position::read(&game);
+        let last = last_json(seat, answer, &before, &after);
+        let commands: Vec<Value> = verdicts
+            .iter()
+            .map(|verdict| match verdict.result {
+                Ok(()) => json!({ "text": verdict.text, "ok": true }),
+                Err(refusal) => json!({
+                    "text": verdict.text,
+                    "ok": false,
+                    "reason": refusal.to_string(),
+                }),
+            })
+            .collect();
+        Ok(json!({
+            "frame": frame(&game, &after, &spots, last),
+            "commands": commands,
+        }))
     }
 }
 

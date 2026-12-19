@@ -86,6 +86,21 @@ pub struct GameResult {
     pub end: EndReason,
 }
 
+/// The answer line a human's free answer stands for (a game with
+/// [`free_turns`](StudioGame::free_turns)): an empty answer means `WAIT`, and
+/// the answer is one line, since a record keeps lines. The error is the
+/// message of a 400.
+pub fn free_answer_line(answer: &str) -> Result<String, String> {
+    if answer.contains(['\n', '\r']) {
+        return Err("invalid request body: answer must be one line".to_string());
+    }
+    if answer.trim_matches(|c: char| c <= ' ').is_empty() {
+        Ok("WAIT".to_string())
+    } else {
+        Ok(answer.to_string())
+    }
+}
+
 /// The seat that is not `seat`.
 pub fn other(seat: usize) -> usize {
     1 - seat

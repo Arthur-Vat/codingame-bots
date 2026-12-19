@@ -31,17 +31,17 @@
 //! before the hard limit, and if it then scores lower, the next best is
 //! checked in turn.
 
-use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 use std::time::{Duration, Instant};
 
+use crate::cuts::cuts;
 use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, Outcome, State, HQ, SIZE};
 use ice_and_fire_opening::planned::Planned;
 use ice_and_fire_policy::greedy_turn;
 use ice_and_fire_tactics::chain::{chain_to, cost_to, cost_to_moving, UNREACHABLE};
-use ice_and_fire_tactics::cut::cuts;
+use ice_and_fire_tactics::cut::FxHasher;
 use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH};
@@ -141,6 +141,14 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     leaf: Leaf::Think,
     free: true,
 });
+/// E152: the near ties of today's choice. A plan whose score (its worst
+/// reply) is within the first number, in points, of the best plan's, and
+/// whose own replies were searched, can be played instead: the one with the
+/// best mean of its worst replies, as many as the second number, among the
+/// memory's and its own; on a tie the best plan stays. `None`: v041, the best
+/// score alone.
+pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
+
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
@@ -156,8 +164,9 @@ const CLIMB_SHARE: f64 = 0.75;
 
 /// The game turn from which the search plays whatever the opening would do
 /// (E067): `None` for never (v026, where the opening plays until we can
-/// pay a chain of trainings to an enemy cell).
-pub const HANDOVER_TURN: Option<u32> = Some(7);
+/// pay a chain of trainings to an enemy cell); 7 before E189. E189: 6, with
+/// the rest of E188's low corner.
+pub const HANDOVER_TURN: Option<u32> = Some(6);
 /// Whether the search also takes over, for good, at the first turn the
 /// opening would buy nothing while we hold [`HANDOVER_GOLD`] or more, from
 /// game turn [`HANDOVER_IDLE_FROM`] (E067).
@@ -249,7 +258,7 @@ struct Plan {
 }
 
 /// The gain an action had when last tried, by [`key`].
-type Gains = HashMap<u64, i64, BuildHasherDefault<DefaultHasher>>;
+type Gains = HashMap<u64, i64, BuildHasherDefault<FxHasher>>;
 
 struct Search {
     me: usize,
@@ -272,6 +281,13 @@ struct Search {
     guide: Option<Guide>,
     /// The deep step's candidates and leaves (E118).
     deep_stats: (usize, usize),
+    /// The opponent's units at the start of this search, by cell and
+    /// training cost, that [`PREY_SHARE`] credits a plan for removing
+    /// (E145): in the turn's search and in the whole turn searches at the
+    /// leaves of E120's lean step (`Leaf::Think`), which start from their
+    /// own position; empty in the opponent's model, the climbs at the
+    /// leaves, and at a share of 0.
+    prey: Vec<(usize, i64)>,
 }
 
 /// The strike reserve (E069, stage B of the curriculum in
@@ -283,6 +299,14 @@ struct Search {
 /// v029); 1 was the probe of E069.
 pub const STRIKE_TURNS: i64 = 0;
 
+/// E145: the share, in percent, of the training cost (10 a level) of the
+/// opponent's units that a plan of ours removes (their cell taken, or no
+/// longer active), added to the plan's score at the root, after the worst
+/// modeled reply. Our evaluation rates the cuts it misses lower even if the
+/// opponent does nothing, by the upkeep of the units they need and the gold
+/// they spend (`research/codingame/2026-12-05-our-cuts.md`). 0: none.
+pub const PREY_SHARE: i64 = 25;
+
 /// The blockers offered (E044): towers on our cells that the opponent's
 /// remembered replies enter. Towers alone won the screening.
 pub const BLOCK_TOWERS: bool = true;
@@ -292,6 +316,31 @@ pub const BLOCK_NEIGHBOURS: bool = false;
 /// A training at this level on those cells when they are empty (`None`:
 /// none).
 pub const BLOCK_LEVEL: Option<u8> = None;
+
+/// The opponent's units in `state`, by cell and training cost, that
+/// [`PREY_SHARE`] credits `me` for removing (E145).
+pub(crate) fn prey(state: &State, me: usize) -> Vec<(usize, i64)> {
+    state
+        .units(1 - me)
+        .iter()
+        .filter_map(|cell| {
+            state
+                .unit_at(cell)
+                .map(|(_, level)| (cell, 10 * i64::from(level)))
+        })
+        .collect()
+}
+
+/// The training cost of the units of `prey` (the opponent's, by cell and
+/// cost) that `end` no longer has: their cell is `me`'s, or no longer
+/// active for the opponent (E145).
+pub(crate) fn removed_cost(prey: &[(usize, i64)], end: &State, me: usize) -> i64 {
+    let (ours, theirs) = (end.owned(me), end.active(1 - me));
+    prey.iter()
+        .filter(|&&(cell, _)| ours.test(cell) || !theirs.test(cell))
+        .map(|&(_, cost)| cost)
+        .sum()
+}
 
 /// Adds to `out` the blockers of the replies of `memory` (E044), as
 /// [`BLOCK_TOWERS`], [`BLOCK_NEIGHBOURS`] and [`BLOCK_LEVEL`] say.
@@ -387,8 +436,20 @@ fn key(commands: &[Command]) -> u64 {
 /// The state after our plan `end`, the opponent's turn with `reply` and the
 /// start of ours.
 fn after_reply(end: &State, reply: &[Command]) -> State {
+    then_reply(&after_turn(end), reply)
+}
+
+/// The state after our plan `end` and the start of the opponent's turn:
+/// what every [`after_reply`] to `end` starts from.
+fn after_turn(end: &State) -> State {
     let mut next = end.clone();
     next.end_turn();
+    next
+}
+
+/// [`after_reply`]`(end, reply)` for `turn` = [`after_turn`]`(end)`.
+fn then_reply(turn: &State, reply: &[Command]) -> State {
+    let mut next = turn.clone();
     for &command in reply {
         next.apply(command);
     }
@@ -463,7 +524,7 @@ impl Search {
 
     /// The score of the plan whose state is `end` against `memory`: the worst
     /// evaluation after a reply, or the evaluation of `end` itself with an
-    /// empty memory. The replies are tried most damaging first and the
+    /// empty memory, plus the credit for the prey it removed (E145). The replies are tried most damaging first and the
     /// scoring stops once the score is no more than `bound`, so a result
     /// above `bound` is exact and any other is an upper bound.
     fn score(&mut self, end: &State, memory: &[Reply], bound: i64) -> i64 {
@@ -475,17 +536,29 @@ impl Search {
         if end.outcome() == Some(Outcome::Win(self.me)) {
             return WIN;
         }
+        let credit = self.credit(end);
         if memory.is_empty() {
-            return self.value(end);
+            return self.value(end).saturating_add(credit);
         }
+        let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
+        let turn = after_turn(end);
         for reply in memory {
-            worst = worst.min(self.value(&after_reply(end, &reply.commands)));
+            worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
             if worst <= bound {
                 break;
             }
         }
-        worst
+        worst.saturating_add(credit)
+    }
+
+    /// [`PREY_SHARE`]% of the training cost of the root's opponent units
+    /// that the plan ending in `end` removed (E145).
+    fn credit(&self, end: &State) -> i64 {
+        if self.prey.is_empty() {
+            return 0;
+        }
+        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
     }
 
     /// The evaluation of `state` for us, with the objectives' term of the
@@ -501,10 +574,17 @@ impl Search {
     /// The typing of a step of a climb from `root`, when [`TYPE_KINDS`] or
     /// [`TYPE_ORDER`] apply to it (E106): ours only, from [`TYPE_FROM_TURN`].
     fn steer(&self, root: &State, cur: &State) -> Option<Steer> {
-        let on = (TYPE_KINDS.is_some() || TYPE_ORDER)
-            && !self.opponent
-            && root.game_turn() >= TYPE_FROM_TURN;
-        on.then(|| Steer::new(cur))
+        // Written as an `if` on the switches, which the bundler folds when
+        // they are off (ADR 0068).
+        if TYPE_KINDS.is_some() || TYPE_ORDER {
+            if !self.opponent && root.game_turn() >= TYPE_FROM_TURN {
+                Some(Steer::new(cur))
+            } else {
+                None
+            }
+        } else {
+            None
+        }
     }
 
     /// Adds the strategic turn's pieces to `actions` (E077).
@@ -593,8 +673,10 @@ impl Search {
             }
             blockers(&cur, memory, &mut actions);
             let steer = self.steer(root, &cur);
-            if let (Some(steer), Some(k)) = (&steer, TYPE_KINDS) {
-                steer.filter(&cur, k, &mut actions);
+            if TYPE_KINDS.is_some() {
+                if let (Some(steer), Some(k)) = (&steer, TYPE_KINDS) {
+                    steer.filter(&cur, k, &mut actions);
+                }
             }
             order.clear();
             for (index, action) in actions.iter().enumerate() {
@@ -605,16 +687,20 @@ impl Search {
             // Highest last gain first, new actions before all, then in the
             // order generated.
             // With [`TYPE_ORDER`], ties go by the prior (E106).
-            match steer.as_ref().filter(|_| TYPE_ORDER) {
-                Some(steer) => {
+            let mut ranked = false;
+            if TYPE_ORDER {
+                if let Some(steer) = steer.as_ref() {
                     let priors: Vec<u8> = actions.iter().map(|a| steer.prior(&cur, a)).collect();
                     order.sort_by(|a, b| {
                         (b.0.cmp(&a.0))
                             .then(priors[b.1].cmp(&priors[a.1]))
                             .then(a.1.cmp(&b.1))
                     });
+                    ranked = true;
                 }
-                None => order.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1))),
+            }
+            if !ranked {
+                order.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
             }
             let mut done = vec![false; actions.len()];
             if commands.is_empty() {
@@ -656,26 +742,24 @@ impl Search {
         }
     }
 
-    /// The replies of the opponent to the plan that ends in `end`: its
-    /// lethal chain, its best cuts, bronze's greedy turn and its own plan
-    /// (one climb), on the state after our turn ends.
-    fn replies(&self, end: &State) -> Vec<Vec<Command>> {
-        let mut next = end.clone();
-        next.end_turn();
+    /// The replies of the opponent to a plan, on `next`, the state after
+    /// our turn ends ([`after_turn`]): its lethal chain, its best cuts,
+    /// bronze's greedy turn and its own plan (one climb).
+    fn replies(&self, next: &State) -> Vec<Vec<Command>> {
         let mut out = Vec::new();
         if next.outcome().is_some() {
             return out;
         }
         let opponent = next.to_act();
         let gold = next.gold(opponent);
-        if let Some(chain) = chain_to(&next, HQ[self.me], gold) {
+        if let Some(chain) = chain_to(next, HQ[self.me], gold) {
             out.push(chain.commands);
         }
-        for cut in cuts(&next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
+        for cut in cuts(next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
             out.push(cut.commands);
         }
         let mut greedy = Vec::new();
-        greedy_turn(&next, &mut greedy);
+        greedy_turn(next, &mut greedy);
         out.push(greedy);
         // The opponent's own plan (E019): a climb from its seat, with moves,
         // trainings and cuts, scored by the evaluation from its side.
@@ -693,18 +777,20 @@ impl Search {
             strike: false,
             guide: None,
             deep_stats: (0, 0),
+            prey: Vec::new(),
         };
-        out.push(theirs.climb(&next, &[], &[], true).commands);
+        out.push(theirs.climb(next, &[], &[], true).commands);
         out.retain(|commands| !commands.is_empty());
         out
     }
 
     /// The replies to the plan that ends in `end`, each with its damage.
     fn answers(&self, end: &State) -> Vec<Reply> {
-        self.replies(end)
+        let turn = after_turn(end);
+        self.replies(&turn)
             .into_iter()
             .map(|commands| {
-                let damage = self.value(&after_reply(end, &commands));
+                let damage = self.value(&then_reply(&turn, &commands));
                 Reply { commands, damage }
             })
             .collect()
@@ -841,6 +927,30 @@ impl Search {
     }
 }
 
+/// E152: among the plans scored within `near` of `top`, their replies
+/// searched, the one with the best `mean`, if it is not the best plan `index`
+/// itself; on a tie the best plan, then the earlier plan.
+pub(crate) fn near_choice(
+    scores: &[Option<i64>],
+    searched: &[bool],
+    (top, index): (i64, usize),
+    near: i64,
+    mut mean: impl FnMut(usize) -> i64,
+) -> Option<usize> {
+    let mut chosen = (mean(index), index);
+    for (other, score) in scores.iter().enumerate() {
+        let close = score.is_some_and(|score| score >= top.saturating_sub(near));
+        if other == index || !close || !searched[other] {
+            continue;
+        }
+        let value = mean(other);
+        if value > chosen.0 {
+            chosen = (value, other);
+        }
+    }
+    (chosen.1 != index).then_some(chosen.1)
+}
+
 /// `limit` with its clock and its tries cut to `share`% of what is left.
 fn lean_limit(limit: Limit, share: u32) -> Limit {
     let now = Instant::now();
@@ -855,6 +965,41 @@ fn lean_limit(limit: Limit, share: u32) -> Limit {
 }
 
 impl Search {
+    /// E152: among the plans scored within `near` points of the best's
+    /// `top`, its own replies searched, the one whose `worst` worst replies
+    /// (the memory's and its own, by the evaluation after each) have the best
+    /// mean, if it is not the best plan `index` itself.
+    fn near_tie(
+        &self,
+        plans: &[Plan],
+        scores: &[Option<i64>],
+        memory: &[Reply],
+        (top, index): (i64, usize),
+        (near, worst): (i64, usize),
+    ) -> Option<usize> {
+        let mean = |plan: &Plan| {
+            if plan.end.outcome() == Some(Outcome::Win(self.me)) {
+                return WIN;
+            }
+            let credit = self.credit(&plan.end);
+            let own = plan.own.as_deref().unwrap_or(&[]);
+            let mut values: Vec<i64> = memory
+                .iter()
+                .chain(own)
+                .map(|reply| self.value(&after_reply(&plan.end, &reply.commands)))
+                .collect();
+            if values.is_empty() {
+                return self.value(&plan.end).saturating_add(credit);
+            }
+            values.sort_unstable();
+            values.truncate(worst.max(1));
+            let sum: i64 = values.iter().fold(0i64, |a, &v| a.saturating_add(v));
+            (sum / values.len() as i64).saturating_add(credit)
+        };
+        let searched: Vec<bool> = plans.iter().map(|plan| plan.own.is_some()).collect();
+        near_choice(scores, &searched, (top, index), near, |i| mean(&plans[i]))
+    }
+
     /// The lean deep step (E119): the index of the plan to play among
     /// `plans`, or `None` to keep today's choice. The candidates are today's
     /// choice, then the best scored others, `lean.candidates` in all. A
@@ -1029,6 +1174,7 @@ impl Search {
                     strike: strike_reserve(state),
                     guide: None,
                     deep_stats: (0, 0),
+                    prey: Vec::new(),
                 };
                 let plan = search.climb(state, &[], &[], true);
                 search.rate(&plan.end, &[], i64::MIN)
@@ -1078,7 +1224,39 @@ pub fn think_with(
     opening: &mut Planned,
     guide: Option<Guide>,
 ) -> Thought {
-    think_in(state, limit, opening, guide, (DEEP, LEAN_DEPTH))
+    // E141: the turn the bot plays only (the deep step's and the replies'
+    // searches call `think_in`), the lethal chain first.
+    let window = crate::mines::in_window(state.game_turn());
+    let spent = (crate::mines::EVEN != 0
+        && crate::mines::even_window(state.game_turn())
+        && lethal(state).is_none())
+    .then(|| crate::mines::spend(state))
+    .filter(|(_, mines)| !mines.is_empty());
+    let start = spent.as_ref().map_or(state, |(after, _)| after);
+    let seeded = (crate::mines::SPOT_SEED != 0
+        && crate::mines::even_window(state.game_turn())
+        && lethal(start).is_none())
+    .then(|| crate::mines::seed(start))
+    .filter(|(_, units)| !units.is_empty());
+    let start = seeded.as_ref().map_or(start, |(after, _)| after);
+    let invested = (window && crate::mines::INVEST != 0 && lethal(start).is_none())
+        .then(|| crate::mines::invest(start))
+        .filter(|(_, mines)| !mines.is_empty());
+    let base = invested.as_ref().map_or(start, |(after, _)| after);
+    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH));
+    if let Some((_, mines)) = invested {
+        thought.commands.splice(0..0, mines);
+    }
+    if let Some((_, units)) = seeded {
+        thought.commands.splice(0..0, units);
+    }
+    if let Some((_, mines)) = spent {
+        thought.commands.splice(0..0, mines);
+    }
+    if window && crate::mines::TOWER_TO_MINE && !thought.opening {
+        thought.commands = crate::mines::tower_to_mine(state, &thought.commands);
+    }
+    thought
 }
 
 /// [`think_with`] with the deep step's width: `deep` is [`DEEP`] for a turn
@@ -1153,6 +1331,11 @@ fn think_in(
         strike: strike_reserve(state),
         guide,
         deep_stats: (0, 0),
+        prey: if PREY_SHARE > 0 {
+            prey(state, me)
+        } else {
+            Vec::new()
+        },
     };
     let mut memory = Vec::new();
     let mut plans: Vec<Plan> = Vec::new();
@@ -1216,8 +1399,10 @@ fn think_in(
                     forced = search.root_actions.clone().unwrap_or_default();
                     forced.retain(|a| !banned.contains(&key(a.commands())));
                     let steer = search.steer(state, state);
-                    if let (Some(steer), Some(k)) = (&steer, TYPE_KINDS) {
-                        steer.filter(state, k, &mut forced);
+                    if TYPE_KINDS.is_some() {
+                        if let (Some(steer), Some(k)) = (&steer, TYPE_KINDS) {
+                            steer.filter(state, k, &mut forced);
+                        }
                     }
                     let gain = |a: &Action| {
                         search
@@ -1228,11 +1413,15 @@ fn think_in(
                     };
                     // Stable, so that ties keep the generator's order; the
                     // best gain last, since the climbs pop from the end.
-                    match steer.as_ref().filter(|_| TYPE_ORDER) {
-                        Some(steer) => {
+                    let mut ranked = false;
+                    if TYPE_ORDER {
+                        if let Some(steer) = steer.as_ref() {
                             forced.sort_by_key(|a| (gain(a), steer.prior(state, a)));
+                            ranked = true;
                         }
-                        None => forced.sort_by_key(gain),
+                    }
+                    if !ranked {
+                        forced.sort_by_key(gain);
                     }
                 }
             }
@@ -1282,6 +1471,16 @@ fn think_in(
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));
         best = pick(&scores);
+    }
+    // E152: a near tie is broken by the mean of the plans' worst replies.
+    if let (Some((near, worst)), Some((top, index))) = (NEAR_TIE, best) {
+        if !late() {
+            if let Some(other) =
+                search.near_tie(&plans, &scores, &memory, (top, index), (near, worst))
+            {
+                best = Some((scores[other].unwrap_or(i64::MIN), other));
+            }
+        }
     }
     if let Some(lean) = lean.filter(|lean| !lean.free || ended_early) {
         let today = best.map(|(_, index)| index);

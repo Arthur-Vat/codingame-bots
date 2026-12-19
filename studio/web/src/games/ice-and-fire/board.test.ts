@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderers, resultDetails } from '../registry';
 import type { RendererProps } from '../registry';
-import Board, { type BoardProps } from './Board';
+import Board, { type BoardProps, type EditProps } from './Board';
+import { trainOptions } from './turn';
 import { forgetChosenThemes, setGameTheme } from '../../gameThemes';
 import { sample } from './sample';
 import { groundUrl, pieceUrl } from './themes';
@@ -114,6 +115,17 @@ describe('Board markup', () => {
     expect(html).toContain('Blue unit level 3 at 11,10');
     expect(html).toContain(`<image href="${pieceUrl('lava', 'unit-fire-1')}"`);
     expect(html).toContain(`<image href="${pieceUrl('lava', 'unit-ice-3')}"`);
+  });
+
+  it('fades a unit on a cut-off cell of its owner, and says when it dies', () => {
+    expect(render()).not.toContain('doomed');
+    const frame = sample();
+    frame.units.push({ id: 7, owner: 0, level: 2, x: 0, y: 2 }); // (0, 2) is red's, cut off
+    const html = render({ frame });
+    expect(count(html, /class="unit r doomed"/g)).toBe(1);
+    expect(html).toContain(
+      'Red unit level 2 at 0,2, cut off, dies at the start of Red&#x27;s turn',
+    );
   });
 
   it('draws the chosen themes, and the default for a stored id it does not know', () => {
@@ -284,5 +296,60 @@ describe('registry', () => {
     expect(detail(sample())).toBeNull();
     expect(detail({ nope: true })).toBeNull();
     expect(detail(null)).toBeNull();
+  });
+});
+
+describe('Board in the turn editor', () => {
+  const edit = (extra: Partial<EditProps> = {}): EditProps => ({
+    start: sample(),
+    seat: 0,
+    selected: null,
+    movable: new Set([1]),
+    cursor: [0, 0],
+    hover: null,
+    picker: null,
+    reasons: new Map(),
+    onCell: () => undefined,
+    onHover: () => undefined,
+    onCursor: () => undefined,
+    onPick: () => undefined,
+    onClosePicker: () => undefined,
+    ...extra,
+  });
+
+  it('has no input without an editor: no hit squares, not focusable', () => {
+    const html = render();
+    expect(html).not.toContain('class="hit"');
+    expect(html).not.toContain('tabindex');
+  });
+
+  it('draws one square per cell, a ring on the units that can move, and is reachable by keyboard', () => {
+    const html = render({ edit: edit() });
+    expect(count(html, /class="hit"/g)).toBe(144);
+    expect(count(html, /class="movable"/g)).toBe(1);
+    expect(html).toContain('tabindex="0"');
+    expect(html).toContain('role="application"');
+    expect(html).toContain('Cell 0, 0, yours, HQ');
+  });
+
+  it('outlines the selected unit and marks the land the commands took', () => {
+    const frame = sample();
+    frame.owner[5]![5] = 0;
+    const html = render({ frame, edit: edit({ selected: 1 }) });
+    expect(count(html, /class="selected"/g)).toBe(1);
+    expect(count(html, /class="taken"/g)).toBe(1);
+  });
+
+  it('shows the picker with named buttons, and the disabled ones', () => {
+    const picker = { at: [5, 5] as [number, number], options: trainOptions([5, 5], 12) };
+    const html = render({ edit: edit({ picker }) });
+    expect(html).toContain('aria-label="Actions at 5, 5"');
+    expect(html).toContain('aria-label="Level 1 at 5, 5: 10 gold, upkeep 1"');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Level 2 at 5, 5/);
+  });
+
+  it('gives a refused command as the title of its cell', () => {
+    const html = render({ edit: edit({ reasons: new Map([['2,2', 'too far']]) }) });
+    expect(html).toContain('Refused: too far');
   });
 });

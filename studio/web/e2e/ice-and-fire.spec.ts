@@ -109,6 +109,146 @@ test('the board fits a phone: no sideways scrolling at 360 px wide', async ({ pa
   expect(wider).toBe(false);
 });
 
+test('on a phone the Play page fits the screen: the map, the strips, the turn and a bar, never a scroll', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, '/#/game/ice-and-fire');
+  const dialog = page.getByRole('dialog', { name: 'Game setup' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog.getByLabel('Release', { exact: true }).selectOption('ice-and-fire-random');
+  await dialog.getByRole('button', { name: 'Play Red' }).click();
+  await dialog.getByLabel(/^Think time/).fill('0');
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  const panel = page.getByRole('region', { name: 'Your turn' });
+  await expect(panel).toBeVisible({ timeout: 120_000 });
+
+  // The page is the screen: nothing to scroll, either way.
+  const fits = () =>
+    page.evaluate<boolean>(
+      'document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth',
+    );
+  expect(await fits()).toBe(true);
+  // On a tall phone the map spans the width, square, with the coordinates off by default.
+  const map = await page.getByRole('application', { name: /^Turn editor map/ }).boundingBox();
+  expect(map).not.toBeNull();
+  expect(map!.x).toBeLessThanOrEqual(12);
+  expect(map!.width).toBeGreaterThanOrEqual(390 - 24);
+  expect(Math.abs(map!.height - map!.width)).toBeLessThanOrEqual(1);
+  // The opponent's strip is above the map and ours below, as in a chess app.
+  const top = await page.getByTestId('player-1').boundingBox();
+  const bottom = await page.getByTestId('player-0').boundingBox();
+  expect(top!.y + top!.height).toBeLessThanOrEqual(map!.y);
+  expect(bottom!.y).toBeGreaterThanOrEqual(map!.y + map!.height);
+  await expect(page.getByLabel('Moves', { exact: true })).toBeHidden();
+  // End turn is large, across the screen just above the tab bar at the bottom.
+  const end = await panel.getByRole('button', { name: 'End turn' }).boundingBox();
+  const bar = await page.locator('.phone-bar').boundingBox();
+  expect(end!.y + end!.height).toBeLessThanOrEqual(bar!.y);
+  expect(end!.y).toBeGreaterThan(bottom!.y + bottom!.height);
+  expect(end!.width).toBeGreaterThan(390 / 2);
+  expect(bar!.y + bar!.height).toBeLessThanOrEqual(844);
+  // The tab bar's buttons have their names under their icons.
+  await expect(page.locator('.phone-bar')).toContainText('Options');
+  // Nothing of the turn reaches under End turn, and the bar's steps are not covered.
+  const turn = await panel.boundingBox();
+  expect(turn!.y + turn!.height).toBeLessThanOrEqual(end!.y);
+  const onTop = (label: string) =>
+    page.evaluate<boolean>(`(() => {
+      const button = document.querySelector('[aria-label="${label}"]');
+      const box = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })()`);
+  expect(await onTop('Step back')).toBe(true);
+  // Takeback is in the bar too, with nothing to take back yet.
+  const takeback = page.getByRole('button', { name: 'Take back the last turn' });
+  expect(await onTop('Take back the last turn')).toBe(true);
+  await expect(takeback).toBeDisabled();
+
+  // Little text: the figures are chips in the strips, and the turn counter is in the top bar.
+  const ours = page.getByTestId('player-0');
+  await expect(ours.getByRole('img', { name: /^\d+ gold, income [+-]\d+$/ })).toBeVisible();
+  await expect(ours.getByRole('img', { name: /^military power \d+$/ })).toBeVisible();
+  await expect(page.locator('.phone-turn')).toHaveText('Turn 1/100');
+  const counter = await page.locator('.phone-turn').boundingBox();
+  expect(counter!.y + counter!.height).toBeLessThanOrEqual(map!.y);
+  const gold = await ours.getByRole('img', { name: /gold/ }).getAttribute('aria-label');
+
+  // A tap on the cell right of the HQ lists its actions under the map, not over it.
+  const cell = map!.width / 12;
+  await page.mouse.click(map!.x + 1.5 * cell, map!.y + 0.5 * cell);
+  const actions = page.getByRole('group', { name: 'Actions at 1, 0' });
+  await expect(actions).toBeVisible();
+  await expect(page.locator('.iaf-picker')).toBeHidden();
+  const row = await actions.boundingBox();
+  expect(row!.y).toBeGreaterThanOrEqual(bottom!.y + bottom!.height);
+  expect(row!.y + row!.height).toBeLessThanOrEqual(end!.y);
+  expect(await fits()).toBe(true);
+  await actions.getByRole('button', { name: /^Level 1 at 1, 0/ }).click();
+  await expect(actions).toBeHidden();
+  await expect(panel.getByRole('list', { name: 'Actions of this turn' })).toBeVisible();
+  // Our gold counts the training.
+  await expect(ours.getByRole('img', { name: /gold/ })).not.toHaveAttribute('aria-label', gold!);
+
+  // On the narrowest phones nothing is clipped: each part of the top bar and of the strips ends
+  // inside its box (both hide what overflows, so the page itself would not scroll).
+  await page.setViewportSize({ width: 320, height: 640 });
+  const clipped = () =>
+    page.evaluate<string[]>(`(() => {
+      const out = [];
+      const boxes = [
+        document.querySelector('.top'),
+        document.querySelector('.phone-bar'),
+        ...document.querySelectorAll('.game.play .player'),
+      ];
+      for (const box of boxes) {
+        const outer = box.getBoundingClientRect();
+        for (const child of box.children) {
+          const inner = child.getBoundingClientRect();
+          if (inner.width > 0 && (inner.left < outer.left - 0.5 || inner.right > outer.right + 0.5))
+            out.push(box.className + ' > ' + child.className);
+        }
+      }
+      const turn = document.querySelector('.phone-turn').getBoundingClientRect();
+      const tabs = document.querySelector('.top .tabs').getBoundingClientRect();
+      if (tabs.right > turn.left) out.push('tabs under the turn counter');
+      return out;
+    })()`);
+  expect(await clipped()).toEqual([]);
+  expect(await onTop('Take back the last turn')).toBe(true);
+  expect(await onTop('Step back')).toBe(true);
+  expect(await fits()).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // End turn, then take it back from the bar: the turn and the unit are gone.
+  await panel.getByRole('button', { name: 'End turn' }).click();
+  await expect(page.locator('.phone-turn')).toHaveText('Turn 2/100', { timeout: 60_000 });
+  await expect(takeback).toBeEnabled();
+  expect(await onTop('Take back the last turn')).toBe(true);
+  await takeback.click();
+  await expect(page.locator('.phone-turn')).toHaveText('Turn 1/100');
+  // The bot replays its turns first; then the turn is ours again, with no action listed.
+  await expect(panel.getByRole('button', { name: 'End turn' })).toBeVisible({ timeout: 60_000 });
+  await expect(panel.getByRole('list', { name: 'Actions of this turn' })).toBeHidden();
+  await expect(takeback).toBeDisabled();
+
+  // The table's buttons are in the menu; after a resignation the result is shown, still in one screen.
+  const options = page.getByRole('button', { name: 'Options' });
+  await options.click();
+  await expect(options).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: '⚑ Resign' }).click();
+  await page.getByRole('button', { name: 'Confirm resign' }).click();
+  await expect(page.getByTestId('result')).toBeVisible();
+  await expect(page.getByTestId('result')).toContainText('wins');
+  await expect(options).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Previous move' })).toBeVisible();
+  expect(await fits()).toBe(true);
+  const after = await page.getByTestId('end-block').boundingBox();
+  const playback = await page.getByTestId('playback').boundingBox();
+  expect(after!.y + after!.height).toBeLessThanOrEqual(playback!.y);
+});
+
 test('the board is drawn with the default themes, and the choice is made in Board settings and remembered', async ({
   page,
 }) => {
@@ -177,29 +317,67 @@ test('the board still fits 360 px wide with other themes chosen', async ({ page 
   expect(wider).toBe(false);
 });
 
-test('the setup menu of a game without human play offers only two bots', async ({ page }) => {
+test('the setup menu offers the three modes, human against a bot first', async ({ page }) => {
   await open(page, '/#/game/ice-and-fire');
   const dialog = page.getByRole('dialog', { name: 'Game setup' });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
   const modes = dialog.getByRole('group', { name: 'Mode' }).getByRole('button');
-  await expect(modes).toHaveCount(1);
-  await expect(modes.first()).toHaveText('Bot vs bot');
-  await expect(modes.first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(modes).toHaveText(['Human vs human', 'Human vs bot', 'Bot vs bot']);
+  await expect(dialog.getByRole('button', { name: 'Human vs bot', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
-test('the setup menu offers the releases, then the baseline bots, v037 against v036 first', async ({
+test('against random: a training by keyboard, End turn, and the bot answers', async ({ page }) => {
+  test.setTimeout(180_000);
+  await open(page, '/#/game/ice-and-fire');
+  const dialog = page.getByRole('dialog', { name: 'Game setup' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog.getByLabel('Release', { exact: true }).selectOption('ice-and-fire-random');
+  await dialog.getByRole('button', { name: 'Play Red' }).click();
+  await dialog.getByLabel(/^Think time/).fill('0');
+  await dialog.getByRole('button', { name: 'Start' }).click();
+
+  // The cursor starts on red's HQ at (0, 0); the cell to its right takes a level 1 unit.
+  const panel = page.getByRole('region', { name: 'Your turn' });
+  await expect(panel).toBeVisible({ timeout: 120_000 });
+  const map = page.getByRole('application', { name: /^Turn editor map/ });
+  await map.focus();
+  await map.press('ArrowRight');
+  await map.press('Enter');
+  await page
+    .getByRole('group', { name: 'Actions at 1, 0' })
+    .getByRole('button', { name: /^Level 1 at 1, 0/ })
+    .click();
+  const actions = panel.getByRole('list', { name: 'Actions of this turn' }).getByRole('listitem');
+  await expect(actions).toHaveCount(1);
+  await expect(actions.first().getByRole('img', { name: 'accepted' })).toBeVisible();
+
+  await panel.getByRole('button', { name: 'End turn' }).click();
+  // The bot answers and the editor opens again on an empty turn, with the unit on the board.
+  await expect(actions).toHaveCount(0, { timeout: 60_000 });
+  await expect(panel.getByRole('button', { name: 'End turn' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('the setup menu offers the releases, then the baseline bots, v045 against v044 first', async ({
   page,
 }) => {
   await open(page, '/#/game/ice-and-fire');
   const dialog = page.getByRole('dialog', { name: 'Game setup' });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog
+    .getByRole('group', { name: 'Mode' })
+    .getByRole('button', { name: 'Bot vs bot' })
+    .click();
   await expect(dialog.getByText('This game has no bot yet')).toHaveCount(0);
   const red = dialog.getByLabel(/^Red \(moves first\)/);
   const blue = dialog.getByLabel('Blue', { exact: true });
-  await expect(red).toHaveValue('ice-and-fire-v037');
-  await expect(blue).toHaveValue('ice-and-fire-v036');
+  await expect(red).toHaveValue('ice-and-fire-v045');
+  await expect(blue).toHaveValue('ice-and-fire-v044');
   // The releases first, newest first, then the baseline bots in a group, by their folder.
-  await expect(red.locator(':scope > option')).toHaveCount(37);
+  await expect(red.locator(':scope > option')).toHaveCount(45);
   await expect(red.locator('optgroup')).toHaveAttribute('label', 'Baseline bots');
   await expect(red.locator('optgroup option')).toHaveText([
     'cutter',
@@ -219,6 +397,10 @@ test('the release plays random to the end in the browser and wins', async ({ pag
   await open(page, '/#/game/ice-and-fire');
   const dialog = page.getByRole('dialog', { name: 'Game setup' });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog
+    .getByRole('group', { name: 'Mode' })
+    .getByRole('button', { name: 'Bot vs bot' })
+    .click();
   await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
   await dialog.getByLabel(/^Think time/).fill('0');
   await dialog.getByRole('button', { name: 'Start' }).click();
@@ -226,7 +408,7 @@ test('the release plays random to the end in the browser and wins', async ({ pag
   await expect(page.getByTestId('playback')).toBeVisible({ timeout: 180_000 });
   await expect(page.getByTestId('result').filter({ visible: true })).toContainText('Red');
   await expect(page.getByTestId('player-0').filter({ visible: true })).toContainText(
-    'ice-and-fire-v037',
+    'ice-and-fire-v045',
   );
 });
 
@@ -237,6 +419,10 @@ test('bronze plays random to the end in the browser, and the game is kept under 
   await open(page, '/#/game/ice-and-fire');
   const dialog = page.getByRole('dialog', { name: 'Game setup' });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog
+    .getByRole('group', { name: 'Mode' })
+    .getByRole('button', { name: 'Bot vs bot' })
+    .click();
   await dialog.getByLabel(/^Red \(moves first\)/).selectOption('ice-and-fire-bronze');
   await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
   await dialog.getByLabel(/^Think time/).fill('0');

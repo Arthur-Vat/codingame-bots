@@ -84,6 +84,21 @@ The encoder does the reverse in Rust too, the owner's rule (2026-10-14): every t
 
 The test `crates/cg-bundler/tests/packed_data.rs` does the same with 160,000 bytes: the bundle has more than 100,000 bytes and fewer than 100,000 characters, passes `scripts/cg-check.sh` and prints the data's length and checksum.
 
+## Compressed data
+
+Packing is not compression, so the data can be compressed first, losslessly, with a range coder that needs no table in the bot: `cg_pack::unpack_compressed` unpacks as above, then decodes the bytes. `cg_packer::pack_compressed(data, lag, shift)` is the encoder (`compress` makes the stream alone; `best_context` finds the `lag` and `shift` that give the shortest one; `rust_module_compressed` writes the module).
+
+The unpacked bytes are a header of 7 bytes (`lag` as 2 bytes, `shift`, the length of the data as 4 bytes, little-endian), then the stream of a binary range coder in the style of LZMA's: 12-bit probabilities that move by 1/32 of the way to what they saw, 32-bit range, bytes out when the range falls below 2^24, the coder's first byte (always 0) left out. Each byte is coded as 8 bits, most significant first, each with the probability of its node in a binary tree over the byte's bits, and there is one tree for each context. A byte's context is the byte `lag` places before it in the data, shifted right by `shift` (0 when there is none, so a `lag` of 0 makes one context for all). So a table of fixed-size records has the models of each field conditioned on that field of the previous record when `lag` is the record size, and the weights of a network have those of the same neuron in an earlier row. The decoder keeps 65,536 probabilities (128 KB), is about 600 characters once minified, and returns `None` unless the stream decodes to exactly the declared length with no byte left over.
+
+Choose `lag` and `shift` by measuring, with `best_context`, on the data itself: the order-0 coder (`lag` 0) is the baseline. On the two data sets of the repository:
+
+| Data | Bytes | Packed, before | Compressed bytes | Packed, after | `lag`, `shift` |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Ice and Fire plan bot's table | 15,741 | 7,936 characters | 10,239 | 5,184 characters | 8, 4 |
+| Ultimate Tic-Tac-Toe NNUE (width 256) | 54,068 | 27,264 characters | 36,838 | 18,624 characters | 512, 2 |
+
+For comparison, order-0 entropy and `xz -9e` give about 10,500 and 10,540 bytes for the table, and 41,900 and 42,100 for the weights: the context is what the weights gain, in rows that resemble the row two before.
+
 ## Measured here
 
 On 2026-10-14, in Claude's session, with rustc 1.97.0 (newer than CodinGame's 1.90.0):
@@ -108,7 +123,7 @@ What the same probe found about CodinGame's compiler and processor is in [CODING
 
 - **Data, not code.** It packs bytes that the bot decodes at start: network weights, pattern tables, opening books. The code itself stays plain Rust that CodinGame compiles.
 - **Worth it only when the data is large.** A bot whose data fits in base64 gains nothing. Today's `uttt-v010` file is 77,026 characters, all ASCII; its weights take part of that.
-- **Packing is not compression.** Quantize first: 8-bit or 16-bit weights, zigzag encoding for signed values. Then compress the bytes if a decoder small enough is written for the bot. The source got its payload under 200 KB this way.
+- **Packing is not compression.** Quantize first: 8-bit or 16-bit weights, zigzag encoding for signed values. Then compress the bytes (above). The source got its payload under 200 KB this way.
 
 ## Pitfalls
 

@@ -991,3 +991,50 @@ fn units_of_level_holds_the_units_of_that_level_after_every_command() {
     }
     assert!(checked > 5_000, "{checked} commands checked");
 }
+
+/// The cells `(x, y)` as a set.
+fn cells_at(cells: &[(usize, usize)]) -> Bits {
+    let mut bits = Bits::EMPTY;
+    for &(x, y) in cells {
+        bits.set(y * SIZE + x);
+    }
+    bits
+}
+
+#[test]
+fn a_cell_splits_nothing_when_its_neighbours_stay_joined_around_it() {
+    use crate::state::joined_around;
+    let at = |x: usize, y: usize| y * SIZE + x;
+    // A line: the middle cell joins its two ends.
+    assert!(!joined_around(
+        cells_at(&[(4, 5), (5, 5), (6, 5)]),
+        at(5, 5)
+    ));
+    // A square: the corner's two neighbours stay joined by the third cell.
+    assert!(joined_around(
+        cells_at(&[(5, 5), (6, 5), (5, 6), (6, 6)]),
+        at(5, 5)
+    ));
+    // A single neighbour, or none: nothing to split.
+    assert!(joined_around(cells_at(&[(5, 5), (6, 5)]), at(5, 5)));
+    assert!(joined_around(cells_at(&[(5, 5)]), at(5, 5)));
+    // The cell in a full block.
+    let block: Vec<_> = (4..7).flat_map(|x| (4..7).map(move |y| (x, y))).collect();
+    assert!(joined_around(cells_at(&block), at(5, 5)));
+    // The grid's corner: its two neighbours are joined only through (1, 1).
+    assert!(!joined_around(
+        cells_at(&[(0, 0), (1, 0), (0, 1)]),
+        at(0, 0)
+    ));
+    assert!(joined_around(
+        cells_at(&[(0, 0), (1, 0), (0, 1), (1, 1)]),
+        at(0, 0)
+    ));
+    // A side neighbour and a corner touching only it: nothing to split.
+    assert!(joined_around(cells_at(&[(5, 5), (5, 4), (6, 6)]), at(5, 5)));
+    // Two arcs, each with a side neighbour: split.
+    assert!(!joined_around(
+        cells_at(&[(5, 5), (5, 4), (6, 4), (5, 6), (4, 6)]),
+        at(5, 5)
+    ));
+}

@@ -83,7 +83,7 @@ pub struct Objective {
     pub chokes: i64,
     /// Whether the plans' steps include the joint frontier assignment
     /// (E072, [`crate::assign`]), with the payback rule and spending all
-    /// the gold.
+    /// the gold. Ignored unless [`assign::JOINT_ASSIGNMENT`] is set.
     pub assign: bool,
     /// How plans are compared (E073).
     pub order: Order,
@@ -624,12 +624,13 @@ pub fn advance(state: &State, commands: &[Command]) -> State {
 
 /// The step's weights that stand for the joint frontier assignment (E072),
 /// with the first weight set's payback rule: [`Buy::Payback`] buys by it,
-/// any other purchase spends all the gold.
+/// any other purchase spends all the gold. Only [`assign::JOINT_ASSIGNMENT`]
+/// lets [`commands`] play it.
 pub const ASSIGN: u8 = u8::MAX;
 
 /// The commands of `step` in `state` with the weight `sets`.
 pub fn commands(state: &State, sets: &[Params], step: Step) -> Vec<Command> {
-    if step.weights == ASSIGN {
+    if assign::JOINT_ASSIGNMENT && step.weights == ASSIGN {
         let settings = assign::Settings {
             params: sets.first().copied().unwrap_or(Params::V003),
             buy: if step.buy == Buy::Payback {
@@ -666,7 +667,7 @@ pub fn play(state: &State, sets: &[Params], plan: &[Step], rest: Step, turns: us
 /// left out.
 fn steps(state: &State, sets: &[Params], assign: bool) -> Vec<(Step, Vec<Command>)> {
     let mut out: Vec<(Step, Vec<Command>)> = Vec::new();
-    if assign {
+    if assign::JOINT_ASSIGNMENT && assign {
         for buy in [
             Buy::Payback,
             Buy::Exact {

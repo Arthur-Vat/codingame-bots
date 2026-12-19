@@ -6,6 +6,7 @@
 #   batch GAME RELEASE.rs [--top N] [--opponents NAME,...] [--games-per-opponent K]
 #         [--seeds FILE] [--fresh-maps] [--name NAME] [--keep N] [--max-hours H]
 #         [--max-games N] [--until-newer-release]
+#         [--candidate FILE --candidate-name NAME] [--candidate-of-the-day]
 #         [--play] [--data DIR] [--push]
 #   replay GAME RELEASE.rs [--opponents NAME,...] [--all] [--seat N]
 #         [--since DATE] [--limit N] [--keep N] [--max-hours H] [--play]
@@ -40,6 +41,24 @@
 # newer release of the game than the one played, so that the next run plays
 # that one (the collection workflow; checked at most every 5 minutes, with a
 # fetch of origin's main in the current repository).
+#
+# A test day (ADR 0067): --candidate FILE --candidate-name NAME (given
+# together) make the batch play, on every map and against every opponent, the
+# release and the candidate, one after the other, the candidate's file being
+# any .rs file, sent unchanged. --games-per-opponent K stays the number of
+# maps, so the batch has 2 K games for each opponent; even map indexes (0, 2,
+# ...) play the release first, odd ones the candidate. The candidate is copied
+# once into the data directory as <game>/candidates/<NAME>.rs (published with
+# the batch; one with the same name and another SHA-256 is refused, exit 2),
+# the batch file gets "candidate" and "candidate_sha256" and a "bot" (release
+# or candidate) in each game, and the index lines of the candidate's games get
+# its NAME as "release", so that analyses of a release leave them out. A batch
+# resumes only a batch with the same candidate (name and SHA-256), and a
+# batch without a candidate never resumes one with. The totals are split by
+# bot. --candidate-of-the-day (the scheduled runs; ignored with --candidate)
+# resumes, with its stored candidate, an unfinished batch of this release and
+# these opponents with a candidate that was made on today's UTC date, in
+# preference to the day's normal batch, and says so.
 #
 # The ranking games get the release that played them from
 # the releases file of the game (games/GAME/codingame-submissions.txt; lines: submission id, release, UTC date
@@ -78,6 +97,7 @@ Usage: scripts/codingame.sh fetch GAME [--submission ID] [--backfill-releases]
        scripts/codingame.sh batch GAME RELEASE.rs [--top N] [--opponents NAME,...]
                 [--games-per-opponent K] [--seeds FILE] [--fresh-maps] [--name NAME]
                 [--keep N] [--max-hours H] [--max-games N] [--until-newer-release]
+                [--candidate FILE --candidate-name NAME] [--candidate-of-the-day]
                 [--play] [--data DIR] [--push]
        scripts/codingame.sh replay GAME RELEASE.rs [--opponents NAME,...] [--all]
                 [--seat N] [--since DATE] [--limit N] [--keep N] [--max-hours H]
@@ -98,7 +118,7 @@ Usage: scripts/codingame.sh fetch GAME [--submission ID] [--backfill-releases]
   --fresh-maps     batch: the games beyond the seeds file's maps get fresh random
                    maps (seed=N, 0 <= N < 2^53), drawn when the batch is made and
                    kept in its file, rather than the file's maps again
-  --name NAME      batch: name of the batch (DATE-RELEASE-topN); a batch of
+  --name NAME      batch: name of the batch (DATE-RELEASE[-CANDIDATE]-topN); a batch of
                    that name that exists is resumed, only planned games played
   --keep N         batch, replay: stop (exit 0, games left planned) before a test
                    game that would leave fewer than N of the 600 of the last 24
@@ -109,6 +129,16 @@ Usage: scripts/codingame.sh fetch GAME [--submission ID] [--backfill-releases]
   --until-newer-release
                    batch: stop (exit 0, resumable) before a test game when
                    origin's main holds a newer release of GAME than RELEASE.rs
+  --candidate FILE batch: a test day (ADR 0067): FILE (any .rs file, sent
+                   unchanged) plays beside the release on each map, in turn;
+                   needs --candidate-name
+  --candidate-name NAME
+                   batch: the candidate's name (letters, digits and ._+-, not
+                   the release's, not GAME-vNNN); needs --candidate
+  --candidate-of-the-day
+                   batch: without --candidate, resume the unfinished batch with
+                   a candidate made today (UTC) for this release and these
+                   opponents, if there is one, instead of the day's normal one
   --backfill-releases
                    fetch: only add "release" to the ranking games of the index
                    from the game's file of releases; no request
@@ -159,6 +189,7 @@ data_dir=""
 push=false
 top=10 per_opp=10 limit=20
 opp_names="" seeds_file="" batch_name="" kind="ranking" seat=-1 since=""
+candidate_arg="" cand_name="" cand_of_day=false
 play=false all=false keep=0 max_hours="" max_games=0 backfill=false until_newer=false fresh_maps=false
 while (($#)); do
   case "$1" in
@@ -217,6 +248,23 @@ while (($#)); do
     --until-newer-release)
       only batch
       until_newer=true
+      shift
+      ;;
+    --candidate)
+      only batch
+      [[ -n ${2:-} ]] || bad_usage
+      candidate_arg="$2"
+      shift 2
+      ;;
+    --candidate-name)
+      only batch
+      [[ ${2:-} =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || bad_usage
+      cand_name="$2"
+      shift 2
+      ;;
+    --candidate-of-the-day)
+      only batch
+      cand_of_day=true
       shift
       ;;
     --fresh-maps)
@@ -301,6 +349,8 @@ case "$cmd" in
     for id in "${ids[@]}"; do [[ $id =~ ^[0-9]+$ ]] || bad_usage; done
     ;;
 esac
+[[ -n $candidate_arg && -n $cand_name || -z $candidate_arg && -z $cand_name ]] ||
+  die 2 "--candidate and --candidate-name are given together, or neither"
 # Whether the run writes to the data directory.
 writes=true
 if [[ $cmd == batch || $cmd == replay ]] && [[ $play == false ]]; then writes=false; fi
@@ -332,6 +382,16 @@ if [[ -n $release_arg ]]; then
   [[ $release_path == "$(realpath "games/$game/releases")"/*.rs ]] ||
     die 2 "$release_arg is not a .rs file of games/$game/releases/"
   release="$(basename "$release_path" .rs)"
+fi
+
+cand_path=""
+if [[ -n $candidate_arg ]]; then
+  [[ $cand_name != "$release" ]] || die 2 "the candidate's name is the release's: $cand_name"
+  [[ ! $cand_name =~ ^$game-v[0-9]+$ ]] || die 2 "the candidate's name $cand_name looks like a release ($game-vNNN)"
+  cand_path="$candidate_arg"
+  [[ $cand_path == /* ]] || cand_path="$orig_pwd/$cand_path"
+  [[ -f $cand_path ]] || die 2 "no such candidate file: $candidate_arg"
+  [[ $cand_path == *.rs ]] || die 2 "$candidate_arg is not a .rs file"
 fi
 
 token_file="${CODINGAME_TOKEN_FILE:-$HOME/.config/codingame/token}"
@@ -500,6 +560,9 @@ stage_data() {
   fi
   if compgen -G "$worktree/$game/batches/*.json" >/dev/null; then
     git -C "$worktree" add -- "$game/batches/*.json"
+  fi
+  if compgen -G "$worktree/$game/candidates/*.rs" >/dev/null; then
+    git -C "$worktree" add -- "$game/candidates/*.rs"
   fi
 }
 
@@ -876,26 +939,36 @@ batch_set() { # batch_set <jq filter on .games[$i]> <jq args...>
 }
 
 batch_totals() {
-  local opp st gid r name
+  local opp bot st gid r name key has_cand
   declare -A t_played t_won t_lost t_drawn t_failed t_todo
-  while IFS=$'\t' read -r opp st gid; do
+  has_cand="$(jq -r 'if (.candidate // "") != "" then "yes" else "no" end' "$scratch/batch.json")"
+  while IFS=$'\t' read -r opp bot st gid; do
+    key="$opp|$bot"
     case "$st" in
       done)
-        t_played["$opp"]=$((${t_played["$opp"]:-0} + 1))
+        t_played["$key"]=$((${t_played["$key"]:-0} + 1))
         r="$(result_of "$out/logs/$gid.json" 2>/dev/null || echo lost)"
         case "$r" in
-          won) t_won["$opp"]=$((${t_won["$opp"]:-0} + 1)) ;;
-          draw) t_drawn["$opp"]=$((${t_drawn["$opp"]:-0} + 1)) ;;
-          *) t_lost["$opp"]=$((${t_lost["$opp"]:-0} + 1)) ;;
+          won) t_won["$key"]=$((${t_won["$key"]:-0} + 1)) ;;
+          draw) t_drawn["$key"]=$((${t_drawn["$key"]:-0} + 1)) ;;
+          *) t_lost["$key"]=$((${t_lost["$key"]:-0} + 1)) ;;
         esac
         ;;
-      failed) t_failed["$opp"]=$((${t_failed["$opp"]:-0} + 1)) ;;
-      *) t_todo["$opp"]=$((${t_todo["$opp"]:-0} + 1)) ;;
+      failed) t_failed["$key"]=$((${t_failed["$key"]:-0} + 1)) ;;
+      *) t_todo["$key"]=$((${t_todo["$key"]:-0} + 1)) ;;
     esac
-  done < <(jq -r '.games[] | [.opponent, .status, (.game_id // "-")] | @tsv' "$scratch/batch.json")
+  done < <(jq -r '.games[] | [.opponent, (.bot // "release"), .status, (.game_id // "-")] | @tsv' "$scratch/batch.json")
   echo "totals of batch $batch_name_used:"
   while IFS= read -r name; do
-    echo "  $name: played ${t_played["$name"]:-0}, won ${t_won["$name"]:-0}, lost ${t_lost["$name"]:-0}, drawn ${t_drawn["$name"]:-0}, failed ${t_failed["$name"]:-0}, not played ${t_todo["$name"]:-0}"
+    if [[ $has_cand == no ]]; then
+      key="$name|release"
+      echo "  $name: played ${t_played["$key"]:-0}, won ${t_won["$key"]:-0}, lost ${t_lost["$key"]:-0}, drawn ${t_drawn["$key"]:-0}, failed ${t_failed["$key"]:-0}, not played ${t_todo["$key"]:-0}"
+    else
+      for bot in release candidate; do
+        key="$name|$bot"
+        echo "  $name, $bot: played ${t_played["$key"]:-0}, won ${t_won["$key"]:-0}, lost ${t_lost["$key"]:-0}, drawn ${t_drawn["$key"]:-0}, failed ${t_failed["$key"]:-0}, not played ${t_todo["$key"]:-0}"
+      done
+    fi
   done < <(jq -r '.opponents[].name' "$scratch/batch.json")
 }
 
@@ -949,12 +1022,20 @@ new_batch() { # new_batch <name> <sha256>
 
   jq -n --arg name "$1" --arg game "$game" --arg puzzle "$puzzle" --arg release "$release" \
     --arg sha "$2" --arg now "$now" --arg snap "$snapshot_name" --argjson opps "$opps" \
+    --arg cand "$cand_name" --arg csha "$cand_sha" \
     --argjson seeds "$(jq -cn '$ARGS.positional' --args "${cycled[@]}")" '
-    {name: $name, game: $game, puzzle: $puzzle, release: $release, release_sha256: $sha,
-     created_at: $now, leaderboard: $snap, opponents: $opps, seeds: $seeds,
-     games: [$seeds[] as $s | $opps[]
-             | {opponent: .name, agent_id: .agent_id, game_options: $s, status: "planned",
-                attempts: 0, test_game_id: null, game_id: null, seconds: null, failure: null}]}' \
+    def entry($o; $s): {opponent: $o.name, agent_id: $o.agent_id, game_options: $s};
+    def rest: {status: "planned", attempts: 0, test_game_id: null, game_id: null, seconds: null, failure: null};
+    {name: $name, game: $game, puzzle: $puzzle, release: $release, release_sha256: $sha}
+    + (if $cand == "" then {} else {candidate: $cand, candidate_sha256: $csha} end)
+    + {created_at: $now, leaderboard: $snap, opponents: $opps, seeds: $seeds,
+       games: (if $cand == "" then
+                 [$seeds[] as $s | $opps[] | entry(.; $s) + rest]
+               else
+                 [$seeds | to_entries[] | .key as $m | .value as $s | $opps[] as $o
+                  | (["release", "candidate"] | if $m % 2 == 1 then reverse else . end)[] as $b
+                  | entry($o; $s) + {bot: $b} + rest]
+               end)}' \
     >"$scratch/batch.json"
 }
 
@@ -965,17 +1046,27 @@ playable_jq='(.status == "planned" or (.status == "failed" and ((.failure // "")
 
 # The name of the newest unfinished batch of this release (file) and number of
 # maps with the same opponents (the named ones, or as many as --top), if any.
-find_resumable() { # find_resumable <release sha256>
-  local f names_json="[]" names_arr=()
+# find_resumable <release sha256> <candidate name> <candidate sha256>: only a
+# batch with that candidate (none: only one without). find_resumable <sha> @day
+# <UTC date>: any batch with a candidate made on that day, whatever its maps;
+# @dayall: the same, finished or not.
+find_resumable() {
+  local f names_json="[]" names_arr=() mode=exact day="" all=false
+  if [[ ${2:-} == @day ]]; then mode=day day="$3"; fi
+  if [[ ${2:-} == @dayall ]]; then mode=day day="$3" all=true; fi
   if [[ -n $opp_names ]]; then
     IFS=, read -ra names_arr <<<"$opp_names"
     names_json="$(jq -cn '$ARGS.positional' --args "${names_arr[@]}")"
   fi
   for f in "$out"/batches/*.json; do
     [[ -f $f ]] || continue
-    jq -r --arg rel "$release" --arg sha "$1" --argjson k "$per_opp" --argjson top "$top" --argjson names "$names_json" "
-      select(.release == \$rel and .release_sha256 == \$sha and (.seeds | length) == \$k
-             and any(.games[]; $playable_jq)
+    jq -r --arg rel "$release" --arg sha "$1" --argjson k "$per_opp" --argjson top "$top" --argjson names "$names_json" \
+      --arg mode "$mode" --arg day "$day" --arg cand "${2:-}" --arg csha "${3:-}" --argjson all "$all" "
+      select(.release == \$rel and .release_sha256 == \$sha
+             and (if \$mode == \"day\" then ((.candidate // \"\") != \"\" and (.created_at | startswith(\$day)))
+                  else (.seeds | length) == \$k and (.candidate // \"\") == \$cand
+                       and (.candidate_sha256 // \"\") == \$csha end)
+             and (\$all or any(.games[]; $playable_jq))
              and (if (\$names | length) > 0 then ([.opponents[].name] | sort) == (\$names | sort)
                   else (.opponents | length) == \$top end))
       | \"\(.created_at) \(.name)\"" "$f" 2>/dev/null || true
@@ -1013,7 +1104,7 @@ newer_release() {
 
 run_batch() {
   local name sha state total i planned stored=0 opp aid opts att result failed_games streak=0 stopped=false resumable
-  local streak_games=() started started_games=0
+  local streak_games=() started started_games=0 cand_sha="" bot code_path played_as glabel
   started="$(now_epoch)"
   if [[ -n $max_hours ]]; then
     deadline=$((started + $(awk -v h="$max_hours" 'BEGIN { printf "%d", h * 3600 }')))
@@ -1022,18 +1113,50 @@ run_batch() {
   [[ $seeds_file == /* || ! -f $orig_pwd/$seeds_file ]] || seeds_file="$orig_pwd/$seeds_file"
   sha="$(sha256sum "$release_path" | cut -d' ' -f1)"
   name="$batch_name"
+  if [[ -n $cand_path ]]; then
+    cand_sha="$(sha256sum "$cand_path" | cut -d' ' -f1)"
+  elif [[ $cand_of_day == true ]]; then
+    # The scheduled runs: today's test day, if it is unfinished, with the
+    # candidate it stored.
+    resumable="$(find_resumable "$sha" @day "$(date -u +%F)")"
+    if [[ -n $resumable ]]; then
+      name="$resumable"
+      cand_name="$(jq -r '.candidate' "$out/batches/$name.json")"
+      cand_sha="$(jq -r '.candidate_sha256' "$out/batches/$name.json")"
+      cand_path="$out/candidates/$cand_name.rs"
+      [[ -f $cand_path ]] || die 2 "batch $name has no stored candidate $cand_path"
+      [[ $(sha256sum "$cand_path" | cut -d' ' -f1) == "$cand_sha" ]] ||
+        die 2 "the stored candidate $cand_path is not the one of batch $name (SHA-256)"
+      echo "candidate of the day: resuming the test day $name (candidate $cand_name)"
+    else
+      resumable="$(find_resumable "$sha" @dayall "$(date -u +%F)")"
+      if [[ -n $resumable ]]; then
+        # A day's games are those of its test day (ADR 0067): no normal batch.
+        echo "candidate of the day: today's test day $resumable is done, no normal batch today"
+        return 0
+      fi
+      echo "candidate of the day: no unfinished test day today, the normal batch"
+    fi
+  fi
+  if [[ -n $cand_name && -f $out/candidates/$cand_name.rs ]] &&
+    [[ $(sha256sum "$out/candidates/$cand_name.rs" | cut -d' ' -f1) != "$cand_sha" ]]; then
+    die 2 "$out/candidates/$cand_name.rs exists with another SHA-256 than $cand_path: use another candidate name"
+  fi
   if [[ -z $name ]]; then
-    # Without --name an unfinished batch of this release, maps and opponents
-    # is resumed (the newest), whatever day it is; else a new name.
-    resumable="$(find_resumable "$sha")"
+    # Without --name an unfinished batch of this release, maps, opponents and
+    # candidate is resumed (the newest), whatever day it is; else a new name.
+    resumable="$(find_resumable "$sha" "$cand_name" "$cand_sha")"
     if [[ -n $resumable ]]; then
       name="$resumable"
       echo "resuming the unfinished batch $name"
-    elif [[ -n $opp_names ]]; then
-      name="$(date -u +%F)-$release-${opp_names//,/+}"
-      name="${name//[^A-Za-z0-9._+-]/_}"
     else
-      name="$(date -u +%F)-$release-top$top"
+      name="$(date -u +%F)-$release${cand_name:+-$cand_name}"
+      if [[ -n $opp_names ]]; then
+        name="$name-${opp_names//,/+}"
+        name="${name//[^A-Za-z0-9._+-]/_}"
+      else
+        name="$name-top$top"
+      fi
     fi
   fi
   batch_name_used="$name"
@@ -1045,6 +1168,9 @@ run_batch() {
     cp "$batch_file" "$scratch/batch.json"
     [[ $(jq -r '.release_sha256' "$scratch/batch.json") == "$sha" && $(jq -r '.release' "$scratch/batch.json") == "$release" ]] ||
       die 2 "batch $name was made with another file than $release_path"
+    [[ $(jq -r '.candidate // ""' "$scratch/batch.json") == "$cand_name" &&
+      $(jq -r '.candidate_sha256 // ""' "$scratch/batch.json") == "$cand_sha" ]] ||
+      die 2 "batch $name was made with another candidate ($(jq -r '.candidate // "none"' "$scratch/batch.json")) than ${cand_name:-none}"
     state="resumed"
   else
     state="new"
@@ -1053,7 +1179,7 @@ run_batch() {
   total="$(jq '.games | length' "$scratch/batch.json")"
   planned="$(jq "[.games[] | select($playable_jq)] | length" "$scratch/batch.json")"
 
-  echo "batch $name ($state): release $release, puzzle $puzzle"
+  echo "batch $name ($state): release $release${cand_name:+, candidate $cand_name}, puzzle $puzzle"
   echo "opponents:"
   jq -r '.opponents[] | "  rank \(.rank)  \(.name)"' "$scratch/batch.json"
   echo "games per opponent: $(jq '.seeds | length' "$scratch/batch.json"), maps: $(jq -r '.seeds | join(" ")' "$scratch/batch.json")"
@@ -1067,6 +1193,12 @@ run_batch() {
 
   prepare_out
   mkdir -p "$out/batches"
+  if [[ -n $cand_name && ! -f $out/candidates/$cand_name.rs ]]; then
+    mkdir -p "$out/candidates"
+    cp "$cand_path" "$out/candidates/.$cand_name.rs.tmp"
+    mv "$out/candidates/.$cand_name.rs.tmp" "$out/candidates/$cand_name.rs"
+  fi
+  if [[ -n $cand_name ]]; then cand_path="$out/candidates/$cand_name.rs"; fi
   if [[ $state == new ]]; then
     cp "$scratch/snapshot.json" "$out/leaderboard/.snapshot.tmp"
     mv "$out/leaderboard/.snapshot.tmp" "$out/leaderboard/$(jq -r '.leaderboard' "$scratch/batch.json")"
@@ -1093,17 +1225,26 @@ run_batch() {
     aid="$(jq -r --argjson i "$i" '.games[$i].agent_id' "$scratch/batch.json")"
     opts="$(jq -r --argjson i "$i" '.games[$i].game_options' "$scratch/batch.json")"
     att="$(jq -r --argjson i "$i" 'if .games[$i].status == "planned" then .games[$i].attempts else 0 end' "$scratch/batch.json")"
-    jq -n --rawfile code "$release_path" --argjson opp "$aid" --arg o "$opts" \
+    bot="$(jq -r --argjson i "$i" '.games[$i].bot // "release"' "$scratch/batch.json")"
+    code_path="$release_path"
+    played_as="$release"
+    glabel=""
+    if [[ $bot == candidate ]]; then
+      code_path="$cand_path"
+      played_as="$cand_name"
+      glabel=" (candidate)"
+    fi
+    jq -n --rawfile code "$code_path" --argjson opp "$aid" --arg o "$opts" \
       '{language: "Rust", code: $code, opponents: [$opp], game_options: $o, show_in_ide: false,
         overwrite_ide_code: false, overwrite_ide_game_parameters: false}' >"$scratch/post.json"
-    play_game "$scratch/post.json" "$att" "game $((i + 1))/$total ($opp, $opts)"
+    play_game "$scratch/post.json" "$att" "game $((i + 1))/$total ($opp$glabel, $opts)"
     if [[ $pg_outcome == stopped ]]; then
       stop_report
       break
     fi
     if [[ $pg_outcome == "done" ]] &&
       record_game "$scratch/tg-log.json" test "$(now_utc)" \
-        "$(jq -nc --arg b "$name" --arg r "$release" '{batch: $b, release: $r}')" 0; then
+        "$(jq -nc --arg b "$name" --arg r "$played_as" '{batch: $b, release: $r}')" 0; then
       # shellcheck disable=SC2016
       batch_set '.games[$i].status = "done" | .games[$i].attempts = $att | .games[$i].test_game_id = $tid
         | .games[$i].game_id = $gid | .games[$i].seconds = $sec | .games[$i].failure = null' \
@@ -1121,7 +1262,7 @@ run_batch() {
         published=false
       fi
       result="$(result_of "$out/logs/$rec_id.json")"
-      echo "game $((i + 1))/$total: vs $opp, $opts, $result, ${tg_seconds} s, quota left ${quota_remaining:-?}"
+      echo "game $((i + 1))/$total: vs $opp$glabel, $opts, $result, ${tg_seconds} s, quota left ${quota_remaining:-?}"
     else
       if [[ $pg_outcome == "done" ]]; then
         pg_message="$rec_err"
@@ -1131,7 +1272,7 @@ run_batch() {
       batch_set '.games[$i].status = "failed" | .games[$i].attempts = $att | .games[$i].failure = $msg' \
         --argjson i "$i" --argjson att "$pg_attempts" --arg msg "$pg_message"
       save_batch
-      echo "game $((i + 1))/$total: vs $opp, $opts, FAILED after $pg_attempts attempts: $pg_message, quota left ${quota_remaining:-?}"
+      echo "game $((i + 1))/$total: vs $opp$glabel, $opts, FAILED after $pg_attempts attempts: $pg_message, quota left ${quota_remaining:-?}"
       # A game refused for itself (a 400 code) says nothing about the service.
       if [[ $pg_refusal != rejected ]]; then
         streak=$((streak + 1))
