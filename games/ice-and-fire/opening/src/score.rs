@@ -36,7 +36,7 @@ use ice_and_fire_tactics::cut::cuts;
 /// The worth of a cell of Voronoi share, in gold: a turn of its income.
 pub const CELL: i64 = 1;
 /// Turns into the middle game at which the economy is counted.
-pub const TURNS: i64 = 2;
+pub const TURNS: i64 = 4;
 /// The value of a lost game, in gold: more than anything else in the score.
 pub const LOSS: i64 = 1_000;
 /// The longest cut the exposure looks at, in trainings.
