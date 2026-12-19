@@ -221,7 +221,7 @@ pub const EARLY_MINE_BONUS: i64 = 4;
 pub const EARLY_MINE_PER_CELLS: i64 = MINE_PER_CELLS;
 
 /// The weight of a joint and of a cell that one capture cuts off.
-const SHAPE: i64 = 1;
+const SHAPE: i64 = 2;
 
 /// Which joints the shape term counts (E081, after the diagnosis of E080:
 /// a joint deep in our land, beside the HQ, made the search train units
@@ -581,7 +581,7 @@ pub fn shape(state: &State, seat: usize) -> i64 {
 /// off, went with that side's land four turns later (+1.1 to +1.5 cells
 /// for each such cell, beyond the land and gold it held), while the
 /// threatened cells' term counts only the cells taken, not those cut off.
-pub const CUT_THREAT_QUARTERS: i64 = 4;
+pub const CUT_THREAT_QUARTERS: i64 = 0;
 /// E196: the share, in percent, of [`CUT_THREAT_QUARTERS`] for the side
 /// that does not act next, whose cut can be met first.
 pub const CUT_THREAT_IDLE_PCT: i64 = 100;
