@@ -603,7 +603,7 @@ fn on_active(state: &State, seat: usize) -> [i64; 3] {
 /// upkeep of the turns beyond [`UPKEEP_TURNS`] (E036). The evaluation counts
 /// it from the counts it shares ([`strong_units_of`]); this is for the tests
 /// and the analysis.
-#[allow(dead_code)]
+#[cfg(any(test, feature = "analysis"))]
 pub fn strong_units(state: &State, seat: usize) -> i64 {
     strong_units_of(on_active(state, seat))
 }
@@ -874,7 +874,7 @@ pub const L1_OVER: i64 = 4;
 /// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141). The
 /// evaluation counts it from the counts it shares ([`over_if_late`]); this is
 /// for the tests and the analysis.
-#[allow(dead_code)]
+#[cfg(any(test, feature = "analysis"))]
 pub(crate) fn over(state: &State, seat: usize) -> i64 {
     if L1_OVER == 0 || state.game_turn() < SPAWN_FROM {
         return 0;
