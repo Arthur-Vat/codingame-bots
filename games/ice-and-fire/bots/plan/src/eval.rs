@@ -212,7 +212,7 @@ pub const EARLY_MINE_TURN: u32 = 15;
 
 /// What a safe mine counts more until [`EARLY_MINE_TURN`] (E058): 6 won the
 /// screening (4 and 8 did less).
-pub const EARLY_MINE_BONUS: i64 = 5;
+pub const EARLY_MINE_BONUS: i64 = 6;
 
 /// The active cells for which a safe mine counts one more until
 /// [`EARLY_MINE_TURN`] (E058): [`MINE_PER_CELLS`] in v024.
@@ -642,7 +642,7 @@ pub const MARGIN_MOVER_LEVEL: u8 = 2;
 /// A walk through our own land toward free or enemy cells then raises the
 /// score at each step, as the top bots' units walk for several turns; 2 won
 /// the screening (1, 3 and 4 did a little less).
-pub const IDLE_STEP: i64 = 1;
+pub const IDLE_STEP: i64 = 2;
 
 /// The farthest distance counted (E060).
 pub const IDLE_CAP: i64 = 4;
@@ -856,12 +856,12 @@ pub(crate) fn claimed_spots(state: &State, seat: usize, exposed: Bits) -> Bits {
 /// E141: the level-1 units of a side on its active cells that cost nothing,
 /// from game turn [`SPAWN_FROM`]; each beyond them costs [`L1_OVER`]. 5
 /// since E141 (screened 4 and 5).
-pub const L1_FREE: i64 = 6;
+pub const L1_FREE: i64 = 5;
 
 /// E141: what each level-1 unit of a side on its active cells beyond
 /// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]: 6 since E141
 /// (screened 4, 6 and 10); 0 for nothing (v038).
-pub const L1_OVER: i64 = 5;
+pub const L1_OVER: i64 = 6;
 
 /// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141). The
 /// evaluation counts it from the counts it shares ([`over_if_late`]); this is
