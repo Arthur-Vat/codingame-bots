@@ -1179,7 +1179,7 @@ pub const WEIGHTS: [i64; TERMS] = [
 pub const PHASE: (u32, u32) = (5, 15);
 /// E176: the weights of the game turns of [`PHASE`]; [`WEIGHTS`] in v044.
 pub const PHASE_WEIGHTS: [i64; TERMS] = [
-    62, 83, 93, 108, 101, 121, 154, 69, 72, 80, 95, 151, 136, 110, 125, 100, 100,
+    103, 83, 155, 108, 61, 121, 92, 69, 120, 80, 158, 151, 82, 110, 75, 100, 100,
 ];
 /// Whether [`PHASE_WEIGHTS`] differ from [`WEIGHTS`].
 const PHASED: bool = {
