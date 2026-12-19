@@ -119,7 +119,7 @@ impl Search {
         let me = self.me;
         let options = match last {
             None => scratch.near_active(me),
-            Some(cell) => Bits::cell(cell).neighbours(),
+            Some(cell) => Bits::around(cell),
         } & self.zone;
         let options = options.and_not(scratch.owned(me));
         let mut enter = [Bits::EMPTY; 3];

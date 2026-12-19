@@ -171,7 +171,7 @@ pub(crate) fn joined_around(land: Bits, cell: usize) -> bool {
 /// other neighbours in `own` are all in `region` already, it joins nothing
 /// else, and the region only gains `cell`.
 fn grow_by(region: Bits, own: Bits, cell: usize) -> Bits {
-    let around = Bits::cell(cell).neighbours();
+    let around = Bits::around(cell);
     if !(around & region).is_empty() && (around & own).and_not(region).is_empty() {
         region | Bits::cell(cell)
     } else {
@@ -596,6 +596,12 @@ impl State {
                     .any(|&next| guard(usize::from(next))))
     }
 
+    /// Whether `cell` is one of the seat's active cells or next to one.
+    fn near_active_cell(&self, seat: usize, cell: usize) -> bool {
+        let active = self.active[seat];
+        active.test(cell) || !(Bits::around(cell) & active).is_empty()
+    }
+
     /// The cells that are the seat's active cells or next to one.
     pub fn near_active(&self, seat: usize) -> Bits {
         self.active[seat] | self.active[seat].neighbours()
@@ -689,7 +695,12 @@ impl State {
     /// A unit of `seat` takes `cell`: a unit there dies, a mine or tower there
     /// is destroyed, and the cell becomes the seat's. An HQ stays.
     fn take_cell(&mut self, seat: usize, cell: usize) -> Capture {
-        self.remove_units(Bits::cell(cell));
+        // Only a cell with a unit has units to remove, and `movable` holds
+        // units alone (a debug build checks it).
+        if (self.units[0] | self.units[1]).test(cell) {
+            self.remove_units(Bits::cell(cell));
+        }
+        debug_assert!(!self.movable.test(cell));
         self.mine.clear(cell);
         self.tower.clear(cell);
         let opponent = 1 - seat;
@@ -712,7 +723,7 @@ impl State {
         let cell = self.cell_at(x, y)?;
         let cost = 10 * i64::from(level);
         if self.gold[seat] < cost
-            || !self.near_active(seat).test(cell)
+            || !self.near_active_cell(seat, cell)
             || !self.can_enter(seat, level, cell)
         {
             return None;
@@ -775,7 +786,7 @@ impl State {
             || self.gold[seat] < BUILD_COST
             || on_spot != mine
             || !self.own[seat].test(cell)
-            || !self.near_active(seat).test(cell)
+            || !self.near_active_cell(seat, cell)
             || !self.empty_cells().test(cell)
         {
             return None;

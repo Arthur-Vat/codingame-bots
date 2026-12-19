@@ -183,9 +183,7 @@ fn first_step(state: &State, seat: usize, goal: usize, limit: i64) -> Option<usi
         if before == 0 {
             return Some(cell);
         }
-        cell = (Bits::cell(cell).neighbours() & layers[before])
-            .iter()
-            .next()?;
+        cell = (Bits::around(cell) & layers[before]).iter().next()?;
         steps = before;
     }
     None
