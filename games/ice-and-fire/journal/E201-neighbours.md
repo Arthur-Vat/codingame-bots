@@ -23,3 +23,22 @@ longer replies. The kill threat led at 25% over 10% and 50%. E197 measured a
 memory of 6 replies 6% cheaper; with v046's turns bound by the time, what it
 saves buys climbs. Screened against v046 directly, so that each variant's
 estimate is its change on top of it.
+
+## Screening
+
+On GitHub (`screen.yml`), each variant against `ice-and-fire-v046` (the
+candidate's file on the experiment's branch) at CodinGame's speed and time,
+on the run's own maps.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50548138697 | rc8 | `ROOT_CUTS` (8, 12) | 1,200 | −4.9 [−13.0, +3.2] |
+| | rx2 | `REPLY_CUT_EXTRA` 2 | 1,200 | +6.9 [−0.7, +14.6] |
+| | rc8rx2 | both | 1,200 | +4.1 [−4.4, +12.5] |
+| | kt35 | `KILL_THREAT_PCT` 35 | 1,200 | +5.2 [−5.6, +16.1] |
+| | mem6 | `MEMORY_CAP` 6 | 1,200 | +5.2 [−5.7, +16.1] |
+| | mem10 | `MEMORY_CAP` 10 | 1,200 | +9.8 [−0.4, +20.1] |
+
+`kt35` timed out once in its 2,400 games (its side's only fault); no other
+faults. No variant stands clear of v046: the replies' longer cuts and a
+larger memory lead by 7 to 10, within the noise.
