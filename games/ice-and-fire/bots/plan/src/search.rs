@@ -154,11 +154,11 @@ const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn.
-const MAX_CLIMBS: usize = 32 * CAP_SCALE;
+const MAX_CLIMBS: usize = 40 * CAP_SCALE;
 /// E197: the steps of a climb, from its first, whose actions include the
 /// macro cuts (the cut finder was 12% of the search's work in E197's
 /// profile of v045); `usize::MAX` for every step (v045).
-pub const CUT_STEPS: usize = usize::MAX;
+pub const CUT_STEPS: usize = 2;
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop
