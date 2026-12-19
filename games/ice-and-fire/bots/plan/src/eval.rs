@@ -138,6 +138,43 @@ pub(crate) fn threat_points(state: &State, seat: usize, ours: Bits, theirs: Bits
     THREAT_QUARTERS * (theirs * share(seat) - ours * share(1 - seat)) / 400
 }
 
+/// E204: the share, in percent, of the threats term ([`THREAT_QUARTERS`])
+/// for each active cell of the side to act that the other side reaches only
+/// through its movers the side to act can take first: 100 before E204.
+pub const KILLABLE_MOVER_PCT: i64 = 100;
+
+/// The threats term given back for the cells of the side to act that the
+/// other side reaches only through [`movers`] on cells the side to act can
+/// take (E204), for `seat` or against it: `movers` and `reaches` are each
+/// side's movers and next turn's reach, `seat`'s first.
+pub(crate) fn killable_relief(
+    state: &State,
+    seat: usize,
+    movers: &[Bits; 2],
+    reaches: &[Bits; 2],
+) -> i64 {
+    if KILLABLE_MOVER_PCT == 100 {
+        return 0;
+    }
+    let acting = state.to_act();
+    let (idle_at, acting_at) = if acting == seat { (1, 0) } else { (0, 1) };
+    let killable = movers[idle_at] & reaches[acting_at];
+    if killable.is_empty() {
+        return 0;
+    }
+    let idle = 1 - acting;
+    let budget = state.gold(idle) + state.income(idle);
+    let all = reach_within_moving(state, idle, movers[idle_at], budget);
+    let safe = reach_within_moving(state, idle, movers[idle_at].and_not(killable), budget);
+    let lost = i64::from((all.and_not(safe) & state.active(acting)).count());
+    let relief = THREAT_QUARTERS * (100 - KILLABLE_MOVER_PCT) * lost / 400;
+    if acting == seat {
+        relief
+    } else {
+        -relief
+    }
+}
+
 /// The units of `seat` whose moves count in [`exposed`]: those on its active
 /// cells of at least [`MOVER_LEVEL`], all of which may move at its next turn.
 pub(crate) fn movers(state: &State, seat: usize) -> Bits {
@@ -1694,6 +1731,11 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         )
         + scaled(-idle(state, seat) + idle(state, 1 - seat), w[10])
         + scaled(threat_points(state, seat, ours, theirs), w[11])
+        + if fused {
+            scaled(killable_relief(state, seat, &movers, &reaches), w[11])
+        } else {
+            0
+        }
         + scaled(
             mines(state, seat, ours) - mines(state, 1 - seat, theirs),
             w[12],
