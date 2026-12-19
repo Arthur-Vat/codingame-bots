@@ -30,8 +30,9 @@ the teacher's candidates better than the evaluation does.
   teacher's value and the terms of each plan's worst leaf. Positions of game turns 7 to 15
   with at least two candidates, one teacher's choice and teacher values that differ: 12,977
   positions to fit, 3,255 held out, split by game.
-- Features: 13 of the terms (all but standing, debt, Voronoi and flank, which are nearly
-  always 0 there), the fixed part and the game turn, standardised.
+- Features: 13 of the terms (all but standing, debt, Voronoi and flank: of the 131,163
+  candidate rows of these game turns, standing is not 0 in 5.1%, debt in 0.12%, Voronoi and
+  flank never), the fixed part and the game turn, standardised.
 - Target: every pair of candidates of a position whose teacher values differ (149,153
   pairs to fit), as a logistic loss on today's score plus the correction, each position
   weighing the same.
