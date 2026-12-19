@@ -605,10 +605,10 @@ pub fn shape(state: &State, seat: usize) -> i64 {
 /// off, went with that side's land four turns later (+1.1 to +1.5 cells
 /// for each such cell, beyond the land and gold it held), while the
 /// threatened cells' term counts only the cells taken, not those cut off.
-pub const CUT_THREAT_QUARTERS: i64 = 0;
+pub const CUT_THREAT_QUARTERS: i64 = 5;
 /// E196: the share, in percent, of [`CUT_THREAT_QUARTERS`] for the side
 /// that does not act next, whose cut can be met first.
-pub const CUT_THREAT_IDLE_PCT: i64 = 100;
+pub const CUT_THREAT_IDLE_PCT: i64 = 0;
 /// E196: the share, in percent, of the training cost of the units on the
 /// cells a cut threat would cut off that counts with them, in points.
 pub const CUT_THREAT_UNIT_PCT: i64 = 0;
