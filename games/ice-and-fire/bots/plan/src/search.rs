@@ -44,7 +44,7 @@ use ice_and_fire_tactics::chain::{chain_to, cost_to, cost_to_moving, UNREACHABLE
 use ice_and_fire_tactics::cut::FxHasher;
 use ice_and_fire_tactics::eval::WIN;
 
-use crate::actions::{generate, generate_with, xy, Action, CUT_LENGTH};
+use crate::actions::{generate, generate_with, xy, Action, CUT_LENGTH, MACRO_CUTS};
 use crate::eval::eval;
 use crate::strategy::Guide;
 
@@ -159,6 +159,12 @@ const MAX_CLIMBS: usize = 32 * CAP_SCALE;
 /// macro cuts (the cut finder was 12% of the search's work in E197's
 /// profile of v045); `usize::MAX` for every step (v045).
 pub const CUT_STEPS: usize = usize::MAX;
+/// E197: the cut finder's length and limit for the macro cuts of our own
+/// search's root, whose actions are generated once a turn: v045 uses
+/// `CUT_LENGTH` and `MACRO_CUTS` there too. In the CodinGame games, zasmu
+/// made the cuts that only 6 or 7 trainings reach about twice as often as
+/// we did.
+pub const ROOT_CUTS: (usize, usize) = (CUT_LENGTH, MACRO_CUTS);
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop
@@ -663,7 +669,12 @@ impl Search {
                 match &self.root_actions {
                     Some(root_actions) => actions.clone_from(root_actions),
                     None => {
-                        generate(&cur, &mut actions);
+                        let macro_cuts = if self.opponent {
+                            (CUT_LENGTH, MACRO_CUTS)
+                        } else {
+                            ROOT_CUTS
+                        };
+                        generate_with(&cur, &mut actions, Some(macro_cuts));
                         // The strategic turn as one macro action (E077).
                         if let Some(guide) = self.guide.as_ref().filter(|g| g.offered) {
                             actions.push(Action::Many(guide.plan.clone()));
@@ -673,7 +684,11 @@ impl Search {
                     }
                 }
             } else {
-                generate_with(&cur, &mut actions, steps < CUT_STEPS);
+                if steps < CUT_STEPS {
+                    generate(&cur, &mut actions);
+                } else {
+                    generate_with(&cur, &mut actions, None);
+                }
                 self.add_pieces(&mut actions);
             }
             blockers(&cur, memory, &mut actions);
