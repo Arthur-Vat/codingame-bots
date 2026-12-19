@@ -136,7 +136,7 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 /// stopped on its own.
 pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     share: 100,
-    candidates: 3,
+    candidates: 2,
     replies: 1,
     leaf: Leaf::Think,
     free: true,
@@ -147,16 +147,16 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// best mean of its worst replies, as many as the second number, among the
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
-pub const NEAR_TIE: Option<(i64, usize)> = Some((25, 99));
+pub const NEAR_TIE: Option<(i64, usize)> = Some((8, 99));
 
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 11 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
-const REPLY_CUTS: usize = 4 * CAP_SCALE;
+const REPLY_CUTS: usize = 2 * CAP_SCALE;
 /// Most climbs in one turn.
-const MAX_CLIMBS: usize = 24 * CAP_SCALE;
+const MAX_CLIMBS: usize = 44 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
-const REPLY_EVALS: u64 = 220 * CAP_SCALE as u64;
+const REPLY_EVALS: u64 = 400 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
@@ -304,7 +304,7 @@ pub const STRIKE_TURNS: i64 = 0;
 /// modeled reply. Our evaluation rates the cuts it misses lower even if the
 /// opponent does nothing, by the upkeep of the units they need and the gold
 /// they spend (`research/codingame/2026-12-05-our-cuts.md`). 0: none.
-pub const PREY_SHARE: i64 = 15;
+pub const PREY_SHARE: i64 = 35;
 
 /// The blockers offered (E044): towers on our cells that the opponent's
 /// remembered replies enter. Towers alone won the screening.
