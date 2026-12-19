@@ -37,4 +37,16 @@ against 2,404.7 M); at 50, 21 change.
 
 ## Screening
 
-Pending.
+On GitHub (`screen.yml`), each variant against `ice-and-fire-v046` (the
+candidate's file on the experiment's branch) at CodinGame's speed and time,
+on the run's own maps.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50553701484 | km0 | `KILLABLE_MOVER_PCT` 0 | 800 | −5.2 [−17.9, +7.5] |
+| | km50 | `KILLABLE_MOVER_PCT` 50 | 800 | +5.6 [−6.7, +18.0] |
+| | km75 | `KILLABLE_MOVER_PCT` 75 | 800 | −0.4 [−12.0, +11.1] |
+
+No faults. None stands clear of v046; leaving the threats of such movers
+out altogether (km0) trails, counting them at half leads by a little. km50
+goes on into E205's screening, with E202's leads.
