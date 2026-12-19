@@ -95,7 +95,7 @@
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
 use ice_and_fire_tactics::eval::{
-    evaluate_with, evaluate_with_movers, margin_and_reach, pressure, side_parts,
+    evaluate_with_movers, evaluate_with_parts, margin_and_reach, pressure, side_parts,
 };
 
 /// E141: the game turn from which the switches that curb the level-1
@@ -1222,8 +1222,9 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     // take come from one search.
     let fused = MOVER_LEVEL == MARGIN_MOVER_LEVEL;
     let mut reaches = [Bits::EMPTY; 2];
+    let parts = [side_parts(state, seat), side_parts(state, 1 - seat)];
     let (score, margins) = if fused {
-        evaluate_with(state, seat, || {
+        evaluate_with_parts(state, seat, &parts, || {
             let (ours, ours_reach) = margin_and_reach(state, seat, movers[0]);
             let (theirs, theirs_reach) = margin_and_reach(state, 1 - seat, movers[1]);
             reaches = [ours_reach, theirs_reach];
@@ -1238,10 +1239,8 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     }
     let mut score = score + scaled(standing_diff, w[6]);
     if w[..6].iter().any(|&x| x != 100) {
-        let ours = side_parts(state, seat);
-        let theirs = side_parts(state, 1 - seat);
         for i in 0..5 {
-            let part = ours[i] - theirs[i];
+            let part = parts[0][i] - parts[1][i];
             score += scaled(part, w[i]) - part;
         }
         let press = pressure(margins[0]) - pressure(margins[1]);

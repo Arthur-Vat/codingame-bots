@@ -38,11 +38,6 @@ pub fn unit_cost(state: &State, cells: Bits) -> i64 {
         .sum()
 }
 
-/// What a side has: the sum of [`side_parts`].
-fn side(state: &State, seat: usize) -> i64 {
-    side_parts(state, seat).iter().sum()
-}
-
 /// What `seat`'s gold and income leave once it has paid for its cheapest
 /// chain of trainings to the enemy HQ: negative when it cannot pay,
 /// `i64::MIN` when no chain reaches the HQ.
@@ -181,13 +176,25 @@ pub fn evaluate_with(
     seat: usize,
     margins: impl FnOnce() -> [i64; 2],
 ) -> (i64, [i64; 2]) {
+    let parts = [side_parts(state, seat), side_parts(state, 1 - seat)];
+    evaluate_with_parts(state, seat, &parts, margins)
+}
+
+/// [`evaluate_with`] given the [`side_parts`] of `seat` and of the other
+/// seat, for a caller that needs them too.
+pub fn evaluate_with_parts(
+    state: &State,
+    seat: usize,
+    parts: &[[i64; 5]; 2],
+    margins: impl FnOnce() -> [i64; 2],
+) -> (i64, [i64; 2]) {
     let other = 1 - seat;
     match state.outcome() {
         Some(Outcome::Win(winner)) => return (if winner == seat { WIN } else { -WIN }, [0, 0]),
         Some(Outcome::Draw) => return (0, [0, 0]),
         None => {}
     }
-    let mut score = side(state, seat) - side(state, other);
+    let mut score = parts[0].iter().sum::<i64>() - parts[1].iter().sum::<i64>();
     if seat == state.to_act() && may_threaten(state, other, HQ[seat]) {
         let mut next = state.clone();
         next.end_turn();
