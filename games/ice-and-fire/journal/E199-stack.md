@@ -79,4 +79,6 @@ stack. The kill threat at 25% led its two neighbours and scored about as
 With `s2`, the turns are bound by the time, not by the cap: in 3 local pairs
 of `s2` against itself at a time scale of 0.55, 7 of 216 turns after the
 first reached 56 climbs; most ran out of first actions and spent the rest in
-E029's forced climbs, whose plan was played in about a third of those turns.
+E029's forced climbs, stopped by the time. In 4 other such pairs, the plan
+played came from a forced climb in 26% to 34% of the turns that ran out of
+first actions (by phase of the game).
