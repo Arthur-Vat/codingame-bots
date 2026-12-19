@@ -200,3 +200,4 @@ One entry per experiment, failures included, so that ideas are not retried blind
 | [E202](E202-search-design.md) | 2026-12-19 | Around `ice-and-fire-v046`, a screening design over 15 of the search's limits, the turn's time split and the threat constants at once finds which way each should move | Pending | Pending |
 | [E203](E203-safe-salients.md) | 2026-12-19 | Scoring each side's safe salients (cells pushed into the other's land that no single capture cuts off) until game turn 12 beats `ice-and-fire-v046` | −3.0 to −13.9 (screening, 800 pairs) | Dropped |
 | [E204](E204-killable-movers.md) | 2026-12-19 | At the leaves, counting less of the threats of the opponent's units that we can take first beats `ice-and-fire-v046` | Pending | Pending |
+| [E205](E205-memory-replies.md) | 2026-12-19 | E202's leads, a larger memory of the opponent's replies and longer reply climbs, beat `ice-and-fire-v046` alone and together | Pending | Pending |
