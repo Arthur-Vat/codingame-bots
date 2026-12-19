@@ -148,6 +148,11 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
 pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
+/// E181: the near ties of today's choice compared with a bonus for the gold
+/// a plan keeps: the width of the near ties in points, in place of
+/// [`NEAR_TIE`]'s, and the points a piece of gold left after our commands
+/// adds to the mean of the plan's worst replies. `None`: v044.
+pub const GOLD_TIE: Option<(i64, i64)> = None;
 
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
@@ -969,6 +974,7 @@ impl Search {
                 return WIN;
             }
             let credit = self.credit(&plan.end);
+            let kept = GOLD_TIE.map_or(0, |(_, per)| per.saturating_mul(plan.end.gold(self.me)));
             let own = plan.own.as_deref().unwrap_or(&[]);
             let mut values: Vec<i64> = memory
                 .iter()
@@ -976,12 +982,17 @@ impl Search {
                 .map(|reply| self.value(&after_reply(&plan.end, &reply.commands)))
                 .collect();
             if values.is_empty() {
-                return self.value(&plan.end).saturating_add(credit);
+                return self
+                    .value(&plan.end)
+                    .saturating_add(credit)
+                    .saturating_add(kept);
             }
             values.sort_unstable();
             values.truncate(worst.max(1));
             let sum: i64 = values.iter().fold(0i64, |a, &v| a.saturating_add(v));
-            (sum / values.len() as i64).saturating_add(credit)
+            (sum / values.len() as i64)
+                .saturating_add(credit)
+                .saturating_add(kept)
         };
         let searched: Vec<bool> = plans.iter().map(|plan| plan.own.is_some()).collect();
         near_choice(scores, &searched, (top, index), near, |i| mean(&plans[i]))
@@ -1461,6 +1472,7 @@ fn think_in(
     }
     // E152: a near tie is broken by the mean of the plans' worst replies.
     if let (Some((near, worst)), Some((top, index))) = (NEAR_TIE, best) {
+        let near = GOLD_TIE.map_or(near, |(width, _)| width);
         if !late() {
             if let Some(other) =
                 search.near_tie(&plans, &scores, &memory, (top, index), (near, worst))
