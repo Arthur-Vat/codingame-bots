@@ -124,6 +124,23 @@ fn standing_term(state: &State, seat: usize) -> i64 {
     standing(margin(state, seat)) - standing(margin(state, 1 - seat))
 }
 
+/// E185's points for the side to act when it can pay now for its chain to
+/// the other's HQ: `seat`'s share of them, as the evaluation counts it when
+/// neither side is near losing (`WIN_FIRST`).
+fn win_first_term(state: &State, seat: usize) -> i64 {
+    use ice_and_fire_tactics::eval::can_take_hq_now;
+    match crate::eval::WIN_FIRST {
+        Some(points) if state.outcome().is_none() && can_take_hq_now(state, state.to_act()) => {
+            if seat == state.to_act() {
+                points
+            } else {
+                -points
+            }
+        }
+        _ => 0,
+    }
+}
+
 /// Red holds the top row and the right column down to (11, 9); blue's HQ is
 /// alone at (11, 11) and (11, 10) is neutral.
 const CORRIDOR: [&str; 12] = [
@@ -722,11 +739,12 @@ fn an_enemy_unit_of_level_two_threatens_the_cells_it_can_step_onto() {
 #[test]
 fn a_mine_counts_more_with_a_larger_territory() {
     use crate::eval::{mine_bonus, threatened};
-    // E033: a mine counts one more than its income for every 4 active cells
-    // of its side.
+    // E033: a mine counts one more than its income for every
+    // MINE_PER_CELLS active cells of its side: 4 in E033, 3 since E189.
+    assert_eq!(crate::eval::MINE_PER_CELLS, 3);
     assert_eq!(
-        [3, 4, 21, 36, 48].map(mine_bonus),
-        [0, 1, 5, 9, 12],
+        [2, 3, 4, 21, 36, 48].map(mine_bonus),
+        [0, 1, 1, 7, 12, 16],
         "the bonus by territory"
     );
     // What the bot's evaluation adds to the shared one, the shape term and
@@ -738,6 +756,7 @@ fn a_mine_counts_more_with_a_larger_territory() {
             - standing_term(state, seat)
             - crate::eval::goal(state, seat)
             - crate::eval::flank(state, seat)
+            - win_first_term(state, seat)
     };
     // Red holds 21 cells of the corridor and blue its HQ alone. Blue (20
     // gold, income 1) reaches (11, 9) for 20, and red blue's HQ: one
@@ -748,16 +767,16 @@ fn a_mine_counts_more_with_a_larger_territory() {
     assert_eq!(own(&start, 0), 0);
     // A mine on (5, 0), out of blue's reach: the shared evaluation counts
     // what it changes (15 gold less, 4 of income more), the bot's own adds
-    // the bonus of a side with 21 cells (5), and E058's 6 since the
-    // position is read early in the game (by turn 15), and takes as much
-    // from blue's score.
+    // the bonus of a side with 21 cells (7), and E058's 4 (6 before E189)
+    // since the position is read early in the game (by turn 15), and takes
+    // as much from blue's score.
     let mut state = start.clone();
     let income = state.income(0);
     assert!(state.apply(Command::BuildMine { x: 5, y: 0 }));
     assert_eq!((state.gold(0), state.income(0)), (15, income + 4));
     assert_eq!((threatened(&state, 0), threatened(&state, 1)), (1, 1));
-    assert_eq!(own(&state, 0), 5 + 6);
-    assert_eq!(own(&state, 1), -(5 + 6));
+    assert_eq!(own(&state, 0), 7 + 4);
+    assert_eq!(own(&state, 1), -(7 + 4));
     // A mine on (11, 9), which blue can take at its next turn, adds
     // E142's share of the bonus: nothing in v039.
     let mut state = start.clone();
@@ -765,12 +784,12 @@ fn a_mine_counts_more_with_a_larger_territory() {
     assert_eq!((threatened(&state, 0), threatened(&state, 1)), (1, 1));
     assert_eq!(
         own(&state, 0),
-        (5 + 6) * crate::eval::MINE_EXPOSED_SHARE / 100
+        (7 + 4) * crate::eval::MINE_EXPOSED_SHARE / 100
     );
-    // On a territory of 3 cells E033's bonus is nothing: the mine counts
-    // only E058's 6 early in the game.
+    // On a territory of 2 cells E033's bonus is nothing: the mine counts
+    // only E058's 4 early in the game.
     let rows = [
-        "OOO.........",
+        "OO..........",
         "............",
         "............",
         "............",
@@ -785,7 +804,7 @@ fn a_mine_counts_more_with_a_larger_territory() {
     ];
     let mut state = position_with_spots("1\n1 0\n", rows, [30, 20], &[]);
     assert!(state.apply(Command::BuildMine { x: 1, y: 0 }));
-    assert_eq!(own(&state, 0), 6);
+    assert_eq!(own(&state, 0), 4);
 }
 
 #[test]
@@ -1205,33 +1224,37 @@ fn no_training_is_offered_on_our_own_active_cells() {
 }
 
 #[test]
-fn the_opening_buys_units_that_pay_back_by_turn_18() {
+fn the_opening_buys_units_that_pay_back_by_turn_16() {
     use ice_and_fire_opening::econ::unit_return;
     // E056: the opening's purchases must pay back by game turn 18 (15 in
-    // v023). A unit trained at game turn 6 that takes one new cell pays
-    // back by turn 18, not by turn 15.
-    assert_eq!(crate::OPENING_HORIZON, 18);
-    assert!(unit_return(18 - 6, 1) > 0);
-    assert!(unit_return(15 - 6, 1) <= 0);
+    // v023), by turn 16 since E189. A unit trained at game turn 4 that
+    // takes one new cell pays back by turn 16, not by turn 15; one trained
+    // at turn 6 does not by turn 16.
+    assert_eq!(crate::OPENING_HORIZON, 16);
+    assert!(unit_return(16 - 4, 1) > 0);
+    assert!(unit_return(15 - 4, 1) <= 0);
+    assert!(unit_return(16 - 6, 1) <= 0);
 }
 
 #[test]
 fn a_safe_mine_counts_more_early_in_the_middle_game() {
     use crate::eval::{threatened, EARLY_MINE_BONUS, EARLY_MINE_PER_CELLS, EARLY_MINE_TURN};
-    // E058: until game turn 15 a safe mine counts 6 more than E033's bonus.
-    assert_eq!((EARLY_MINE_TURN, EARLY_MINE_BONUS), (15, 6));
+    // E058: until game turn 15 a safe mine counts 6 more than E033's bonus,
+    // 4 since E189.
+    assert_eq!((EARLY_MINE_TURN, EARLY_MINE_BONUS), (15, 4));
     assert_eq!(EARLY_MINE_PER_CELLS, crate::eval::MINE_PER_CELLS);
     // As in `a_mine_counts_more_with_a_larger_territory`: a mine on (5, 0),
-    // out of blue's reach, with red's 21 cells: 21 / 4 + 6 = 11 until game
-    // turn 15, E033's 21 / 4 = 5 alone from turn 16.
+    // out of blue's reach, with red's 21 cells: 21 / 3 + 4 = 11 until game
+    // turn 15, E033's 21 / 3 = 7 alone from turn 16.
     let own = |state: &State, seat: usize| {
         eval100(state, seat)
             - ice_and_fire_tactics::eval::evaluate(state, seat)
             - crate::eval::shape(state, seat)
             - standing_term(state, seat)
+            - win_first_term(state, seat)
     };
     let spots = "2\n5 0\n11 9\n";
-    for (turn, bonus) in [(15, 21 / 4 + 6), (16, 21 / 4)] {
+    for (turn, bonus) in [(15, 21 / 3 + 4), (16, 21 / 3)] {
         let start = position_at(turn, spots, CORRIDOR, [30, 20], &[]);
         assert_eq!(start.game_turn(), turn);
         let mut state = start.clone();
@@ -1240,10 +1263,10 @@ fn a_safe_mine_counts_more_early_in_the_middle_game() {
         assert_eq!(own(&state, 0) - own(&start, 0), bonus, "turn {turn}");
         assert_eq!(own(&state, 1) - own(&start, 1), -bonus, "turn {turn}");
     }
-    // On a territory of 3 cells E033's bonus is nothing: the mine counts 6
+    // On a territory of 2 cells E033's bonus is nothing: the mine counts 4
     // at turn 15 and nothing at turn 16.
     let rows = [
-        "OOO.........",
+        "OO..........",
         "............",
         "............",
         "............",
@@ -1256,7 +1279,7 @@ fn a_safe_mine_counts_more_early_in_the_middle_game() {
         "...........X",
         "...........X",
     ];
-    for (turn, bonus) in [(15, 6), (16, 0)] {
+    for (turn, bonus) in [(15, 4), (16, 0)] {
         let start = position_at(turn, "1\n1 0\n", rows, [30, 20], &[]);
         let mut state = start.clone();
         assert!(state.apply(Command::BuildMine { x: 1, y: 0 }));
@@ -1268,16 +1291,17 @@ fn a_safe_mine_counts_more_early_in_the_middle_game() {
 fn a_unit_far_from_land_to_take_costs_its_side() {
     use crate::eval::{IDLE_CAP, IDLE_LEVEL, IDLE_STEP};
     // E060: each unit costs its side 2 for every step beyond the first to
-    // the nearest cell that is not its side's, counted up to 4 steps.
-    assert_eq!((IDLE_STEP, IDLE_CAP, IDLE_LEVEL), (2, 4, 3));
+    // the nearest cell that is not its side's, counted up to 4 steps; 1 up
+    // to 3 steps since E189.
+    assert_eq!((IDLE_STEP, IDLE_CAP, IDLE_LEVEL), (1, 3, 3));
     // Red's corridor: the nearest cell not red's is the neutral (11, 10). A
-    // unit on (11, 7) is 3 steps from it (2 x 2 = 4); one on (5, 0) is far
-    // beyond 4 steps (4 x 2 = 8). Neither changes what blue can take, nor
+    // unit on (11, 7) is 3 steps from it (2 x 1 = 2); one on (5, 0) is far
+    // beyond 3 steps (3 x 1 = 3). Neither changes what blue can take, nor
     // anything else the evaluation counts.
     let near = position(CORRIDOR, [0, 20], &[(0, 1, 1, 11, 7)]);
     let far = position(CORRIDOR, [0, 20], &[(0, 1, 1, 5, 0)]);
-    assert_eq!(eval100(&near, 0) - eval100(&far, 0), 8 - 4);
-    assert_eq!(eval100(&near, 1) - eval100(&far, 1), -(8 - 4));
+    assert_eq!(eval100(&near, 0) - eval100(&far, 0), 3 - 2);
+    assert_eq!(eval100(&near, 1) - eval100(&far, 1), -(3 - 2));
 }
 
 #[test]
@@ -1330,13 +1354,13 @@ fn middle(state: &State) -> bool {
 }
 
 #[test]
-fn the_search_plays_from_game_turn_seven() {
+fn the_search_plays_from_game_turn_six() {
     use crate::search::HANDOVER_TURN;
     // E067: on the referee's maps the opening plays no turn from game turn
-    // 7 on, even before the middle game, and every earlier turn of the
-    // opening's while it has not ended; some game reaches turn 7 before its
-    // middle game, so the rule does change who plays.
-    assert_eq!(HANDOVER_TURN, Some(7));
+    // 7 on (6 since E189), even before the middle game, and every earlier
+    // turn of the opening's while it has not ended; some game reaches turn 6
+    // before its middle game, so the rule does change who plays.
+    assert_eq!(HANDOVER_TURN, Some(6));
     let mut handed = 0;
     for seed in 1..=6 {
         let map = generate(seed, RefereeLeague::Bronze);
@@ -1348,11 +1372,11 @@ fn the_search_plays_from_game_turn_seven() {
                 break;
             }
             let seat = state.to_act();
-            let early = state.game_turn() < 7;
+            let early = state.game_turn() < 6;
             let before_middle = !middle(&state);
             let thought = think(&state, evals(50), &mut openings[seat]);
             if thought.opening {
-                assert!(early, "seed {seed}: the opening played turn 7 or later");
+                assert!(early, "seed {seed}: the opening played turn 6 or later");
                 assert!(!searched[seat], "seed {seed}: the opening played again");
             } else {
                 if !searched[seat] && before_middle {
@@ -2133,8 +2157,11 @@ fn the_costliest_spots_keep_ties() {
 }
 
 #[test]
-fn level_one_units_beyond_five_cost_six_each_from_game_turn_nine() {
-    use crate::eval::over;
+fn level_one_units_beyond_four_cost_four_each_from_game_turn_eight() {
+    use crate::eval::{over, L1_FREE, L1_OVER, SPAWN_FROM};
+    // E141: beyond five, six each from game turn 9; E189: beyond four, four
+    // each from game turn 8.
+    assert_eq!((L1_FREE, L1_OVER, SPAWN_FROM), (4, 4, 8));
     let mut rows = FAR;
     rows[0] = "OOOOOOOOO...";
     // Six level-1 units of red and a level-2 one, which does not count.
@@ -2148,16 +2175,20 @@ fn level_one_units_beyond_five_cost_six_each_from_game_turn_nine() {
         (0, 7, 2, 7, 0),
     ];
     assert_eq!(
-        over(&position_at(9, "1\n8 0\n", rows, [20, 20], &units), 0),
-        6
+        over(&position_at(8, "1\n8 0\n", rows, [20, 20], &units), 0),
+        2 * 4
     );
     assert_eq!(
-        over(&position_at(8, "1\n8 0\n", rows, [20, 20], &units), 0),
+        over(&position_at(7, "1\n8 0\n", rows, [20, 20], &units), 0),
         0
     );
-    // Five level-1 units cost nothing.
+    // Five level-1 units cost four; four cost nothing.
     assert_eq!(
-        over(&position_at(9, "1\n8 0\n", rows, [20, 20], &units[1..]), 0),
+        over(&position_at(8, "1\n8 0\n", rows, [20, 20], &units[1..]), 0),
+        4
+    );
+    assert_eq!(
+        over(&position_at(8, "1\n8 0\n", rows, [20, 20], &units[2..]), 0),
         0
     );
 }

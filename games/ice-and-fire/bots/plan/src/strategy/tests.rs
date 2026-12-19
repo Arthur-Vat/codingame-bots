@@ -545,6 +545,22 @@ const FACING: [&str; 12] = [
     "XXXXXXXXXXXX",
 ];
 
+/// FACING with blue's land two rows farther: four free rows in between.
+const FACING_FAR: [&str; 12] = [
+    "OOOOOOOOOOOO",
+    "OOOOOOOOOOOO",
+    "OOOOOOOOOOOO",
+    "OOOOOOOOOOOO",
+    "............",
+    "............",
+    "............",
+    "............",
+    "XXXXXXXXXXXX",
+    "XXXXXXXXXXXX",
+    "XXXXXXXXXXXX",
+    "XXXXXXXXXXXX",
+];
+
 /// FACING with a red unit on its border at (6, 3) and a blue one at (6, 6),
 /// blue rich enough to take (6, 3) at its next turn.
 fn contested() -> State {
@@ -728,8 +744,10 @@ fn back_only_leaves_the_exposed_unit_out_of_the_turn() {
 #[test]
 fn the_search_plays_a_guide_that_starts_its_first_climb() {
     use crate::search::{think_with, Limit};
-    // Blue has no gold and no unit: the guided cell stays ours.
-    let state = position(FACING, [40, 0], &[(0, 1, 1, 6, 3)]);
+    // Blue has no gold and no unit: the guided cell stays ours. Blue's land
+    // starts at row 8, so that its income (48) cannot pay a chain of
+    // trainings to red's HQ (8 cells) and the turn is no race to defend it.
+    let state = position(FACING_FAR, [40, 0], &[(0, 1, 1, 6, 3)]);
     let step = Command::Move { id: 1, x: 6, y: 4 };
     // The objectives' term makes the guided cell worth far more than
     // anything else, so the plan played holds the guided step.

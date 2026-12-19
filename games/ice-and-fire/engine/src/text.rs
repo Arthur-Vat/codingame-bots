@@ -223,6 +223,7 @@ impl State {
             next_id: 1,
             outcome: None,
             marked: false,
+            income_exact: [false; 2],
         };
         for relative in 0..2 {
             let owner = absolute(relative);
@@ -285,6 +286,7 @@ impl State {
         // The marks as given are kept; the engine trusts them from here
         // only if they are the cells joined to each HQ.
         state.marked = state.active == [flood(state.own[0], HQ[0]), flood(state.own[1], HQ[1])];
+        state.income_exact = [0, 1].map(|seat| state.income[seat] == state.income_of(seat));
         Ok(state)
     }
 }

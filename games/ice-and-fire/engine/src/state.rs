@@ -78,6 +78,13 @@ pub struct State {
     /// the referee's protocol states them; if they are not those, the
     /// cells are flooded from the HQs as before (`apply`, `start_turn`).
     pub(crate) marked: bool,
+    /// Whether `income[seat]` is what the rules' formula gives
+    /// ([`State::income_of`]) for the position as it stands: true after
+    /// each recomputation, false after a debt wipes a side's units (the
+    /// income shown stays) and for an income read from text that is not the
+    /// formula's. A start of turn finds the incomes by the formula only
+    /// when they are not exact or the marks of the active cells changed.
+    pub(crate) income_exact: [bool; 2],
 }
 
 impl State {
@@ -171,7 +178,7 @@ pub(crate) fn joined_around(land: Bits, cell: usize) -> bool {
 /// other neighbours in `own` are all in `region` already, it joins nothing
 /// else, and the region only gains `cell`.
 fn grow_by(region: Bits, own: Bits, cell: usize) -> Bits {
-    let around = Bits::cell(cell).neighbours();
+    let around = Bits::around(cell);
     if !(around & region).is_empty() && (around & own).and_not(region).is_empty() {
         region | Bits::cell(cell)
     } else {
@@ -240,6 +247,7 @@ impl State {
             next_id: 1,
             outcome: None,
             marked: true,
+            income_exact: [false; 2],
         };
         state.active = [flood(state.own[0], HQ[0]), flood(state.own[1], HQ[1])];
         state.start_turn(0);
@@ -364,6 +372,7 @@ impl State {
         // 1. Mark the cells: `apply` keeps them marked after every capture,
         // so they are marked already (a debug build checks it), unless the
         // position was read with other marks.
+        let was_marked = self.marked;
         if self.marked {
             debug_assert_eq!(
                 self.active,
@@ -376,14 +385,19 @@ impl State {
         // 2. Units on inactive cells die.
         let dead = self.units[seat].and_not(self.active[seat]);
         self.remove_units(dead);
-        // 3. Both incomes.
-        self.compute_incomes();
+        // 3. Both incomes: as they stand when they are the formula's still
+        // (the dead units were not counted).
+        if !(was_marked && self.income_exact == [true; 2]) {
+            self.compute_incomes();
+        }
+        debug_assert_eq!(self.income, [self.income_of(0), self.income_of(1)]);
         // 4. The income is paid.
         self.gold[seat] += self.income[seat];
         // 5. Debt wipes out the army; the income shown stays.
         if self.gold[seat] < 0 {
             self.gold[seat] = 0;
             self.remove_units(self.units[seat]);
+            self.income_exact[seat] = false;
         }
         // 6. The units may move.
         self.movable |= self.units[seat];
@@ -397,13 +411,20 @@ impl State {
 
     /// [`State::compute_incomes`] for `seat` alone.
     fn compute_income(&mut self, seat: usize) {
+        self.income[seat] = self.income_of(seat);
+        self.income_exact[seat] = true;
+    }
+
+    /// The income of `seat` by the rules (RULES.md, "Income"): its active
+    /// cells and four a mine on them, less the upkeep of its units on them.
+    pub(crate) fn income_of(&self, seat: usize) -> i64 {
         let active = self.active[seat];
         let units = active & self.units[seat];
         let mut income = i64::from(active.count()) + 4 * i64::from((active & self.mine).count());
         for (level, upkeep) in UPKEEP.iter().enumerate() {
             income -= upkeep * i64::from((units & self.level[level]).count());
         }
-        self.income[seat] = income;
+        income
     }
 
     /// Ends the turn of the player to act: the next start of turn, or the end
@@ -596,6 +617,12 @@ impl State {
                     .any(|&next| guard(usize::from(next))))
     }
 
+    /// Whether `cell` is one of the seat's active cells or next to one.
+    fn near_active_cell(&self, seat: usize, cell: usize) -> bool {
+        let active = self.active[seat];
+        active.test(cell) || !(Bits::around(cell) & active).is_empty()
+    }
+
     /// The cells that are the seat's active cells or next to one.
     pub fn near_active(&self, seat: usize) -> Bits {
         self.active[seat] | self.active[seat].neighbours()
@@ -689,7 +716,12 @@ impl State {
     /// A unit of `seat` takes `cell`: a unit there dies, a mine or tower there
     /// is destroyed, and the cell becomes the seat's. An HQ stays.
     fn take_cell(&mut self, seat: usize, cell: usize) -> Capture {
-        self.remove_units(Bits::cell(cell));
+        // Only a cell with a unit has units to remove, and `movable` holds
+        // units alone (a debug build checks it).
+        if (self.units[0] | self.units[1]).test(cell) {
+            self.remove_units(Bits::cell(cell));
+        }
+        debug_assert!(!self.movable.test(cell));
         self.mine.clear(cell);
         self.tower.clear(cell);
         let opponent = 1 - seat;
@@ -712,7 +744,7 @@ impl State {
         let cell = self.cell_at(x, y)?;
         let cost = 10 * i64::from(level);
         if self.gold[seat] < cost
-            || !self.near_active(seat).test(cell)
+            || !self.near_active_cell(seat, cell)
             || !self.can_enter(seat, level, cell)
         {
             return None;
@@ -775,7 +807,7 @@ impl State {
             || self.gold[seat] < BUILD_COST
             || on_spot != mine
             || !self.own[seat].test(cell)
-            || !self.near_active(seat).test(cell)
+            || !self.near_active_cell(seat, cell)
             || !self.empty_cells().test(cell)
         {
             return None;
