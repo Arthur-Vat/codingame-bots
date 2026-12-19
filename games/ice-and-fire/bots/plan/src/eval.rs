@@ -652,7 +652,7 @@ pub const IDLE_STEP: i64 = 1;
 pub const IDLE_CAP: i64 = 3;
 
 /// The highest level of a unit counted (E060).
-pub const IDLE_LEVEL: u8 = 3;
+pub const IDLE_LEVEL: u8 = 2;
 
 /// What the units of `seat` on its active cells cost it for standing away
 /// from the cells that are not its own (E060).

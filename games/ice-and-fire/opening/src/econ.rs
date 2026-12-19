@@ -26,7 +26,7 @@ use ice_and_fire_engine::{Bits, Command, State, CELLS, HQ, SIZE};
 
 /// The opening is played while the territories are more than this many steps
 /// apart; at this gap or less the plan search plays.
-pub const GAP: u8 = 4;
+pub const GAP: u8 = 2;
 
 /// The game turn by which a purchase of the opening must pay back...
 pub const HORIZON: i64 = 15;
