@@ -470,28 +470,27 @@ fn cost_to_is_the_cost_of_reach_on_every_cell() {
 }
 
 #[test]
-fn reach_toward_agrees_with_reach_on_the_goal() {
+fn first_step_is_the_first_cell_of_the_path_of_reach() {
     let mut checked = 0;
-    for seed in 0..10 {
+    for seed in 0..20 {
         for state in crate::test_util::random_positions(seed, League::Bronze, &[0, 5, 15, 30, 60]) {
             for seat in 0..2 {
                 let full = Reach::new(&state, seat, false);
-                for goal in (0..CELLS).step_by(7) {
+                for goal in 0..CELLS {
                     for limit in [0, 10, 30, 70, 1_000] {
-                        let part = Reach::toward(&state, seat, goal, limit);
-                        if full.cost[goal] <= limit {
-                            assert_eq!(part.cost[goal], full.cost[goal]);
-                            assert_eq!(part.path(goal), full.path(goal));
+                        let expect = if full.cost[goal] <= limit {
+                            full.path(goal).first().copied()
                         } else {
-                            assert!(part.cost[goal] > limit);
-                        }
+                            None
+                        };
+                        assert_eq!(first_step(&state, seat, goal, limit), expect);
                         checked += 1;
                     }
                 }
             }
         }
     }
-    assert!(checked > 1_000, "{checked} checked");
+    assert!(checked > 10_000, "{checked} checked");
 }
 
 #[test]

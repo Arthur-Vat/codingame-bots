@@ -147,6 +147,50 @@ pub fn costs_moving(state: &State, seat: usize, movers: Bits) -> [i64; CELLS] {
     costs
 }
 
+/// The first cell trained on the cheapest chain to `goal` that
+/// [`Reach::new`]`(state, seat, false)` finds, when it costs at most `limit`
+/// gold: `Reach::new(..).path(goal).first()`, found on bitboards. The cells
+/// are reached a layer of one step of 10 gold at a time, as in [`cost_to`];
+/// the chain is then walked back from `goal`, each cell's predecessor being
+/// the neighbour of the layer a step of its price back with the lowest
+/// index, which is the first one `Reach::new` settles.
+fn first_step(state: &State, seat: usize, goal: usize, limit: i64) -> Option<usize> {
+    const LAYERS: usize = 40;
+    if limit / 10 >= LAYERS as i64 {
+        let reach = Reach::new(state, seat, false);
+        if reach.cost[goal] == UNREACHABLE || reach.cost[goal] > limit {
+            return None;
+        }
+        return reach.path(goal).first().copied();
+    }
+    let mut layers = [Bits::EMPTY; LAYERS];
+    let mut found = None;
+    flood_from(state, seat, Bits::EMPTY, |step, new| {
+        if 10 * step as i64 > limit {
+            return true;
+        }
+        layers[step] = new;
+        if new.test(goal) {
+            found = Some(step);
+        }
+        found.is_some()
+    });
+    let mut steps = found?;
+    let mut cell = goal;
+    while steps > 0 {
+        let price = usize::from(lowest_level(state, seat, cell)?);
+        let before = steps.checked_sub(price)?;
+        if before == 0 {
+            return Some(cell);
+        }
+        cell = (Bits::cell(cell).neighbours() & layers[before])
+            .iter()
+            .next()?;
+        steps = before;
+    }
+    None
+}
+
 /// The units that step first in a search with `moves`: the movable units of
 /// `seat` when it is to act, else none.
 fn movers(state: &State, seat: usize, moves: bool) -> Bits {
@@ -198,7 +242,9 @@ fn flood_from(
         for (ahead, cells) in entry.iter().enumerate() {
             open[(step + ahead + 1) % 4] |= next & *cells;
         }
-        if open.iter().all(|bits| bits.and_not(done).is_empty()) {
+        // The cells left are looked for only when a step finds none: one
+        // more empty `visit` at the end is harmless, and the check is not.
+        if new.is_empty() && open.iter().all(|bits| bits.and_not(done).is_empty()) {
             break;
         }
     }
@@ -213,23 +259,11 @@ impl Reach {
     /// each cell that a movable unit of the seat (level L) may step onto
     /// (a neighbour in `enterable(seat, L)`) is also a source, at cost 0: an
     /// estimate that lets every unit go everywhere next to it at once.
+    ///
+    /// The cells are settled in order of (cost, index); a step costs 10, 20
+    /// or 30, so the open cells are kept in four buckets of cost, as
+    /// [`flood_from`] does.
     pub fn new(state: &State, seat: usize, moves: bool) -> Reach {
-        Reach::search(state, seat, moves, CELLS, UNREACHABLE)
-    }
-
-    /// [`Reach::new`] stopped once `goal` is settled or the next cell to
-    /// settle costs more than `limit`: `cost[goal]` and `path(goal)` are
-    /// those of [`Reach::new`] whenever `cost[goal]` is at most `limit`, and
-    /// `cost[goal]` is above `limit` (or [`UNREACHABLE`]) otherwise. The
-    /// other cells are not to be read.
-    pub fn toward(state: &State, seat: usize, goal: usize, limit: i64) -> Reach {
-        Reach::search(state, seat, false, goal, limit)
-    }
-
-    /// The search of [`Reach::new`]: Dijkstra with the cells settled in
-    /// order of (cost, index). A step costs 10, 20 or 30, so the open cells
-    /// are kept in four buckets of cost, as [`flood_from`] does.
-    fn search(state: &State, seat: usize, moves: bool, goal: usize, limit: i64) -> Reach {
         let max = usize::from(state.league().max_level());
         let mut enter = [Bits::EMPTY; 3];
         let by_level = state.enterable_by_level(seat);
@@ -262,9 +296,6 @@ impl Reach {
         while left > 0 {
             let here = open[step % 4];
             open[step % 4] = Bits::EMPTY;
-            if !here.is_empty() && 10 * step as i64 > limit {
-                break;
-            }
             for cell in here.iter() {
                 left -= 1;
                 settled.set(cell);
@@ -290,9 +321,6 @@ impl Reach {
                         cost[next] = through;
                         before[next] = cell as u8;
                     }
-                }
-                if cell == goal {
-                    return Reach { cost, before };
                 }
             }
             step += 1;
@@ -349,12 +377,7 @@ fn replan(
         if scratch.owned(me).test(goal) && scratch.active(me).test(goal) {
             return true;
         }
-        let reach = Reach::toward(scratch, me, goal, budget - *spent);
-        let cost = reach.cost[goal];
-        if cost == UNREACHABLE || *spent + cost > budget {
-            return false;
-        }
-        let Some(&cell) = reach.path(goal).first() else {
+        let Some(cell) = first_step(scratch, me, goal, budget - *spent) else {
             return false;
         };
         let Some(level) = lowest_level(scratch, me, cell) else {
