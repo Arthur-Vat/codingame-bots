@@ -4,8 +4,8 @@ date: 2026-12-19
 pull_request: "#NN"
 parent: ice-and-fire-v045
 hypothesis: The leads of E196 (cut threat of the side to act), E197 (more climbs) and E198 (longer cuts at the root and in the replies) add up, and so may a threats term that counts the side not to act less, as E196's term gained by doing; together they beat `ice-and-fire-v045` by more than any alone.
-change: One branch with E196's, E197's and E198's switches, and `THREAT_IDLE_PCT`, the share of the threats term (E023) counted for the side not to act (100 in v045); E196's term also skips the search of a side whose share is 0.
-release: none
+change: One branch with E196's, E197's and E198's switches, `THREAT_IDLE_PCT`, the share of the threats term (E023) counted for the side not to act (100 in v045), and `KILL_THREAT_PCT`, a share of the training cost of the strongest enemy unit the side to act can kill (0 in v045); E196's term also skips the search of a side whose share is 0. The candidate `ice-and-fire-v046` (`s2kt25`): `CUT_THREAT_QUARTERS` 4 with `CUT_THREAT_IDLE_PCT` 0, `MAX_CLIMBS` 56, `ROOT_CUTS` (7, 8) and `KILL_THREAT_PCT` 25; `THREAT_IDLE_PCT`, `CUT_STEPS`, `REPLY_CUT_EXTRA` and `CUT_THREAT_UNIT_PCT` keep v045's values.
+release: ice-and-fire-v046
 sprt: pending
 elo: none
 pairs: none
@@ -67,14 +67,19 @@ later variants each change one thing of it.
 | | s2kt50 | 50 | +20.6 [+9.2, +32.0] |
 | 50541302927 | s2cs85 | `CLIMB_SHARE` 0.85 | +12.7 [+1.4, +24.1] |
 | | s2cs90 | 0.9 | +16.5 [+5.1, +28.0] |
+| 50543108181 | s2 | as above, 1,600 pairs | +19.3 [+9.3, +29.5] |
+| | s2kt25 | as above, 1,600 pairs, the same maps | +28.3 [+18.2, +38.5] |
 
 The three leads add up to about +25 (`s2`, twice), while each led by about
 +10 alone. Nothing tried on top of `s2` led it clearly: the threats term
 of the side not to act at a share, the level-2 discount, more climbs or
 reply cuts, the units in the cut threat, its weight, and a longer climb share
 all scored at or below it, and the reply cuts 2 cells longer lowered the
-stack. The kill threat at 25% led its two neighbours and scored about as
-`s2`.
+stack. The kill threat at 25% led its two neighbours and `s2`; in a confirmation
+of both on the same 1,600 pairs of maps, it led `s2` by 9 points (+28.3
+against +19.3), a lead within the noise of either estimate alone but in the
+same direction as before. `s2` averages about +24 over its three runs
+(+27.9, +23.8, +19.3), `s2kt25` about +28.6 over its two.
 
 With `s2`, the turns are bound by the time, not by the cap: in 3 local pairs
 of `s2` against itself at a time scale of 0.55, 7 of 216 turns after the
@@ -82,3 +87,12 @@ first reached 56 climbs; most ran out of first actions and spent the rest in
 E029's forced climbs, stopped by the time. In 4 other such pairs, the plan
 played came from a forced climb in 26% to 34% of the turns that ran out of
 first actions (by phase of the game).
+
+## Candidate
+
+`ice-and-fire-v046` freezes `s2kt25`: E196's cut threat (4 quarters, for
+the side to act alone), E197's 56 climbs, E198's root cuts of 7 cells and 8
+cuts, and the kill threat at 25%. With every other switch at v045's value,
+its bundle gives the same answers as the screened commit on 40 banked
+positions at 600 tries, and uses 5% more instructions there than v045
+(2,404.7 M against 2,283.7 M), with its turns bound by the time.

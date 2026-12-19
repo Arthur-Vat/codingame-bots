@@ -153,18 +153,18 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
-/// Most climbs in one turn.
-pub(crate) const MAX_CLIMBS: usize = 32 * CAP_SCALE;
+/// Most climbs in one turn: 32 before E199.
+pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
 /// E197: the steps of a climb, from its first, whose actions include the
 /// macro cuts (the cut finder was 12% of the search's work in E197's
 /// profile of v045); `usize::MAX` for every step (v045).
 pub const CUT_STEPS: usize = usize::MAX;
 /// E198: the cut finder's length and limit for the macro cuts of our own
 /// search's root, whose actions are generated once a turn: v045 uses
-/// `CUT_LENGTH` and `MACRO_CUTS` there too. In the CodinGame games, zasmu
+/// `CUT_LENGTH` and `MACRO_CUTS` there too, E199 7 and 8. In the CodinGame games, zasmu
 /// made the cuts that only 6 or 7 trainings reach about twice as often as
 /// we did.
-pub const ROOT_CUTS: (usize, usize) = (CUT_LENGTH, MACRO_CUTS);
+pub const ROOT_CUTS: (usize, usize) = (7, 8);
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop

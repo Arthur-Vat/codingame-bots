@@ -599,16 +599,17 @@ pub fn shape(state: &State, seat: usize) -> i64 {
 }
 
 /// E196: what a cell that one capture of the enemy's next turn would cut
-/// off costs its side, in quarters ([`exposed_cut`]): 0 for none (v045). In
+/// off costs its side, in quarters ([`exposed_cut`]): 0 for none (v045), 4
+/// since E199. In
 /// the CodinGame games, a side's units next to the enemy's land that the
 /// enemy cannot kill or cut off, by the cells one of their steps would cut
 /// off, went with that side's land four turns later (+1.1 to +1.5 cells
 /// for each such cell, beyond the land and gold it held), while the
 /// threatened cells' term counts only the cells taken, not those cut off.
-pub const CUT_THREAT_QUARTERS: i64 = 0;
+pub const CUT_THREAT_QUARTERS: i64 = 4;
 /// E196: the share, in percent, of [`CUT_THREAT_QUARTERS`] for the side
-/// that does not act next, whose cut can be met first.
-pub const CUT_THREAT_IDLE_PCT: i64 = 100;
+/// that does not act next, whose cut can be met first: 0 since E199.
+pub const CUT_THREAT_IDLE_PCT: i64 = 0;
 /// E196: the share, in percent, of the training cost of the units on the
 /// cells a cut threat would cut off that counts with them, in points.
 pub const CUT_THREAT_UNIT_PCT: i64 = 0;
@@ -778,10 +779,10 @@ pub(crate) fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -
 
 /// E199: the share, in percent, of the training cost of the strongest enemy
 /// unit that the side to act can kill at its next turn (one on an active
-/// cell of the enemy in its reach), which it gains and the enemy loses; 0
-/// before E199. The side not to act counts none, as for
+/// cell of the enemy in its reach), which it gains and the enemy loses: 25
+/// since E199, 0 before. The side not to act counts none, as for
 /// [`CUT_THREAT_IDLE_PCT`] at 0: the side to act moves first.
-pub const KILL_THREAT_PCT: i64 = 0;
+pub const KILL_THREAT_PCT: i64 = 25;
 
 /// [`KILL_THREAT_PCT`] of the training cost of the strongest unit of the
 /// side not to act on the cells the side to act can take (`theirs` when
