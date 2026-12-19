@@ -82,8 +82,8 @@ effects (active cells +19.7, gold +16.5, high minus low) have a standard error o
 once that spread is counted, so none is measured.
 
 What this says: around `loi`, the balance between these weights matters much more than their
-level, and a quarter is a large step for it: almost any change of balance loses tens of Elo.
-`loi`'s turn 5 to 15 weights sit at a sharp optimum for steps of this size. A finer design
+level, and a quarter is a large step for it: in these 30 runs, a change of balance by a quarter
+lost tens of Elo almost every time. A finer design
 (steps of 5 to 10%) could still find a gradient, but a gain, if any, would probably be small. Dropped;
 the design's runs stay on this branch, reachable on `claude/archive` once it is archived
 (ADR 0065).

@@ -82,13 +82,18 @@ explain the spread). The main effects, high level minus low level, with a standa
 | `SCORE_TURNS`, `MAX_TOWER_VARIANTS` | +5.3 each | +1.3 |
 | `SPOT_REACH` | −4.9 | −1.2 |
 | `GAP`, `MAX_NODES` | +4.6, +4.5 | +1.1 |
-| the other four | from −3.0 to +3.3 | below 1 |
+| `EARLY_MINE_TURN` | +3.3 | +0.8 |
+| `MIN_TURNS_LEFT` | −3.0 | −0.7 |
+| `CUTS_KEPT` | +2.6 | +0.6 |
+| `OPENING_AFTER_CONTACT` | +0.8 | +0.2 |
+| `STOP_TURN` | −0.1 | −0.0 |
 
 Six factors have `loi`'s value at one of their two levels (`SURPLUS_SHARE`,
 `OPENING_AFTER_CONTACT`, `SHAPE_REACH`, `BLOCK_NEIGHBOURS` and `SPOT_REACH` at the low one,
-`IDLE_LEVEL` at the high one); five of them are better at `loi`'s level (`SHAPE_REACH` and
-`BLOCK_NEIGHBOURS` clearly), and `OPENING_AFTER_CONTACT` is even (+0.8). The main effects predict `loi` itself at about +38, near what its controls
-measured (+46.7 ± 8.3): the runs' lower average is the cost of moving those six away from
+`IDLE_LEVEL` at the high one). Five of them are better at `loi`'s level (`SHAPE_REACH` and
+`BLOCK_NEIGHBOURS` clearly), and `OPENING_AFTER_CONTACT` is even. The main effects predict
+`loi` itself at about +38, near what its controls
+measured (+46.8 ± 8.3): the runs' lower average is the cost of moving those six away from
 `loi`, not a curvature. The one factor that could move past `loi` is
 `EARLY_MINE_PER_CELLS`, centred on `loi`'s 3: 4 (fewer early mines) beat 2 by 18.6, about
 +9 predicted for 4 over `loi`.
