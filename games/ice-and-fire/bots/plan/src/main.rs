@@ -89,7 +89,7 @@ const THINK_SCALE: f64 = 1.0;
 /// stops 40% of the way from it to the hard limit, and the middle game's
 /// climbs 75% of the way (`search::CLIMB_SHARE`, E027; at it before), the
 /// rest being for choosing the plan to play.
-const SOFT_SHARE: f64 = 0.6;
+const SOFT_SHARE: f64 = 0.7;
 
 /// The limits of the turn `turn` (1 first) that started at `start`.
 fn limit(start: Instant, turn: u32) -> Limit {
