@@ -173,7 +173,7 @@ pub const CUT_STEPS: usize = usize::MAX;
 /// we did.
 pub const ROOT_CUTS: (usize, usize) = (7, 8);
 /// Most plans scored by the opponent's climb in one reply search (E019).
-const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
+const REPLY_EVALS: u64 = 400 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
