@@ -1076,7 +1076,7 @@ pub const TERMS: usize = 17;
 /// same for itself when it is the one. `None`: v044. The shared evaluation's
 /// HQ threat (`WIN / 2`) starts only once the chain fits the next turn's
 /// gold, and a search one turn deeper sees it a turn sooner.
-pub const TWO_TURN_THREAT: Option<(i64, bool)> = None;
+pub const TWO_TURN_THREAT: Option<(i64, bool)> = Some((300, true));
 
 /// Whether a side whose margin (gold and income at its next turn, less
 /// its chain's cost) is `margin` and whose income is `income` could pay for
