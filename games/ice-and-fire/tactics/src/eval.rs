@@ -11,7 +11,7 @@ use crate::chain::{cost_to, cost_to_moving_within, cost_to_within, reach_and_cos
 pub const WIN: i64 = 1_000_000;
 
 /// The lowest pressure term of one side.
-const MAX_PRESSURE: i64 = 280;
+const MAX_PRESSURE: i64 = 140;
 
 /// What a side has, in five parts: gold, 3 × income, 4 × active cells, units
 /// on active cells (by training cost) and 10 × its active towers. Their sum
