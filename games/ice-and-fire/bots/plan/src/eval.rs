@@ -776,6 +776,38 @@ fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
     (gain * share(seat) - loss * share(enemy)) / 400
 }
 
+/// E199: the share, in percent, of the training cost of the strongest enemy
+/// unit that the side to act can kill at its next turn (one on an active
+/// cell of the enemy in its reach), which it gains and the enemy loses; 0
+/// before E199. The side not to act counts none, as for
+/// [`CUT_THREAT_IDLE_PCT`] at 0: the side to act moves first.
+pub const KILL_THREAT_PCT: i64 = 0;
+
+/// [`KILL_THREAT_PCT`] of the training cost of the strongest unit of the
+/// side not to act on the cells the side to act can take (`theirs` when
+/// `seat` is to act, `ours` otherwise), for `seat` or against it.
+fn kill_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
+    if KILL_THREAT_PCT == 0 {
+        return 0;
+    }
+    let acting = state.to_act();
+    let (cells, victim) = if acting == seat {
+        (theirs, 1 - seat)
+    } else {
+        (ours, seat)
+    };
+    let prey = state.units(victim) & cells;
+    let level = (1..=3u8)
+        .rev()
+        .find(|&level| !(prey & state.units_of_level(level)).is_empty());
+    let value = level.map_or(0, |level| KILL_THREAT_PCT * 10 * i64::from(level) / 100);
+    if acting == seat {
+        value
+    } else {
+        -value
+    }
+}
+
 /// The training cost of the units of `seat` on active cells, if it cannot
 /// pay its upkeep, else 0.
 pub(crate) fn debt(state: &State, seat: usize) -> i64 {
@@ -1590,4 +1622,5 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + scaled(flank(state, seat), w[16])
         + l3_front(state, seat)
         + cut_threat(state, seat, ours, theirs)
+        + kill_threat(state, seat, ours, theirs)
 }
