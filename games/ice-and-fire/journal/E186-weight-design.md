@@ -114,3 +114,27 @@ lower one; threatened cells from a higher one. These effects are measured where 
 loses 43 Elo on average, so they need not hold near v044: E180 found the gold weight at 110
 (+34% in every turn) level with v044 on 1,600 pairs. The step towards them is tested on
 fresh maps before anything else.
+
+## The step towards the effects
+
+Six candidates, each on fresh maps (run
+[50478219270](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50478219270), 800 pairs
+each against `ice-and-fire-v044`, no faults). `S` moves the 13 factors whose effect is beyond
+two standard errors, `T` the five largest (gold in both phases, income in both phases, strong
+units from turn 16), each by 10% or 20% of its weight in the direction of its effect; `P`
+moves every factor in proportion to its effect, the largest by 10% or 20%. The commits
+`E186 ascent candidate` on this branch hold the weights.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E186 | S10 | +6.1 [−7.7, +19.9] |
+| E186 | S20 | −10.0 [−25.2, +5.2] |
+| E186 | T10 | +21.7 [+7.1, +36.5] |
+| E186 | T20 | −9.1 [−24.3, +6.0] |
+| E186 | P10 | +1.3 [−13.8, +16.4] |
+| E186 | P20 | +12.6 [−2.5, +27.8] |
+
+T10 is the only interval clear of zero, but T20, the same direction twice as far, is below
+v044, and the six disagree more than a smooth slope would. One screening of 800 pairs has
+often given back half its gain or more on a second run (E180), so T10 is screened again in
+E189's stack before anything is read into it.
