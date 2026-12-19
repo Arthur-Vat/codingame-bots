@@ -881,7 +881,7 @@ pub fn frontier(state: &State, seat: usize) -> (Bits, Bits) {
 /// What the tower wall of `seat` counts (E068): [`WALL`] for each of its
 /// frontier cells guarded by one of its towers.
 pub(crate) fn wall(state: &State, seat: usize) -> i64 {
-    if WALL == 0 {
+    if WALL == 0 || (state.towers() & state.active(seat)).is_empty() {
         return 0;
     }
     WALL * i64::from(frontier(state, seat).1.count())
