@@ -6,12 +6,12 @@ parent: ice-and-fire-v044
 hypothesis: A designed experiment on 15 of the search's limits and the evaluation's constants, all moved at once, measures each one's effect on game results, and the constants moved along the measured effects beat `ice-and-fire-v044`.
 change: Each run of the design sets 15 constants of the plan bot to a low or a high level around v044's.
 release: none
-sprt: pending
-elo: pending
-pairs: pending
-full_time: pending
-decision: pending
-cg_rank: not reported
+sprt: not run
+elo: none
+pairs: none
+full_time: none
+decision: dropped
+cg_rank: none
 ---
 
 ## Why
@@ -97,3 +97,25 @@ measured around the design's centre, so they say which way to step, not how far,
 the three large ones (the climb cap and the cuts' length) also cost time, which the
 screenings at CodinGame's speed include. The step towards the high levels is tested next, on
 fresh maps.
+
+## The step towards the effects
+
+Four candidates on fresh maps (run
+[50481814620](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50481814620), 800 pairs
+each against `ice-and-fire-v044`, no faults; the commits `E187 ascent candidate` hold them):
+`a6` sets the six clearest factors at their high level (`MAX_CLIMBS` 44, `LEVEL2_DISCOUNT`
+22, `CUT_LENGTH` 6, a level 2's `UPKEEP_TURNS` 4, `MIN_THINK_US` 1,400, `L3_FRONT` 28), `a8`
+adds the near-tie width at 25 and the lean step's replies at 3, `ah` takes half the step
+(38, 18, 6, 4, 1,200, 24), `af` goes further (56, 28, 7, 4, 1,800, 32, with `a8`'s two).
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E187 | a6 | −6.9 [−21.5, +7.5] |
+| E187 | a8 | −4.8 [−20.0, +10.4] |
+| E187 | ah | −8.7 [−22.8, +5.4] |
+| E187 | af | −17.8 [−33.4, −2.3] |
+
+None gains alone: the design's effects were measured around a centre that lost 21 Elo on
+average, and moving these constants from v044's values loses a little, more the farther.
+E189's stack screened `ah` with E186's `T10` weights (`tah`), which did gain twice; that
+combination is followed there. Alone, the step is dropped.
