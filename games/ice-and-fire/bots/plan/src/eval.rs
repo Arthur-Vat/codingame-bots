@@ -1162,7 +1162,7 @@ pub const TERMS: usize = 17;
 pub const WIN_FIRST: Option<i64> = Some(1000);
 
 pub const WEIGHTS: [i64; TERMS] = [
-    90, 121, 124, 86, 81, 97, 123, 92, 96, 96, 126, 121, 109, 88, 100, 100, 100,
+    90, 121, 124, 75, 81, 97, 123, 92, 96, 96, 126, 121, 109, 88, 100, 100, 100,
 ];
 
 /// E176: the game turns, first and last, in which [`PHASE_WEIGHTS`] replace
@@ -1170,7 +1170,7 @@ pub const WEIGHTS: [i64; TERMS] = [
 pub const PHASE: (u32, u32) = (5, 15);
 /// E176: the weights of the game turns of [`PHASE`]; [`WEIGHTS`] in v044.
 pub const PHASE_WEIGHTS: [i64; TERMS] = [
-    90, 121, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+    90, 121, 124, 75, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 /// Whether [`PHASE_WEIGHTS`] differ from [`WEIGHTS`].
 const PHASED: bool = {
