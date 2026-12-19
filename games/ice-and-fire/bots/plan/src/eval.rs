@@ -1070,7 +1070,7 @@ pub const TERMS: usize = 17;
 /// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
 /// fit itself lost, a quarter, a half and three quarters of the way won.
 pub const WEIGHTS: [i64; TERMS] = [
-    98, 132, 99, 69, 97, 116, 98, 110, 77, 86, 151, 145, 87, 70, 100, 100, 100,
+    66, 88, 99, 103, 97, 116, 148, 110, 115, 128, 151, 97, 87, 70, 100, 100, 100,
 ];
 
 /// E176: the game turns, first and last, in which [`PHASE_WEIGHTS`] replace
@@ -1078,7 +1078,7 @@ pub const WEIGHTS: [i64; TERMS] = [
 pub const PHASE: (u32, u32) = (5, 15);
 /// E176: the weights of the game turns of [`PHASE`]; [`WEIGHTS`] in v044.
 pub const PHASE_WEIGHTS: [i64; TERMS] = [
-    98, 88, 149, 103, 65, 78, 148, 110, 77, 128, 101, 97, 131, 106, 100, 100, 100,
+    66, 88, 99, 69, 65, 116, 148, 110, 115, 128, 151, 145, 131, 70, 100, 100, 100,
 ];
 /// Whether [`PHASE_WEIGHTS`] differ from [`WEIGHTS`].
 const PHASED: bool = {
