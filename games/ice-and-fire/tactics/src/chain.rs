@@ -223,28 +223,34 @@ fn flood_from(
         entry[usize::from(level) - 1] = bits.and_not(seen);
         seen |= bits;
     }
-    // `open[c % 4]`: cells first reached at the cost of `c` steps.
+    // `open[c]`: cells first reached at the cost of `step + c` steps; each
+    // step moves them one place down.
     let mut open = [state.active(seat), Bits::EMPTY, Bits::EMPTY, Bits::EMPTY];
     let moving = movers & state.units(seat);
     for level in 1..=max {
         let these = moving & state.units_of_level(level);
         open[0] |= these.neighbours() & enterable[usize::from(level) - 1];
     }
+    let [mut now, mut one, mut two, mut three] = open;
     let mut done = Bits::EMPTY;
     for step in 0.. {
-        let new = open[step % 4].and_not(done);
-        open[step % 4] = Bits::EMPTY;
+        let new = now.and_not(done);
         if visit(step, new) {
             return;
         }
         done |= new;
         let next = new.neighbours().and_not(done);
-        for (ahead, cells) in entry.iter().enumerate() {
-            open[(step + ahead + 1) % 4] |= next & *cells;
-        }
+        one |= next & entry[0];
+        two |= next & entry[1];
+        three |= next & entry[2];
+        (now, one, two, three) = (one, two, three, Bits::EMPTY);
         // The cells left are looked for only when a step finds none: one
         // more empty `visit` at the end is harmless, and the check is not.
-        if new.is_empty() && open.iter().all(|bits| bits.and_not(done).is_empty()) {
+        if new.is_empty()
+            && now.and_not(done).is_empty()
+            && one.and_not(done).is_empty()
+            && two.and_not(done).is_empty()
+        {
             break;
         }
     }
