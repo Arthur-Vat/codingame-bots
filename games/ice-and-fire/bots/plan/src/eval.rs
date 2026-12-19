@@ -598,7 +598,10 @@ fn on_active(state: &State, seat: usize) -> [i64; 3] {
 
 /// What the level-2 and level-3 units of `seat` count beyond the shared
 /// evaluation: less [`LEVEL2_DISCOUNT`] each level 2 (E020), plus the
-/// upkeep of the turns beyond [`UPKEEP_TURNS`] (E036).
+/// upkeep of the turns beyond [`UPKEEP_TURNS`] (E036). The evaluation counts
+/// it from the counts it shares ([`strong_units_of`]); this is for the tests
+/// and the analysis.
+#[allow(dead_code)]
 pub fn strong_units(state: &State, seat: usize) -> i64 {
     strong_units_of(on_active(state, seat))
 }
@@ -860,7 +863,10 @@ pub const L1_FREE: i64 = 5;
 /// (screened 4, 6 and 10); 0 for nothing (v038).
 pub const L1_OVER: i64 = 6;
 
-/// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141).
+/// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141). The
+/// evaluation counts it from the counts it shares ([`over_if_late`]); this is
+/// for the tests and the analysis.
+#[allow(dead_code)]
 pub(crate) fn over(state: &State, seat: usize) -> i64 {
     if L1_OVER == 0 || state.game_turn() < SPAWN_FROM {
         return 0;
@@ -1281,9 +1287,9 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     }
     let mut score = score + scaled(standing_diff, w[6]);
     if w[..6].iter().any(|&x| x != 100) {
-        for i in 0..5 {
+        for (i, &weight) in w.iter().enumerate().take(5) {
             let part = parts[0][i] - parts[1][i];
-            score += scaled(part, w[i]) - part;
+            score += scaled(part, weight) - part;
         }
         let press = pressure(margins[0]) - pressure(margins[1]);
         score += scaled(press, w[5]) - press;
