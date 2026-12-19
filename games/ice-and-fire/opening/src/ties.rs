@@ -10,7 +10,7 @@ use crate::middle;
 
 /// The game turn at which the playout stops, if the middle game has not
 /// begun.
-const STOP_TURN: u32 = 8;
+const STOP_TURN: u32 = 6;
 
 /// The greedy opening's weights, the ties of `seat` mirrored or not.
 fn params_of(seat: usize, mirrored: bool) -> Params {
