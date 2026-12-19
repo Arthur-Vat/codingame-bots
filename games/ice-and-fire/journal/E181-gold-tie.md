@@ -6,11 +6,11 @@ parent: ice-and-fire-v044
 hypothesis: Among today's near ties, preferring the plan that keeps more gold picks the plan a search one turn deeper would choose more often, and beats `ice-and-fire-v044`.
 change: E152's near-tie choice adds a bonus a piece of gold the plan keeps after our commands (`GOLD_TIE`: the width of the near ties and the bonus a gold).
 release: none
-sprt: pending
+sprt: not run
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: not reported
 ---
 
@@ -48,3 +48,26 @@ evaluation), it changes only the choice among near ties, not the search.
 | t30k3 | 30 | 3 |
 | t15g | 15 | 1,000 (the most gold first) |
 | t30g | 30 | 1,000 |
+
+## Screening
+
+Run 50468541666, against `ice-and-fire-v044`, 800 pairs a variant over 2 shards, the
+run's own maps; no faults in the variants (the baseline had 2 timeouts in t30k3's games).
+
+| Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|
+| t15k1 | −0.0 [−12.2, +12.2] |
+| t15k3 | −13.9 [−27.1, −0.7] |
+| t30k1 | −10.4 [−24.0, +3.1] |
+| t30k3 | −15.6 [−30.1, −1.3] |
+| t15g | −9.6 [−23.5, +4.3] |
+| t30g | −33.5 [−48.6, −18.6] |
+
+No variant gains: the gold kept among near ties is level at the smallest bonus and
+loses as the bonus or the width grows, most when the plan keeping the most gold wins
+every tie within 30 points. The teacher's plans keep a little more gold, but keeping
+gold is not why they are better: the gold is a side effect of other choices, and
+rewarding it for itself picks plans that leave cells or units on the table.
+Offline, the variants also agreed with the teacher less often than v044 did (t15k1
+fixed 20 disagreements and broke 43; t30g 43 and 169). Dropped; the code stays on the
+branch.
