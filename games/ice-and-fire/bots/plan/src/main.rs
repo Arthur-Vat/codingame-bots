@@ -141,19 +141,19 @@ fn limit(start: Instant, turn: u32) -> Limit {
 /// at our eighth turn in the median game (E010); 9, two beyond, won the
 /// screening (E052, E055; 8 and 10 did less; 12 with E095's order was
 /// level with 9).
-const OPENING_TURNS: usize = 8;
+const OPENING_TURNS: usize = 10;
 
 /// What the opening's plans maximize: the solo planner's weights, written
 /// out (E010), with cells 3 and income 1 rather than 4 and 3 (E034): the
 /// opening spends on land rather than on income.
 const OBJECTIVE: Objective = Objective {
-    cells: 2,
+    cells: 4,
     income: 2,
     gold: 1,
     cut: 3,
     joints: 2,
     tips: 2,
-    reach: 4,
+    reach: 8,
     voronoi: 1,
     chokes: 0,
     assign: false,
@@ -180,7 +180,7 @@ const OPENING_SAFE_SPOT: u8 = u8::MAX;
 /// How much less a cell is worth to the opening's moves and trainings for
 /// each of our units next to it (E051): 0 in v022; 2 won the screening (4
 /// did less, 8 and 16 lost).
-const OPENING_CROWD: i64 = 1;
+const OPENING_CROWD: i64 = 3;
 
 /// E133: whom the opening picks the tie order for, raw or mirrored, by a
 /// playout of both sides' greedy openings up to the handover (the order with
@@ -191,7 +191,7 @@ const TIE_PICK: TiePick = TiePick::Blue;
 /// (`Params::horizon`, E056): 15 in v023, as in v003's opening; 18 won the
 /// screening (17 and 19 did not gain, 21 lost), so that the opening buys a
 /// few more units once they spread (E051).
-const OPENING_HORIZON: i64 = 20;
+const OPENING_HORIZON: i64 = 16;
 
 /// The cells a unit is expected to take after the territories meet
 /// (`Params::after_contact`, E056): 0 in v023.
