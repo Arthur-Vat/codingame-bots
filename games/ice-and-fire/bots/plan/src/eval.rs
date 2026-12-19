@@ -1075,7 +1075,7 @@ pub const TERMS: usize = 17;
 /// so it counts this many points more, and the shared evaluation's threat on
 /// its own HQ (`WIN / 2`, which assumes it passes) is left out. `None`: v044,
 /// which counts such a chance only as a standing threat ([`standing`]).
-pub const WIN_FIRST: Option<i64> = None;
+pub const WIN_FIRST: Option<i64> = Some(250000);
 
 pub const WEIGHTS: [i64; TERMS] = [
     82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
