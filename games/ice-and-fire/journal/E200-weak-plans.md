@@ -38,3 +38,22 @@ the answers that differ from v046's:
 | 0 | 1,830.3 M (−23.9%) | 26 of 40 |
 | 30 | 2,178.5 M (−9.4%) | 16 of 40 |
 | 100 | 2,337.2 M (−2.8%) | 9 of 40 |
+
+## Screening
+
+On GitHub (`screen.yml`), each variant against `ice-and-fire-v046` (the
+candidate's file on the experiment's branch) at CodinGame's speed and time,
+on the run's own maps; no faults on either side. `swN` is `SKIP_WEAK`
+`Some(N)`; `cl72` is `MAX_CLIMBS` 72.
+
+| Run | Variant | Pairs | Elo [95%] |
+|---|---|---:|---|
+| 50547066152 | sw0 | 1,200 | −12.5 [−24.0, −0.9] |
+| | sw30 | 1,200 | +0.3 [−10.5, +11.1] |
+| | sw0cl72 | 1,200 | −21.5 [−33.1, −9.9] |
+| | sw30cl72 | 1,200 | +6.9 [−4.0, +17.9] |
+
+Skipping the replies of every plan below the best loses, more so with more
+climbs: the replies found for plans that are not played still teach the
+memory, and the climbs that follow are scored against it. With a margin of
+30 points, which skips fewer, it is level.
