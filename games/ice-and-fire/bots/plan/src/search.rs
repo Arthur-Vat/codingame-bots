@@ -136,8 +136,8 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 /// stopped on its own.
 pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     share: 100,
-    candidates: 3,
-    replies: 1,
+    candidates: 2,
+    replies: 3,
     leaf: Leaf::Think,
     free: true,
 });
@@ -152,11 +152,11 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((25, 99));
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 6 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
-const REPLY_CUTS: usize = 4 * CAP_SCALE;
+const REPLY_CUTS: usize = 2 * CAP_SCALE;
 /// Most climbs in one turn.
-const MAX_CLIMBS: usize = 44 * CAP_SCALE;
+const MAX_CLIMBS: usize = 24 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
-const REPLY_EVALS: u64 = 400 * CAP_SCALE as u64;
+const REPLY_EVALS: u64 = 220 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
