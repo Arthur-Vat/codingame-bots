@@ -6,11 +6,11 @@ parent: ice-and-fire-v044
 hypothesis: Charging a position where the opponent could pay for its chain of trainings to our HQ within two of its turns makes the search see the HQ race a turn sooner, as a search one turn deeper does, and beats `ice-and-fire-v044`.
 change: The plan bot's evaluation takes `TWO_TURN_THREAT` points from a side whose opponent cannot pay for its chain to the side's HQ at its next turn but could with one more turn's income (and, in one variant, adds them for the side's own such chance).
 release: none
-sprt: pending
+sprt: not run
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: not reported
 ---
 
@@ -47,3 +47,22 @@ All against v044, the run's own maps.
 | p1000 | 1,000, the opponent's only | |
 | s300 | 300, both sides' | |
 | pr150 | none | the pressure term's weight 150 (v044: 97) |
+
+## Screening
+
+[Run 50470073439](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50470073439), 1,600 pairs per variant over 2 shards, the run's own maps, no faults on either side.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E184 | p100 | −55.6 [−64.3, −47.0] |
+| E184 | p300 | −91.1 [−100.6, −81.7] |
+| E184 | p1000 | −99.5 [−109.2, −89.9] |
+| E184 | s300 | −202.9 [−215.8, −190.6] |
+| E184 | pr150 | −30.9 [−41.8, −20.1] |
+
+Every variant loses, and the loss grows with the charge: the bot already pays the HQ's
+defence as much as it should, or more. A fixed charge whenever the opponent is one income
+away from a chain to our HQ acts in far more positions than the races that the deep teacher
+loses, and the pressure term at 150 loses as well. Crediting our own one-income chances too
+(s300) loses most. The HQ races that the deep step sees are not answered by a static
+charge. Dropped; E186 measures the pressure weight both ways, in a designed experiment.
