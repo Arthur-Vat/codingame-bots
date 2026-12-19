@@ -816,7 +816,7 @@ pub(crate) fn kill_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) 
 /// such cell went with about 0.4 to 1.0 more active cells four turns later
 /// at game turns 8 to 12, beyond the land, gold and units held, and with
 /// none after; the salients one capture cuts off went with 1.6 to 2.6 fewer.
-pub const SALIENT_POINTS: i64 = 4;
+pub const SALIENT_POINTS: i64 = 0;
 /// E203: the last game turn that counts [`SALIENT_POINTS`].
 pub const SALIENT_UNTIL: u32 = 12;
 
@@ -867,7 +867,7 @@ pub(crate) fn safe_salients(state: &State, side: usize, exposed: Bits) -> Bits {
 /// of the other side, were it to act, would cut off; 0 before E203. The
 /// search's leaves follow the opponent's reply, so [`SALIENT_POINTS`] counts
 /// the opponent's salients there, and this term ours.
-pub const SALIENT_ACTING: i64 = 4;
+pub const SALIENT_ACTING: i64 = 0;
 
 /// [`SALIENT_POINTS`] for each safe salient of the side not to act, and
 /// [`SALIENT_ACTING`] for each of the side to act, for `seat` or against
