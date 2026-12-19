@@ -47,3 +47,53 @@ caps in many turns (E117).
 every sign reversed, so that each main effect is clear of the two-factor interactions
 (resolution IV). Two controls at v044. Each run plays 400 pairs against `ice-and-fire-v044`
 on one runner, on the same maps (seed 187). The analysis is E186's.
+
+## Results of the design
+
+Runs [50475332033](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50475332033) (controls), [50475983104](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50475983104), [50476237980](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50476237980), [50476869810](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50476869810) and [50477405382](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50477405382): 400 pairs a run, seed 187,
+no faults on either side.
+
+Elo over `ice-and-fire-v044` of each run (k01 has every factor at its high level, k17 every
+factor at its low level; the commits `E187 design run kNN` on this branch hold each run's
+constants):
+
+| Runs | +0 | +1 | +2 | +3 | +4 | +5 | +6 | +7 |
+|---|---|---|---|---|---|---|---|---|
+| k01–k08 | +12.2 | −29.6 | −20.0 | −26.1 | −11.3 | −41.9 | −13.0 | −17.4 |
+| k09–k16 | −27.0 | −15.6 | −16.5 | −27.9 | −27.0 | −11.3 | −34.0 | −38.4 |
+| k17–k24 | −71.3 | +4.3 | −11.3 | −0.9 | −14.8 | +5.2 | −48.1 | −49.8 |
+| k25–k32 | +0.9 | −20.0 | −57.0 | −10.4 | −33.1 | +10.4 | −36.6 | +0.0 |
+
+The controls scored +6.9 and −4.3. The 32 runs average −21.2 Elo (standard deviation 19.8;
+a run's noise is about 10). Every factor at its high level (k01) scored +12.2, every factor
+at its low level (k17) −71.3.
+
+Main effects (the mean Elo of a factor's high runs less that of its low runs, standard
+error 3.7: the residual spread, 14.1, is a little above the runs' noise):
+
+| Factor | Effect |
+|---|---|
+| `MAX_CLIMBS` | +17.6 |
+| `LEVEL2_DISCOUNT` | +16.3 |
+| `CUT_LENGTH` | +15.8 |
+| `UPKEEP_TURNS` of a level 2 | +8.1 |
+| `MIN_THINK_US` | +8.0 |
+| `L3_FRONT` | +7.7 |
+| `NEAR_TIE` width | +5.8 |
+| `LEAN_DEPTH` replies | +5.7 |
+| `PREY_SHARE` | −3.7 |
+| `REPLY_EVALS` | −3.4 |
+| `MEMORY_CAP` | +2.8 |
+| `REPLY_CUTS` | +2.7 |
+| `CLIMB_SHARE` | +2.3 |
+| `LEAN_DEPTH` candidates | −1.5 |
+| `MACRO_CUTS` | −0.1 |
+
+Three factors stand out: the climb cap, the level-2 discount and the length of the cuts
+offered, each worth about 16 to 18 Elo from low to high. Three more are smaller and less
+certain (about 8, z near 2.1): a level 2's upkeep turns, the least thinking time and the
+level-3 front. The others are within about two standard errors of nothing. These effects are
+measured around the design's centre, so they say which way to step, not how far, and two of
+the three large ones (the climb cap and the cuts' length) also cost time, which the
+screenings at CodinGame's speed include. The step towards the high levels is tested next, on
+fresh maps.
