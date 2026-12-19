@@ -6,11 +6,11 @@ parent: ice-and-fire-v046
 hypothesis: Cells of one side pushed into the other's land (two neighbours or more owned by the other side) that no single capture of the other side cuts off from their HQ gain land in the next turns; scoring them in the evaluation until game turn 12 steers the search towards such safe incursions and away from the opponent's, and beats `ice-and-fire-v046`.
 change: "`SALIENT_POINTS` per safe salient of the side not to act and `SALIENT_ACTING` per safe salient of the side to act (both 0 before E203, off by default), until game turn `SALIENT_UNTIL` (12): the side not to act at 2, 4, 6 or 8 points, and at 4 until turn 15; the side to act alone at 4, and both at 4."
 release: none
-sprt: pending
+sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: none
 ---
 ## Why
@@ -46,4 +46,25 @@ against 2,404.7 M); after turn 12 it returns before counting.
 
 ## Screening
 
-Pending.
+On GitHub (`screen.yml`), each variant against `ice-and-fire-v046` (the
+candidate's file on the experiment's branch) at CodinGame's speed and time,
+on the run's own maps.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50552021577 | sal2 | `SALIENT_POINTS` 2 | 800 | −13.9 [−26.8, −1.0] |
+| | sal4 | `SALIENT_POINTS` 4 | 800 | −13.0 [−26.0, −0.2] |
+| | sal6 | `SALIENT_POINTS` 6 | 800 | −3.0 [−16.0, +10.0] |
+| | sal8 | `SALIENT_POINTS` 8 | 800 | −13.9 [−27.5, −0.4] |
+| | sal4u15 | `SALIENT_POINTS` 4, `SALIENT_UNTIL` 15 | 800 | −4.8 [−17.9, +8.3] |
+| | salA4 | `SALIENT_ACTING` 4 | 800 | −7.4 [−19.8, +5.0] |
+| | sal4a4 | both at 4 | 800 | −11.7 [−25.3, +1.8] |
+
+No faults. Every variant scores below v046, four of them clearly. The
+salients that no capture cuts off went with land gains in the CodinGame
+games, but the regression held only the land, gold, units and threats
+apart, not the evaluation's own terms: the threats term (E037) already
+counts the cells such salients take next, and the cut threat (E199) those
+that one capture would cut off, so the points come on top of what the
+evaluation already sees and pull the search off its balance. Dropped; the
+switch stays off on the experiment's branch.
