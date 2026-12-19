@@ -159,7 +159,7 @@ const MAX_CLIMBS: usize = 32 * CAP_SCALE;
 /// macro cuts (the cut finder was 12% of the search's work in E197's
 /// profile of v045); `usize::MAX` for every step (v045).
 pub const CUT_STEPS: usize = usize::MAX;
-/// E197: the cut finder's length and limit for the macro cuts of our own
+/// E198: the cut finder's length and limit for the macro cuts of our own
 /// search's root, whose actions are generated once a turn: v045 uses
 /// `CUT_LENGTH` and `MACRO_CUTS` there too. In the CodinGame games, zasmu
 /// made the cuts that only 6 or 7 trainings reach about twice as often as
