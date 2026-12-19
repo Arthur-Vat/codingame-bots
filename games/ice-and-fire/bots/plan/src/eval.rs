@@ -602,6 +602,9 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
         units |= state.units_of_level(level);
     }
     let units = units & state.units(seat) & state.active(seat);
+    if units.is_empty() {
+        return 0;
+    }
     let mut within = valid.and_not(state.owned(seat));
     let mut counted = Bits::EMPTY;
     let mut steps = 0;
@@ -610,6 +613,9 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
         let here = (units & within).and_not(counted);
         steps += (distance - 1) * i64::from(here.count());
         counted |= here;
+        if counted == units {
+            return IDLE_STEP * steps;
+        }
     }
     steps += IDLE_CAP * i64::from(units.and_not(counted).count());
     IDLE_STEP * steps
@@ -691,6 +697,9 @@ pub(crate) fn stuck_with(
             parked = i64::from((here & state.movable_units()).count());
         }
         counted |= here;
+        if counted == units {
+            break;
+        }
     }
     steps += (cap - 1) * i64::from(units.and_not(counted).count());
     step * steps + park * parked
