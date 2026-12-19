@@ -116,7 +116,7 @@ pub const THREAT_QUARTERS: i64 = 6;
 /// E199: the share, in percent, of the threats term ([`THREAT_QUARTERS`])
 /// that counts for the side not to act, whose threats wait a turn while the
 /// side to act can meet them; 100 counts both sides alike, as before E199.
-pub const THREAT_IDLE_PCT: i64 = 50;
+pub const THREAT_IDLE_PCT: i64 = 100;
 
 /// The threats term: [`THREAT_QUARTERS`] for each active cell of the enemy
 /// that `seat` can take at its next turn (`theirs`), less as much for each of
