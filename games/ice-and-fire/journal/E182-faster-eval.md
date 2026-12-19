@@ -38,3 +38,18 @@ clean (two reference functions now used only by the tests and the analysis).
   games; the arena judges with the referee, which is unchanged.
 - `cargo fmt`, clippy with and without `analysis`, the tests of the engine, the tactics and
   the plan bot; the bundle is 69,595 characters and compiles alone.
+
+## Screening
+
+[Run 50475255309](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50475255309), the branch at `0195c58f1` (the
+speed-ups before the clippy commit, which changes no answer), 1,600 pairs over 2 shards, the
+run's own maps, no faults on either side.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E182 | fast | +3.5 [−3.8, +10.7] |
+
+A small gain, less than E157's +8.4 for its 30%, within noise of it. The search often stops
+at its cap of 32 climbs before its time (E117), so a faster search gains mostly in the lean
+deep step's free time (E120). Kept for a combined candidate: it changes no answer and costs
+nothing.
