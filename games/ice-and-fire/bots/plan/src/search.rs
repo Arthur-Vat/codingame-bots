@@ -60,7 +60,7 @@ use steer::Steer;
 const CAP_SCALE: usize = 1;
 /// Cells added to the opponent's cuts in its replies, beyond our own
 /// `CUT_LENGTH` (E117's teacher).
-const REPLY_CUT_EXTRA: usize = 2;
+const REPLY_CUT_EXTRA: usize = 0;
 /// A deeper teacher (E118, `research/codingame/2026-11-28-deep-teacher.md`):
 /// `Some(n)` makes the middle game's turn compare its `n` best plans, and the
 /// plan today's search would play, by what our next turn can do after each of
@@ -171,13 +171,13 @@ pub const CUT_STEPS: usize = usize::MAX;
 /// `CUT_LENGTH` and `MACRO_CUTS` there too, E199 7 and 8. In the CodinGame games, zasmu
 /// made the cuts that only 6 or 7 trainings reach about twice as often as
 /// we did.
-pub const ROOT_CUTS: (usize, usize) = (8, 12);
+pub const ROOT_CUTS: (usize, usize) = (6, 6);
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 200 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
-const CLIMB_SHARE: f64 = 0.7;
+const CLIMB_SHARE: f64 = 0.8;
 
 /// The game turn from which the search plays whatever the opening would do
 /// (E067): `None` for never (v026, where the opening plays until we can
@@ -322,7 +322,7 @@ pub const STRIKE_TURNS: i64 = 0;
 /// modeled reply. Our evaluation rates the cuts it misses lower even if the
 /// opponent does nothing, by the upkeep of the units they need and the gold
 /// they spend (`research/codingame/2026-12-05-our-cuts.md`). 0: none.
-pub const PREY_SHARE: i64 = 35;
+pub const PREY_SHARE: i64 = 15;
 
 /// The blockers offered (E044): towers on our cells that the opponent's
 /// remembered replies enter. Towers alone won the screening.
