@@ -55,3 +55,62 @@ factor whose effect is clear of noise (beyond about two standard errors) to the 
 level, and keeps the others at v044's; it is then screened against v044 on fresh maps at
 1,600 pairs, before any SPRT. The mean of the 64 runs against the controls' says how much the
 weights' joint change costs (curvature), and so how far a step can go.
+
+## Results of the design
+
+Runs [50471013650](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50471013650) (controls),
+[50471665308](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50471665308),
+[50472110157](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50472110157),
+[50472544393](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50472544393),
+[50472982376](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50472982376),
+[50473782688](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50473782688),
+[50473860681](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50473860681),
+[50474708370](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50474708370) and
+[50475166386](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50475166386): 400 pairs a run,
+seed 186, no faults on either side.
+
+Elo over `ice-and-fire-v044` of each run (d01 has every weight at +20%, d33 every weight at
+−20%; the commits `E186 design run dNN` on this branch hold each run's weights):
+
+| Runs | +0 | +1 | +2 | +3 | +4 | +5 | +6 | +7 |
+|---|---|---|---|---|---|---|---|---|
+| d01–d08 | +6.9 | +5.2 | −6.1 | −72.2 | −37.5 | −10.4 | −17.4 | −58.7 |
+| d09–d16 | −34.9 | −33.1 | −66.8 | −142.1 | −15.6 | −68.6 | −31.4 | −65.9 |
+| d17–d24 | +1.7 | −25.2 | −26.1 | −47.2 | −35.7 | −14.8 | −8.7 | −76.8 |
+| d25–d32 | −44.5 | −35.7 | −103.7 | −164.1 | −65.0 | −49.8 | −75.9 | −48.1 |
+| d33–d40 | +1.7 | +1.7 | −17.4 | −85.0 | −62.3 | −30.5 | −19.1 | −27.0 |
+| d41–d48 | −65.9 | −49.8 | −100.0 | −59.6 | −113.3 | −32.2 | −48.1 | −65.0 |
+| d49–d56 | −8.7 | +5.2 | −2.6 | −56.1 | +15.6 | −17.4 | −21.7 | −24.4 |
+| d57–d64 | −72.2 | −57.9 | −10.4 | −73.2 | −88.7 | −37.5 | −29.6 | −39.3 |
+
+The controls scored +2.6 and −9.6. The 64 runs average −43.1 Elo, with a spread (standard
+deviation 35.7) far above a run's noise (about 11): moving every weight by a fifth costs
+much, and the weights act on each other. Scaling every weight alike (d01, d33) costs nothing.
+
+Main effects (the mean Elo of a factor's high runs less that of its low runs, over the
+whole fold-over, where they are clear of the two-factor interactions; standard error 2.8 from
+the runs' noise; `L` game turns 16 and later, `E` game turns 5 to 15):
+
+| Term | `E` effect | `L` effect |
+|---|---|---|
+| gold | +15.9 | +10.7 |
+| 3 × income | +13.2 | +15.2 |
+| 4 × active cells | +9.3 | +0.8 |
+| units | −2.6 | −3.1 |
+| towers | −1.4 | −1.8 |
+| pressure | −0.7 | +4.1 |
+| standing | −1.9 | −1.8 |
+| debt | −6.6 | +0.9 |
+| shape | −9.8 | −7.0 |
+| strong units | −2.6 | −12.4 |
+| idle units | −8.2 | −5.3 |
+| threatened cells | +7.3 | +7.5 |
+| mines | +2.7 | −0.7 |
+| wall | −1.5 | −9.5 |
+
+Gold and income gain from a higher weight in both phases, active cells in turns 5 to 15; the
+shape, the idle units, the strong units (from turn 16) and the wall (from turn 16) from a
+lower one; threatened cells from a higher one. These effects are measured where the bot
+loses 43 Elo on average, so they need not hold near v044: E180 found the gold weight at 110
+(+34% in every turn) level with v044 on 1,600 pairs. The step towards them is tested on
+fresh maps before anything else.
