@@ -44,7 +44,7 @@ use ice_and_fire_tactics::chain::{chain_to, cost_to, cost_to_moving, UNREACHABLE
 use ice_and_fire_tactics::cut::FxHasher;
 use ice_and_fire_tactics::eval::WIN;
 
-use crate::actions::{generate, xy, Action, CUT_LENGTH};
+use crate::actions::{generate, generate_with, xy, Action, CUT_LENGTH};
 use crate::eval::eval;
 use crate::strategy::Guide;
 
@@ -155,6 +155,10 @@ const MEMORY_CAP: usize = 8 * CAP_SCALE;
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn.
 const MAX_CLIMBS: usize = 32 * CAP_SCALE;
+/// E197: the steps of a climb, from its first, whose actions include the
+/// macro cuts (the cut finder was 12% of the search's work in E197's
+/// profile of v045); `usize::MAX` for every step (v045).
+pub const CUT_STEPS: usize = usize::MAX;
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop
@@ -653,6 +657,7 @@ impl Search {
         let mut gains = Gains::default();
         let mut actions = Vec::new();
         let mut order = Vec::new();
+        let mut steps = 0usize;
         while cur.outcome().is_none() && !self.spent() {
             if commands.is_empty() && cached {
                 match &self.root_actions {
@@ -668,7 +673,7 @@ impl Search {
                     }
                 }
             } else {
-                generate(&cur, &mut actions);
+                generate_with(&cur, &mut actions, steps < CUT_STEPS);
                 self.add_pieces(&mut actions);
             }
             blockers(&cur, memory, &mut actions);
@@ -729,6 +734,7 @@ impl Search {
             commands.extend_from_slice(actions[index].commands());
             cur = next;
             cur_score = score;
+            steps += 1;
         }
         for (k, gain) in gains {
             let hint = self.hints.entry(k).or_insert(gain);

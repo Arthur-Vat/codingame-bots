@@ -195,6 +195,11 @@ pub fn xy(cell: usize) -> (u8, u8) {
 /// The actions for the player to act in `state`, in `out` (cleared first), in
 /// a fixed order.
 pub fn generate(state: &State, out: &mut Vec<Action>) {
+    generate_with(state, out, true);
+}
+
+/// [`generate`], with the macro cuts only when `with_cuts` (E197).
+pub fn generate_with(state: &State, out: &mut Vec<Action>, with_cuts: bool) {
     out.clear();
     if state.outcome().is_some() {
         return;
@@ -346,9 +351,11 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
 
     // Macro actions: the best cuts, and the lethal chain. A cut of one
     // training is a single training already.
-    for cut in cuts(state, CUT_LENGTH, gold, MACRO_CUTS) {
-        if cut.commands.len() > 1 {
-            out.push(Action::Many(cut.commands));
+    if with_cuts {
+        for cut in cuts(state, CUT_LENGTH, gold, MACRO_CUTS) {
+            if cut.commands.len() > 1 {
+                out.push(Action::Many(cut.commands));
+            }
         }
     }
     if let Some(chain) = chain_to(state, HQ[1 - me], gold) {
