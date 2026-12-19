@@ -867,7 +867,7 @@ pub(crate) fn safe_salients(state: &State, side: usize, exposed: Bits) -> Bits {
 /// of the other side, were it to act, would cut off; 0 before E203. The
 /// search's leaves follow the opponent's reply, so [`SALIENT_POINTS`] counts
 /// the opponent's salients there, and this term ours.
-pub const SALIENT_ACTING: i64 = 4;
+pub const SALIENT_ACTING: i64 = 0;
 
 /// [`SALIENT_POINTS`] for each safe salient of the side not to act, and
 /// [`SALIENT_ACTING`] for each of the side to act, for `seat` or against
