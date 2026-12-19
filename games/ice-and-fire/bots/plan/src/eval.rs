@@ -574,6 +574,104 @@ pub fn shape(state: &State, seat: usize) -> i64 {
     SHAPE * (weakness(state, 1 - seat) - weakness(state, seat))
 }
 
+/// E196: what a cell that one capture of the enemy's next turn would cut
+/// off costs its side, in quarters ([`exposed_cut`]): 0 for none (v045). In
+/// the CodinGame games, a side's units next to the enemy's land that the
+/// enemy cannot kill or cut off, by the cells one of their steps would cut
+/// off, went with that side's land four turns later (+1.1 to +1.5 cells
+/// for each such cell, beyond the land and gold it held), while the
+/// threatened cells' term counts only the cells taken, not those cut off.
+pub const CUT_THREAT_QUARTERS: i64 = 0;
+/// E196: the share, in percent, of [`CUT_THREAT_QUARTERS`] for the side
+/// that does not act next, whose cut can be met first.
+pub const CUT_THREAT_IDLE_PCT: i64 = 100;
+
+/// The most cells of `active` (the land of the side whose HQ is `root`)
+/// that a capture of one cell of `exposed` cuts off from `root`, the
+/// captured cell left out, by the floods of [`weakness_joints`], each
+/// territory and set of joints searched once ([`CUTS`]).
+pub fn exposed_cut(active: Bits, root: usize, exposed: Bits) -> i64 {
+    if !active.test(root) {
+        return 0;
+    }
+    let left = (possibly_cut(active) & exposed).and_not(Bits::cell(root));
+    if left.is_empty() {
+        return 0;
+    }
+    let index = slot_of(active, left, root.min(1), CUT_SLOTS);
+    let hit = CUTS.with(|cache| {
+        let slot = &cache.borrow()[index];
+        (slot.0 == active && slot.1 == left).then_some(slot.2)
+    });
+    if let Some(value) = hit {
+        return value;
+    }
+    let value = most_cut(active, root, left);
+    CUTS.with(|cache| cache.borrow_mut()[index] = (active, left, value));
+    value
+}
+
+/// Slots of the cache of [`exposed_cut`], a power of two.
+const CUT_SLOTS: usize = 1 << 12;
+
+thread_local! {
+    /// [`exposed_cut`] by territory and joints looked at (the HQ is the one
+    /// the territory holds).
+    static CUTS: std::cell::RefCell<Vec<(Bits, Bits, i64)>> =
+        std::cell::RefCell::new(vec![(Bits::EMPTY, Bits::EMPTY, 0); CUT_SLOTS]);
+}
+
+/// The most cells that taking one cell of `left` away from `active` cuts off
+/// from `root`, with the layered floods of [`weakness_joints`].
+fn most_cut(active: Bits, root: usize, mut left: Bits) -> i64 {
+    let total = active.count();
+    let mut most = 0u32;
+    let mut seen = Bits::cell(root);
+    while !left.is_empty() {
+        let layer = (seen.neighbours() & active).and_not(seen);
+        if layer.is_empty() {
+            most = most.max(total - 1 - seen.count());
+            break;
+        }
+        for v in (layer & left).iter() {
+            let rest = active.and_not(Bits::cell(v));
+            let mut region = seen;
+            loop {
+                let next = (region | region.neighbours()) & rest;
+                if next == region {
+                    break;
+                }
+                region = next;
+            }
+            most = most.max(total - 1 - region.count());
+        }
+        left = left.and_not(layer);
+        seen |= layer;
+    }
+    i64::from(most)
+}
+
+/// E196: the cut threat term for `seat`: [`CUT_THREAT_QUARTERS`] for each
+/// cell of the enemy's that one capture of ours at our next turn cuts off,
+/// less the same for ours, the side not to act counting
+/// [`CUT_THREAT_IDLE_PCT`]%. `ours` and `theirs` are the active cells of
+/// each side that the other can take at its next turn.
+fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
+    if CUT_THREAT_QUARTERS == 0 {
+        return 0;
+    }
+    let share = |side: usize| {
+        if side == state.to_act() {
+            100
+        } else {
+            CUT_THREAT_IDLE_PCT
+        }
+    };
+    let gain = exposed_cut(state.active(1 - seat), HQ[1 - seat], theirs) * share(seat);
+    let loss = exposed_cut(state.active(seat), HQ[seat], ours) * share(1 - seat);
+    CUT_THREAT_QUARTERS * (gain - loss) / 400
+}
+
 /// The training cost of the units of `seat` on active cells, if it cannot
 /// pay its upkeep, else 0.
 pub(crate) fn debt(state: &State, seat: usize) -> i64 {
@@ -1388,4 +1486,5 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + scaled(voronoi(state, seat), w[15])
         + scaled(flank(state, seat), w[16])
         + l3_front(state, seat)
+        + cut_threat(state, seat, ours, theirs)
 }

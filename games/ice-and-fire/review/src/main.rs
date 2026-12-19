@@ -31,6 +31,7 @@ mod bank;
 mod capabilities;
 mod codingame;
 mod early;
+mod incursions;
 mod judge;
 mod mincut;
 mod opening;
@@ -444,6 +445,28 @@ enum Command {
         kinds: Vec<String>,
         /// The last game turn written.
         #[arg(long, default_value_t = 15)]
+        turns: u32,
+    },
+    /// Prints, as CSV, each side's incursions in the CodinGame games: its
+    /// units next to the enemy's land that the enemy cannot kill or cut off
+    /// this turn, the cells they may enter and the cut they threaten, a row
+    /// a side and game turn (`incursions.rs`).
+    CodingameIncursions {
+        /// The game's data directory, for example `data/ice-and-fire`.
+        #[arg(long)]
+        data: PathBuf,
+        /// Our nickname on CodinGame, for games whose index has no seat.
+        #[arg(long)]
+        me: String,
+        /// The kinds of games to use, separated by commas.
+        #[arg(long, value_delimiter = ',', default_values_t = ["ranking".to_string(), "test".to_string(), "replay".to_string()])]
+        kinds: Vec<String>,
+        /// Only the games of these players, separated by commas (all when
+        /// empty).
+        #[arg(long, value_delimiter = ',')]
+        names: Vec<String>,
+        /// The last game turn written.
+        #[arg(long, default_value_t = 40)]
         turns: u32,
     },
     /// Prints the result of a test day (ADR 0067), read from its batch
@@ -1158,6 +1181,24 @@ fn run(cli: Cli) -> Result<(), String> {
             let text = early::run(
                 &profiles::Request {
                     kinds,
+                    ..every_game(data, me, 1)
+                },
+                turns,
+            )?;
+            print!("{text}");
+            Ok(())
+        }
+        Command::CodingameIncursions {
+            data,
+            me,
+            kinds,
+            names,
+            turns,
+        } => {
+            let text = incursions::run(
+                &profiles::Request {
+                    kinds,
+                    players: names,
                     ..every_game(data, me, 1)
                 },
                 turns,
