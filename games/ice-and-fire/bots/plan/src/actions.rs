@@ -368,7 +368,7 @@ pub fn generate(state: &State, out: &mut Vec<Action>) {
 /// mine spot may take for [`spot_chains`] to offer it: the owner,
 /// 2026-12-04, "training units to reach unclaimed mine spots that could be
 /// reached easily". 0 for none (v038).
-pub const SPOT_REACH: i64 = 0;
+pub const SPOT_REACH: i64 = 2;
 
 /// E141: the last game turn on which [`SPOT_REACH`] acts, from
 /// [`SPAWN_FROM`].

@@ -210,7 +210,7 @@ pub(crate) fn surplus(state: &State, seat: usize) -> i64 {
 /// The last game turn on which a safe mine counts [`EARLY_MINE_BONUS`] more
 /// and one more per [`EARLY_MINE_PER_CELLS`] active cells (E058): 0 for
 /// none (v024); 15 won the screening (12 and 18 did less).
-pub const EARLY_MINE_TURN: u32 = 17;
+pub const EARLY_MINE_TURN: u32 = 13;
 
 /// What a safe mine counts more until [`EARLY_MINE_TURN`] (E058): 6 won the
 /// screening (4 and 8 did less). E189: 4, with the rest of E188's low corner.
@@ -230,7 +230,7 @@ const SHAPE: i64 = 2;
 /// its distance from it, fully up to [`SHAPE_NEAR`] steps, then less and
 /// less to nothing at [`SHAPE_FAR`]. 1 with 3 steps (k3) is
 /// ice-and-fire-v032: +75.4 and +67.7 in screening on two seeds.
-pub const SHAPE_REACH: u8 = 1;
+pub const SHAPE_REACH: u8 = 2;
 /// See [`SHAPE_REACH`]: 3 before E189. E189: 2, with the rest of E190's step.
 pub const SHAPE_NEAR: u8 = 2;
 /// See [`SHAPE_REACH`].
@@ -652,7 +652,7 @@ pub const IDLE_STEP: i64 = 1;
 pub const IDLE_CAP: i64 = 3;
 
 /// The highest level of a unit counted (E060).
-pub const IDLE_LEVEL: u8 = 2;
+pub const IDLE_LEVEL: u8 = 3;
 
 /// What the units of `seat` on its active cells cost it for standing away
 /// from the cells that are not its own (E060).
