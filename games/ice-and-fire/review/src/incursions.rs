@@ -35,9 +35,10 @@ use ice_and_fire_engine::{Bits, Outcome, State, HQ};
 
 use crate::profiles::{prepare, read_index, Request};
 use crate::replay::{replay, Game};
+use crate::trace::best_cut_within;
 
 /// The CSV header of `codingame-incursions`.
-pub const HEADER: &str = "game_id,kind,seat,player,opponent,won,turn,active,enemy_active,gold,enemy_gold,units,l1,l2,l3,contact,contact_l1,contact_l2,contact_l3,safe,safe_l1,safe_l2,safe_l3,safe_into1,safe_into2,safe_threat,safe_threat_max,killable,cuttable,salient,salient_safe\n";
+pub const HEADER: &str = "game_id,kind,seat,player,opponent,won,turn,active,enemy_active,gold,enemy_gold,units,l1,l2,l3,contact,contact_l1,contact_l2,contact_l3,safe,safe_l1,safe_l2,safe_l3,safe_into1,safe_into2,safe_threat,safe_threat_max,killable,cuttable,salient,salient_safe,x_cut5,x_cut5_cost,x_cut7,x_took\n";
 
 /// The cells of `region` connected to `start` within it.
 fn flood(region: Bits, start: usize) -> Bits {
@@ -168,7 +169,7 @@ fn game_rows(
         Some(Outcome::Draw) => None,
         None => recorded_winner,
     };
-    for step in &game.steps {
+    for (ply, step) in game.steps.iter().enumerate() {
         let state = &step.state;
         if state.game_turn() > turns {
             break;
@@ -222,6 +223,13 @@ fn game_rows(
                 }
             }
         }
+        // What `x`, to act, could cut off of `y`'s land with its gold, and
+        // the active cells of `y` it took or cut off in this turn.
+        let gold = state.gold(x);
+        let (cut5, cut5_cost) = best_cut_within(state, x, gold, 5, 8);
+        let (cut7, _) = best_cut_within(state, x, gold, 7, 16);
+        let after = game.steps.get(ply + 1).map_or(&game.end, |s| &s.state);
+        let took = i64::from(state.active(y).count()) - i64::from(after.active(y).count());
         let won = match winner {
             Some(w) if w == y => "1",
             Some(_) => "0",
@@ -258,6 +266,9 @@ fn game_rows(
             c[20],
             c[21]
         );
+        // The same row's last columns, on the side to act.
+        out.pop();
+        let _ = writeln!(out, ",{cut5},{cut5_cost},{cut7},{took}");
     }
 }
 
