@@ -609,7 +609,7 @@ pub fn shape(state: &State, seat: usize) -> i64 {
 pub const CUT_THREAT_QUARTERS: i64 = 3;
 /// E196: the share, in percent, of [`CUT_THREAT_QUARTERS`] for the side
 /// that does not act next, whose cut can be met first: 0 since E199.
-pub const CUT_THREAT_IDLE_PCT: i64 = 25;
+pub const CUT_THREAT_IDLE_PCT: i64 = 0;
 /// E196: the share, in percent, of the training cost of the units on the
 /// cells a cut threat would cut off that counts with them, in points.
 pub const CUT_THREAT_UNIT_PCT: i64 = 0;
@@ -819,7 +819,7 @@ pub(crate) fn debt(state: &State, seat: usize) -> i64 {
 }
 
 /// How much less than its training cost a level-2 unit is worth (E020).
-pub const LEVEL2_DISCOUNT: i64 = 20;
+pub const LEVEL2_DISCOUNT: i64 = 10;
 
 /// The turns of upkeep the evaluation charges for a level-2 and a level-3
 /// unit (E036); the shared evaluation charges 3, its weight of income.

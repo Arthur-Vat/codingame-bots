@@ -150,11 +150,11 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 pub const NEAR_TIE: Option<(i64, usize)> = Some((10, 99));
 
 /// Replies kept in the memory.
-const MEMORY_CAP: usize = 10 * CAP_SCALE;
+const MEMORY_CAP: usize = 6 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
-const REPLY_CUTS: usize = 4 * CAP_SCALE;
+const REPLY_CUTS: usize = 2 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
-pub(crate) const MAX_CLIMBS: usize = 64 * CAP_SCALE;
+pub(crate) const MAX_CLIMBS: usize = 48 * CAP_SCALE;
 /// E200: a new plan whose score against the memory is no more than the best
 /// final score of the plans whose replies were searched, less this margin in
 /// points, has its own replies left unsearched, and its first action banned
@@ -177,7 +177,7 @@ const REPLY_EVALS: u64 = 200 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
-const CLIMB_SHARE: f64 = 0.8;
+const CLIMB_SHARE: f64 = 0.7;
 
 /// The game turn from which the search plays whatever the opening would do
 /// (E067): `None` for never (v026, where the opening plays until we can
@@ -322,7 +322,7 @@ pub const STRIKE_TURNS: i64 = 0;
 /// modeled reply. Our evaluation rates the cuts it misses lower even if the
 /// opponent does nothing, by the upkeep of the units they need and the gold
 /// they spend (`research/codingame/2026-12-05-our-cuts.md`). 0: none.
-pub const PREY_SHARE: i64 = 35;
+pub const PREY_SHARE: i64 = 15;
 
 /// The blockers offered (E044): towers on our cells that the opponent's
 /// remembered replies enter. Towers alone won the screening.
