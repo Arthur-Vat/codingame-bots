@@ -152,7 +152,7 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 /// a plan keeps: the width of the near ties in points, in place of
 /// [`NEAR_TIE`]'s, and the points a piece of gold left after our commands
 /// adds to the mean of the plan's worst replies. `None`: v044.
-pub const GOLD_TIE: Option<(i64, i64)> = None;
+pub const GOLD_TIE: Option<(i64, i64)> = Some((30, 1000));
 
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
