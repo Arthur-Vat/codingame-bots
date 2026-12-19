@@ -115,7 +115,8 @@ pub const THREAT_QUARTERS: i64 = 6;
 
 /// E199: the share, in percent, of the threats term ([`THREAT_QUARTERS`])
 /// that counts for the side not to act, whose threats wait a turn while the
-/// side to act can meet them; 100 counts both sides alike, as before E199.
+/// side to act can meet them; 100 counts both sides alike (v045 and v046,
+/// E199 screened 25 and 50).
 pub const THREAT_IDLE_PCT: i64 = 100;
 
 /// The threats term: [`THREAT_QUARTERS`] for each active cell of the enemy
@@ -600,12 +601,11 @@ pub fn shape(state: &State, seat: usize) -> i64 {
 
 /// E196: what a cell that one capture of the enemy's next turn would cut
 /// off costs its side, in quarters ([`exposed_cut`]): 0 for none (v045), 4
-/// since E199. In
-/// the CodinGame games, a side's units next to the enemy's land that the
-/// enemy cannot kill or cut off, by the cells one of their steps would cut
-/// off, went with that side's land four turns later (+1.1 to +1.5 cells
-/// for each such cell, beyond the land and gold it held), while the
-/// threatened cells' term counts only the cells taken, not those cut off.
+/// since E199. In the CodinGame games, a side's units next to the enemy's
+/// land that the enemy cannot kill or cut off, by the cells one of their
+/// steps would cut off, went with that side's land four turns later (+1.1 to
+/// +1.5 cells for each such cell, beyond the land and gold it held), while
+/// the threatened cells' term counts only the cells taken, not those cut off.
 pub const CUT_THREAT_QUARTERS: i64 = 4;
 /// E196: the share, in percent, of [`CUT_THREAT_QUARTERS`] for the side
 /// that does not act next, whose cut can be met first: 0 since E199.

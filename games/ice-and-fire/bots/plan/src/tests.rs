@@ -661,6 +661,50 @@ fn a_cell_that_cuts_others_off_weakens_its_side() {
     assert_eq!(crate::eval::shape(&state, 0), 0);
 }
 
+/// E196: the most cells one capture of an exposed cell cuts off from its
+/// side's HQ, against a brute force that takes each exposed cell away and
+/// floods its side's land again from the HQ; the second call is answered by
+/// the cache.
+#[test]
+fn the_cut_threat_finds_the_largest_cut_of_one_capture() {
+    use crate::eval::{exposed, exposed_cut, CutUnits, CUT_THREAT_QUARTERS, CUT_THREAT_UNIT_PCT};
+    use ice_and_fire_engine::HQ;
+    if CUT_THREAT_QUARTERS == 0 || CUT_THREAT_UNIT_PCT != 0 {
+        return;
+    }
+    let mut cuts = 0;
+    for seed in 1..40 {
+        for state in positions(seed, &PHASES) {
+            for side in 0..2 {
+                let active = state.active(side);
+                let cells = exposed(&state, side);
+                let mut most = 0i64;
+                if active.test(HQ[side]) {
+                    for v in cells.and_not(Bits::cell(HQ[side])).iter() {
+                        let rest = active.and_not(Bits::cell(v));
+                        let mut region = Bits::cell(HQ[side]);
+                        loop {
+                            let next = (region | region.neighbours()) & rest;
+                            if next == region {
+                                break;
+                            }
+                            region = next;
+                        }
+                        most = most.max(i64::from(rest.and_not(region).count()));
+                    }
+                }
+                for _ in 0..2 {
+                    let units = CutUnits::of(&state, side);
+                    let found = exposed_cut(active, HQ[side], cells, units);
+                    assert_eq!(found, CUT_THREAT_QUARTERS * most, "seed {seed} side {side}");
+                }
+                cuts += usize::from(most > 0);
+            }
+        }
+    }
+    assert!(cuts > 0);
+}
+
 #[test]
 fn cells_the_enemy_can_take_next_turn_count_less() {
     use crate::eval::threatened;
