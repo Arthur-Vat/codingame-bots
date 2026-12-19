@@ -101,7 +101,7 @@ use ice_and_fire_tactics::eval::{
 /// E141: the game turn from which the switches that curb the level-1
 /// trainings count ([`CROWD`], [`CROWD_BACK`], [`L1_OVER`], and the generator's
 /// `DEAD_END`).
-pub const SPAWN_FROM: u32 = 11;
+pub const SPAWN_FROM: u32 = 8;
 
 /// The lowest level of a unit whose moves count in [`exposed`] (E037): 1 to
 /// 3, or 4 for none (v016). Level 2 won the screening.
@@ -582,7 +582,7 @@ pub const MARGIN_MOVER_LEVEL: u8 = 2;
 /// A walk through our own land toward free or enemy cells then raises the
 /// score at each step, as the top bots' units walk for several turns; 2 won
 /// the screening (1, 3 and 4 did a little less).
-pub const IDLE_STEP: i64 = 3;
+pub const IDLE_STEP: i64 = 1;
 
 /// The farthest distance counted (E060).
 pub const IDLE_CAP: i64 = 4;
@@ -792,7 +792,7 @@ pub const L1_FREE: i64 = 4;
 /// E141: what each level-1 unit of a side on its active cells beyond
 /// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]: 6 since E141
 /// (screened 4, 6 and 10); 0 for nothing (v038).
-pub const L1_OVER: i64 = 9;
+pub const L1_OVER: i64 = 4;
 
 /// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141).
 pub(crate) fn over(state: &State, seat: usize) -> i64 {
