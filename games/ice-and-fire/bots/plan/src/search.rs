@@ -115,7 +115,7 @@ pub struct Lean {
 /// E120: the smallest time, in microseconds at CodinGame's time scale
 /// (multiplied by `CG_TIME_SCALE`), a `Think` leaf of a free-time deep step
 /// gets; with less, the leaf is skipped.
-const MIN_THINK_US: f64 = 1200.0;
+const MIN_THINK_US: f64 = 1400.0;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
 /// percent of the tries of today's search.
 const FREE_TRIES_PCT: u128 = 50;
@@ -154,7 +154,7 @@ const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn.
-const MAX_CLIMBS: usize = 38 * CAP_SCALE;
+const MAX_CLIMBS: usize = 44 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop
