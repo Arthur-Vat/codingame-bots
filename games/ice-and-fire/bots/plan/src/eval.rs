@@ -113,6 +113,30 @@ pub const MOVER_LEVEL: u8 = 2;
 /// with the rest of E190's step.
 pub const THREAT_QUARTERS: i64 = 6;
 
+/// E199: the share, in percent, of the threats term ([`THREAT_QUARTERS`])
+/// that counts for the side not to act, whose threats wait a turn while the
+/// side to act can meet them; 100 counts both sides alike, as before E199.
+pub const THREAT_IDLE_PCT: i64 = 100;
+
+/// The threats term: [`THREAT_QUARTERS`] for each active cell of the enemy
+/// that `seat` can take at its next turn (`theirs`), less as much for each of
+/// its own the enemy can take (`ours`), the side not to act counting
+/// [`THREAT_IDLE_PCT`] of it.
+fn threat_points(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
+    let (theirs, ours) = (i64::from(theirs.count()), i64::from(ours.count()));
+    if THREAT_IDLE_PCT == 100 {
+        return THREAT_QUARTERS * (theirs - ours) / 4;
+    }
+    let share = |side: usize| {
+        if side == state.to_act() {
+            100
+        } else {
+            THREAT_IDLE_PCT
+        }
+    };
+    THREAT_QUARTERS * (theirs * share(seat) - ours * share(1 - seat)) / 400
+}
+
 /// The units of `seat` whose moves count in [`exposed`]: those on its active
 /// cells of at least [`MOVER_LEVEL`], all of which may move at its next turn.
 pub(crate) fn movers(state: &State, seat: usize) -> Bits {
@@ -728,18 +752,27 @@ fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
         }
     };
     let enemy = 1 - seat;
-    let gain = exposed_cut(
-        state.active(enemy),
-        HQ[enemy],
-        theirs,
-        CutUnits::of(state, enemy),
-    );
-    let loss = exposed_cut(
-        state.active(seat),
-        HQ[seat],
-        ours,
-        CutUnits::of(state, seat),
-    );
+    // A side whose share is 0 needs no search.
+    let gain = if share(seat) == 0 {
+        0
+    } else {
+        exposed_cut(
+            state.active(enemy),
+            HQ[enemy],
+            theirs,
+            CutUnits::of(state, enemy),
+        )
+    };
+    let loss = if share(enemy) == 0 {
+        0
+    } else {
+        exposed_cut(
+            state.active(seat),
+            HQ[seat],
+            ours,
+            CutUnits::of(state, seat),
+        )
+    };
     (gain * share(seat) - loss * share(enemy)) / 400
 }
 
@@ -1529,7 +1562,6 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     } else {
         (exposed(state, seat), exposed(state, 1 - seat))
     };
-    let threats = i64::from(theirs.count()) - i64::from(ours.count());
     score - stuck(state, seat) + stuck(state, 1 - seat) - crowd(state, seat)
         + crowd(state, 1 - seat)
         - crowd_back(state, seat)
@@ -1547,7 +1579,7 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
             w[9],
         )
         + scaled(-idle(state, seat) + idle(state, 1 - seat), w[10])
-        + scaled(THREAT_QUARTERS * threats / 4, w[11])
+        + scaled(threat_points(state, seat, ours, theirs), w[11])
         + scaled(
             mines(state, seat, ours) - mines(state, 1 - seat, theirs),
             w[12],
