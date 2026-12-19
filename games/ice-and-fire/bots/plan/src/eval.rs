@@ -152,7 +152,7 @@ pub fn threatened(state: &State, seat: usize) -> i64 {
 
 /// The active cells of a side for which each of its mines counts one more
 /// than its income (E033).
-pub const MINE_PER_CELLS: i64 = 3;
+pub const MINE_PER_CELLS: i64 = 5;
 
 /// What each mine of a side with `cells` active cells counts beyond its
 /// income.
@@ -582,7 +582,7 @@ pub const MARGIN_MOVER_LEVEL: u8 = 2;
 /// A walk through our own land toward free or enemy cells then raises the
 /// score at each step, as the top bots' units walk for several turns; 2 won
 /// the screening (1, 3 and 4 did a little less).
-pub const IDLE_STEP: i64 = 3;
+pub const IDLE_STEP: i64 = 1;
 
 /// The farthest distance counted (E060).
 pub const IDLE_CAP: i64 = 4;
@@ -787,7 +787,7 @@ pub(crate) fn claimed_spots(state: &State, seat: usize, exposed: Bits) -> Bits {
 /// E141: the level-1 units of a side on its active cells that cost nothing,
 /// from game turn [`SPAWN_FROM`]; each beyond them costs [`L1_OVER`]. 5
 /// since E141 (screened 4 and 5).
-pub const L1_FREE: i64 = 4;
+pub const L1_FREE: i64 = 6;
 
 /// E141: what each level-1 unit of a side on its active cells beyond
 /// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]: 6 since E141
