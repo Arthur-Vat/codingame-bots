@@ -168,7 +168,7 @@ pub fn dead_end(state: &State, me: usize, level1: Bits, cell: usize) -> bool {
 /// Cuts offered as macro actions.
 pub const MACRO_CUTS: usize = 3;
 /// Longest cut, in trainings: 5 since E014 (4 before).
-pub const CUT_LENGTH: usize = 6;
+pub const CUT_LENGTH: usize = 4;
 
 /// One step of a plan: a command, or a short chain of commands that go
 /// together.
