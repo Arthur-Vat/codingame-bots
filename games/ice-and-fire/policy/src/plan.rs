@@ -130,6 +130,34 @@ impl Planner<'_> {
     /// that the gold pays for. Each cell costs the cheapest level that may
     /// enter it in the present state (RULES.md, "Capture").
     fn cheapest_chain(&self) -> Option<Vec<Command>> {
+        if self.out_of_reach() {
+            debug_assert!(self.search_chain().is_none());
+            return None;
+        }
+        self.search_chain()
+    }
+
+    /// Whether no chain can reach the enemy HQ: every chain trains the HQ
+    /// and each cell between it and our land, 10 gold at least each, so the
+    /// gold must pay for as many trainings as the HQ is steps away from our
+    /// active cells, through any cells.
+    fn out_of_reach(&self) -> bool {
+        let gold = self.s.gold(self.seat);
+        let mut near = self.s.active(self.seat);
+        let mut steps = 0;
+        while !near.test(self.target) {
+            steps += 1;
+            let grown = near | near.neighbours();
+            if 10 * steps > gold || grown == near {
+                return true;
+            }
+            near = grown;
+        }
+        false
+    }
+
+    /// [`Planner::cheapest_chain`] by Dijkstra's search.
+    fn search_chain(&self) -> Option<Vec<Command>> {
         const FAR: i64 = i64::MAX;
         let max = self.s.league().max_level();
         let enter: Vec<Bits> = (1..=max)

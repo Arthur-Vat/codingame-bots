@@ -22,6 +22,39 @@ const COLUMN_11: u64 = COLUMN_0 << 11;
 /// The first row of a limb.
 const ROW_0: u64 = (1 << SIZE) - 1;
 
+/// `AROUND[cell]`: the words of the cells next to `cell`.
+static AROUND: [[u64; 3]; CELLS] = around_table();
+
+const fn around_table() -> [[u64; 3]; CELLS] {
+    let mut table = [[0u64; 3]; CELLS];
+    let mut cell = 0;
+    while cell < CELLS {
+        let (x, y) = (cell % SIZE, cell / SIZE);
+        let mut next = [usize::MAX; 4];
+        if y > 0 {
+            next[0] = cell - SIZE;
+        }
+        if y + 1 < SIZE {
+            next[1] = cell + SIZE;
+        }
+        if x > 0 {
+            next[2] = cell - 1;
+        }
+        if x + 1 < SIZE {
+            next[3] = cell + 1;
+        }
+        let mut i = 0;
+        while i < 4 {
+            if next[i] != usize::MAX {
+                table[cell][next[i] / LIMB] |= 1 << (next[i] % LIMB);
+            }
+            i += 1;
+        }
+        cell += 1;
+    }
+    table
+}
+
 /// A set of cells.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Bits([u64; 3]);
@@ -38,6 +71,13 @@ impl Bits {
         let mut bits = Bits::EMPTY;
         bits.set(cell);
         bits
+    }
+
+    /// The neighbours of `cell`: `Bits::cell(cell).neighbours()`, from a
+    /// table.
+    #[inline]
+    pub fn around(cell: usize) -> Bits {
+        Bits(AROUND[cell])
     }
 
     /// Whether `cell` is in the set.

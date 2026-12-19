@@ -147,6 +147,48 @@ pub fn costs_moving(state: &State, seat: usize, movers: Bits) -> [i64; CELLS] {
     costs
 }
 
+/// The first cell trained on the cheapest chain to `goal` that
+/// [`Reach::new`]`(state, seat, false)` finds, when it costs at most `limit`
+/// gold: `Reach::new(..).path(goal).first()`, found on bitboards. The cells
+/// are reached a layer of one step of 10 gold at a time, as in [`cost_to`];
+/// the chain is then walked back from `goal`, each cell's predecessor being
+/// the neighbour of the layer a step of its price back with the lowest
+/// index, which is the first one `Reach::new` settles.
+fn first_step(state: &State, seat: usize, goal: usize, limit: i64) -> Option<usize> {
+    const LAYERS: usize = 40;
+    if limit / 10 >= LAYERS as i64 {
+        let reach = Reach::new(state, seat, false);
+        if reach.cost[goal] == UNREACHABLE || reach.cost[goal] > limit {
+            return None;
+        }
+        return reach.path(goal).first().copied();
+    }
+    let mut layers = [Bits::EMPTY; LAYERS];
+    let mut found = None;
+    flood_from(state, seat, Bits::EMPTY, |step, new| {
+        if 10 * step as i64 > limit {
+            return true;
+        }
+        layers[step] = new;
+        if new.test(goal) {
+            found = Some(step);
+        }
+        found.is_some()
+    });
+    let mut steps = found?;
+    let mut cell = goal;
+    while steps > 0 {
+        let price = usize::from(lowest_level(state, seat, cell)?);
+        let before = steps.checked_sub(price)?;
+        if before == 0 {
+            return Some(cell);
+        }
+        cell = (Bits::around(cell) & layers[before]).iter().next()?;
+        steps = before;
+    }
+    None
+}
+
 /// The units that step first in a search with `moves`: the movable units of
 /// `seat` when it is to act, else none.
 fn movers(state: &State, seat: usize, moves: bool) -> Bits {
@@ -172,32 +214,41 @@ fn flood_from(
     let mut entry = [Bits::EMPTY; 3];
     let mut enterable = [Bits::EMPTY; 3];
     let mut seen = Bits::EMPTY;
+    let by_level = state.enterable_by_level(seat);
     for level in 1..=max {
-        let bits = state.enterable(seat, level);
+        let bits = by_level[usize::from(level) - 1];
         enterable[usize::from(level) - 1] = bits;
         entry[usize::from(level) - 1] = bits.and_not(seen);
         seen |= bits;
     }
-    // `open[c % 4]`: cells first reached at the cost of `c` steps.
+    // `open[c]`: cells first reached at the cost of `step + c` steps; each
+    // step moves them one place down.
     let mut open = [state.active(seat), Bits::EMPTY, Bits::EMPTY, Bits::EMPTY];
     let moving = movers & state.units(seat);
     for level in 1..=max {
         let these = moving & state.units_of_level(level);
         open[0] |= these.neighbours() & enterable[usize::from(level) - 1];
     }
+    let [mut now, mut one, mut two, mut three] = open;
     let mut done = Bits::EMPTY;
     for step in 0.. {
-        let new = open[step % 4].and_not(done);
-        open[step % 4] = Bits::EMPTY;
+        let new = now.and_not(done);
         if visit(step, new) {
             return;
         }
         done |= new;
         let next = new.neighbours().and_not(done);
-        for (ahead, cells) in entry.iter().enumerate() {
-            open[(step + ahead + 1) % 4] |= next & *cells;
-        }
-        if open.iter().all(|bits| bits.and_not(done).is_empty()) {
+        one |= next & entry[0];
+        two |= next & entry[1];
+        three |= next & entry[2];
+        (now, one, two, three) = (one, two, three, Bits::EMPTY);
+        // The cells left are looked for only when a step finds none: one
+        // more empty `visit` at the end is harmless, and the check is not.
+        if new.is_empty()
+            && now.and_not(done).is_empty()
+            && one.and_not(done).is_empty()
+            && two.and_not(done).is_empty()
+        {
             break;
         }
     }
@@ -212,25 +263,25 @@ impl Reach {
     /// each cell that a movable unit of the seat (level L) may step onto
     /// (a neighbour in `enterable(seat, L)`) is also a source, at cost 0: an
     /// estimate that lets every unit go everywhere next to it at once.
+    ///
+    /// The cells are settled in order of (cost, index); a step costs 10, 20
+    /// or 30, so the open cells are kept in four buckets of cost, as
+    /// [`flood_from`] does.
     pub fn new(state: &State, seat: usize, moves: bool) -> Reach {
         let max = usize::from(state.league().max_level());
         let mut enter = [Bits::EMPTY; 3];
-        for (index, bits) in enter.iter_mut().enumerate().take(max) {
-            *bits = state.enterable(seat, index as u8 + 1);
-        }
+        let by_level = state.enterable_by_level(seat);
+        enter[..max].copy_from_slice(&by_level[..max]);
         let active = state.active(seat);
         let neighbours = &state.map().neighbours[0];
         let mut cost = [UNREACHABLE; CELLS];
         let mut before = [NONE; CELLS];
-        // The cells with a cost that are not settled yet.
-        let mut open = [0u8; CELLS];
-        let mut count = 0;
-        let mut settled = Bits::EMPTY;
+        // `open[c % 4]`: the cells with a cost of `10 * c` not settled yet.
+        let mut open = [Bits::EMPTY; 4];
         for cell in active.iter() {
             cost[cell] = 0;
-            open[count] = cell as u8;
-            count += 1;
         }
+        open[0] = active;
         if moves && seat == state.to_act() {
             for from in state.movable_units().iter() {
                 let Some(level) = state.unit_level(from) else {
@@ -238,48 +289,45 @@ impl Reach {
                 };
                 let steps = Bits::cell(from).neighbours() & enter[usize::from(level) - 1];
                 for cell in steps.iter() {
-                    if cost[cell] != 0 {
-                        cost[cell] = 0;
-                        open[count] = cell as u8;
-                        count += 1;
-                    }
+                    cost[cell] = 0;
                 }
+                open[0] |= steps;
             }
         }
-        while count > 0 {
-            // The cheapest open cell, the lowest index on a tie.
-            let mut best = 0;
-            for index in 1..count {
-                let (a, b) = (usize::from(open[index]), usize::from(open[best]));
-                if (cost[a], a) < (cost[b], b) {
-                    best = index;
-                }
-            }
-            let cell = usize::from(open[best]);
-            count -= 1;
-            open[best] = open[count];
-            settled.set(cell);
-            for &next in &neighbours[cell] {
-                if next == NONE {
-                    break;
-                }
-                let next = usize::from(next);
-                if settled.test(next) || active.test(next) {
-                    continue;
-                }
-                let Some(level) = enter[..max].iter().position(|bits| bits.test(next)) else {
-                    continue;
-                };
-                let through = cost[cell] + 10 * (level as i64 + 1);
-                if through < cost[next] {
-                    if cost[next] == UNREACHABLE {
-                        open[count] = next as u8;
-                        count += 1;
+        let mut settled = Bits::EMPTY;
+        let mut left = open[0].count();
+        let mut step = 0;
+        while left > 0 {
+            let here = open[step % 4];
+            open[step % 4] = Bits::EMPTY;
+            for cell in here.iter() {
+                left -= 1;
+                settled.set(cell);
+                for &next in &neighbours[cell] {
+                    if next == NONE {
+                        break;
                     }
-                    cost[next] = through;
-                    before[next] = cell as u8;
+                    let next = usize::from(next);
+                    if settled.test(next) || active.test(next) {
+                        continue;
+                    }
+                    let Some(level) = enter[..max].iter().position(|bits| bits.test(next)) else {
+                        continue;
+                    };
+                    let through = cost[cell] + 10 * (level as i64 + 1);
+                    if through < cost[next] {
+                        if cost[next] == UNREACHABLE {
+                            left += 1;
+                        } else {
+                            open[(cost[next] / 10) as usize % 4].clear(next);
+                        }
+                        open[(through / 10) as usize % 4].set(next);
+                        cost[next] = through;
+                        before[next] = cell as u8;
+                    }
                 }
             }
+            step += 1;
         }
         Reach { cost, before }
     }
@@ -311,7 +359,7 @@ pub struct Chain {
 
 /// The lowest level at which `seat` may enter `cell` in `state`.
 fn lowest_level(state: &State, seat: usize, cell: usize) -> Option<u8> {
-    (1..=state.league().max_level()).find(|&level| state.enterable(seat, level).test(cell))
+    (1..=state.league().max_level()).find(|&level| state.can_enter(seat, level, cell))
 }
 
 /// Trains, one cell at a time with the costs replanned after each training,
@@ -333,12 +381,7 @@ fn replan(
         if scratch.owned(me).test(goal) && scratch.active(me).test(goal) {
             return true;
         }
-        let reach = Reach::new(scratch, me, false);
-        let cost = reach.cost[goal];
-        if cost == UNREACHABLE || *spent + cost > budget {
-            return false;
-        }
-        let Some(&cell) = reach.path(goal).first() else {
+        let Some(cell) = first_step(scratch, me, goal, budget - *spent) else {
             return false;
         };
         let Some(level) = lowest_level(scratch, me, cell) else {

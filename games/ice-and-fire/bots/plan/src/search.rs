@@ -31,17 +31,17 @@
 //! before the hard limit, and if it then scores lower, the next best is
 //! checked in turn.
 
-use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 use std::time::{Duration, Instant};
 
+use crate::cuts::cuts;
 use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, Outcome, State, HQ, SIZE};
 use ice_and_fire_opening::planned::Planned;
 use ice_and_fire_policy::greedy_turn;
 use ice_and_fire_tactics::chain::{chain_to, cost_to, cost_to_moving, UNREACHABLE};
-use ice_and_fire_tactics::cut::cuts;
+use ice_and_fire_tactics::cut::FxHasher;
 use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH};
@@ -164,8 +164,9 @@ const CLIMB_SHARE: f64 = 0.75;
 
 /// The game turn from which the search plays whatever the opening would do
 /// (E067): `None` for never (v026, where the opening plays until we can
-/// pay a chain of trainings to an enemy cell).
-pub const HANDOVER_TURN: Option<u32> = Some(7);
+/// pay a chain of trainings to an enemy cell); 7 before E189. E189: 6, with
+/// the rest of E188's low corner.
+pub const HANDOVER_TURN: Option<u32> = Some(6);
 /// Whether the search also takes over, for good, at the first turn the
 /// opening would buy nothing while we hold [`HANDOVER_GOLD`] or more, from
 /// game turn [`HANDOVER_IDLE_FROM`] (E067).
@@ -257,7 +258,7 @@ struct Plan {
 }
 
 /// The gain an action had when last tried, by [`key`].
-type Gains = HashMap<u64, i64, BuildHasherDefault<DefaultHasher>>;
+type Gains = HashMap<u64, i64, BuildHasherDefault<FxHasher>>;
 
 struct Search {
     me: usize,
@@ -435,8 +436,20 @@ fn key(commands: &[Command]) -> u64 {
 /// The state after our plan `end`, the opponent's turn with `reply` and the
 /// start of ours.
 fn after_reply(end: &State, reply: &[Command]) -> State {
+    then_reply(&after_turn(end), reply)
+}
+
+/// The state after our plan `end` and the start of the opponent's turn:
+/// what every [`after_reply`] to `end` starts from.
+fn after_turn(end: &State) -> State {
     let mut next = end.clone();
     next.end_turn();
+    next
+}
+
+/// [`after_reply`]`(end, reply)` for `turn` = [`after_turn`]`(end)`.
+fn then_reply(turn: &State, reply: &[Command]) -> State {
+    let mut next = turn.clone();
     for &command in reply {
         next.apply(command);
     }
@@ -529,8 +542,9 @@ impl Search {
         }
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
+        let turn = after_turn(end);
         for reply in memory {
-            worst = worst.min(self.value(&after_reply(end, &reply.commands)));
+            worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
             if worst <= bound {
                 break;
             }
@@ -728,26 +742,24 @@ impl Search {
         }
     }
 
-    /// The replies of the opponent to the plan that ends in `end`: its
-    /// lethal chain, its best cuts, bronze's greedy turn and its own plan
-    /// (one climb), on the state after our turn ends.
-    fn replies(&self, end: &State) -> Vec<Vec<Command>> {
-        let mut next = end.clone();
-        next.end_turn();
+    /// The replies of the opponent to a plan, on `next`, the state after
+    /// our turn ends ([`after_turn`]): its lethal chain, its best cuts,
+    /// bronze's greedy turn and its own plan (one climb).
+    fn replies(&self, next: &State) -> Vec<Vec<Command>> {
         let mut out = Vec::new();
         if next.outcome().is_some() {
             return out;
         }
         let opponent = next.to_act();
         let gold = next.gold(opponent);
-        if let Some(chain) = chain_to(&next, HQ[self.me], gold) {
+        if let Some(chain) = chain_to(next, HQ[self.me], gold) {
             out.push(chain.commands);
         }
-        for cut in cuts(&next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
+        for cut in cuts(next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
             out.push(cut.commands);
         }
         let mut greedy = Vec::new();
-        greedy_turn(&next, &mut greedy);
+        greedy_turn(next, &mut greedy);
         out.push(greedy);
         // The opponent's own plan (E019): a climb from its seat, with moves,
         // trainings and cuts, scored by the evaluation from its side.
@@ -767,17 +779,18 @@ impl Search {
             deep_stats: (0, 0),
             prey: Vec::new(),
         };
-        out.push(theirs.climb(&next, &[], &[], true).commands);
+        out.push(theirs.climb(next, &[], &[], true).commands);
         out.retain(|commands| !commands.is_empty());
         out
     }
 
     /// The replies to the plan that ends in `end`, each with its damage.
     fn answers(&self, end: &State) -> Vec<Reply> {
-        self.replies(end)
+        let turn = after_turn(end);
+        self.replies(&turn)
             .into_iter()
             .map(|commands| {
-                let damage = self.value(&after_reply(end, &commands));
+                let damage = self.value(&then_reply(&turn, &commands));
                 Reply { commands, damage }
             })
             .collect()

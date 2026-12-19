@@ -96,3 +96,14 @@ fn set_and_clear_touch_one_cell() {
     assert!(!bits.test(48));
     assert_eq!(bits.count(), 5);
 }
+
+#[test]
+fn around_is_the_neighbours_of_one_cell() {
+    for cell in 0..CELLS {
+        assert_eq!(
+            Bits::around(cell),
+            Bits::cell(cell).neighbours(),
+            "cell {cell}"
+        );
+    }
+}

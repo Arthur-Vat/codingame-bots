@@ -84,6 +84,14 @@ checks=$((checks + 1))
 if calibrate auto auto 2 x >/dev/null 2>&1; then
   fail "a floor that is not a number should be an error"
 fi
+# A frozen calibration file (ADR 0070) is compiled in place of the bundle.
+printf '// frozen\n' >"$tmp_dir/frozen.rs"
+expect_equal "calibration file" "0.759 10 14.50 2" "$(CALIBRATION_FILE="$tmp_dir/frozen.rs" calibrate auto auto 2 2>/dev/null)"
+expect_equal "calibration file compiled" "// frozen" "$(cat "$repo/target/calibration/toy-probe.rs")"
+checks=$((checks + 1))
+if CALIBRATION_FILE="$tmp_dir/missing.rs" calibrate auto auto 2 >/dev/null 2>&1; then
+  fail "a missing calibration file should be an error"
+fi
 # Fixed settings are left alone, with no speed.
 expect_equal "fixed settings" "1 0  " "$(calibrate 1 0 4 2>/dev/null)"
 checks=$((checks + 1))

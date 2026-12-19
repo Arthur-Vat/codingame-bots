@@ -3,7 +3,7 @@
 //! The weights are placeholders, to be tuned by later experiments (with the
 //! SPRT, one change at a time); they are not fitted to anything yet.
 
-use ice_and_fire_engine::{Bits, Outcome, State, HQ};
+use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 
 use crate::chain::{cost_to, cost_to_moving_within, cost_to_within, reach_and_cost, UNREACHABLE};
 
@@ -19,28 +19,31 @@ const MAX_PRESSURE: i64 = 200;
 /// one by one (E116).
 pub fn side_parts(state: &State, seat: usize) -> [i64; 5] {
     let active = state.active(seat);
-    let units = unit_cost(state, state.units(seat) & active);
+    side_parts_with(state, seat, level_counts(state, state.units(seat) & active))
+}
+
+/// [`side_parts`] given the units of `seat` on its active cells by level
+/// ([`level_counts`]), for a caller that needs them too.
+pub fn side_parts_with(state: &State, seat: usize, counts: [i64; 3]) -> [i64; 5] {
+    let active = state.active(seat);
     [
         state.gold(seat),
         3 * state.income(seat),
         4 * i64::from(active.count()),
-        units,
+        10 * counts[0] + 20 * counts[1] + 30 * counts[2],
         10 * i64::from((state.towers() & active).count()),
     ]
 }
 
-/// The training cost of the units on `cells`: 10 a level.
-pub fn unit_cost(state: &State, cells: Bits) -> i64 {
-    (1..=3u8)
-        .map(|level| {
-            10 * i64::from(level) * i64::from((cells & state.units_of_level(level)).count())
-        })
-        .sum()
+/// The number of units of level 1, 2 and 3 on `cells`.
+pub fn level_counts(state: &State, cells: Bits) -> [i64; 3] {
+    [1, 2, 3].map(|level| i64::from((cells & state.units_of_level(level)).count()))
 }
 
-/// What a side has: the sum of [`side_parts`].
-fn side(state: &State, seat: usize) -> i64 {
-    side_parts(state, seat).iter().sum()
+/// The training cost of the units on `cells`: 10 a level.
+pub fn unit_cost(state: &State, cells: Bits) -> i64 {
+    let counts = level_counts(state, cells);
+    10 * counts[0] + 20 * counts[1] + 30 * counts[2]
 }
 
 /// What `seat`'s gold and income leave once it has paid for its cheapest
@@ -131,11 +134,90 @@ pub fn evaluate_with_movers(state: &State, seat: usize, movers: [Bits; 2]) -> (i
     })
 }
 
+/// Whether `seat` might afford, at its next start of turn, a chain of
+/// trainings to `target` (an HQ) after its units step: false only when it
+/// surely cannot, so that the chain need not be searched. At that start of
+/// turn its gold is at most its gold now plus one a cell it owns and four a
+/// mine on them (no upkeep counted, and never less than 0), each training
+/// costs at least 10 gold and takes one cell next to its land, and a unit
+/// steps at most one cell first: the chain starts from a cell it owns, or
+/// next to one of its units, and is at least as long as that cell's
+/// distance to `target`.
+fn may_threaten(state: &State, seat: usize, target: usize) -> bool {
+    let own = state.owned(seat);
+    let gold =
+        state.gold(seat) + i64::from(own.count()) + 4 * i64::from((own & state.mines()).count());
+    let steps = gold.max(0) / 10;
+    let balls = balls(target);
+    if steps + 1 >= balls.len() as i64 {
+        return true;
+    }
+    let steps = steps as usize;
+    !(own & balls[steps]).is_empty() || !(state.units(seat) & balls[steps + 1]).is_empty()
+}
+
+/// Whether `seat`, the side to act, can pay now, with the gold it has, for a
+/// chain of trainings (its units that may still move stepping first) that
+/// takes the other side's HQ: it then wins this turn (E185). The search is
+/// skipped when no cell it owns lies within its gold / 10 steps of that HQ
+/// and no unit within one more, as in [`may_threaten`].
+pub fn can_take_hq_now(state: &State, seat: usize) -> bool {
+    if seat != state.to_act() || state.outcome().is_some() {
+        return false;
+    }
+    let target = HQ[1 - seat];
+    let gold = state.gold(seat);
+    let steps = gold.max(0) / 10;
+    let balls = balls(target);
+    if steps + 1 < balls.len() as i64 {
+        let steps = steps as usize;
+        if (state.owned(seat) & balls[steps]).is_empty()
+            && (state.units(seat) & balls[steps + 1]).is_empty()
+        {
+            return false;
+        }
+    }
+    cost_to_within(state, seat, true, target, gold) != UNREACHABLE
+}
+
+/// The cells within each distance of `target`, an HQ: `balls(target)[d]`
+/// holds those at most `d` steps away, counting steps between cells side by
+/// side, whatever stands on them.
+fn balls(target: usize) -> &'static [Bits; 2 * SIZE - 1] {
+    static BALLS: std::sync::OnceLock<[[Bits; 2 * SIZE - 1]; 2]> = std::sync::OnceLock::new();
+    let all = BALLS.get_or_init(|| {
+        let mut out = [[Bits::EMPTY; 2 * SIZE - 1]; 2];
+        for (seat, balls) in out.iter_mut().enumerate() {
+            let (hx, hy) = (HQ[seat] % SIZE, HQ[seat] / SIZE);
+            for cell in 0..CELLS {
+                let d = (cell % SIZE).abs_diff(hx) + (cell / SIZE).abs_diff(hy);
+                for ball in balls.iter_mut().skip(d) {
+                    ball.set(cell);
+                }
+            }
+        }
+        out
+    });
+    &all[usize::from(target != HQ[0])]
+}
+
 /// [`evaluate_with_movers`] whose margins, of `seat` then of the other seat,
 /// `margins` gives; it is called only when the game is not over (E124).
 pub fn evaluate_with(
     state: &State,
     seat: usize,
+    margins: impl FnOnce() -> [i64; 2],
+) -> (i64, [i64; 2]) {
+    let parts = [side_parts(state, seat), side_parts(state, 1 - seat)];
+    evaluate_with_parts(state, seat, &parts, margins)
+}
+
+/// [`evaluate_with`] given the [`side_parts`] of `seat` and of the other
+/// seat, for a caller that needs them too.
+pub fn evaluate_with_parts(
+    state: &State,
+    seat: usize,
+    parts: &[[i64; 5]; 2],
     margins: impl FnOnce() -> [i64; 2],
 ) -> (i64, [i64; 2]) {
     let other = 1 - seat;
@@ -144,8 +226,8 @@ pub fn evaluate_with(
         Some(Outcome::Draw) => return (0, [0, 0]),
         None => {}
     }
-    let mut score = side(state, seat) - side(state, other);
-    if seat == state.to_act() {
+    let mut score = parts[0].iter().sum::<i64>() - parts[1].iter().sum::<i64>();
+    if seat == state.to_act() && may_threaten(state, other, HQ[seat]) {
         let mut next = state.clone();
         next.end_turn();
         // E124: only whether the chain fits the gold matters, so its search

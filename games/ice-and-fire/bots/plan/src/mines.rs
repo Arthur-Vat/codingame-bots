@@ -9,9 +9,9 @@
 //! even and safe land, [`SPOT_SEED`] trains a unit that heads for an
 //! unclaimed spot before the search.
 
+use crate::cuts::cuts;
 use ice_and_fire_engine::{Bits, Command, State, CELLS, HQ};
 use ice_and_fire_tactics::chain::cost_to;
-use ice_and_fire_tactics::cut::cuts;
 
 use crate::actions::{costliest, spot_costs, xy, CUT_LENGTH};
 use crate::eval::{exposed, reach, threatened, SPAWN_FROM};
