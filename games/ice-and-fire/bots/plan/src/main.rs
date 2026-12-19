@@ -141,16 +141,16 @@ fn limit(start: Instant, turn: u32) -> Limit {
 /// at our eighth turn in the median game (E010); 9, two beyond, won the
 /// screening (E052, E055; 8 and 10 did less; 12 with E095's order was
 /// level with 9).
-const OPENING_TURNS: usize = 10;
+const OPENING_TURNS: usize = 8;
 
 /// What the opening's plans maximize: the solo planner's weights, written
 /// out (E010), with cells 3 and income 1 rather than 4 and 3 (E034): the
 /// opening spends on land rather than on income.
 const OBJECTIVE: Objective = Objective {
-    cells: 2,
+    cells: 4,
     income: 2,
     gold: 1,
-    cut: 3,
+    cut: 1,
     joints: 2,
     tips: 2,
     reach: 4,
@@ -170,7 +170,7 @@ const REPLAN_FROM: u32 = 0;
 /// distance from our land to each cell of the frontier (ring 0), each
 /// distance capped at 8, so that the opening heads for the whole frontier,
 /// both flanks, rather than one (caps 4 and 12 did as well).
-const ORDER: Order = Order::Frontier { cap: 6 };
+const ORDER: Order = Order::Frontier { cap: 11 };
 
 /// The opening uses a mine spot only when the enemy's territory is more than
 /// this many steps from it: `u8::MAX`, so it builds no mine (E034; v003's
