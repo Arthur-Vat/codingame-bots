@@ -260,7 +260,7 @@ fn weakness(state: &State, seat: usize) -> i64 {
     } else {
         state.active(1 - seat)
     };
-    let index = slot_of(active, enemy, seat);
+    let index = slot_of(active, enemy, seat, WEAKNESS_SLOTS);
     let hit = WEAKNESS.with(|cache| {
         let slot = &cache.borrow()[index];
         (slot.0 == active && slot.1 == enemy && slot.2 == seat as u8 + 1).then_some(slot.3)
@@ -286,7 +286,7 @@ fn weakness(state: &State, seat: usize) -> i64 {
 
 /// The slot of a cache of [`weakness`] of the territory `active` for the
 /// enemy's `other` (its land or its joints) and `seat`.
-fn slot_of(active: Bits, other: Bits, seat: usize) -> usize {
+fn slot_of(active: Bits, other: Bits, seat: usize, slots: usize) -> usize {
     let [a, b, c] = active.words();
     let [e, f, g] = other.words();
     let mut hash = (a
@@ -296,7 +296,7 @@ fn slot_of(active: Bits, other: Bits, seat: usize) -> usize {
         ^ seat as u64)
         .wrapping_mul(0x9e37_79b9_7f4a_7c15);
     hash ^= hash >> 29;
-    (hash as usize) & (WEAKNESS_SLOTS - 1)
+    (hash as usize) & (slots - 1)
 }
 
 /// [`weakness`] with [`SHAPE_REACH`] 1, which is a function of the
@@ -311,16 +311,20 @@ fn weakness_by_joints(state: &State, seat: usize, active: Bits, enemy: Bits) -> 
     if !active.test(root) {
         return 0;
     }
+    let cut = possibly_cut(active).and_not(Bits::cell(root));
+    if cut.is_empty() {
+        return 0;
+    }
     let valid = state.map().valid;
     let mut near = enemy & valid;
     for _ in 0..SHAPE_NEAR {
         near = (near | near.neighbours()) & valid;
     }
-    let joints = (possibly_cut(active) & near).and_not(Bits::cell(root));
+    let joints = cut & near;
     if joints.is_empty() {
         return 0;
     }
-    let index = slot_of(active, joints, seat);
+    let index = slot_of(active, joints, seat, JOINT_SLOTS);
     let hit = JOINTS.with(|cache| {
         let slot = &cache.borrow()[index];
         (slot.0 == active && slot.1 == joints && slot.2 == seat as u8 + 1).then_some(slot.3)
@@ -334,8 +338,10 @@ fn weakness_by_joints(state: &State, seat: usize, active: Bits, enemy: Bits) -> 
     value
 }
 
-/// Slots of the caches of [`weakness`], a power of two.
+/// Slots of the caches of [`weakness`], powers of two: the second, of
+/// [`weakness_by_joints`], holds fewer values.
 const WEAKNESS_SLOTS: usize = 1 << 15;
+const JOINT_SLOTS: usize = 1 << 12;
 
 thread_local! {
     /// [`weakness`] by territory, the enemy's active land (empty when
@@ -349,7 +355,7 @@ thread_local! {
         std::cell::RefCell::new(vec![(Bits::EMPTY, Bits::EMPTY, 0, 0); WEAKNESS_SLOTS]);
     /// [`weakness_by_joints`] by territory, joints and seat, as above.
     static JOINTS: std::cell::RefCell<Vec<(Bits, Bits, u8, i64)>> =
-        std::cell::RefCell::new(vec![(Bits::EMPTY, Bits::EMPTY, 0, 0); WEAKNESS_SLOTS]);
+        std::cell::RefCell::new(vec![(Bits::EMPTY, Bits::EMPTY, 0, 0); JOINT_SLOTS]);
 }
 
 /// The cells of `active` whose removal might cut off others, for all cells
@@ -1204,12 +1210,27 @@ fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
     #[cfg(feature = "analysis")]
     let outcome = outcome | crate::analysis::variant_code() << 8;
     k[44] = outcome;
+    // The slot comes from the words that tell positions apart most (both
+    // sides' land and units, the buildings, gold and the rest): the sum of
+    // each times a constant of its own, which needs no word to wait for
+    // the one before.
     let mut h: u64 = 0;
-    for w in k {
-        h = (h.rotate_left(5) ^ w).wrapping_mul(0x517c_c1b7_2722_0a95);
+    for &i in &HASHED {
+        h = h.wrapping_add(
+            k[i].wrapping_mul((2 * i as u64 + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15)),
+        );
     }
+    h = (h ^ (h >> 31)).wrapping_mul(0x517c_c1b7_2722_0a95);
     (k, h ^ (h >> 29))
 }
+
+/// The words of an [`eval`] key that its slot is taken from: each side's
+/// owned cells, active cells and units (words 0 to 17), the mines and the
+/// towers (27 to 32), the golds, the incomes and the seat (39 to 43).
+const HASHED: [usize; 29] = [
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 27, 28, 29, 30, 31, 32, 39, 40,
+    41, 42, 43,
+];
 
 /// [`eval`] with the term weights `w` rather than [`WEIGHTS`].
 #[inline(always)]
