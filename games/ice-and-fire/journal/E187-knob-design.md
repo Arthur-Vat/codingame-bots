@@ -19,7 +19,7 @@ cg_rank: not reported
 The companion of E186 (the evaluation's weights by the same method), for the constants that
 are not weights: the search's caps and time shares, the lean deep step's size (E119, E120),
 the near ties (E152), the cuts offered, the credit for removed units (E145), and three of the
-evaluation's constants. Most were set by one-at-a-time screenings years of releases ago, at
+evaluation's constants. Most were set by one-at-a-time screenings many releases ago, at
 other speeds of the search (E157 made it about 30% faster), and the search is limited by its
 caps in many turns (E117).
 
