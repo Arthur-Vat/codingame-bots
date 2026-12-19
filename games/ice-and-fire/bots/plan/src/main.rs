@@ -191,7 +191,7 @@ const TIE_PICK: TiePick = TiePick::Blue;
 /// (`Params::horizon`, E056): 15 in v023, as in v003's opening; 18 won the
 /// screening (17 and 19 did not gain, 21 lost), so that the opening buys a
 /// few more units once they spread (E051).
-const OPENING_HORIZON: i64 = 18;
+const OPENING_HORIZON: i64 = 16;
 
 /// The cells a unit is expected to take after the territories meet
 /// (`Params::after_contact`, E056): 0 in v023.
