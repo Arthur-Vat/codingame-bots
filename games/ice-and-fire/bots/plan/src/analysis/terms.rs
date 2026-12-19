@@ -80,8 +80,8 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
 /// The part of the score of `seat` in a game not over that no weight
 /// touches, besides the threat to the HQ: E121's [`stuck`] and E141's
 /// [`crowd`], [`crowd_back`], [`over`] and [`spot_claim`], and E142's
-/// [`surplus`], ours less theirs, and E163's level 3s at the front
-/// ([`l3_front`]).
+/// [`surplus`], ours less theirs, E163's level 3s at the front
+/// ([`l3_front`]) and E185's points for a win now ([`win_first`]).
 pub fn fixed(state: &State, seat: usize) -> i64 {
     let other = 1 - seat;
     let (ours, theirs) = (exposed(state, seat), exposed(state, other));
@@ -95,6 +95,26 @@ pub fn fixed(state: &State, seat: usize) -> i64 {
         + spot_claim(state, seat, ours)
         - spot_claim(state, other, theirs)
         + l3_front(state, seat)
+        + win_first(state, seat)
+}
+
+/// E185's points ([`WIN_FIRST`]), as `eval` adds them (a copy, as
+/// [`l3_front`]): the side to act that can pay now for its chain of
+/// trainings to the other's HQ counts them more, the other as many less.
+/// `eval` then also leaves out the threat on the HQ of that side, which the
+/// dump's `threat` reads.
+pub fn win_first(state: &State, seat: usize) -> i64 {
+    use ice_and_fire_tactics::eval::can_take_hq_now;
+    match WIN_FIRST {
+        Some(points) if state.outcome().is_none() && can_take_hq_now(state, state.to_act()) => {
+            if seat == state.to_act() {
+                points
+            } else {
+                -points
+            }
+        }
+        _ => 0,
+    }
 }
 
 /// E163's term ([`L3_FRONT`]), as `eval` adds it (a copy: making the bot's

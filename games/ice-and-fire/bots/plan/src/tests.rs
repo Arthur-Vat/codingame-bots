@@ -124,6 +124,23 @@ fn standing_term(state: &State, seat: usize) -> i64 {
     standing(margin(state, seat)) - standing(margin(state, 1 - seat))
 }
 
+/// E185's points for the side to act when it can pay now for its chain to
+/// the other's HQ: `seat`'s share of them, as the evaluation counts it when
+/// neither side is near losing (`WIN_FIRST`).
+fn win_first_term(state: &State, seat: usize) -> i64 {
+    use ice_and_fire_tactics::eval::can_take_hq_now;
+    match crate::eval::WIN_FIRST {
+        Some(points) if state.outcome().is_none() && can_take_hq_now(state, state.to_act()) => {
+            if seat == state.to_act() {
+                points
+            } else {
+                -points
+            }
+        }
+        _ => 0,
+    }
+}
+
 /// Red holds the top row and the right column down to (11, 9); blue's HQ is
 /// alone at (11, 11) and (11, 10) is neutral.
 const CORRIDOR: [&str; 12] = [
@@ -738,6 +755,7 @@ fn a_mine_counts_more_with_a_larger_territory() {
             - standing_term(state, seat)
             - crate::eval::goal(state, seat)
             - crate::eval::flank(state, seat)
+            - win_first_term(state, seat)
     };
     // Red holds 21 cells of the corridor and blue its HQ alone. Blue (20
     // gold, income 1) reaches (11, 9) for 20, and red blue's HQ: one
@@ -1229,6 +1247,7 @@ fn a_safe_mine_counts_more_early_in_the_middle_game() {
             - ice_and_fire_tactics::eval::evaluate(state, seat)
             - crate::eval::shape(state, seat)
             - standing_term(state, seat)
+            - win_first_term(state, seat)
     };
     let spots = "2\n5 0\n11 9\n";
     for (turn, bonus) in [(15, 21 / 4 + 6), (16, 21 / 4)] {
