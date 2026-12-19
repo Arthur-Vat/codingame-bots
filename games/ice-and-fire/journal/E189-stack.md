@@ -73,3 +73,58 @@ The stack alone scores best. No step of the designs adds to it here, within this
 (about 7.5 Elo a variant), and the unit weight at 75 on top of `T10` costs about 30: moving
 several of the terms that set the economy against the army at once overshoots, as feared.
 `b` and `tah` are screened again on fresh maps.
+
+### Second look at `b` and `tah`
+
+[Run 50482715310](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50482715310), 1,600
+pairs each over 4 shards, fresh maps, no faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E189 | b (1,600 pairs) | +2.8 [−4.2, +9.9] |
+| E189 | tah (1,600 pairs) | +25.9 [+15.1, +36.7] |
+
+`b`'s +18.7 did not hold (+2.8 here, as E182 and E185 alone suggested); `tah` held.
+
+### Second round: E188's opening
+
+[Run 50483919178](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50483919178), 800
+pairs a variant, the run's own maps, no faults. `h6` and `h5` hand over to the search at game
+turn 6 or 5 (7 in v044); `s` adds a shorter opening horizon (16) and a smaller idle step (1);
+`x` adds to these E188's other significant factors at their good level (`L1_OVER` 4,
+`EARLY_MINE_BONUS` 4, `OPENING_CROWD` 1, `L1_FREE` 6); `h6h` takes about half of `x`'s steps;
+`lo` sets every factor of E188 at its low level (o17's corner).
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E189 | b | +2.2 [−7.5, +11.8] |
+| E189 | h6 | −12.2 [−27.0, +2.7] |
+| E189 | h5 | −26.5 [−42.8, −10.4] |
+| E189 | h6s | −2.2 [−17.8, +13.5] |
+| E189 | h6x | +11.7 [−4.1, +27.6] |
+| E189 | h5x | +8.7 [−7.3, +24.7] |
+| E189 | lo | +17.8 [+2.4, +33.3] |
+| E189 | h6h | +13.5 [−1.7, +28.7] |
+
+### Third round: E190's inner constants
+
+[Run 50495584105](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50495584105), 800
+pairs a variant, the run's own maps, no faults. `i` sets the ten significant factors of E190
+at their good level (`SHAPE_NEAR` 2, `MINE_EXPOSED_SHARE` 60, `STUCK_FROM` 7,
+`THREAT_QUARTERS` 6, `STUCK_CAP` 2, `HQ_MARGIN_HALVES` 3, `IDLE_CAP` 3, `SOFT_SHARE` 0.7,
+`L3_OWN_FROM` 45, `STUCK_STEP` 1), `i5` the first five; `lo7` is `lo` handing over at turn 7.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E189 | tah | +16.1 [+1.7, +30.5] |
+| E189 | i10 | +36.6 [+21.6, +51.8] |
+| E189 | tahi | +41.0 [+25.6, +56.6] |
+| E189 | tahi5 | +33.5 [+18.3, +48.9] |
+| E189 | tahlo | +28.7 [+12.9, +44.7] |
+| E189 | tahloi | +42.3 [+27.0, +57.8] |
+| E189 | loi | +37.9 [+22.2, +53.8] |
+| E189 | lo7i | +14.3 [−1.5, +30.3] |
+
+E190's step is the largest gain so far, alone (`i10`) and with the others. `tahloi`, `tahi`,
+`loi` and `i10` are screened again on fresh maps, 1,600 pairs each; one run of 800 pairs has
+often given back part of its gain.
