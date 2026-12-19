@@ -180,7 +180,7 @@ const OPENING_SAFE_SPOT: u8 = u8::MAX;
 /// How much less a cell is worth to the opening's moves and trainings for
 /// each of our units next to it (E051): 0 in v022; 2 won the screening (4
 /// did less, 8 and 16 lost).
-const OPENING_CROWD: i64 = 2;
+const OPENING_CROWD: i64 = 1;
 
 /// E133: whom the opening picks the tie order for, raw or mirrored, by a
 /// playout of both sides' greedy openings up to the handover (the order with
