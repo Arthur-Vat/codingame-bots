@@ -1,7 +1,7 @@
 ---
 id: E198
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#499"
 parent: ice-and-fire-v045
 hypothesis: zasmu makes the cuts that need more than 5 trainings about twice as often as we do; letting our search's root, and the opponent's replies, find such longer cuts makes fewer of them missed and fewer of theirs unforeseen, and beats `ice-and-fire-v045`.
 change: `ROOT_CUTS`, the cut finder's length and limit for the macro cuts of our search's root (5 and 4 in v045, as everywhere), and `REPLY_CUT_EXTRA`, cells added to the length of the opponent's cuts in its replies (0 in v045).
