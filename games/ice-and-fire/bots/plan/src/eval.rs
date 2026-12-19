@@ -218,7 +218,7 @@ pub const EARLY_MINE_BONUS: i64 = 4;
 
 /// The active cells for which a safe mine counts one more until
 /// [`EARLY_MINE_TURN`] (E058): [`MINE_PER_CELLS`] in v024.
-pub const EARLY_MINE_PER_CELLS: i64 = 4;
+pub const EARLY_MINE_PER_CELLS: i64 = MINE_PER_CELLS;
 
 /// The weight of a joint and of a cell that one capture cuts off.
 const SHAPE: i64 = 2;
@@ -863,7 +863,7 @@ pub(crate) fn claimed_spots(state: &State, seat: usize, exposed: Bits) -> Bits {
 /// E141: the level-1 units of a side on its active cells that cost nothing,
 /// from game turn [`SPAWN_FROM`]; each beyond them costs [`L1_OVER`]. 5
 /// since E141 (screened 4 and 5). E189: 4, with the rest of E188's low corner.
-pub const L1_FREE: i64 = 5;
+pub const L1_FREE: i64 = 4;
 
 /// E141: what each level-1 unit of a side on its active cells beyond
 /// [`L1_FREE`] costs it, from game turn [`SPAWN_FROM`]: 6 since E141
