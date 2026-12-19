@@ -147,6 +147,26 @@ E190's step is in, and E188's corner (`lo`) adds a little to it. `loi` is the hi
 four on fresh maps, so its +58.1 likely overstates it somewhat (the best of four estimates);
 the SPRT, on maps of its own, judges.
 
+### A further step of E190's factors
+
+[Run 50498138322](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50498138322), 800
+pairs a variant, the run's own maps, no faults, made while the four best were screened again:
+does a second step the same way gain more? `f1` moves the first five factors of E190's step one
+more (`SHAPE_NEAR` 1, `MINE_EXPOSED_SHARE` 20, `STUCK_FROM` 5, `THREAT_QUARTERS` 7), `f2` the
+other five (`STUCK_CAP` 1, `HQ_MARGIN_HALVES` 4, `IDLE_CAP` 2, `SOFT_SHARE` 0.8, `L3_OWN_FROM`
+60). `x1` is `tahloi` with `f1`, `x2` with `f2`, `x3` with both; `x4` is `loi` with both.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E189 | x1 | +36.2 [+19.7, +52.8] |
+| E189 | x2 | +12.6 [−2.9, +28.1] |
+| E189 | x3 | +13.9 [−2.6, +30.5] |
+| E189 | x4 | +2.6 [−13.3, +18.5] |
+
+No further step gains: `f1` leaves `tahloi` where it was (+36.2 against its +42.3 and +41.9),
+and `f2` costs about 30, with `loi` as with `tahloi`. E190's step lands near the best of these
+directions; `loi` stays the candidate.
+
 ## Candidate
 
 `loi`: the stack with E188's low corner and E190's step, at v044's evaluation weights and
