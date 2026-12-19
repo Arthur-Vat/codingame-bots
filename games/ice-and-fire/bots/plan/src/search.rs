@@ -60,7 +60,7 @@ use steer::Steer;
 const CAP_SCALE: usize = 1;
 /// Cells added to the opponent's cuts in its replies, beyond our own
 /// `CUT_LENGTH` (E117's teacher).
-const REPLY_CUT_EXTRA: usize = 0;
+const REPLY_CUT_EXTRA: usize = 2;
 /// A deeper teacher (E118, `research/codingame/2026-11-28-deep-teacher.md`):
 /// `Some(n)` makes the middle game's turn compare its `n` best plans, and the
 /// plan today's search would play, by what our next turn can do after each of
@@ -147,14 +147,14 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// best mean of its worst replies, as many as the second number, among the
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
-pub const NEAR_TIE: Option<(i64, usize)> = Some((10, 99));
+pub const NEAR_TIE: Option<(i64, usize)> = Some((20, 99));
 
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 6 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
-const REPLY_CUTS: usize = 2 * CAP_SCALE;
+const REPLY_CUTS: usize = 4 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
-pub(crate) const MAX_CLIMBS: usize = 48 * CAP_SCALE;
+pub(crate) const MAX_CLIMBS: usize = 64 * CAP_SCALE;
 /// E200: a new plan whose score against the memory is no more than the best
 /// final score of the plans whose replies were searched, less this margin in
 /// points, has its own replies left unsearched, and its first action banned
@@ -173,7 +173,7 @@ pub const CUT_STEPS: usize = usize::MAX;
 /// we did.
 pub const ROOT_CUTS: (usize, usize) = (6, 6);
 /// Most plans scored by the opponent's climb in one reply search (E019).
-const REPLY_EVALS: u64 = 200 * CAP_SCALE as u64;
+const REPLY_EVALS: u64 = 400 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
