@@ -80,7 +80,8 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
 /// The part of the score of `seat` in a game not over that no weight
 /// touches, besides the threat to the HQ: E121's [`stuck`] and E141's
 /// [`crowd`], [`crowd_back`], [`over`] and [`spot_claim`], and E142's
-/// [`surplus`], ours less theirs.
+/// [`surplus`], ours less theirs, E163's level 3s at the front
+/// ([`l3_front`]) and E185's points for a win now ([`win_first`]).
 pub fn fixed(state: &State, seat: usize) -> i64 {
     let other = 1 - seat;
     let (ours, theirs) = (exposed(state, seat), exposed(state, other));
@@ -93,6 +94,47 @@ pub fn fixed(state: &State, seat: usize) -> i64 {
         + surplus(state, other)
         + spot_claim(state, seat, ours)
         - spot_claim(state, other, theirs)
+        + l3_front(state, seat)
+        + win_first(state, seat)
+}
+
+/// E185's points ([`WIN_FIRST`]), as `eval` adds them (a copy, as
+/// [`l3_front`]): the side to act that can pay now for its chain of
+/// trainings to the other's HQ counts them more, the other as many less.
+/// `eval` then also leaves out the threat on the HQ of that side, which the
+/// dump's `threat` reads.
+pub fn win_first(state: &State, seat: usize) -> i64 {
+    use ice_and_fire_tactics::eval::can_take_hq_now;
+    match WIN_FIRST {
+        Some(points) if state.outcome().is_none() && can_take_hq_now(state, state.to_act()) => {
+            if seat == state.to_act() {
+                points
+            } else {
+                -points
+            }
+        }
+        _ => 0,
+    }
+}
+
+/// E163's term ([`L3_FRONT`]), as `eval` adds it (a copy: making the bot's
+/// own function public would change the frozen v044 bundles): the level 3s of
+/// `seat` at its front less the enemy's, each while its gate is open.
+pub fn l3_front(state: &State, seat: usize) -> i64 {
+    let free = state
+        .map()
+        .valid
+        .and_not(state.owned(0) | state.owned(1))
+        .count();
+    let open = |gate: Option<u32>| gate.is_some_and(|at_most| free <= at_most);
+    let mut net = 0;
+    if open(L3_OWN_FROM) {
+        net += front_threes(state, seat);
+    }
+    if open(L3_ENEMY_FROM) {
+        net -= front_threes(state, 1 - seat);
+    }
+    L3_FRONT * net
 }
 
 /// Runs `terms` with its arguments (after the word `terms`).

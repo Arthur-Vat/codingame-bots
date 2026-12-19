@@ -19,28 +19,31 @@ const MAX_PRESSURE: i64 = 200;
 /// one by one (E116).
 pub fn side_parts(state: &State, seat: usize) -> [i64; 5] {
     let active = state.active(seat);
-    let units = unit_cost(state, state.units(seat) & active);
+    side_parts_with(state, seat, level_counts(state, state.units(seat) & active))
+}
+
+/// [`side_parts`] given the units of `seat` on its active cells by level
+/// ([`level_counts`]), for a caller that needs them too.
+pub fn side_parts_with(state: &State, seat: usize, counts: [i64; 3]) -> [i64; 5] {
+    let active = state.active(seat);
     [
         state.gold(seat),
         3 * state.income(seat),
         4 * i64::from(active.count()),
-        units,
+        10 * counts[0] + 20 * counts[1] + 30 * counts[2],
         10 * i64::from((state.towers() & active).count()),
     ]
 }
 
-/// The training cost of the units on `cells`: 10 a level.
-pub fn unit_cost(state: &State, cells: Bits) -> i64 {
-    (1..=3u8)
-        .map(|level| {
-            10 * i64::from(level) * i64::from((cells & state.units_of_level(level)).count())
-        })
-        .sum()
+/// The number of units of level 1, 2 and 3 on `cells`.
+pub fn level_counts(state: &State, cells: Bits) -> [i64; 3] {
+    [1, 2, 3].map(|level| i64::from((cells & state.units_of_level(level)).count()))
 }
 
-/// What a side has: the sum of [`side_parts`].
-fn side(state: &State, seat: usize) -> i64 {
-    side_parts(state, seat).iter().sum()
+/// The training cost of the units on `cells`: 10 a level.
+pub fn unit_cost(state: &State, cells: Bits) -> i64 {
+    let counts = level_counts(state, cells);
+    10 * counts[0] + 20 * counts[1] + 30 * counts[2]
 }
 
 /// What `seat`'s gold and income leave once it has paid for its cheapest
@@ -153,6 +156,30 @@ fn may_threaten(state: &State, seat: usize, target: usize) -> bool {
     !(own & balls[steps]).is_empty() || !(state.units(seat) & balls[steps + 1]).is_empty()
 }
 
+/// Whether `seat`, the side to act, can pay now, with the gold it has, for a
+/// chain of trainings (its units that may still move stepping first) that
+/// takes the other side's HQ: it then wins this turn (E185). The search is
+/// skipped when no cell it owns lies within its gold / 10 steps of that HQ
+/// and no unit within one more, as in [`may_threaten`].
+pub fn can_take_hq_now(state: &State, seat: usize) -> bool {
+    if seat != state.to_act() || state.outcome().is_some() {
+        return false;
+    }
+    let target = HQ[1 - seat];
+    let gold = state.gold(seat);
+    let steps = gold.max(0) / 10;
+    let balls = balls(target);
+    if steps + 1 < balls.len() as i64 {
+        let steps = steps as usize;
+        if (state.owned(seat) & balls[steps]).is_empty()
+            && (state.units(seat) & balls[steps + 1]).is_empty()
+        {
+            return false;
+        }
+    }
+    cost_to_within(state, seat, true, target, gold) != UNREACHABLE
+}
+
 /// The cells within each distance of `target`, an HQ: `balls(target)[d]`
 /// holds those at most `d` steps away, counting steps between cells side by
 /// side, whatever stands on them.
@@ -181,13 +208,25 @@ pub fn evaluate_with(
     seat: usize,
     margins: impl FnOnce() -> [i64; 2],
 ) -> (i64, [i64; 2]) {
+    let parts = [side_parts(state, seat), side_parts(state, 1 - seat)];
+    evaluate_with_parts(state, seat, &parts, margins)
+}
+
+/// [`evaluate_with`] given the [`side_parts`] of `seat` and of the other
+/// seat, for a caller that needs them too.
+pub fn evaluate_with_parts(
+    state: &State,
+    seat: usize,
+    parts: &[[i64; 5]; 2],
+    margins: impl FnOnce() -> [i64; 2],
+) -> (i64, [i64; 2]) {
     let other = 1 - seat;
     match state.outcome() {
         Some(Outcome::Win(winner)) => return (if winner == seat { WIN } else { -WIN }, [0, 0]),
         Some(Outcome::Draw) => return (0, [0, 0]),
         None => {}
     }
-    let mut score = side(state, seat) - side(state, other);
+    let mut score = parts[0].iter().sum::<i64>() - parts[1].iter().sum::<i64>();
     if seat == state.to_act() && may_threaten(state, other, HQ[seat]) {
         let mut next = state.clone();
         next.end_turn();

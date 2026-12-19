@@ -46,7 +46,16 @@ impl std::hash::Hasher for FxHasher {
     }
 
     fn write(&mut self, bytes: &[u8]) {
-        for &byte in bytes {
+        // A key of whole words arrives as one slice of bytes: a word at a
+        // time, then the rest a byte at a time. The hash only places keys
+        // in the map, which is never iterated.
+        let mut words = bytes.chunks_exact(8);
+        for word in &mut words {
+            let mut eight = [0u8; 8];
+            eight.copy_from_slice(word);
+            self.write_u64(u64::from_le_bytes(eight));
+        }
+        for &byte in words.remainder() {
             self.write_u64(u64::from(byte));
         }
     }
@@ -119,7 +128,7 @@ impl Search {
         let me = self.me;
         let options = match last {
             None => scratch.near_active(me),
-            Some(cell) => Bits::cell(cell).neighbours(),
+            Some(cell) => Bits::around(cell),
         } & self.zone;
         let options = options.and_not(scratch.owned(me));
         let mut enter = [Bits::EMPTY; 3];
