@@ -110,7 +110,7 @@ pub const MOVER_LEVEL: u8 = 2;
 
 /// What a threatened cell costs its side, in quarters: 7 in E023 (a quarter
 /// of a cell's value of 7), 5 since E037, which finds more of them.
-pub const THREAT_QUARTERS: i64 = 6;
+pub const THREAT_QUARTERS: i64 = 7;
 
 /// The units of `seat` whose moves count in [`exposed`]: those on its active
 /// cells of at least [`MOVER_LEVEL`], all of which may move at its next turn.
@@ -165,7 +165,7 @@ pub fn mine_bonus(cells: i64) -> i64 {
 /// enemy can take at its next turn counts, so that the spots nearer the
 /// front are worth a mine too: 100 since E142 (screened 50 and 100), 0 in
 /// v039.
-pub const MINE_EXPOSED_SHARE: i64 = 60;
+pub const MINE_EXPOSED_SHARE: i64 = 20;
 
 /// What the mines of `seat` count beyond their income: [`mine_bonus`] for
 /// each on its active cells that the enemy cannot take at its next turn,
@@ -230,7 +230,7 @@ const SHAPE: i64 = 2;
 /// ice-and-fire-v032: +75.4 and +67.7 in screening on two seeds.
 pub const SHAPE_REACH: u8 = 1;
 /// See [`SHAPE_REACH`].
-pub const SHAPE_NEAR: u8 = 2;
+pub const SHAPE_NEAR: u8 = 1;
 /// See [`SHAPE_REACH`].
 pub const SHAPE_FAR: u8 = 6;
 
@@ -691,7 +691,7 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
 pub const STUCK_STEP: i64 = 1;
 
 /// The game turn from which [`stuck`] counts (E121).
-pub const STUCK_FROM: u32 = 7;
+pub const STUCK_FROM: u32 = 5;
 
 /// The farthest distance [`stuck`] counts (E121): a unit farther, or with no
 /// takeable cell over its side's land, is at this distance.
