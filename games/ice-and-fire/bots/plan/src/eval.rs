@@ -585,12 +585,54 @@ pub const CUT_THREAT_QUARTERS: i64 = 0;
 /// E196: the share, in percent, of [`CUT_THREAT_QUARTERS`] for the side
 /// that does not act next, whose cut can be met first.
 pub const CUT_THREAT_IDLE_PCT: i64 = 100;
+/// E196: the share, in percent, of the training cost of the units on the
+/// cells a cut threat would cut off that counts with them, in points.
+pub const CUT_THREAT_UNIT_PCT: i64 = 0;
 
-/// The most cells of `active` (the land of the side whose HQ is `root`)
-/// that a capture of one cell of `exposed` cuts off from `root`, the
-/// captured cell left out, by the floods of [`weakness_joints`], each
-/// territory and set of joints searched once ([`CUTS`]).
-pub fn exposed_cut(active: Bits, root: usize, exposed: Bits) -> i64 {
+/// The units on cut-off cells that [`exposed_cut`] prices: the side's
+/// units, those of level 2 or 3, and those of level 3 (all empty when
+/// [`CUT_THREAT_UNIT_PCT`] is 0).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct CutUnits {
+    pub all: Bits,
+    pub strong: Bits,
+    pub threes: Bits,
+}
+
+impl CutUnits {
+    /// The units of `side` that [`exposed_cut`] prices.
+    pub fn of(state: &State, side: usize) -> CutUnits {
+        if CUT_THREAT_UNIT_PCT == 0 {
+            return CutUnits {
+                all: Bits::EMPTY,
+                strong: Bits::EMPTY,
+                threes: Bits::EMPTY,
+            };
+        }
+        let all = state.units(side) & state.active(side);
+        let threes = all & state.units_of_level(3);
+        CutUnits {
+            all,
+            strong: all & state.units_of_level(2) | threes,
+            threes,
+        }
+    }
+
+    /// The training cost of the units on `cells`.
+    fn cost(&self, cells: Bits) -> i64 {
+        10 * i64::from((self.all & cells).count())
+            + 10 * i64::from((self.strong & cells).count())
+            + 10 * i64::from((self.threes & cells).count())
+    }
+}
+
+/// The most that a capture of one cell of `exposed` cuts off from `root`
+/// in `active` (the land of the side whose HQ is `root`), the captured cell
+/// left out, in quarters of a point: [`CUT_THREAT_QUARTERS`] a cell and
+/// [`CUT_THREAT_UNIT_PCT`]% of the training cost of `units` on them; by the
+/// floods of [`weakness_joints`], each territory, set of joints and units
+/// searched once ([`CUTS`]).
+pub fn exposed_cut(active: Bits, root: usize, exposed: Bits, units: CutUnits) -> i64 {
     if !active.test(root) {
         return 0;
     }
@@ -598,39 +640,57 @@ pub fn exposed_cut(active: Bits, root: usize, exposed: Bits) -> i64 {
     if left.is_empty() {
         return 0;
     }
-    let index = slot_of(active, left, root.min(1), CUT_SLOTS);
+    let index = slot_of(active, left | units.all, root.min(1), CUT_SLOTS);
     let hit = CUTS.with(|cache| {
         let slot = &cache.borrow()[index];
-        (slot.0 == active && slot.1 == left).then_some(slot.2)
+        (slot.0 == active && slot.1 == left && slot.2 == units).then_some(slot.3)
     });
     if let Some(value) = hit {
         return value;
     }
-    let value = most_cut(active, root, left);
-    CUTS.with(|cache| cache.borrow_mut()[index] = (active, left, value));
+    let value = most_cut(active, root, left, units);
+    CUTS.with(|cache| cache.borrow_mut()[index] = (active, left, units, value));
     value
 }
 
 /// Slots of the cache of [`exposed_cut`], a power of two.
 const CUT_SLOTS: usize = 1 << 12;
 
+/// An empty slot of [`CUTS`].
+const NO_CUT: (Bits, Bits, CutUnits, i64) = (
+    Bits::EMPTY,
+    Bits::EMPTY,
+    CutUnits {
+        all: Bits::EMPTY,
+        strong: Bits::EMPTY,
+        threes: Bits::EMPTY,
+    },
+    -1,
+);
+
 thread_local! {
-    /// [`exposed_cut`] by territory and joints looked at (the HQ is the one
-    /// the territory holds).
-    static CUTS: std::cell::RefCell<Vec<(Bits, Bits, i64)>> =
-        std::cell::RefCell::new(vec![(Bits::EMPTY, Bits::EMPTY, 0); CUT_SLOTS]);
+    /// [`exposed_cut`] by territory, joints looked at and units (the HQ is
+    /// the one the territory holds).
+    static CUTS: std::cell::RefCell<Vec<(Bits, Bits, CutUnits, i64)>> =
+        std::cell::RefCell::new(vec![NO_CUT; CUT_SLOTS]);
 }
 
-/// The most cells that taking one cell of `left` away from `active` cuts off
-/// from `root`, with the layered floods of [`weakness_joints`].
-fn most_cut(active: Bits, root: usize, mut left: Bits) -> i64 {
-    let total = active.count();
-    let mut most = 0u32;
+/// The most that taking one cell of `left` away from `active` cuts off from
+/// `root`, priced as [`exposed_cut`] says, with the layered floods of
+/// [`weakness_joints`].
+fn most_cut(active: Bits, root: usize, mut left: Bits, units: CutUnits) -> i64 {
+    let price = |lost: Bits| {
+        CUT_THREAT_QUARTERS * i64::from(lost.count())
+            + 4 * CUT_THREAT_UNIT_PCT * units.cost(lost) / 100
+    };
+    let mut most = 0i64;
     let mut seen = Bits::cell(root);
     while !left.is_empty() {
         let layer = (seen.neighbours() & active).and_not(seen);
         if layer.is_empty() {
-            most = most.max(total - 1 - seen.count());
+            for v in left.iter() {
+                most = most.max(price(active.and_not(seen | Bits::cell(v))));
+            }
             break;
         }
         for v in (layer & left).iter() {
@@ -643,21 +703,21 @@ fn most_cut(active: Bits, root: usize, mut left: Bits) -> i64 {
                 }
                 region = next;
             }
-            most = most.max(total - 1 - region.count());
+            most = most.max(price(rest.and_not(region)));
         }
         left = left.and_not(layer);
         seen |= layer;
     }
-    i64::from(most)
+    most
 }
 
-/// E196: the cut threat term for `seat`: [`CUT_THREAT_QUARTERS`] for each
-/// cell of the enemy's that one capture of ours at our next turn cuts off,
-/// less the same for ours, the side not to act counting
-/// [`CUT_THREAT_IDLE_PCT`]%. `ours` and `theirs` are the active cells of
-/// each side that the other can take at its next turn.
+/// E196: the cut threat term for `seat`: what one capture of ours at our
+/// next turn would cut off of the enemy's land ([`exposed_cut`]), less the
+/// same for ours, the side not to act counting [`CUT_THREAT_IDLE_PCT`]%.
+/// `ours` and `theirs` are the active cells of each side that the other can
+/// take at its next turn.
 fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
-    if CUT_THREAT_QUARTERS == 0 {
+    if CUT_THREAT_QUARTERS == 0 && CUT_THREAT_UNIT_PCT == 0 {
         return 0;
     }
     let share = |side: usize| {
@@ -667,9 +727,20 @@ fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
             CUT_THREAT_IDLE_PCT
         }
     };
-    let gain = exposed_cut(state.active(1 - seat), HQ[1 - seat], theirs) * share(seat);
-    let loss = exposed_cut(state.active(seat), HQ[seat], ours) * share(1 - seat);
-    CUT_THREAT_QUARTERS * (gain - loss) / 400
+    let enemy = 1 - seat;
+    let gain = exposed_cut(
+        state.active(enemy),
+        HQ[enemy],
+        theirs,
+        CutUnits::of(state, enemy),
+    );
+    let loss = exposed_cut(
+        state.active(seat),
+        HQ[seat],
+        ours,
+        CutUnits::of(state, seat),
+    );
+    (gain * share(seat) - loss * share(enemy)) / 400
 }
 
 /// The training cost of the units of `seat` on active cells, if it cannot
