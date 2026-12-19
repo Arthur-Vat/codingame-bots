@@ -1069,6 +1069,23 @@ pub const TERMS: usize = 17;
 /// games are not weighed. A quarter of the way from 100 to the weights
 /// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
 /// fit itself lost, a quarter, a half and three quarters of the way won.
+/// E184: a side that cannot pay for its chain of trainings to the other's HQ
+/// at its next turn (its margin below 0) but could at the turn after, its
+/// income banked once more (the margin plus its income 0 or more), costs the
+/// other side the first number of points; with the second, a side counts the
+/// same for itself when it is the one. `None`: v044. The shared evaluation's
+/// HQ threat (`WIN / 2`) starts only once the chain fits the next turn's
+/// gold, and a search one turn deeper sees it a turn sooner.
+pub const TWO_TURN_THREAT: Option<(i64, bool)> = None;
+
+/// Whether a side whose margin (gold and income at its next turn, less
+/// its chain's cost) is `margin` and whose income is `income` could pay for
+/// its chain to the other's HQ at its turn after next but not at its next
+/// one ([`TWO_TURN_THREAT`]).
+fn two_turn(margin: i64, income: i64) -> bool {
+    margin != i64::MIN && margin < 0 && margin.saturating_add(income) >= 0
+}
+
 pub const WEIGHTS: [i64; TERMS] = [
     82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
@@ -1181,6 +1198,14 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         return score + standing_diff;
     }
     let mut score = score + scaled(standing_diff, w[6]);
+    if let Some((points, both)) = TWO_TURN_THREAT {
+        if two_turn(margins[1], state.income(1 - seat)) {
+            score -= points;
+        }
+        if both && two_turn(margins[0], state.income(seat)) {
+            score += points;
+        }
+    }
     if w[..6].iter().any(|&x| x != 100) {
         let ours = side_parts(state, seat);
         let theirs = side_parts(state, 1 - seat);
