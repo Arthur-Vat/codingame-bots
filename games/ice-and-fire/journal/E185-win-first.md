@@ -38,3 +38,18 @@ All against v044, the run's own maps.
 | wf | `WIN / 2` (500,000 points: the threat's size) |
 | wq | `WIN / 4` |
 | w1k | 1,000 points |
+
+## Screening
+
+[Run 50470042283](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50470042283), 1,600 pairs per variant over 2 shards, the run's own maps, no faults on either side.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E185 | wf | +5.2 [−0.5, +10.9] |
+| E185 | wq | −0.9 [−6.8, +5.0] |
+| E185 | w1k | +5.9 [+0.1, +11.6] |
+
+Small and close to zero: the three variants differ only in the size of the bonus, and their
+mean is about +3. The intervals are narrower than usual for 1,600 pairs (about ±6 against
+±10), as for changes that act in few games: most pairs play as v044 would. Kept as a
+possible small part of a combined candidate (w1k), to be measured again inside it.
