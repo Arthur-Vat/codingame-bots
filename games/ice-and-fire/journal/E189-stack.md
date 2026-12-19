@@ -5,7 +5,7 @@ pull_request: "#NN"
 parent: ice-and-fire-v044
 hypothesis: The changes that held up in screening since v044 (E182's exact speed-ups, E185's win-first check and the steps found by the designs E186 and E187), taken together, add up to a bot well above `ice-and-fire-v044`, about 40 Elo or more.
 change: The plan bot carries E182's speed-ups, E176's separate weights for game turns 5 to 15 (at v044's weights), E185's win-first check at 1,000 points, E188's fifteen opening and level-1 constants at their low corner and E190's step on ten inner constants (the variant `loi`).
-release: none
+release: ice-and-fire-v045
 sprt: pending
 elo: none
 pairs: none
