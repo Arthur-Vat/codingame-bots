@@ -110,7 +110,7 @@ pub const MOVER_LEVEL: u8 = 2;
 
 /// What a threatened cell costs its side, in quarters: 7 in E023 (a quarter
 /// of a cell's value of 7), 5 since E037, which finds more of them.
-pub const THREAT_QUARTERS: i64 = 4;
+pub const THREAT_QUARTERS: i64 = 6;
 
 /// The units of `seat` whose moves count in [`exposed`]: those on its active
 /// cells of at least [`MOVER_LEVEL`], all of which may move at its next turn.
@@ -165,7 +165,7 @@ pub fn mine_bonus(cells: i64) -> i64 {
 /// enemy can take at its next turn counts, so that the spots nearer the
 /// front are worth a mine too: 100 since E142 (screened 50 and 100), 0 in
 /// v039.
-pub const MINE_EXPOSED_SHARE: i64 = 60;
+pub const MINE_EXPOSED_SHARE: i64 = 140;
 
 /// What the mines of `seat` count beyond their income: [`mine_bonus`] for
 /// each on its active cells that the enemy cannot take at its next turn,
@@ -232,7 +232,7 @@ pub const SHAPE_REACH: u8 = 1;
 /// See [`SHAPE_REACH`].
 pub const SHAPE_NEAR: u8 = 4;
 /// See [`SHAPE_REACH`].
-pub const SHAPE_FAR: u8 = 8;
+pub const SHAPE_FAR: u8 = 5;
 
 /// The weight in quarters of a joint `d` steps from the enemy's active land
 /// by [`SHAPE_REACH`]'s rule `mode`.
@@ -619,7 +619,7 @@ pub const HQ_BONUS: i64 = 0;
 /// Halves of the gold left after paying for that chain that count too (2,
 /// all of it, won the screening), up
 /// to [`HQ_MARGIN_CAP`] (E042).
-pub const HQ_MARGIN_HALVES: i64 = 1;
+pub const HQ_MARGIN_HALVES: i64 = 3;
 /// The most of that gold counted.
 pub const HQ_MARGIN_CAP: i64 = 60;
 
@@ -688,7 +688,7 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
 /// tower makes it untakeable, so it pays nothing there; in 1,204 games
 /// against zasmu, our level 1 units stood still 7.4 points more often than
 /// his, on the border and on a joint above all.
-pub const STUCK_STEP: i64 = 3;
+pub const STUCK_STEP: i64 = 1;
 
 /// The game turn from which [`stuck`] counts (E121).
 pub const STUCK_FROM: u32 = 11;
@@ -1104,10 +1104,10 @@ pub const L3_FRONT: i64 = 20;
 /// See [`L3_FRONT`]: the side's own level 3s at the front count for it once
 /// the free cells of the map (owned by neither side) are at most this many
 /// (`u32::MAX`: always; `None`: never).
-pub const L3_OWN_FROM: Option<u32> = Some(45);
+pub const L3_OWN_FROM: Option<u32> = Some(20);
 /// See [`L3_FRONT`]: the enemy's level 3s at the side's front count against
 /// it once the free cells are at most this many, as [`L3_OWN_FROM`].
-pub const L3_ENEMY_FROM: Option<u32> = Some(45);
+pub const L3_ENEMY_FROM: Option<u32> = Some(20);
 
 /// The level-3 units of `seat` on its active cells next to the enemy's
 /// active land (E163, [`L3_FRONT`]).
