@@ -95,8 +95,8 @@
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
 use ice_and_fire_tactics::eval::{
-    evaluate_with_movers, evaluate_with_parts, level_counts, margin_and_reach, pressure,
-    side_parts_with,
+    can_take_hq_now, evaluate_with_movers, evaluate_with_parts, level_counts, margin_and_reach,
+    pressure, side_parts_with, WIN,
 };
 
 /// E141: the game turn from which the switches that curb the level-1
@@ -1154,6 +1154,13 @@ pub const TERMS: usize = 17;
 /// games are not weighed. A quarter of the way from 100 to the weights
 /// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
 /// fit itself lost, a quarter, a half and three quarters of the way won.
+/// E185: the side to act that can pay now for its chain of trainings to the
+/// other's HQ (`ice_and_fire_tactics::eval::can_take_hq_now`) wins this turn,
+/// so it counts this many points more, and the shared evaluation's threat on
+/// its own HQ (`WIN / 2`, which assumes it passes) is left out. `None`: v044,
+/// which counts such a chance only as a standing threat ([`standing`]).
+pub const WIN_FIRST: Option<i64> = None;
+
 pub const WEIGHTS: [i64; TERMS] = [
     82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
@@ -1309,6 +1316,22 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     if state.outcome().is_some() {
         return score + standing_diff;
     }
+    let score = match WIN_FIRST {
+        Some(points) if can_take_hq_now(state, state.to_act()) => {
+            // Without the threat on the HQ of the side to act, then the win.
+            let score = if seat == state.to_act() && score <= -WIN / 4 {
+                score + WIN / 2
+            } else {
+                score
+            };
+            if seat == state.to_act() {
+                score + points
+            } else {
+                score - points
+            }
+        }
+        _ => score,
+    };
     let mut score = score + scaled(standing_diff, w[6]);
     if w[..6].iter().any(|&x| x != 100) {
         for (i, &weight) in w.iter().enumerate().take(5) {

@@ -156,6 +156,30 @@ fn may_threaten(state: &State, seat: usize, target: usize) -> bool {
     !(own & balls[steps]).is_empty() || !(state.units(seat) & balls[steps + 1]).is_empty()
 }
 
+/// Whether `seat`, the side to act, can pay now, with the gold it has, for a
+/// chain of trainings (its units that may still move stepping first) that
+/// takes the other side's HQ: it then wins this turn (E185). The search is
+/// skipped when no cell it owns lies within its gold / 10 steps of that HQ
+/// and no unit within one more, as in [`may_threaten`].
+pub fn can_take_hq_now(state: &State, seat: usize) -> bool {
+    if seat != state.to_act() || state.outcome().is_some() {
+        return false;
+    }
+    let target = HQ[1 - seat];
+    let gold = state.gold(seat);
+    let steps = gold.max(0) / 10;
+    let balls = balls(target);
+    if steps + 1 < balls.len() as i64 {
+        let steps = steps as usize;
+        if (state.owned(seat) & balls[steps]).is_empty()
+            && (state.units(seat) & balls[steps + 1]).is_empty()
+        {
+            return false;
+        }
+    }
+    cost_to_within(state, seat, true, target, gold) != UNREACHABLE
+}
+
 /// The cells within each distance of `target`, an HQ: `balls(target)[d]`
 /// holds those at most `d` steps away, counting steps between cells side by
 /// side, whatever stands on them.
