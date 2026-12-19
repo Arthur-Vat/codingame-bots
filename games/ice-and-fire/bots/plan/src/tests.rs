@@ -706,6 +706,52 @@ fn the_cut_threat_finds_the_largest_cut_of_one_capture() {
 }
 
 #[test]
+fn safe_salients_are_the_cells_deep_in_enemy_land_no_capture_cuts_off() {
+    use crate::eval::{exposed, safe_salients};
+    use ice_and_fire_engine::HQ;
+    let (mut found, mut cut_off) = (0, 0);
+    for seed in 1..40 {
+        for state in positions(seed, &PHASES) {
+            for (side, &hq) in HQ.iter().enumerate() {
+                let active = state.active(side);
+                let enemy = state.owned(1 - side);
+                let cells = exposed(&state, side);
+                let mut cut = Bits::EMPTY;
+                if active.test(hq) {
+                    for v in cells.and_not(Bits::cell(hq)).iter() {
+                        let rest = active.and_not(Bits::cell(v));
+                        let mut region = Bits::cell(hq);
+                        loop {
+                            let next = (region | region.neighbours()) & rest;
+                            if next == region {
+                                break;
+                            }
+                            region = next;
+                        }
+                        cut |= rest.and_not(region);
+                    }
+                }
+                let mut expected = Bits::EMPTY;
+                for c in active.iter() {
+                    let around = (Bits::cell(c).neighbours() & enemy).count();
+                    if around >= 2 && !cut.test(c) {
+                        expected |= Bits::cell(c);
+                    }
+                    cut_off += usize::from(around >= 2 && cut.test(c));
+                }
+                assert_eq!(
+                    safe_salients(&state, side, cells),
+                    expected,
+                    "seed {seed} side {side}"
+                );
+                found += expected.count();
+            }
+        }
+    }
+    assert!(found > 0 && cut_off > 0, "{found} safe, {cut_off} cut off");
+}
+
+#[test]
 fn cells_the_enemy_can_take_next_turn_count_less() {
     use crate::eval::threatened;
     // E023: blue's chains along the corridor cost 10 for (11, 10), then 10

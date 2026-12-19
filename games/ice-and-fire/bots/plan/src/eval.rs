@@ -809,6 +809,77 @@ pub(crate) fn kill_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) 
     }
 }
 
+/// E203: points for each active cell of the side not to act with two
+/// neighbours or more owned by the side to act (a salient into its land)
+/// that no single capture of the side to act cuts off from its HQ, until
+/// game turn [`SALIENT_UNTIL`]; 0 before E203. In the CodinGame games, each
+/// such cell went with about 0.4 to 1.0 more active cells four turns later
+/// at game turns 8 to 12, beyond the land, gold and units held, and with
+/// none after; the salients one capture cuts off went with 1.6 to 2.6 fewer.
+pub const SALIENT_POINTS: i64 = 0;
+/// E203: the last game turn that counts [`SALIENT_POINTS`].
+pub const SALIENT_UNTIL: u32 = 12;
+
+/// The cells of `cells` with two neighbours or more in `around`.
+fn two_or_more(cells: Bits, around: Bits) -> Bits {
+    let (n, s) = (around.shift_up(), around.shift_down());
+    let (e, w) = (around.shift_left(), around.shift_right());
+    cells & ((n & (s | e | w)) | (s & (e | w)) | (e & w))
+}
+
+/// The cells of `active` that a capture of one cell of `exposed` cuts off
+/// from `root`, the captured cell left out.
+fn cut_union(active: Bits, root: usize, exposed: Bits) -> Bits {
+    if !active.test(root) {
+        return Bits::EMPTY;
+    }
+    let mut out = Bits::EMPTY;
+    for v in (possibly_cut(active) & exposed)
+        .and_not(Bits::cell(root))
+        .iter()
+    {
+        let rest = active.and_not(Bits::cell(v));
+        let mut region = Bits::cell(root);
+        loop {
+            let next = (region | region.neighbours()) & rest;
+            if next == region {
+                break;
+            }
+            region = next;
+        }
+        out |= rest.and_not(region);
+    }
+    out
+}
+
+/// The active cells of `side` with two neighbours or more owned by the other
+/// side that no capture of one cell of `exposed` cuts off from its HQ.
+pub(crate) fn safe_salients(state: &State, side: usize, exposed: Bits) -> Bits {
+    let active = state.active(side);
+    let salients = two_or_more(active, state.owned(1 - side));
+    if salients.is_empty() {
+        return salients;
+    }
+    salients.and_not(cut_union(active, HQ[side], exposed))
+}
+
+/// [`SALIENT_POINTS`] for each safe salient of the side not to act, for
+/// `seat` or against it; `ours` and `theirs` are the active cells of each
+/// side that the other can take at its next turn.
+pub(crate) fn salient(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
+    if SALIENT_POINTS == 0 || state.game_turn() > SALIENT_UNTIL {
+        return 0;
+    }
+    let idle = 1 - state.to_act();
+    let exposed = if idle == seat { ours } else { theirs };
+    let value = SALIENT_POINTS * i64::from(safe_salients(state, idle, exposed).count());
+    if idle == seat {
+        value
+    } else {
+        -value
+    }
+}
+
 /// The training cost of the units of `seat` on active cells, if it cannot
 /// pay its upkeep, else 0.
 pub(crate) fn debt(state: &State, seat: usize) -> i64 {
@@ -1624,4 +1695,5 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + l3_front(state, seat)
         + cut_threat(state, seat, ours, theirs)
         + kill_threat(state, seat, ours, theirs)
+        + salient(state, seat, ours, theirs)
 }
