@@ -95,7 +95,8 @@
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
 use ice_and_fire_tactics::eval::{
-    evaluate_with_movers, evaluate_with_parts, margin_and_reach, pressure, side_parts,
+    evaluate_with_movers, evaluate_with_parts, level_counts, margin_and_reach, pressure,
+    side_parts_with,
 };
 
 /// E141: the game turn from which the switches that curb the level-1
@@ -590,17 +591,20 @@ pub const UPKEEP_TURNS: [i64; 2] = [3, 1];
 /// The upkeep of a level-2 and a level-3 unit (RULES.md, "Income").
 const UPKEEP: [i64; 2] = [4, 20];
 
-/// The level-2 and level-3 units of `seat` on active cells.
-fn strong(state: &State, seat: usize) -> [i64; 2] {
-    let units = state.units(seat) & state.active(seat);
-    [2, 3].map(|level| i64::from((units & state.units_of_level(level)).count()))
+/// The units of `seat` on its active cells, by level.
+fn on_active(state: &State, seat: usize) -> [i64; 3] {
+    level_counts(state, state.units(seat) & state.active(seat))
 }
 
 /// What the level-2 and level-3 units of `seat` count beyond the shared
 /// evaluation: less [`LEVEL2_DISCOUNT`] each level 2 (E020), plus the
 /// upkeep of the turns beyond [`UPKEEP_TURNS`] (E036).
 pub fn strong_units(state: &State, seat: usize) -> i64 {
-    let [twos, threes] = strong(state, seat);
+    strong_units_of(on_active(state, seat))
+}
+
+/// [`strong_units`] given the units on active cells by level.
+fn strong_units_of([_, twos, threes]: [i64; 3]) -> i64 {
     let back = |level: usize| (3 - UPKEEP_TURNS[level]) * UPKEEP[level];
     -LEVEL2_DISCOUNT * twos + back(0) * twos + back(1) * threes
 }
@@ -861,8 +865,21 @@ pub(crate) fn over(state: &State, seat: usize) -> i64 {
     if L1_OVER == 0 || state.game_turn() < SPAWN_FROM {
         return 0;
     }
-    let ones = state.units(seat) & state.active(seat) & state.units_of_level(1);
-    L1_OVER * (i64::from(ones.count()) - L1_FREE).max(0)
+    over_of(on_active(state, seat))
+}
+
+/// [`over`] given the units on active cells by level: 0 before game turn
+/// [`SPAWN_FROM`].
+fn over_if_late(state: &State, counts: [i64; 3]) -> i64 {
+    if L1_OVER == 0 || state.game_turn() < SPAWN_FROM {
+        return 0;
+    }
+    over_of(counts)
+}
+
+/// [`over`] given the units on active cells by level.
+fn over_of([ones, _, _]: [i64; 3]) -> i64 {
+    L1_OVER * (ones - L1_FREE).max(0)
 }
 
 /// What each frontier cell of a side guarded by one of its towers counts
@@ -1243,7 +1260,11 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     // take come from one search.
     let fused = MOVER_LEVEL == MARGIN_MOVER_LEVEL;
     let mut reaches = [Bits::EMPTY; 2];
-    let parts = [side_parts(state, seat), side_parts(state, 1 - seat)];
+    let counts = [on_active(state, seat), on_active(state, 1 - seat)];
+    let parts = [
+        side_parts_with(state, seat, counts[0]),
+        side_parts_with(state, 1 - seat, counts[1]),
+    ];
     let (score, margins) = if fused {
         evaluate_with_parts(state, seat, &parts, || {
             let (ours, ours_reach) = margin_and_reach(state, seat, movers[0]);
@@ -1282,8 +1303,8 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + crowd(state, 1 - seat)
         - crowd_back(state, seat)
         + crowd_back(state, 1 - seat)
-        - over(state, seat)
-        + over(state, 1 - seat)
+        - over_if_late(state, counts[0])
+        + over_if_late(state, counts[1])
         - surplus(state, seat)
         + surplus(state, 1 - seat)
         + spot_claim(state, seat, ours)
@@ -1291,7 +1312,7 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + scaled(-2 * debt(state, seat) + 2 * debt(state, 1 - seat), w[7])
         + scaled(shape(state, seat), w[8])
         + scaled(
-            strong_units(state, seat) - strong_units(state, 1 - seat),
+            strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],
         )
         + scaled(-idle(state, seat) + idle(state, 1 - seat), w[10])

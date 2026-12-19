@@ -19,23 +19,31 @@ const MAX_PRESSURE: i64 = 200;
 /// one by one (E116).
 pub fn side_parts(state: &State, seat: usize) -> [i64; 5] {
     let active = state.active(seat);
-    let units = unit_cost(state, state.units(seat) & active);
+    side_parts_with(state, seat, level_counts(state, state.units(seat) & active))
+}
+
+/// [`side_parts`] given the units of `seat` on its active cells by level
+/// ([`level_counts`]), for a caller that needs them too.
+pub fn side_parts_with(state: &State, seat: usize, counts: [i64; 3]) -> [i64; 5] {
+    let active = state.active(seat);
     [
         state.gold(seat),
         3 * state.income(seat),
         4 * i64::from(active.count()),
-        units,
+        10 * counts[0] + 20 * counts[1] + 30 * counts[2],
         10 * i64::from((state.towers() & active).count()),
     ]
 }
 
+/// The number of units of level 1, 2 and 3 on `cells`.
+pub fn level_counts(state: &State, cells: Bits) -> [i64; 3] {
+    [1, 2, 3].map(|level| i64::from((cells & state.units_of_level(level)).count()))
+}
+
 /// The training cost of the units on `cells`: 10 a level.
 pub fn unit_cost(state: &State, cells: Bits) -> i64 {
-    (1..=3u8)
-        .map(|level| {
-            10 * i64::from(level) * i64::from((cells & state.units_of_level(level)).count())
-        })
-        .sum()
+    let counts = level_counts(state, cells);
+    10 * counts[0] + 20 * counts[1] + 30 * counts[2]
 }
 
 /// What `seat`'s gold and income leave once it has paid for its cheapest
