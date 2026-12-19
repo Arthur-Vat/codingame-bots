@@ -218,7 +218,7 @@ pub const EARLY_MINE_BONUS: i64 = 4;
 
 /// The active cells for which a safe mine counts one more until
 /// [`EARLY_MINE_TURN`] (E058): [`MINE_PER_CELLS`] in v024.
-pub const EARLY_MINE_PER_CELLS: i64 = MINE_PER_CELLS;
+pub const EARLY_MINE_PER_CELLS: i64 = 4;
 
 /// The weight of a joint and of a cell that one capture cuts off.
 const SHAPE: i64 = 2;
