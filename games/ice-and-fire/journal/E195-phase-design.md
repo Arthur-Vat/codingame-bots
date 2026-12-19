@@ -1,7 +1,7 @@
 ---
 id: E195
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#498"
 parent: ice-and-fire-v045
 hypothesis: Around E189's candidate `loi`, the evaluation's weights for game turns 5 to 15 alone (E176's `PHASE_WEIGHTS`) have better values than the weights of the whole game, and a screening design over 15 of them at once finds which way each should move.
 change: None in the bot by itself; 32 design runs, each a commit of the branch with 15 of the 17 `PHASE_WEIGHTS` at their low or high level, from E189's candidate `loi` (`ice-and-fire-v045`).

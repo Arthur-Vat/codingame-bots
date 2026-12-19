@@ -1,7 +1,7 @@
 ---
 id: E192
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#498"
 parent: ice-and-fire-v044
 hypothesis: Around E189's candidate `loi`, some of the constants that no screening design has moved yet (mines early in the game, the opening's end and its first-turn score, the tactics' search bounds, a few generator and evaluation switches) have better values, and a screening design over 15 of them at once finds which way each should move.
 change: None in the bot by itself; 32 design runs, each a commit of the branch with the 15 constants at their low or high level, from E189's candidate `loi` (`ice-and-fire-v045`).

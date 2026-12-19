@@ -1,7 +1,7 @@
 ---
 id: E194
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#498"
 parent: ice-and-fire-v045
 hypothesis: E185's win-first check misses the wins whose chain first takes or cuts off an enemy tower, since it prices every cell on the starting position; finding them too gives the win-first points where they are due and gains a little over E189's candidate.
 change: `can_take_hq_now` also tries `chain_to`, which replans after each training and tries enemy towers as stops, when the static search finds no chain and the enemy has a tower; tests of what it returns on known positions.

@@ -1,7 +1,7 @@
 ---
 id: E193
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#498"
 parent: ice-and-fire-v045
 hypothesis: E188's opening factors, whose low corner E189's candidate `loi` takes, gain more one step further the same way, and its one factor that gained upward (`L1_FREE`) gains around `loi` too.
 change: None in the bot by itself; six variants of E189's candidate `loi` (`ice-and-fire-v045`), each a commit of the branch.
