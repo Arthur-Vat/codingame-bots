@@ -51,5 +51,5 @@ All against v044, the run's own maps.
 
 Small and close to zero: the three variants differ only in the size of the bonus, and their
 mean is about +3. The intervals are narrower than usual for 1,600 pairs (about ±6 against
-±10), as for changes that act in few games: most pairs play as v044 would. Kept as a
+±10), probably because the change acts in few games (not measured). Kept as a
 possible small part of a combined candidate (w1k), to be measured again inside it.
