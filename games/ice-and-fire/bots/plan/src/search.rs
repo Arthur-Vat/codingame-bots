@@ -137,7 +137,7 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     share: 100,
     candidates: 2,
-    replies: 2,
+    replies: 3,
     leaf: Leaf::Think,
     free: true,
 });
@@ -147,7 +147,7 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// best mean of its worst replies, as many as the second number, among the
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
-pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
+pub const NEAR_TIE: Option<(i64, usize)> = Some((25, 99));
 
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 8 * CAP_SCALE;
