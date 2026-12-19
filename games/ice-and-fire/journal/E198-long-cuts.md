@@ -4,7 +4,7 @@ date: 2026-12-19
 pull_request: "#499"
 parent: ice-and-fire-v045
 hypothesis: zasmu makes the cuts that need more than 5 trainings about twice as often as we do; letting our search's root, and the opponent's replies, find such longer cuts makes fewer of them missed and fewer of theirs unforeseen, and beats `ice-and-fire-v045`.
-change: `ROOT_CUTS`, the cut finder's length and limit for the macro cuts of our search's root (5 and 4 in v045, as everywhere), and `REPLY_CUT_EXTRA`, cells added to the length of the opponent's cuts in its replies (0 in v045).
+change: `ROOT_CUTS`, the cut finder's length and limit for the macro cuts of our search's root (5 and 4 in v045, as everywhere), and `REPLY_CUT_EXTRA` (E117), cells added to the length of the opponent's cuts in its replies (0 in v045), screened at 1 and 2.
 release: ice-and-fire-v046
 sprt: pending
 elo: none
@@ -18,8 +18,8 @@ cg_rank: none
 The owner (2026-12-19) asked, among other things, to work on missed cuts.
 `ice-and-fire-review codingame-incursions` (E196) also writes, for the side
 to act at each turn, the most active cells of the enemy that a cut of at
-most 5 trainings it can pay would cut off (the cut finder at length 5 and
-limit 8, as our root's macro cuts), the same at length 7 and limit 16, and
+most 5 trainings it can pay would cut off (the cut finder at length 5, as our
+root's macro cuts, and limit 8, where our root keeps 4), the same at length 7 and limit 16, and
 the enemy's active cells it took that turn. Over the collected CodinGame
 games (collection at `1e12cf29b`), head to head:
 
