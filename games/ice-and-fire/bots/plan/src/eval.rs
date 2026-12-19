@@ -863,21 +863,31 @@ pub(crate) fn safe_salients(state: &State, side: usize, exposed: Bits) -> Bits {
     salients.and_not(cut_union(active, HQ[side], exposed))
 }
 
-/// [`SALIENT_POINTS`] for each safe salient of the side not to act, for
-/// `seat` or against it; `ours` and `theirs` are the active cells of each
-/// side that the other can take at its next turn.
+/// E203: points for each salient of the side to act that no single capture
+/// of the other side, were it to act, would cut off; 0 before E203. The
+/// search's leaves follow the opponent's reply, so [`SALIENT_POINTS`] counts
+/// the opponent's salients there, and this term ours.
+pub const SALIENT_ACTING: i64 = 0;
+
+/// [`SALIENT_POINTS`] for each safe salient of the side not to act, and
+/// [`SALIENT_ACTING`] for each of the side to act, for `seat` or against
+/// it; `ours` and `theirs` are the active cells of each side that the other
+/// can take at its next turn.
 pub(crate) fn salient(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
-    if SALIENT_POINTS == 0 || state.game_turn() > SALIENT_UNTIL {
+    if (SALIENT_POINTS == 0 && SALIENT_ACTING == 0) || state.game_turn() > SALIENT_UNTIL {
         return 0;
     }
-    let idle = 1 - state.to_act();
-    let exposed = if idle == seat { ours } else { theirs };
-    let value = SALIENT_POINTS * i64::from(safe_salients(state, idle, exposed).count());
-    if idle == seat {
-        value
-    } else {
-        -value
+    let acting = state.to_act();
+    let mut total = 0;
+    for (side, points) in [(1 - acting, SALIENT_POINTS), (acting, SALIENT_ACTING)] {
+        if points == 0 {
+            continue;
+        }
+        let exposed = if side == seat { ours } else { theirs };
+        let value = points * i64::from(safe_salients(state, side, exposed).count());
+        total += if side == seat { value } else { -value };
     }
+    total
 }
 
 /// The training cost of the units of `seat` on active cells, if it cannot
