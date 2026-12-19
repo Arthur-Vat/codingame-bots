@@ -32,7 +32,7 @@ pub const GAP: u8 = 2;
 pub const HORIZON: i64 = 15;
 /// ...but never fewer than this many turns from now, since a game between
 /// bots that survive the opening lasts about 20 turns.
-pub const MIN_TURNS_LEFT: i64 = 8;
+pub const MIN_TURNS_LEFT: i64 = 4;
 
 /// Cost of a level 1 unit.
 const UNIT_COST: i64 = 10;
