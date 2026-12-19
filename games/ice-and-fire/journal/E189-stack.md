@@ -10,8 +10,8 @@ sprt: accepted
 elo: +28.5 [+11.7, +45.5]
 pairs: 720
 full_time: +28.5 [+11.7, +45.5]
-decision: pending
-cg_rank: not reported
+decision: promoted
+cg_rank: "Legend, 2nd of 104 (2nd of 955 overall), score 34.02 (leader 37.39), ranking ended 2026-12-19: submitted through the API on the owner's approval after its SPRT, after 3 test games won against the default bot (submission 42044133, SHA-256 c40a3690fef826b6c7b745a1732ede024575d0ec6063f62b8a50d4682e134585); 116 of its 160 ranking games won and 44 lost, none lost to a timeout of ours"
 ---
 
 ## Why
@@ -198,3 +198,10 @@ Verdict: ACCEPTED: ice-and-fire-v045 is stronger than ice-and-fire-v044
 Accepted at +28.5, below the screenings of `loi` (+51 over 2,400 pairs, the best of four
 variants and so likely high). The SPRT stops as soon as it is sure of a gain over 10 Elo, so
 its interval stays wide.
+
+The studio's test of the setup menu then had to expect `ice-and-fire-v045` first (`8ca4371`),
+which ran the SPRT again on the same candidate and maps
+([50505001152](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50505001152)):
+accepted again, +27.7 [+12.3, +43.2] after 880 pairs, 54.0%, no faults (LLR 3.70). Merged
+in #496 on the owner's approval and submitted to CodinGame on the owner's request before the
+merge (submission 42044133), after 3 test games won against the default bot.
