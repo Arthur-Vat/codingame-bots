@@ -65,9 +65,10 @@ run's own maps; no faults in the variants (the baseline had 2 timeouts in t30k3'
 
 No variant gains: the gold kept among near ties is level at the smallest bonus and
 loses as the bonus or the width grows, most when the plan keeping the most gold wins
-every tie within 30 points. The teacher's plans keep a little more gold, but keeping
-gold is not why they are better: the gold is a side effect of other choices, and
-rewarding it for itself picks plans that leave cells or units on the table.
+every tie within 30 points. The teacher's plans keep a little more gold, but these
+results suggest that keeping gold is not what makes them better (untested reading:
+the gold kept follows from other choices, and rewarding it for itself favours plans
+that leave cells or units on the table).
 Offline, the variants also agreed with the teacher less often than v044 did (t15k1
 fixed 20 disagreements and broke 43; t30g 43 and 169). Dropped; the code stays on the
 branch.
