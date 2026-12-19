@@ -584,10 +584,10 @@ pub fn shape(state: &State, seat: usize) -> i64 {
 pub const CUT_THREAT_QUARTERS: i64 = 0;
 /// E196: the share, in percent, of [`CUT_THREAT_QUARTERS`] for the side
 /// that does not act next, whose cut can be met first.
-pub const CUT_THREAT_IDLE_PCT: i64 = 0;
+pub const CUT_THREAT_IDLE_PCT: i64 = 100;
 /// E196: the share, in percent, of the training cost of the units on the
 /// cells a cut threat would cut off that counts with them, in points.
-pub const CUT_THREAT_UNIT_PCT: i64 = 100;
+pub const CUT_THREAT_UNIT_PCT: i64 = 0;
 
 /// The units on cut-off cells that [`exposed_cut`] prices: the side's
 /// units, those of level 2 or 3, and those of level 3 (all empty when
