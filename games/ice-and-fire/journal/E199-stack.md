@@ -6,10 +6,10 @@ parent: ice-and-fire-v045
 hypothesis: The leads of E196 (cut threat of the side to act), E197 (more climbs) and E198 (longer cuts at the root and in the replies) add up, and so may a threats term that counts the side not to act less, as E196's term gained by doing; together they beat `ice-and-fire-v045` by more than any alone.
 change: One branch with E196's, E197's and E198's switches, `THREAT_IDLE_PCT`, the share of the threats term (E023) counted for the side not to act (100 in v045), and `KILL_THREAT_PCT`, a share of the training cost of the strongest enemy unit the side to act can kill (0 in v045); E196's term also skips the search of a side whose share is 0. The candidate `ice-and-fire-v046` (`s2kt25`): `CUT_THREAT_QUARTERS` 4 with `CUT_THREAT_IDLE_PCT` 0, `MAX_CLIMBS` 56, `ROOT_CUTS` (7, 8) and `KILL_THREAT_PCT` 25; `THREAT_IDLE_PCT`, `CUT_STEPS`, `REPLY_CUT_EXTRA` and `CUT_THREAT_UNIT_PCT` keep v045's values.
 release: ice-and-fire-v046
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +25.0 [+9.9, +40.2]
+pairs: 640
+full_time: +25.0 [+9.9, +40.2]
 decision: pending
 cg_rank: none
 ---
@@ -96,3 +96,10 @@ cuts, and the kill threat at 25%. With every other switch at v045's value,
 its bundle gives the same answers as the screened commit on 40 banked
 positions at 600 tries, and uses 5% more instructions there than v045
 (2,404.7 M against 2,283.7 M), with its turns bound by the time.
+
+## SPRT
+
+On #499 at `e763403` (run 50546847852), against `ice-and-fire-v045` at
+CodinGame's speed and real limit, in blocks of 10 pairs over 8 runners:
+accepted after 640 pairs, +25.0 [+9.9, +40.2] (53.6%), LLR 3.38; no faults on
+either side. The smoke test against the random bot won 200 of 200.
