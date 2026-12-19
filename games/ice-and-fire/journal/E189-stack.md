@@ -11,7 +11,7 @@ elo: +28.5 [+11.7, +45.5]
 pairs: 720
 full_time: +28.5 [+11.7, +45.5]
 decision: promoted
-cg_rank: not reported
+cg_rank: "Legend, 2nd of 104 (2nd of 955 overall), score 34.02 (leader 37.39), ranking ended 2026-12-19: submitted through the API on the owner's approval after its SPRT, after 3 test games won against the default bot (submission 42044133, SHA-256 c40a3690fef826b6c7b745a1732ede024575d0ec6063f62b8a50d4682e134585); 116 of its 160 ranking games won and 44 lost, none lost to a timeout of ours"
 ---
 
 ## Why
