@@ -6,10 +6,10 @@ parent: ice-and-fire-v044
 hypothesis: Exact speed-ups of v044's evaluation, engine and cost floods, which leave every answer unchanged, let the search try more plans in CodinGame's time and beat `ice-and-fire-v044`.
 change: 13 speed-ups of the evaluation (side parts and unit counts computed once, idle units counted until all are seen, the weakness cache keyed on the joints near the enemy, a cheaper cache slot), of the shared cost floods (bucketed, stopping at the goal), of the engine (captures' cell tests, incomes kept at a start of turn), of the opponent's replies (one start of its turn for all) and of the cut finder's hasher.
 release: ice-and-fire-v045
-sprt: pending
-elo: pending
-pairs: pending
-full_time: pending
+sprt: accepted
+elo: +28.5 [+11.7, +45.5]
+pairs: 720
+full_time: +28.5 [+11.7, +45.5]
 decision: pending
 cg_rank: not reported
 ---
@@ -53,3 +53,5 @@ A small gain, less than E157's +8.4 for its 30%, within noise of it. The search 
 at its cap of 32 climbs before its time (E117), so a faster search gains mostly in the lean
 deep step's free time (E120). Kept for a combined candidate: it changes no answer and costs
 nothing.
+
+E189's candidate `ice-and-fire-v045`, which carries this change, was accepted by its SPRT against `ice-and-fire-v044`: +28.5 [+11.7, +45.5] over 720 pairs ([E189](E189-stack.md)).

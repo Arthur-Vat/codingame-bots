@@ -6,10 +6,10 @@ parent: ice-and-fire-v044
 hypothesis: The changes that held up in screening since v044 (E182's exact speed-ups, E185's win-first check and the steps found by the designs E186 and E187), taken together, add up to a bot well above `ice-and-fire-v044`, about 40 Elo or more.
 change: The plan bot carries E182's speed-ups, E176's separate weights for game turns 5 to 15 (at v044's weights), E185's win-first check at 1,000 points, E188's fifteen opening and level-1 constants at their low corner and E190's step on ten inner constants (the variant `loi`).
 release: ice-and-fire-v045
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +28.5 [+11.7, +45.5]
+pairs: 720
+full_time: +28.5 [+11.7, +45.5]
 decision: pending
 cg_rank: not reported
 ---
@@ -177,3 +177,24 @@ on a map where blue's income could pay a chain of trainings to red's HQ, so that
 `HQ_MARGIN_HALVES` at 3 its turn became a race to defend the HQ (scores near −500,000) and not
 the guide it checks; it now runs on a map with blue's land two rows farther, where its premise
 (the guided cell stays ours) holds.
+
+## SPRT
+
+Run [50501745222](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50501745222), at
+`80b8dce`, in blocks of 10 pairs over 8 calibrated runners, on the candidate's own maps:
+
+```
+ice-and-fire-v045 vs ice-and-fire-v044: 1440 games, 720 complete pairs
+  ice-and-fire-v045: 779 wins, 0 draws, 661 losses (score 54.1%)
+  Elo of ice-and-fire-v045 over ice-and-fire-v044: +28.5 [+11.7, +45.5] (95%, from pairs)
+  pairs by ice-and-fire-v045's points (0, 1/2, 1, 3/2, 2): [130, 0, 401, 0, 189]
+  ice-and-fire-v045 faults: 0 timeouts, 0 crashes, 0 invalid answers
+  ice-and-fire-v044 faults: 0 timeouts, 0 crashes, 0 invalid answers
+  slowest answer: ice-and-fire-v045 970.3 ms, ice-and-fire-v044 897.9 ms
+SPRT elo0=0 elo1=10 alpha=0.05 beta=0.05: LLR 3.21 (bounds -2.94, 2.94) after 720 pairs
+Verdict: ACCEPTED: ice-and-fire-v045 is stronger than ice-and-fire-v044
+```
+
+Accepted at +28.5, below the screenings of `loi` (+51 over 2,400 pairs, the best of four
+variants and so likely high). The SPRT stops as soon as it is sure of a gain over 10 Elo, so
+its interval stays wide.

@@ -6,10 +6,10 @@ parent: ice-and-fire-v044
 hypothesis: Some of the evaluation's inner constants and of the turn's time split, set one at a time by past screenings, have better values around E189's stack, and a screening design over 15 of them at once finds which way each should move.
 change: None in the bot by itself; 32 design runs, each a commit of the branch with the 15 constants at their low or high level, from E189's stack at its base values.
 release: ice-and-fire-v045
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +28.5 [+11.7, +45.5]
+pairs: 720
+full_time: +28.5 [+11.7, +45.5]
 decision: pending
 cg_rank: none
 ---
@@ -103,3 +103,5 @@ gains. The best run, i03, scored +43.7 and the worst, i01 (every factor high), â
 step to the good level of the ten is screened in E189's stack.
 
 E190's step on the ten factors ships in E189's candidate `ice-and-fire-v045` (variant `loi`).
+
+E189's candidate `ice-and-fire-v045`, which carries this change, was accepted by its SPRT against `ice-and-fire-v044`: +28.5 [+11.7, +45.5] over 720 pairs ([E189](E189-stack.md)).

@@ -6,10 +6,10 @@ parent: ice-and-fire-v044
 hypothesis: v044's weights were fitted and tuned over whole games, while game turns 5 to 15 (the land race and the first contact) ask for other trade-offs: there zasmu ends with more cells and more units than v044 (E172), and v044 spends its gold on towers where zasmu trains. Weights of their own for that phase, one term changed at a time, find a direction that beats ice-and-fire-v044.
 change: `PHASE_WEIGHTS` replace `WEIGHTS` in the evaluation of positions of game turns 5 to 15 (`PHASE`); one term changed a variant.
 release: ice-and-fire-v045
-sprt: pending
-elo: pending
-pairs: pending
-full_time: pending
+sprt: accepted
+elo: +28.5 [+11.7, +45.5]
+pairs: 720
+full_time: +28.5 [+11.7, +45.5]
 decision: pending
 cg_rank: not reported
 ---
@@ -47,3 +47,5 @@ Run [50401372799](https://github.com/Arthur-Vat/codingame-bots/actions/runs/5040
 No variant stands out of the noise. The search plays from game turn 7 (`HANDOVER_TURN`), so the phase's weights act in game turns 7 to 15 only. u75p (+3.9) keeps about half of u75's +9.6 over whole games (E172), within noise.
 
 The switch ships in E189's candidate `ice-and-fire-v045` with `PHASE_WEIGHTS` equal to `WEIGHTS`, so it changes no move until a later step sets weights of its own for these turns.
+
+E189's candidate `ice-and-fire-v045`, which carries this change, was accepted by its SPRT against `ice-and-fire-v044`: +28.5 [+11.7, +45.5] over 720 pairs ([E189](E189-stack.md)).

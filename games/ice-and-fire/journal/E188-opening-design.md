@@ -6,10 +6,10 @@ parent: ice-and-fire-v044
 hypothesis: A designed experiment on 15 constants of the opening, the handover to the search and the evaluation's level-1, mine and idle terms, all moved at once, measures each one's effect on game results, and the constants moved along the measured effects beat `ice-and-fire-v044`.
 change: Each run of the design sets 15 constants of the plan bot to a low or a high level around v044's.
 release: ice-and-fire-v045
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +28.5 [+11.7, +45.5]
+pairs: 720
+full_time: +28.5 [+11.7, +45.5]
 decision: pending
 cg_rank: not reported
 ---
@@ -100,3 +100,5 @@ low level, o17's corner, scored +17.8: on two bases, o17's corner is ahead of v0
 values. It is followed in E189.
 
 E188's low corner ships in E189's candidate `ice-and-fire-v045` (variant `loi`).
+
+E189's candidate `ice-and-fire-v045`, which carries this change, was accepted by its SPRT against `ice-and-fire-v044`: +28.5 [+11.7, +45.5] over 720 pairs ([E189](E189-stack.md)).

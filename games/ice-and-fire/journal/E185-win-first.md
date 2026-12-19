@@ -6,10 +6,10 @@ parent: ice-and-fire-v044
 hypothesis: Counting a position where the side to act can already pay for its chain of trainings to the other's HQ as won, rather than as a standing threat, makes the search set up such wins and stop fearing a threat it would answer by winning first, and beats `ice-and-fire-v044`.
 change: The plan bot's evaluation gives `WIN_FIRST` points to the side to act when `can_take_hq_now` (new in the tactics crate) finds it can pay now for its chain to the other's HQ, and leaves out the shared evaluation's threat on that side's HQ, which assumes it passes.
 release: ice-and-fire-v045
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +28.5 [+11.7, +45.5]
+pairs: 720
+full_time: +28.5 [+11.7, +45.5]
 decision: pending
 cg_rank: not reported
 ---
@@ -53,3 +53,5 @@ Small and close to zero: the three variants differ only in the size of the bonus
 mean is about +3. The intervals are narrower than usual for 1,600 pairs (about ±6 against
 ±10), probably because the change acts in few games (not measured). Kept as a
 possible small part of a combined candidate (w1k), to be measured again inside it.
+
+E189's candidate `ice-and-fire-v045`, which carries this change, was accepted by its SPRT against `ice-and-fire-v044`: +28.5 [+11.7, +45.5] over 720 pairs ([E189](E189-stack.md)).
