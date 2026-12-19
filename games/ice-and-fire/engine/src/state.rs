@@ -255,21 +255,25 @@ impl State {
     }
 
     /// The seat (0 red, 1 blue) whose turn it is.
+    #[inline]
     pub fn to_act(&self) -> usize {
         self.to_act
     }
 
     /// The game turn of the player to act, from 1.
+    #[inline]
     pub fn game_turn(&self) -> u32 {
         self.game_turn
     }
 
     /// How the game ended, if it has.
+    #[inline]
     pub fn outcome(&self) -> Option<Outcome> {
         self.outcome
     }
 
     /// The league whose rules are played.
+    #[inline]
     pub fn league(&self) -> League {
         self.league
     }
@@ -284,6 +288,7 @@ impl State {
     }
 
     /// The seat's gold.
+    #[inline]
     pub fn gold(&self, seat: usize) -> i64 {
         self.gold[seat]
     }
@@ -291,6 +296,7 @@ impl State {
     /// The seat's income, as the turn's input shows it: recomputed after
     /// every command that succeeds and at a start of turn, but not after a
     /// wipe-out (RULES.md, "Start of a player's turn").
+    #[inline]
     pub fn income(&self, seat: usize) -> i64 {
         self.income[seat]
     }
@@ -306,21 +312,25 @@ impl State {
     }
 
     /// The fixed map: void cells, mine spots, neighbours and distances.
+    #[inline]
     pub fn map(&self) -> &MapData {
         &self.map
     }
 
     /// The seat's cells.
+    #[inline]
     pub fn owned(&self, seat: usize) -> Bits {
         self.own[seat]
     }
 
     /// The seat's active cells.
+    #[inline]
     pub fn active(&self, seat: usize) -> Bits {
         self.active[seat]
     }
 
     /// The seat's units.
+    #[inline]
     pub fn units(&self, seat: usize) -> Bits {
         self.units[seat]
     }
@@ -333,21 +343,25 @@ impl State {
     }
 
     /// The units of the player to act that may still move this turn.
+    #[inline]
     pub fn movable_units(&self) -> Bits {
         self.units[self.to_act] & self.movable
     }
 
     /// The cells with a mine, of either seat.
+    #[inline]
     pub fn mines(&self) -> Bits {
         self.mine
     }
 
     /// The cells with a tower, of either seat.
+    #[inline]
     pub fn towers(&self) -> Bits {
         self.tower
     }
 
     /// The level of the unit on `cell`, if there is one.
+    #[inline]
     pub fn unit_level(&self, cell: usize) -> Option<u8> {
         (cell < CELLS && (self.units[0] | self.units[1]).test(cell)).then(|| self.level_at(cell))
     }
@@ -355,12 +369,14 @@ impl State {
     /// The units of either seat whose level is `level` (1 to 3), as one
     /// bitboard: the same as testing [`State::unit_level`] on each unit, at
     /// the cost of one read.
+    #[inline]
     pub fn units_of_level(&self, level: u8) -> Bits {
         debug_assert!((1..=3).contains(&level), "unit level {level} is not 1 to 3");
         self.level[usize::from(level) - 1]
     }
 
     /// The id of the unit on `cell`, if there is one.
+    #[inline]
     pub fn unit_id(&self, cell: usize) -> Option<u32> {
         (cell < CELLS && (self.units[0] | self.units[1]).test(cell)).then(|| self.unit_id[cell])
     }
@@ -624,11 +640,13 @@ impl State {
     }
 
     /// The cells that are the seat's active cells or next to one.
+    #[inline]
     pub fn near_active(&self, seat: usize) -> Bits {
         self.active[seat] | self.active[seat].neighbours()
     }
 
     /// The cells with no unit and no building.
+    #[inline]
     pub fn empty_cells(&self) -> Bits {
         let units = self.units[0] | self.units[1];
         let hqs = Bits::cell(HQ[0]) | Bits::cell(HQ[1]);
