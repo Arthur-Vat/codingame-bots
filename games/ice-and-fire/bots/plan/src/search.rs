@@ -435,8 +435,20 @@ fn key(commands: &[Command]) -> u64 {
 /// The state after our plan `end`, the opponent's turn with `reply` and the
 /// start of ours.
 fn after_reply(end: &State, reply: &[Command]) -> State {
+    then_reply(&after_turn(end), reply)
+}
+
+/// The state after our plan `end` and the start of the opponent's turn:
+/// what every [`after_reply`] to `end` starts from.
+fn after_turn(end: &State) -> State {
     let mut next = end.clone();
     next.end_turn();
+    next
+}
+
+/// [`after_reply`]`(end, reply)` for `turn` = [`after_turn`]`(end)`.
+fn then_reply(turn: &State, reply: &[Command]) -> State {
+    let mut next = turn.clone();
     for &command in reply {
         next.apply(command);
     }
@@ -529,8 +541,9 @@ impl Search {
         }
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
+        let turn = after_turn(end);
         for reply in memory {
-            worst = worst.min(self.value(&after_reply(end, &reply.commands)));
+            worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
             if worst <= bound {
                 break;
             }
@@ -728,26 +741,24 @@ impl Search {
         }
     }
 
-    /// The replies of the opponent to the plan that ends in `end`: its
-    /// lethal chain, its best cuts, bronze's greedy turn and its own plan
-    /// (one climb), on the state after our turn ends.
-    fn replies(&self, end: &State) -> Vec<Vec<Command>> {
-        let mut next = end.clone();
-        next.end_turn();
+    /// The replies of the opponent to a plan, on `next`, the state after
+    /// our turn ends ([`after_turn`]): its lethal chain, its best cuts,
+    /// bronze's greedy turn and its own plan (one climb).
+    fn replies(&self, next: &State) -> Vec<Vec<Command>> {
         let mut out = Vec::new();
         if next.outcome().is_some() {
             return out;
         }
         let opponent = next.to_act();
         let gold = next.gold(opponent);
-        if let Some(chain) = chain_to(&next, HQ[self.me], gold) {
+        if let Some(chain) = chain_to(next, HQ[self.me], gold) {
             out.push(chain.commands);
         }
-        for cut in cuts(&next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
+        for cut in cuts(next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
             out.push(cut.commands);
         }
         let mut greedy = Vec::new();
-        greedy_turn(&next, &mut greedy);
+        greedy_turn(next, &mut greedy);
         out.push(greedy);
         // The opponent's own plan (E019): a climb from its seat, with moves,
         // trainings and cuts, scored by the evaluation from its side.
@@ -767,17 +778,18 @@ impl Search {
             deep_stats: (0, 0),
             prey: Vec::new(),
         };
-        out.push(theirs.climb(&next, &[], &[], true).commands);
+        out.push(theirs.climb(next, &[], &[], true).commands);
         out.retain(|commands| !commands.is_empty());
         out
     }
 
     /// The replies to the plan that ends in `end`, each with its damage.
     fn answers(&self, end: &State) -> Vec<Reply> {
-        self.replies(end)
+        let turn = after_turn(end);
+        self.replies(&turn)
             .into_iter()
             .map(|commands| {
-                let damage = self.value(&after_reply(end, &commands));
+                let damage = self.value(&then_reply(&turn, &commands));
                 Reply { commands, damage }
             })
             .collect()
