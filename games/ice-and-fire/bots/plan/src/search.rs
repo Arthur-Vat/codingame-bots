@@ -115,7 +115,7 @@ pub struct Lean {
 /// E120: the smallest time, in microseconds at CodinGame's time scale
 /// (multiplied by `CG_TIME_SCALE`), a `Think` leaf of a free-time deep step
 /// gets; with less, the leaf is skipped.
-const MIN_THINK_US: f64 = 1400.0;
+const MIN_THINK_US: f64 = 700.0;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
 /// percent of the tries of today's search.
 const FREE_TRIES_PCT: u128 = 50;
@@ -147,20 +147,20 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// best mean of its worst replies, as many as the second number, among the
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
-pub const NEAR_TIE: Option<(i64, usize)> = Some((25, 99));
+pub const NEAR_TIE: Option<(i64, usize)> = Some((8, 99));
 
 /// Replies kept in the memory.
 const MEMORY_CAP: usize = 6 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 4 * CAP_SCALE;
 /// Most climbs in one turn.
-const MAX_CLIMBS: usize = 24 * CAP_SCALE;
+const MAX_CLIMBS: usize = 44 * CAP_SCALE;
 /// Most plans scored by the opponent's climb in one reply search (E019).
-const REPLY_EVALS: u64 = 400 * CAP_SCALE as u64;
+const REPLY_EVALS: u64 = 220 * CAP_SCALE as u64;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
-const CLIMB_SHARE: f64 = 0.65;
+const CLIMB_SHARE: f64 = 0.85;
 
 /// The game turn from which the search plays whatever the opening would do
 /// (E067): `None` for never (v026, where the opening plays until we can
