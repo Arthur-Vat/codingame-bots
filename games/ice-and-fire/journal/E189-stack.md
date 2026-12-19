@@ -4,7 +4,7 @@ date: 2026-12-19
 pull_request: "#NN"
 parent: ice-and-fire-v044
 hypothesis: The changes that held up in screening since v044 (E182's exact speed-ups, E185's win-first check and the steps found by the designs E186 and E187), taken together, add up to a bot well above `ice-and-fire-v044`, about 40 Elo or more.
-change: The plan bot carries E182's speed-ups, E176's separate weights for game turns 5 to 15, E185's win-first check at 1,000 points, and the evaluation weights and search constants of the best stack variant screened here.
+change: The plan bot carries E182's speed-ups, E176's separate weights for game turns 5 to 15 (at v044's weights), E185's win-first check at 1,000 points, E188's fifteen opening and level-1 constants at their low corner and E190's step on ten inner constants (the variant `loi`).
 release: none
 sprt: pending
 elo: none
@@ -128,3 +128,32 @@ at their good level (`SHAPE_NEAR` 2, `MINE_EXPOSED_SHARE` 60, `STUCK_FROM` 7,
 E190's step is the largest gain so far, alone (`i10`) and with the others. `tahloi`, `tahi`,
 `loi` and `i10` are screened again on fresh maps, 1,600 pairs each; one run of 800 pairs has
 often given back part of its gain.
+
+### Fresh maps for the four best
+
+[Run 50497016791](https://github.com/Arthur-Vat/codingame-bots/actions/runs/50497016791), 1,600
+pairs each over 4 shards, fresh maps, no faults.
+
+| Experiment | Variant | Elo over ice-and-fire-v044 [95%] |
+|---|---|---|
+| E189 | loi (1,600 pairs) | +58.1 [+46.8, +69.5] |
+| E189 | i10 (1,600 pairs) | +49.8 [+39.1, +60.7] |
+| E189 | tahloi (1,600 pairs) | +41.9 [+30.7, +53.2] |
+| E189 | tahi (1,600 pairs) | +37.5 [+26.9, +48.1] |
+
+All four held. Over both runs (2,400 pairs, the estimates weighted by pairs), `loi` is about
++51, `i10` +45, `tahloi` +42 and `tahi` +39: E186's and E187's step (`tah`) adds nothing once
+E190's step is in, and E188's corner (`lo`) adds a little to it. `loi` is the highest of the
+four on fresh maps, so its +58.1 likely overstates it somewhat (the best of four estimates);
+the SPRT, on maps of its own, judges.
+
+## Candidate
+
+`loi`: the stack with E188's low corner and E190's step, at v044's evaluation weights and
+E187's constants. The code is the variant's commit (`6d205bb6a`) with the docs of the 25
+changed constants updated. Seven tests pinned the old values and now pin the new ones with
+the same checks; the guide test (`the_search_plays_a_guide_that_starts_its_first_climb`) ran
+on a map where blue's income could pay a chain of trainings to red's HQ, so that with
+`HQ_MARGIN_HALVES` at 3 its turn became a race to defend the HQ (scores near −500,000) and not
+the guide it checks; it now runs on a map with blue's land two rows farther, where its premise
+(the guided cell stays ours) holds.
