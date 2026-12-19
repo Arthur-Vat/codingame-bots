@@ -110,7 +110,7 @@ pub const MOVER_LEVEL: u8 = 2;
 
 /// What a threatened cell costs its side, in quarters: 7 in E023 (a quarter
 /// of a cell's value of 7), 5 since E037, which finds more of them.
-pub const THREAT_QUARTERS: i64 = 5;
+pub const THREAT_QUARTERS: i64 = 6;
 
 /// The units of `seat` whose moves count in [`exposed`]: those on its active
 /// cells of at least [`MOVER_LEVEL`], all of which may move at its next turn.
@@ -165,7 +165,7 @@ pub fn mine_bonus(cells: i64) -> i64 {
 /// enemy can take at its next turn counts, so that the spots nearer the
 /// front are worth a mine too: 100 since E142 (screened 50 and 100), 0 in
 /// v039.
-pub const MINE_EXPOSED_SHARE: i64 = 100;
+pub const MINE_EXPOSED_SHARE: i64 = 60;
 
 /// What the mines of `seat` count beyond their income: [`mine_bonus`] for
 /// each on its active cells that the enemy cannot take at its next turn,
@@ -230,7 +230,7 @@ const SHAPE: i64 = 2;
 /// ice-and-fire-v032: +75.4 and +67.7 in screening on two seeds.
 pub const SHAPE_REACH: u8 = 1;
 /// See [`SHAPE_REACH`].
-pub const SHAPE_NEAR: u8 = 3;
+pub const SHAPE_NEAR: u8 = 2;
 /// See [`SHAPE_REACH`].
 pub const SHAPE_FAR: u8 = 6;
 
@@ -582,11 +582,11 @@ pub(crate) fn debt(state: &State, seat: usize) -> i64 {
 }
 
 /// How much less than its training cost a level-2 unit is worth (E020).
-pub const LEVEL2_DISCOUNT: i64 = 18;
+pub const LEVEL2_DISCOUNT: i64 = 15;
 
 /// The turns of upkeep the evaluation charges for a level-2 and a level-3
 /// unit (E036); the shared evaluation charges 3, its weight of income.
-pub const UPKEEP_TURNS: [i64; 2] = [4, 1];
+pub const UPKEEP_TURNS: [i64; 2] = [3, 1];
 
 /// The upkeep of a level-2 and a level-3 unit (RULES.md, "Income").
 const UPKEEP: [i64; 2] = [4, 20];
@@ -619,7 +619,7 @@ pub const HQ_BONUS: i64 = 0;
 /// Halves of the gold left after paying for that chain that count too (2,
 /// all of it, won the screening), up
 /// to [`HQ_MARGIN_CAP`] (E042).
-pub const HQ_MARGIN_HALVES: i64 = 2;
+pub const HQ_MARGIN_HALVES: i64 = 3;
 /// The most of that gold counted.
 pub const HQ_MARGIN_CAP: i64 = 100;
 
@@ -645,7 +645,7 @@ pub const MARGIN_MOVER_LEVEL: u8 = 2;
 pub const IDLE_STEP: i64 = 2;
 
 /// The farthest distance counted (E060).
-pub const IDLE_CAP: i64 = 4;
+pub const IDLE_CAP: i64 = 3;
 
 /// The highest level of a unit counted (E060).
 pub const IDLE_LEVEL: u8 = 3;
@@ -688,14 +688,14 @@ pub(crate) fn idle(state: &State, seat: usize) -> i64 {
 /// tower makes it untakeable, so it pays nothing there; in 1,204 games
 /// against zasmu, our level 1 units stood still 7.4 points more often than
 /// his, on the border and on a joint above all.
-pub const STUCK_STEP: i64 = 2;
+pub const STUCK_STEP: i64 = 1;
 
 /// The game turn from which [`stuck`] counts (E121).
-pub const STUCK_FROM: u32 = 9;
+pub const STUCK_FROM: u32 = 7;
 
 /// The farthest distance [`stuck`] counts (E121): a unit farther, or with no
 /// takeable cell over its side's land, is at this distance.
-pub const STUCK_CAP: i64 = 3;
+pub const STUCK_CAP: i64 = 2;
 
 /// Whether a unit with an enemy unit within 2 steps pays nothing in
 /// [`stuck`], since it guards (E121).
@@ -1100,11 +1100,11 @@ pub fn flank(state: &State, seat: usize) -> i64 {
 /// CodinGame games we killed zasmu's at our next turn only 34 to 43% of the
 /// time though we could pay for a level 3 nearly 9 times in 10. 0 for
 /// nothing (v043).
-pub const L3_FRONT: i64 = 24;
+pub const L3_FRONT: i64 = 20;
 /// See [`L3_FRONT`]: the side's own level 3s at the front count for it once
 /// the free cells of the map (owned by neither side) are at most this many
 /// (`u32::MAX`: always; `None`: never).
-pub const L3_OWN_FROM: Option<u32> = Some(30);
+pub const L3_OWN_FROM: Option<u32> = Some(45);
 /// See [`L3_FRONT`]: the enemy's level 3s at the side's front count against
 /// it once the free cells are at most this many, as [`L3_OWN_FROM`].
 pub const L3_ENEMY_FROM: Option<u32> = Some(30);
@@ -1162,7 +1162,7 @@ pub const TERMS: usize = 17;
 pub const WIN_FIRST: Option<i64> = Some(1000);
 
 pub const WEIGHTS: [i64; TERMS] = [
-    90, 121, 124, 86, 81, 97, 123, 92, 96, 96, 126, 121, 109, 88, 100, 100, 100,
+    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 
 /// E176: the game turns, first and last, in which [`PHASE_WEIGHTS`] replace
@@ -1170,7 +1170,7 @@ pub const WEIGHTS: [i64; TERMS] = [
 pub const PHASE: (u32, u32) = (5, 15);
 /// E176: the weights of the game turns of [`PHASE`]; [`WEIGHTS`] in v044.
 pub const PHASE_WEIGHTS: [i64; TERMS] = [
-    90, 121, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 /// Whether [`PHASE_WEIGHTS`] differ from [`WEIGHTS`].
 const PHASED: bool = {
