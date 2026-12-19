@@ -207,10 +207,21 @@ fn cut_cells(state: &State, seat: usize, budget: i64) -> i64 {
 /// gold, among its 8 best cuts of up to 5 trainings, and that cut's cost:
 /// (0, 0) when there is none.
 pub(crate) fn best_cut(state: &State, seat: usize, budget: i64) -> (i64, i64) {
+    best_cut_within(state, seat, budget, 5, 8)
+}
+
+/// [`best_cut`] among the `limit` best cuts of up to `length` trainings.
+pub(crate) fn best_cut_within(
+    state: &State,
+    seat: usize,
+    budget: i64,
+    length: usize,
+    limit: usize,
+) -> (i64, i64) {
     let Some(view) = view(state, seat, budget.max(0)) else {
         return (0, 0);
     };
-    cuts(&view, 5, budget.max(0), 8)
+    cuts(&view, length, budget.max(0), limit)
         .iter()
         .map(|c| (c.cells, -c.cost))
         .max()
