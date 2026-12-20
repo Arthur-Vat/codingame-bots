@@ -821,10 +821,9 @@ impl Search {
         out.push(plan.commands);
         // E207: more climbs of the opponent's, each barred from the first
         // actions of the ones before, for replies of other kinds.
-        for _ in 1..REPLY_CLIMBS {
-            if banned.is_empty() {
-                break;
-            }
+        let mut climbs = 1;
+        while climbs < REPLY_CLIMBS && !banned.is_empty() {
+            climbs += 1;
             theirs.evals = 0;
             let plan = theirs.climb(next, &[], &banned, true);
             banned.extend(plan.first);
