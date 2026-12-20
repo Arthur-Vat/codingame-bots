@@ -819,7 +819,7 @@ pub(crate) fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -
 /// cell of the enemy in its reach), which it gains and the enemy loses: 25
 /// since E199, 0 before. The side not to act counts none, as for
 /// [`CUT_THREAT_IDLE_PCT`] at 0: the side to act moves first.
-pub const KILL_THREAT_PCT: i64 = 25;
+pub const KILL_THREAT_PCT: i64 = 35;
 
 /// [`KILL_THREAT_PCT`] of the training cost of the strongest unit of the
 /// side not to act on the cells the side to act can take (`theirs` when
