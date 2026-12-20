@@ -180,6 +180,9 @@ pub const CUT_STEPS: usize = usize::MAX;
 pub const ROOT_CUTS: (usize, usize) = (7, 8);
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
+/// E207: the opponent's climbs in a reply search, each from a first action
+/// the ones before did not start with; 1 before E207.
+const REPLY_CLIMBS: usize = 1;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
@@ -813,7 +816,20 @@ impl Search {
             deep_stats: (0, 0),
             prey: Vec::new(),
         };
-        out.push(theirs.climb(next, &[], &[], true).commands);
+        let plan = theirs.climb(next, &[], &[], true);
+        let mut banned: Vec<u64> = plan.first.into_iter().collect();
+        out.push(plan.commands);
+        // E207: more climbs of the opponent's, each barred from the first
+        // actions of the ones before, for replies of other kinds.
+        for _ in 1..REPLY_CLIMBS {
+            if banned.is_empty() {
+                break;
+            }
+            theirs.evals = 0;
+            let plan = theirs.climb(next, &[], &banned, true);
+            banned.extend(plan.first);
+            out.push(plan.commands);
+        }
         out.retain(|commands| !commands.is_empty());
         out
     }

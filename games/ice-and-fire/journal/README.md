@@ -202,3 +202,4 @@ One entry per experiment, failures included, so that ideas are not retried blind
 | [E204](E204-killable-movers.md) | 2026-12-19 | At the leaves, counting less of the threats of the opponent's units that we can take first beats `ice-and-fire-v046` | Pending | Pending |
 | [E205](E205-memory-replies.md) | 2026-12-19 | E202's leads, a larger memory of the opponent's replies and longer reply climbs, beat `ice-and-fire-v046` alone and together | Pending | Pending |
 | [E206](E206-relative-damage.md) | 2026-12-19 | Keeping in the memory the replies that lower their plan's evaluation most, rather than those after which it is lowest, beats `ice-and-fire-v046` | Pending | Pending |
+| [E207](E207-reply-climbs.md) | 2026-12-20 | A second climb of the opponent's in each reply search, from another first action, finds replies of another kind and beats `ice-and-fire-v046` | Pending | Pending |
