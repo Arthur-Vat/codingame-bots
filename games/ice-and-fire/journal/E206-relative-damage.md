@@ -47,3 +47,16 @@ on the run's own maps.
 No faults. The relative damage with a memory of 12 is the first variant
 since v046 whose interval clears zero; a memory of 12 alone scored +2.9 in
 E205, the relative damage alone −1.2. A confirmation on other maps follows.
+
+Confirmation on other maps (seed 209):
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50559444386 | relm12 | as above | 2,400 | +3.6 [−3.9, +11.2] |
+| | relm14 | rel, `MEMORY_CAP` 14 | 2,400 | +8.1 [+0.5, +15.8] |
+| | relm12k | relm12, `KILLABLE_MOVER_PCT` 50, `REPLY_CUT_EXTRA` 2 | 2,400 | +14.6 [+7.0, +22.2] |
+| | relm16 | rel, `MEMORY_CAP` 16 | 2,400 | −4.1 [−11.7, +3.6] |
+
+No faults. relm12 falls back to +3.6 on these maps; the relative damage
+with a memory of 12, E204's half count of killable movers and the replies'
+longer cuts together hold at +14.6. A memory of 16 is too many.
