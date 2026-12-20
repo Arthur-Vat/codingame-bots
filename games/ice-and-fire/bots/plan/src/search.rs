@@ -186,7 +186,7 @@ const REPLY_CLIMBS: usize = 2;
 /// E208: the longest cut and how many cuts the opponent's climb is offered
 /// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E211, which took
 /// our root's (7, 8) since E198 (`ROOT_CUTS`).
-const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH + 2, 3 * MACRO_CUTS);
+const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH + 2, 2 * MACRO_CUTS);
 /// E208: whether each further climb of the opponent's starts without the
 /// gains the climbs before found ([`Search::hints`]); false before E208.
 const REPLY_FRESH_HINTS: bool = false;
