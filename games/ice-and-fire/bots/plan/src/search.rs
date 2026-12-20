@@ -160,7 +160,7 @@ const RELATIVE_DAMAGE: bool = true;
 /// refuted the plan rated before it (a score at or below the bound), then the
 /// others in the memory's order: the same plans pass, in fewer evaluations,
 /// and only the scores of the plans refuted change; false before E215.
-const KILLER_FIRST: bool = false;
+const KILLER_FIRST: bool = true;
 
 /// Replies kept in the memory: 8 before E211.
 pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
