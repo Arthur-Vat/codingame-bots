@@ -60,7 +60,7 @@ use steer::Steer;
 const CAP_SCALE: usize = 1;
 /// Cells added to the opponent's cuts in its replies, beyond our own
 /// `CUT_LENGTH` (E117's teacher).
-const REPLY_CUT_EXTRA: usize = 2;
+const REPLY_CUT_EXTRA: usize = 0;
 /// A deeper teacher (E118, `research/codingame/2026-11-28-deep-teacher.md`):
 /// `Some(n)` makes the middle game's turn compare its `n` best plans, and the
 /// plan today's search would play, by what our next turn can do after each of
@@ -153,10 +153,10 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 /// [`MEMORY_CAP`] most damaging, is the evaluation after it less the
 /// evaluation after the opponent passes, rather than the evaluation after it
 /// alone (false before E206).
-const RELATIVE_DAMAGE: bool = true;
+const RELATIVE_DAMAGE: bool = false;
 
 /// Replies kept in the memory.
-const MEMORY_CAP: usize = 12 * CAP_SCALE;
+const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
