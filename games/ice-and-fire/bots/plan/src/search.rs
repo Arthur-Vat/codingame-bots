@@ -194,7 +194,7 @@ const REPLY_FRESH_HINTS: bool = false;
 /// style of opponent. `None` before E208.
 ///
 /// [`WEIGHTS`]: crate::eval::WEIGHTS
-const REPLY_STYLE: Option<[i64; TERMS]> = Some([41, 110, 186, 129, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100]);
+const REPLY_STYLE: Option<[i64; TERMS]> = None;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
