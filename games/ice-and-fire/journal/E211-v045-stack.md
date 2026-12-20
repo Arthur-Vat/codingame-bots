@@ -43,3 +43,15 @@ lead c1 by +11.9 and +16.5. The second climb, which alone gains nothing
 against v045 (E209, E210), seems to pay with the opponent's longer cuts and
 the larger memory of replies. rko2 is the best of eight here, which flatters
 it; a confirmation on other maps follows.
+
+Confirmation on other maps (seed 213):
+
+| Run | Variant | Pairs | Elo [95%] |
+|---|---|---:|---|
+| 50572121949 | ko2 | 1,600 | +22.0 [+12.1, +31.8] |
+| | rko2 | 1,600 | +35.7 [+25.4, +46.1] |
+
+No faults. rko2 holds, about +38 over 3,200 pairs on two sets of maps,
+where v046a's settings scored +21.1 to +33.8 in four runs (E209, E211,
+E212) and +25.0 in v046's first SPRT; ko2 falls back. rko2 becomes the
+candidate `ice-and-fire-v046`.

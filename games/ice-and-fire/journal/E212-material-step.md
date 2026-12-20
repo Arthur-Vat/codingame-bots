@@ -10,7 +10,7 @@ sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: none
 ---
 ## Why
@@ -26,3 +26,19 @@ The factors interact, so the step is screened: the full step of the design
 
 On GitHub (`screen.yml`), each variant against `ice-and-fire-v045`, on the
 same maps (seed 212), 1,600 pairs each.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50570357896 | c | v046a's settings (`REPLY_CLIMBS` 1) | 1,600 | +33.8 [+24.0, +43.6] |
+| | full | gold 94, income 127, cells 143, `KILL_THREAT_PCT` 35 | 1,600 | +28.1 [+18.0, +38.2] |
+| | half | 88, 118, 133, 30 | 1,600 | +23.9 [+13.6, +34.3] |
+| | full6 | full, units 73, wall 101 | 1,600 | +18.9 [+8.4, +29.5] |
+| | fullko | full, `KILLABLE_MOVER_PCT` 50, `REPLY_MACRO_CUTS` (7, 8) | 1,600 | +32.0 [+21.9, +42.2] |
+| | halfko | half, the same | 1,600 | +24.1 [+14.2, +34.2] |
+| | full6ko | full6, the same | 1,600 | +15.2 [+4.8, +25.6] |
+| | kt35 | `KILL_THREAT_PCT` 35 alone | 1,600 | +28.9 [+18.9, +39.1] |
+
+`full` timed out once in its 3,200 games; no other faults. Every step lies
+below its control: the design's main effects, measured with 15 factors
+moved at once, do not hold when only a few move (their interactions, which
+the design's spread showed, undo them). Dropped.
