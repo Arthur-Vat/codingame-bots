@@ -160,14 +160,14 @@ pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
-pub(crate) const MAX_CLIMBS: usize = 72 * CAP_SCALE;
+pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
 /// E200: a new plan whose score against the memory is no more than the best
 /// final score of the plans whose replies were searched, less this margin in
 /// points, has its own replies left unsearched, and its first action banned
 /// as after a climb that learns nothing; the plan played still has its
 /// replies searched (E027). `None`: every new plan's replies are searched
 /// (v046).
-pub(crate) const SKIP_WEAK: Option<i64> = Some(30);
+pub(crate) const SKIP_WEAK: Option<i64> = None;
 /// E197: the steps of a climb, from its first, whose actions include the
 /// macro cuts (the cut finder was 12% of the search's work in E197's
 /// profile of v045); `usize::MAX` for every step (v045).
