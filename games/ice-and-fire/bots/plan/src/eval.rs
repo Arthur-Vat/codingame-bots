@@ -165,7 +165,7 @@ pub(crate) fn killable_relief(
     }
     let idle = 1 - acting;
     let budget = state.gold(idle) + state.income(idle);
-    let all = reach_within_moving(state, idle, movers[idle_at], budget);
+    let all = reaches[idle_at];
     let safe = reach_within_moving(state, idle, movers[idle_at].and_not(killable), budget);
     let lost = i64::from((all.and_not(safe) & state.active(acting)).count());
     let relief = THREAT_QUARTERS * (100 - KILLABLE_MOVER_PCT) * lost / 400;
