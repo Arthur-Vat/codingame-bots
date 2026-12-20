@@ -142,7 +142,7 @@ pub(crate) fn threat_points(state: &State, seat: usize, ours: Bits, theirs: Bits
 /// for each active cell of the side to act that the other side reaches only
 /// through its movers the side to act can take first: 100 before E204, 50
 /// since E211.
-pub const KILLABLE_MOVER_PCT: i64 = 25;
+pub const KILLABLE_MOVER_PCT: i64 = 50;
 
 /// The threats term given back for the cells of the side to act that the
 /// other side reaches only through [`movers`] on cells the side to act can
@@ -644,7 +644,7 @@ pub fn shape(state: &State, seat: usize) -> i64 {
 /// steps would cut off, went with that side's land four turns later (+1.1 to
 /// +1.5 cells for each such cell, beyond the land and gold it held), while
 /// the threatened cells' term counts only the cells taken, not those cut off.
-pub const CUT_THREAT_QUARTERS: i64 = 6;
+pub const CUT_THREAT_QUARTERS: i64 = 4;
 /// E196: the share, in percent, of [`CUT_THREAT_QUARTERS`] for the side
 /// that does not act next, whose cut can be met first: 0 since E199.
 pub const CUT_THREAT_IDLE_PCT: i64 = 0;
