@@ -34,3 +34,12 @@ switch takes 7.0% fewer instructions (2,980 million rather than 3,205) and
 
 On GitHub (`screen.yml`), against `ice-and-fire-v045`, on E213's maps
 (seed 2130), 1,600 pairs; then in E216 with E213's lead.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50578161683 | kf | `KILLER_FIRST` | 1,600 | +37.7 [+27.3, +48.2] |
+
+No faults. +1.3 over E213's control (+36.4) on the same maps, about what
+E156's value of time (some 5 Elo for every 10% of speed, once the caps
+grow with it) gives 7% of speed when the caps do not bind; within the
+noise of E213's second control.
