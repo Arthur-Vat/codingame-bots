@@ -115,7 +115,8 @@ pub const THREAT_QUARTERS: i64 = 6;
 
 /// E199: the share, in percent, of the threats term ([`THREAT_QUARTERS`])
 /// that counts for the side not to act, whose threats wait a turn while the
-/// side to act can meet them; 100 counts both sides alike, as before E199.
+/// side to act can meet them; 100 counts both sides alike (v045 and v046,
+/// E199 screened 25 and 50).
 pub const THREAT_IDLE_PCT: i64 = 100;
 
 /// The threats term: [`THREAT_QUARTERS`] for each active cell of the enemy
@@ -135,6 +136,43 @@ pub(crate) fn threat_points(state: &State, seat: usize, ours: Bits, theirs: Bits
         }
     };
     THREAT_QUARTERS * (theirs * share(seat) - ours * share(1 - seat)) / 400
+}
+
+/// E204: the share, in percent, of the threats term ([`THREAT_QUARTERS`])
+/// for each active cell of the side to act that the other side reaches only
+/// through its movers the side to act can take first: 100 before E204.
+pub const KILLABLE_MOVER_PCT: i64 = 100;
+
+/// The threats term given back for the cells of the side to act that the
+/// other side reaches only through [`movers`] on cells the side to act can
+/// take (E204), for `seat` or against it: `movers` and `reaches` are each
+/// side's movers and next turn's reach, `seat`'s first.
+pub(crate) fn killable_relief(
+    state: &State,
+    seat: usize,
+    movers: &[Bits; 2],
+    reaches: &[Bits; 2],
+) -> i64 {
+    if KILLABLE_MOVER_PCT == 100 {
+        return 0;
+    }
+    let acting = state.to_act();
+    let (idle_at, acting_at) = if acting == seat { (1, 0) } else { (0, 1) };
+    let killable = movers[idle_at] & reaches[acting_at];
+    if killable.is_empty() {
+        return 0;
+    }
+    let idle = 1 - acting;
+    let budget = state.gold(idle) + state.income(idle);
+    let all = reach_within_moving(state, idle, movers[idle_at], budget);
+    let safe = reach_within_moving(state, idle, movers[idle_at].and_not(killable), budget);
+    let lost = i64::from((all.and_not(safe) & state.active(acting)).count());
+    let relief = THREAT_QUARTERS * (100 - KILLABLE_MOVER_PCT) * lost / 400;
+    if acting == seat {
+        relief
+    } else {
+        -relief
+    }
 }
 
 /// The units of `seat` whose moves count in [`exposed`]: those on its active
@@ -600,12 +638,11 @@ pub fn shape(state: &State, seat: usize) -> i64 {
 
 /// E196: what a cell that one capture of the enemy's next turn would cut
 /// off costs its side, in quarters ([`exposed_cut`]): 0 for none (v045), 4
-/// since E199. In
-/// the CodinGame games, a side's units next to the enemy's land that the
-/// enemy cannot kill or cut off, by the cells one of their steps would cut
-/// off, went with that side's land four turns later (+1.1 to +1.5 cells
-/// for each such cell, beyond the land and gold it held), while the
-/// threatened cells' term counts only the cells taken, not those cut off.
+/// since E199. In the CodinGame games, a side's units next to the enemy's
+/// land that the enemy cannot kill or cut off, by the cells one of their
+/// steps would cut off, went with that side's land four turns later (+1.1 to
+/// +1.5 cells for each such cell, beyond the land and gold it held), while
+/// the threatened cells' term counts only the cells taken, not those cut off.
 pub const CUT_THREAT_QUARTERS: i64 = 4;
 /// E196: the share, in percent, of [`CUT_THREAT_QUARTERS`] for the side
 /// that does not act next, whose cut can be met first: 0 since E199.
@@ -807,6 +844,87 @@ pub(crate) fn kill_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) 
     } else {
         -value
     }
+}
+
+/// E203: points for each active cell of the side not to act with two
+/// neighbours or more owned by the side to act (a salient into its land)
+/// that no single capture of the side to act cuts off from its HQ, until
+/// game turn [`SALIENT_UNTIL`]; 0 before E203. In the CodinGame games, each
+/// such cell went with about 0.4 to 1.0 more active cells four turns later
+/// at game turns 8 to 12, beyond the land, gold and units held, and with
+/// none after; the salients one capture cuts off went with 1.6 to 2.6 fewer.
+pub const SALIENT_POINTS: i64 = 0;
+/// E203: the last game turn that counts [`SALIENT_POINTS`].
+pub const SALIENT_UNTIL: u32 = 12;
+
+/// The cells of `cells` with two neighbours or more in `around`.
+fn two_or_more(cells: Bits, around: Bits) -> Bits {
+    let (n, s) = (around.shift_up(), around.shift_down());
+    let (e, w) = (around.shift_left(), around.shift_right());
+    cells & ((n & (s | e | w)) | (s & (e | w)) | (e & w))
+}
+
+/// The cells of `active` that a capture of one cell of `exposed` cuts off
+/// from `root`, the captured cell left out.
+fn cut_union(active: Bits, root: usize, exposed: Bits) -> Bits {
+    if !active.test(root) {
+        return Bits::EMPTY;
+    }
+    let mut out = Bits::EMPTY;
+    for v in (possibly_cut(active) & exposed)
+        .and_not(Bits::cell(root))
+        .iter()
+    {
+        let rest = active.and_not(Bits::cell(v));
+        let mut region = Bits::cell(root);
+        loop {
+            let next = (region | region.neighbours()) & rest;
+            if next == region {
+                break;
+            }
+            region = next;
+        }
+        out |= rest.and_not(region);
+    }
+    out
+}
+
+/// The active cells of `side` with two neighbours or more owned by the other
+/// side that no capture of one cell of `exposed` cuts off from its HQ.
+pub(crate) fn safe_salients(state: &State, side: usize, exposed: Bits) -> Bits {
+    let active = state.active(side);
+    let salients = two_or_more(active, state.owned(1 - side));
+    if salients.is_empty() {
+        return salients;
+    }
+    salients.and_not(cut_union(active, HQ[side], exposed))
+}
+
+/// E203: points for each salient of the side to act that no single capture
+/// of the other side, were it to act, would cut off; 0 before E203. The
+/// search's leaves follow the opponent's reply, so [`SALIENT_POINTS`] counts
+/// the opponent's salients there, and this term ours.
+pub const SALIENT_ACTING: i64 = 0;
+
+/// [`SALIENT_POINTS`] for each safe salient of the side not to act, and
+/// [`SALIENT_ACTING`] for each of the side to act, for `seat` or against
+/// it; `ours` and `theirs` are the active cells of each side that the other
+/// can take at its next turn.
+pub(crate) fn salient(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
+    if (SALIENT_POINTS == 0 && SALIENT_ACTING == 0) || state.game_turn() > SALIENT_UNTIL {
+        return 0;
+    }
+    let acting = state.to_act();
+    let mut total = 0;
+    for (side, points) in [(1 - acting, SALIENT_POINTS), (acting, SALIENT_ACTING)] {
+        if points == 0 {
+            continue;
+        }
+        let exposed = if side == seat { ours } else { theirs };
+        let value = points * i64::from(safe_salients(state, side, exposed).count());
+        total += if side == seat { value } else { -value };
+    }
+    total
 }
 
 /// The training cost of the units of `seat` on active cells, if it cannot
@@ -1613,6 +1731,11 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         )
         + scaled(-idle(state, seat) + idle(state, 1 - seat), w[10])
         + scaled(threat_points(state, seat, ours, theirs), w[11])
+        + if fused {
+            scaled(killable_relief(state, seat, &movers, &reaches), w[11])
+        } else {
+            0
+        }
         + scaled(
             mines(state, seat, ours) - mines(state, 1 - seat, theirs),
             w[12],
@@ -1624,4 +1747,5 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         + l3_front(state, seat)
         + cut_threat(state, seat, ours, theirs)
         + kill_threat(state, seat, ours, theirs)
+        + salient(state, seat, ours, theirs)
 }
