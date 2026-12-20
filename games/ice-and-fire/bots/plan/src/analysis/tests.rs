@@ -353,6 +353,12 @@ fn unweighted(state: &State, seat: usize) -> i64 {
         - idle(state, seat)
         + idle(state, 1 - seat)
         + threat_points(state, seat, ours, theirs)
+        + if MOVER_LEVEL == MARGIN_MOVER_LEVEL {
+            let reaches = [reach(state, seat), reach(state, 1 - seat)];
+            killable_relief(state, seat, &movers, &reaches)
+        } else {
+            0
+        }
         + mines(state, seat, ours)
         - mines(state, 1 - seat, theirs)
         + wall(state, seat)

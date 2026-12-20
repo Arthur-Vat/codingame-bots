@@ -67,7 +67,18 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
     out[8] = shape(state, seat);
     out[9] = strong_units(state, seat) - strong_units(state, other);
     out[10] = -idle(state, seat) + idle(state, other);
-    out[11] = threat_points(state, seat, exposed_ours, exposed_theirs);
+    // E204's relief belongs to the threatened cells, as in `eval_with`.
+    let relief = if MOVER_LEVEL == MARGIN_MOVER_LEVEL {
+        killable_relief(
+            state,
+            seat,
+            &movers,
+            &[reach(state, seat), reach(state, other)],
+        )
+    } else {
+        0
+    };
+    out[11] = threat_points(state, seat, exposed_ours, exposed_theirs) + relief;
     out[12] = mines(state, seat, exposed_ours) - mines(state, other, exposed_theirs);
     out[13] = wall(state, seat) - wall(state, other);
     out[14] = goal(state, seat);

@@ -1730,12 +1730,15 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
             w[9],
         )
         + scaled(-idle(state, seat) + idle(state, 1 - seat), w[10])
-        + scaled(threat_points(state, seat, ours, theirs), w[11])
-        + if fused {
-            scaled(killable_relief(state, seat, &movers, &reaches), w[11])
-        } else {
-            0
-        }
+        + scaled(
+            threat_points(state, seat, ours, theirs)
+                + if fused {
+                    killable_relief(state, seat, &movers, &reaches)
+                } else {
+                    0
+                },
+            w[11],
+        )
         + scaled(
             mines(state, seat, ours) - mines(state, 1 - seat, theirs),
             w[12],

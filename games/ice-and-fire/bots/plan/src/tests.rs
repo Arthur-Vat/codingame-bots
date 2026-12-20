@@ -327,7 +327,7 @@ fn a_search_with_more_room_climbs_again_with_a_memory() {
     let thought = think(state, evals(5_000), &mut opening());
     assert!(thought.climbs >= 2, "{} climbs", thought.climbs);
     assert!(thought.memory >= 1);
-    assert!(thought.memory <= 8);
+    assert!(thought.memory <= crate::search::MEMORY_CAP);
     // And a tight limit still answers, with the first climb cut short.
     let short = think(state, evals(5), &mut opening());
     assert_eq!(short.climbs, 1);
@@ -348,7 +348,7 @@ fn a_search_that_learns_nothing_new_climbs_from_other_first_actions() {
     let thought = think(state, evals(1_000_000), &mut opening());
     assert_eq!(thought.climbs, crate::search::MAX_CLIMBS);
     assert!(thought.plans > 8, "{} plans", thought.plans);
-    assert!(thought.memory <= 8);
+    assert!(thought.memory <= crate::search::MEMORY_CAP);
     let mut scratch = state.clone();
     for &command in &thought.commands {
         assert!(scratch.apply(command), "{command:?}");
