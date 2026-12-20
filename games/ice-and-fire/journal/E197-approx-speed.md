@@ -6,10 +6,10 @@ parent: ice-and-fire-v045
 hypothesis: Speed-ups that change some answers (fewer macro cuts inside a climb), or more climbs at the same time, let v045's search try more plans in CodinGame's time than the little they change costs, and beat `ice-and-fire-v045`.
 change: `CUT_STEPS`, the steps of a climb whose actions include the macro cuts (every step in v045), and `MAX_CLIMBS` raised alone, at the same time.
 release: ice-and-fire-v046
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +52.5 [+28.2, +77.3]
+pairs: 320
+full_time: +52.5 [+28.2, +77.3]
 decision: pending
 cg_rank: none
 ---

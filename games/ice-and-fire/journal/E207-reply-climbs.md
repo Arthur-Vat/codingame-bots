@@ -6,10 +6,10 @@ parent: ice-and-fire-v046
 hypothesis: The opponent's model gave the clearest leads around `ice-and-fire-v046` (E202: a larger memory of its replies, longer reply climbs); a second climb of the opponent's in each reply search, barred from the first one's first action, finds replies of another kind for the memory and beats `ice-and-fire-v046`, at the same tries or more.
 change: "`REPLY_CLIMBS` (1 before E207, 2 in v046): 2 climbs of 300 tries, 2 of 200, or 3 of 200."
 release: ice-and-fire-v046
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +52.5 [+28.2, +77.3]
+pairs: 320
+full_time: +52.5 [+28.2, +77.3]
 decision: pending
 cg_rank: none
 ---

@@ -6,10 +6,10 @@ parent: ice-and-fire-v046
 hypothesis: E202's two clear leads hold alone and together: a larger memory of the opponent's replies (`MEMORY_CAP`) and more tries for the opponent's reply climbs (`REPLY_EVALS`) beat `ice-and-fire-v046`, and E204's lead (the threats of movers we can take first counted at half) and the replies' longer cuts add to them.
 change: "`MEMORY_CAP` 10, 12 or 14 (8 before E211, 12 in v046), `REPLY_EVALS` 400 (300), and with both at 12 and 400, `KILLABLE_MOVER_PCT` 50 (E204) or `REPLY_CUT_EXTRA` 2 (E201)."
 release: ice-and-fire-v046
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +52.5 [+28.2, +77.3]
+pairs: 320
+full_time: +52.5 [+28.2, +77.3]
 decision: pending
 cg_rank: none
 ---
