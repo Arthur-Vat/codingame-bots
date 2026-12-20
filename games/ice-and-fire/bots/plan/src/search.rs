@@ -158,7 +158,7 @@ const RELATIVE_DAMAGE: bool = true;
 /// Replies kept in the memory: 8 before E211.
 pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
-const REPLY_CUTS: usize = 3 * CAP_SCALE;
+const REPLY_CUTS: usize = 5 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
 pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
 /// E200: a new plan whose score against the memory is no more than the best
