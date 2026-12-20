@@ -153,10 +153,10 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 /// [`MEMORY_CAP`] most damaging, is the evaluation after it less the
 /// evaluation after the opponent passes, rather than the evaluation after it
 /// alone (false before E206).
-const RELATIVE_DAMAGE: bool = false;
+const RELATIVE_DAMAGE: bool = true;
 
 /// Replies kept in the memory.
-const MEMORY_CAP: usize = 8 * CAP_SCALE;
+const MEMORY_CAP: usize = 12 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
@@ -182,7 +182,7 @@ pub const ROOT_CUTS: (usize, usize) = (7, 8);
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// E207: the opponent's climbs in a reply search, each from a first action
 /// the ones before did not start with; 1 before E207.
-const REPLY_CLIMBS: usize = 1;
+const REPLY_CLIMBS: usize = 2;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
