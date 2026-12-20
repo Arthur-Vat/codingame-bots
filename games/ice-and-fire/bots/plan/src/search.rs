@@ -45,7 +45,7 @@ use ice_and_fire_tactics::cut::FxHasher;
 use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, generate_with, xy, Action, CUT_LENGTH, MACRO_CUTS};
-use crate::eval::eval;
+use crate::eval::{eval, eval_with, TERMS};
 use crate::strategy::Guide;
 
 #[cfg(feature = "analysis")]
@@ -183,6 +183,18 @@ const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// E207: the opponent's climbs in a reply search, each from a first action
 /// the ones before did not start with; 1 before E207.
 const REPLY_CLIMBS: usize = 2;
+/// E208: the longest cut and how many cuts the opponent's climb is offered
+/// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E208.
+const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH, MACRO_CUTS);
+/// E208: whether each further climb of the opponent's starts without the
+/// gains the climbs before found ([`Search::hints`]); false before E208.
+const REPLY_FRESH_HINTS: bool = false;
+/// E208: the weights of one more climb of the opponent's, after the others,
+/// that scores its plans with these weights instead of [`WEIGHTS`]: another
+/// style of opponent. `None` before E208.
+///
+/// [`WEIGHTS`]: crate::eval::WEIGHTS
+const REPLY_STYLE: Option<[i64; TERMS]> = None;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
@@ -314,6 +326,9 @@ struct Search {
     /// own position; empty in the opponent's model, the climbs at the
     /// leaves, and at a share of 0.
     prey: Vec<(usize, i64)>,
+    /// The weights the evaluation scores plans with, when not the
+    /// evaluation's own (E208's [`REPLY_STYLE`]).
+    style: Option<[i64; TERMS]>,
 }
 
 /// The strike reserve (E069, stage B of the curriculum in
@@ -590,7 +605,10 @@ impl Search {
     /// The evaluation of `state` for us, with the objectives' term of the
     /// guide (E077).
     fn value(&self, state: &State) -> i64 {
-        let base = eval(state, self.me);
+        let base = match &self.style {
+            Some(weights) => eval_with(state, self.me, weights),
+            None => eval(state, self.me),
+        };
         match &self.guide {
             Some(guide) if state.outcome().is_none() => base + guide.term(state, self.me),
             _ => base,
@@ -686,7 +704,7 @@ impl Search {
                     Some(root_actions) => actions.clone_from(root_actions),
                     None => {
                         let macro_cuts = if self.opponent {
-                            (CUT_LENGTH, MACRO_CUTS)
+                            REPLY_MACRO_CUTS
                         } else {
                             ROOT_CUTS
                         };
@@ -815,6 +833,7 @@ impl Search {
             guide: None,
             deep_stats: (0, 0),
             prey: Vec::new(),
+            style: None,
         };
         let plan = theirs.climb(next, &[], &[], true);
         let mut banned: Vec<u64> = plan.first.into_iter().collect();
@@ -825,8 +844,18 @@ impl Search {
         while climbs < REPLY_CLIMBS && !banned.is_empty() {
             climbs += 1;
             theirs.evals = 0;
+            if REPLY_FRESH_HINTS {
+                theirs.hints = Gains::default();
+            }
             let plan = theirs.climb(next, &[], &banned, true);
             banned.extend(plan.first);
+            out.push(plan.commands);
+        }
+        // E208: another style of opponent, from the first action it likes.
+        if let Some(weights) = REPLY_STYLE {
+            theirs.evals = 0;
+            theirs.style = Some(weights);
+            let plan = theirs.climb(next, &[], &[], true);
             out.push(plan.commands);
         }
         out.retain(|commands| !commands.is_empty());
@@ -1231,6 +1260,7 @@ impl Search {
                     guide: None,
                     deep_stats: (0, 0),
                     prey: Vec::new(),
+                    style: None,
                 };
                 let plan = search.climb(state, &[], &[], true);
                 search.rate(&plan.end, &[], i64::MIN)
@@ -1392,6 +1422,7 @@ fn think_in(
         } else {
             Vec::new()
         },
+        style: None,
     };
     let mut memory = Vec::new();
     let mut plans: Vec<Plan> = Vec::new();
