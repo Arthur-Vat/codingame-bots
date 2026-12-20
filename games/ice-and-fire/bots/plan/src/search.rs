@@ -59,8 +59,8 @@ use steer::Steer;
 /// with it, since at CodinGame's caps most of its turns end at a cap.
 const CAP_SCALE: usize = 1;
 /// Cells added to the opponent's cuts in its replies, beyond our own
-/// `CUT_LENGTH` (E117's teacher).
-const REPLY_CUT_EXTRA: usize = 0;
+/// `CUT_LENGTH` (E117's teacher): 0 before E211.
+const REPLY_CUT_EXTRA: usize = 2;
 /// A deeper teacher (E118, `research/codingame/2026-11-28-deep-teacher.md`):
 /// `Some(n)` makes the middle game's turn compare its `n` best plans, and the
 /// plan today's search would play, by what our next turn can do after each of
@@ -152,11 +152,11 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 /// E206: whether a reply's damage, by which the memory keeps the
 /// [`MEMORY_CAP`] most damaging, is the evaluation after it less the
 /// evaluation after the opponent passes, rather than the evaluation after it
-/// alone (false before E206).
-const RELATIVE_DAMAGE: bool = false;
+/// alone (false before E206, true since E211).
+const RELATIVE_DAMAGE: bool = true;
 
-/// Replies kept in the memory.
-pub(crate) const MEMORY_CAP: usize = 8 * CAP_SCALE;
+/// Replies kept in the memory: 8 before E211.
+pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
@@ -181,11 +181,12 @@ pub const ROOT_CUTS: (usize, usize) = (7, 8);
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// E207: the opponent's climbs in a reply search, each from a first action
-/// the ones before did not start with; 1 before E207.
+/// the ones before did not start with; 1 before E207, 2 in v046.
 const REPLY_CLIMBS: usize = 2;
 /// E208: the longest cut and how many cuts the opponent's climb is offered
-/// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E208.
-const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH, MACRO_CUTS);
+/// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E211, which took
+/// our root's (7, 8) since E198 (`ROOT_CUTS`).
+const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH + 2, 2 * MACRO_CUTS);
 /// E208: whether each further climb of the opponent's starts without the
 /// gains the climbs before found ([`Search::hints`]); false before E208.
 const REPLY_FRESH_HINTS: bool = false;

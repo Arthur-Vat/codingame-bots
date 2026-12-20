@@ -4,12 +4,12 @@ date: 2026-12-19
 pull_request: "#499"
 parent: ice-and-fire-v045
 hypothesis: The leads of E196 (cut threat of the side to act), E197 (more climbs) and E198 (longer cuts at the root and in the replies) add up, and so may a threats term that counts the side not to act less, as E196's term gained by doing; together they beat `ice-and-fire-v045` by more than any alone.
-change: One branch with E196's, E197's and E198's switches, `THREAT_IDLE_PCT`, the share of the threats term (E023) counted for the side not to act (100 in v045), and `KILL_THREAT_PCT`, a share of the training cost of the strongest enemy unit the side to act can kill (0 in v045); E196's term also skips the search of a side whose share is 0. The candidate `ice-and-fire-v046` (`s2kt25`): `CUT_THREAT_QUARTERS` 4 with `CUT_THREAT_IDLE_PCT` 0, `MAX_CLIMBS` 56, `ROOT_CUTS` (7, 8) and `KILL_THREAT_PCT` 25; `THREAT_IDLE_PCT`, `CUT_STEPS`, `REPLY_CUT_EXTRA` and `CUT_THREAT_UNIT_PCT` keep v045's values.
+change: One branch with E196's, E197's and E198's switches, `THREAT_IDLE_PCT`, the share of the threats term (E023) counted for the side not to act (100 in v045), and `KILL_THREAT_PCT`, a share of the training cost of the strongest enemy unit the side to act can kill (0 in v045); E196's term also skips the search of a side whose share is 0. The candidate `ice-and-fire-v046` (`s2kt25`): `CUT_THREAT_QUARTERS` 4 with `CUT_THREAT_IDLE_PCT` 0, `MAX_CLIMBS` 56, `ROOT_CUTS` (7, 8) and `KILL_THREAT_PCT` 25; `THREAT_IDLE_PCT`, `CUT_STEPS` and `CUT_THREAT_UNIT_PCT` keep v045's values. The candidate then took E211's rko2: `REPLY_CLIMBS` 2 (E207), `REPLY_MACRO_CUTS` (7, 8) (E208), `KILLABLE_MOVER_PCT` 50 (E204), `MEMORY_CAP` 12 (E205), `RELATIVE_DAMAGE` (E206) and `REPLY_CUT_EXTRA` 2.
 release: ice-and-fire-v046
 sprt: pending
 elo: none
 pairs: none
-full_time: +25.0 [+9.9, +40.2]
+full_time: none
 decision: pending
 cg_rank: none
 ---
@@ -105,5 +105,8 @@ accepted after 640 pairs, +25.0 [+9.9, +40.2] (53.6%), LLR 3.38; no faults on
 either side. The smoke test against the random bot won 200 of 200.
 
 The candidate then took E207's second reply climb, which led v046 by
-+19.7 and +21.3 in screening; `ice-and-fire-v046` was frozen again, and the
-SPRT runs again on the new file.
++19.7 and +21.3 in screening. Frozen again, it was accepted on #499 at
+`46f65e5` (run 50563215737) after 1,440 pairs, +15.0 [+4.2, +25.8] (52.2%),
+LLR 3.28; no faults. The second climb did not carry from v046 to v045 (E209);
+screened against v045, E211's rko2 did, and `ice-and-fire-v046` was frozen a
+third time with it; the SPRT runs again on the new file.

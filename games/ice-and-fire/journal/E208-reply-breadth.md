@@ -1,11 +1,11 @@
 ---
 id: E208
 date: 2026-12-20
-pull_request: "#NN"
+pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: E207's second climb of the opponent's gained because the memory got replies of other kinds; other ways of widening the opponent's replies (a third climb, longer cuts in its climb, climbs that forget the gains of the first, another style of opponent) gain more on top of the candidate `ice-and-fire-v046`.
 change: "`REPLY_CLIMBS` 3; `REPLY_MACRO_CUTS` (7, 8) or (7, 4) rather than (5, 4); `REPLY_FRESH_HINTS`; `REPLY_STYLE`, one more climb with other weights; and E204's `KILLABLE_MOVER_PCT` 50 on the new candidate. All off by default."
-release: none
+release: ice-and-fire-v046
 sprt: pending
 elo: none
 pairs: none
@@ -49,3 +49,7 @@ was accepted against v045 at only +15.0: changes to the opponent's model,
 screened against a bot that plays the very climbs the model imitates, may
 not carry to other bots. rc3, oc, sty and km50 are screened against
 `ice-and-fire-v045` in E209 instead.
+
+Against `ice-and-fire-v045` (E209), the opponent's longer cuts (oc) led the
+candidate by +7.7, and they go into `ice-and-fire-v046` with E211's rko2;
+rc3 and sty do not.

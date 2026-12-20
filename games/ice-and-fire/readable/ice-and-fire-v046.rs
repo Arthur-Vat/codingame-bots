@@ -954,8 +954,9 @@ mod eval {
 
     /// E204: the share, in percent, of the threats term ([`THREAT_QUARTERS`])
     /// for each active cell of the side to act that the other side reaches only
-    /// through its movers the side to act can take first: 100 before E204.
-    pub const KILLABLE_MOVER_PCT: i64 = 100;
+    /// through its movers the side to act can take first: 100 before E204, 50
+    /// since E211.
+    pub const KILLABLE_MOVER_PCT: i64 = 50;
 
     /// The threats term given back for the cells of the side to act that the
     /// other side reaches only through [`movers`] on cells the side to act can
@@ -2541,12 +2542,15 @@ mod eval {
                 w[9],
             )
             + scaled(-idle(state, seat) + idle(state, 1 - seat), w[10])
-            + scaled(threat_points(state, seat, ours, theirs), w[11])
-            + if fused {
-                scaled(killable_relief(state, seat, &movers, &reaches), w[11])
-            } else {
-                0
-            }
+            + scaled(
+                threat_points(state, seat, ours, theirs)
+                    + if fused {
+                        killable_relief(state, seat, &movers, &reaches)
+                    } else {
+                        0
+                    },
+                w[11],
+            )
             + scaled(
                 mines(state, seat, ours) - mines(state, 1 - seat, theirs),
                 w[12],
@@ -2973,7 +2977,7 @@ mod search {
     use crate::ice_and_fire_tactics::eval::WIN;
 
     use crate::actions::{generate, generate_with, xy, Action, CUT_LENGTH, MACRO_CUTS};
-    use crate::eval::eval;
+    use crate::eval::{eval, eval_with, TERMS};
     use crate::strategy::Guide;
 
     mod steer {
@@ -3051,8 +3055,8 @@ mod search {
     /// with it, since at CodinGame's caps most of its turns end at a cap.
     const CAP_SCALE: usize = 1;
     /// Cells added to the opponent's cuts in its replies, beyond our own
-    /// `CUT_LENGTH` (E117's teacher).
-    const REPLY_CUT_EXTRA: usize = 0;
+    /// `CUT_LENGTH` (E117's teacher): 0 before E211.
+    const REPLY_CUT_EXTRA: usize = 2;
     /// A deeper teacher (E118, `research/codingame/2026-11-28-deep-teacher.md`):
     /// `Some(n)` makes the middle game's turn compare its `n` best plans, and the
     /// plan today's search would play, by what our next turn can do after each of
@@ -3144,11 +3148,11 @@ mod search {
     /// E206: whether a reply's damage, by which the memory keeps the
     /// [`MEMORY_CAP`] most damaging, is the evaluation after it less the
     /// evaluation after the opponent passes, rather than the evaluation after it
-    /// alone (false before E206).
-    const RELATIVE_DAMAGE: bool = false;
+    /// alone (false before E206, true since E211).
+    const RELATIVE_DAMAGE: bool = true;
 
-    /// Replies kept in the memory.
-    const MEMORY_CAP: usize = 8 * CAP_SCALE;
+    /// Replies kept in the memory: 8 before E211.
+    pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
     /// The opponent's best cuts added to the memory after a climb.
     const REPLY_CUTS: usize = 3 * CAP_SCALE;
     /// Most climbs in one turn: 32 before E199.
@@ -3173,8 +3177,21 @@ mod search {
     /// Most plans scored by the opponent's climb in one reply search (E019).
     const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
     /// E207: the opponent's climbs in a reply search, each from a first action
-    /// the ones before did not start with; 1 before E207.
+    /// the ones before did not start with; 1 before E207, 2 in v046.
     const REPLY_CLIMBS: usize = 2;
+    /// E208: the longest cut and how many cuts the opponent's climb is offered
+    /// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E211, which took
+    /// our root's (7, 8) since E198 (`ROOT_CUTS`).
+    const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH + 2, 2 * MACRO_CUTS);
+    /// E208: whether each further climb of the opponent's starts without the
+    /// gains the climbs before found ([`Search::hints`]); false before E208.
+    const REPLY_FRESH_HINTS: bool = false;
+    /// E208: the weights of one more climb of the opponent's, after the others,
+    /// that scores its plans with these weights instead of [`WEIGHTS`]: another
+    /// style of opponent. `None` before E208.
+    ///
+    /// [`WEIGHTS`]: crate::eval::WEIGHTS
+    const REPLY_STYLE: Option<[i64; TERMS]> = None;
     /// Where between the soft and the hard limit the middle game's climbs stop
     /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
     /// final choice and its check.
@@ -3306,6 +3323,9 @@ mod search {
         /// own position; empty in the opponent's model, the climbs at the
         /// leaves, and at a share of 0.
         prey: Vec<(usize, i64)>,
+        /// The weights the evaluation scores plans with, when not the
+        /// evaluation's own (E208's [`REPLY_STYLE`]).
+        style: Option<[i64; TERMS]>,
     }
 
     /// The strike reserve (E069, stage B of the curriculum in
@@ -3583,7 +3603,10 @@ mod search {
         /// The evaluation of `state` for us, with the objectives' term of the
         /// guide (E077).
         fn value(&self, state: &State) -> i64 {
-            let base = eval(state, self.me);
+            let base = match &self.style {
+                Some(weights) => eval_with(state, self.me, weights),
+                None => eval(state, self.me),
+            };
             match &self.guide {
                 Some(guide) if state.outcome().is_none() => base + guide.term(state, self.me),
                 _ => base,
@@ -3679,7 +3702,7 @@ mod search {
                         Some(root_actions) => actions.clone_from(root_actions),
                         None => {
                             let macro_cuts = if self.opponent {
-                                (CUT_LENGTH, MACRO_CUTS)
+                                REPLY_MACRO_CUTS
                             } else {
                                 ROOT_CUTS
                             };
@@ -3775,7 +3798,7 @@ mod search {
 
         /// The replies of the opponent to a plan, on `next`, the state after
         /// our turn ends ([`after_turn`]): its lethal chain, its best cuts,
-        /// bronze's greedy turn and its own plan (one climb).
+        /// bronze's greedy turn and its own plans ([`REPLY_CLIMBS`] climbs, E207).
         fn replies(&self, next: &State) -> Vec<Vec<Command>> {
             let mut out = Vec::new();
             if next.outcome().is_some() {
@@ -3809,6 +3832,7 @@ mod search {
                 guide: None,
                 deep_stats: (0, 0),
                 prey: Vec::new(),
+                style: None,
             };
             let plan = theirs.climb(next, &[], &[], true);
             let mut banned: Vec<u64> = plan.first.into_iter().collect();
@@ -3819,8 +3843,20 @@ mod search {
             while climbs < REPLY_CLIMBS && !banned.is_empty() {
                 climbs += 1;
                 theirs.evals = 0;
+                if REPLY_FRESH_HINTS {
+                    theirs.hints = Gains::default();
+                }
                 let plan = theirs.climb(next, &[], &banned, true);
-                banned.extend(plan.first);
+                out.push(plan.commands);
+                // A climb that found nothing would bar nothing new.
+                let Some(first) = plan.first else { break };
+                banned.push(first);
+            }
+            // E208: another style of opponent, from the first action it likes.
+            if let Some(weights) = REPLY_STYLE {
+                theirs.evals = 0;
+                theirs.style = Some(weights);
+                let plan = theirs.climb(next, &[], &[], true);
                 out.push(plan.commands);
             }
             out.retain(|commands| !commands.is_empty());
@@ -4233,6 +4269,7 @@ mod search {
                         guide: None,
                         deep_stats: (0, 0),
                         prey: Vec::new(),
+                        style: None,
                     };
                     let plan = search.climb(state, &[], &[], true);
                     search.rate(&plan.end, &[], i64::MIN)
@@ -4394,6 +4431,7 @@ mod search {
             } else {
                 Vec::new()
             },
+            style: None,
         };
         let mut memory = Vec::new();
         let mut plans: Vec<Plan> = Vec::new();

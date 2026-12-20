@@ -5,12 +5,12 @@ pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: E202's two clear leads hold alone and together: a larger memory of the opponent's replies (`MEMORY_CAP`) and more tries for the opponent's reply climbs (`REPLY_EVALS`) beat `ice-and-fire-v046`, and E204's lead (the threats of movers we can take first counted at half) and the replies' longer cuts add to them.
 change: "`MEMORY_CAP` 10, 12 or 14 (8 in v046), `REPLY_EVALS` 400 (300), and with both at 12 and 400, `KILLABLE_MOVER_PCT` 50 (E204) or `REPLY_CUT_EXTRA` 2 (E201)."
-release: none
-sprt: none
+release: ice-and-fire-v046
+sprt: pending
 elo: none
 pairs: none
 full_time: none
-decision: dropped
+decision: pending
 cg_rank: none
 ---
 ## Why
@@ -63,5 +63,8 @@ them alone by 2 to 4. A small gain, below ADR 0062's +15 on its own.
 
 With E207's two reply climbs (run 50560065435, 1,600 pairs each, against
 `ice-and-fire-v046`), this experiment's changes add nothing: two climbs
-alone +21.3 [+11.4, +31.3], with them +15.0 to +17.6. Dropped; its switch
-stays in the code, off.
+alone +21.3 [+11.4, +31.3], with them +15.0 to +17.6. Set aside then.
+
+Against `ice-and-fire-v045`, the SPRT's baseline, a memory of 12 goes into
+`ice-and-fire-v046` with E211's rko2 (with E206's relative damage); 400
+reply tries do not.

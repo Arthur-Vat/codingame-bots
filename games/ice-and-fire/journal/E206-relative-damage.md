@@ -5,12 +5,12 @@ pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: The memory keeps the opponent's replies whose evaluation after them is lowest, so the replies to weak plans fill it by their plan's weakness rather than by the harm they do; measuring each reply's damage from the opponent's pass after the same plan keeps the replies that hurt most, which E202 found to matter (a larger memory +15 Elo), and beats `ice-and-fire-v046`.
 change: "`RELATIVE_DAMAGE` (false before E206, off by default): a reply's damage is the evaluation after it less the evaluation after the opponent passes; alone, with `MEMORY_CAP` 12, and with `MEMORY_CAP` 12 and `REPLY_EVALS` 400 (E205)."
-release: none
-sprt: none
+release: ice-and-fire-v046
+sprt: pending
 elo: none
 pairs: none
 full_time: none
-decision: dropped
+decision: pending
 cg_rank: none
 ---
 ## Why
@@ -63,5 +63,7 @@ longer cuts together hold at +14.6. A memory of 16 is too many.
 
 With E207's two reply climbs (run 50560065435, 1,600 pairs each, against
 `ice-and-fire-v046`), this experiment's changes add nothing: two climbs
-alone +21.3 [+11.4, +31.3], with them +15.0 to +17.6. Dropped; its switch
-stays in the code, off.
+alone +21.3 [+11.4, +31.3], with them +15.0 to +17.6. Set aside then.
+
+Against `ice-and-fire-v045`, the SPRT's baseline, relm12k led v046a by
++6.5 (E209), and its settings go into `ice-and-fire-v046` with E211's rko2.

@@ -4,7 +4,7 @@ date: 2026-12-20
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: The opponent's model gave the clearest leads around `ice-and-fire-v046` (E202: a larger memory of its replies, longer reply climbs); a second climb of the opponent's in each reply search, barred from the first one's first action, finds replies of another kind for the memory and beats `ice-and-fire-v046`, at the same tries or more.
-change: "`REPLY_CLIMBS` (1 before E207, off by default): 2 climbs of 300 tries, 2 of 200, or 3 of 200."
+change: "`REPLY_CLIMBS` (1 before E207, 2 in v046): 2 climbs of 300 tries, 2 of 200, or 3 of 200."
 release: ice-and-fire-v046
 sprt: pending
 elo: none
@@ -28,7 +28,7 @@ best one.
 
 `search.rs`: after the opponent's climb, `replies` runs `REPLY_CLIMBS − 1`
 more, each with its own `REPLY_EVALS` tries and barred from the first
-actions of the climbs before. At 1 (the default) the answers on the 40
+actions of the climbs before. At 1 (as before E207) the answers on the 40
 positions of the time bank are those of v046. At 2, 27 of the 40 answers
 change and the search takes 13.0% more instructions (2,717.3 M against
 2,404.8 M).

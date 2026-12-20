@@ -1,7 +1,7 @@
 ---
 id: E209
 date: 2026-12-20
-pull_request: "#NN"
+pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: The leads of E205 to E208 were screened against v046, whose own play is the climbs the opponent's model imitates; against `ice-and-fire-v045`, the SPRT's baseline, they gain less, and the candidate with E207's second climb gains no more than the first v046.
 change: "No change of its own: the first candidate v046 (942cd98), the candidate with two reply climbs (46f65e5), E206's relm12k, E205's s4, and E208's rc3, oc, sty and km50, each screened against `ice-and-fire-v045`."

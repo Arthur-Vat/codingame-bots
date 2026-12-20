@@ -140,8 +140,9 @@ pub(crate) fn threat_points(state: &State, seat: usize, ours: Bits, theirs: Bits
 
 /// E204: the share, in percent, of the threats term ([`THREAT_QUARTERS`])
 /// for each active cell of the side to act that the other side reaches only
-/// through its movers the side to act can take first: 100 before E204.
-pub const KILLABLE_MOVER_PCT: i64 = 100;
+/// through its movers the side to act can take first: 100 before E204, 50
+/// since E211.
+pub const KILLABLE_MOVER_PCT: i64 = 50;
 
 /// The threats term given back for the cells of the side to act that the
 /// other side reaches only through [`movers`] on cells the side to act can
