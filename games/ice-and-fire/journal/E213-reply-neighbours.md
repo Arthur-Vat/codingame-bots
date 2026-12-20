@@ -10,7 +10,7 @@ sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: none
 ---
 ## Why
@@ -44,3 +44,9 @@ it gives the same answers as c, the opponent's climbs ending before 300
 tries, so its +1.5 over c is the noise of timing alone. km25 leads c by
 +5.1; rx3 and mc12 by less than 2; more reply cuts (−8.1) and E200's skip
 of weak plans (−11.4) lose. km25 is confirmed on other maps in E216.
+
+## Decision
+
+Dropped: no step on the reply limits holds (E216: km25 +5.1, +2.0 and
+then −5.3 against the control on three sets of maps). The base's exact
+speed-up ships in `ice-and-fire-v046` with E215.

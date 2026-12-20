@@ -4,12 +4,12 @@ date: 2026-12-19
 pull_request: "#499"
 parent: ice-and-fire-v045
 hypothesis: The leads of E196 (cut threat of the side to act), E197 (more climbs) and E198 (longer cuts at the root and in the replies) add up, and so may a threats term that counts the side not to act less, as E196's term gained by doing; together they beat `ice-and-fire-v045` by more than any alone.
-change: One branch with E196's, E197's and E198's switches, `THREAT_IDLE_PCT`, the share of the threats term (E023) counted for the side not to act (100 in v045), and `KILL_THREAT_PCT`, a share of the training cost of the strongest enemy unit the side to act can kill (0 in v045); E196's term also skips the search of a side whose share is 0. The candidate `ice-and-fire-v046` (`s2kt25`): `CUT_THREAT_QUARTERS` 4 with `CUT_THREAT_IDLE_PCT` 0, `MAX_CLIMBS` 56, `ROOT_CUTS` (7, 8) and `KILL_THREAT_PCT` 25; `THREAT_IDLE_PCT`, `CUT_STEPS` and `CUT_THREAT_UNIT_PCT` keep v045's values. The candidate then took E211's rko2: `REPLY_CLIMBS` 2 (E207), `REPLY_MACRO_CUTS` (7, 8) (E208), `KILLABLE_MOVER_PCT` 50 (E204), `MEMORY_CAP` 12 (E205), `RELATIVE_DAMAGE` (E206) and `REPLY_CUT_EXTRA` 2.
+change: One branch with E196's, E197's and E198's switches, `THREAT_IDLE_PCT`, the share of the threats term (E023) counted for the side not to act (100 in v045), and `KILL_THREAT_PCT`, a share of the training cost of the strongest enemy unit the side to act can kill (0 in v045); E196's term also skips the search of a side whose share is 0. The candidate `ice-and-fire-v046` (`s2kt25`): `CUT_THREAT_QUARTERS` 4 with `CUT_THREAT_IDLE_PCT` 0, `MAX_CLIMBS` 56, `ROOT_CUTS` (7, 8) and `KILL_THREAT_PCT` 25; `THREAT_IDLE_PCT`, `CUT_STEPS` and `CUT_THREAT_UNIT_PCT` keep v045's values. The candidate then took E211's rko2: `REPLY_CLIMBS` 2 (E207), `REPLY_MACRO_CUTS` (7, 8) (E208), `KILLABLE_MOVER_PCT` 50 (E204), `MEMORY_CAP` 12 (E205), `RELATIVE_DAMAGE` (E206) and `REPLY_CUT_EXTRA` 2; then E215's `KILLER_FIRST`, with the exact speed-up of E213's base.
 release: ice-and-fire-v046
-sprt: accepted
-elo: +33.4 [+15.4, +51.6]
-pairs: 480
-full_time: +33.4 [+15.4, +51.6]
+sprt: pending
+elo: none
+pairs: none
+full_time: none
 decision: pending
 cg_rank: none
 ---
@@ -115,3 +115,10 @@ The smoke test won 200 of 200; the candidate's answers after the first took
 4.2 ms at the median and 51.9 ms at the 99th percentile. The estimate stops
 early at the SPRT's bound and so leans high; the two screenings of rko2 gave
 +40.6 and +35.7 over 1,600 pairs each (E211).
+
+Then E215's order of replies, which rates each plan first against the
+reply that refuted the plan before it, and E213's exact speed-up (the
+threats term reuses the idle side's reach), together 9% fewer instructions
+on 40 banked positions: kf led rko2 by +1.3 and +3.1 on two sets of maps
+(1,600 pairs each). `ice-and-fire-v046` was frozen a fourth time with
+them; the SPRT runs again on the new file.

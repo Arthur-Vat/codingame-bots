@@ -979,7 +979,7 @@ mod eval {
         }
         let idle = 1 - acting;
         let budget = state.gold(idle) + state.income(idle);
-        let all = reach_within_moving(state, idle, movers[idle_at], budget);
+        let all = reaches[idle_at];
         let safe = reach_within_moving(state, idle, movers[idle_at].and_not(killable), budget);
         let lost = i64::from((all.and_not(safe) & state.active(acting)).count());
         let relief = THREAT_QUARTERS * (100 - KILLABLE_MOVER_PCT) * lost / 400;
@@ -2963,6 +2963,7 @@ mod search {
     //! before the hard limit, and if it then scores lower, the next best is
     //! checked in turn.
 
+    use std::cell::Cell;
     use std::collections::HashMap;
     use std::hash::BuildHasherDefault;
     use std::time::{Duration, Instant};
@@ -3151,6 +3152,13 @@ mod search {
     /// alone (false before E206, true since E211).
     const RELATIVE_DAMAGE: bool = true;
 
+    /// E215: whether a plan's rating tries first the remembered reply that
+    /// refuted the plan rated before it (a score at or below the bound), then the
+    /// others in the memory's order: the same plans pass, in fewer evaluations,
+    /// and only the scores of the plans refuted change; false before E215, true
+    /// in v046.
+    const KILLER_FIRST: bool = true;
+
     /// Replies kept in the memory: 8 before E211.
     pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
     /// The opponent's best cuts added to the memory after a climb.
@@ -3326,6 +3334,8 @@ mod search {
         /// The weights the evaluation scores plans with, when not the
         /// evaluation's own (E208's [`REPLY_STYLE`]).
         style: Option<[i64; TERMS]>,
+        /// The memory's reply that refuted the plan rated last ([`KILLER_FIRST`]).
+        killer: Cell<usize>,
     }
 
     /// The strike reserve (E069, stage B of the curriculum in
@@ -3582,10 +3592,23 @@ mod search {
             let bound = bound.saturating_sub(credit);
             let mut worst = i64::MAX;
             let turn = after_turn(end);
-            for reply in memory {
-                worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
-                if worst <= bound {
-                    break;
+            if KILLER_FIRST {
+                let first = self.killer.get().min(memory.len() - 1);
+                let order =
+                    std::iter::once(first).chain((0..memory.len()).filter(move |&i| i != first));
+                for index in order {
+                    worst = worst.min(self.value(&then_reply(&turn, &memory[index].commands)));
+                    if worst <= bound {
+                        self.killer.set(index);
+                        break;
+                    }
+                }
+            } else {
+                for reply in memory {
+                    worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
+                    if worst <= bound {
+                        break;
+                    }
                 }
             }
             worst.saturating_add(credit)
@@ -3833,6 +3856,7 @@ mod search {
                 deep_stats: (0, 0),
                 prey: Vec::new(),
                 style: None,
+                killer: Cell::new(0),
             };
             let plan = theirs.climb(next, &[], &[], true);
             let mut banned: Vec<u64> = plan.first.into_iter().collect();
@@ -4270,6 +4294,7 @@ mod search {
                         deep_stats: (0, 0),
                         prey: Vec::new(),
                         style: None,
+                        killer: Cell::new(0),
                     };
                     let plan = search.climb(state, &[], &[], true);
                     search.rate(&plan.end, &[], i64::MIN)
@@ -4432,6 +4457,7 @@ mod search {
                 Vec::new()
             },
             style: None,
+            killer: Cell::new(0),
         };
         let mut memory = Vec::new();
         let mut plans: Vec<Plan> = Vec::new();

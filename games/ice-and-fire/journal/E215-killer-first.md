@@ -5,8 +5,8 @@ pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: "Rating each plan first against the remembered reply that refuted the plan rated before it passes the same plans in fewer evaluations; v046's turns are bound by the time, so the evaluations saved buy more climbs and beat `ice-and-fire-v045` by more than v046 does."
 change: "`KILLER_FIRST`: a plan's rating tries first the memory's reply that last brought a plan's score to or below the bound, then the others in the memory's order (off before E215)."
-release: none
-sprt: none
+release: ice-and-fire-v046
+sprt: pending
 elo: none
 pairs: none
 full_time: none
@@ -43,3 +43,8 @@ No faults. +1.3 over E213's control (+36.4) on the same maps, about what
 E156's value of time (some 5 Elo for every 10% of speed, once the caps
 grow with it) gives 7% of speed when the caps do not bind; within the
 noise of E213's second control.
+
+In E216, on new maps (seed 2180, run 50582372760): kf +38.2 [+27.7, +48.7]
+against the control's +35.1 [+24.6, +45.6], 1,600 pairs each; with km25
+it led km25 alone by +5.0 and +9.2. The switch is on in
+`ice-and-fire-v046`.

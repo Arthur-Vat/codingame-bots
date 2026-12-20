@@ -10,7 +10,7 @@ sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: none
 ---
 ## Why
@@ -39,3 +39,19 @@ smaller shares lose. E213's two small leads together lose about 7 on top
 of km25. E215's order of replies adds +5.0 to km25 (k25kf +7.0 over c),
 after +1.3 alone on E213's maps. k25kf, the best of seven here, is checked
 on new maps (seed 2180) with c, km25 and kf: run 50582372760.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50582372760 | c | E213's base | 1,600 | +35.1 [+24.6, +45.6] |
+| | km25 | `KILLABLE_MOVER_PCT` 25 | 1,600 | +29.8 [+19.2, +40.5] |
+| | k25kf | 25, `KILLER_FIRST` | 1,600 | +39.0 [+28.6, +49.5] |
+| | kf | `KILLER_FIRST` | 1,600 | +38.2 [+27.7, +48.7] |
+
+No faults. km25 falls below the control here (−5.3, after +5.1 and +2.0):
+about 0 over three sets of maps, and it is dropped. E215's order of
+replies gains in every comparison (+1.3 and +3.1 over the control, +5.0
+and +9.2 over km25) and goes into `ice-and-fire-v046` alone.
+
+## Decision
+
+Dropped: `KILLABLE_MOVER_PCT` stays at 50; E215 ships on its own entry.
