@@ -10,7 +10,7 @@ sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: a measure (leads to E212)
 cg_rank: none
 ---
 ## Why
@@ -26,3 +26,39 @@ v045, the SPRT's baseline, and includes `REPLY_CLIMBS` as a factor.
 The design is E202's: 32 runs, 15 factors at two levels, every pair of
 factors orthogonal, 400 pairs a run on the same maps (seed 210), and two
 runs of the base as controls.
+
+## Screening
+
+On GitHub (`screen.yml`), 400 pairs a run against `ice-and-fire-v045` at
+CodinGame's speed and time, all on the same maps (seed 210): runs
+50565787156, 50566422623, 50566868132 and 50567417141 (i01 to i32),
+50567489362 (the controls). No faults in any run.
+
+The controls, the base twice, score +27.0 [+8.1, +46.0] and +13.0 [−7.1,
++33.3]; the 32 runs average −11.3 (from −57.0 to +33.1). Main effects, each
+the high level less the low one, with the standard error from the games'
+binomial noise (3.7):
+
+| Factor | Low → high | Effect | z |
+|---|---|---:|---:|
+| cells weight | −15% → +15% | +10.3 | +2.74 |
+| `KILL_THREAT_PCT` | 15 → 35 | +9.8 | +2.61 |
+| income weight | −15% → +15% | +9.6 | +2.56 |
+| gold weight | −15% → +15% | +7.7 | +2.06 |
+| units weight | −15% → +15% | −7.3 | −1.94 |
+| wall weight | −15% → +15% | +6.5 | +1.73 |
+| `LEVEL2_DISCOUNT` | 10 → 20 | +5.1 | +1.37 |
+| `CUT_THREAT_QUARTERS` | 3 → 5 | −4.3 | −1.15 |
+| strong units weight | −15% → +15% | −4.1 | −1.10 |
+| idle units weight | −15% → +15% | −3.7 | −0.98 |
+| mines weight | −15% → +15% | −3.0 | −0.79 |
+| towers weight | −15% → +15% | +2.1 | +0.55 |
+| threatened cells weight | −15% → +15% | −1.6 | −0.42 |
+| `REPLY_CLIMBS` | 1 → 2 | −0.6 | −0.16 |
+| shape weight | −15% → +15% | −0.3 | −0.07 |
+
+The runs spread more than the games' noise alone (residual sd 26.2 against
+10.6): the factors interact, which the main effects of this design leave
+out, so a step along them needs its own screening (E212). More weight on
+the material (cells, income, gold) and a larger kill threat lead; the
+second reply climb has no effect against v045, as in E209.
