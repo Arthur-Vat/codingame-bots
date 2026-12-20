@@ -799,7 +799,7 @@ impl Search {
 
     /// The replies of the opponent to a plan, on `next`, the state after
     /// our turn ends ([`after_turn`]): its lethal chain, its best cuts,
-    /// bronze's greedy turn and its own plan (one climb).
+    /// bronze's greedy turn and its own plans ([`REPLY_CLIMBS`] climbs, E207).
     fn replies(&self, next: &State) -> Vec<Vec<Command>> {
         let mut out = Vec::new();
         if next.outcome().is_some() {
@@ -848,8 +848,10 @@ impl Search {
                 theirs.hints = Gains::default();
             }
             let plan = theirs.climb(next, &[], &banned, true);
-            banned.extend(plan.first);
             out.push(plan.commands);
+            // A climb that found nothing would bar nothing new.
+            let Some(first) = plan.first else { break };
+            banned.push(first);
         }
         // E208: another style of opponent, from the first action it likes.
         if let Some(weights) = REPLY_STYLE {

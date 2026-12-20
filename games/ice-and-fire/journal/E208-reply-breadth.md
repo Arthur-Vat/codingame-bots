@@ -40,3 +40,12 @@ experiment tries other ways to get them:
 (the opponent's model gets a `style`, the weights its evaluation uses when
 not the evaluation's own). With every switch off, the answers on the 40
 positions of the time bank are those of `ice-and-fire-v046`.
+
+## Screening
+
+A first screening against `ice-and-fire-v046` (run 50564111278: rc3, oc,
+oc74, fresh, sty) was cancelled after the candidate with E207's second climb
+was accepted against v045 at only +15.0: changes to the opponent's model,
+screened against a bot that plays the very climbs the model imitates, may
+not carry to other bots. rc3, oc, sty and km50 are screened against
+`ice-and-fire-v045` in E209 instead.
