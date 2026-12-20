@@ -31,6 +31,7 @@
 //! before the hard limit, and if it then scores lower, the next best is
 //! checked in turn.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 use std::time::{Duration, Instant};
@@ -154,6 +155,12 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 /// evaluation after the opponent passes, rather than the evaluation after it
 /// alone (false before E206, true since E211).
 const RELATIVE_DAMAGE: bool = true;
+
+/// E215: whether a plan's rating tries first the remembered reply that
+/// refuted the plan rated before it (a score at or below the bound), then the
+/// others in the memory's order: the same plans pass, in fewer evaluations,
+/// and only the scores of the plans refuted change; false before E215.
+const KILLER_FIRST: bool = false;
 
 /// Replies kept in the memory: 8 before E211.
 pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
@@ -330,6 +337,8 @@ struct Search {
     /// The weights the evaluation scores plans with, when not the
     /// evaluation's own (E208's [`REPLY_STYLE`]).
     style: Option<[i64; TERMS]>,
+    /// The memory's reply that refuted the plan rated last ([`KILLER_FIRST`]).
+    killer: Cell<usize>,
 }
 
 /// The strike reserve (E069, stage B of the curriculum in
@@ -585,10 +594,23 @@ impl Search {
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
         let turn = after_turn(end);
-        for reply in memory {
-            worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
-            if worst <= bound {
-                break;
+        if KILLER_FIRST {
+            let first = self.killer.get().min(memory.len() - 1);
+            let order =
+                std::iter::once(first).chain((0..memory.len()).filter(move |&i| i != first));
+            for index in order {
+                worst = worst.min(self.value(&then_reply(&turn, &memory[index].commands)));
+                if worst <= bound {
+                    self.killer.set(index);
+                    break;
+                }
+            }
+        } else {
+            for reply in memory {
+                worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
+                if worst <= bound {
+                    break;
+                }
             }
         }
         worst.saturating_add(credit)
@@ -835,6 +857,7 @@ impl Search {
             deep_stats: (0, 0),
             prey: Vec::new(),
             style: None,
+            killer: Cell::new(0),
         };
         let plan = theirs.climb(next, &[], &[], true);
         let mut banned: Vec<u64> = plan.first.into_iter().collect();
@@ -1264,6 +1287,7 @@ impl Search {
                     deep_stats: (0, 0),
                     prey: Vec::new(),
                     style: None,
+                    killer: Cell::new(0),
                 };
                 let plan = search.climb(state, &[], &[], true);
                 search.rate(&plan.end, &[], i64::MIN)
@@ -1426,6 +1450,7 @@ fn think_in(
             Vec::new()
         },
         style: None,
+        killer: Cell::new(0),
     };
     let mut memory = Vec::new();
     let mut plans: Vec<Plan> = Vec::new();
