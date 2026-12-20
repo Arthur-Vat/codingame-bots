@@ -185,7 +185,7 @@ const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 const REPLY_CLIMBS: usize = 2;
 /// E208: the longest cut and how many cuts the opponent's climb is offered
 /// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E208.
-const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH, MACRO_CUTS);
+const REPLY_MACRO_CUTS: (usize, usize) = (7, 8);
 /// E208: whether each further climb of the opponent's starts without the
 /// gains the climbs before found ([`Search::hints`]); false before E208.
 const REPLY_FRESH_HINTS: bool = false;
