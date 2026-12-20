@@ -10,7 +10,7 @@ sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: a measure
+decision: dropped
 cg_rank: none
 ---
 ## Why

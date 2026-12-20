@@ -4,12 +4,12 @@ date: 2026-12-19
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: The memory keeps the opponent's replies whose evaluation after them is lowest, so the replies to weak plans fill it by their plan's weakness rather than by the harm they do; measuring each reply's damage from the opponent's pass after the same plan keeps the replies that hurt most, which E202 found to matter (a larger memory +15 Elo), and beats `ice-and-fire-v046`.
-change: "`RELATIVE_DAMAGE` (false before E206, off by default): a reply's damage is the evaluation after it less the evaluation after the opponent passes; alone, with `MEMORY_CAP` 12, and with `MEMORY_CAP` 12 and `REPLY_EVALS` 400 (E205)."
+change: "`RELATIVE_DAMAGE` (false before E206, true in v046 with E211): a reply's damage is the evaluation after it less the evaluation after the opponent passes; alone, with `MEMORY_CAP` 12, and with `MEMORY_CAP` 12 and `REPLY_EVALS` 400 (E205)."
 release: ice-and-fire-v046
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +33.4 [+15.4, +51.6]
+pairs: 480
+full_time: +33.4 [+15.4, +51.6]
 decision: pending
 cg_rank: none
 ---

@@ -4,12 +4,12 @@ date: 2026-12-19
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: At the search's leaves, which follow the opponent's reply with us to act, the threats term counts in full the cells of ours that the opponent's level-2 and level-3 units could take at its next turn, even when we can take their cells first; counting those cells less makes the search less afraid of units it can punish, and of the level-2 incursions it can answer, and beats `ice-and-fire-v046`.
-change: "`KILLABLE_MOVER_PCT`: the share of the threats term for the cells of the side to act that the other side reaches only through its movers on cells the side to act can take; 100 before E204 (off by default), screened at 0, 50 and 75."
+change: "`KILLABLE_MOVER_PCT`: the share of the threats term for the cells of the side to act that the other side reaches only through its movers on cells the side to act can take; 100 before E204, screened at 0, 50 and 75; 50 in v046 (E211)."
 release: ice-and-fire-v046
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +33.4 [+15.4, +51.6]
+pairs: 480
+full_time: +33.4 [+15.4, +51.6]
 decision: pending
 cg_rank: none
 ---

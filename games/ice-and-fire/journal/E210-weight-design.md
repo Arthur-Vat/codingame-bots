@@ -10,7 +10,7 @@ sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: a measure (leads to E212)
+decision: dropped
 cg_rank: none
 ---
 ## Why
