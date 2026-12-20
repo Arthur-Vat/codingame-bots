@@ -31,6 +31,7 @@
 //! before the hard limit, and if it then scores lower, the next best is
 //! checked in turn.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 use std::time::{Duration, Instant};
@@ -44,8 +45,8 @@ use ice_and_fire_tactics::chain::{chain_to, cost_to, cost_to_moving, UNREACHABLE
 use ice_and_fire_tactics::cut::FxHasher;
 use ice_and_fire_tactics::eval::WIN;
 
-use crate::actions::{generate, xy, Action, CUT_LENGTH};
-use crate::eval::eval;
+use crate::actions::{generate, generate_with, xy, Action, CUT_LENGTH, MACRO_CUTS};
+use crate::eval::{eval, eval_with, TERMS};
 use crate::strategy::Guide;
 
 #[cfg(feature = "analysis")]
@@ -59,8 +60,8 @@ use steer::Steer;
 /// with it, since at CodinGame's caps most of its turns end at a cap.
 const CAP_SCALE: usize = 1;
 /// Cells added to the opponent's cuts in its replies, beyond our own
-/// `CUT_LENGTH` (E117's teacher).
-const REPLY_CUT_EXTRA: usize = 0;
+/// `CUT_LENGTH` (E117's teacher): 0 before E211.
+const REPLY_CUT_EXTRA: usize = 2;
 /// A deeper teacher (E118, `research/codingame/2026-11-28-deep-teacher.md`):
 /// `Some(n)` makes the middle game's turn compare its `n` best plans, and the
 /// plan today's search would play, by what our next turn can do after each of
@@ -149,14 +150,60 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// score alone.
 pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 
-/// Replies kept in the memory.
-const MEMORY_CAP: usize = 8 * CAP_SCALE;
+/// E206: whether a reply's damage, by which the memory keeps the
+/// [`MEMORY_CAP`] most damaging, is the evaluation after it less the
+/// evaluation after the opponent passes, rather than the evaluation after it
+/// alone (false before E206, true since E211).
+const RELATIVE_DAMAGE: bool = true;
+
+/// E215: whether a plan's rating tries first the remembered reply that
+/// refuted the plan rated before it (a score at or below the bound), then the
+/// others in the memory's order: the same plans pass, in fewer evaluations,
+/// and only the scores of the plans refuted change; false before E215, true
+/// in v046.
+const KILLER_FIRST: bool = true;
+
+/// Replies kept in the memory: 8 before E211.
+pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
-/// Most climbs in one turn.
-const MAX_CLIMBS: usize = 32 * CAP_SCALE;
+/// Most climbs in one turn: 32 before E199.
+pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
+/// E200: a new plan whose score against the memory is no more than the best
+/// final score of the plans whose replies were searched, less this margin in
+/// points, has its own replies left unsearched, and its first action banned
+/// as after a climb that learns nothing; the plan played still has its
+/// replies searched (E027). `None`: every new plan's replies are searched
+/// (v046).
+pub(crate) const SKIP_WEAK: Option<i64> = None;
+/// E197: the steps of a climb, from its first, whose actions include the
+/// macro cuts (the cut finder was 12% of the search's work in E197's
+/// profile of v045); `usize::MAX` for every step (v045).
+pub const CUT_STEPS: usize = usize::MAX;
+/// E198: the cut finder's length and limit for the macro cuts of our own
+/// search's root, whose actions are generated once a turn: v045 uses
+/// `CUT_LENGTH` and `MACRO_CUTS` there too, E199 7 and 8. In the CodinGame games, zasmu
+/// made the cuts that only 6 or 7 trainings reach about twice as often as
+/// we did.
+pub const ROOT_CUTS: (usize, usize) = (7, 8);
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
+/// E207: the opponent's climbs in a reply search, each from a first action
+/// the ones before did not start with; 1 before E207, 2 in v046.
+const REPLY_CLIMBS: usize = 2;
+/// E208: the longest cut and how many cuts the opponent's climb is offered
+/// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E211, which took
+/// our root's (7, 8) since E198 (`ROOT_CUTS`).
+const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH + 2, 2 * MACRO_CUTS);
+/// E208: whether each further climb of the opponent's starts without the
+/// gains the climbs before found ([`Search::hints`]); false before E208.
+const REPLY_FRESH_HINTS: bool = false;
+/// E208: the weights of one more climb of the opponent's, after the others,
+/// that scores its plans with these weights instead of [`WEIGHTS`]: another
+/// style of opponent. `None` before E208.
+///
+/// [`WEIGHTS`]: crate::eval::WEIGHTS
+const REPLY_STYLE: Option<[i64; TERMS]> = None;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
@@ -288,6 +335,11 @@ struct Search {
     /// own position; empty in the opponent's model, the climbs at the
     /// leaves, and at a share of 0.
     prey: Vec<(usize, i64)>,
+    /// The weights the evaluation scores plans with, when not the
+    /// evaluation's own (E208's [`REPLY_STYLE`]).
+    style: Option<[i64; TERMS]>,
+    /// The memory's reply that refuted the plan rated last ([`KILLER_FIRST`]).
+    killer: Cell<usize>,
 }
 
 /// The strike reserve (E069, stage B of the curriculum in
@@ -543,10 +595,23 @@ impl Search {
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
         let turn = after_turn(end);
-        for reply in memory {
-            worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
-            if worst <= bound {
-                break;
+        if KILLER_FIRST {
+            let first = self.killer.get().min(memory.len() - 1);
+            let order =
+                std::iter::once(first).chain((0..memory.len()).filter(move |&i| i != first));
+            for index in order {
+                worst = worst.min(self.value(&then_reply(&turn, &memory[index].commands)));
+                if worst <= bound {
+                    self.killer.set(index);
+                    break;
+                }
+            }
+        } else {
+            for reply in memory {
+                worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
+                if worst <= bound {
+                    break;
+                }
             }
         }
         worst.saturating_add(credit)
@@ -564,7 +629,10 @@ impl Search {
     /// The evaluation of `state` for us, with the objectives' term of the
     /// guide (E077).
     fn value(&self, state: &State) -> i64 {
-        let base = eval(state, self.me);
+        let base = match &self.style {
+            Some(weights) => eval_with(state, self.me, weights),
+            None => eval(state, self.me),
+        };
         match &self.guide {
             Some(guide) if state.outcome().is_none() => base + guide.term(state, self.me),
             _ => base,
@@ -653,12 +721,18 @@ impl Search {
         let mut gains = Gains::default();
         let mut actions = Vec::new();
         let mut order = Vec::new();
+        let mut steps = 0usize;
         while cur.outcome().is_none() && !self.spent() {
             if commands.is_empty() && cached {
                 match &self.root_actions {
                     Some(root_actions) => actions.clone_from(root_actions),
                     None => {
-                        generate(&cur, &mut actions);
+                        let macro_cuts = if self.opponent {
+                            REPLY_MACRO_CUTS
+                        } else {
+                            ROOT_CUTS
+                        };
+                        generate_with(&cur, &mut actions, Some(macro_cuts));
                         // The strategic turn as one macro action (E077).
                         if let Some(guide) = self.guide.as_ref().filter(|g| g.offered) {
                             actions.push(Action::Many(guide.plan.clone()));
@@ -668,7 +742,11 @@ impl Search {
                     }
                 }
             } else {
-                generate(&cur, &mut actions);
+                if steps < CUT_STEPS {
+                    generate(&cur, &mut actions);
+                } else {
+                    generate_with(&cur, &mut actions, None);
+                }
                 self.add_pieces(&mut actions);
             }
             blockers(&cur, memory, &mut actions);
@@ -729,6 +807,7 @@ impl Search {
             commands.extend_from_slice(actions[index].commands());
             cur = next;
             cur_score = score;
+            steps += 1;
         }
         for (k, gain) in gains {
             let hint = self.hints.entry(k).or_insert(gain);
@@ -744,7 +823,7 @@ impl Search {
 
     /// The replies of the opponent to a plan, on `next`, the state after
     /// our turn ends ([`after_turn`]): its lethal chain, its best cuts,
-    /// bronze's greedy turn and its own plan (one climb).
+    /// bronze's greedy turn and its own plans ([`REPLY_CLIMBS`] climbs, E207).
     fn replies(&self, next: &State) -> Vec<Vec<Command>> {
         let mut out = Vec::new();
         if next.outcome().is_some() {
@@ -778,8 +857,34 @@ impl Search {
             guide: None,
             deep_stats: (0, 0),
             prey: Vec::new(),
+            style: None,
+            killer: Cell::new(0),
         };
-        out.push(theirs.climb(next, &[], &[], true).commands);
+        let plan = theirs.climb(next, &[], &[], true);
+        let mut banned: Vec<u64> = plan.first.into_iter().collect();
+        out.push(plan.commands);
+        // E207: more climbs of the opponent's, each barred from the first
+        // actions of the ones before, for replies of other kinds.
+        let mut climbs = 1;
+        while climbs < REPLY_CLIMBS && !banned.is_empty() {
+            climbs += 1;
+            theirs.evals = 0;
+            if REPLY_FRESH_HINTS {
+                theirs.hints = Gains::default();
+            }
+            let plan = theirs.climb(next, &[], &banned, true);
+            out.push(plan.commands);
+            // A climb that found nothing would bar nothing new.
+            let Some(first) = plan.first else { break };
+            banned.push(first);
+        }
+        // E208: another style of opponent, from the first action it likes.
+        if let Some(weights) = REPLY_STYLE {
+            theirs.evals = 0;
+            theirs.style = Some(weights);
+            let plan = theirs.climb(next, &[], &[], true);
+            out.push(plan.commands);
+        }
         out.retain(|commands| !commands.is_empty());
         out
     }
@@ -787,10 +892,17 @@ impl Search {
     /// The replies to the plan that ends in `end`, each with its damage.
     fn answers(&self, end: &State) -> Vec<Reply> {
         let turn = after_turn(end);
+        // E206: measured from the opponent's pass, so that the replies to
+        // weak plans do not fill the memory by their plan's weakness alone.
+        let base = if RELATIVE_DAMAGE {
+            self.value(&then_reply(&turn, &[]))
+        } else {
+            0
+        };
         self.replies(&turn)
             .into_iter()
             .map(|commands| {
-                let damage = self.value(&then_reply(&turn, &commands));
+                let damage = self.value(&then_reply(&turn, &commands)) - base;
                 Reply { commands, damage }
             })
             .collect()
@@ -1175,6 +1287,8 @@ impl Search {
                     guide: None,
                     deep_stats: (0, 0),
                     prey: Vec::new(),
+                    style: None,
+                    killer: Cell::new(0),
                 };
                 let plan = search.climb(state, &[], &[], true);
                 search.rate(&plan.end, &[], i64::MIN)
@@ -1336,6 +1450,8 @@ fn think_in(
         } else {
             Vec::new()
         },
+        style: None,
+        killer: Cell::new(0),
     };
     let mut memory = Vec::new();
     let mut plans: Vec<Plan> = Vec::new();
@@ -1343,6 +1459,8 @@ fn think_in(
     // Set when no first action left improves the plan (E029).
     let mut exhausted = false;
     let mut forced: Vec<Action> = Vec::new();
+    // E200: the best final score of the plans whose replies were searched.
+    let mut incumbent: Option<i64> = None;
     // The first climb starts with the strategic turn (E077).
     let mut start = search
         .guide
@@ -1375,11 +1493,24 @@ fn think_in(
         let stop = search.spent();
         let mut plan = plan;
         let mut more = false;
-        if !stop && !same {
+        // E200: a plan already below the best searched one by the margin
+        // keeps its replies unsearched.
+        let weak = match (SKIP_WEAK, incumbent) {
+            (Some(margin), Some(top)) => {
+                let bound = top.saturating_sub(margin);
+                !stop && !same && search.rate(&plan.end, &memory, bound) <= bound
+            }
+            _ => false,
+        };
+        if !stop && !same && !weak {
             let found =
                 known_answers(&plans, &plan.end).unwrap_or_else(|| search.answers(&plan.end));
             more = remember(&found, &mut memory);
             plan.own = Some(found);
+            if SKIP_WEAK.is_some() {
+                let score = search.final_score(&plan, &memory);
+                incumbent = Some(incumbent.map_or(score, |top| top.max(score)));
+            }
         }
         if !same {
             plans.push(plan);

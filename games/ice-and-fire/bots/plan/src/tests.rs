@@ -327,7 +327,7 @@ fn a_search_with_more_room_climbs_again_with_a_memory() {
     let thought = think(state, evals(5_000), &mut opening());
     assert!(thought.climbs >= 2, "{} climbs", thought.climbs);
     assert!(thought.memory >= 1);
-    assert!(thought.memory <= 8);
+    assert!(thought.memory <= crate::search::MEMORY_CAP);
     // And a tight limit still answers, with the first climb cut short.
     let short = think(state, evals(5), &mut opening());
     assert_eq!(short.climbs, 1);
@@ -346,9 +346,9 @@ fn a_search_that_learns_nothing_new_climbs_from_other_first_actions() {
     // until E023, whose evaluation ends a climb there on an empty plan).
     let state = &positions(2, &[30])[1];
     let thought = think(state, evals(1_000_000), &mut opening());
-    assert_eq!(thought.climbs, 32);
+    assert_eq!(thought.climbs, crate::search::MAX_CLIMBS);
     assert!(thought.plans > 8, "{} plans", thought.plans);
-    assert!(thought.memory <= 8);
+    assert!(thought.memory <= crate::search::MEMORY_CAP);
     let mut scratch = state.clone();
     for &command in &thought.commands {
         assert!(scratch.apply(command), "{command:?}");
@@ -659,6 +659,96 @@ fn a_cell_that_cuts_others_off_weakens_its_side() {
     rows[1] = "OO..........";
     let state = position(rows, [20, 20], &[]);
     assert_eq!(crate::eval::shape(&state, 0), 0);
+}
+
+/// E196: the most cells one capture of an exposed cell cuts off from its
+/// side's HQ, against a brute force that takes each exposed cell away and
+/// floods its side's land again from the HQ; the second call is answered by
+/// the cache.
+#[test]
+fn the_cut_threat_finds_the_largest_cut_of_one_capture() {
+    use crate::eval::{exposed, exposed_cut, CutUnits, CUT_THREAT_QUARTERS, CUT_THREAT_UNIT_PCT};
+    use ice_and_fire_engine::HQ;
+    if CUT_THREAT_QUARTERS == 0 || CUT_THREAT_UNIT_PCT != 0 {
+        return;
+    }
+    let mut cuts = 0;
+    for seed in 1..40 {
+        for state in positions(seed, &PHASES) {
+            for (side, &hq) in HQ.iter().enumerate() {
+                let active = state.active(side);
+                let cells = exposed(&state, side);
+                let mut most = 0i64;
+                if active.test(hq) {
+                    for v in cells.and_not(Bits::cell(hq)).iter() {
+                        let rest = active.and_not(Bits::cell(v));
+                        let mut region = Bits::cell(hq);
+                        loop {
+                            let next = (region | region.neighbours()) & rest;
+                            if next == region {
+                                break;
+                            }
+                            region = next;
+                        }
+                        most = most.max(i64::from(rest.and_not(region).count()));
+                    }
+                }
+                for _ in 0..2 {
+                    let units = CutUnits::of(&state, side);
+                    let found = exposed_cut(active, hq, cells, units);
+                    assert_eq!(found, CUT_THREAT_QUARTERS * most, "seed {seed} side {side}");
+                }
+                cuts += usize::from(most > 0);
+            }
+        }
+    }
+    assert!(cuts > 0);
+}
+
+#[test]
+fn safe_salients_are_the_cells_deep_in_enemy_land_no_capture_cuts_off() {
+    use crate::eval::{exposed, safe_salients};
+    use ice_and_fire_engine::HQ;
+    let (mut found, mut cut_off) = (0, 0);
+    for seed in 1..40 {
+        for state in positions(seed, &PHASES) {
+            for (side, &hq) in HQ.iter().enumerate() {
+                let active = state.active(side);
+                let enemy = state.owned(1 - side);
+                let cells = exposed(&state, side);
+                let mut cut = Bits::EMPTY;
+                if active.test(hq) {
+                    for v in cells.and_not(Bits::cell(hq)).iter() {
+                        let rest = active.and_not(Bits::cell(v));
+                        let mut region = Bits::cell(hq);
+                        loop {
+                            let next = (region | region.neighbours()) & rest;
+                            if next == region {
+                                break;
+                            }
+                            region = next;
+                        }
+                        cut |= rest.and_not(region);
+                    }
+                }
+                let mut expected = Bits::EMPTY;
+                for c in active.iter() {
+                    let around = (Bits::cell(c).neighbours() & enemy).count();
+                    if around >= 2 && !cut.test(c) {
+                        expected |= Bits::cell(c);
+                    }
+                    cut_off += usize::from(around >= 2 && cut.test(c));
+                }
+                assert_eq!(
+                    safe_salients(&state, side, cells),
+                    expected,
+                    "seed {seed} side {side}"
+                );
+                found += expected.count();
+            }
+        }
+    }
+    assert!(found > 0 && cut_off > 0, "{found} safe, {cut_off} cut off");
 }
 
 #[test]
@@ -1087,7 +1177,7 @@ fn a_side_that_can_pay_for_its_chain_to_the_enemy_hq_holds_a_threat() {
 
 #[test]
 fn an_enemy_unit_of_level_two_moves_toward_our_hq() {
-    use crate::eval::{shape, strong_units, threatened, THREAT_QUARTERS};
+    use crate::eval::{cut_threat, exposed, kill_threat, shape, strong_units, threat_points};
     use ice_and_fire_engine::{Bits, SIZE};
     use ice_and_fire_tactics::eval::{margin, margin_moving};
     // E043: blue's level-2 unit on (6, 11) steps first onto red's (5, 11),
@@ -1114,12 +1204,15 @@ fn an_enemy_unit_of_level_two_moves_toward_our_hq() {
     assert!((-200..-10).contains(&still), "{still}");
     // The bot's evaluation is the shared one with both sides' movers and the
     // terms these positions hold (no debt, no mine), the opening's goal
-    // included (E073).
+    // included (E073), and E196's and E199's threats of the side to act.
+    let (ours, theirs) = (exposed(&state, 0), exposed(&state, 1));
     let expected = bot_shared(&state, 0) + shape(&state, 0) + strong_units(&state, 0)
         - strong_units(&state, 1)
-        + THREAT_QUARTERS * (threatened(&state, 1) - threatened(&state, 0)) / 4
+        + threat_points(&state, 0, ours, theirs)
         + crate::eval::goal(&state, 0)
-        + crate::eval::flank(&state, 0);
+        + crate::eval::flank(&state, 0)
+        + cut_threat(&state, 0, ours, theirs)
+        + kill_threat(&state, 0, ours, theirs);
     assert_eq!(eval100(&state, 0), expected);
 }
 

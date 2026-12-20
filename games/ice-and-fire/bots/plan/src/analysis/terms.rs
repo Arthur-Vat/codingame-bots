@@ -57,7 +57,6 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
     let (ours, theirs) = (side_parts(state, seat), side_parts(state, other));
     let exposed_ours = exposed(state, seat);
     let exposed_theirs = exposed(state, other);
-    let threats = i64::from(exposed_theirs.count()) - i64::from(exposed_ours.count());
     let mut out = [0; TERMS];
     for i in 0..5 {
         out[i] = ours[i] - theirs[i];
@@ -68,7 +67,18 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
     out[8] = shape(state, seat);
     out[9] = strong_units(state, seat) - strong_units(state, other);
     out[10] = -idle(state, seat) + idle(state, other);
-    out[11] = THREAT_QUARTERS * threats / 4;
+    // E204's relief belongs to the threatened cells, as in `eval_with`.
+    let relief = if MOVER_LEVEL == MARGIN_MOVER_LEVEL {
+        killable_relief(
+            state,
+            seat,
+            &movers,
+            &[reach(state, seat), reach(state, other)],
+        )
+    } else {
+        0
+    };
+    out[11] = threat_points(state, seat, exposed_ours, exposed_theirs) + relief;
     out[12] = mines(state, seat, exposed_ours) - mines(state, other, exposed_theirs);
     out[13] = wall(state, seat) - wall(state, other);
     out[14] = goal(state, seat);
@@ -81,7 +91,8 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
 /// touches, besides the threat to the HQ: E121's [`stuck`] and E141's
 /// [`crowd`], [`crowd_back`], [`over`] and [`spot_claim`], and E142's
 /// [`surplus`], ours less theirs, E163's level 3s at the front
-/// ([`l3_front`]) and E185's points for a win now ([`win_first`]).
+/// ([`l3_front`]), E185's points for a win now ([`win_first`]), and E196's
+/// cut threat ([`cut_threat`]) and E199's kill threat ([`kill_threat`]).
 pub fn fixed(state: &State, seat: usize) -> i64 {
     let other = 1 - seat;
     let (ours, theirs) = (exposed(state, seat), exposed(state, other));
@@ -96,6 +107,8 @@ pub fn fixed(state: &State, seat: usize) -> i64 {
         - spot_claim(state, other, theirs)
         + l3_front(state, seat)
         + win_first(state, seat)
+        + cut_threat(state, seat, ours, theirs)
+        + kill_threat(state, seat, ours, theirs)
 }
 
 /// E185's points ([`WIN_FIRST`]), as `eval` adds them (a copy, as

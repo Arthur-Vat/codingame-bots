@@ -311,8 +311,9 @@ fn speed_writes_answers_that_it_then_expects() {
 
 /// The evaluation as it was before the term weights (E116), copied, with
 /// E121's unweighted charge for stuck level-1 units and E141's for crowded,
-/// extra level-1 units and claimed spots, E163's level 3s at the front and
-/// E185's points for a win now.
+/// extra level-1 units and claimed spots, E163's level 3s at the front,
+/// E185's points for a win now, E196's cut threat and E199's kill threat
+/// and threats of the side not to act.
 fn unweighted(state: &State, seat: usize) -> i64 {
     use crate::eval::*;
     let movers = [
@@ -334,7 +335,6 @@ fn unweighted(state: &State, seat: usize) -> i64 {
     } + first;
     let ours = exposed(state, seat);
     let theirs = exposed(state, 1 - seat);
-    let threats = i64::from(theirs.count()) - i64::from(ours.count());
     score - stuck(state, seat) + stuck(state, 1 - seat) - crowd(state, seat)
         + crowd(state, 1 - seat)
         - crowd_back(state, seat)
@@ -352,7 +352,13 @@ fn unweighted(state: &State, seat: usize) -> i64 {
         - strong_units(state, 1 - seat)
         - idle(state, seat)
         + idle(state, 1 - seat)
-        + THREAT_QUARTERS * threats / 4
+        + threat_points(state, seat, ours, theirs)
+        + if MOVER_LEVEL == MARGIN_MOVER_LEVEL {
+            let reaches = [reach(state, seat), reach(state, 1 - seat)];
+            killable_relief(state, seat, &movers, &reaches)
+        } else {
+            0
+        }
         + mines(state, seat, ours)
         - mines(state, 1 - seat, theirs)
         + wall(state, seat)
@@ -361,6 +367,8 @@ fn unweighted(state: &State, seat: usize) -> i64 {
         + voronoi(state, seat)
         + flank(state, seat)
         + terms::l3_front(state, seat)
+        + cut_threat(state, seat, ours, theirs)
+        + kill_threat(state, seat, ours, theirs)
 }
 
 #[test]
