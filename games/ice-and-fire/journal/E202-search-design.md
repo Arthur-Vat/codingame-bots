@@ -1,7 +1,7 @@
 ---
 id: E202
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: Around `ice-and-fire-v046`, whose turns are bound by the time and whose evaluation gained the cut and kill threats, some of the search's limits, the turn's time split and the threat constants have better values, and a screening design over 15 of them at once finds which way each should move, more precisely than E201's one-at-a-time screenings.
 change: None in the bot by itself; 32 design runs, each a commit of the branch with the 15 constants at their low or high level, from v046's values.

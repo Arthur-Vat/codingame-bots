@@ -1,16 +1,16 @@
 ---
 id: E201
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: Some of the switches E199 left at one value, or did not stack, have better values around `ice-and-fire-v046`: the root's cuts longer still and more of them, the opponent's cuts 2 cells longer in its replies (each led over v045 in E198), the kill threat at another share, and a memory of the opponent's replies smaller (cheaper, for more climbs) or larger.
 change: One switch a variant: `ROOT_CUTS` (8, 12), `REPLY_CUT_EXTRA` 2, both, `KILL_THREAT_PCT` 35, `MEMORY_CAP` 6 or 10 (8 in v046).
 release: none
-sprt: pending
+sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: none
 ---
 ## Why
@@ -42,3 +42,6 @@ on the run's own maps.
 `kt35` timed out once in its 2,400 games (its side's only fault); no other
 faults. No variant stands clear of v046: the replies' longer cuts and a
 larger memory lead by 7 to 10, within the noise.
+
+Dropped as it stands: its leads, a larger memory and the replies' longer
+cuts, went on into E202's design and E205.

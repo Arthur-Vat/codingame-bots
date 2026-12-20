@@ -1,11 +1,11 @@
 ---
 id: E207
 date: 2026-12-20
-pull_request: "#NN"
+pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: The opponent's model gave the clearest leads around `ice-and-fire-v046` (E202: a larger memory of its replies, longer reply climbs); a second climb of the opponent's in each reply search, barred from the first one's first action, finds replies of another kind for the memory and beats `ice-and-fire-v046`, at the same tries or more.
 change: "`REPLY_CLIMBS` (1 before E207, off by default): 2 climbs of 300 tries, 2 of 200, or 3 of 200."
-release: none
+release: ice-and-fire-v046
 sprt: pending
 elo: none
 pairs: none
@@ -48,3 +48,19 @@ on the run's own maps.
 No faults. Two climbs of 300 tries lead clearly; at 200 tries each less,
 and three climbs of 200 not at all, which costs the most. A confirmation on
 other maps follows, alone and with E205's and E206's changes.
+
+Confirmation on other maps (seed 210), alone and with E205's and E206's
+changes:
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50560065435 | rc2b | `REPLY_CLIMBS` 2 | 1,600 | +21.3 [+11.4, +31.3] |
+| | rc2relm12 | rc2, `RELATIVE_DAMAGE`, `MEMORY_CAP` 12 | 1,600 | +17.6 [+7.4, +27.8] |
+| | rc2s4 | rc2, `MEMORY_CAP` 12, `REPLY_EVALS` 400, `KILLABLE_MOVER_PCT` 50, `REPLY_CUT_EXTRA` 2 | 1,600 | +15.0 [+4.9, +25.1] |
+| | rc2relm12k | rc2relm12, `KILLABLE_MOVER_PCT` 50, `REPLY_CUT_EXTRA` 2 | 1,600 | +15.6 [+5.6, +25.7] |
+
+No faults. Two climbs hold on other maps, +21.3 after +19.7; E205's and
+E206's changes add nothing on top of them, and a little less. The second
+climb and the larger memory may both buy the same thing, replies of other
+kinds. Two climbs alone go into the candidate `ice-and-fire-v046`, whose
+answers on the 40 positions of the time bank are those of rc2.

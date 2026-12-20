@@ -1,414 +1,419 @@
 // Bundled by cg-bundler from the `ice-and-fire-bot-plan` package. Minified (ADR 0045).
-type F=usize;type J=u8;type 佂=u16;type Z=u32;type Q=u64;type 伜=u128;type 亿=i32;type C=i64;type 乸=f64;type M=bool;type 乧=String;type 乞=Instant;type K<T>=Vec<T>;type
-O<T>=Option<T>;use std::cell::RefCell as 仒;use std::cmp::Ordering::Equal as 俑;use std::cmp::Ordering::Greater as 俒;use std::cmp::Ordering::Less as 俓;use
-std::cmp::Reverse as 伝;use std::env::var as 冫;use std::sync::OnceLock as 冬;use std::cell::RefCell;use std::collections::{BTreeMap,HashMap};use std::hash::BuildHasherDefault;use
+type F=usize;type K=u8;type 佌=u16;type Z=u32;type Q=u64;type 传=u128;type 什=i32;type C=i64;type 乺=f64;type O=bool;type 乨=String;type 也=Instant;type J<T>=Vec<T>;type
+M<T>=Option<T>;use std::cell::RefCell as 仓;use std::cmp::Ordering::Equal as 俙;use std::cmp::Ordering::Greater as 俚;use std::cmp::Ordering::Less as 俛;use
+std::cmp::Reverse as 伡;use std::env::var as 冸;use std::sync::OnceLock as 冹;use std::cell::RefCell;use std::collections::{BTreeMap,HashMap};use std::hash::BuildHasherDefault;use
 std::io::{self,BufRead,Write};use std::ops::{BitAnd,BitOr,BitOrAssign,Not};use std::str::Lines;use std::sync::Arc;use std::time::{Duration,Instant};const
-傣:M=true;fn 儳(j:&I,一:F,俋:C,丹:G,乓:C)->M{let 丂=j.丟();let 丶=1-丂;let 倲=傣&&乓<=j.三(丶)+2*j.丢(丶).max(0);let 伛=G::一(一)|G::一(一).专();if!倲&&(伛&丹).is_empty(){return
-false;}let(x,y)=亘(一);let mut 丰=j.clone();if!丰.乒(L::亙{x,y}){return false;}if 俊(&丰,丂)<俋{return true;}倲&&佛(&丰,丶,false,U[丂])>乓}const 働:J=2;const 僟:J=1;const
-傒:J=2;const 傉:M=false;fn 偡(j:&I,丶:F)->[C;T]{儎(j,丶,乺(j,丶))}fn 倗(个:G,仮:&[C;T])->G{let 了=个.iter().map(|一|仮[一]).max();let mut 丑=G::P;for 一 in 个.iter(){if Some(仮[一])==了{丑.丧(一);}}丑}fn
-儔(j:&I,丂:F,充:G,一:F)->M{let 伶=!j.丙(丂).test(一)&&!j.丙(1-丂).test(一);伶&&(G::一(一).专()&充.丐(j.丙(丂))).is_empty()}const 俪:F=4;const 侇:F=5;#[derive(Clone)]enum 丿{任(L),仔(K<L>),}impl
-丿{fn 丆(&self)->&[L]{match self{丿::任(丘)=>std::slice::from_ref(丘),丿::仔(丆)=>丆,}}}fn 亘(一:F)->(J,J){((一%Y)as J,(一/Y)as J)}fn 儬(j:&I,万:&mut Vec<丿>){侩(j,万,Some((侇,俪)));}fn
-侩(j:&I,万:&mut Vec<丿>,侴:O<(F,F)>){万.clear();if j.丝().is_some(){return;}let 丂=j.丟();let 亁=j.丷().京();let mut 久=[G::P;4];let 伩=j.佞(丂);for 七 in 1..=亁{久[F::from(七)]=伩[F::from(七)-1];}for
-丒 in j.亡().iter(){let Some((两,七))=j.仦(丒)else{continue;};let 丞=G::一(丒).专()&久[F::from(七)];for 九 in 丞.iter(){let(x,y)=亘(九);万.push(丿::任(L::亥{两,x,y}));}}let
-三=j.三(丂);let 丁=j.丁(丂);let 丮=j.伵(丂);let 冕=match 働{0=>丮,1=>{let 伧=j.map().丗.丐(丁).专()&丁;丮.丐(丁)|伧}_=>丮.丐(丁),};for 七 in 1..=亁{let 上=10*C::from(七);if 三<上{break;}let
-mut 且=冕&久[F::from(七)];for 兇 in 1..七{且=且.丐(久[F::from(兇)]);}let 兿=傉&&七==1&&j.乁()>=伡;for 一 in 且.iter(){if 兿&&儔(j,丂,久[1],一){continue;}let(x,y)=亘(一);万.push(丿::任(L::亓{七,x,y}));}}if
-三>=亳{let 乀=j.丙(丂)&丮&j.仚();if j.丷().佑(){let mut 个=乀&j.map().个;if 个.count()>=2{个=倗(个,&偡(j,1-丂));}for 一 in 个.iter(){let(x,y)=亘(一);万.push(丿::任(L::亴{x,y}));}}if
-j.丷().伤(){let 伧=j.map().丗.丐(j.丙(丂)).专();let 且=(乀&伧).丐(j.map().个);let 丹=丹(j,1-丂);let 俋=C::from((丹&j.丁(丂)).count());let 乓=佛(j,1-丂,false,U[丂]);let 乎={G::P};for
-一 in 且.iter().filter(|&一|{let 伛=G::一(一)|G::一(一).专();!(伛&乎).is_empty()||儳(j,一,俋,丹,乓)}){let(x,y)=亘(一);万.push(丿::任(L::亙{x,y}));}}}let 儲=match 僟{1=>亳,2=>10,_=>C::MAX,};if
-三>=儲{let 丹=丹(j,1-丂);let 伶=j.map().丗.丐(j.丙(丂)|j.丙(1-丂));for 丒 in(j.亡()&丹).iter(){let Some((两,七))=j.仦(丒)else{continue;};let 丞=G::一(丒).专()&久[F::from(七)]&伶;let(侧,侨)=亘(丒);let
-伈={if j.map().个.test(丒){continue;}L::亙{x:侧,y:侨}};for 九 in 丞.iter(){let(x,y)=亘(九);万.push(丿::仔(vec![L::亥{两,x,y},伈]));}}}if 三>=亳&&j.丷().伤(){儥(j,&久,万);}if
-let Some((侰,丏))=侴{for 中 in 倚(j,侰,三,丏){if 中.丆.len()>1{万.push(丿::仔(中.丆));}}}if let Some(乓)=依(j,U[1-丂],三){if 乓.丆.len()>1{万.push(丿::仔(乓.丆));}}}fn 儥(j:&I,久:&[G;4],万:&mut
-Vec<丿>){let 丂=j.丟();let 丶=1-丂;let 丹=丹(j,丶);let 並=j.丙(丂);let 世=j.丙(丶);let 伧=世.专();let 个=j.map().个;for 丒 in(j.亡()&丹&j.丁(丂)).iter(){if 个.test(丒){continue;}let
-Some((两,七))=j.仦(丒)else{continue;};let 僼=j.map().乕(丒,U[丶]);let 丞=G::一(丒).专()&久[F::from(七)];let(侧,侨)=亘(丒);for 九 in 丞.iter(){let 侗=match 傒{1=>並.test(九)&&j.map().乕(九,U[丶])>僼,2=>並.test(九)&&伧.test(九),_=>並.test(九)||(世.test(九)&&九!=U[丶]),};if!侗{continue;}let(x,y)=亘(九);万.push(丿::仔(vec![L::亥{两,x,y},L::亙{x:侧,y:
-侨},]));}}}const 俳:F=1<<10;const 侒:F=40;type 傑=([Q;侒],K<仹>);thread_local!{static 俗:RefCell<K<O<傑>>> =RefCell::new(vec![None;俳]);}fn 倚(j:&I,享:F,丬:C,丏:F)->K<仹>{let(亻,hash)=亻(j,享,丬,丏);let
-乣=(hash as F)&(俳-1);let 仈=俗.with(|c|match&c.borrow()[乣]{Some((k,串))if*k==亻=>Some(串.clone()),_=>None,});if let Some(串)=仈{return 串;}let 串=儐(j,享,丬,丏);俗.with(|c|c.borrow_mut()[乣]=Some((亻,串.clone())));串}fn
-亻(j:&I,享:F,丬:C,丏:F)->([Q;侒],Q){let 丂=j.丟();let 亼=1-丂;let 偦=j.丅(丂).丐(j.丁(丂));let 亨=j.丅(亼)|偦;let mut k=[0u64;侒];let mut i=0;let mut 乢=|b:G|{k[i..i+3].copy_from_slice(&b.亾());i+=3;};乢(j.丙(亼));乢(j.丁(亼));乢(j.丅(亼));for
-七 in 1..=3u8{乢(j.仏(七)&亨);}乢(j.丨());乢(j.乥());乢(j.丙(丂));乢(j.丁(丂));乢(偦);乢(j.map().丗);k[36]=j.三(丂)as Q;k[37]=j.丢(丂)as Q;k[38]=丬 as Q;let 丝=match j.丝(){None=>0,Some(也::佇)=>1,Some(也::亍(佀))=>2+佀
-as Q,};k[39]=丂 as Q|(j.丷()as Q)<<2|丝<<8|(享 as Q)<<16|(丏 as Q)<<32;let mut h:Q=0;for w in k{h=(h.rotate_left(5)^w).wrapping_mul(0x517cc1b727220a95);}(k,h^(h>>29))}const
-伡:Z=8;const 俬:J=2;const 僫:C=6;fn 再(j:&I,q:F,並:G,世:G)->C{let(世,並)=(C::from(世.count()),C::from(並.count()));{return 僫*(世-並)/4;}}fn 乺(j:&I,q:F)->G{侷(j,q,俬)}fn
-侷(j:&I,q:F,丒:J)->G{let mut 乺=G::P;if 丒>3{return 乺;}for 七 in 丒.max(1)..=3{乺|=j.仏(七);}乺&j.丅(q)&j.丁(q)}fn 丹(j:&I,乛:F)->G{let 丬=j.三(乛)+j.丢(乛);全(j,乛,乺(j,乛),丬)}fn
-仇(j:&I,q:F)->G{丹(j,1-q)&j.丁(q)}fn 俊(j:&I,q:F)->C{C::from(仇(j,q).count())}const 俫:C=3;fn 兌(且:C)->C{且/俫}const 傿:C=60;fn 丨(j:&I,q:F,仇:G)->C{let 丁=j.丁(q);let
-仭=j.丨()&丁;let safe=C::from(仭.丐(仇).count());let 乎=C::from((仭&仇).count());let 且=C::from(丁.count());let 倄=if j.乁()<=傎{且/傍+傌}else{兌(且)};倄*safe+倄*傿*乎/100}fn
-偩(j:&I,q:F)->C{{return 0;}}const 傎:Z=15;const 傌:C=4;const 傍:C=俫;const 僚:C=2;const 僛:J=2;fn 偳(j:&I,q:F)->C{let 丁=j.丁(q);let 丶={j.丁(1-q)};let 丈=係(丁,丶,q,俸);let
-仈=俷.with(|乹|{let 乣=&乹.borrow()[丈];(乣.0==丁&&乣.1==丶&&乣.2==q as J+1).then_some(乣.3)});if let Some(下)=仈{return 下;}let 下={冢(j,q,丁,丶)};俷.with(|乹|乹.borrow_mut()[丈]=(丁,丶,q
-as J+1,下));下}fn 係(丁:G,丛:G,q:F,养:F)->F{let[a,b,c]=丁.亾();let[e,f,g]=丛.亾();let mut hash=(a^b.rotate_left(21)^c.rotate_left(42)^(e^f.rotate_left(13)^g.rotate_left(37)).wrapping_mul(0x2545f4914f6cdd1d)^q
-as Q).wrapping_mul(0x9e3779b97f4a7c15);hash^=hash>>29;(hash as F)&(养-1)}fn 冢(j:&I,q:F,丁:G,丶:G)->C{let 丳=U[q];if!丁.test(丳){return 0;}let 中=佲(丁).丐(G::一(丳));if
-中.is_empty(){return 0;}let 丗=j.map().丗;let mut 丮=丶&丗;for _ in 0..僛{丮=(丮|丮.专())&丗;}let 乴=中&丮;if 乴.is_empty(){return 0;}let 丈=係(丁,乴,q,俦);let 仈=俥.with(|乹|{let
-乣=&乹.borrow()[丈];(乣.0==丁&&乣.1==乴&&乣.2==q as J+1).then_some(乣.3)});if let Some(下)=仈{return 下;}let 下=側(丁,丳,乴);debug_assert_eq!(下,冣(丁,丳,丮));俥.with(|乹|乹.borrow_mut()[丈]=(丁,乴,q
-as J+1,下));下}const 俸:F=1<<15;const 俦:F=1<<12;thread_local!{static 俷:仒<K<(G,G,J,C)>> =仒::new(vec![(G::P,G::P,0,0);俸]);static 俥:仒<K<(G,G,J,C)>> =仒::new(vec![(G::P,G::P,0,0);俦]);}fn
-佲(丁:G)->G{let n=丁.佷();let s=丁.佸();let e=丁.偛();let w=丁.停();let 兒=e.佷();let 兕=w.佷();let 关=e.佸();let 冈=w.佸();let 儼=[n&兒&e,e&关&s,s&冈&w,w&兕&n];let 仑=|a:G,b:G|(a|b).丐(a&b);let
-俽=|[a,b,c,d]:[G;4]|{let(偕,倇)=(仑(a,b),a&b);let(偖,倉)=(仑(c,d),c&d);let t=偕&偖;let 倈=仑(倇,倉);(仑(偕,偖),仑(倈,t),(倇&倉)|(t&倈))};let(儴,倭,儵)=俽([n,e,s,w]);let(儚,倞,儛)=俽(儼);let
-倁=儚.丐(儴);let 偹=仑(倭,倞);let 儑=仑(偹,倁);let 僽=倞.丐(倭)|倁.丐(偹);let 儒=仑(仑(儵,儛),僽);丁&(儑|儒)}fn 冣(丁:G,丳:F,丮:G)->C{if!丁.test(丳){return 0;}let 严=(佲(丁)&丮).丐(G::一(丳));let
-下=側(丁,丳,严);debug_assert_eq!(下,冤(丁,丳,丮));下}fn 側(丁:G,丳:F,mut 严:G)->C{if!丁.test(丳){return 0;}let 乮=丁.count();let mut 乴=0i64;let mut 了=0i64;let mut 俼=|丫:G|{let
-中=C::from(乮-1-丫.count());if 中>0{乴+=4;了=了.max(4*中);}};let mut 丯=G::一(丳);while!严.is_empty(){let 亀=(丯.专()&丁).丐(丯);if 亀.is_empty(){for _ in 严.iter(){俼(丯);}break;}for
-v in(亀&严).iter(){let 乗=丁.丐(G::一(v));let mut 丫=丯;loop{let 丄=(丫|丫.专())&乗;if 丄==丫{break;}丫=丄;}俼(丫);}严=严.丐(亀);丯|=亀;}(乴+了)/4}fn 冤(丁:G,丳:F,丮:G)->C{if!丁.test(丳){return
-0;}let 乮=丁.count();let mut 乴=0i64;let mut 了=0i64;for v in(佲(丁)&丮).iter(){if v==丳{continue;}let 乗=丁.丐(G::一(v));let mut 丫=G::一(丳);loop{let 丄=(丫|丫.专())&乗;if
-丄==丫{break;}丫=丄;}let 中=C::from(乮-1-丫.count());if 中>0{乴+=4;了=了.max(4*中);}}(乴+了)/4}fn 具(j:&I,q:F)->C{僚*(偳(j,1-q)-偳(j,q))}const 傇:C=4;const 傆:C=0;const 傈:C=0;#[derive(Clone,Copy,PartialEq)]struct
-亵{all:G,从:G,价:G,}impl 亵{fn 仟(j:&I,乛:F)->亵{{return 亵{all:G::P,从:G::P,价:G::P,};}}fn 上(&self,且:G)->C{10*C::from((self.all&且).count())+10*C::from((self.从&且).count())+10*C::from((self.价&且).count())}}fn
-値(丁:G,丳:F,仇:G,丅:亵)->C{if!丁.test(丳){return 0;}let 严=(佲(丁)&仇).丐(G::一(丳));if 严.is_empty(){return 0;}let 丈=係(丁,严|丅.all,丳.min(1),俙);let 仈=俘.with(|乹|{let 乣=&乹.borrow()[丈];(乣.0==丁&&乣.1==严&&乣.2==丅).then_some(乣.3)});if
-let Some(下)=仈{return 下;}let 下=兎(丁,丳,严,丅);俘.with(|乹|乹.borrow_mut()[丈]=(丁,严,丅,下));下}const 俙:F=1<<12;const 僄:(G,G,亵,C)=(G::P,G::P,亵{all:G::P,从:G::P,价:G::P,},-1,);thread_local!{static
-俘:仒<K<(G,G,亵,C)>> =仒::new(vec![僄;俙]);}fn 兎(丁:G,丳:F,mut 严:G,丅:亵)->C{let 亖=|佩:G|{傇*C::from(佩.count())+4*傈*丅.上(佩)/100};let mut 了=0i64;let mut 丯=G::一(丳);while!严.is_empty(){let
-亀=(丯.专()&丁).丐(丯);if 亀.is_empty(){for v in 严.iter(){了=了.max(亖(丁.丐(丯|G::一(v))));}break;}for v in(亀&严).iter(){let 乗=丁.丐(G::一(v));let mut 丫=丯;loop{let 丄=(丫|丫.专())&乗;if
-丄==丫{break;}丫=丄;}了=了.max(亖(乗.丐(丫)));}严=严.丐(亀);丯|=亀;}了}fn 儏(j:&I,q:F,並:G,世:G)->C{let 乵=|乛:F|{if 乛==j.丟(){100}else{傆}};let 丶=1-q;let 亞=if 乵(q)==0{0}else{値(j.丁(丶),U[丶],世,亵::仟(j,丶),)};let
-兆=if 乵(丶)==0{0}else{値(j.丁(q),U[q],並,亵::仟(j,q),)};(亞*乵(q)-兆*乵(丶))/400}const 傪:C=25;fn 儾(j:&I,q:F,並:G,世:G)->C{let 俻=j.丟();let(且,冞)=if 俻==q{(世,1-q)}else{(並,q)};let
-亱=j.丅(冞)&且;let 七=(1..=3u8).rev().find(|&七|!(亱&j.仏(七)).is_empty());let 下=七.map_or(0,|七|傪*10*C::from(七)/100);if 俻==q{下}else{-下}}fn 倛(j:&I,q:F)->C{if j.三(q)+j.丢(q)>=0{return
-0;}偰(j,j.丅(q)&j.丁(q))}const 傴:C=15;const 僳:[C;2]=[3,1];const 僱:[C;2]=[4,20];fn 佮(j:&I,q:F)->[C;3]{侲(j,j.丅(q)&j.丁(q))}#[cfg(any(test,feature="analysis"))]fn
-冱(j:&I,q:F)->C{俅(佮(j,q))}fn 俅([_,偯,价]:[C;3])->C{let 倂=|七:F|(3-僳[七])*僱[七];-傴*偯+倂(0)*偯+倂(1)*价}const 傢:C=0;const 傥:C=3;const 傤:C=100;fn 偢(伐:C)->C{if 伐<0{return
-0;}傢+傥*伐.min(傤)/2}const 侍:J=2;const 俤:C=1;const 俣:C=3;const 傧:J=3;fn 仉(j:&I,q:F)->C{let 丗=j.map().丗;let mut 丅=G::P;for 七 in 1..=傧.min(3){丅|=j.仏(七);}let
-丅=丅&j.丅(q)&j.丁(q);if 丅.is_empty(){return 0;}let mut 仐=丗.丐(j.丙(q));let mut 亨=G::P;let mut 丞=0;for 乕 in 1..=俣{仐=(仐|仐.专())&丗;let 人=(丅&仐).丐(亨);丞+=(乕-1)*C::from(人.count());亨|=人;if
-亨==丅{return 俤*丞;}}丞+=俣*C::from(丅.丐(亨).count());俤*丞}const 僦:C=1;const 僣:Z=7;const 僢:C=2;const 僤:M=false;const 僥:C=0;fn 佻(j:&I,q:F)->C{冇(j,q,(僦,僣,僢,僤,僥),)}fn
-冇(j:&I,q:F,(东,丒,仂,伈,偆):(C,Z,C,M,C),)->C{if 东==0||j.乁()<丒{return 0;}let 丗=j.map().丗;let mut 丅=j.丅(q)&j.丁(q)&j.仏(1);if 伈{let mut 丮=j.丅(1-q);for _ in 0..2{丮=(丮|丮.专())&丗;}丅=丅.丐(丮);}if
-丅==G::P{return 0;}let 偬=j.亅(q,1).丐(j.丙(q));let 兮=j.丙(q)|偬;let mut 仐=偬;let mut 亨=G::P;let mut 丞=0;let mut 假=0;for 乕 in 1..仂{仐=(仐|仐.专())&兮;let 人=(丅&仐).丐(亨);丞+=(乕-1)*C::from(人.count());if
-乕==1&&偆!=0&&q==j.丟(){假=C::from((人&j.亡()).count());}亨|=人;if 亨==丅{break;}}丞+=(仂-1)*C::from(丅.丐(亨).count());东*丞+偆*假}fn 仅(j:&I,q:F)->C{{return 0;}}fn 倘(j:&I,q:F)->C{{return
-0;}}fn 偠(j:&I,q:F,仇:G)->C{{return 0;}}const 催:C=4;const 傭:C=4;#[cfg(any(test,feature="analysis"))]fn 伔(j:&I,q:F)->C{if j.乁()<伡{return 0;}偃(佮(j,q))}fn 偂(j:&I,乿:[C;3])->C{if
-j.乁()<伡{return 0;}偃(乿)}fn 偃([兛,_,_]:[C;3])->C{傭*(兛-催).max(0)}const 僴:C=8;fn 习(j:&I,q:F)->(G,G){let 丁=j.丁(q);let 亩=丁&j.丙(1-q).专();let 乥=j.乥()&丁;(亩,亩&(乥|乥.专()))}fn
-偲(j:&I,q:F)->C{if(j.乥()&j.丁(q)).is_empty(){return 0;}僴*C::from(习(j,q).1 .count())}const 傘:C=4;const 傗:C=0;const 備:Z=14;const 傖:C=2;fn 仸(j:&I,q:F)->C{{return
-0;}}struct 俢{丗:G,乾:G,乩:G,}thread_local!{static 傚:仒<O<俢>> =const{仒::new(None)};}fn 儮(j:&I)->(G,G){傚.with(|一|{let mut 书=一.borrow_mut();let 丗=j.map().丗;if
-书.as_ref().is_none_or(|z|z.丗!=丗){let 仵=仵(j);let mut 乾=G::P;for c in 丗.iter(){if 仵[c]<=傖{乾.丧(c);}}*书=Some(俢{丗,乾,乩:佫(j),});}书.as_ref().map_or((G::P,G::P),|z|(z.乾,z.乩))})}fn
-井(j:&I,q:F)->C{if j.乁()>備{return 0;}let(乾,乩)=儮(j);let mut 乮=0;let 丵=|乲:G|C::from(乲.count());let(举,世)=(j.丁(q),j.丁(1-q));乮+=傘*(丵(举&乾)-丵(世&乾));乮+=傗*(丵(举&乩)-丵(世&乩));乮}fn
-儩(j:&I,q:F)->C{{return 0;}}const 傯:C=20;const 傰:O<Z> =Some(45);const 傮:O<Z> =Some(30);fn 倨(j:&I,q:F)->C{let 价=j.丅(q)&j.丁(q)&j.仏(3);C::from((价&j.丁(1-q).专()).count())}fn
-儿(j:&I,q:F)->C{let 乀=j.map().丗.丐(j.丙(0)|j.丙(1)).count();let 乎=|儫:O<Z>|儫.is_some_and(|僻|乀<=僻);let mut 仲=0;if 乎(傰){仲+=倨(j,q);}if 乎(傮){仲-=倨(j,1-q);}傯*仲}const
-佌:F=17;const 僵:O<C> =Some(1000);const 俹:[C;佌]=[82,110,124,86,81,97,123,92,96,107,126,121,109,88,100,100,100,];const 俯:(Z,Z)=(5,15);const 俰:[C;佌]=[82,110,124,86,81,97,123,92,96,107,126,121,109,88,100,100,100,];const
-像:M={let mut i=0;let mut 倝=false;while i<佌{倝|=俰[i]!=俹[i];i+=1;}倝};fn 亗(佾:C,仩:C)->C{if 仩==100{佾}else{佾*仩/100}}fn 儞(j:&I,q:F)->C{let(亻,hash)=償(j,q);let 乣=(hash
-as F)&(俟-1);let 仈=俞.with(|乹|{let 乹=乹.borrow();let(k,v)=&乹[乣];(*k==亻).then_some(*v)});if let Some(下)=仈{return 下;}let 与=j.乁();let 予=if 像&&(俯.0..=俯.1).contains(&与){&俰}else{&俹};let
-下=儠(j,q,予);俞.with(|乹|乹.borrow_mut()[乣]=(亻,下));下}const 俟:F=1<<12;const 佈:F=45;thread_local!{static 俞:仒<K<([Q;佈],C)>> =仒::new(vec![([Q::MAX;佈],0);俟]);}fn
-償(j:&I,q:F)->([Q;佈],Q){let mut k=[0u64;佈];let mut i=0;let mut 乢=|b:G|{k[i..i+3].copy_from_slice(&b.亾());i+=3;};for s in 0..2{乢(j.丙(s));乢(j.丁(s));乢(j.丅(s));}for
-七 in 1..=3u8{乢(j.仏(七));}乢(j.丨());乢(j.乥());乢(j.亡());乢(j.map().丗);乢(j.map().个);k[39]=j.三(0)as Q;k[40]=j.三(1)as Q;k[41]=j.丢(0)as Q;k[42]=j.丢(1)as Q;k[43]=(q
-as Q)|(j.丟()as Q)<<2|(j.丷()as Q)<<4|Q::from(j.乁())<<8;let 丝=match j.丝(){None=>0,Some(也::佇)=>1,Some(也::亍(佀))=>2+佀 as Q,};k[44]=丝;let mut h:Q=0;for&i in&傟{h=h.wrapping_add(k[i].wrapping_mul((2*i
-as Q+1).wrapping_mul(0x9e3779b97f4a7c15)),);}h=(h^(h>>31)).wrapping_mul(0x517cc1b727220a95);(k,h^(h>>29))}const 傟:[F;29]=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,27,28,29,30,31,32,39,40,41,42,43,];#[inline(always)]fn
-儠(j:&I,q:F,w:&[C;佌])->C{let 乺=[侷(j,q,侍),侷(j,1-q,侍),];let 倩=俬==侍;let mut 侽=[G::P;2];let 乿=[佮(j,q),佮(j,1-q)];let 仠=[俁(j,q,乿[0]),俁(j,1-q,乿[1]),];let(业,亠)=if
-倩{倢(j,q,&仠,||{let(並,兝)=倹(j,q,乺[0]);let(世,冋)=倹(j,1-q,乺[1]);侽=[兝,冋];[並,世]})}else{儢(j,q,乺)};let 偣=偢(亠[0])-偢(亠[1]);if j.丝().is_some(){return 业+偣;}let 业=match
-僵{Some(偋)if 儋(j,j.丟())=>{let 业=if q==j.丟()&&业<=-仁/4{业+仁/2}else{业};if q==j.丟(){业+偋}else{业-偋}}_=>业,};let mut 业=业+亗(偣,w[6]);if w[..6].iter().any(|&x|x!=100){for(i,&仩)in
-w.iter().enumerate().take(5){let 佱=仠[0][i]-仠[1][i];业+=亗(佱,仩)-佱;}let 偌=佳(亠[0])-佳(亠[1]);业+=亗(偌,w[5])-偌;}let(並,世)=if 倩{(侽[1]&j.丁(q),侽[0]&j.丁(1-q),)}else{(仇(j,q),仇(j,1-q))};业-佻(j,q)+佻(j,1-q)-仅(j,q)+仅(j,1-q)-倘(j,q)+倘(j,1-q)-偂(j,乿[0])+偂(j,乿[1])-偩(j,q)+偩(j,1-q)+偠(j,q,並)-偠(j,1-q,世)+亗(-2*倛(j,q)+2*倛(j,1-q),w[
-7])+亗(具(j,q),w[8])+亗(俅(乿[0])-俅(乿[1]),w[9],)+亗(-仉(j,q)+仉(j,1-q),w[10])+亗(再(j,q,並,世),w[11])+亗(丨(j,q,並)-丨(j,1-q,世),w[12],)+亗(偲(j,q)-偲(j,1-q),w[13])+亗(井(j,q),w[14])+亗(仸(j,q),w[15])+亗(儩(j,q),w[16])+儿(j,q)+儏(j,q,並,世)+儾(j,q,並,世)}const
-傾:Z=16;const 傩:J=0;const 傏:J=0;const 傐:Z=20;const 僝:J=0;fn 倣(与:Z)->M{(伡..=傐).contains(&与)}fn 儺(与:Z)->M{(伡..=傾).contains(&与)}fn 兰(j:&I)->G{let 丂=j.丟();(j.丁(丂)&j.仚()&j.map().个).丐(丹(j,1-丂))}fn
-儍(j:&I)->O<F>{let 个=兰(j);if 个.is_empty(){return None;}let 仮=偡(j,1-j.丟());倗(个,&仮).iter().next()}fn 冀(j:&I)->(I,K<L>){let mut 丰=j.clone();let mut 丨=K::new();{return(丰,丨);}}fn
-儻(j:&I)->(I,K<L>){let mut 丰=j.clone();let mut 丨=K::new();{return(丰,丨);}}fn 兴(j:&I)->(I,K<L>){{return(j.clone(),K::new());}}fn 佒(j:&I,丆:&[L])->O<I>{let
-mut 丄=j.clone();丆.iter().all(|&c|丄.乒(c)).then_some(丄)}fn 冓(j:&I,丌:&[L])->K<L>{let 丂=j.丟();let mut 丌=丌.to_vec();for i in 0..丌.len(){if!matches!(丌[i],L::亙{..}){continue;}let
-mut 偷=丌.clone();偷.remove(i);let(Some(偶),Some(偸))=(佒(j,&丌),佒(j,&偷))else{continue;};if 俊(&偸,丂)>俊(&偶,丂)||佛(&偸,1-丂,false,U[丂])<佛(&偶,1-丂,false,U[丂]){continue;}let
-Some(乐)=佒(j,&丌[..i]).and_then(|丱|儍(&丱))else{continue;};let(x,y)=亘(乐);let mut 丽=丌.clone();丽[i]=L::亴{x,y};if 佒(j,&丽).is_some(){丌=丽;}}丌}struct 僩{冲:僰,丅:K<(Z,F,[J;傫])>,}const
-佃:F=1;const 僓:F=0;const 俜:O<F> =None;const 傊:乸=2000.0;#[derive(Clone,Copy,PartialEq)]enum 二{仿,但,信,}#[derive(Clone,Copy)]struct 佊{乵:Z,于:F,仡:F,仱:二,乀:M,}const
-僁:乸=1000.0;const 傕:伜=50;const 傳:乸=4000.0;const 傲:O<佊> =Some(佊{乵:100,于:2,仡:2,仱:二::仿,乀:true,});const 僃:O<(C,F)> =Some((15,99));const 傼:F=8*佃;const 僒:F=3*佃;const
-債:F=56*佃;const 傅:F=F::MAX;const 僗:(F,F)=(7,8);const 僔:Q=300*佃 as Q;const 傄:乸=0.75;const 傞:O<Z> =Some(6);const 傜:M=false;const 傛:C=10;const 傝:Z=6;#[derive(Clone,Copy)]struct
-乘{乜:O<乞>,丸:O<乞>,乔:O<乞>,亐:Q,}#[derive(Default)]struct 位{丆:K<L>,侠:F,亷:Q,丠:F,丣:F,倍:F,亸:F,业:O<C>,么:M,偧:M,伺:F,}#[derive(Clone)]struct 乽{丆:K<L>,伫:C,}struct 亦{丆:K<L>,両:I,first:O<Q>,不:O<K<乽>>,}type
-仺=HashMap<Q,C,BuildHasherDefault<侊>>;struct 份{丂:F,义:M,丏:乘,亷:Q,伉:仺,仢:O<K<丿>>,佺:M,乖:O<伞>,伄:(F,F),亱:K<(F,C)>,}const 僡:C=0;const 僐:C=25;const 偿:M=true;const
-偾:M=false;const 偽:O<J> =None;fn 亱(j:&I,丂:F)->K<(F,C)>{j.丅(1-丂).iter().filter_map(|一|{j.仦(一).map(|(_,七)|(一,10*C::from(七)))}).collect()}fn 八(亱:&[(F,C)],両:&I,丂:F)->C{let(並,世)=(両.丙(丂),両.丁(1-丂));亱.iter().filter(|&&(一,_)|並.test(一)||!世.test(一)).map(|&(_,上)|上).sum()}fn
-儂(j:&I,丠:&[乽],万:&mut Vec<丿>){let 仡=丠.iter().map(|乍|乍.丆.as_slice());儃(j,仡,(偿,偾,偽),万,);}fn 儃<'a>(j:&I,仡:impl Iterator<Item=&'a[L]>,(乥,专,七):(M,M,O<J>),万:&mut
-Vec<丿>,){let 丂=j.丟();let 举=j.丁(丂);let mut 伯=G::P;for 乍 in 仡{for 丘 in 乍{if let L::亓{x,y,..}|L::亥{x,y,..}=*丘{let 一=F::from(y)*Y+F::from(x);if 举.test(一){伯|=G::一(一);}}}}if
-伯.is_empty(){return;}let 乀=j.仚()&举;let 三=j.三(丂);let 偍=|丘:L,万:&mut Vec<丿>|{if!万.iter().any(|a|a.丆()==[丘]){万.push(丿::任(丘));}};if 乥&&三>=亳&&j.丷().伤(){let mut
-且=伯;if 专{且|=伯.专();}for 一 in(且&乀).丐(j.map().个).iter(){let(x,y)=亘(一);偍(L::亙{x,y},万);}}if let Some(七)=七.filter(|&七|七<=j.丷().京()){if 三>=10*C::from(七){for 一
-in(伯&乀).iter(){let(x,y)=亘(一);偍(L::亓{七,x,y},万);}}}}fn 侙(j:&mut I,丆:&[L])->M{丆.iter().all(|&丘|j.乒(丘))}fn 亟(丆:&[L])->Q{let mut hash:Q=0xcbf29ce484222325;for
-丘 in 丆{let(亏,a,b,c)=match*丘{L::亥{两,x,y}=>(1,Q::from(两),x,y),L::亓{七,x,y}=>(2,Q::from(七),x,y),L::亴{x,y}=>(3,0,x,y),L::亙{x,y}=>(4,0,x,y),};let 交=亏|a<<8|Q::from(b)<<40|Q::from(c)<<48;hash=(hash^交).wrapping_mul(0x0100000001b3);}hash}fn
-侕(両:&I,乍:&[L])->I{俇(&侖(両),乍)}fn 侖(両:&I)->I{let mut 丄=両.clone();丄.佝();丄}fn 俇(与:&I,乍:&[L])->I{let mut 丄=与.clone();for&丘 in 乍{丄.乒(丘);}丄.佝();丄}fn 仛(j:&I)->O<K<L>>{let
-丂=j.丟();let 丕=U[1-丂];let 会=|丽:&I|丽.丝()==Some(也::亍(丂));for 一 in j.亡().iter(){if j.map().乕(一,丕)!=1{continue;}let Some((两,_))=j.仦(一)else{continue;};let(x,y)=亘(丕);let
-丘=L::亥{两,x,y};let mut 丽=j.clone();if 丽.乒(丘)&&会(&丽){return Some(vec![丘]);}}let 乓=依(j,丕,j.三(丂))?;let mut 丽=j.clone();(侙(&mut 丽,&乓.丆)&&会(&丽)).then_some(乓.丆)}fn
-円(j:&I,q:F,乯:C)->M{let 上=倔(j,q,j.丅(q),U[1-q]);上!=乱&&j.三(q)+乯*j.丢(q)>=上}fn 偨(j:&I)->M{let 丂=j.丟();{return false;}}impl 份{fn 倅(&self,両:&I)->M{self.佺&&両.丝()!=Some(也::亍(self.丂))&&!円(両,self.丂,僡)}fn
-亇(&self)->M{self.亷>=self.丏.亐||self.丏.乜.is_some_and(|t|乞::now()>=t)}fn 业(&mut self,両:&I,丠:&[乽],伨:C)->C{self.亷+=1;self.佴(両,丠,伨)}fn 佴(&self,両:&I,丠:&[乽],伨:C)->C{let
-l=self;if 両.丝()==Some(也::亍(l.丂)){return 仁;}let 仄=l.仄(両);if 丠.is_empty(){return l.下(両).saturating_add(仄);}let 伨=伨.saturating_sub(仄);let mut 仪=C::MAX;let
-与=侖(両);for 乍 in 丠{仪=仪.min(l.下(&俇(&与,&乍.丆)));if 仪<=伨{break;}}仪.saturating_add(仄)}fn 仄(&self,両:&I)->C{if self.亱.is_empty(){return 0;}八(&self.亱,両,self.丂)*僐/100}fn
-下(&self,j:&I)->C{let 体=儞(j,self.丂);match&self.乖{Some(乖)if j.丝().is_none()=>体+乖.佾(j,self.丂),_=>体,}}fn 佹(&self,丳:&I,乇:&I)->O<僩>{{None}}fn 俾(&self,乨:&mut
-Vec<丿>){if let Some(乖)=&self.乖{for 兡 in&乖.伺{乨.push(丿::仔(兡.clone()));}}}#[allow(clippy::too_many_arguments)]fn 兠(&mut self,乇:&I,伃:C,乨:&[丿],乌:&[(C,F)],乪:&mut[M],丠:&[乽],伆:&mut
-仺,侯:M,)->(O<(F,I,C)>,M){let mut 丑=None;let mut 佔=伃;for&(佭,丈)in 乌{if 乪[丈]{continue;}if 侯&&佭!=C::MAX&&佭<=佔-伃{return(丑,true);}if self.亇(){return(丑,false);}乪[丈]=true;let
-丆=乨[丈].丆();let mut 丄=乇.clone();if!侙(&mut 丄,丆)||self.倅(&丄){伆.insert(亟(丆),C::MIN/4);continue;}let 业=self.业(&丄,丠,佔);伆.insert(亟(丆),业-伃);if 业>佔{佔=业;丑=Some((丈,丄,业));}}(丑,false)}fn
-佗(&mut self,丳:&I,丠:&[乽],伥:&[Q],儉:M)->亦{let l=self;let mut first=None;let mut 乇=丳.clone();let mut 丆=K::new();let mut 伃=l.业(&乇,丠,C::MIN);let mut 伆=仺::default();let
-mut 乨=K::new();let mut 乌=K::new();let mut 丞=0usize;while 乇.丝().is_none()&&!l.亇(){if 丆.is_empty()&&儉{match&l.仢{Some(仢)=>乨.clone_from(仢),None=>{let 侴=if
-l.义{(侇,俪)}else{僗};侩(&乇,&mut 乨,Some(侴));if let Some(乖)=l.乖.as_ref().filter(|g|g.兗){乨.push(丿::仔(乖.丌.clone()));}l.俾(&mut 乨);l.仢=Some(乨.clone());}}}else{if
-丞<傅{儬(&乇,&mut 乨);}else{侩(&乇,&mut 乨,None);}l.俾(&mut 乨);}儂(&乇,丠,&mut 乨);let 佹=l.佹(丳,&乇);乌.clear();for(丈,产)in 乨.iter().enumerate(){let k=亟(产.丆());let 佭=伆.get(&k).or(l.伉.get(&k)).copied();乌.push((佭.unwrap_or(C::MAX),丈));}let
-mut 侼=false;if!侼{乌.sort_by(|a,b|b.0 .cmp(&a.0).then(a.1 .cmp(&b.1)));}let mut 乪=vec![false;乨.len()];if 丆.is_empty(){for(丈,产)in 乨.iter().enumerate(){乪[丈]=伥.contains(&亟(产.丆()));}}let
-mut 丑=None;for 侯 in[true,false]{let(串,兺)=l.兠(&乇,伃,&乨,&乌,&mut 乪,丠,&mut 伆,侯,);丑=串;if 丑.is_some()||!兺{break;}}let Some((丈,丄,业))=丑 else{break;};if 丆.is_empty(){first=Some(亟(乨[丈].丆()));}丆.extend_from_slice(乨[丈].丆());乇=丄;伃=业;丞+=1;}for(k,亞)in
-伆{let 倯=l.伉.entry(k).or_insert(亞);*倯=(*倯).max(亞);}亦{丆,両:乇,first,不:None,}}fn 仡(&self,丄:&I)->K<K<L>>{let mut 万=K::new();if 丄.丝().is_some(){return 万;}let
-义=丄.丟();let 三=丄.三(义);if let Some(乓)=依(丄,U[self.丂],三){万.push(乓.丆);}for 中 in 倚(丄,侇+僓,三,僒){万.push(中.丆);}let mut 倪=K::new();儰(丄,&mut 倪);万.push(倪);let mut 世=份{丂:义,义:true,丏:乘{亐:僔,..self.丏},亷:0,伉:仺::default(),仢:None,佺:false,乖:None,伄:(0,0),亱:K::new(),};万.push(世.佗(丄,&[],&[],true).丆);万.retain(|丆|!丆.is_empty()
-);万}fn 俿(&self,両:&I)->K<乽>{let 与=侖(両);self.仡(&与).into_iter().map(|丆|{let 伫=self.下(&俇(&与,&丆));乽{丆,伫}}).collect()}fn 亸(&mut self,丳:&I,产:&丿,丠:&[乽])->O<亦>{let
-mut 丰=丳.clone();if!侙(&mut 丰,产.丆())||self.倅(&丰){return None;}self.亷+=1;let 乗=self.佗(&丰,丠,&[],false);let mut 丆=产.丆().to_vec();丆.extend_from_slice(&乗.丆);Some(亦{丆,両:乗.両,first:Some(亟(产.丆())),不:None,})}fn
-估(&self,丌:&亦,丠:&[乽])->C{let 业=self.佴(&丌.両,丠,C::MIN);match&丌.不{Some(不)if!不.is_empty()=>业.min(self.佴(&丌.両,不,C::MIN)),_=>业,}}}impl 份{fn 儖(&mut self,丣:&[亦],乏:&[O<C>],丠:&[乽],(乶,争):(O<F>,F),丏:乘,么:&mut
-亄,)->O<F>{let 乶=乶?;let 兲=|丈:F|乏[丈].unwrap_or(C::MIN);let mut 乌:K<F> =(0..丣.len()).collect();乌.sort_by_key(|&丈|伝(兲(丈)));let mut 于:K<F> =乌.into_iter().take(争).collect();if!于.contains(&乶){于.push(乶);}let
-mut 亪:K<K<I>> =K::new();for&丈 in&于{let 丌=&丣[丈];let mut 偤=K::new();if 丌.両.丝().is_none(){let mut 丯:K<&[L]> =K::new();let 不=丌.不.iter().flatten();for 乍 in
-丠.iter().chain(不){if!丯.contains(&乍.丆.as_slice()){丯.push(&乍.丆);偤.push(侕(&丌.両,&乍.丆));}}}亪.push(偤);}let 乮:F=亪.iter().map(K::len).sum();self.伄=(于.len(),乮);let
-mut 严=乮;let mut 丑:O<(C,M,F)> =None;for(乭,&丈)in 于.iter().enumerate(){let mut 乔=if 亪[乭].is_empty(){self.估(&丣[丈],丠)}else{C::MAX};for 仱 in&亪[乭]{let 下=self.允(仱,丏,严,么);严-=1;乔=乔.min(下);}let
-亟=(乔,丈==乶,伝(乭));let 供=丑.is_none_or(|(d,t,r)|亟>(d,t,伝(r)));if 供{丑=Some((乔,丈==乶,乭));}}丑.map(|(_,_,乭)|于[乭])}fn 允(&self,j:&I,丏:乘,严:F,么:&mut 亄,)->C{if j.丝().is_some(){return
-self.下(j);}let 乵=严.max(1);let 伎=match 丏.乔{Some(乔)=>{let 乬=乞::now();let 件=乔.saturating_duration_since(乬).div_f64(乵 as 乸);乘{乜:Some(乬+件.mul_f64(0.6)),丸:Some(乬+件),乔:None,亐:Q::MAX,}}None=>乘{乜:None,丸:None,乔:None,亐:(丏.亐/乵
-as Q).max(1),},};let 丩=俉(j,伎,么,None,(None,None));丩.业.unwrap_or_else(||self.下(j))}}fn 兓(乏:&[O<C>],便:&[M],(乻,丈):(C,F),丮:C,mut 佪:impl FnMut(F)->C,)->O<F>{let
-mut 伂=(佪(丈),丈);for(丛,业)in 乏.iter().enumerate(){let 佘=业.is_some_and(|业|业>=乻.saturating_sub(丮));if 丛==丈||!佘||!便[丛]{continue;}let 下=佪(丛);if 下>伂.0{伂=(下,丛);}}(伂.1!=丈).then_some(伂.1)}fn
-元(丏:乘,乵:Z)->乘{let 乬=乞::now();let 佱=乸::from(乵)/100.0;let 中=|t:乞|乬+t.saturating_duration_since(乬).mul_f64(佱);乘{乜:丏.乜.map(中),丸:丏.丸.map(中),乔:None,亐:(伜::from(丏.亐)*伜::from(乵)/100).max(1)as
-Q,}}impl 份{fn 兔(&self,丣:&[亦],乏:&[O<C>],丠:&[乽],(乻,丈):(C,F),(丮,仪):(C,F),)->O<F>{let l=self;let 佪=|丌:&亦|{if 丌.両.丝()==Some(也::亍(l.丂)){return 仁;}let 仄=l.仄(&丌.両);let
-不=丌.不.as_deref().unwrap_or(&[]);let mut 仨:K<C> =丠.iter().chain(不).map(|乍|l.下(&侕(&丌.両,&乍.丆))).collect();if 仨.is_empty(){return l.下(&丌.両).saturating_add(仄);}仨.sort_unstable();仨.truncate(仪.max(1));let
-众:C=仨.iter().fold(0i64,|a,&v|a.saturating_add(v));(众/仨.len()as C).saturating_add(仄)};let 便:K<M> =丣.iter().map(|丌|丌.不.is_some()).collect();兓(乏,&便,(乻,丈),丮,|i|佪(&丣[i]))}fn
-兄(&self,丣:&[亦],乏:&[O<C>],丠:&[乽],(乶,乫):(O<F>,佊),(亹,么):(乘,&mut 亄),)->O<F>{let 乶=乶?;let 伐=Duration::from_secs_f64(傳/1e6*侀().min(100.0),);let 亹=乘{丸:亹.丸.map(|丸|丸.checked_sub(伐).unwrap_or(丸)),..亹};let
-亏=if 乫.仱==二::但{二::但}else{二::仿};let mut 乌:K<F> =(0..丣.len()).filter(|&丈|丈!=乶&&乏[丈].is_some()).collect();乌.sort_by_key(|&丈|伝(乏[丈]));let 于:K<F> =std::iter::once(乶).chain(乌).take(乫.于.max(1)).collect();let
-mut 亪:K<K<I>> =K::new();for&丈 in&于{let 丌=&丣[丈];let mut 亽:K<(C,I)> =K::new();if 丌.両.丝().is_none(){let mut 丯:K<&[L]> =K::new();let 不=丌.不.iter().flatten();for
-乍 in 丠.iter().chain(不){if!丯.contains(&乍.丆.as_slice()){丯.push(&乍.丆);let 丰=侕(&丌.両,&乍.丆);亽.push((self.下(&丰),丰));}}}亽.sort_by_key(|(伫,_)|*伫);亽.truncate(乫.仡.max(1));亪.push(亽.into_iter().map(|(_,丰)|丰).collect());}let
-乮:F=亪.iter().map(K::len).sum();let 冘=if 乫.乀{伜::from(亹.亐)*傕/100}else{伜::from(亹.亐)*伜::from(100-乫.乵.min(100))/100};let 克=Duration::from_secs_f64(僁/1e6*侀().min(100.0),);let
-儜=(冘/乮.max(1)as 伜).max(1)as Q;let mut 严=乮;let mut 丑:O<(C,M,F)> =None;for(乭,&丈)in 于.iter().enumerate(){let mut 乔=if 亪[乭].is_empty(){self.估(&丣[丈],丠)}else{C::MAX};let
-倦=|严:F|match 亹.丸{Some(丸)if 乫.乀=>{丸.saturating_duration_since(乞::now()).div_f64(严.max(1)as 乸)>=克}_=>true,};let mut 亏=亏;let mut 倎=true;if 乫.乀&&亏==二::仿&&!亪[乭].is_empty()&&!倦(严){if
-乫.仱==二::信{亏=二::但;}else if 乭==0{return None;}else{严-=亪[乭].len();continue;}}for 仱 in&亪[乭]{if 亹.丸.is_some_and(|丸|乞::now()>=丸){return 丑.map(|(_,_,乭)|于[乭]);}if
-亏==二::仿&&!倦(严){倎=false;严-=1;continue;}let mut 伎=乘{乜:None,丸:None,乔:None,亐:儜,};if let Some(丸)=亹.丸{let 乬=乞::now();let 件=丸.saturating_duration_since(乬).div_f64(严.max(1)as
-乸);let 乜=if 亏==二::仿{0.6}else{0.9};伎.乜=Some(乬+件.mul_f64(乜));伎.丸=Some(乬+件);伎.亐=Q::MAX;}let 下=self.兂(仱,亏,伎,么);严-=1;乔=乔.min(下);}if!倎{if 乭==0{return None;}continue;}let
-亟=(乔,丈==乶,伝(乭));let 供=丑.is_none_or(|(d,t,r)|亟>(d,t,伝(r)));if 供{丑=Some((乔,丈==乶,乭));}}丑.map(|(_,_,乭)|于[乭])}fn 兂(&self,j:&I,亏:二,丏:乘,么:&mut 亄)->C{if j.丝().is_some(){return
-self.下(j);}match 亏{二::仿=>{let 丩=俉(j,丏,么,None,(None,None));丩.业.unwrap_or_else(||self.下(j))}二::但|二::信=>{if 仛(j).is_some(){return 仁;}let mut 丼=份{丂:self.丂,义:false,丏,亷:0,伉:仺::default(),仢:None,佺:偨(j),乖:None,伄:(0,0),亱:K::new(),};let
-丌=丼.佗(j,&[],&[],true);丼.佴(&丌.両,&[],C::MIN)}}}}fn 倵(丣:&[亦],両:&I)->O<K<乽>>{丣.iter().find(|p|p.不.is_some()&&p.両.共(両)).and_then(|p|p.不.clone())}fn 兪(串:&[乽],丠:&mut
-Vec<乽>)->M{let 乄:K<_> =丠.iter().map(|r|r.丆.clone()).collect();for 乍 in 串{if 丠.iter().any(|r|r.丆==乍.丆){continue;}丠.push(乍.clone());}丠.sort_by_key(|乍|乍.伫);丠.truncate(傼);丠.iter().map(|r|&r.丆).ne(&乄)}fn
-俈(j:&I,丏:乘,么:&mut 亄)->位{偭(j,丏,么,None)}fn 偭(j:&I,丏:乘,么:&mut 亄,乖:O<伞>,)->位{let 偵=儺(j.乁());let 亇=(傏!=0&&倣(j.乁())&&仛(j).is_none()).then(||冀(j)).filter(|(_,丨)|!丨.is_empty());let
-乑=亇.as_ref().map_or(j,|(丰,_)|丰);let 偙=(僝!=0&&倣(j.乁())&&仛(乑).is_none()).then(||兴(乑)).filter(|(_,丅)|!丅.is_empty());let 乑=偙.as_ref().map_or(乑,|(丰,_)|丰);let
-倳=(偵&&傩!=0&&仛(乑).is_none()).then(||儻(乑)).filter(|(_,丨)|!丨.is_empty());let 体=倳.as_ref().map_or(乑,|(丰,_)|丰);let mut 丩=俉(体,丏,么,乖,(俜,傲));if let Some((_,丨))=倳{丩.丆.splice(0..0,丨);}if
-let Some((_,丅))=偙{丩.丆.splice(0..0,丅);}if let Some((_,丨))=亇{丩.丆.splice(0..0,丨);}if 偵&&false{丩.丆=冓(j,&丩.丆);}丩}fn 俉(j:&I,丏:乘,么:&mut 亄,乖:O<伞>,(乔,乫):(O<F>,O<佊>),)->位{let
-丂=j.丟();let mut 丩=位::default();if j.丝().is_some(){return 丩;}if let Some(丆)=仛(j){丩.丆=丆;丩.业=Some(仁);return 丩;}let 丱=|乵:乸|match(丏.乜,丏.丸){(Some(乜),Some(丸))=>Some(乜+(丸-乜).mul_f64(乵)),_=>None,};if
-傞.is_some_and(|与|j.乁()>=与){么.両();}if 么.兤(j){let 丆=么.与(j,丱(0.4));let 儆=丆.iter().any(|丘|{matches!(丘,L::亓{..}|L::亴{..}|L::亙{..})});let 仉=傜&&!儆&&j.乁()>=傝&&j.三(丂)>=傛;if!仉{丩.么=true;丩.丆=丆;return
-丩;}么.両();}let 亹=丏;let 丏=乫.filter(|乫|!乫.乀).map_or(丏,|乫|元(丏,乫.乵));let 丱=|乵:乸|match(丏.乜,丏.丸){(Some(乜),Some(丸))=>Some(乜+(丸-乜).mul_f64(乵)),_=>None,};let mut
-丼=份{丂,义:false,丏:乘{乜:丱(傄),..丏},亷:0,伉:仺::default(),仢:None,佺:偨(j),乖,伄:(0,0),亱:{亱(j,丂)},};let mut 丠=K::new();let mut 丣:K<亦> =K::new();let mut 伥=K::new();let
-mut 佟=false;let mut 亸:K<丿> =K::new();let mut 乑=丼.乖.as_ref().filter(|g|g.乑).map(|g|丿::仔(g.丌.clone()));while 丩.侠<債&&(丣.is_empty()||!丼.亇()){let 俄=match 乑.take(){Some(产)=>丼.亸(j,&产,&丠),None=>None,};let
-丌=if let Some(丌)=俄{丌}else if 佟{let Some(产)=亸.pop()else{break;};match 丼.亸(j,&产,&丠){Some(丌)=>丌,None=>continue,}}else{丼.佗(j,&丠,&伥,true)};丩.侠+=1;let 偗=丣.iter().any(|p|p.丆==丌.丆);let
-first=丌.first;let 健=丼.亇();let mut 丌=丌;let mut 倾=false;if!健&&!偗{let 串=倵(&丣,&丌.両).unwrap_or_else(||丼.俿(&丌.両));倾=兪(&串,&mut 丠);丌.不=Some(串);}if!偗{丣.push(丌);}if
-健{break;}if!倾&&!佟{match first{Some(first)=>伥.push(first),None=>{佟=true;亸=丼.仢.clone().unwrap_or_default();亸.retain(|a|!伥.contains(&亟(a.丆())));let 佹=丼.佹(j,j);let
-亞=|a:&丿|{丼.伉.get(&亟(a.丆())).copied().unwrap_or(C::MIN)};let mut 侼=false;if!侼{亸.sort_by_key(亞);}}}}}let 儝=!丼.亇();丩.亸=F::from(佟);丩.亷=丼.亷;丩.丠=丠.len();丩.丣=丣.len();let
-侮=||丏.丸.is_some_and(|t|乞::now()>=t);let mut 乏:K<O<C>> =vec![None;丣.len()];for 丈 in(0..丣.len()).rev(){if 丈+1<丣.len()&&侮(){break;}乏[丈]=Some(丼.估(&丣[丈],&丠));}let
-仳=|乏:&[O<C>]|{let mut 丑:O<(C,F)> =None;for(丈,业)in 乏.iter().enumerate().rev(){if let Some(业)=*业{if 丑.is_none_or(|(乻,_)|业>乻){丑=Some((业,丈));}}}丑};let mut
-丑=仳(&乏);丼.丏.乜=丏.丸;while let Some((_,丈))=丑{if 丣[丈].不.is_some()||侮(){break;}let 串=倵(&丣,&丣[丈].両).unwrap_or_else(||丼.俿(&丣[丈].両));丣[丈].不=Some(串);丩.倍+=1;乏[丈]=Some(丼.估(&丣[丈],&丠));丑=仳(&乏);}if
-let(Some((丮,仪)),Some((乻,丈)))=(僃,丑){if!侮(){if let Some(丛)=丼.兔(&丣,&乏,&丠,(乻,丈),(丮,仪)){丑=Some((乏[丛].unwrap_or(C::MIN),丛));}}}if let Some(乫)=乫.filter(|乫|!乫.乀||儝){let
-乶=丑.map(|(_,丈)|丈);let 伂=丼.兄(&丣,&乏,&丠,(乶,乫),(亹,么));if let Some(丈)=伂{丑=Some((乏[丈].unwrap_or(C::MIN),丈));}}else if let Some(争)=乔{let 俄=乞::now();for(丈,业)in
-乏.iter_mut().enumerate(){业.get_or_insert_with(||丼.估(&丣[丈],&丠));}丑=仳(&乏);let 乶=丑.map(|(_,丈)|丈);let 侢=丼.儖(&丣,&乏,&丠,(乶,争),丏,么);if let Some(丈)=侢{丑=Some((乏[丈].unwrap_or(C::MIN),丈));}eprintln!("DEEP turn={} candidates={} leaves={} differs={} ms={:.1}",j.乁(),丼.伄.0,丼.伄.1,J::from(侢.is_some()&&侢!=乶),俄.elapsed
-().as_secs_f64()*1000.0);}丩.业=丑.map(|(业,_)|业);if let Some((_,丈))=丑{丩.偧=丼.乖.as_ref().is_some_and(|g|!g.丌.is_empty()&&丣[丈].丆.starts_with(&g.丌));丩.伺=丼.乖.as_ref().map_or(0,|g|{g.伺.iter().filter(|p|p.iter().all(|c|丣[丈].丆.contains(c))).count()});let
-mut 乚=j.clone();for&丘 in&丣[丈].丆{if 乚.乒(丘){丩.丆.push(丘);}}}丩}fn 兣(丏:&dyn Fn(乞,Z)->乘,mut 么:亄,侭:impl BufRead,佰:impl Write,)->Result<(),乧>{let mut 兯=俭::default();乯(侭,佰,|伋,亣,与,乑|match
-I::read(伋,亣,亚::侅,与){Ok(j)=>{let 亀=乖(&j,&mut 兯);let 丩=match 亀{Some(乖)=>{偭(&j,丏(乑,与),&mut 么,Some(乖))}None=>俈(&j,丏(乑,与),&mut 么),};eprintln!("turn {}: climbs {} tries {} memory {} checks {} forced {} strategic {} {} {:?}",与,丩.侠,丩.亷,丩.丠,丩.倍,丩.亸,J::from(丩.偧),丩.伺,乑.elapsed());僸(&丩.丆)}Err(仰)=>{eprintln!("plan: cannot read the input: {}"
-,仰);"WAIT".to_string()}},)}#[derive(Default)]struct 俭{冰:BTreeMap<Z,F>,}struct 伞{丌:K<L>,兗:M,乑:M,伺:K<K<L>>,兖:K<(F,C,C)>,偎:C,}impl 伞{fn 佾(&self,j:&I,q:F)->C{if
-self.偎==0{return 0;}let(举,世)=(j.丁(q),j.丁(1-q));let mut 乮=0;for&(一,下,伶)in&self.兖{乮+=if 举.test(一){下}else if 世.test(一){-下}else{伶};}self.偎*乮/4}}fn 乖(j:&I,丠:&mut
-俭)->O<伞>{let 乬=j.乁();{return None;}}const 傫:F=8;enum 傂{冭,}struct 僰{q:F,d:[J;T],乴:G,伈:G,乾:傂,冯:M,三:C,}const 傀:乸=45.0;const 傔:乸=800.0;const 俵:乸=1.0;const
-僜:乸=0.7;fn 丏(乑:乞,与:Z)->乘{if let Some(亐)=冫("CG_FIXED_ITERS").ok().and_then(|n|n.trim().parse().ok()).filter(|&n|n>0){return 乘{乜:None,丸:None,乔:None,亐,};}let
-俈=if 与==1{俵.min(10.0)}else{俵};let 伖=(侀()*俈).min(100.0);let 兑=if 与==1{傔}else{傀};let 丬=Duration::from_secs_f64(兑/1000.0*伖);let 乔=俜.map(|_|{let 伖=侀().min(100.0);乑+Duration::from_secs_f64(傊/1000.0*伖)});乘{乜:Some(乑+丬.mul_f64(僜)),丸:Some(乑+丬),乔,亐:Q::MAX,}}const
-僋:F=8;const 僅:仕=仕{且:2,丢:0,三:1,中:1,乴:2,伿:2,丹:4,仸:1,乩:0,侚:false,乌:僌,};const 僑:Z=0;const 僌:互=互::侉{仂:6};const 僊:J=J::MAX;const 僇:C=1;const 僬:们=们::俖;const 僈:C=16;const
-僆:C=0;const 僉:F=32;fn 么()->亄{兜(僉)}fn 兜(争:F)->亄{let 亰=他::仾{乯:僋,争,乂:僅,併:僑,};let 为=僙.iter().map(|&乡|临{佶:僊,仅:僇,佢:僈,佐:僆,..乡}).collect();亄::主(亰,为,临::低).冩(僬)}fn
-main(){let 冂=io::stdin();let 冃=io::stdout();if let Err(仰)=兣(&丏,么(),冂.lock(),冃.lock()){eprintln!("plan: {}",仰);std::process::exit(1);}}const 僭:&str="CG_TIME_SCALE";fn
-侀()->乸{兟(冫(僭).ok().as_deref())}fn 兟(下:O<&str>)->乸{下.and_then(|亣|亣.trim().parse::<乸>().ok()).filter(|伖|伖.is_finite()&&*伖>0.0).unwrap_or(1.0)}const _:()=assert!(傓==16);const
-傓:F=16;const 傃:乸=0.4;const 傽:J=4;#[derive(Clone,Copy)]struct 伣{乩:G,倌:G,伳:G,}impl 伣{fn 仟(j:&I)->伣{let(a,伪)=偈(j,U[0]);let(b,作)=偈(j,U[1]);let 乮=a[U[1]];let
-侰=伪[U[1]];let mut 书=伣{乩:G::P,倌:G::P,伳:G::P,};for 一 in j.map().丗.iter(){if 伪[一]==J::MAX||作[一]==J::MAX{continue;}if 伪[一].abs_diff(作[一])<=1{书.倌.丧(一);}if 伪[一].abs_diff(作[一])<=傽{书.伳.丧(一);}let
-兘=佂::from(伪[一])+佂::from(作[一])==佂::from(侰);if 乮>0.0&&兘&&一!=U[0]&&一!=U[1]&&a[一]*b[一]/乮>=傃{书.乩.丧(一);}}书}fn 佫(&self)->G{self.乩&self.伳}}fn 内(j:&I,兾:G)->[J;T]{let
-丗=j.map().丗;let mut 万=[J::MAX;T];let mut 亢=兾&丗;let mut 亀=亢;let mut 东=0u8;while!亀.is_empty(){for 一 in 亀.iter(){万[一]=东;}let 丄=(亀.专()&丗).丐(亢);亢|=丄;亀=丄;东=东.saturating_add(1);}万}fn
-偈(j:&I,丒:F)->([乸;T],[J;T]){let 乙=内(j,G::一(丒));let mut 乌:K<F> =j.map().丗.iter().filter(|&c|乙[c]!=J::MAX).collect();乌.sort_by_key(|&c|乙[c]);let mut 丵=[0.0;T];丵[丒]=1.0;for
-一 in 乌{if 一==丒{continue;}let 乃=G::一(一).专()&j.map().丗;丵[一]=乃.iter().filter(|&n|乙[n]!=J::MAX&&乙[n]+1==乙[一]).map(|n|丵[n]).sum();}(丵,乙)}const Y:F=12;const
-T:F=Y*Y;const 事:F=4*Y;const 亶:Q=(1<<事)-1;const 佄:Q=1|1<<12|1<<24|1<<36;const 來:Q=佄<<11;const 俲:Q=(1<<Y)-1;static 偻:[[Q;3];T]=僺();const fn 僺()->[[Q;3];T]{let
-mut 偪=[[0u64;3];T];let mut 一=0;while 一<T{let(x,y)=(一%Y,一/Y);let mut 丄=[F::MAX;4];if y>0{丄[0]=一-Y;}if y+1<Y{丄[1]=一+Y;}if x>0{丄[2]=一-1;}if x+1<Y{丄[3]=一+1;}let
-mut i=0;while i<4{if 丄[i]!=F::MAX{偪[一][丄[i]/事]|=1<<(丄[i]%事);}i+=1;}一+=1;}偪}#[derive(Clone,Copy,Debug,PartialEq)]struct G([Q;3]);impl G{const P:G=G([0;3]);const
-偺:G=G([亶;3]);#[inline]fn 一(一:F)->G{let mut 乲=G::P;乲.丧(一);乲}#[inline]fn 乃(一:F)->G{G(偻[一])}#[inline]fn test(self,一:F)->M{(self.0[一/事]>>(一%事))&1!=0}#[inline]fn
-丧(&mut self,一:F){self.0[一/事]|=1<<(一%事);}#[inline]fn clear(&mut self,一:F){self.0[一/事]&=!(1<<(一%事));}#[inline]fn is_empty(self)->M{self.0[0]|self.0[1]|self.0[2]==0}#[inline]fn
-亾(self)->[Q;3]{self.0}#[inline]fn count(self)->Z{self.0[0].count_ones()+self.0[1].count_ones()+self.0[2].count_ones()}#[inline]fn 丐(self,丛:G)->G{G([self.0[0]&!丛.0[0],self.0[1]&!丛.0[1],self.0[2]&!丛.0[2],])}#[inline]fn
-iter(self)->侄{侄{侳:self.0,丱:0,}}#[inline]fn 佸(self)->G{let[a,b,c]=self.0;G([(a>>Y)|((b&俲)<<(事-Y)),(b>>Y)|((c&俲)<<(事-Y)),c>>Y,])}#[inline]fn 佷(self)->G{let[a,b,c]=self.0;G([(a<<Y)&亶,((b<<Y)&亶)|(a>>(事-Y)),((c<<Y)&亶)|(b>>(事-Y)),])}#[inline]fn
-偛(self)->G{let[a,b,c]=self.0;G([(a>>1)&!來&亶,(b>>1)&!來&亶,(c>>1)&!來&亶,])}#[inline]fn 停(self)->G{let[a,b,c]=self.0;G([(a<<1)&!佄&亶,(b<<1)&!佄&亶,(c<<1)&!佄&亶,])}#[inline]fn
-专(self)->G{let l=self;l.佸()|l.佷()|l.偛()|l.停()}}impl BitAnd for G{type Output=G;#[inline]fn bitand(self,丛:G)->G{G([self.0[0]&丛.0[0],self.0[1]&丛.0[1],self.0[2]&丛.0[2],])}}impl
+傦:O=true;fn 儺(j:&I,一:F,俓:C,为:G,乕:C)->O{let 丂=j.丟();let 丷=1-丂;let 债=傦&&乕<=j.三(丷)+2*j.丢(丷).max(0);let 伟=G::一(一)|G::一(一).且();if!债&&(伟&为).is_empty(){return
+false;}let(x,y)=亙(一);let mut 丱=j.clone();if!丱.乔(L::亚{x,y}){return false;}if 俒(&丱,丂)<俓{return true;}债&&佣(&丱,丷,false,U[丂])>乕}const 僐:K=2;const 僥:K=1;const
+傕:K=2;const 傌:O=false;fn 健(j:&I,丷:F)->[C;T]{儔(j,丷,乭(j,丷))}fn 倠(丫:G,仱:&[C;T])->G{let 亇=丫.iter().map(|一|仱[一]).max();let mut 丑=G::P;for 一 in 丫.iter(){if Some(仱[一])==亇{丑.丨(一);}}丑}fn
+儛(j:&I,丂:F,兎:G,一:F)->O{let 伺=!j.丙(丂).test(一)&&!j.丙(1-丂).test(一);伺&&(G::一(一).且()&兎.不(j.丙(丂))).is_empty()}const 俲:F=4;const 例:F=5;#[derive(Clone)]enum 乂{仾(L),仕(J<L>),}impl
+乂{fn 丆(&self)->&[L]{match self{乂::仾(丘)=>std::slice::from_ref(丘),乂::仕(丆)=>丆,}}}fn 亙(一:F)->(K,K){((一%Y)as K,(一/Y)as K)}fn 儳(j:&I,万:&mut Vec<乂>){侭(j,万,Some((例,俲)));}fn
+侭(j:&I,万:&mut Vec<乂>,侸:M<(F,F)>){万.clear();if j.丝().is_some(){return;}let 丂=j.丟();let 亁=j.丸().亮();let mut 乆=[G::P;4];let 伬=j.佦(丂);for 七 in 1..=亁{乆[F::from(七)]=伬[F::from(七)-1];}for
+丒 in j.亢().iter(){let Some((並,七))=j.仩(丒)else{continue;};let 丞=G::一(丒).且()&乆[F::from(七)];for 乞 in 丞.iter(){let(x,y)=亙(乞);万.push(乂::仾(L::亦{並,x,y}));}}let
+三=j.三(丂);let 丁=j.丁(丂);let 丯=j.伹(丂);let 冠=match 僐{0=>丯,1=>{let 伫=j.map().丗.不(丁).且()&丁;丯.不(丁)|伫}_=>丯.不(丁),};for 七 in 1..=亁{let 丌=10*C::from(七);if 三<丌{break;}let
+mut 丕=冠&乆[F::from(七)];for 児 in 1..七{丕=丕.不(乆[F::from(児)]);}let 冊=傌&&七==1&&j.乀()>=伥;for 一 in 丕.iter(){if 冊&&儛(j,丂,乆[1],一){continue;}let(x,y)=亙(一);万.push(乂::仾(L::井{七,x,y}));}}if
+三>=亵{let 乃=j.丙(丂)&丯&j.仜();if j.丸().佛(){let mut 丫=乃&j.map().丫;if 丫.count()>=2{丫=倠(丫,&健(j,1-丂));}for 一 in 丫.iter(){let(x,y)=亙(一);万.push(乂::仾(L::亶{x,y}));}}if
+j.丸().伩(){let 伫=j.map().丗.不(j.丙(丂)).且();let 丕=(乃&伫).不(j.map().丫);let 为=为(j,1-丂);let 俓=C::from((为&j.丁(丂)).count());let 乕=佣(j,1-丂,false,U[丂]);let 乐={G::P};for
+一 in 丕.iter().filter(|&一|{let 伟=G::一(一)|G::一(一).且();!(伟&乐).is_empty()||儺(j,一,俓,为,乕)}){let(x,y)=亙(一);万.push(乂::仾(L::亚{x,y}));}}}let 儹=match 僥{1=>亵,2=>10,_=>C::MAX,};if
+三>=儹{let 为=为(j,1-丂);let 伺=j.map().丗.不(j.丙(丂)|j.丙(1-丂));for 丒 in(j.亢()&为).iter(){let Some((並,七))=j.仩(丒)else{continue;};let 丞=G::一(丒).且()&乆[F::from(七)]&伺;let(侫,侬)=亙(丒);let
+伍={if j.map().丫.test(丒){continue;}L::亚{x:侫,y:侬}};for 乞 in 丞.iter(){let(x,y)=亙(乞);万.push(乂::仕(vec![L::亦{並,x,y},伍]));}}}if 三>=亵&&j.丸().伩(){儬(j,&乆,万);}if
+let Some((侴,丐))=侸{for 丮 in 倣(j,侴,三,丐){if 丮.丆.len()>1{万.push(乂::仕(丮.丆));}}}if let Some(乕)=価(j,U[1-丂],三){if 乕.丆.len()>1{万.push(乂::仕(乕.丆));}}}fn 儬(j:&I,乆:&[G;4],万:&mut
+Vec<乂>){let 丂=j.丟();let 丷=1-丂;let 为=为(j,丷);let 丣=j.丙(丂);let 专=j.丙(丷);let 伫=专.且();let 丫=j.map().丫;for 丒 in(j.亢()&为&j.丁(丂)).iter(){if 丫.test(丒){continue;}let
+Some((並,七))=j.仩(丒)else{continue;};let 儂=j.map().乗(丒,U[丷]);let 丞=G::一(丒).且()&乆[F::from(七)];let(侫,侬)=亙(丒);for 乞 in 丞.iter(){let 供=match 傕{1=>丣.test(乞)&&j.map().乗(乞,U[丷])>儂,2=>丣.test(乞)&&伫.test(乞),_=>丣.test(乞)||(专.test(乞)&&乞!=U[丷]),};if!供{continue;}let(x,y)=亙(乞);万.push(乂::仕(vec![L::亦{並,x,y},L::亚{x:侫,y:
+侬},]));}}}const 俽:F=1<<10;const 侖:F=40;type 傔=([Q;侖],J<仼>);thread_local!{static 俟:RefCell<J<M<傔>>> =RefCell::new(vec![None;俽]);}fn 倣(j:&I,亭:F,中:C,丐:F)->J<仼>{let(亼,hash)=亼(j,亭,中,丐);let
+乤=(hash as F)&(俽-1);let 仉=俟.with(|c|match&c.borrow()[乤]{Some((k,丳))if*k==亼=>Some(丳.clone()),_=>None,});if let Some(丳)=仉{return 丳;}let 丳=儗(j,亭,中,丐);俟.with(|c|c.borrow_mut()[乤]=Some((亼,丳.clone())));丳}fn
+亼(j:&I,亭:F,中:C,丐:F)->([Q;侖],Q){let 丂=j.丟();let 亽=1-丂;let 偩=j.丅(丂).不(j.丁(丂));let 亩=j.丅(亽)|偩;let mut k=[0u64;侖];let mut i=0;let mut 乣=|b:G|{k[i..i+3].copy_from_slice(&b.亿());i+=3;};乣(j.丙(亽));乣(j.丁(亽));乣(j.丅(亽));for
+七 in 1..=3u8{乣(j.仐(七)&亩);}乣(j.丩());乣(j.书());乣(j.丙(丂));乣(j.丁(丂));乣(偩);乣(j.map().丗);k[36]=j.三(丂)as Q;k[37]=j.丢(丂)as Q;k[38]=中 as Q;let 丝=match j.丝(){None=>0,Some(习::佑)=>1,Some(习::于(佊))=>2+佊
+as Q,};k[39]=丂 as Q|(j.丸()as Q)<<2|丝<<8|(亭 as Q)<<16|(丐 as Q)<<32;let mut h:Q=0;for w in k{h=(h.rotate_left(5)^w).wrapping_mul(0x517cc1b727220a95);}(k,h^(h>>29))}const
+伥:Z=8;const 俴:K=2;const 僱:C=6;fn 冘(j:&I,q:F,丣:G,专:G)->C{let(专,丣)=(C::from(专.count()),C::from(丣.count()));{return 僱*(专-丣)/4;}}fn 兇(j:&I,q:F,乭:&[G;2],佃:&[G;2],)->C{{return
+0;}}fn 乭(j:&I,q:F)->G{侻(j,q,俴)}fn 侻(j:&I,q:F,丒:K)->G{let mut 乭=G::P;if 丒>3{return 乭;}for 七 in 丒.max(1)..=3{乭|=j.仐(七);}乭&j.丅(q)&j.丁(q)}fn 为(j:&I,举:F)->G{let
+中=j.三(举)+j.丢(举);共(j,举,乭(j,举),中)}fn 了(j:&I,q:F)->G{为(j,1-q)&j.丁(q)}fn 俒(j:&I,q:F)->C{C::from(了(j,q).count())}const 俳:C=3;fn 兕(丕:C)->C{丕/俳}const 僂:C=60;fn
+丩(j:&I,q:F,了:G)->C{let 丁=j.丁(q);let 仰=j.丩()&丁;let safe=C::from(仰.不(了).count());let 乐=C::from((仰&了).count());let 丕=C::from(丁.count());let 倍=if j.乀()<=傑{丕/傐+傏}else{兕(丕)};倍*safe+倍*僂*乐/100}fn
+偬(j:&I,q:F)->C{{return 0;}}const 傑:Z=15;const 傏:C=4;const 傐:C=俳;const 僟:C=2;const 僠:K=2;fn 偶(j:&I,q:F)->C{let 丁=j.丁(q);let 丷={j.丁(1-q)};let 丈=俉(丁,丷,q,倂);let
+仉=倁.with(|乻|{let 乤=&乻.borrow()[丈];(乤.0==丁&&乤.1==丷&&乤.2==q as K+1).then_some(乤.3)});if let Some(下)=仉{return 下;}let 下={冯(j,q,丁,丷)};倁.with(|乻|乻.borrow_mut()[丈]=(丁,丷,q
+as K+1,下));下}fn 俉(丁:G,丛:G,q:F,円:F)->F{let[a,b,c]=丁.亿();let[e,f,g]=丛.亿();let mut hash=(a^b.rotate_left(21)^c.rotate_left(42)^(e^f.rotate_left(13)^g.rotate_left(37)).wrapping_mul(0x2545f4914f6cdd1d)^q
+as Q).wrapping_mul(0x9e3779b97f4a7c15);hash^=hash>>29;(hash as F)&(円-1)}fn 冯(j:&I,q:F,丁:G,丷:G)->C{let 丬=U[q];if!丁.test(丬){return 0;}let 丮=佁(丁).不(G::一(丬));if
+丮.is_empty(){return 0;}let 丗=j.map().丗;let mut 丯=丷&丗;for _ in 0..僠{丯=(丯|丯.且())&丗;}let 乶=丮&丯;if 乶.is_empty(){return 0;}let 丈=俉(丁,乶,q,修);let 仉=俭.with(|乻|{let
+乤=&乻.borrow()[丈];(乤.0==丁&&乤.1==乶&&乤.2==q as K+1).then_some(乤.3)});if let Some(下)=仉{return 下;}let 下=偷(丁,丬,乶);debug_assert_eq!(下,冰(丁,丬,丯));俭.with(|乻|乻.borrow_mut()[丈]=(丁,乶,q
+as K+1,下));下}const 倂:F=1<<15;const 修:F=1<<12;thread_local!{static 倁:仓<J<(G,G,K,C)>> =仓::new(vec![(G::P,G::P,0,0);倂]);static 俭:仓<J<(G,G,K,C)>> =仓::new(vec![(G::P,G::P,0,0);修]);}fn
+佁(丁:G)->G{let n=丁.佅();let s=丁.但();let e=丁.俅();let w=丁.俆();let 兛=e.佅();let 兞=w.佅();let 兾=e.但();let 冓=w.但();let 兄=[n&兛&e,e&兾&s,s&冓&w,w&兞&n];let 仒=|a:G,b:G|(a|b).不(a&b);let
+倆=|[a,b,c,d]:[G;4]|{let(停,倐)=(仒(a,b),a&b);let(偝,倒)=(仒(c,d),c&d);let t=停&偝;let 們=仒(倐,倒);(仒(停,偝),仒(們,t),(倐&倒)|(t&們))};let(儻,倵,儼)=倆([n,e,s,w]);let(儡,倧,儢)=倆(兄);let
+倊=儡.不(儻);let 偼=仒(倵,倧);let 儘=仒(偼,倊);let 儃=倧.不(倵)|倊.不(偼);let 儙=仒(仒(儼,儢),儃);丁&(儘|儙)}fn 冰(丁:G,丬:F,丯:G)->C{if!丁.test(丬){return 0;}let 丧=(佁(丁)&丯).不(G::一(丬));let
+下=偷(丁,丬,丧);debug_assert_eq!(下,冱(丁,丬,丯));下}fn 偷(丁:G,丬:F,mut 丧:G)->C{if!丁.test(丬){return 0;}let 乙=丁.count();let mut 乶=0i64;let mut 亇=0i64;let mut 倅=|严:G|{let
+丮=C::from(乙-1-严.count());if 丮>0{乶+=4;亇=亇.max(4*丮);}};let mut 丰=G::一(丬);while!丧.is_empty(){let 亀=(丰.且()&丁).不(丰);if 亀.is_empty(){for _ in 丧.iter(){倅(丰);}break;}for
+v in(亀&丧).iter(){let 之=丁.不(G::一(v));let mut 严=丰;loop{let 丄=(严|严.且())&之;if 丄==严{break;}严=丄;}倅(严);}丧=丧.不(亀);丰|=亀;}(乶+亇)/4}fn 冱(丁:G,丬:F,丯:G)->C{if!丁.test(丬){return
+0;}let 乙=丁.count();let mut 乶=0i64;let mut 亇=0i64;for v in(佁(丁)&丯).iter(){if v==丬{continue;}let 之=丁.不(G::一(v));let mut 严=G::一(丬);loop{let 丄=(严|严.且())&之;if
+丄==严{break;}严=丄;}let 丮=C::from(乙-1-严.count());if 丮>0{乶+=4;亇=亇.max(4*丮);}}(乶+亇)/4}fn 冂(j:&I,q:F)->C{僟*(偶(j,1-q)-偶(j,q))}const 傊:C=4;const 傉:C=0;const 傋:C=0;#[derive(Clone,Copy,PartialEq)]struct
+亷{all:G,仏:G,仺:G,}impl 亷{fn 仢(j:&I,举:F)->亷{{return 亷{all:G::P,仏:G::P,仺:G::P,};}}fn 丌(&self,丕:G)->C{10*C::from((self.all&丕).count())+10*C::from((self.仏&丕).count())+10*C::from((self.仺&丕).count())}}fn
+倭(丁:G,丬:F,了:G,丅:亷)->C{if!丁.test(丬){return 0;}let 丧=(佁(丁)&了).不(G::一(丬));if 丧.is_empty(){return 0;}let 丈=俉(丁,丧|丅.all,丬.min(1),信);let 仉=俠.with(|乻|{let 乤=&乻.borrow()[丈];(乤.0==丁&&乤.1==丧&&乤.2==丅).then_some(乤.3)});if
+let Some(下)=仉{return 下;}let 下=兗(丁,丬,丧,丅);俠.with(|乻|乻.borrow_mut()[丈]=(丁,丧,丅,下));下}const 信:F=1<<12;const 僇:(G,G,亷,C)=(G::P,G::P,亷{all:G::P,仏:G::P,仺:G::P,},-1,);thread_local!{static
+俠:仓<J<(G,G,亷,C)>> =仓::new(vec![僇;信]);}fn 兗(丁:G,丬:F,mut 丧:G,丅:亷)->C{let 亘=|佱:G|{傊*C::from(佱.count())+4*傋*丅.丌(佱)/100};let mut 亇=0i64;let mut 丰=G::一(丬);while!丧.is_empty(){let
+亀=(丰.且()&丁).不(丰);if 亀.is_empty(){for v in 丧.iter(){亇=亇.max(亘(丁.不(丰|G::一(v))));}break;}for v in(亀&丧).iter(){let 之=丁.不(G::一(v));let mut 严=丰;loop{let 丄=(严|严.且())&之;if
+丄==严{break;}严=丄;}亇=亇.max(亘(之.不(严)));}丧=丧.不(亀);丰|=亀;}亇}fn 儕(j:&I,q:F,丣:G,专:G)->C{let 乷=|举:F|{if 举==j.丟(){100}else{傉}};let 丷=1-q;let 亟=if 乷(q)==0{0}else{倭(j.丁(丷),U[丷],专,亷::仢(j,丷),)};let
+兏=if 乷(丷)==0{0}else{倭(j.丁(q),U[q],丣,亷::仢(j,q),)};(亟*乷(q)-兏*乷(丷))/400}const 傭:C=25;fn 兆(j:&I,q:F,丣:G,专:G)->C{let 伨=j.丟();let(丕,冪)=if 伨==q{(专,1-q)}else{(丣,q)};let
+亳=j.丅(冪)&丕;let 七=(1..=3u8).rev().find(|&七|!(亳&j.仐(七)).is_empty());let 下=七.map_or(0,|七|傭*10*C::from(七)/100);if 伨==q{下}else{-下}}const 俼:C=0;const 僝:Z=12;fn
+冤(丕:G,丵:G)->G{let(n,s)=(丵.但(),丵.佅());let(e,w)=(丵.俅(),丵.俆());丕&((n&(s|e|w))|(s&(e|w))|(e&w))}fn 儖(丁:G,丬:F,了:G)->G{if!丁.test(丬){return G::P;}let mut 万=G::P;for
+v in(佁(丁)&了).不(G::一(丬)).iter(){let 之=丁.不(G::一(v));let mut 严=G::一(丬);loop{let 丄=(严|严.且())&之;if 丄==严{break;}严=丄;}万|=之.不(严);}万}fn 兹(j:&I,举:F,了:G)->G{let 丁=j.丁(举);let
+係=冤(丁,j.丙(1-举));if 係.is_empty(){return 係;}係.不(儖(丁,U[举],了))}const 俻:C=0;fn 养(j:&I,q:F,丣:G,专:G)->C{if(俼==0&&俻==0)||j.乀()>僝{return 0;}let 伨=j.丟();let mut
+乙=0;for(举,佀)in[(1-伨,俼),(伨,俻)]{if 佀==0{continue;}let 了=if 举==q{丣}else{专};let 下=佀*C::from(兹(j,举,了).count());乙+=if 举==q{下}else{-下};}乙}fn 値(j:&I,q:F)->C{if
+j.三(q)+j.丢(q)>=0{return 0;}偳(j,j.丅(q)&j.丁(q))}const 傷:C=15;const 價:[C;2]=[3,1];const 僷:[C;2]=[4,20];fn 佶(j:&I,q:F)->[C;3]{侶(j,j.丅(q)&j.丁(q))}#[cfg(any(test,feature="analysis"))]fn
+冾(j:&I,q:F)->C{俍(佶(j,q))}fn 俍([_,偲,仺]:[C;3])->C{let 個=|七:F|(3-價[七])*僷[七];-傷*偲+個(0)*偲+個(1)*仺}const 傥:C=0;const 储:C=3;const 傧:C=100;fn 偦(仟:C)->C{if 仟<0{return
+0;}傥+储*仟.min(傧)/2}const 侑:K=2;const 俬:C=1;const 俫:C=3;const 傪:K=3;fn 今(j:&I,q:F)->C{let 丗=j.map().丗;let mut 丅=G::P;for 七 in 1..=傪.min(3){丅|=j.仐(七);}let
+丅=丅&j.丅(q)&j.丁(q);if 丅.is_empty(){return 0;}let mut 仑=丗.不(j.丙(q));let mut 亩=G::P;let mut 丞=0;for 乗 in 1..=俫{仑=(仑|仑.且())&丗;let 亻=(丅&仑).不(亩);丞+=(乗-1)*C::from(亻.count());亩|=亻;if
+亩==丅{return 俬*丞;}}丞+=俫*C::from(丅.不(亩).count());俬*丞}const 僬:C=1;const 僩:Z=7;const 僨:C=2;const 僪:O=false;const 僫:C=0;fn 使(j:&I,q:F)->C{冒(j,q,(僬,僩,僨,僪,僫),)}fn
+冒(j:&I,q:F,(东,丒,仄,伍,偎):(C,Z,C,O,C),)->C{if 东==0||j.乀()<丒{return 0;}let 丗=j.map().丗;let mut 丅=j.丅(q)&j.丁(q)&j.仐(1);if 伍{let mut 丯=j.丅(1-q);for _ in 0..2{丯=(丯|丯.且())&丗;}丅=丅.不(丯);}if
+丅==G::P{return 0;}let 偯=j.亅(q,1).不(j.丙(q));let 具=j.丙(q)|偯;let mut 仑=偯;let mut 亩=G::P;let mut 丞=0;let mut 偏=0;for 乗 in 1..仄{仑=(仑|仑.且())&具;let 亻=(丅&仑).不(亩);丞+=(乗-1)*C::from(亻.count());if
+乗==1&&偎!=0&&q==j.丟(){偏=C::from((亻&j.亢()).count());}亩|=亻;if 亩==丅{break;}}丞+=(仄-1)*C::from(丅.不(亩).count());东*丞+偎*偏}fn 仇(j:&I,q:F)->C{{return 0;}}fn 倡(j:&I,q:F)->C{{return
+0;}}fn 偤(j:&I,q:F,了:G)->C{{return 0;}}const 傯:C=4;const 傰:C=4;#[cfg(any(test,feature="analysis"))]fn 优(j:&I,q:F)->C{if j.乀()<伥{return 0;}偋(佶(j,q))}fn 偊(j:&I,乿:[C;3])->C{if
+j.乀()<伥{return 0;}偋(乿)}fn 偋([兤,_,_]:[C;3])->C{傰*(兤-傯).max(0)}const 僺:C=8;fn 乡(j:&I,q:F)->(G,G){let 丁=j.丁(q);let 享=丁&j.丙(1-q).且();let 书=j.书()&丁;(享,享&(书|书.且()))}fn
+偵(j:&I,q:F)->C{if(j.书()&j.丁(q)).is_empty(){return 0;}僺*C::from(乡(j,q).1 .count())}const 傛:C=4;const 傚:C=0;const 傜:Z=14;const 備:C=2;fn 任(j:&I,q:F)->C{{return
+0;}}struct 俪{丗:G,乾:G,乪:G,}thread_local!{static 傝:仓<M<俪>> =const{仓::new(None)};}fn 儵(j:&I)->(G,G){傝.with(|一|{let mut 乧=一.borrow_mut();let 丗=j.map().丗;if
+乧.as_ref().is_none_or(|z|z.丗!=丗){let 仸=仸(j);let mut 乾=G::P;for c in 丗.iter(){if 仸[c]<=備{乾.丨(c);}}*乧=Some(俪{丗,乾,乪:佳(j),});}乧.as_ref().map_or((G::P,G::P),|z|(z.乾,z.乪))})}fn
+亗(j:&I,q:F)->C{if j.乀()>傜{return 0;}let(乾,乪)=儵(j);let mut 乙=0;let 丶=|乴:G|C::from(乴.count());let(乁,专)=(j.丁(q),j.丁(1-q));乙+=傛*(丶(乁&乾)-丶(专&乾));乙+=傚*(丶(乁&乪)-丶(专&乪));乙}fn
+儰(j:&I,q:F)->C{{return 0;}}const 傲:C=20;const 傳:M<Z> =Some(45);const 傱:M<Z> =Some(30);fn 倱(j:&I,q:F)->C{let 仺=j.丅(q)&j.丁(q)&j.仐(3);C::from((仺&j.丁(1-q).且()).count())}fn
+先(j:&I,q:F)->C{let 乃=j.map().丗.不(j.丙(0)|j.丙(1)).count();let 乐=|儲:M<Z>|儲.is_some_and(|儁|乃<=儁);let mut 仵=0;if 乐(傳){仵+=倱(j,q);}if 乐(傱){仵-=倱(j,1-q);}傲*仵}const
+佖:F=17;const 僻:M<C> =Some(1000);const 倃:[C;佖]=[82,110,124,86,81,97,123,92,96,107,126,121,109,88,100,100,100,];const 俷:(Z,Z)=(5,15);const 俸:[C;佖]=[82,110,124,86,81,97,123,92,96,107,126,121,109,88,100,100,100,];const
+僒:O={let mut i=0;let mut 倦=false;while i<佖{倦|=俸[i]!=倃[i];i+=1;}倦};fn 亓(侂:C,们:C)->C{if 们==100{侂}else{侂*们/100}}fn 儥(j:&I,q:F)->C{let(亼,hash)=儦(j,q);let 乤=(hash
+as F)&(俧-1);let 仉=俦.with(|乻|{let 乻=乻.borrow();let(k,v)=&乻[乤];(*k==亼).then_some(*v)});if let Some(下)=仉{return 下;}let 丏=j.乀();let 争=if 僒&&(俷.0..=俷.1).contains(&丏){&俸}else{&倃};let
+下=儧(j,q,争);俦.with(|乻|乻.borrow_mut()[乤]=(亼,下));下}const 俧:F=1<<12;const 佒:F=45;thread_local!{static 俦:仓<J<([Q;佒],C)>> =仓::new(vec![([Q::MAX;佒],0);俧]);}fn
+儦(j:&I,q:F)->([Q;佒],Q){let mut k=[0u64;佒];let mut i=0;let mut 乣=|b:G|{k[i..i+3].copy_from_slice(&b.亿());i+=3;};for s in 0..2{乣(j.丙(s));乣(j.丁(s));乣(j.丅(s));}for
+七 in 1..=3u8{乣(j.仐(七));}乣(j.丩());乣(j.书());乣(j.亢());乣(j.map().丗);乣(j.map().丫);k[39]=j.三(0)as Q;k[40]=j.三(1)as Q;k[41]=j.丢(0)as Q;k[42]=j.丢(1)as Q;k[43]=(q
+as Q)|(j.丟()as Q)<<2|(j.丸()as Q)<<4|Q::from(j.乀())<<8;let 丝=match j.丝(){None=>0,Some(习::佑)=>1,Some(习::于(佊))=>2+佊 as Q,};k[44]=丝;let mut h:Q=0;for&i in&傢{h=h.wrapping_add(k[i].wrapping_mul((2*i
+as Q+1).wrapping_mul(0x9e3779b97f4a7c15)),);}h=(h^(h>>31)).wrapping_mul(0x517cc1b727220a95);(k,h^(h>>29))}const 傢:[F;29]=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,27,28,29,30,31,32,39,40,41,42,43,];#[inline(always)]fn
+儧(j:&I,q:F,w:&[C;佖])->C{let 乭=[侻(j,q,侑),侻(j,1-q,侑),];let 侪=俴==侑;let mut 佃=[G::P;2];let 乿=[佶(j,q),佶(j,1-q)];let 代=[俈(j,q,乿[0]),俈(j,1-q,乿[1]),];let(业,亡)=if
+侪{倫(j,q,&代,||{let(丣,兦)=偁(j,q,乭[0]);let(专,冖)=偁(j,1-q,乭[1]);佃=[兦,冖];[丣,专]})}else{儩(j,q,乭)};let 偧=偦(亡[0])-偦(亡[1]);if j.丝().is_some(){return 业+偧;}let 业=match
+僻{Some(佀)if 儑(j,j.丟())=>{let 业=if q==j.丟()&&业<=-仂/4{业+仂/2}else{业};if q==j.丟(){业+佀}else{业-佀}}_=>业,};let mut 业=业+亓(偧,w[6]);if w[..6].iter().any(|&x|x!=100){for(i,&们)in
+w.iter().enumerate().take(5){let 佹=代[0][i]-代[1][i];业+=亓(佹,们)-佹;}let 偓=佺(亡[0])-佺(亡[1]);业+=亓(偓,w[5])-偓;}let(丣,专)=if 侪{(佃[1]&j.丁(q),佃[0]&j.丁(1-q),)}else{(了(j,q),了(j,1-q))};业-使(j,q)+使(j,1-q)-仇(j,q)+仇(j,1-q)-倡(j,q)+倡(j,1-q)-偊(j,乿[0])+偊(j,乿[1])-偬(j,q)+偬(j,1-q)+偤(j,q,丣)-偤(j,1-q,专)+亓(-2*値(j,q)+2*値(j,1-q),w[
+7])+亓(冂(j,q),w[8])+亓(俍(乿[0])-俍(乿[1]),w[9],)+亓(-今(j,q)+今(j,1-q),w[10])+亓(冘(j,q,丣,专),w[11])+if 侪{亓(兇(j,q,&乭,&佃),w[11])}else{0}+亓(丩(j,q,丣)-丩(j,1-q,专),w[12],)+亓(偵(j,q)-偵(j,1-q),w[13])+亓(亗(j,q),w[14])+亓(任(j,q),w[15])+亓(儰(j,q),w[16])+先(j,q)+儕(j,q,丣,专)+兆(j,q,丣,专)+养(j,q,丣,专)}const
+僁:Z=16;const 催:K=0;const 傒:K=0;const 傓:Z=20;const 僣:K=0;fn 倬(丏:Z)->O{(伥..=傓).contains(&丏)}fn 允(丏:Z)->O{(伥..=僁).contains(&丏)}fn 兺(j:&I)->G{let 丂=j.丟();(j.丁(丂)&j.仜()&j.map().丫).不(为(j,1-丂))}fn
+儓(j:&I)->M<F>{let 丫=兺(j);if 丫.is_empty(){return None;}let 仱=健(j,1-j.丟());倠(丫,&仱).iter().next()}fn 冋(j:&I)->(I,J<L>){let mut 丱=j.clone();let mut 丩=J::new();{return(丱,丩);}}fn
+元(j:&I)->(I,J<L>){let mut 丱=j.clone();let mut 丩=J::new();{return(丱,丩);}}fn 兿(j:&I)->(I,J<L>){{return(j.clone(),J::new());}}fn 作(j:&I,丆:&[L])->M<I>{let
+mut 丄=j.clone();丆.iter().all(|&c|丄.乔(c)).then_some(丄)}fn 冞(j:&I,上:&[L])->J<L>{let 丂=j.丟();let mut 上=上.to_vec();for i in 0..上.len(){if!matches!(上[i],L::亚{..}){continue;}let
+mut 偺=上.clone();偺.remove(i);let(Some(偹),Some(偻))=(作(j,&上),作(j,&偺))else{continue;};if 俒(&偻,丂)>俒(&偹,丂)||佣(&偻,1-丂,false,U[丂])<佣(&偹,1-丂,false,U[丂]){continue;}let
+Some(乒)=作(j,&上[..i]).and_then(|串|儓(&串))else{continue;};let(x,y)=亙(乒);let mut 丿=上.clone();丿[i]=L::亶{x,y};if 作(j,&丿).is_some(){上=丿;}}上}struct 僯{冿:僶,丅:J<(Z,F,[K;傮])>,}const
+位:F=1;const 僗:F=0;const 俤:M<F> =None;const 傍:乺=2000.0;#[derive(Clone,Copy,PartialEq)]enum 亍{伂,佐,俩,}#[derive(Clone,Copy)]struct 佔{乷:Z,亏:F,令:F,仴:亍,乃:O,}const
+僄:乺=1000.0;const 傘:传=50;const 傶:乺=4000.0;const 債:M<佔> =Some(佔{乷:100,亏:2,令:2,仴:亍::伂,乃:true,});const 僆:M<(C,F)> =Some((15,99));const 傿:F=8*位;const 僖:F=3*位;const
+傸:F=56*位;const 僡:M<C> =None;const 傈:F=F::MAX;const 僛:(F,F)=(7,8);const 僘:Q=300*位 as Q;const 僕:F=2;const 傇:乺=0.75;const 傡:M<Z> =Some(6);const 傟:O=false;const
+傞:C=10;const 傠:Z=6;#[derive(Clone,Copy)]struct 乚{九:M<也>,丹:M<也>,乖:M<也>,云:Q,}#[derive(Default)]struct 佗{丆:J<L>,伇:F,亪:Q,丠:F,两:F,倖:F,亹:F,业:M<C>,义:O,偪:O,伾:F,}#[derive(Clone)]struct
+乽{丆:J<L>,伯:C,}struct 产{丆:J<L>,両:I,first:M<Q>,与:M<J<乽>>,}type 份=HashMap<Q,C,BuildHasherDefault<侎>>;struct 伀{丂:F,乊:O,丐:乚,亪:Q,伎:份,以:M<J<乂>>,佾:O,乘:M<伢>,伉:(F,F),亳:J<(F,C)>,}const
+僧:C=0;const 僓:C=25;const 傂:O=true;const 傁:O=false;const 傀:M<K> =None;fn 亳(j:&I,丂:F)->J<(F,C)>{j.丅(1-丂).iter().filter_map(|一|{j.仩(一).map(|(_,七)|(一,10*C::from(七)))}).collect()}fn
+兴(亳:&[(F,C)],両:&I,丂:F)->C{let(丣,专)=(両.丙(丂),両.丁(1-丂));亳.iter().filter(|&&(一,_)|丣.test(一)||!专.test(一)).map(|&(_,丌)|丌).sum()}fn 儈(j:&I,丠:&[乽],万:&mut Vec<乂>){let
+令=丠.iter().map(|乏|乏.丆.as_slice());儉(j,令,(傂,傁,傀),万,);}fn 儉<'a>(j:&I,令:impl Iterator<Item=&'a[L]>,(书,且,七):(O,O,M<K>),万:&mut Vec<乂>,){let 丂=j.丟();let 乁=j.丁(丂);let
+mut 伳=G::P;for 乏 in 令{for 丘 in 乏{if let L::井{x,y,..}|L::亦{x,y,..}=*丘{let 一=F::from(y)*Y+F::from(x);if 乁.test(一){伳|=G::一(一);}}}}if 伳.is_empty(){return;}let
+乃=j.仜()&乁;let 三=j.三(丂);let 偔=|丘:L,万:&mut Vec<乂>|{if!万.iter().any(|a|a.丆()==[丘]){万.push(乂::仾(丘));}};if 书&&三>=亵&&j.丸().伩(){let mut 丕=伳;if 且{丕|=伳.且();}for
+一 in(丕&乃).不(j.map().丫).iter(){let(x,y)=亙(一);偔(L::亚{x,y},万);}}if let Some(七)=七.filter(|&七|七<=j.丸().亮()){if 三>=10*C::from(七){for 一 in(伳&乃).iter(){let(x,y)=亙(一);偔(L::井{七,x,y},万);}}}}fn
+依(j:&mut I,丆:&[L])->O{丆.iter().all(|&丘|j.乔(丘))}fn 亠(丆:&[L])->Q{let mut hash:Q=0xcbf29ce484222325;for 丘 in 丆{let(亐,a,b,c)=match*丘{L::亦{並,x,y}=>(1,Q::from(並),x,y),L::井{七,x,y}=>(2,Q::from(七),x,y),L::亶{x,y}=>(3,0,x,y),L::亚{x,y}=>(4,0,x,y),};let
+亥=亐|a<<8|Q::from(b)<<40|Q::from(c)<<48;hash=(hash^亥).wrapping_mul(0x0100000001b3);}hash}fn 侙(両:&I,乏:&[L])->I{俏(&侚(両),乏)}fn 侚(両:&I)->I{let mut 丄=両.clone();丄.佥();丄}fn
+俏(丏:&I,乏:&[L])->I{let mut 丄=丏.clone();for&丘 in 乏{丄.乔(丘);}丄.佥();丄}fn 仝(j:&I)->M<J<L>>{let 丂=j.丟();let 世=U[1-丂];let 伞=|丿:&I|丿.丝()==Some(习::于(丂));for 一 in
+j.亢().iter(){if j.map().乗(一,世)!=1{continue;}let Some((並,_))=j.仩(一)else{continue;};let(x,y)=亙(世);let 丘=L::亦{並,x,y};let mut 丿=j.clone();if 丿.乔(丘)&&伞(&丿){return
+Some(vec![丘]);}}let 乕=価(j,世,j.三(丂))?;let mut 丿=j.clone();(依(&mut 丿,&乕.丆)&&伞(&丿)).then_some(乕.丆)}fn 冑(j:&I,q:F,乱:C)->O{let 丌=倝(j,q,j.丅(q),U[1-q]);丌!=乳&&j.三(q)+乱*j.丢(q)>=丌}fn
+偫(j:&I)->O{let 丂=j.丟();{return false;}}impl 伀{fn 倎(&self,両:&I)->O{self.佾&&両.丝()!=Some(习::于(self.丂))&&!冑(両,self.丂,僧)}fn 予(&self)->O{self.亪>=self.丐.云||self.丐.九.is_some_and(|t|也::now()>=t)}fn
+业(&mut self,両:&I,丠:&[乽],仙:C)->C{self.亪+=1;self.佂(両,丠,仙)}fn 佂(&self,両:&I,丠:&[乽],仙:C)->C{let l=self;if 両.丝()==Some(习::于(l.丂)){return 仂;}let 仆=l.仆(両);if 丠.is_empty(){return
+l.下(両).saturating_add(仆);}let 仙=仙.saturating_sub(仆);let mut 仭=C::MAX;let 丏=侚(両);for 乏 in 丠{仭=仭.min(l.下(&俏(&丏,&乏.丆)));if 仭<=仙{break;}}仭.saturating_add(仆)}fn
+仆(&self,両:&I)->C{if self.亳.is_empty(){return 0;}兴(&self.亳,両,self.丂)*僓/100}fn 下(&self,j:&I)->C{let 伄=儥(j,self.丂);match&self.乘{Some(乘)if j.丝().is_none()=>伄+乘.侂(j,self.丂),_=>伄,}}fn
+佽(&self,丬:&I,么:&I)->M<僯>{{None}}fn 倇(&self,乩:&mut Vec<乂>){if let Some(乘)=&self.乘{for 兪 in&乘.伾{乩.push(乂::仕(兪.clone()));}}}#[allow(clippy::too_many_arguments)]fn
+兩(&mut self,么:&I,伈:C,乩:&[乂],乎:&[(C,F)],乫:&mut[O],丠:&[乽],伋:&mut 份,侳:O,)->(M<(F,I,C)>,O){let mut 丑=None;let mut 佝=伈;for&(併,丈)in 乎{if 乫[丈]{continue;}if 侳&&併!=C::MAX&&併<=佝-伈{return(丑,true);}if
+self.予(){return(丑,false);}乫[丈]=true;let 丆=乩[丈].丆();let mut 丄=么.clone();if!依(&mut 丄,丆)||self.倎(&丄){伋.insert(亠(丆),C::MIN/4);continue;}let 业=self.业(&丄,丠,佝);伋.insert(亠(丆),业-伈);if
+业>佝{佝=业;丑=Some((丈,丄,业));}}(丑,false)}fn 伭(&mut self,丬:&I,丠:&[乽],仃:&[Q],儏:O)->产{let l=self;let mut first=None;let mut 么=丬.clone();let mut 丆=J::new();let
+mut 伈=l.业(&么,丠,C::MIN);let mut 伋=份::default();let mut 乩=J::new();let mut 乎=J::new();let mut 丞=0usize;while 么.丝().is_none()&&!l.予(){if 丆.is_empty()&&儏{match&l.以{Some(以)=>乩.clone_from(以),None=>{let
+侸=if l.乊{(例,俲)}else{僛};侭(&么,&mut 乩,Some(侸));if let Some(乘)=l.乘.as_ref().filter(|g|g.兠){乩.push(乂::仕(乘.上.clone()));}l.倇(&mut 乩);l.以=Some(乩.clone());}}}else{if
+丞<傈{儳(&么,&mut 乩);}else{侭(&么,&mut 乩,None);}l.倇(&mut 乩);}儈(&么,丠,&mut 乩);let 佽=l.佽(丬,&么);乎.clear();for(丈,亨)in 乩.iter().enumerate(){let k=亠(亨.丆());let 併=伋.get(&k).or(l.伎.get(&k)).copied();乎.push((併.unwrap_or(C::MAX),丈));}let
+mut 俀=false;if!俀{乎.sort_by(|a,b|b.0 .cmp(&a.0).then(a.1 .cmp(&b.1)));}let mut 乫=vec![false;乩.len()];if 丆.is_empty(){for(丈,亨)in 乩.iter().enumerate(){乫[丈]=仃.contains(&亠(亨.丆()));}}let
+mut 丑=None;for 侳 in[true,false]{let(丳,内)=l.兩(&么,伈,&乩,&乎,&mut 乫,丠,&mut 伋,侳,);丑=丳;if 丑.is_some()||!内{break;}}let Some((丈,丄,业))=丑 else{break;};if 丆.is_empty(){first=Some(亠(乩[丈].丆()));}丆.extend_from_slice(乩[丈].丆());么=丄;伈=业;丞+=1;}for(k,亟)in
+伋{let 倷=l.伎.entry(k).or_insert(亟);*倷=(*倷).max(亟);}产{丆,両:么,first,与:None,}}fn 令(&self,丄:&I)->J<J<L>>{let mut 万=J::new();if 丄.丝().is_some(){return 万;}let
+乊=丄.丟();let 三=丄.三(乊);if let Some(乕)=価(丄,U[self.丂],三){万.push(乕.丆);}for 丮 in 倣(丄,例+僗,三,僖){万.push(丮.丆);}let mut 倲=J::new();儷(丄,&mut 倲);万.push(倲);let mut 专=伀{丂:乊,乊:true,丐:乚{云:僘,..self.丐},亪:0,伎:份::default(),以:None,佾:false,乘:None,伉:(0,0),亳:J::new(),};let
+上=专.伭(丄,&[],&[],true);let mut 仃:J<Q> =上.first.into_iter().collect();万.push(上.丆);let mut 伇=1;while 伇<僕&&!仃.is_empty(){伇+=1;专.亪=0;let 上=专.伭(丄,&[],&仃,true);仃.extend(上.first);万.push(上.丆);}万.retain(|丆|!丆.is_empty());万}fn
+倈(&self,両:&I)->J<乽>{let 丏=侚(両);let 伄={0};self.令(&丏).into_iter().map(|丆|{let 伯=self.下(&俏(&丏,&丆))-伄;乽{丆,伯}}).collect()}fn 亹(&mut self,丬:&I,亨:&乂,丠:&[乽])->M<产>{let
+mut 丱=丬.clone();if!依(&mut 丱,亨.丆())||self.倎(&丱){return None;}self.亪+=1;let 之=self.伭(&丱,丠,&[],false);let mut 丆=亨.丆().to_vec();丆.extend_from_slice(&之.丆);Some(产{丆,両:之.両,first:Some(亠(亨.丆())),与:None,})}fn
+伴(&self,上:&产,丠:&[乽])->C{let 业=self.佂(&上.両,丠,C::MIN);match&上.与{Some(与)if!与.is_empty()=>业.min(self.佂(&上.両,与,C::MIN)),_=>业,}}}impl 伀{fn 儝(&mut self,两:&[产],乑:&[M<C>],丠:&[乽],(乸,亊):(M<F>,F),丐:乚,义:&mut
+亄,)->M<F>{let 乸=乸?;let 兽=|丈:F|乑[丈].unwrap_or(C::MIN);let mut 乎:J<F> =(0..两.len()).collect();乎.sort_by_key(|&丈|伡(兽(丈)));let mut 亏:J<F> =乎.into_iter().take(亊).collect();if!亏.contains(&乸){亏.push(乸);}let
+mut 京:J<J<I>> =J::new();for&丈 in&亏{let 上=&两[丈];let mut 偨=J::new();if 上.両.丝().is_none(){let mut 丰:J<&[L]> =J::new();let 与=上.与.iter().flatten();for 乏 in
+丠.iter().chain(与){if!丰.contains(&乏.丆.as_slice()){丰.push(&乏.丆);偨.push(侙(&上.両,&乏.丆));}}}京.push(偨);}let 乙:F=京.iter().map(J::len).sum();self.伉=(亏.len(),乙);let
+mut 丧=乙;let mut 丑:M<(C,O,F)> =None;for(乯,&丈)in 亏.iter().enumerate(){let mut 乖=if 京[乯].is_empty(){self.伴(&两[丈],丠)}else{C::MAX};for 仴 in&京[乯]{let 下=self.兊(仴,丐,丧,义);丧-=1;乖=乖.min(下);}let
+亠=(乖,丈==乸,伡(乯));let 侟=丑.is_none_or(|(d,t,r)|亠>(d,t,伡(r)));if 侟{丑=Some((乖,丈==乸,乯));}}丑.map(|(_,_,乯)|亏[乯])}fn 兊(&self,j:&I,丐:乚,丧:F,义:&mut 亄,)->C{if j.丝().is_some(){return
+self.下(j);}let 乷=丧.max(1);let 伓=match 丐.乖{Some(乖)=>{let 乮=也::now();let 仹=乖.saturating_duration_since(乮).div_f64(乷 as 乺);乚{九:Some(乮+仹.mul_f64(0.6)),丹:Some(乮+仹),乖:None,云:Q::MAX,}}None=>乚{九:None,丹:None,乖:None,云:(丐.云/乷
+as Q).max(1),},};let 个=俑(j,伓,义,None,(None,None));个.业.unwrap_or_else(||self.下(j))}}fn 兜(乑:&[M<C>],俄:&[O],(买,丈):(C,F),丯:C,mut 佲:impl FnMut(F)->C,)->M<F>{let
+mut 伆=(佲(丈),丈);for(丛,业)in 乑.iter().enumerate(){let 你=业.is_some_and(|业|业>=买.saturating_sub(丯));if 丛==丈||!你||!俄[丛]{continue;}let 下=佲(丛);if 下>伆.0{伆=(下,丛);}}(伆.1!=丈).then_some(伆.1)}fn
+兌(丐:乚,乷:Z)->乚{let 乮=也::now();let 佹=乺::from(乷)/100.0;let 丮=|t:也|乮+t.saturating_duration_since(乮).mul_f64(佹);乚{九:丐.九.map(丮),丹:丐.丹.map(丮),乖:None,云:(传::from(丐.云)*传::from(乷)/100).max(1)as
+Q,}}impl 伀{fn 兝(&self,两:&[产],乑:&[M<C>],丠:&[乽],(买,丈):(C,F),(丯,仭):(C,F),)->M<F>{let l=self;let 佲=|上:&产|{if 上.両.丝()==Some(习::于(l.丂)){return 仂;}let 仆=l.仆(&上.両);let
+与=上.与.as_deref().unwrap_or(&[]);let mut 仫:J<C> =丠.iter().chain(与).map(|乏|l.下(&侙(&上.両,&乏.丆))).collect();if 仫.is_empty(){return l.下(&上.両).saturating_add(仆);}仫.sort_unstable();仫.truncate(仭.max(1));let
+伛:C=仫.iter().fold(0i64,|a,&v|a.saturating_add(v));(伛/仫.len()as C).saturating_add(仆)};let 俄:J<O> =两.iter().map(|上|上.与.is_some()).collect();兜(乑,&俄,(买,丈),丯,|i|佲(&两[i]))}fn
+免(&self,两:&[产],乑:&[M<C>],丠:&[乽],(乸,乬):(M<F>,佔),(人,义):(乚,&mut 亄),)->M<F>{let 乸=乸?;let 仟=Duration::from_secs_f64(傶/1e6*侄().min(100.0),);let 人=乚{丹:人.丹.map(|丹|丹.checked_sub(仟).unwrap_or(丹)),..人};let
+亐=if 乬.仴==亍::佐{亍::佐}else{亍::伂};let mut 乎:J<F> =(0..两.len()).filter(|&丈|丈!=乸&&乑[丈].is_some()).collect();乎.sort_by_key(|&丈|伡(乑[丈]));let 亏:J<F> =std::iter::once(乸).chain(乎).take(乬.亏.max(1)).collect();let
+mut 京:J<J<I>> =J::new();for&丈 in&亏{let 上=&两[丈];let mut 亾:J<(C,I)> =J::new();if 上.両.丝().is_none(){let mut 丰:J<&[L]> =J::new();let 与=上.与.iter().flatten();for
+乏 in 丠.iter().chain(与){if!丰.contains(&乏.丆.as_slice()){丰.push(&乏.丆);let 丱=侙(&上.両,&乏.丆);亾.push((self.下(&丱),丱));}}}亾.sort_by_key(|(伯,_)|*伯);亾.truncate(乬.令.max(1));京.push(亾.into_iter().map(|(_,丱)|丱).collect());}let
+乙:F=京.iter().map(J::len).sum();let 冣=if 乬.乃{传::from(人.云)*傘/100}else{传::from(人.云)*传::from(100-乬.乷.min(100))/100};let 兔=Duration::from_secs_f64(僄/1e6*侄().min(100.0),);let
+儣=(冣/乙.max(1)as 传).max(1)as Q;let mut 丧=乙;let mut 丑:M<(C,O,F)> =None;for(乯,&丈)in 亏.iter().enumerate(){let mut 乖=if 京[乯].is_empty(){self.伴(&两[丈],丠)}else{C::MAX};let
+倯=|丧:F|match 人.丹{Some(丹)if 乬.乃=>{丹.saturating_duration_since(也::now()).div_f64(丧.max(1)as 乺)>=兔}_=>true,};let mut 亐=亐;let mut 倗=true;if 乬.乃&&亐==亍::伂&&!京[乯].is_empty()&&!倯(丧){if
+乬.仴==亍::俩{亐=亍::佐;}else if 乯==0{return None;}else{丧-=京[乯].len();continue;}}for 仴 in&京[乯]{if 人.丹.is_some_and(|丹|也::now()>=丹){return 丑.map(|(_,_,乯)|亏[乯]);}if
+亐==亍::伂&&!倯(丧){倗=false;丧-=1;continue;}let mut 伓=乚{九:None,丹:None,乖:None,云:儣,};if let Some(丹)=人.丹{let 乮=也::now();let 仹=丹.saturating_duration_since(乮).div_f64(丧.max(1)as
+乺);let 九=if 亐==亍::伂{0.6}else{0.9};伓.九=Some(乮+仹.mul_f64(九));伓.丹=Some(乮+仹);伓.云=Q::MAX;}let 下=self.克(仴,亐,伓,义);丧-=1;乖=乖.min(下);}if!倗{if 乯==0{return None;}continue;}let
+亠=(乖,丈==乸,伡(乯));let 侟=丑.is_none_or(|(d,t,r)|亠>(d,t,伡(r)));if 侟{丑=Some((乖,丈==乸,乯));}}丑.map(|(_,_,乯)|亏[乯])}fn 克(&self,j:&I,亐:亍,丐:乚,义:&mut 亄)->C{if j.丝().is_some(){return
+self.下(j);}match 亐{亍::伂=>{let 个=俑(j,丐,义,None,(None,None));个.业.unwrap_or_else(||self.下(j))}亍::佐|亍::俩=>{if 仝(j).is_some(){return 仂;}let mut 主=伀{丂:self.丂,乊:false,丐,亪:0,伎:份::default(),以:None,佾:偫(j),乘:None,伉:(0,0),亳:J::new(),};let
+上=主.伭(j,&[],&[],true);主.佂(&上.両,&[],C::MIN)}}}}fn 倽(两:&[产],両:&I)->M<J<乽>>{两.iter().find(|p|p.与.is_some()&&p.両.兼(両)).and_then(|p|p.与.clone())}fn 关(丳:&[乽],丠:&mut
+Vec<乽>)->O{let 久:J<_> =丠.iter().map(|r|r.丆.clone()).collect();for 乏 in 丳{if 丠.iter().any(|r|r.丆==乏.丆){continue;}丠.push(乏.clone());}丠.sort_by_key(|乏|乏.伯);丠.truncate(傿);丠.iter().map(|r|&r.丆).ne(&久)}fn
+俐(j:&I,丐:乚,义:&mut 亄)->佗{偰(j,丐,义,None)}fn 偰(j:&I,丐:乚,义:&mut 亄,乘:M<伢>,)->佗{let 偸=允(j.乀());let 予=(傒!=0&&倬(j.乀())&&仝(j).is_none()).then(||冋(j)).filter(|(_,丩)|!丩.is_empty());let
+乓=予.as_ref().map_or(j,|(丱,_)|丱);let 偟=(僣!=0&&倬(j.乀())&&仝(乓).is_none()).then(||兿(乓)).filter(|(_,丅)|!丅.is_empty());let 乓=偟.as_ref().map_or(乓,|(丱,_)|丱);let
+倻=(偸&&催!=0&&仝(乓).is_none()).then(||元(乓)).filter(|(_,丩)|!丩.is_empty());let 伄=倻.as_ref().map_or(乓,|(丱,_)|丱);let mut 个=俑(伄,丐,义,乘,(俤,債));if let Some((_,丩))=倻{个.丆.splice(0..0,丩);}if
+let Some((_,丅))=偟{个.丆.splice(0..0,丅);}if let Some((_,丩))=予{个.丆.splice(0..0,丩);}if 偸&&false{个.丆=冞(j,&个.丆);}个}fn 俑(j:&I,丐:乚,义:&mut 亄,乘:M<伢>,(乖,乬):(M<F>,M<佔>),)->佗{let
+丂=j.丟();let mut 个=佗::default();if j.丝().is_some(){return 个;}if let Some(丆)=仝(j){个.丆=丆;个.业=Some(仂);return 个;}let 串=|乷:乺|match(丐.九,丐.丹){(Some(九),Some(丹))=>Some(九+(丹-九).mul_f64(乷)),_=>None,};if
+傡.is_some_and(|丏|j.乀()>=丏){义.両();}if 义.六(j){let 丆=义.丏(j,串(0.4));let 儌=丆.iter().any(|丘|{matches!(丘,L::井{..}|L::亶{..}|L::亚{..})});let 今=傟&&!儌&&j.乀()>=傠&&j.三(丂)>=傞;if!今{个.义=true;个.丆=丆;return
+个;}义.両();}let 人=丐;let 丐=乬.filter(|乬|!乬.乃).map_or(丐,|乬|兌(丐,乬.乷));let 串=|乷:乺|match(丐.九,丐.丹){(Some(九),Some(丹))=>Some(九+(丹-九).mul_f64(乷)),_=>None,};let mut
+主=伀{丂,乊:false,丐:乚{九:串(傇),..丐},亪:0,伎:份::default(),以:None,佾:偫(j),乘,伉:(0,0),亳:{亳(j,丂)},};let mut 丠=J::new();let mut 两:J<产> =J::new();let mut 仃=J::new();let
+mut 佧=false;let mut 亹:J<乂> =J::new();let mut 兂:M<C> =None;let mut 乓=主.乘.as_ref().filter(|g|g.乓).map(|g|乂::仕(g.上.clone()));while 个.伇<傸&&(两.is_empty()||!主.予()){let
+俋=match 乓.take(){Some(亨)=>主.亹(j,&亨,&丠),None=>None,};let 上=if let Some(上)=俋{上}else if 佧{let Some(亨)=亹.pop()else{break;};match 主.亹(j,&亨,&丠){Some(上)=>上,None=>continue,}}else{主.伭(j,&丠,&仃,true)};个.伇+=1;let
+促=两.iter().any(|p|p.丆==上.丆);let first=上.first;let 俌=主.予();let mut 上=上;let mut 偆=false;let 冭=match(僡,兂){(Some(仟),Some(买))=>{let 仙=买.saturating_sub(仟);!俌&&!促&&主.佂(&上.両,&丠,仙)<=仙}_=>false,};if!俌&&!促&&!冭{let
+丳=倽(&两,&上.両).unwrap_or_else(||主.倈(&上.両));偆=关(&丳,&mut 丠);上.与=Some(丳);}if!促{两.push(上);}if 俌{break;}if!偆&&!佧{match first{Some(first)=>仃.push(first),None=>{佧=true;亹=主.以.clone().unwrap_or_default();亹.retain(|a|!仃.contains(&亠(a.丆())));let
+佽=主.佽(j,j);let 亟=|a:&乂|{主.伎.get(&亠(a.丆())).copied().unwrap_or(C::MIN)};let mut 俀=false;if!俀{亹.sort_by_key(亟);}}}}}let 儤=!主.予();个.亹=F::from(佧);个.亪=主.亪;个.丠=丠.len();个.两=两.len();let
+侲=||丐.丹.is_some_and(|t|也::now()>=t);let mut 乑:J<M<C>> =vec![None;两.len()];for 丈 in(0..两.len()).rev(){if 丈+1<两.len()&&侲(){break;}乑[丈]=Some(主.伴(&两[丈],&丠));}let
+件=|乑:&[M<C>]|{let mut 丑:M<(C,F)> =None;for(丈,业)in 乑.iter().enumerate().rev(){if let Some(业)=*业{if 丑.is_none_or(|(买,_)|业>买){丑=Some((业,丈));}}}丑};let mut
+丑=件(&乑);主.丐.九=丐.丹;while let Some((_,丈))=丑{if 两[丈].与.is_some()||侲(){break;}let 丳=倽(&两,&两[丈].両).unwrap_or_else(||主.倈(&两[丈].両));两[丈].与=Some(丳);个.倖+=1;乑[丈]=Some(主.伴(&两[丈],&丠));丑=件(&乑);}if
+let(Some((丯,仭)),Some((买,丈)))=(僆,丑){if!侲(){if let Some(丛)=主.兝(&两,&乑,&丠,(买,丈),(丯,仭)){丑=Some((乑[丛].unwrap_or(C::MIN),丛));}}}if let Some(乬)=乬.filter(|乬|!乬.乃||儤){let
+乸=丑.map(|(_,丈)|丈);let 伆=主.免(&两,&乑,&丠,(乸,乬),(人,义));if let Some(丈)=伆{丑=Some((乑[丈].unwrap_or(C::MIN),丈));}}else if let Some(亊)=乖{let 俋=也::now();for(丈,业)in
+乑.iter_mut().enumerate(){业.get_or_insert_with(||主.伴(&两[丈],&丠));}丑=件(&乑);let 乸=丑.map(|(_,丈)|丈);let 侥=主.儝(&两,&乑,&丠,(乸,亊),丐,义);if let Some(丈)=侥{丑=Some((乑[丈].unwrap_or(C::MIN),丈));}eprintln!("DEEP turn={} candidates={} leaves={} differs={} ms={:.1}",j.乀(),主.伉.0,主.伉.1,K::from(侥.is_some()&&侥!=乸),俋.elapsed
+().as_secs_f64()*1000.0);}个.业=丑.map(|(业,_)|业);if let Some((_,丈))=丑{个.偪=主.乘.as_ref().is_some_and(|g|!g.上.is_empty()&&两[丈].丆.starts_with(&g.上));个.伾=主.乘.as_ref().map_or(0,|g|{g.伾.iter().filter(|p|p.iter().all(|c|两[丈].丆.contains(c))).count()});let
+mut 乜=j.clone();for&丘 in&两[丈].丆{if 乜.乔(丘){个.丆.push(丘);}}}个}fn 公(丐:&dyn Fn(也,Z)->乚,mut 义:亄,侱:impl BufRead,佸:impl Write,)->Result<(),乨>{let mut 典=俵::default();乱(侱,佸,|伐,交,丏,乓|match
+I::read(伐,交,些::侉,丏){Ok(j)=>{let 亀=乘(&j,&mut 典);let 个=match 亀{Some(乘)=>{偰(&j,丐(乓,丏),&mut 义,Some(乘))}None=>俐(&j,丐(乓,丏),&mut 义),};eprintln!("turn {}: climbs {} tries {} memory {} checks {} forced {} strategic {} {} {:?}",丏,个.伇,个.亪,个.丠,个.倖,个.亹,K::from(个.偪),个.伾,乓.elapsed());僾(&个.丆)}Err(仳)=>{eprintln!("plan: cannot read the input: {}"
+,仳);"WAIT".to_string()}},)}#[derive(Default)]struct 俵{冽:BTreeMap<Z,F>,}struct 伢{上:J<L>,兠:O,乓:O,伾:J<J<L>>,兟:J<(F,C,C)>,偕:C,}impl 伢{fn 侂(&self,j:&I,q:F)->C{if
+self.偕==0{return 0;}let(乁,专)=(j.丁(q),j.丁(1-q));let mut 乙=0;for&(一,下,伺)in&self.兟{乙+=if 乁.test(一){下}else if 专.test(一){-下}else{伺};}self.偕*乙/4}}fn 乘(j:&I,丠:&mut
+俵)->M<伢>{let 乮=j.乀();{return None;}}const 傮:F=8;enum 傅{冺,}struct 僶{q:F,d:[K;T],乶:G,伍:G,乾:傅,冼:O,三:C,}const 傃:乺=45.0;const 傗:乺=800.0;const 俿:乺=1.0;const
+僢:乺=0.7;fn 丐(乓:也,丏:Z)->乚{if let Some(云)=冸("CG_FIXED_ITERS").ok().and_then(|n|n.trim().parse().ok()).filter(|&n|n>0){return 乚{九:None,丹:None,乖:None,云,};}let
+俐=if 丏==1{俿.min(10.0)}else{俿};let 会=(侄()*俐).min(100.0);let 党=if 丏==1{傗}else{傃};let 中=Duration::from_secs_f64(党/1000.0*会);let 乖=俤.map(|_|{let 会=侄().min(100.0);乓+Duration::from_secs_f64(傍/1000.0*会)});乚{九:Some(乓+中.mul_f64(僢)),丹:Some(乓+中),乖,云:Q::MAX,}}const
+僎:F=8;const 僈:他=他{丕:2,丢:0,三:1,丮:1,乶:2,佉:2,为:4,任:1,乪:0,侞:false,乎:像,};const 僔:Z=0;const 像:五=五::侍{仄:6};const 働:K=K::MAX;const 僊:C=1;const 僲:仯=仯::俞;const 僋:C=16;const
+僉:C=0;const 僌:F=32;fn 义()->亄{入(僌)}fn 入(亊:F)->亄{let 亲=仗::企{乱:僎,亊,乄:僈,佻:僔,};let 丼=僞.iter().map(|&乢|临{佼:働,仇:僊,佪:僋,佚:僉,..乢}).collect();亄::丽(亲,丼,临::佘).冶(僲)}fn
+main(){let 再=io::stdin();let 冎=io::stdout();if let Err(仳)=公(&丐,义(),再.lock(),冎.lock()){eprintln!("plan: {}",仳);std::process::exit(1);}}const 僳:&str="CG_TIME_SCALE";fn
+侄()->乺{全(冸(僳).ok().as_deref())}fn 全(下:M<&str>)->乺{下.and_then(|交|交.trim().parse::<乺>().ok()).filter(|会|会.is_finite()&&*会>0.0).unwrap_or(1.0)}const _:()=assert!(傖==16);const
+傖:F=16;const 傆:乺=0.4;const 僀:K=4;#[derive(Clone,Copy)]struct 伧{乪:G,倕:G,伷:G,}impl 伧{fn 仢(j:&I)->伧{let(a,伮)=偐(j,U[0]);let(b,佤)=偐(j,U[1]);let 乙=a[U[1]];let
+侴=伮[U[1]];let mut 乧=伧{乪:G::P,倕:G::P,伷:G::P,};for 一 in j.map().丗.iter(){if 伮[一]==K::MAX||佤[一]==K::MAX{continue;}if 伮[一].abs_diff(佤[一])<=1{乧.倕.丨(一);}if 伮[一].abs_diff(佤[一])<=僀{乧.伷.丨(一);}let
+兡=佌::from(伮[一])+佌::from(佤[一])==佌::from(侴);if 乙>0.0&&兡&&一!=U[0]&&一!=U[1]&&a[一]*b[一]/乙>=傆{乧.乪.丨(一);}}乧}fn 佳(&self)->G{self.乪&self.伷}}fn 冐(j:&I,冉:G)->[K;T]{let
+丗=j.map().丗;let mut 万=[K::MAX;T];let mut 亣=冉&丗;let mut 亀=亣;let mut 东=0u8;while!亀.is_empty(){for 一 in 亀.iter(){万[一]=东;}let 丄=(亀.且()&丗).不(亣);亣|=丄;亀=丄;东=东.saturating_add(1);}万}fn
+偐(j:&I,丒:F)->([乺;T],[K;T]){let 乛=冐(j,G::一(丒));let mut 乎:J<F> =j.map().丗.iter().filter(|&c|乛[c]!=K::MAX).collect();乎.sort_by_key(|&c|乛[c]);let mut 丶=[0.0;T];丶[丒]=1.0;for
+一 in 乎{if 一==丒{continue;}let 丵=G::一(一).且()&j.map().丗;丶[一]=丵.iter().filter(|&n|乛[n]!=K::MAX&&乛[n]+1==乛[一]).map(|n|丶[n]).sum();}(丶,乛)}const Y:F=12;const
+T:F=Y*Y;const 二:F=4*Y;const 亸:Q=(1<<二)-1;const 低:Q=1|1<<12|1<<24|1<<36;const 侊:Q=低<<11;const 俺:Q=(1<<Y)-1;static 偾:[[Q;3];T]=儀();const fn 儀()->[[Q;3];T]{let
+mut 偭=[[0u64;3];T];let mut 一=0;while 一<T{let(x,y)=(一%Y,一/Y);let mut 丄=[F::MAX;4];if y>0{丄[0]=一-Y;}if y+1<Y{丄[1]=一+Y;}if x>0{丄[2]=一-1;}if x+1<Y{丄[3]=一+1;}let
+mut i=0;while i<4{if 丄[i]!=F::MAX{偭[一][丄[i]/二]|=1<<(丄[i]%二);}i+=1;}一+=1;}偭}#[derive(Clone,Copy,Debug,PartialEq)]struct G([Q;3]);impl G{const P:G=G([0;3]);const
+偽:G=G([亸;3]);#[inline]fn 一(一:F)->G{let mut 乴=G::P;乴.丨(一);乴}#[inline]fn 丵(一:F)->G{G(偾[一])}#[inline]fn test(self,一:F)->O{(self.0[一/二]>>(一%二))&1!=0}#[inline]fn
+丨(&mut self,一:F){self.0[一/二]|=1<<(一%二);}#[inline]fn clear(&mut self,一:F){self.0[一/二]&=!(1<<(一%二));}#[inline]fn is_empty(self)->O{self.0[0]|self.0[1]|self.0[2]==0}#[inline]fn
+亿(self)->[Q;3]{self.0}#[inline]fn count(self)->Z{self.0[0].count_ones()+self.0[1].count_ones()+self.0[2].count_ones()}#[inline]fn 不(self,丛:G)->G{G([self.0[0]&!丛.0[0],self.0[1]&!丛.0[1],self.0[2]&!丛.0[2],])}#[inline]fn
+iter(self)->侈{侈{侷:self.0,串:0,}}#[inline]fn 但(self)->G{let[a,b,c]=self.0;G([(a>>Y)|((b&俺)<<(二-Y)),(b>>Y)|((c&俺)<<(二-Y)),c>>Y,])}#[inline]fn 佅(self)->G{let[a,b,c]=self.0;G([(a<<Y)&亸,((b<<Y)&亸)|(a>>(二-Y)),((c<<Y)&亸)|(b>>(二-Y)),])}#[inline]fn
+俅(self)->G{let[a,b,c]=self.0;G([(a>>1)&!侊&亸,(b>>1)&!侊&亸,(c>>1)&!侊&亸,])}#[inline]fn 俆(self)->G{let[a,b,c]=self.0;G([(a<<1)&!低&亸,(b<<1)&!低&亸,(c<<1)&!低&亸,])}#[inline]fn
+且(self)->G{let l=self;l.但()|l.佅()|l.俅()|l.俆()}}impl BitAnd for G{type Output=G;#[inline]fn bitand(self,丛:G)->G{G([self.0[0]&丛.0[0],self.0[1]&丛.0[1],self.0[2]&丛.0[2],])}}impl
 BitOr for G{type Output=G;#[inline]fn bitor(self,丛:G)->G{G([self.0[0]|丛.0[0],self.0[1]|丛.0[1],self.0[2]|丛.0[2],])}}impl BitOrAssign for G{#[inline]fn bitor_assign(&mut
-self,丛:G){*self=*self|丛;}}impl Not for G{type Output=G;#[inline]fn not(self)->G{G::偺.丐(self)}}struct 侄{侳:[Q;3],丱:F,}impl Iterator for 侄{type Item=F;#[inline]fn
-next(&mut self)->O<F>{let l=self;while l.丱<3{let 佨=l.侳[l.丱];if 佨!=0{l.侳[l.丱]=佨&(佨-1);return Some(l.丱*事+佨.trailing_zeros()as F);}l.丱+=1;}None}}#[derive(Clone,Copy,PartialEq)]enum
-L{亥{两:Z,x:J,y:J},亓{七:J,x:J,y:J},亴{x:J,y:J},亙{x:J,y:J},}impl L{fn 冑(&self)->乧{match*self{L::亥{两,x,y}=>format!("MOVE {} {x} {y}",两),L::亓{七,x,y}=>format!("TRAIN {} {x} {y}",七),L::亴{x,y}=>format!("BUILD MINE {x} {y}"),L::亙{x,y}=>format!("BUILD TOWER {x} {y}"),}}}fn
-僸(丆:&[L])->乧{if 丆.is_empty(){return "WAIT".to_string();}let mut 乆=乧::with_capacity(16*丆.len());for(丈,丘)in 丆.iter().enumerate(){if 丈>0{乆.push(';');}乆.push_str(&丘.冑());}乆}#[derive(Clone,Copy,PartialEq,Default)]enum
-亚{住,冮,僶,#[default]侅,}impl 亚{fn 京(self)->J{match self{亚::住=>1,_=>3,}}fn 佑(self)->M{matches!(self,亚::僶|亚::侅)}fn 伤(self)->M{self==亚::侅}}const 些:J=J::MAX;struct
-什{乷:G,丗:G,个:G,乕:Box<[J]>,专:[[[J;4];T];2],}thread_local!{static 傱:RefCell<O<Arc<什>>> =const{RefCell::new(None)};}impl 什{fn 兹(乷:G,个:G)->Arc<什>{傱.with(|今|{let
-mut 今=今.borrow_mut();if let Some(伏)=今.as_ref(){if 伏.乷==乷&&伏.个==个{return Arc::clone(伏);}}let 伏=Arc::new(什::何(乷,个));*今=Some(Arc::clone(&伏));伏})}fn 何(乷:G,个:G)->什{let
-丗=!乷;const 僞:[[(亿,亿);4];2]=[[(0,-1),(1,0),(0,1),(-1,0)],[(0,1),(-1,0),(0,-1),(1,0)],];let mut 专=[[[些;4];T];2];for(q,丞)in 僞.iter().enumerate(){for 一 in
-丗.iter(){let(x,y)=((一%Y)as 亿,(一/Y)as 亿);let mut 丵=0;for&(侣,侤)in 丞{let(伷,伸)=(x+侣,y+侤);if(0..Y as 亿).contains(&伷)&&(0..Y as 亿).contains(&伸){let 丄=伸 as F*Y+伷
-as F;if 丗.test(丄){专[q][一][丵]=丄 as J;丵+=1;}}}}}let mut 乕=vec![些;T*T].into_boxed_slice();let mut 侻=[0u8;T];for 丒 in 丗.iter(){let 代=&mut 乕[丒*T..(丒+1)*T];代[丒]=0;侻[0]=丒
-as J;let(mut 侪,mut 俆)=(0,1);while 侪<俆{let 一=侻[侪]as F;侪+=1;for&丄 in&专[0][一]{if 丄!=些&&代[丄 as F]==些{代[丄 as F]=代[一]+1;侻[俆]=丄;俆+=1;}}}}什{乷,丗,个,乕,专,}}#[inline]fn
-乕(&self,丒:F,九:F)->J{self.乕[丒*T+九]}}const 傻:Z=100;const 亳:C=15;const 僲:[C;3]=[1,4,20];const U:[F;2]=[0,T-1];#[derive(Clone,Copy,PartialEq)]enum 也{亍(F),佇,}enum
-亊{侐,侏(F),佋(F),}#[derive(Clone)]struct I{map:Arc<什>,丷:亚,不:[G;2],丁:[G;2],举:G,乤:G,丅:[G;2],七:[G;3],亭:G,仧:[Z;T],三:[C;2],丢:[C;2],丟:F,乁:Z,仞:Z,丝:O<也>,仝:M,伲:[M;2],}impl
-I{fn 共(&self,丛:&I)->M{let l=self;Arc::ptr_eq(&l.map,&丛.map)&&l.丷==丛.丷&&l.不==丛.不&&l.丁==丛.丁&&l.举==丛.举&&l.乤==丛.乤&&l.丅==丛.丅&&l.七==丛.七&&l.亭==丛.亭&&l.仧==丛.仧&&l.三==丛.三&&l.丢==丛.丢&&l.丟==丛.丟&&l.乁==丛.乁&&l.仞==丛.仞&&l.丝==丛.丝}}fn
-儱(mut 丫:G,不:G)->G{loop{let 丄=(丫|丫.专())&不;if 丄==丫{return 丫;}丫=丄;}}fn 儽(兀:G,一:F)->M{const 僖:[(亿,亿);8]=[(0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1),];let
-仍=Y as 亿;let(x,y)=((一%Y)as 亿,(一/Y)as 亿);let mut 伱=[false;8];for(侹,&(侣,侤))in 伱.iter_mut().zip(僖.iter()){let(伷,伸)=(x+侣,y+侤);*侹=(0..仍).contains(&伷)&&(0..仍).contains(&伸)&&兀.test((伸*仍+伷)as
-F);}let Some(乑)=伱.iter().position(|&侹|!侹)else{return true;};let mut 偔=0;let mut 乛=false;let mut 佤=false;for 东 in 1..=8{let 丱=(乑+东)%8;if 伱[丱]{if!佤{佤=true;乛=false;}乛|=丱%2==0;}else
-if 佤{佤=false;偔+=F::from(乛);}}偔<=1}fn 倫(丫:G,不:G,一:F)->G{let 乃=G::乃(一);if!(乃&丫).is_empty()&&(乃&不).丐(丫).is_empty(){丫|G::一(一)}else{儱(丫,不)}}fn 亝(不:G,伊:F)->G{if!不.test(伊){return
-G::P;}let mut 丫=G::一(伊);loop{let 丄=(丫|丫.专())&不;if 丄==丫{return 丫;}丫=丄;}}impl I{fn 丟(&self)->F{self.丟}fn 乁(&self)->Z{self.乁}fn 丝(&self)->O<也>{self.丝}fn 丷(&self)->亚{self.丷}fn
-休(&self,q:F)->C{let l=self;let 丅=l.丅[q];l.三[q]+10*C::from((丅&l.七[0]).count())+20*C::from((丅&l.七[1]).count())+30*C::from((丅&l.七[2]).count())}fn 三(&self,q:F)->C{self.三[q]}fn
-丢(&self,q:F)->C{self.丢[q]}fn 俐(&self,q:F)->F{self.丅[q].count()as F}fn map(&self)->&什{&self.map}fn 丙(&self,q:F)->G{self.不[q]}fn 丁(&self,q:F)->G{self.丁[q]}fn
-丅(&self,q:F)->G{self.丅[q]}fn 仦(&self,一:F)->O<(Z,J)>{let l=self;(l.丅[0]|l.丅[1]).test(一).then(||(l.仧[一],l.侱(一)))}fn 亡(&self)->G{self.丅[self.丟]&self.亭}fn
-丨(&self)->G{self.举}fn 乥(&self)->G{self.乤}fn 冚(&self,一:F)->O<J>{(一<T&&(self.丅[0]|self.丅[1]).test(一)).then(||self.侱(一))}fn 仏(&self,七:J)->G{debug_assert!((1..=3).contains(&七));self.七[F::from(七)-1]}fn
-冁(&mut self,q:F){let l=self;let 冠=l.仝;if l.仝{debug_assert_eq!(l.丁,[亝(l.不[0],U[0]),亝(l.不[1],U[1])]);}else{l.丁=[亝(l.不[0],U[0]),亝(l.不[1],U[1])];l.仝=true;}let
-儓=l.丅[q].丐(l.丁[q]);l.侾(儓);if!(冠&&l.伲==[true;2]){l.倐();}debug_assert_eq!(l.丢,[l.佥(0),l.佥(1)]);l.三[q]+=l.丢[q];if l.三[q]<0{l.三[q]=0;l.侾(l.丅[q]);l.伲[q]=false;}l.亭|=l.丅[q];}fn
-倐(&mut self){for q in 0..2{self.倏(q);}}fn 倏(&mut self,q:F){self.丢[q]=self.佥(q);self.伲[q]=true;}fn 佥(&self,q:F)->C{let l=self;let 丁=l.丁[q];let 丅=丁&l.丅[q];let
-mut 丢=C::from(丁.count())+4*C::from((丁&l.举).count());for(七,农)in 僲.iter().enumerate(){丢-=农*C::from((丅&l.七[七]).count());}丢}fn 佝(&mut self){let l=self;if l.丝.is_some(){return;}if
-l.丟==1{if l.乁>=傻{l.丝=Some(match l.休(0).cmp(&l.休(1)){俒=>也::亍(0),俓=>也::亍(1),俑=>也::佇,});return;}l.乁+=1;}l.丟=1-l.丟;l.冁(l.丟);}fn 侺(&mut self,丆:&[L]){let l=self;if
-l.丝.is_some(){return;}let 侦=l.仞;for&丘 in 丆{if l.儙(丘,侦){continue;}l.乒(丘);if l.丝.is_some(){return;}}l.佝();}fn 儙(&self,丘:L,侦:Z)->M{let l=self;match 丘{L::亥{两,x,y}=>{l.企(x,y).is_none()||两>=侦||l.倥(l.丟,两).is_none()}L::亓{七,x,y}=>{l.企(x,y).is_none()||七==0||七>l.丷.京()}L::亴{x,y}|L::亙{x,y}=>{l.企(x,y).is_none()}}
-}#[inline]fn 企(&self,x:J,y:J)->O<F>{let(x,y)=(F::from(x),F::from(y));(x<Y&&y<Y&&!self.map.乷.test(y*Y+x)).then_some(y*Y+x)}fn 倥(&self,q:F,两:Z)->O<F>{self.丅[q].iter().find(|&一|self.仧[一]==两)}#[inline]fn
-侱(&self,一:F)->J{if self.七[0].test(一){1}else if self.七[1].test(一){2}else{3}}fn 伦(&self,义:F)->G{let 乥=self.乤&self.不[义];let 丁=self.丁[义];乥|(丁&(丁&乥).专())}fn
-亅(&self,q:F,七:J)->G{let l=self;debug_assert!((1..=3).contains(&七));let 义=1-q;let 丅=l.丅[0]|l.丅[1];let 伮=l.仚();let 写=match 七{1 if l.丷==亚::住=>l.七[1]|l.七[2],1=>丅,2=>l.七[1]|l.七[2],_=>G::P,};let
-亅=伮|l.不[义].丐(写);if 七<3{亅.丐(l.伦(义))}else{亅}}fn 佞(&self,q:F)->[G;3]{let l=self;let 义=1-q;let 丅=l.丅[0]|l.丅[1];let 伮=l.仚();let 世=l.不[义];let 从=l.七[1]|l.七[2];let
-冡=if l.丷==亚::住{从}else{丅};let 伦=l.伦(义);let 仭=[(伮|世.丐(冡)).丐(伦),(伮|世.丐(从)).丐(伦),伮|世,];debug_assert!((1..=3u8).all(|七|仭[F::from(七)-1]==l.亅(q,七)));仭}fn 佖(&self,q:F,七:J,一:F)->M{let
-l=self;let 义=1-q;let 倮=l.丅[0].test(一)||l.丅[1].test(一);let 倊=if l.不[义].test(一){let 从=l.七[1].test(一)||l.七[2].test(一);let 儀=match 七{1 if l.丷==亚::住=>!从,1=>!倮,2=>!从,_=>true,};儀&&(七>=3||!l.億(义,一))}else{l.map.丗.test(一)&&!倮&&!l.举.test(一)&&!l.乤.test(一)&&一!=U[0]&&一!=U[1]};debug_assert_eq!(倊,l.亅(q,七).test(一));
-倊}fn 億(&self,义:F,一:F)->M{let l=self;let 伈=|丱:F|l.乤.test(丱)&&l.丁[义].test(丱);l.乤.test(一)||(l.丁[义].test(一)&&l.map.专[0][一].iter().take_while(|&&丄|丄!=些).any(|&丄|伈(F::from(丄))))}fn
-倿(&self,q:F,一:F)->M{let 丁=self.丁[q];丁.test(一)||!(G::乃(一)&丁).is_empty()}fn 伵(&self,q:F)->G{self.丁[q]|self.丁[q].专()}fn 仚(&self)->G{let l=self;let 丅=l.丅[0]|l.丅[1];let
-儶=G::一(U[0])|G::一(U[1]);l.map.丗.丐(丅|l.举|l.乤|儶)}fn 乒(&mut self,丘:L)->M{let l=self;if l.丝.is_some(){return false;}let q=l.丟;let 仙=match 丘{L::亓{七,x,y}=>l.冔(q,七,x,y),L::亥{两,x,y}=>l.兏(q,两,x,y),L::亴{x,y}=>l.何(q,true,x,y),L::亙{x,y}=>l.何(q,false,x,y),};let
-Some(仙)=仙 else{return false;};match 仙{亊::侐=>{}亊::侏(一)if l.仝=>{l.丁[q]=倫(l.丁[q],l.不[q],一);}亊::佋(一)if l.仝=>{l.丁[q]=倫(l.丁[q],l.不[q],一);let 世=l.丁[1-q];l.丁[1-q]=if!世.test(一){世}else
-if 一!=U[1-q]&&儽(世,一){世.丐(G::一(一))}else{亝(l.不[1-q],U[1-q])};}亊::侏(_)=>l.丁[q]=亝(l.不[q],U[q]),亊::佋(_)=>{l.丁=[亝(l.不[0],U[0]),亝(l.不[1],U[1])];}}debug_assert!(!l.仝||l.丁==[亝(l.不[0],U[0]),亝(l.不[1],U[1])]);if
-matches!(仙,亊::佋(_)){l.倐();}else{l.倏(q);}if!l.不[0].test(U[0]){l.丝=Some(也::亍(1));}else if!l.不[1].test(U[1]){l.丝=Some(也::亍(0));}true}fn 侾(&mut self,且:G){let
-l=self;l.丅[0]=l.丅[0].丐(且);l.丅[1]=l.丅[1].丐(且);for 七 in&mut l.七{*七=七.丐(且);}l.亭=l.亭.丐(且);}fn 偫(&mut self,q:F,一:F)->亊{let l=self;if(l.丅[0]|l.丅[1]).test(一){l.侾(G::一(一));}debug_assert!(!l.亭.test(一));l.举.clear(一);l.乤.clear(一);let
-义=1-q;if l.不[义].test(一){l.不[义].clear(一);l.不[q].丧(一);亊::佋(一)}else if l.不[q].test(一){亊::侐}else{l.不[q].丧(一);亊::侏(一)}}fn 冔(&mut self,q:F,七:J,x:J,y:J)->O<亊>{let
-l=self;if 七==0||七>l.丷.京(){return None;}let 一=l.企(x,y)?;let 上=10*C::from(七);if l.三[q]<上||!l.倿(q,一)||!l.佖(q,七,一){return None;}let 仙=l.偫(q,一);l.偉(q,七,一,l.仞);l.仞=l.仞.saturating_add(1);l.三[q]-=上;Some(仙)}fn
-偉(&mut self,q:F,七:J,一:F,两:Z){self.丅[q].丧(一);self.七[F::from(七)-1].丧(一);self.仧[一]=两;}fn 兏(&mut self,q:F,两:Z,x:J,y:J)->O<亊>{let l=self;let 丕=l.企(x,y)?;let
-丒=l.倥(q,两)?;if!l.亭.test(丒){return None;}let 七=l.侱(丒);let 乃=l.map.专[q][丒];if 乃.contains(&(丕 as J))&&!l.佖(q,七,丕){return None;}let mut 丑=l.map.乕(丒,丕);let
-mut 伬=None;for&丄 in 乃.iter().take_while(|&&丄|丄!=些){let 丄=F::from(丄);let 乕=l.map.乕(丄,丕);if 乕<丑&&l.佖(q,七,丄){丑=乕;伬=Some(丄);}}let 伬=伬?;let 仙=l.偫(q,伬);l.丅[q].clear(丒);l.七[F::from(七)-1].clear(丒);l.亭.clear(丒);l.偉(q,七,伬,两);Some(仙)}fn
-何(&mut self,q:F,举:M,x:J,y:J)->O<亊>{let l=self;let 侗=if 举{l.丷.佑()}else{l.丷.伤()};let 一=l.企(x,y)?;let 兙=l.map.个.test(一);if!侗||l.三[q]<亳||兙!=举||!l.不[q].test(一)||!l.倿(q,一)||!l.仚().test(一){return
-None;}if 举{l.举.丧(一);}else{l.乤.丧(一);}l.三[q]-=亳;Some(亊::侐)}}const 傷:C=1000000000;const 例:C=0;const 僀:C=1;const 僮:C=2;impl I{fn read(伋:&str,与:&str,丷:亚,乁:Z,)->Result<I,乧>{let
-mut 个=K::new();let mut 之=伋.lines();let 丵=価(&mut 之,"mine spot count")?;for _ in 0..丵{let[x,y]=介(伒(&mut 之,"a mine spot")?,"a mine spot")?;个.push((佚(x)?,佚(y)?));}倠(之,"the initial input")?;let
-mut 之=与.lines();let mut 侫=[0i64;4];for(下,买)in 侫.iter_mut().zip(["gold","income","opponent's gold","opponent's income",]){let[侸]=介(伒(&mut 之,买)?,买)?;if 侸.abs()>傷{return
-Err(format!("{}: {} is out of range",买,侸));}*下=侸;}let mut 乷=G::P;let mut 且=[G::P;2];let mut 丁=[G::P;2];for y in 0..Y{let 代=伒(&mut 之,"a map row")?.trim();if
-代.len()!=Y{return Err(format!("map row {y} is not {} characters: {:?}",Y,代));}for(x,伽)in 代.bytes().enumerate(){let 一=y*Y+x;match 伽{b'#'=>乷.丧(一),b'.'=>{}b'O'|b'o'|b'X'|b'x'=>{let
-亃=F::from(伽==b'X'||伽==b'x');且[亃].丧(一);if 伽.is_ascii_uppercase(){丁[亃].丧(一);}}_=>{return Err(format!("map row {y} has {:?} at {x}",伽 as char))}}}}let 儅=価(&mut
-之,"building count")?;let mut 五=K::new();for _ in 0..儅{let 介=介(伒(&mut 之,"a building")?,"a building")?;五.push(介);}let 俐=価(&mut 之,"unit count")?;let mut 丅=K::new();for
-_ in 0..俐{let 介=介(伒(&mut 之,"a unit")?,"a unit")?;丅.push(介);}倠(之,"the turn's input")?;let 偄=五.iter().find(|倆|倆[0]==0&&倆[1]==例).ok_or("the bot's own HQ is not among the buildings")?;let
-倱=侜(偄[2],偄[3],乷)?;let q=U.iter().position(|&伊|伊==倱).ok_or_else(||format!("the bot's HQ is at cell {}, not in a corner",倱))?;let mut 偞=G::P;for(x,y)in 个{if
-乷.test(y*Y+x){return Err(format!("mine spot ({x}, {y}) is a void cell"));}偞.丧(y*Y+x);}let 侓=|亃:F|if 亃==0{q}else{1-q};let mut j=I{map:什::兹(乷,偞),丷,不:[G::P;2],丁:[G::P;2],举:G::P,乤:G::P,丅:[G::P;2],七:[G::P;3],亭:G::P,仧:[0;T],三:[0;2],丢:[0;2],丟:q,乁,仞:1,丝:None,仝:false,伲:[false;2],};for
-亃 in 0..2{let 亯=侓(亃);j.不[亯]=且[亃];j.丁[亯]=丁[亃];j.三[亯]=侫[2*亃];j.丢[亯]=侫[2*亃+1];}let mut 偁=G::P;for[亯,亏,x,y]in 五{let 亃=偐(亯)?;let 一=侜(x,y,乷)?;if!且[亃].test(一){return
-Err(format!("building at ({x}, {y}) is not on its owner's cell"));}if 偁.test(一){return Err(format!("two buildings at ({x}, {y})"));}偁.丧(一);match 亏{例 if
-一==U[侓(亃)]=>{}例=>{return Err(format!("an HQ at ({x}, {y}), not in its owner's corner"))}僀=>j.举.丧(一),僮=>j.乤.丧(一),_=>return Err(format!("unknown building type {}",亏)),}}let
-mut 丯=G::P;let mut 佧=0u32;for[亯,两,七,x,y]in 丅{let 亃=偐(亯)?;let 一=侜(x,y,乷)?;if!且[亃].test(一){return Err(format!("unit at ({x}, {y}) is not on its owner's cell"));}if
-丯.test(一){return Err(format!("two units at ({x}, {y})"));}if!(1..=3).contains(&七){return Err(format!("unit level {} is not 1, 2 or 3",七));}let 两=Z::try_from(两).map_err(|_|format!("unit id {} is out of range",两))?;if
-丯.iter().any(|丛|j.仧[丛]==两){return Err(format!("two units have id {}",两));}丯.丧(一);j.丅[侓(亃)].丧(一);j.七[七 as F-1].丧(一);j.仧[一]=两;佧=佧.max(两);}if!丯.is_empty(){j.仞=佧.checked_add(1).ok_or_else(||format!("unit id {} is out of range",佧))?;}j.亭=j.丅[q];j.仝=j.丁==[亝(j.不[0],U[0]),亝(j.不[1],U[1])];j.伲=[0,1].map(|q|j.
-丢[q]==j.佥(q));Ok(j)}}fn 伒<'a>(之:&mut Lines<'a>,买:&str)->Result<&'a str,乧>{之.next().ok_or_else(||format!("the text ends before {}",买))}fn 倠(mut 之:Lines<'_>,买:&str)->Result<(),乧>{match
-之.find(|乆|!乆.trim().is_empty()){Some(乆)=>Err(format!("extra text after the end of {}: {:?}",买,乆)),None=>Ok(()),}}fn 介<const N:F>(乆:&str,买:&str)->Result<[C;N],乧>{let
-mut 亾=乆.split_whitespace();let mut 仨=[0i64;N];for 下 in&mut 仨{let 交=亾.next().ok_or_else(||format!("{}: expected {N} numbers in {:?}",买,乆))?;*下=交.parse().map_err(|_|format!("{}: {:?} is not an integer",买,交))?;}if
-亾.next().is_some(){return Err(format!("{}: expected {N} numbers in {:?}",买,乆));}Ok(仨)}fn 価(之:&mut Lines<'_>,买:&str)->Result<F,乧>{let[丵]=介(伒(之,买)?,买)?;F::try_from(丵).ok().filter(|&丵|丵<=T).ok_or_else(||format!("{}: {} is out of range",买,丵))}fn
-佚(下:C)->Result<F,乧>{F::try_from(下).ok().filter(|&下|下<Y).ok_or_else(||format!("coordinate {} is off the map",下))}fn 侜(x:C,y:C,乷:G)->Result<F,乧>{let 一=佚(y)?*Y+佚(x)?;if
-乷.test(一){return Err(format!("({x}, {y}) is a void cell"));}Ok(一)}fn 偐(亯:C)->Result<F,乧>{match 亯{0=>Ok(0),1=>Ok(1),_=>Err(format!("owner {} is not 0 or 1",亯)),}}const
-傡:C=15;const 僂:C=6;const 俶:C=10;const 僘:J=3;const 僧:M=false;const 傦:C=0;const fn 佣(q:F)->F{if q==0{1}else{T-2}}const fn 俎(亂:M,一:F)->F{if 亂{T-1-一}else{一}}fn
-冎(亂:M,且:G)->K<F>{let mut 万:K<F> =且.iter().collect();if 亂{万.reverse();}万}#[derive(Clone,Copy)]struct 临{乎:C,余:C,倓:J,侬:C,佢:C,倻:C,佶:J,倒:C,們:C,佐:C,伇:C,优:C,乐:C,伌:C,以:C,仅:C,佼:M,佬:M,佣:C,}impl
-临{const fn 亂(&self,q:F)->M{if q==1{self.佼}else{self.佬}}const 低:临=临{乎:3,余:2,倓:12,侬:4,佢:傡,倻:僂,佶:僘,倒:2,們:2,佐:0,伇:0,优:0,乐:0,伌:0,以:0,仅:0,佼:僧,佬:false,佣:傦,};const
-fn 冨(self,伇:C,优:C,乐:C)->临{临{伇,优,乐,..self}}const fn 冧(self,伌:C,以:C)->临{临{伌,以,..self}}}fn 佁(一:F)->(J,J){((一%Y)as J,(一/Y)as J)}fn 乳(j:&I,丒:G)->[J;T]{let mut
-乙=[J::MAX;T];let 丗=j.map().丗;let mut 习=丒&丗;let mut 丯=习;let mut d=0u8;while!习.is_empty(){for 一 in 习.iter(){乙[一]=d;}let 丄=(习.专()&丗).丐(丯);丯|=丄;习=丄;d=d.saturating_add(1);}乙}fn
-優(j:&I)->J{let 乙=乳(j,j.丙(0));j.丙(1).iter().map(|一|乙[一]).min().unwrap_or(J::MAX)}struct 仗<'a>{乡:&'a 临,丂:F,世:[J;T],伙:[J;T],乀:G,乛:G,並:G,个:G,丅:G,}impl 仗<'_>{fn
-主<'a>(j:&I,乡:&'a 临)->仗<'a>{let 丂=j.丟();let 举=乳(j,j.丙(丂));let 世=乳(j,j.丙(1-丂));let 伙=乳(j,G::一(U[1-丂]));let 乀=j.map().丗.丐(j.丙(0)|j.丙(1));let mut 乛=G::P;for
-一 in 乀.iter(){if 举[一]<=世[一]{乛.丧(一);}}仗{乡,丂,世,伙,乀,乛,並:j.丙(丂),个:j.map().个,丅:j.丅(丂),}}fn 下(&self,一:F)->C{let l=self;let p=l.乡;let 乎=C::from((G::一(一).专()&l.乀).count());let
-仂=p.倓;let 余=C::from(仂)-C::from(l.世[一].min(仂));let 伊=if p.侬>0{C::from(l.伙[一].min(30))/p.侬}else{0};let 不=C::from((G::一(一).专()&l.並).count());let 乆=if 不<=1{p.优}else{0};let
-乐=if l.个.test(一){p.乐}else{0};let 乐=if 一==佣(l.丂)&&l.个.test(一){乐+p.佣}else{乐};let 佻=if 乎==0{p.伌}else{0};let 以=p.以*(22-C::from(l.伙[一].min(22)));let 仅=p.仅*C::from((G::一(一).专()&l.丅).count());p.乎*乎+p.余*余-伊+p.伇*不-乆+乐-佻+以-仅}fn
-丑(&self,且:G)->O<F>{let 冉=self.乡.亂(self.丂);且.iter().max_by_key(|&一|(self.下(一),伝(俎(冉,一))))}fn 侟(&mut self,一:F){let l=self;l.乀.clear(一);l.乛.clear(一);l.並.丧(一);l.丅.丧(一);}}fn
-伻(j:&mut I,丘:L,万:&mut Vec<L>)->M{let 俺=j.乒(丘);if 俺{万.push(丘);}俺}fn 东(j:&mut I,丒:F,九:F,万:&mut Vec<L>)->M{let Some((两,_))=j.仦(丒)else{return false;};let(x,y)=佁(九);伻(j,L::亥{两,x,y},万)}fn
-军(h:C,k:C)->C{let k=k.clamp(0,(h-1).max(0));k*h-k*(k+1)/2-俶}#[derive(Clone,Copy)]enum 乼{传,仓{丨:J,丅:J},}fn 俏(j:&I,乡:&临,付:乼)->K<L>{let mut 乚=j.clone();let
-mut 与=仗::主(j,乡);let mut 万=K::new();亮(&mut 乚,&mut 与,&mut 万);match 付{乼::传=>兦(&mut 乚,&mut 与,&mut 万),乼::仓{丨,丅}=>{儤(&mut 乚,&mut 与,丨,丅,&mut 万)}}万}fn 亮(j:&mut
-I,与:&mut 仗<'_>,万:&mut Vec<L>){let 丂=与.丂;let mut 仉:K<F> =K::new();loop{let 久=j.亅(丂,1);let mut 仳:O<(Z,F)> =None;for 丒 in 冎(与.乡.亂(丂),j.亡()){if 仉.contains(&丒){continue;}let
-仌=(G::一(丒).专()&与.乀&久).count();if 仌==0{仉.push(丒);}else if 仳.is_none_or(|(n,_)|仌<n){仳=Some((仌,丒));}}let Some((_,丒))=仳 else{break;};与.丅.clear(丒);match 与.丑(G::一(丒).专()&与.乀&久){Some(九)if
-东(j,丒,九,万)=>与.侟(九),_=>{与.丅.丧(丒);仉.push(丒);}}}for 丒 in 仉{if!j.亡().test(丒){continue;}let 丕=[与.乛,与.乀].into_iter().find_map(|且|{且.iter().min_by_key(|&一|{(j.map().乕(丒,一),俎(与.乡.亂(丂),一),)})});if
-let Some(丕)=丕{东(j,丒,丕,万);}}}fn 兦(j:&mut I,与:&mut 仗<'_>,万:&mut Vec<L>){let 丂=与.丂;let p=与.乡;let h=(p.佢-C::from(j.乁())).max(p.倻);let 冏=(C::from(優(j))-p.倒).max(0)/p.們.max(1)+p.佐;loop{let
-三=j.三(丂);let 丅=j.俐(丂)as C;let 件=C::from(与.乛.count());let 一=与.丑(j.伵(丂)&与.乀&j.亅(丂,1));let 偱=军(h,(件/(丅+1)).min(冏));let 個=一.is_some()&&三>=俶&&偱>0;let 值=4*h-亳;let
-乐=倽(j,与);let 儊=乐.is_some()&&三>=亳&&值>0;if 儊&&(!個||值>=偱){let(x,y)=佁(乐.unwrap_or_default());if 伻(j,L::亴{x,y},万){continue;}break;}let Some(一)=一.filter(|_|個)else{break;};let(x,y)=佁(一);if!伻(j,L::亓{七:1,x,y},万){break;}与.侟(一);}}fn
-倽(j:&I,与:&仗<'_>)->O<F>{let 丂=与.丂;(j.map().个&j.丁(丂)&j.仚()).iter().filter(|&乐|与.世[乐]>与.乡.佶).min_by_key(|&乐|{(j.map().乕(U[丂],乐),俎(与.乡.亂(丂),乐),)})}fn 儤(j:&mut
-I,与:&mut 仗<'_>,丨:J,丅:J,万:&mut Vec<L>,){let 丂=与.丂;for _ in 0..丨{let Some(乐)=倽(j,与)else{break;};let(x,y)=佁(乐);if!伻(j,L::亴{x,y},万){break;}}for _ in 0..丅{let
-Some(一)=与.丑(j.伵(丂)&与.乀&j.亅(丂,1))else{break;};let(x,y)=佁(一);if!伻(j,L::亓{七:1,x,y},万){break;}与.侟(一);}}fn 亢(j:&I)->M{if j.丝().is_some(){return false;}let 丂=j.丟();let
-三=j.三(丂);let 丹=仼::主(j,丂,true);j.丙(1-丂).iter().any(|一|丹.上[一]<=三)}#[derive(Clone,Copy)]struct 乊{予:J,付:乼,}const 俔:J=J::MAX;const 傁:[乼;8]=[乼::传,乼::仓{丨:0,丅:0},乼::仓{丨:0,丅:1},乼::仓{丨:0,丅:2},乼::仓{丨:0,丅:俔,},乼::仓{丨:1,丅:0},乼::仓{丨:1,丅:1},乼::仓{丨:1,丅:俔,},];struct
-俛<'a>{为:&'a[临],伴:临,乗:乊,仆:O<乞>,兵:伢,}impl 俛<'_>{fn 乡(&self,东:乊)->&临{&self.为[F::from(东.予)%self.为.len()]}fn 丆(&self,j:&I,东:乊)->K<L>{俏(j,self.乡(东),东.付)}}fn
-俀(j:&I,丂:F)->Q{let mut hash:Q=0xcbf29ce484222325;let mut 侵=|交:Q|hash=(hash^交).wrapping_mul(0x0100000001b3);for(冊,乲)in[j.丙(丂),j.丅(丂),j.丨()].into_iter().enumerate(){for
-一 in 乲.iter(){侵(((冊 as Q)<<8)|一 as Q);}侵(0xff);}侵(j.三(丂)as Q);hash}enum 他{仾{乯:F,争:F,乂:仕,併:Z,},}enum 们{修,俖,}struct 亄{亰:他,为:K<临>,伴:临,丌:K<乊>,你:K<Q>,伕:F,丣:Z,伾:们,伔:M,}impl
-亄{fn 主(亰:他,为:K<临>,伴:临)->亄{亄{亰,为,伴,丌:K::new(),你:K::new(),伕:0,丣:0,伾:们::修,伔:false,}}fn 冩(mut self,伾:们)->亄{self.伾=伾;self}fn 兤(&mut self,j:&I)->M{let l=self;let
-兼=matches!(l.亰,他::仾{..});let 入=!兼&&l.丣>0&&l.伕>=l.你.len();if!l.伔&&(入||亢(j)){l.伔=true;}!l.伔}fn 両(&mut self){self.伔=true;}fn 与(&mut self,j:&I,仆:O<乞>)->K<L>{let
-l=self;if l.丣==0&&matches!(l.亰,他::仾{..}){let 丂=j.丟();let 價=match l.伾{们::修=>false,们::俖=>丂==1,};if 價{let 亂=免(j,丂);for 乡 in l.为.iter_mut(){if 丂==1{乡.佼=亂;}else{乡.佬=亂;}}}}let
-候=俛{为:&l.为,伴:l.伴,乗:乊{予:0,付:乼::传,},仆,兵:伢::傋,};let 丂=j.丟();let 党=l.你.get(l.伕)==Some(&俀(j,丂));let 儣=matches!(l.亰,他::仾{併,..}if 併>0&&j.乁()>=併);if!党||儣{let first=l.丣==0;l.丌=match
-l.亰{他::仾{乯,争,乂,..}=>{let 乂=&乂;let 乗=僕;let mut 丞=丌(j,&l.为,乗,乯,争,仆,乂,);丞.resize(乯,乗);丞}};l.你=match l.亰{他::仾{..}=>兽(j,&l.为,&l.丌),};l.伕=0;l.丣+=1;}let 东=l.丌.get(l.伕).copied().unwrap_or(候.乗);l.伕+=1;候.丆(j,东)}}fn
-兽(j:&I,为:&[临],丌:&[乊])->K<Q>{let 丂=j.丟();let mut 倴=K::with_capacity(丌.len());let mut 亲=j.clone();for&东 in 丌{if 亲.丝().is_some(){break;}倴.push(俀(&亲,丂));亲=侔(&亲,&丆(&亲,为,东));}倴}const
-僯:C=3;struct 伢{乯:C,}impl 伢{const 傋:伢=伢{乯:僯};}fn 丞(j:&I,丒:G)->[J;T]{let 丗=j.map().丗;let mut 乙=[J::MAX;T];let mut 习=丒&丗;let mut 丯=习;let mut d=0u8;while!习.is_empty(){for
-一 in 习.iter(){乙[一]=d;}let 丄=(习.专()&丗).丐(丯);丯|=丄;习=丄;d=d.saturating_add(1);}乙}fn 冟(j:&I,q:F)->C{let 並=丞(j,j.丁(q));let 世=丞(j,j.丁(1-q));j.map().丗.iter().map(|一|match
-並[一].cmp(&世[一]){_ if 並[一]==J::MAX=>0,俓=>2,俑=>1,俒=>0,}).sum()}const 僙:[临;27]=为();const 僕:乊=乊{予:16,付:乼::传,};const fn 为()->[临;27]{let 伇=[0,2,4];let 优=[0,3,6];let
-以=[0,1,2];let mut 万=[临::低;27];let mut i=0;while i<27{let(g,t,w)=(i/9,(i/3)%3,i%3);let 伌=if g>0||t>0{4}else{0};万[i]=临::低.冨(伇[g],优[t],0).冧(伌,以[w]);i+=1;}万}#[derive(Default)]struct
-侑{且:C,丢:C,三:C,乴:C,中:C,伿:C,丹:C,仸:C,}#[derive(Clone,Copy)]struct 仕{且:C,丢:C,三:C,中:C,乴:C,伿:C,丹:C,仸:C,乩:C,侚:M,乌:互,}#[derive(Clone,Copy,PartialEq)]enum 互{俨,俚(侈),侉{仂:C},仫(仫),俕,}fn
-冐(j:&I,q:F)->[J;T]{let 並=乳(j,G::一(U[q]));let 世=乳(j,G::一(U[1-q]));let mut 亩=G::P;let mut 乛=G::P;for c in j.map().丗.iter(){if 並[c]==J::MAX||世[c]==J::MAX{continue;}if
-並[c]==世[c]{亩.丧(c);}if 並[c]<=世[c]{乛.丧(c);}}let d=乳(j,亩);let mut 万=[J::MAX;T];for c in 乛.iter(){万[c]=d[c];}万}fn 儁(j:&I,q:F,亩:&[J;T])->C{let d=乳(j,j.丁(q));(0..T).filter(|&c|亩[c]!=J::MAX&&d[c]!=J::MAX).map(|c|match
-d[c].cmp(&亩[c]){俓=>2,俑=>1,俒=>0,}).sum()}#[derive(Clone,Copy,PartialEq)]enum 仫{僎,}impl 仫{fn 仩(self,a:C,b:C,d:C)->C{let 仴=(a-b).abs()/2;match self{仫::僎=>a.min(d/2),}}}fn
-儧(j:&I,q:F,侥:仫)->[C;T]{let 並=乳(j,G::一(U[q]));let 世=乳(j,G::一(U[1-q]));let d=C::from(並[U[1-q]]);let mut 万=[0;T];for c in 0..T{if 並[c]!=J::MAX&&世[c]!=J::MAX{万[c]=侥.仩(C::from(並[c]),C::from(世[c]),d);}}万}#[derive(Clone,Copy,PartialEq)]enum
-侈{僨(C),}impl 侈{fn 仩(self,仴:C)->C{match self{侈::僨(乻)=>(乻-仴).max(0).pow(2),}}}type 佉=[C;4];fn 其(j:&I,q:F)->[C;T]{struct 保{丁:G,伭:[佂;T],仜:[佂;T],仍:[C;T],中:[C;T],使:佂,}fn
-侂(d:&mut 保,v:F){d.使+=1;d.伭[v]=d.使;d.仜[v]=d.使;d.仍[v]=1;for w in(G::一(v).专()&d.丁).iter(){if d.伭[w]==0{侂(d,w);d.仍[v]+=d.仍[w];d.仜[v]=d.仜[v].min(d.仜[w]);if
-d.仜[w]>=d.伭[v]{d.中[v]+=d.仍[w];}}else{d.仜[v]=d.仜[v].min(d.伭[w]);}}}let mut d=保{丁:j.丁(q),伭:[0;T],仜:[0;T],仍:[0;T],中:[0;T],使:0,};let 丳=U[q];if d.丁.test(丳){侂(&mut
-d,丳);}d.中[丳]=0;d.中}fn 典(j:&I,q:F)->侑{let 丁=j.丁(q);let 中=其(j,q);let 伙=乳(j,G::一(U[1-q]));let mut 万=侑{且:C::from(丁.count()),丢:j.丢(q),三:j.三(q),丹:C::MAX,仸:冟(j,q)/2,..侑::default()};for
-一 in 丁.iter(){if 中[一]>0{万.乴+=1;万.中=万.中.max(中[一]);}if 一!=U[q]&&(G::一(一).专()&丁).count()<=1{万.伿+=1;}万.丹=万.丹.min(C::from(伙[一]));}万}fn 冝(j:&I,q:F,乂:&仕,伳:G)->C{let
-伱=C::from((j.丙(q)&伳).count());let s=典(j,q);let o=乂;o.且*s.且+o.丢*s.丢+o.三*s.三-o.中*s.中-o.乴*s.乴-o.伿*s.伿-o.丹*s.丹.min(30)+o.仸*s.仸+o.乩*伱}fn 佫(j:&I)->G{伣::仟(j).佫()}fn
-兊(j:&I)->G{let 並=乳(j,G::一(U[0]));let 世=乳(j,G::一(U[1]));let mut 乾=G::P;for c in j.map().丗.iter(){if 並[c]!=J::MAX&&世[c]!=J::MAX&&並[c].abs_diff(世[c])<=2{乾.丧(c);}}乾}fn
-仵(j:&I)->[C;T]{let a=乳(j,G::一(U[0]));let b=乳(j,G::一(U[1]));let mut 万=[C::MAX;T];for c in 0..T{if a[c]!=J::MAX&&b[c]!=J::MAX{万[c]=C::from(a[c].abs_diff(b[c]))/2;}}万}#[derive(Clone,Copy)]struct
-伀{乩:G,乾:G,予:[C;T],仵:[C;T],习:G,亩:[J;T],}impl 伀{fn 仟(j:&I,乂:&仕)->伀{let 倷=matches!(乂.乌,互::俨);let mut 予=[0;T];if let 互::俚(儕)=乂.乌{for(w,仴)in 予.iter_mut().zip(仵(j)){*w=if
-仴==C::MAX{0}else{儕.仩(仴)};}}if let 互::仫(侥)=乂.乌{予=儧(j,j.丟(),侥);}let(六,习)=match 乂.乌{互::侉{..}=>{let r=仵(j);let mut f=G::P;for(c,&仴)in r.iter().enumerate(){if
-仴==0{f.丧(c);}}(r,f)}_=>([C::MAX;T],G::P),};伀{予,仵:六,习,亩:if 乂.乌==互::俕{冐(j,j.丟())}else{[J::MAX;T]},乩:if 乂.乩!=0||倷{伣::仟(j).佫()}else{G::P},乾:if 倷{兊(j)}else{G::P},}}}fn
-伍(j:&I,q:F,乂:&仕,书:伀)->佉{let 众=冝(j,q,乂,书.乩);match 乂.乌{互::俚(_)|互::仫(_)=>{let 丁=j.丁(q);let 冥:C=丁.iter().map(|c|书.予[c]).sum();[C::from(丁.count()),冥,众,0]}互::侉{仂}=>{let
-丁=j.丁(q);let d=乳(j,丁);let 儦:C=书.习.iter().map(|c|C::from(d[c]).min(仂)).sum();[C::from(丁.count()),-儦,众,0]}互::俕=>[C::from(j.丁(q).count()),儁(j,q,&书.亩),众,0,],互::俨=>{let
-丙=j.丙(q);let 乩=C::from((丙&书.乩).count());let 乾=C::from((丙&书.乾).count());match 乂.乌{_=>[C::from(j.丁(q).count()),乩,乾,众],}}}}fn 侔(j:&I,丆:&[L])->I{let mut 丄=j.clone();丄.侺(丆);if
-丄.丝().is_none(){丄.侺(&[]);}丄}fn 丆(j:&I,为:&[临],东:乊)->K<L>{俏(j,&为[F::from(东.予)%为.len()],东.付,)}fn 偊(j:&I,为:&[临],丌:&[乊],乗:乊,乯:F,)->I{let mut 亲=j.clone();for
-与 in 0..乯{if 亲.丝().is_some(){break;}let 东=丌.get(与).copied().unwrap_or(乗);亲=侔(&亲,&丆(&亲,为,东));}亲}fn 冄(j:&I,为:&[临],侚:M)->K<(乊,K<L>)>{let mut 万:K<(乊,K<L>)>
-=K::new();for 予 in 0..为.len().min(F::from(J::MAX)){for&付 in&傁{let 东=乊{予:予 as J,付,};let c=丆(j,为,东);if!万.iter().any(|(_,丛)|*丛==c){万.push((东,c));}}}万}fn 僿(j:&I,为:&[临],乗:乊,乯:F,争:F,仆:O<乞>,乂:&仕,)->K<乊>{let
-丂=j.丟();let 伹=||仆.is_some_and(|t|乞::now()>=t);let 书=伀::仟(j,乂);let 亽=|丌:&[乊]|伍(&偊(j,为,丌,乗,乯),丂,乂,书);let mut 丑:(佉,K<乊>)=(亽(&[]),K::new());let mut 习:K<(I,K<乊>)>
-=vec![(j.clone(),K::new())];for 儘 in 0..乯{let mut 仃:K<(佉,I,K<乊>)> =K::new();let mut 丯:HashMap<Q,F> =HashMap::new();for(偀,丌)in&习{if 伹(){break;}for(东,c)in
-冄(偀,为,乂.侚){let 丄=侔(偀,&c);let mut 侞=丌.clone();侞.push(东);let v=伍(&丄,丂,乂,书);let 伍=俀(&丄,丂);match 丯.get(&伍){Some(&丱)if 仃[丱].0>=v=>{}Some(&丱)=>仃[丱]=(v,丄,侞),None=>{丯.insert(伍,仃.len());仃.push((v,丄,侞));}}}}if
-仃.is_empty(){break;}仃.sort_by(|a,b|b.0 .cmp(&a.0));仃.truncate(争);let 今=儘+1==乯||伹();for(i,(_,_,丌))in 仃.iter().take(if 今{争}else{1}).enumerate(){if i>0&&伹(){break;}let
-v=亽(丌);if v>丑.0{丑=(v,丌.clone());}}if 今{break;}习=仃.into_iter().map(|(_,s,p)|(s,p)).collect();}丑.1}fn 丌(j:&I,为:&[临],乗:乊,乯:F,先:F,仆:O<乞>,乂:&仕,)->K<乊>{let 丂=j.丟();let
-书=伀::仟(j,乂);let 亽=|丌:&[乊]|伍(&偊(j,为,丌,乗,乯),丂,乂,书);let mut 丑:(佉,K<乊>)=(亽(&[]),K::new());let mut 争=2;loop{let 串=僿(j,为,乗,乯,争,仆,乂);let v=亽(&串);if v>丑.0{丑=(v,串);}let
-伹=仆.is_some_and(|t|乞::now()>=t);if 伹||(仆.is_none()&&争>=先){break;}争*=2;}丑.1}const 僠:Z=7;fn 偅(q:F,亂:M)->临{临{佶:J::MAX,仅:2,佢:18,佐:0,佼:亂&&q==1,佬:亂&&q==0,..临::低}}fn
-偓(j:&I,丂:F,亂:M)->C{let mut j=j.clone();let 举=偅(丂,亂);let 世=偅(1-丂,false);loop{if j.丝().is_some()||j.乁()>=僠||亢(&j){break;}let 乡=if j.丟()==丂{&举}else{&世};let
-丆=俏(&j,乡,乼::传);j.侺(&丆);}let 並=乳(&j,j.丁(丂));let 丛=乳(&j,j.丁(1-丂));let mut 仲=0;for c in j.map().丗.iter(){match 並[c].cmp(&丛[c]){俓=>仲+=1,俒=>仲-=1,俑=>{}}}仲}fn
-免(j:&I,丂:F)->M{偓(j,丂,true)>=偓(j,丂,false)}const 傠:F=4+12;fn 乯(侭:impl BufRead,mut 佰:impl Write,mut 侘:impl FnMut(&str,&str,Z,乞)->乧,)->Result<(),乧>{let mut
-之=俩{偏:侭};let Some(first)=之.乆()?else{return Ok(());};let mut 伋=format!("{first}\n");之.take(丵(&first,"mine spot count")?,&mut 伋)?;let mut 与=0;loop{let Some(first)=之.乆()?else{return
-Ok(());};let 乑=乞::now();与+=1;let mut 亣=format!("{first}\n");之.take(傠-1,&mut 亣)?;for 买 in["building count","unit count"]{let 乆=之.偑()?;let n=丵(&乆,买)?;亣.push_str(&乆);亣.push('\n');之.take(n,&mut
-亣)?;}let 侘=侘(&伋,&亣,与,乑);writeln!(佰,"{}",侘).and_then(|()|佰.flush()).map_err(|仰|format!("turn {}: cannot write the answer: {}",与,仰))?;}}struct 俩<R>{偏:R,}impl<R:BufRead>俩<R>{fn
-乆(&mut self)->Result<O<乧>,乧>{let mut 乆=乧::new();match self.偏.read_line(&mut 乆){Ok(0)=>Ok(None),Ok(_)=>Ok(Some(乆.trim_end_matches(['\r','\n']).to_string())),Err(仰)=>Err(format!("cannot read input: {}",仰)),}}fn
-偑(&mut self)->Result<乧,乧>{self.乆()?.ok_or_else(||"input ended in the middle of a turn".to_string())}fn take(&mut self,n:F,亣:&mut String)->Result<(),乧>{for
-_ in 0..n{亣.push_str(&self.偑()?);亣.push('\n');}Ok(())}}fn 丵(乆:&str,买:&str)->Result<F,乧>{match 乆.trim().parse::<F>(){Ok(n)if n<=傶=>Ok(n),_=>Err(format!("bad {} {:?}",买,乆)),}}const
-傶:F=144;const 僪:C=3;const 储:C=2;const 傺:F=16;fn 兢(j:&I,万:&mut Vec<L>){let q=j.丟();let mut 亰=俱{s:j.clone(),q,丶:1-q,丕:U[1-q],佡:U[q],与:j.乁(),万,};亰.似();}struct
-俱<'a>{s:I,q:F,丶:F,丕:F,佡:F,与:Z,万:&'a mut Vec<L>,}fn 侃(一:F)->(J,J){((一%Y)as J,(一/Y)as J)}fn 侶(两:Z,一:F)->L{let(x,y)=侃(一);L::亥{两,x,y}}fn 偮(七:J,一:F)->L{let(x,y)=侃(一);L::亓{七,x,y}}impl
-俱<'_>{fn 似(&mut self){let l=self;if l.仛(){return;}l.亮();if l.仛(){return;}l.五();l.冖();}fn 乙(&self,丒:F,九:F)->C{C::from(self.s.map().乕(丒,九))}fn 乒(&mut self,丘:L)->M{let
-乪=self.s.乒(丘);if 乪{self.万.push(丘);}乪}fn 会(&self,丽:&I)->M{丽.丝()==Some(也::亍(self.q))}fn 仛(&mut self)->M{let l=self;if l.s.丝().is_some(){return false;}for
-一 in l.s.亡().iter(){if l.乙(一,l.丕)!=1{continue;}let Some((两,_))=l.s.仦(一)else{continue;};let 丘=侶(两,l.丕);let mut 丽=l.s.clone();if 丽.乒(丘)&&l.会(&丽){return l.乒(丘);}}let
-Some(乓)=l.儌()else{return false;};let mut 丽=l.s.clone();if!乓.iter().all(|&丘|丽.乒(丘))||!l.会(&丽){return false;}for 丘 in 乓{l.乒(丘);}true}fn 儌(&self)->O<K<L>>{if
-self.兞(){debug_assert!(self.偘().is_none());return None;}self.偘()}fn 兞(&self)->M{let l=self;let 三=l.s.三(l.q);let mut 丮=l.s.丁(l.q);let mut 丞=0;while!丮.test(l.丕){丞+=1;let
-倬=丮|丮.专();if 10*丞>三||倬==丮{return true;}丮=倬;}false}fn 偘(&self)->O<K<L>>{let l=self;const 俠:C=C::MAX;let 亁=l.s.丷().京();let 久:K<G> =(1..=亁).map(|七|l.s.亅(l.q,七)).collect();let
-仯=|一:F|{久.iter().position(|乲|乲.test(一)).map(|丈|(丈 as J+1,10*(丈 as C+1)))};let 丁=l.s.丁(l.q);let mut 上=[俠;T];let mut 乄=[F::MAX;T];let mut 乪=[false;T];for
-一 in 丁.iter(){上[一]=0;}loop{let mut 丄:O<F> =None;for 一 in 0..T{if!乪[一]&&上[一]<俠&&丄.is_none_or(|n|上[一]<上[n]){丄=Some(一);}}let Some(一)=丄 else{break;};if 上[一]>l.s.三(l.q){break;}乪[一]=true;if
-一==l.丕{break;}for&乃 in&l.s.map().专[0][一]{if 乃==些{break;}let 乃=F::from(乃);if 乪[乃]||丁.test(乃){continue;}let Some((_,亖))=仯(乃)else{continue;};if 上[一]+亖<上[乃]{上[乃]=上[一]+亖;乄[乃]=一;}}}if
-上[l.丕]>l.s.三(l.q){return None;}let mut 乓=K::new();let mut 一=l.丕;while!丁.test(一){let(七,_)=仯(一)?;乓.push(偮(七,一));一=乄[一];}乓.reverse();Some(乓)}fn 亞(&self,丰:&I)->C{let(丂,令)=(self.q,self.丶);let
-乄=&self.s;let 丵=|乲:G|C::from(乲.count());let 不=丵(丰.丙(丂))-丵(乄.丙(丂));let 佽=丵(乄.丙(令))-丵(丰.丙(令));let 佩=丵(乄.丁(令))-丵(丰.丁(令));let 佦=乄.休(令)-丰.休(令);let 丨=丵(乄.丨()&乄.丙(令))-丵(丰.丨()&丰.丙(令));12*不+20*佽+8*(佩-佽).max(0)+5*佦+25*丨}fn
-偟(&self,一:F)->C{let l=self;let 乐=l.s.map().个.test(一);if 乐&&l.s.丷().佑()&&!l.s.丙(l.q).test(一){20}else{0}}fn 倡(&self,丏:C)->M{let l=self;l.s.丅(l.丶).iter().any(|一|l.乙(一,l.佡)<=丏)}fn
-亮(&mut self){let l=self;let mut 丅:K<(C,F)> =l.s.亡().iter().map(|一|(l.乙(一,l.丕),一)).collect();丅.sort_unstable();for(人,一)in 丅{if l.s.丝().is_some(){return;}let
-Some((两,七))=l.s.仦(一)else{continue;};let 久=l.s.亅(l.q,七);let 乃=l.s.map().专[l.q][一];let mut 丑:O<(C,F)> =None;for&丄 in 乃.iter().take_while(|&&丄|丄!=些){let 丄=F::from(丄);if!久.test(丄){continue;}let
-mut 丽=l.s.clone();if!丽.乒(侶(两,丄)){continue;}let 下=if l.会(&丽){100000}else{l.亞(&丽)+10*(人-l.乙(丄,l.丕))+l.偟(丄)};if 丑.is_none_or(|(乻,_)|下>乻){丑=Some((下,丄));}}if
-let Some((下,丄))=丑{if 下>0{l.乒(侶(两,丄));}}}}fn 五(&mut self){let l=self;if l.s.丝().is_some(){return;}if l.倡(僪){l.冒();}else{l.丨();}}fn 冒(&mut self){let l=self;if!l.s.丷().伤()||l.s.三(l.q)<亳{return;}let
-乃=l.s.map().专[l.q][l.佡];let 且:K<F> =乃.iter().take_while(|&&一|一!=些).map(|&一|F::from(一)).collect();let 举=l.s.丙(l.q);if 且.iter().any(|&一|举.test(一)&&l.s.乥().test(一)){return;}for
-一 in 且{let(x,y)=侃(一);if l.乒(L::亙{x,y}){return;}}}fn 丨(&mut self){let l=self;if!l.s.丷().佑(){return;}while l.s.三(l.q)>=亳{let 乀=l.s.map().个&l.s.丙(l.q)&l.s.丁(l.q)&l.s.仚();let
-Some(一)=乀.iter().min_by_key(|&一|(l.乙(一,l.佡),一))else{return;};let(x,y)=侃(一);if!l.乒(L::亴{x,y}){return;}}}fn 冖(&mut self){let l=self;let 偒=if l.与<=3{0}else{5};for
-_ in 0..傺{if l.s.丝().is_some(){return;}let 三=l.s.三(l.q);if 三<10{return;}let 儹=l.倡(储);let 丮=l.s.伵(l.q);let mut 丑:O<(C,L)> =None;let mut 促:O<(C,L)> =None;let
-mut 倃=G::P;for 七 in 1..=l.s.丷().京(){let 久=l.s.亅(l.q,七);let 仌=(丮&久).丐(倃);倃=久;let 亖=10*C::from(七);if 亖>三{continue;}for 一 in 仌.iter(){let 丘=偮(七,一);let mut
-丽=l.s.clone();if!丽.乒(丘){continue;}let 严=丽.三(l.q);let 丢=丽.丢(l.q);let 佦=l.s.休(l.丶)-丽.休(l.丶);let 僷=if 佦>0&&儹{严+丢>=0}else{丢>=0&&(严>=偒||佦>0)};if!僷{continue;}let
-亞=l.亞(&丽);let 下=亞+l.偟(一)-6*l.乙(一,l.丕)-10*(C::from(七)-1);if 亞>0{if 丑.is_none_or(|(乻,_)|下>乻){丑=Some((下,丘));}}else if 丢>=3&&严>=偒+10&&七==1{if 促.is_none_or(|(乻,_)|下>乻){促=Some((下,丘));}}}}let
-Some((_,丘))=丑.or(促)else{return;};if!l.乒(丘){return;}}}}fn 儰(j:&I,万:&mut Vec<L>){万.clear();兢(j,万);}const 乱:C=C::MAX;const 傹:F=8;struct 仼{上:[C;T],乄:[J;T],}fn
-佛(j:&I,q:F,亮:M,丕:F)->C{倔(j,q,云(j,q,亮),丕)}fn 倔(j:&I,q:F,云:G,丕:F)->C{let mut 上=乱;伅(j,q,云,|东,主|{if 主.test(丕){上=10*东 as C;}上!=乱});上}fn 倕(j:&I,q:F,云:G,丕:F,丏:C,)->C{let
-mut 上=乱;伅(j,q,云,|东,主|{if 10*东 as C>丏{return true;}if 主.test(丕){上=10*东 as C;}上!=乱});上}fn 內(j:&I,q:F,云:G,丬:C,丕:F,丏:C,)->(G,C){let mut 亢=G::P;let mut 上=乱;伅(j,q,云,|东,主|{let
-丱=10*东 as C;if 丱>丬&&(丱>丏||上!=乱){return true;}if 丱<=丬{亢|=主;}if 丱<=丏&&上==乱&&主.test(丕){上=丱;}上!=乱&&丱+10>丬});(亢.丐(j.丁(q)),上)}fn 倖(j:&I,q:F,亮:M,丕:F,丏:C,)->C{倕(j,q,云(j,q,亮),丕,丏)}fn
-全(j:&I,q:F,云:G,丬:C)->G{let mut 亢=G::P;伅(j,q,云,|东,主|{if 10*东 as C>丬{return true;}亢|=主;false});亢.丐(j.丁(q))}fn 儎(j:&I,q:F,云:G)->[C;T]{let mut 仮=[乱;T];伅(j,q,云,|东,主|{for
-一 in 主.iter(){仮[一]=10*东 as C;}false});仮}fn 儨(j:&I,q:F,井:F,丏:C)->O<F>{const 俧:F=40;if 丏/10>=俧 as C{let 丹=仼::主(j,q,false);if 丹.上[井]==乱||丹.上[井]>丏{return None;}return
-丹.path(井).first().copied();}let mut 倶=[G::P;俧];let mut 串=None;伅(j,q,G::P,|东,主|{if 10*东 as C>丏{return true;}倶[东]=主;if 主.test(井){串=Some(东);}串.is_some()});let
-mut 丞=串?;let mut 一=井;while 丞>0{let 亖=F::from(倸(j,q,一)?);let 乄=丞.checked_sub(亖)?;if 乄==0{return Some(一);}一=(G::乃(一)&倶[乄]).iter().next()?;丞=乄;}None}fn 云(j:&I,q:F,亮:M)->G{if
-亮&&q==j.丟(){j.亡()}else{G::P}}fn 伅(j:&I,q:F,云:G,mut 侂:impl FnMut(F,G)->M,){let 亁=j.丷().京();let mut 仯=[G::P;3];let mut 亅=[G::P;3];let mut 丯=G::P;let 伩=j.佞(q);for
-七 in 1..=亁{let 乲=伩[F::from(七)-1];亅[F::from(七)-1]=乲;仯[F::from(七)-1]=乲.丐(丯);丯|=乲;}let mut 乎=[j.丁(q),G::P,G::P,G::P];let 児=云&j.丅(q);for 七 in 1..=亁{let 册=児&j.仏(七);乎[0]|=册.专()&亅[F::from(七)-1];}let[mut
-乬,mut 佯,mut 侁,mut 俌]=乎;let mut 乪=G::P;for 东 in 0..{let 主=乬.丐(乪);if 侂(东,主){return;}乪|=主;let 丄=主.专().丐(乪);佯|=丄&仯[0];侁|=丄&仯[1];俌|=丄&仯[2];(乬,佯,侁,俌)=(佯,侁,俌,G::P);if
-主.is_empty()&&乬.丐(乪).is_empty()&&佯.丐(乪).is_empty()&&侁.丐(乪).is_empty(){break;}}}impl 仼{fn 主(j:&I,q:F,亮:M)->仼{let 亁=F::from(j.丷().京());let mut 久=[G::P;3];let
-伩=j.佞(q);久[..亁].copy_from_slice(&伩[..亁]);let 丁=j.丁(q);let 专=&j.map().专[0];let mut 上=[乱;T];let mut 乄=[些;T];let mut 乎=[G::P;4];for 一 in 丁.iter(){上[一]=0;}乎[0]=丁;if
-亮&&q==j.丟(){for 丒 in j.亡().iter(){let Some(七)=j.冚(丒)else{continue;};let 丞=G::一(丒).专()&久[F::from(七)-1];for 一 in 丞.iter(){上[一]=0;}乎[0]|=丞;}}let mut 做=G::P;let
-mut 严=乎[0].count();let mut 东=0;while 严>0{let 人=乎[东%4];乎[东%4]=G::P;for 一 in 人.iter(){严-=1;做.丧(一);for&丄 in&专[一]{if 丄==些{break;}let 丄=F::from(丄);if 做.test(丄)||丁.test(丄){continue;}let
-Some(七)=久[..亁].iter().position(|乲|乲.test(丄))else{continue;};let 俍=上[一]+10*(七 as C+1);if 俍<上[丄]{if 上[丄]==乱{严+=1;}else{乎[(上[丄]/10)as F%4].clear(丄);}乎[(俍/10)as
-F%4].丧(丄);上[丄]=俍;乄[丄]=一 as J;}}}东+=1;}仼{上,乄}}fn path(&self,丕:F)->K<F>{let mut path=K::new();if 丕>=T||self.上[丕]==乱{return path;}let mut 一=丕;while self.乄[一]!=些{path.push(一);一=F::from(self.乄[一]);}path.reverse();path}}struct
-佅{丆:K<L>,上:C,}fn 倸(j:&I,q:F,一:F)->O<J>{(1..=j.丷().京()).find(|&七|j.佖(q,七,一))}fn 公(乚:&mut I,丂:F,井:F,丬:C,丆:&mut Vec<L>,亇:&mut i64,)->M{loop{if 乚.丝()==Some(也::亍(丂)){return
-true;}if 乚.丙(丂).test(井)&&乚.丁(丂).test(井){return true;}let Some(一)=儨(乚,丂,井,丬-*亇)else{return false;};let Some(七)=倸(乚,丂,一)else{return false;};let 丘=L::亓{七,x:(一%Y)as
-J,y:(一/Y)as J,};if!乚.乒(丘){return false;}*亇+=10*C::from(七);丆.push(丘);}}fn 倀(j:&I,丂:F,儯:&[F],丬:C)->O<佅>{let mut 乚=j.clone();let mut 丆=K::new();let mut 亇=0;for&井
-in 儯{if!公(&mut 乚,丂,井,丬,&mut 丆,&mut 亇){return None;}}(亇<=丬).then_some(佅{丆,上:亇,})}fn 冗(j:&I,丂:F,丕:F)->C{let 丗=j.map().丗;let 丙=j.丙(丂)&丗;let 佘=|mut 乇:G|loop{let
-丄=乇|(乇.专()&丙);if 丄==乇{return 乇;}乇=丄;};let mut 乇=佘(j.丁(丂));let mut 丞=0;while!乇.test(丕){let 主=乇.专().丐(乇)&丗;if 主.is_empty(){return C::MAX/20;}乇=佘(乇|主);丞+=1;}丞}fn
-依(j:&I,丕:F,丬:C)->O<佅>{if 丬<0||j.丝().is_some()||丕>=T||j.map().乷.test(丕){return None;}let 丂=j.丟();if j.丙(丂).test(丕)&&j.丁(丂).test(丕){return Some(佅{丆:K::new(),上:0,});}if
-10*冗(j,丂,丕)>丬{return None;}let mut 丑=倀(j,丂,&[丕],丬);let first=仼::主(j,丂,false);let mut 乥:K<F> =(j.乥()&j.丙(1-丂)).iter().filter(|&乤|乤!=丕&&first.上[乤]!=乱).collect();乥.sort_by_key(|&乤|(j.map().乕(乤,丕),乤));乥.truncate(傹);for
-乤 in 乥{if let Some(乓)=倀(j,丂,&[乤,丕],丬){if 丑.as_ref().is_none_or(|乻|乓.上<乻.上){丑=Some(乓);}}}丑}const 傸:F=20000;#[derive(Clone)]struct 仹{丆:K<L>,上:C,且:C,丅:C,五:C,丢:C,业:C,}#[derive(Default)]struct
-侊(Q);impl std::hash::Hasher for 侊{fn finish(&self)->Q{self.0^(self.0>>29)}fn write(&mut self,儈:&[J]){let mut 亾=儈.chunks_exact(8);for 交 in&mut 亾{let mut
-借=[0u8;8];借.copy_from_slice(交);self.write_u64(Q::from_le_bytes(借));}for&儇 in 亾.remainder(){self.write_u64(Q::from(儇));}}fn write_u64(&mut self,交:Q){self.0=(self.0
-.rotate_left(5)^交).wrapping_mul(0x517cc1b727220a95);}fn write_usize(&mut self,交:F){self.write_u64(交 as Q);}}struct 侌{且:C,丅:C,五:C,}fn 倰(j:&I,q:F)->侌{let
-丁=j.丁(q);let 丅=j.丅(q)&丁;let 下=偰(j,丅);侌{且:C::from(丁.count()),丅:下,五:C::from(((j.丨()|j.乥())&丁).count()),}}struct 俴{丂:F,伛:G,乄:侌,丢:C,享:F,丬:C,伓:F,path:K<L>,串:K<仹>,index:HashMap<伟,F,BuildHasherDefault<侊>>,}type
-伟=[Q;3];fn 冦(mut 亻:伟,一:F)->伟{亻[一/64]|=1<<(一%64);亻}impl 俴{fn 倜(&mut self,乚:&I,今:O<F>,佽:伟,上:C,)->M{let l=self;let 丂=l.丂;let 仌=match 今{None=>乚.伵(丂),Some(一)=>G::乃(一),}&l.伛;let
-仌=仌.丐(乚.丙(丂));let mut 久=[G::P;3];let 亁=F::from(乚.丷().京());久[..亁].copy_from_slice(&乚.佞(丂)[..亁]);for 一 in 仌.iter(){let 亁=F::from(乚.丷().京());let Some(丈)=久[..亁].iter().position(|乲|乲.test(一))else{continue;};let
-七=丈 as J+1;let 亖=10*C::from(七);if 上+亖>l.丬{continue;}if l.伓>=傸{return false;}l.伓+=1;let mut 丄=乚.clone();let 丘=L::亓{七,x:(一%Y)as J,y:(一/Y)as J,};if!丄.乒(丘){continue;}l.path.push(丘);let
-丧=冦(佽,一);l.兩(&丄,丧,上+亖);let 儗=l.path.len()<l.享&&丄.丝().is_none();let 儭=!儗||l.倜(&丄,Some(一),丧,上+亖);l.path.pop();if!儭{return false;}}true}fn 兩(&mut self,丰:&I,丧:伟,上:C){let
-l=self;let 亼=1-l.丂;let 乬=倰(丰,亼);let 且=l.乄.且-乬.且;let 丅=l.乄.丅-乬.丅;if 且<=0&&丅<=0{return;}let 五=l.乄.五-乬.五;let 丢=丰.丢(l.丂)-l.丢;let 冪=丰.丝()==Some(也::亍(l.丂));let
-业=if 冪{C::MAX/2}else{3*且+丅+10*五+2*丢-上};if let Some(&丱)=l.index.get(&丧){if 上>=l.串[丱].上{return;}}let 中=仹{丆:l.path.clone(),上,且,丅,五,丢,业,};match l.index.get(&丧){Some(&丱)=>l.串[丱]=中,None=>{l.index.insert(丧,l.串.len());l.串.push(中);}}}}fn
-儐(j:&I,享:F,丬:C,丏:F)->K<仹>{丼(j,享,丬,丏).0}fn 丼(j:&I,享:F,丬:C,丏:F)->(K<仹>,F){if j.丝().is_some()||享==0||丏==0{return(K::new(),0);}let 丂=j.丟();let 亼=1-丂;let mut
-似=俴{丂,伛:j.丙(亼)|j.丙(亼).专(),乄:倰(j,亼),丢:j.丢(丂),享,丬,伓:0,path:K::new(),串:K::new(),index:HashMap::default(),};似.倜(j,None,[0;3],0);let 伓=似.伓;let mut 串=似.串;串.sort_by(|a,b|b.业.cmp(&a.业).then(a.上.cmp(&b.上)));串.truncate(丏);(串,伓)}const
-仁:C=1000000;const 侎:C=200;fn 偝(j:&I,q:F)->[C;5]{let 丁=j.丁(q);俁(j,q,侲(j,j.丅(q)&丁))}fn 俁(j:&I,q:F,乿:[C;3])->[C;5]{let 丁=j.丁(q);[j.三(q),3*j.丢(q),4*C::from(丁.count()),10*乿[0]+20*乿[1]+30*乿[2],10*C::from((j.乥()&丁).count()),]}fn
-侲(j:&I,且:G)->[C;3]{[1,2,3].map(|七|C::from((且&j.仏(七)).count()))}fn 偰(j:&I,且:G)->C{let 乿=侲(j,且);10*乿[0]+20*乿[1]+30*乿[2]}fn 债(j:&I,q:F,乺:G)->C{let 丏=j.三(q)+j.丢(q)+侎;倧(j,q,倕(j,q,乺,U[1-q],丏),)}fn
-倹(j:&I,q:F,乺:G)->(C,G){let 丬=j.三(q)+j.丢(q);let(丹,上)=內(j,q,乺,丬,U[1-q],丬+侎,);(倧(j,q,上),丹)}fn 倧(j:&I,q:F,上:C)->C{if 上==乱{return C::MIN;}j.三(q)+j.丢(q)-上}fn
-佳(伐:C)->C{伐.clamp(-侎,0)}fn 儢(j:&I,q:F,乺:[G;2],)->(C,[C;2]){let 丛=1-q;儡(j,q,||{[债(j,q,乺[0]),债(j,丛,乺[1]),]})}fn 光(j:&I,q:F,丕:F)->M{let 不=j.丙(q);let 三=j.三(q)+C::from(不.count())+4*C::from((不&j.丨()).count());let
-丞=三.max(0)/10;let 亜=亜(丕);if 丞+1>=亜.len()as C{return true;}let 丞=丞 as F;!(不&亜[丞]).is_empty()||!(j.丅(q)&亜[丞+1]).is_empty()}fn 儋(j:&I,q:F)->M{if q!=j.丟()||j.丝().is_some(){return
-false;}let 丕=U[1-q];let 三=j.三(q);let 丞=三.max(0)/10;let 亜=亜(丕);if 丞+1<亜.len()as C{let 丞=丞 as F;if(j.丙(q)&亜[丞]).is_empty()&&(j.丅(q)&亜[丞+1]).is_empty(){return
-false;}}倖(j,q,true,丕,三)!=乱}fn 亜(丕:F)->&'static[G;2*Y-1]{static 偼:冬<[[G;2*Y-1];2]> =冬::new();let 仭=偼.get_or_init(||{let mut 万=[[G::P;2*Y-1];2];for(q,亜)in
-万.iter_mut().enumerate(){let(儷,儸)=(U[q]%Y,U[q]/Y);for 一 in 0..T{let d=(一%Y).abs_diff(儷)+(一/Y).abs_diff(儸);for 僾 in 亜.iter_mut().skip(d){僾.丧(一);}}}万});&仭[F::from(丕!=U[0])]}fn
-儡(j:&I,q:F,亠:impl FnOnce()->[C;2],)->(C,[C;2]){let 仠=[偝(j,q),偝(j,1-q)];倢(j,q,&仠,亠)}fn 倢(j:&I,q:F,仠:&[[C;5];2],亠:impl FnOnce()->[C;2],)->(C,[C;2]){let 丛=1-q;match
-j.丝(){Some(也::亍(佀))=>{return(if 佀==q{仁}else{-仁},[0,0])}Some(也::佇)=>return(0,[0,0]),None=>{}}let mut 业=仠[0].iter().sum::<C>()-仠[1].iter().sum::<C>();if
-q==j.丟()&&光(j,丛,U[q]){let mut 丄=j.clone();丄.佝();if 丄.丝().is_none()&&倖(&丄,丛,true,U[q],丄.三(丛))!=乱{业-=仁/2;}}let 亠=亠();(业+佳(亠[0])-佳(亠[1]),亠)}
+self,丛:G){*self=*self|丛;}}impl Not for G{type Output=G;#[inline]fn not(self)->G{G::偽.不(self)}}struct 侈{侷:[Q;3],串:F,}impl Iterator for 侈{type Item=F;#[inline]fn
+next(&mut self)->M<F>{let l=self;while l.串<3{let 佰=l.侷[l.串];if 佰!=0{l.侷[l.串]=佰&(佰-1);return Some(l.串*二+佰.trailing_zeros()as F);}l.串+=1;}None}}#[derive(Clone,Copy,PartialEq)]enum
+L{亦{並:Z,x:K,y:K},井{七:K,x:K,y:K},亶{x:K,y:K},亚{x:K,y:K},}impl L{fn 农(&self)->乨{match*self{L::亦{並,x,y}=>format!("MOVE {} {x} {y}",並),L::井{七,x,y}=>format!("TRAIN {} {x} {y}",七),L::亶{x,y}=>format!("BUILD MINE {x} {y}"),L::亚{x,y}=>format!("BUILD TOWER {x} {y}"),}}}fn
+僾(丆:&[L])->乨{if 丆.is_empty(){return "WAIT".to_string();}let mut 乇=乨::with_capacity(16*丆.len());for(丈,丘)in 丆.iter().enumerate(){if 丈>0{乇.push(';');}乇.push_str(&丘.农());}乇}#[derive(Clone,Copy,PartialEq,Default)]enum
+些{余,冻,僼,#[default]侉,}impl 些{fn 亮(self)->K{match self{些::余=>1,_=>3,}}fn 佛(self)->O{matches!(self,些::僼|些::侉)}fn 伩(self)->O{self==些::侉}}const 亜:K=K::MAX;struct
+仁{乹:G,丗:G,丫:G,乗:Box<[K]>,且:[[[K;4];T];2],}thread_local!{static 傴:RefCell<M<Arc<仁>>> =const{RefCell::new(None)};}impl 仁{fn 冄(乹:G,丫:G)->Arc<仁>{傴.with(|介|{let
+mut 介=介.borrow_mut();if let Some(伔)=介.as_ref(){if 伔.乹==乹&&伔.丫==丫{return Arc::clone(伔);}}let 伔=Arc::new(仁::佞(乹,丫));*介=Some(Arc::clone(&伔));伔})}fn 佞(乹:G,丫:G)->仁{let
+丗=!乹;const 僤:[[(什,什);4];2]=[[(0,-1),(1,0),(0,1),(-1,0)],[(0,1),(-1,0),(0,-1),(1,0)],];let mut 且=[[[亜;4];T];2];for(q,丞)in 僤.iter().enumerate(){for 一 in
+丗.iter(){let(x,y)=((一%Y)as 什,(一/Y)as 什);let mut 丶=0;for&(侦,侧)in 丞{let(伻,似)=(x+侦,y+侧);if(0..Y as 什).contains(&伻)&&(0..Y as 什).contains(&似){let 丄=似 as F*Y+伻
+as F;if 丗.test(丄){且[q][一][丶]=丄 as K;丶+=1;}}}}}let mut 乗=vec![亜;T*T].into_boxed_slice();let mut 便=[0u8;T];for 丒 in 丗.iter(){let 仦=&mut 乗[丒*T..(丒+1)*T];仦[丒]=0;便[0]=丒
+as K;let(mut 侮,mut 俎)=(0,1);while 侮<俎{let 一=便[侮]as F;侮+=1;for&丄 in&且[0][一]{if 丄!=亜&&仦[丄 as F]==亜{仦[丄 as F]=仦[一]+1;便[俎]=丄;俎+=1;}}}}仁{乹,丗,丫,乗,且,}}#[inline]fn
+乗(&self,丒:F,乞:F)->K{self.乗[丒*T+乞]}}const 傾:Z=100;const 亵:C=15;const 僸:[C;3]=[1,4,20];const U:[F;2]=[0,T-1];#[derive(Clone,Copy,PartialEq)]enum 习{于(F),佑,}enum
+事{侔,侓(F),何(F),}#[derive(Clone)]struct I{map:Arc<仁>,丸:些,与:[G;2],丁:[G;2],乁:G,乥:G,丅:[G;2],七:[G;3],亯:G,仪:[Z;T],三:[C;2],丢:[C;2],丟:F,乀:Z,仡:Z,丝:M<习>,仠:O,伶:[O;2],}impl
+I{fn 兼(&self,丛:&I)->O{let l=self;Arc::ptr_eq(&l.map,&丛.map)&&l.丸==丛.丸&&l.与==丛.与&&l.丁==丛.丁&&l.乁==丛.乁&&l.乥==丛.乥&&l.丅==丛.丅&&l.七==丛.七&&l.亯==丛.亯&&l.仪==丛.仪&&l.三==丛.三&&l.丢==丛.丢&&l.丟==丛.丟&&l.乀==丛.乀&&l.仡==丛.仡&&l.丝==丛.丝}}fn
+儸(mut 严:G,与:G)->G{loop{let 丄=(严|严.且())&与;if 丄==严{return 严;}严=丄;}}fn 充(光:G,一:F)->O{const 僚:[(什,什);8]=[(0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1),];let
+从=Y as 什;let(x,y)=((一%Y)as 什,(一/Y)as 什);let mut 伵=[false;8];for(侽,&(侦,侧))in 伵.iter_mut().zip(僚.iter()){let(伻,似)=(x+侦,y+侧);*侽=(0..从).contains(&伻)&&(0..从).contains(&似)&&光.test((似*从+伻)as
+F);}let Some(乓)=伵.iter().position(|&侽|!侽)else{return true;};let mut 偛=0;let mut 举=false;let mut 佬=false;for 东 in 1..=8{let 串=(乓+东)%8;if 伵[串]{if!佬{佬=true;举=false;}举|=串%2==0;}else
+if 佬{佬=false;偛+=F::from(举);}}偛<=1}fn 倳(严:G,与:G,一:F)->G{let 丵=G::丵(一);if!(丵&严).is_empty()&&(丵&与).不(严).is_empty(){严|G::一(一)}else{儸(严,与)}}fn 亞(与:G,伏:F)->G{if!与.test(伏){return
+G::P;}let mut 严=G::一(伏);loop{let 丄=(严|严.且())&与;if 丄==严{return 严;}严=丄;}}impl I{fn 丟(&self)->F{self.丟}fn 乀(&self)->Z{self.乀}fn 丝(&self)->M<习>{self.丝}fn 丸(&self)->些{self.丸}fn
+伕(&self,q:F)->C{let l=self;let 丅=l.丅[q];l.三[q]+10*C::from((丅&l.七[0]).count())+20*C::from((丅&l.七[1]).count())+30*C::from((丅&l.七[2]).count())}fn 三(&self,q:F)->C{self.三[q]}fn
+丢(&self,q:F)->C{self.丢[q]}fn 俘(&self,q:F)->F{self.丅[q].count()as F}fn map(&self)->&仁{&self.map}fn 丙(&self,q:F)->G{self.与[q]}fn 丁(&self,q:F)->G{self.丁[q]}fn
+丅(&self,q:F)->G{self.丅[q]}fn 仩(&self,一:F)->M<(Z,K)>{let l=self;(l.丅[0]|l.丅[1]).test(一).then(||(l.仪[一],l.侵(一)))}fn 亢(&self)->G{self.丅[self.丟]&self.亯}fn
+丩(&self)->G{self.乁}fn 书(&self)->G{self.乥}fn 冦(&self,一:F)->M<K>{(一<T&&(self.丅[0]|self.丅[1]).test(一)).then(||self.侵(一))}fn 仐(&self,七:K)->G{debug_assert!((1..=3).contains(&七));self.七[F::from(七)-1]}fn
+册(&mut self,q:F){let l=self;let 冬=l.仠;if l.仠{debug_assert_eq!(l.丁,[亞(l.与[0],U[0]),亞(l.与[1],U[1])]);}else{l.丁=[亞(l.与[0],U[0]),亞(l.与[1],U[1])];l.仠=true;}let
+儚=l.丅[q].不(l.丁[q]);l.俁(儚);if!(冬&&l.伶==[true;2]){l.候();}debug_assert_eq!(l.丢,[l.佭(0),l.佭(1)]);l.三[q]+=l.丢[q];if l.三[q]<0{l.三[q]=0;l.俁(l.丅[q]);l.伶[q]=false;}l.亯|=l.丅[q];}fn
+候(&mut self){for q in 0..2{self.倘(q);}}fn 倘(&mut self,q:F){self.丢[q]=self.佭(q);self.伶[q]=true;}fn 佭(&self,q:F)->C{let l=self;let 丁=l.丁[q];let 丅=丁&l.丅[q];let
+mut 丢=C::from(丁.count())+4*C::from((丁&l.乁).count());for(七,冨)in 僸.iter().enumerate(){丢-=冨*C::from((丅&l.七[七]).count());}丢}fn 佥(&mut self){let l=self;if l.丝.is_some(){return;}if
+l.丟==1{if l.乀>=傾{l.丝=Some(match l.伕(0).cmp(&l.伕(1)){俚=>习::于(0),俛=>习::于(1),俙=>习::佑,});return;}l.乀+=1;}l.丟=1-l.丟;l.册(l.丟);}fn 侾(&mut self,丆:&[L]){let l=self;if
+l.丝.is_some(){return;}let 侩=l.仡;for&丘 in 丆{if l.儠(丘,侩){continue;}l.乔(丘);if l.丝.is_some(){return;}}l.佥();}fn 儠(&self,丘:L,侩:Z)->O{let l=self;match 丘{L::亦{並,x,y}=>{l.伅(x,y).is_none()||並>=侩||l.倮(l.丟,並).is_none()}L::井{七,x,y}=>{l.伅(x,y).is_none()||七==0||七>l.丸.亮()}L::亶{x,y}|L::亚{x,y}=>{l.伅(x,y).is_none()}}
+}#[inline]fn 伅(&self,x:K,y:K)->M<F>{let(x,y)=(F::from(x),F::from(y));(x<Y&&y<Y&&!self.map.乹.test(y*Y+x)).then_some(y*Y+x)}fn 倮(&self,q:F,並:Z)->M<F>{self.丅[q].iter().find(|&一|self.仪[一]==並)}#[inline]fn
+侵(&self,一:F)->K{if self.七[0].test(一){1}else if self.七[1].test(一){2}else{3}}fn 伪(&self,乊:F)->G{let 书=self.乥&self.与[乊];let 丁=self.丁[乊];书|(丁&(丁&书).且())}fn
+亅(&self,q:F,七:K)->G{let l=self;debug_assert!((1..=3).contains(&七));let 乊=1-q;let 丅=l.丅[0]|l.丅[1];let 伲=l.仜();let 冥=match 七{1 if l.丸==些::余=>l.七[1]|l.七[2],1=>丅,2=>l.七[1]|l.七[2],_=>G::P,};let
+亅=伲|l.与[乊].不(冥);if 七<3{亅.不(l.伪(乊))}else{亅}}fn 佦(&self,q:F)->[G;3]{let l=self;let 乊=1-q;let 丅=l.丅[0]|l.丅[1];let 伲=l.仜();let 专=l.与[乊];let 仏=l.七[1]|l.七[2];let
+冮=if l.丸==些::余{仏}else{丅};let 伪=l.伪(乊);let 仰=[(伲|专.不(冮)).不(伪),(伲|专.不(仏)).不(伪),伲|专,];debug_assert!((1..=3u8).all(|七|仰[F::from(七)-1]==l.亅(q,七)));仰}fn 佟(&self,q:F,七:K,一:F)->O{let
+l=self;let 乊=1-q;let 倶=l.丅[0].test(一)||l.丅[1].test(一);let 倓=if l.与[乊].test(一){let 仏=l.七[1].test(一)||l.七[2].test(一);let 儆=match 七{1 if l.丸==些::余=>!仏,1=>!倶,2=>!仏,_=>true,};儆&&(七>=3||!l.儊(乊,一))}else{l.map.丗.test(一)&&!倶&&!l.乁.test(一)&&!l.乥.test(一)&&一!=U[0]&&一!=U[1]};debug_assert_eq!(倓,l.亅(q,七).test(一));
+倓}fn 儊(&self,乊:F,一:F)->O{let l=self;let 伍=|串:F|l.乥.test(串)&&l.丁[乊].test(串);l.乥.test(一)||(l.丁[乊].test(一)&&l.map.且[0][一].iter().take_while(|&&丄|丄!=亜).any(|&丄|伍(F::from(丄))))}fn
+假(&self,q:F,一:F)->O{let 丁=self.丁[q];丁.test(一)||!(G::丵(一)&丁).is_empty()}fn 伹(&self,q:F)->G{self.丁[q]|self.丁[q].且()}fn 仜(&self)->G{let l=self;let 丅=l.丅[0]|l.丅[1];let
+儽=G::一(U[0])|G::一(U[1]);l.map.丗.不(丅|l.乁|l.乥|儽)}fn 乔(&mut self,丘:L)->O{let l=self;if l.丝.is_some(){return false;}let q=l.丟;let 仛=match 丘{L::井{七,x,y}=>l.冟(q,七,x,y),L::亦{並,x,y}=>l.兘(q,並,x,y),L::亶{x,y}=>l.佞(q,true,x,y),L::亚{x,y}=>l.佞(q,false,x,y),};let
+Some(仛)=仛 else{return false;};match 仛{事::侔=>{}事::侓(一)if l.仠=>{l.丁[q]=倳(l.丁[q],l.与[q],一);}事::何(一)if l.仠=>{l.丁[q]=倳(l.丁[q],l.与[q],一);let 专=l.丁[1-q];l.丁[1-q]=if!专.test(一){专}else
+if 一!=U[1-q]&&充(专,一){专.不(G::一(一))}else{亞(l.与[1-q],U[1-q])};}事::侓(_)=>l.丁[q]=亞(l.与[q],U[q]),事::何(_)=>{l.丁=[亞(l.与[0],U[0]),亞(l.与[1],U[1])];}}debug_assert!(!l.仠||l.丁==[亞(l.与[0],U[0]),亞(l.与[1],U[1])]);if
+matches!(仛,事::何(_)){l.候();}else{l.倘(q);}if!l.与[0].test(U[0]){l.丝=Some(习::于(1));}else if!l.与[1].test(U[1]){l.丝=Some(习::于(0));}true}fn 俁(&mut self,丕:G){let
+l=self;l.丅[0]=l.丅[0].不(丕);l.丅[1]=l.丅[1].不(丕);for 七 in&mut l.七{*七=七.不(丕);}l.亯=l.亯.不(丕);}fn 偮(&mut self,q:F,一:F)->事{let l=self;if(l.丅[0]|l.丅[1]).test(一){l.俁(G::一(一));}debug_assert!(!l.亯.test(一));l.乁.clear(一);l.乥.clear(一);let
+乊=1-q;if l.与[乊].test(一){l.与[乊].clear(一);l.与[q].丨(一);事::何(一)}else if l.与[q].test(一){事::侔}else{l.与[q].丨(一);事::侓(一)}}fn 冟(&mut self,q:F,七:K,x:K,y:K)->M<事>{let
+l=self;if 七==0||七>l.丸.亮(){return None;}let 一=l.伅(x,y)?;let 丌=10*C::from(七);if l.三[q]<丌||!l.假(q,一)||!l.佟(q,七,一){return None;}let 仛=l.偮(q,一);l.偑(q,七,一,l.仡);l.仡=l.仡.saturating_add(1);l.三[q]-=丌;Some(仛)}fn
+偑(&mut self,q:F,七:K,一:F,並:Z){self.丅[q].丨(一);self.七[F::from(七)-1].丨(一);self.仪[一]=並;}fn 兘(&mut self,q:F,並:Z,x:K,y:K)->M<事>{let l=self;let 世=l.伅(x,y)?;let
+丒=l.倮(q,並)?;if!l.亯.test(丒){return None;}let 七=l.侵(丒);let 丵=l.map.且[q][丒];if 丵.contains(&(世 as K))&&!l.佟(q,七,世){return None;}let mut 丑=l.map.乗(丒,世);let
+mut 估=None;for&丄 in 丵.iter().take_while(|&&丄|丄!=亜){let 丄=F::from(丄);let 乗=l.map.乗(丄,世);if 乗<丑&&l.佟(q,七,丄){丑=乗;估=Some(丄);}}let 估=估?;let 仛=l.偮(q,估);l.丅[q].clear(丒);l.七[F::from(七)-1].clear(丒);l.亯.clear(丒);l.偑(q,七,估,並);Some(仛)}fn
+佞(&mut self,q:F,乁:O,x:K,y:K)->M<事>{let l=self;let 供=if 乁{l.丸.佛()}else{l.丸.伩()};let 一=l.伅(x,y)?;let 兢=l.map.丫.test(一);if!供||l.三[q]<亵||兢!=乁||!l.与[q].test(一)||!l.假(q,一)||!l.仜().test(一){return
+None;}if 乁{l.乁.丨(一);}else{l.乥.丨(一);}l.三[q]-=亵;Some(事::侔)}}const 傺:C=1000000000;const 侏:C=0;const 僃:C=1;const 僴:C=2;impl I{fn read(伐:&str,丏:&str,丸:些,乀:Z,)->Result<I,乨>{let
+mut 丫=J::new();let mut 乍=伐.lines();let 丶=侤(&mut 乍,"mine spot count")?;for _ in 0..丶{let[x,y]=仌(伖(&mut 乍,"a mine spot")?,"a mine spot")?;丫.push((佢(x)?,佢(y)?));}倩(乍,"the initial input")?;let
+mut 乍=丏.lines();let mut 侯=[0i64;4];for(下,乲)in 侯.iter_mut().zip(["gold","income","opponent's gold","opponent's income",]){let[侼]=仌(伖(&mut 乍,乲)?,乲)?;if 侼.abs()>傺{return
+Err(format!("{}: {} is out of range",乲,侼));}*下=侼;}let mut 乹=G::P;let mut 丕=[G::P;2];let mut 丁=[G::P;2];for y in 0..Y{let 仦=伖(&mut 乍,"a map row")?.trim();if
+仦.len()!=Y{return Err(format!("map row {y} is not {} characters: {:?}",Y,仦));}for(x,佇)in 仦.bytes().enumerate(){let 一=y*Y+x;match 佇{b'#'=>乹.丨(一),b'.'=>{}b'O'|b'o'|b'X'|b'x'=>{let
+亃=F::from(佇==b'X'||佇==b'x');丕[亃].丨(一);if 佇.is_ascii_uppercase(){丁[亃].丨(一);}}_=>{return Err(format!("map row {y} has {:?} at {x}",佇 as char))}}}}let 儋=侤(&mut
+乍,"building count")?;let mut 亖=J::new();for _ in 0..儋{let 仌=仌(伖(&mut 乍,"a building")?,"a building")?;亖.push(仌);}let 俘=侤(&mut 乍,"unit count")?;let mut 丅=J::new();for
+_ in 0..俘{let 仌=仌(伖(&mut 乍,"a unit")?,"a unit")?;丅.push(仌);}倩(乍,"the turn's input")?;let 偌=亖.iter().find(|倏|倏[0]==0&&倏[1]==侏).ok_or("the bot's own HQ is not among the buildings")?;let
+倹=侠(偌[2],偌[3],乹)?;let q=U.iter().position(|&伏|伏==倹).ok_or_else(||format!("the bot's HQ is at cell {}, not in a corner",倹))?;let mut 偢=G::P;for(x,y)in 丫{if
+乹.test(y*Y+x){return Err(format!("mine spot ({x}, {y}) is a void cell"));}偢.丨(y*Y+x);}let 侗=|亃:F|if 亃==0{q}else{1-q};let mut j=I{map:仁::冄(乹,偢),丸,与:[G::P;2],丁:[G::P;2],乁:G::P,乥:G::P,丅:[G::P;2],七:[G::P;3],亯:G::P,仪:[0;T],三:[0;2],丢:[0;2],丟:q,乀,仡:1,丝:None,仠:false,伶:[false;2],};for
+亃 in 0..2{let 亱=侗(亃);j.与[亱]=丕[亃];j.丁[亱]=丁[亃];j.三[亱]=侯[2*亃];j.丢[亱]=侯[2*亃+1];}let mut 偉=G::P;for[亱,亐,x,y]in 亖{let 亃=偗(亱)?;let 一=侠(x,y,乹)?;if!丕[亃].test(一){return
+Err(format!("building at ({x}, {y}) is not on its owner's cell"));}if 偉.test(一){return Err(format!("two buildings at ({x}, {y})"));}偉.丨(一);match 亐{侏 if
+一==U[侗(亃)]=>{}侏=>{return Err(format!("an HQ at ({x}, {y}), not in its owner's corner"))}僃=>j.乁.丨(一),僴=>j.乥.丨(一),_=>return Err(format!("unknown building type {}",亐)),}}let
+mut 丰=G::P;let mut 佯=0u32;for[亱,並,七,x,y]in 丅{let 亃=偗(亱)?;let 一=侠(x,y,乹)?;if!丕[亃].test(一){return Err(format!("unit at ({x}, {y}) is not on its owner's cell"));}if
+丰.test(一){return Err(format!("two units at ({x}, {y})"));}if!(1..=3).contains(&七){return Err(format!("unit level {} is not 1, 2 or 3",七));}let 並=Z::try_from(並).map_err(|_|format!("unit id {} is out of range",並))?;if
+丰.iter().any(|丛|j.仪[丛]==並){return Err(format!("two units have id {}",並));}丰.丨(一);j.丅[侗(亃)].丨(一);j.七[七 as F-1].丨(一);j.仪[一]=並;佯=佯.max(並);}if!丰.is_empty(){j.仡=佯.checked_add(1).ok_or_else(||format!("unit id {} is out of range",佯))?;}j.亯=j.丅[q];j.仠=j.丁==[亞(j.与[0],U[0]),亞(j.与[1],U[1])];j.伶=[0,1].map(|q|j.
+丢[q]==j.佭(q));Ok(j)}}fn 伖<'a>(乍:&mut Lines<'a>,乲:&str)->Result<&'a str,乨>{乍.next().ok_or_else(||format!("the text ends before {}",乲))}fn 倩(mut 乍:Lines<'_>,乲:&str)->Result<(),乨>{match
+乍.find(|乇|!乇.trim().is_empty()){Some(乇)=>Err(format!("extra text after the end of {}: {:?}",乲,乇)),None=>Ok(()),}}fn 仌<const N:F>(乇:&str,乲:&str)->Result<[C;N],乨>{let
+mut 亿=乇.split_whitespace();let mut 仫=[0i64;N];for 下 in&mut 仫{let 亥=亿.next().ok_or_else(||format!("{}: expected {N} numbers in {:?}",乲,乇))?;*下=亥.parse().map_err(|_|format!("{}: {:?} is not an integer",乲,亥))?;}if
+亿.next().is_some(){return Err(format!("{}: expected {N} numbers in {:?}",乲,乇));}Ok(仫)}fn 侤(乍:&mut Lines<'_>,乲:&str)->Result<F,乨>{let[丶]=仌(伖(乍,乲)?,乲)?;F::try_from(丶).ok().filter(|&丶|丶<=T).ok_or_else(||format!("{}: {} is out of range",乲,丶))}fn
+佢(下:C)->Result<F,乨>{F::try_from(下).ok().filter(|&下|下<Y).ok_or_else(||format!("coordinate {} is off the map",下))}fn 侠(x:C,y:C,乹:G)->Result<F,乨>{let 一=佢(y)?*Y+佢(x)?;if
+乹.test(一){return Err(format!("({x}, {y}) is a void cell"));}Ok(一)}fn 偗(亱:C)->Result<F,乨>{match 亱{0=>Ok(0),1=>Ok(1),_=>Err(format!("owner {} is not 0 or 1",亱)),}}const
+傤:C=15;const 僅:C=6;const 倀:C=10;const 僜:K=3;const 僭:O=false;const 傩:C=0;const fn 佫(q:F)->F{if q==0{1}else{T-2}}const fn 俖(亂:O,一:F)->F{if 亂{T-1-一}else{一}}fn
+写(亂:O,丕:G)->J<F>{let mut 万:J<F> =丕.iter().collect();if 亂{万.reverse();}万}#[derive(Clone,Copy)]struct 临{乐:C,佡:C,倜:K,侰:C,佪:C,偃:C,佼:K,倛:C,倚:C,佚:C,伌:C,伜:C,乒:C,休:C,仨:C,仇:C,侀:O,佴:O,佫:C,}impl
+临{const fn 亂(&self,q:F)->O{if q==1{self.侀}else{self.佴}}const 佘:临=临{乐:3,佡:2,倜:12,侰:4,佪:傤,偃:僅,佼:僜,倛:2,倚:2,佚:0,伌:0,伜:0,乒:0,休:0,仨:0,仇:0,侀:僭,佴:false,佫:傩,};const
+fn 况(self,伌:C,伜:C,乒:C)->临{临{伌,伜,乒,..self}}const fn 冴(self,休:C,仨:C)->临{临{休,仨,..self}}}fn 佋(一:F)->(K,K){((一%Y)as K,(一/Y)as K)}fn 乵(j:&I,丒:G)->[K;T]{let mut
+乛=[K::MAX;T];let 丗=j.map().丗;let mut 乡=丒&丗;let mut 丰=乡;let mut d=0u8;while!乡.is_empty(){for 一 in 乡.iter(){乛[一]=d;}let 丄=(乡.且()&丗).不(丰);丰|=丄;乡=丄;d=d.saturating_add(1);}乛}fn
+儱(j:&I)->K{let 乛=乵(j,j.丙(0));j.丙(1).iter().map(|一|乛[一]).min().unwrap_or(K::MAX)}struct 付<'a>{乢:&'a 临,丂:F,专:[K;T],伝:[K;T],乃:G,举:G,丣:G,丫:G,丅:G,}impl 付<'_>{fn
+丽<'a>(j:&I,乢:&'a 临)->付<'a>{let 丂=j.丟();let 乁=乵(j,j.丙(丂));let 专=乵(j,j.丙(1-丂));let 伝=乵(j,G::一(U[1-丂]));let 乃=j.map().丗.不(j.丙(0)|j.丙(1));let mut 举=G::P;for
+一 in 乃.iter(){if 乁[一]<=专[一]{举.丨(一);}}付{乢,丂,专,伝,乃,举,丣:j.丙(丂),丫:j.map().丫,丅:j.丅(丂),}}fn 下(&self,一:F)->C{let l=self;let p=l.乢;let 乐=C::from((G::一(一).且()&l.乃).count());let
+仄=p.倜;let 佡=C::from(仄)-C::from(l.专[一].min(仄));let 伏=if p.侰>0{C::from(l.伝[一].min(30))/p.侰}else{0};let 与=C::from((G::一(一).且()&l.丣).count());let 乇=if 与<=1{p.伜}else{0};let
+乒=if l.丫.test(一){p.乒}else{0};let 乒=if 一==佫(l.丂)&&l.丫.test(一){乒+p.佫}else{乒};let 使=if 乐==0{p.休}else{0};let 仨=p.仨*(22-C::from(l.伝[一].min(22)));let 仇=p.仇*C::from((G::一(一).且()&l.丅).count());p.乐*乐+p.佡*佡-伏+p.伌*与-乇+乒-使+仨-仇}fn
+丑(&self,丕:G)->M<F>{let 冔=self.乢.亂(self.丂);丕.iter().max_by_key(|&一|(self.下(一),伡(俖(冔,一))))}fn 侣(&mut self,一:F){let l=self;l.乃.clear(一);l.举.clear(一);l.丣.丨(一);l.丅.丨(一);}}fn
+伿(j:&mut I,丘:L,万:&mut Vec<L>)->O{let 倄=j.乔(丘);if 倄{万.push(丘);}倄}fn 东(j:&mut I,丒:F,乞:F,万:&mut Vec<L>)->O{let Some((並,_))=j.仩(丒)else{return false;};let(x,y)=佋(乞);伿(j,L::亦{並,x,y},万)}fn
+冧(h:C,k:C)->C{let k=k.clamp(0,(h-1).max(0));k*h-k*(k+1)/2-倀}#[derive(Clone,Copy)]enum 乼{伤,仔{丩:K,丅:K},}fn 俗(j:&I,乢:&临,仚:乼)->J<L>{let mut 乜=j.clone();let
+mut 丏=付::丽(j,乢);let mut 万=J::new();亰(&mut 乜,&mut 丏,&mut 万);match 仚{乼::伤=>兯(&mut 乜,&mut 丏,&mut 万),乼::仔{丩,丅}=>{儫(&mut 乜,&mut 丏,丩,丅,&mut 万)}}万}fn 亰(j:&mut
+I,丏:&mut 付<'_>,万:&mut Vec<L>){let 丂=丏.丂;let mut 今:J<F> =J::new();loop{let 乆=j.亅(丂,1);let mut 件:M<(Z,F)> =None;for 丒 in 写(丏.乢.亂(丂),j.亢()){if 今.contains(&丒){continue;}let
+仍=(G::一(丒).且()&丏.乃&乆).count();if 仍==0{今.push(丒);}else if 件.is_none_or(|(n,_)|仍<n){件=Some((仍,丒));}}let Some((_,丒))=件 else{break;};丏.丅.clear(丒);match 丏.丑(G::一(丒).且()&丏.乃&乆){Some(乞)if
+东(j,丒,乞,万)=>丏.侣(乞),_=>{丏.丅.丨(丒);今.push(丒);}}}for 丒 in 今{if!j.亢().test(丒){continue;}let 世=[丏.举,丏.乃].into_iter().find_map(|丕|{丕.iter().min_by_key(|&一|{(j.map().乗(丒,一),俖(丏.乢.亂(丂),一),)})});if
+let Some(世)=世{东(j,丒,世,万);}}}fn 兯(j:&mut I,丏:&mut 付<'_>,万:&mut Vec<L>){let 丂=丏.丂;let p=丏.乢;let h=(p.佪-C::from(j.乀())).max(p.偃);let 冚=(C::from(儱(j))-p.倛).max(0)/p.倚.max(1)+p.佚;loop{let
+三=j.三(丂);let 丅=j.俘(丂)as C;let 仹=C::from(丏.举.count());let 一=丏.丑(j.伹(丂)&丏.乃&j.亅(丂,1));let 側=冧(h,(仹/(丅+1)).min(冚));let 倔=一.is_some()&&三>=倀&&側>0;let 偄=4*h-亵;let
+乒=偅(j,丏);let 儐=乒.is_some()&&三>=亵&&偄>0;if 儐&&(!倔||偄>=側){let(x,y)=佋(乒.unwrap_or_default());if 伿(j,L::亶{x,y},万){continue;}break;}let Some(一)=一.filter(|_|倔)else{break;};let(x,y)=佋(一);if!伿(j,L::井{七:1,x,y},万){break;}丏.侣(一);}}fn
+偅(j:&I,丏:&付<'_>)->M<F>{let 丂=丏.丂;(j.map().丫&j.丁(丂)&j.仜()).iter().filter(|&乒|丏.专[乒]>丏.乢.佼).min_by_key(|&乒|{(j.map().乗(U[丂],乒),俖(丏.乢.亂(丂),乒),)})}fn 儫(j:&mut
+I,丏:&mut 付<'_>,丩:K,丅:K,万:&mut Vec<L>,){let 丂=丏.丂;for _ in 0..丩{let Some(乒)=偅(j,丏)else{break;};let(x,y)=佋(乒);if!伿(j,L::亶{x,y},万){break;}}for _ in 0..丅{let
+Some(一)=丏.丑(j.伹(丂)&丏.乃&j.亅(丂,1))else{break;};let(x,y)=佋(一);if!伿(j,L::井{七:1,x,y},万){break;}丏.侣(一);}}fn 亣(j:&I)->O{if j.丝().is_some(){return false;}let 丂=j.丟();let
+三=j.三(丂);let 为=仿::丽(j,丂,true);j.丙(1-丂).iter().any(|一|为.丌[一]<=三)}#[derive(Clone,Copy)]struct 乌{争:K,仚:乼,}const 俜:K=K::MAX;const 傄:[乼;8]=[乼::伤,乼::仔{丩:0,丅:0},乼::仔{丩:0,丅:1},乼::仔{丩:0,丅:2},乼::仔{丩:0,丅:俜,},乼::仔{丩:1,丅:0},乼::仔{丩:1,丅:1},乼::仔{丩:1,丅:俜,},];struct
+俣<'a>{丼:&'a[临],伸:临,之:乌,仈:M<也>,冀:伦,}impl 俣<'_>{fn 乢(&self,东:乌)->&临{&self.丼[F::from(东.争)%self.丼.len()]}fn 丆(&self,j:&I,东:乌)->J<L>{俗(j,self.乢(东),东.仚)}}fn
+俇(j:&I,丂:F)->Q{let mut hash:Q=0xcbf29ce484222325;let mut 侹=|亥:Q|hash=(hash^亥).wrapping_mul(0x0100000001b3);for(冕,乴)in[j.丙(丂),j.丅(丂),j.丩()].into_iter().enumerate(){for
+一 in 乴.iter(){侹(((冕 as Q)<<8)|一 as Q);}侹(0xff);}侹(j.三(丂)as Q);hash}enum 仗{企{乱:F,亊:F,乄:他,佻:Z,},}enum 仯{俶,俞,}struct 亄{亲:仗,丼:J<临>,伸:临,上:J<乌>,佨:J<Q>,伙:F,两:Z,佈:仯,优:O,}impl
+亄{fn 丽(亲:仗,丼:J<临>,伸:临)->亄{亄{亲,丼,伸,上:J::new(),佨:J::new(),伙:0,两:0,佈:仯::俶,优:false,}}fn 冶(mut self,佈:仯)->亄{self.佈=佈;self}fn 六(&mut self,j:&I)->O{let l=self;let
+冇=matches!(l.亲,仗::企{..});let 兮=!冇&&l.两>0&&l.伙>=l.佨.len();if!l.优&&(兮||亣(j)){l.优=true;}!l.优}fn 両(&mut self){self.优=true;}fn 丏(&mut self,j:&I,仈:M<也>)->J<L>{let
+l=self;if l.两==0&&matches!(l.亲,仗::企{..}){let 丂=j.丟();let 僿=match l.佈{仯::俶=>false,仯::俞=>丂==1,};if 僿{let 亂=兖(j,丂);for 乢 in l.丼.iter_mut(){if 丂==1{乢.侀=亂;}else{乢.佴=亂;}}}}let
+倢=俣{丼:&l.丼,伸:l.伸,之:乌{争:0,仚:乼::伤,},仈,冀:伦::傎,};let 丂=j.丟();let 兣=l.佨.get(l.伙)==Some(&俇(j,丂));let 優=matches!(l.亲,仗::企{佻,..}if 佻>0&&j.乀()>=佻);if!兣||優{let first=l.两==0;l.上=match
+l.亲{仗::企{乱,亊,乄,..}=>{let 乄=&乄;let 之=僙;let mut 丞=上(j,&l.丼,之,乱,亊,仈,乄,);丞.resize(乱,之);丞}};l.佨=match l.亲{仗::企{..}=>冈(j,&l.丼,&l.上),};l.伙=0;l.两+=1;}let 东=l.上.get(l.伙).copied().unwrap_or(倢.之);l.伙+=1;倢.丆(j,东)}}fn
+冈(j:&I,丼:&[临],上:&[乌])->J<Q>{let 丂=j.丟();let mut 值=J::with_capacity(上.len());let mut 亴=j.clone();for&东 in 上{if 亴.丝().is_some(){break;}值.push(俇(&亴,丂));亴=侘(&亴,&丆(&亴,丼,东));}值}const
+僵:C=3;struct 伦{乱:C,}impl 伦{const 傎:伦=伦{乱:僵};}fn 丞(j:&I,丒:G)->[K;T]{let 丗=j.map().丗;let mut 乛=[K::MAX;T];let mut 乡=丒&丗;let mut 丰=乡;let mut d=0u8;while!乡.is_empty(){for
+一 in 乡.iter(){乛[一]=d;}let 丄=(乡.且()&丗).不(丰);丰|=丄;乡=丄;d=d.saturating_add(1);}乛}fn 冫(j:&I,q:F)->C{let 丣=丞(j,j.丁(q));let 专=丞(j,j.丁(1-q));j.map().丗.iter().map(|一|match
+丣[一].cmp(&专[一]){_ if 丣[一]==K::MAX=>0,俛=>2,俙=>1,俚=>0,}).sum()}const 僞:[临;27]=丼();const 僙:乌=乌{争:16,仚:乼::伤,};const fn 丼()->[临;27]{let 伌=[0,2,4];let 伜=[0,3,6];let
+仨=[0,1,2];let mut 万=[临::佘;27];let mut i=0;while i<27{let(g,t,w)=(i/9,(i/3)%3,i%3);let 休=if g>0||t>0{4}else{0};万[i]=临::佘.况(伌[g],伜[t],0).冴(休,仨[w]);i+=1;}万}#[derive(Default)]struct
+侕{丕:C,丢:C,三:C,乶:C,丮:C,佉:C,为:C,任:C,}#[derive(Clone,Copy)]struct 他{丕:C,丢:C,三:C,丮:C,乶:C,佉:C,为:C,任:C,乪:C,侞:O,乎:五,}#[derive(Clone,Copy,PartialEq)]enum 五{俰,俢(侌),侍{仄:C},仮(仮),保,}fn
+军(j:&I,q:F)->[K;T]{let 丣=乵(j,G::一(U[q]));let 专=乵(j,G::一(U[1-q]));let mut 享=G::P;let mut 举=G::P;for c in j.map().丗.iter(){if 丣[c]==K::MAX||专[c]==K::MAX{continue;}if
+丣[c]==专[c]{享.丨(c);}if 丣[c]<=专[c]{举.丨(c);}}let d=乵(j,享);let mut 万=[K::MAX;T];for c in 举.iter(){万[c]=d[c];}万}fn 儇(j:&I,q:F,享:&[K;T])->C{let d=乵(j,j.丁(q));(0..T).filter(|&c|享[c]!=K::MAX&&d[c]!=K::MAX).map(|c|match
+d[c].cmp(&享[c]){俛=>2,俙=>1,俚=>0,}).sum()}#[derive(Clone,Copy,PartialEq)]enum 仮{僑,}impl 仮{fn 们(self,a:C,b:C,d:C)->C{let 价=(a-b).abs()/2;match self{仮::僑=>a.min(d/2),}}}fn
+儮(j:&I,q:F,侨:仮)->[C;T]{let 丣=乵(j,G::一(U[q]));let 专=乵(j,G::一(U[1-q]));let d=C::from(丣[U[1-q]]);let mut 万=[0;T];for c in 0..T{if 丣[c]!=K::MAX&&专[c]!=K::MAX{万[c]=侨.们(C::from(丣[c]),C::from(专[c]),d);}}万}#[derive(Clone,Copy,PartialEq)]enum
+侌{僮(C),}impl 侌{fn 们(self,价:C)->C{match self{侌::僮(买)=>(买-价).max(0).pow(2),}}}type 体=[C;4];fn 冁(j:&I,q:F)->[C;T]{struct 俥{丁:G,伱:[佌;T],仞:[佌;T],从:[C;T],丮:[C;T],侃:佌,}fn
+來(d:&mut 俥,v:F){d.侃+=1;d.伱[v]=d.侃;d.仞[v]=d.侃;d.从[v]=1;for w in(G::一(v).且()&d.丁).iter(){if d.伱[w]==0{來(d,w);d.从[v]+=d.从[w];d.仞[v]=d.仞[v].min(d.仞[w]);if
+d.仞[w]>=d.伱[v]{d.丮[v]+=d.从[w];}}else{d.仞[v]=d.仞[v].min(d.伱[w]);}}}let mut d=俥{丁:j.丁(q),伱:[0;T],仞:[0;T],从:[0;T],丮:[0;T],侃:0,};let 丬=U[q];if d.丁.test(丬){來(&mut
+d,丬);}d.丮[丬]=0;d.丮}fn 冃(j:&I,q:F)->侕{let 丁=j.丁(q);let 丮=冁(j,q);let 伝=乵(j,G::一(U[1-q]));let mut 万=侕{丕:C::from(丁.count()),丢:j.丢(q),三:j.三(q),为:C::MAX,任:冫(j,q)/2,..侕::default()};for
+一 in 丁.iter(){if 丮[一]>0{万.乶+=1;万.丮=万.丮.max(丮[一]);}if 一!=U[q]&&(G::一(一).且()&丁).count()<=1{万.佉+=1;}万.为=万.为.min(C::from(伝[一]));}万}fn 冩(j:&I,q:F,乄:&他,伷:G)->C{let
+伵=C::from((j.丙(q)&伷).count());let s=冃(j,q);let o=乄;o.丕*s.丕+o.丢*s.丢+o.三*s.三-o.丮*s.丮-o.乶*s.乶-o.佉*s.佉-o.为*s.为.min(30)+o.任*s.任+o.乪*伵}fn 佳(j:&I)->G{伧::仢(j).佳()}fn
+兓(j:&I)->G{let 丣=乵(j,G::一(U[0]));let 专=乵(j,G::一(U[1]));let mut 乾=G::P;for c in j.map().丗.iter(){if 丣[c]!=K::MAX&&专[c]!=K::MAX&&丣[c].abs_diff(专[c])<=2{乾.丨(c);}}乾}fn
+仸(j:&I)->[C;T]{let a=乵(j,G::一(U[0]));let b=乵(j,G::一(U[1]));let mut 万=[C::MAX;T];for c in 0..T{if a[c]!=K::MAX&&b[c]!=K::MAX{万[c]=C::from(a[c].abs_diff(b[c]))/2;}}万}#[derive(Clone,Copy)]struct
+伃{乪:G,乾:G,争:[C;T],仸:[C;T],乡:G,享:[K;T],}impl 伃{fn 仢(j:&I,乄:&他)->伃{let 倿=matches!(乄.乎,五::俰);let mut 争=[0;T];if let 五::俢(儜)=乄.乎{for(w,价)in 争.iter_mut().zip(仸(j)){*w=if
+价==C::MAX{0}else{儜.们(价)};}}if let 五::仮(侨)=乄.乎{争=儮(j,j.丟(),侨);}let(其,乡)=match 乄.乎{五::侍{..}=>{let r=仸(j);let mut f=G::P;for(c,&价)in r.iter().enumerate(){if
+价==0{f.丨(c);}}(r,f)}_=>([C::MAX;T],G::P),};伃{争,仸:其,乡,享:if 乄.乎==五::保{军(j,j.丟())}else{[K::MAX;T]},乪:if 乄.乪!=0||倿{伧::仢(j).佳()}else{G::P},乾:if 倿{兓(j)}else{G::P},}}}fn
+伒(j:&I,q:F,乄:&他,乧:伃)->体{let 伛=冩(j,q,乄,乧.乪);match 乄.乎{五::俢(_)|五::仮(_)=>{let 丁=j.丁(q);let 冲:C=丁.iter().map(|c|乧.争[c]).sum();[C::from(丁.count()),冲,伛,0]}五::侍{仄}=>{let
+丁=j.丁(q);let d=乵(j,丁);let 儭:C=乧.乡.iter().map(|c|C::from(d[c]).min(仄)).sum();[C::from(丁.count()),-儭,伛,0]}五::保=>[C::from(j.丁(q).count()),儇(j,q,&乧.享),伛,0,],五::俰=>{let
+丙=j.丙(q);let 乪=C::from((丙&乧.乪).count());let 乾=C::from((丙&乧.乾).count());match 乄.乎{_=>[C::from(j.丁(q).count()),乪,乾,伛],}}}}fn 侘(j:&I,丆:&[L])->I{let mut 丄=j.clone();丄.侾(丆);if
+丄.丝().is_none(){丄.侾(&[]);}丄}fn 丆(j:&I,丼:&[临],东:乌)->J<L>{俗(j,&丼[F::from(东.争)%丼.len()],东.仚,)}fn 偒(j:&I,丼:&[临],上:&[乌],之:乌,乱:F,)->I{let mut 亴=j.clone();for
+丏 in 0..乱{if 亴.丝().is_some(){break;}let 东=上.get(丏).copied().unwrap_or(之);亴=侘(&亴,&丆(&亴,丼,东));}亴}fn 冏(j:&I,丼:&[临],侞:O)->J<(乌,J<L>)>{let mut 万:J<(乌,J<L>)>
+=J::new();for 争 in 0..丼.len().min(F::from(K::MAX)){for&仚 in&傄{let 东=乌{争:争 as K,仚,};let c=丆(j,丼,东);if!万.iter().any(|(_,丛)|*丛==c){万.push((东,c));}}}万}fn 儅(j:&I,丼:&[临],之:乌,乱:F,亊:F,仈:M<也>,乄:&他,)->J<乌>{let
+丂=j.丟();let 伽=||仈.is_some_and(|t|也::now()>=t);let 乧=伃::仢(j,乄);let 亾=|上:&[乌]|伒(&偒(j,丼,上,之,乱),丂,乄,乧);let mut 丑:(体,J<乌>)=(亾(&[]),J::new());let mut 乡:J<(I,J<乌>)>
+=vec![(j.clone(),J::new())];for 償 in 0..乱{let mut 仅:J<(体,I,J<乌>)> =J::new();let mut 丰:HashMap<Q,F> =HashMap::new();for(偈,上)in&乡{if 伽(){break;}for(东,c)in
+冏(偈,丼,乄.侞){let 丄=侘(偈,&c);let mut 侢=上.clone();侢.push(东);let v=伒(&丄,丂,乄,乧);let 伒=俇(&丄,丂);match 丰.get(&伒){Some(&串)if 仅[串].0>=v=>{}Some(&串)=>仅[串]=(v,丄,侢),None=>{丰.insert(伒,仅.len());仅.push((v,丄,侢));}}}}if
+仅.is_empty(){break;}仅.sort_by(|a,b|b.0 .cmp(&a.0));仅.truncate(亊);let 介=償+1==乱||伽();for(i,(_,_,上))in 仅.iter().take(if 介{亊}else{1}).enumerate(){if i>0&&伽(){break;}let
+v=亾(上);if v>丑.0{丑=(v,上.clone());}}if 介{break;}乡=仅.into_iter().map(|(_,s,p)|(s,p)).collect();}丑.1}fn 上(j:&I,丼:&[临],之:乌,乱:F,兑:F,仈:M<也>,乄:&他,)->J<乌>{let 丂=j.丟();let
+乧=伃::仢(j,乄);let 亾=|上:&[乌]|伒(&偒(j,丼,上,之,乱),丂,乄,乧);let mut 丑:(体,J<乌>)=(亾(&[]),J::new());let mut 亊=2;loop{let 丳=儅(j,丼,之,乱,亊,仈,乄);let v=亾(&丳);if v>丑.0{丑=(v,丳);}let
+伽=仈.is_some_and(|t|也::now()>=t);if 伽||(仈.is_none()&&亊>=兑){break;}亊*=2;}丑.1}const 僦:Z=7;fn 偍(q:F,亂:O)->临{临{佼:K::MAX,仇:2,佪:18,佚:0,侀:亂&&q==1,佴:亂&&q==0,..临::佘}}fn
+做(j:&I,丂:F,亂:O)->C{let mut j=j.clone();let 乁=偍(丂,亂);let 专=偍(1-丂,false);loop{if j.丝().is_some()||j.乀()>=僦||亣(&j){break;}let 乢=if j.丟()==丂{&乁}else{&专};let
+丆=俗(&j,乢,乼::伤);j.侾(&丆);}let 丣=乵(&j,j.丁(丂));let 丛=乵(&j,j.丁(1-丂));let mut 仵=0;for c in j.map().丗.iter(){match 丣[c].cmp(&丛[c]){俛=>仵+=1,俚=>仵-=1,俙=>{}}}仵}fn
+兖(j:&I,丂:F)->O{做(j,丂,true)>=做(j,丂,false)}const 傣:F=4+12;fn 乱(侱:impl BufRead,mut 佸:impl Write,mut 侜:impl FnMut(&str,&str,Z,也)->乨,)->Result<(),乨>{let mut
+乍=俱{偖:侱};let Some(first)=乍.乇()?else{return Ok(());};let mut 伐=format!("{first}\n");乍.take(丶(&first,"mine spot count")?,&mut 伐)?;let mut 丏=0;loop{let Some(first)=乍.乇()?else{return
+Ok(());};let 乓=也::now();丏+=1;let mut 交=format!("{first}\n");乍.take(傣-1,&mut 交)?;for 乲 in["building count","unit count"]{let 乇=乍.偘()?;let n=丶(&乇,乲)?;交.push_str(&乇);交.push('\n');乍.take(n,&mut
+交)?;}let 侜=侜(&伐,&交,丏,乓);writeln!(佸,"{}",侜).and_then(|()|佸.flush()).map_err(|仳|format!("turn {}: cannot write the answer: {}",丏,仳))?;}}struct 俱<R>{偖:R,}impl<R:BufRead>俱<R>{fn
+乇(&mut self)->Result<M<乨>,乨>{let mut 乇=乨::new();match self.偖.read_line(&mut 乇){Ok(0)=>Ok(None),Ok(_)=>Ok(Some(乇.trim_end_matches(['\r','\n']).to_string())),Err(仳)=>Err(format!("cannot read input: {}",仳)),}}fn
+偘(&mut self)->Result<乨,乨>{self.乇()?.ok_or_else(||"input ended in the middle of a turn".to_string())}fn take(&mut self,n:F,交:&mut String)->Result<(),乨>{for
+_ in 0..n{交.push_str(&self.偘()?);交.push('\n');}Ok(())}}fn 丶(乇:&str,乲:&str)->Result<F,乨>{match 乇.trim().parse::<F>(){Ok(n)if n<=傹=>Ok(n),_=>Err(format!("bad {} {:?}",乲,乇)),}}const
+傹:F=144;const 僰:C=3;const 傫:C=2;const 傽:F=16;fn 八(j:&I,万:&mut Vec<L>){let q=j.丟();let mut 亲=俹{s:j.clone(),q,丷:1-q,世:U[1-q],佩:U[q],丏:j.乀(),万,};亲.佄();}struct
+俹<'a>{s:I,q:F,丷:F,世:F,佩:F,丏:Z,万:&'a mut Vec<L>,}fn 侇(一:F)->(K,K){((一%Y)as K,(一/Y)as K)}fn 侺(並:Z,一:F)->L{let(x,y)=侇(一);L::亦{並,x,y}}fn 偱(七:K,一:F)->L{let(x,y)=侇(一);L::井{七,x,y}}impl
+俹<'_>{fn 佄(&mut self){let l=self;if l.仝(){return;}l.亰();if l.仝(){return;}l.亖();l.冡();}fn 乛(&self,丒:F,乞:F)->C{C::from(self.s.map().乗(丒,乞))}fn 乔(&mut self,丘:L)->O{let
+乫=self.s.乔(丘);if 乫{self.万.push(丘);}乫}fn 伞(&self,丿:&I)->O{丿.丝()==Some(习::于(self.q))}fn 仝(&mut self)->O{let l=self;if l.s.丝().is_some(){return false;}for
+一 in l.s.亢().iter(){if l.乛(一,l.世)!=1{continue;}let Some((並,_))=l.s.仩(一)else{continue;};let 丘=侺(並,l.世);let mut 丿=l.s.clone();if 丿.乔(丘)&&l.伞(&丿){return l.乔(丘);}}let
+Some(乕)=l.儒()else{return false;};let mut 丿=l.s.clone();if!乕.iter().all(|&丘|丿.乔(丘))||!l.伞(&丿){return false;}for 丘 in 乕{l.乔(丘);}true}fn 儒(&self)->M<J<L>>{if
+self.內(){debug_assert!(self.偞().is_none());return None;}self.偞()}fn 內(&self)->O{let l=self;let 三=l.s.三(l.q);let mut 丯=l.s.丁(l.q);let mut 丞=0;while!丯.test(l.世){丞+=1;let
+倴=丯|丯.且();if 10*丞>三||倴==丯{return true;}丯=倴;}false}fn 偞(&self)->M<J<L>>{let l=self;const 俨:C=C::MAX;let 亁=l.s.丸().亮();let 乆:J<G> =(1..=亁).map(|七|l.s.亅(l.q,七)).collect();let
+仲=|一:F|{乆.iter().position(|乴|乴.test(一)).map(|丈|(丈 as K+1,10*(丈 as C+1)))};let 丁=l.s.丁(l.q);let mut 丌=[俨;T];let mut 久=[F::MAX;T];let mut 乫=[false;T];for
+一 in 丁.iter(){丌[一]=0;}loop{let mut 丄:M<F> =None;for 一 in 0..T{if!乫[一]&&丌[一]<俨&&丄.is_none_or(|n|丌[一]<丌[n]){丄=Some(一);}}let Some(一)=丄 else{break;};if 丌[一]>l.s.三(l.q){break;}乫[一]=true;if
+一==l.世{break;}for&丵 in&l.s.map().且[0][一]{if 丵==亜{break;}let 丵=F::from(丵);if 乫[丵]||丁.test(丵){continue;}let Some((_,亘))=仲(丵)else{continue;};if 丌[一]+亘<丌[丵]{丌[丵]=丌[一]+亘;久[丵]=一;}}}if
+丌[l.世]>l.s.三(l.q){return None;}let mut 乕=J::new();let mut 一=l.世;while!丁.test(一){let(七,_)=仲(一)?;乕.push(偱(七,一));一=久[一];}乕.reverse();Some(乕)}fn 亟(&self,丱:&I)->C{let(丂,仧)=(self.q,self.丷);let
+久=&self.s;let 丶=|乴:G|C::from(乴.count());let 与=丶(丱.丙(丂))-丶(久.丙(丂));let 侁=丶(久.丙(仧))-丶(丱.丙(仧));let 佱=丶(久.丁(仧))-丶(丱.丁(仧));let 佮=久.伕(仧)-丱.伕(仧);let 丩=丶(久.丩()&久.丙(仧))-丶(丱.丩()&丱.丙(仧));12*与+20*侁+8*(佱-侁).max(0)+5*佮+25*丩}fn
+偣(&self,一:F)->C{let l=self;let 乒=l.s.map().丫.test(一);if 乒&&l.s.丸().佛()&&!l.s.丙(l.q).test(一){20}else{0}}fn 倪(&self,丐:C)->O{let l=self;l.s.丅(l.丷).iter().any(|一|l.乛(一,l.佩)<=丐)}fn
+亰(&mut self){let l=self;let mut 丅:J<(C,F)> =l.s.亢().iter().map(|一|(l.乛(一,l.世),一)).collect();丅.sort_unstable();for(亻,一)in 丅{if l.s.丝().is_some(){return;}let
+Some((並,七))=l.s.仩(一)else{continue;};let 乆=l.s.亅(l.q,七);let 丵=l.s.map().且[l.q][一];let mut 丑:M<(C,F)> =None;for&丄 in 丵.iter().take_while(|&&丄|丄!=亜){let 丄=F::from(丄);if!乆.test(丄){continue;}let
+mut 丿=l.s.clone();if!丿.乔(侺(並,丄)){continue;}let 下=if l.伞(&丿){100000}else{l.亟(&丿)+10*(亻-l.乛(丄,l.世))+l.偣(丄)};if 丑.is_none_or(|(买,_)|下>买){丑=Some((下,丄));}}if
+let Some((下,丄))=丑{if 下>0{l.乔(侺(並,丄));}}}}fn 亖(&mut self){let l=self;if l.s.丝().is_some(){return;}if l.倪(僰){l.冝();}else{l.丩();}}fn 冝(&mut self){let l=self;if!l.s.丸().伩()||l.s.三(l.q)<亵{return;}let
+丵=l.s.map().且[l.q][l.佩];let 丕:J<F> =丵.iter().take_while(|&&一|一!=亜).map(|&一|F::from(一)).collect();let 乁=l.s.丙(l.q);if 丕.iter().any(|&一|乁.test(一)&&l.s.书().test(一)){return;}for
+一 in 丕{let(x,y)=侇(一);if l.乔(L::亚{x,y}){return;}}}fn 丩(&mut self){let l=self;if!l.s.丸().佛(){return;}while l.s.三(l.q)>=亵{let 乃=l.s.map().丫&l.s.丙(l.q)&l.s.丁(l.q)&l.s.仜();let
+Some(一)=乃.iter().min_by_key(|&一|(l.乛(一,l.佩),一))else{return;};let(x,y)=侇(一);if!l.乔(L::亶{x,y}){return;}}}fn 冡(&mut self){let l=self;let 偙=if l.丏<=3{0}else{5};for
+_ in 0..傽{if l.s.丝().is_some(){return;}let 三=l.s.三(l.q);if 三<10{return;}let 兀=l.倪(傫);let 丯=l.s.伹(l.q);let mut 丑:M<(C,L)> =None;let mut 俊:M<(C,L)> =None;let
+mut 倌=G::P;for 七 in 1..=l.s.丸().亮(){let 乆=l.s.亅(l.q,七);let 仍=(丯&乆).不(倌);倌=乆;let 亘=10*C::from(七);if 亘>三{continue;}for 一 in 仍.iter(){let 丘=偱(七,一);let mut
+丿=l.s.clone();if!丿.乔(丘){continue;}let 丧=丿.三(l.q);let 丢=丿.丢(l.q);let 佮=l.s.伕(l.丷)-丿.伕(l.丷);let 僽=if 佮>0&&兀{丧+丢>=0}else{丢>=0&&(丧>=偙||佮>0)};if!僽{continue;}let
+亟=l.亟(&丿);let 下=亟+l.偣(一)-6*l.乛(一,l.世)-10*(C::from(七)-1);if 亟>0{if 丑.is_none_or(|(买,_)|下>买){丑=Some((下,丘));}}else if 丢>=3&&丧>=偙+10&&七==1{if 俊.is_none_or(|(买,_)|下>买){俊=Some((下,丘));}}}}let
+Some((_,丘))=丑.or(俊)else{return;};if!l.乔(丘){return;}}}}fn 儷(j:&I,万:&mut Vec<L>){万.clear();八(j,万);}const 乳:C=C::MAX;const 傼:F=8;struct 仿{丌:[C;T],久:[K;T],}fn
+佣(j:&I,q:F,亰:O,世:F)->C{倝(j,q,互(j,q,亰),世)}fn 倝(j:&I,q:F,互:G,世:F)->C{let mut 丌=乳;伊(j,q,互,|东,丽|{if 丽.test(世){丌=10*东 as C;}丌!=乳});丌}fn 倞(j:&I,q:F,互:G,世:F,丐:C,)->C{let
+mut 丌=乳;伊(j,q,互,|东,丽|{if 10*东 as C>丐{return true;}if 丽.test(世){丌=10*东 as C;}丌!=乳});丌}fn 兰(j:&I,q:F,互:G,中:C,世:F,丐:C,)->(G,C){let mut 亣=G::P;let mut 丌=乳;伊(j,q,互,|东,丽|{let
+串=10*东 as C;if 串>中&&(串>丐||丌!=乳){return true;}if 串<=中{亣|=丽;}if 串<=丐&&丌==乳&&丽.test(世){丌=串;}丌!=乳&&串+10>中});(亣.不(j.丁(q)),丌)}fn 借(j:&I,q:F,亰:O,世:F,丐:C,)->C{倞(j,q,互(j,q,亰),世,丐)}fn
+共(j:&I,q:F,互:G,中:C)->G{let mut 亣=G::P;伊(j,q,互,|东,丽|{if 10*东 as C>中{return true;}亣|=丽;false});亣.不(j.丁(q))}fn 儔(j:&I,q:F,互:G)->[C;T]{let mut 仱=[乳;T];伊(j,q,互,|东,丽|{for
+一 in 丽.iter(){仱[一]=10*东 as C;}false});仱}fn 儯(j:&I,q:F,亗:F,丐:C)->M<F>{const 俯:F=40;if 丐/10>=俯 as C{let 为=仿::丽(j,q,false);if 为.丌[亗]==乳||为.丌[亗]>丐{return None;}return
+为.path(亗).first().copied();}let mut 倾=[G::P;俯];let mut 丳=None;伊(j,q,G::P,|东,丽|{if 10*东 as C>丐{return true;}倾[东]=丽;if 丽.test(亗){丳=Some(东);}丳.is_some()});let
+mut 丞=丳?;let mut 一=亗;while 丞>0{let 亘=F::from(偀(j,q,一)?);let 久=丞.checked_sub(亘)?;if 久==0{return Some(一);}一=(G::丵(一)&倾[久]).iter().next()?;丞=久;}None}fn 互(j:&I,q:F,亰:O)->G{if
+亰&&q==j.丟(){j.亢()}else{G::P}}fn 伊(j:&I,q:F,互:G,mut 來:impl FnMut(F,G)->O,){let 亁=j.丸().亮();let mut 仲=[G::P;3];let mut 亅=[G::P;3];let mut 丰=G::P;let 伬=j.佦(q);for
+七 in 1..=亁{let 乴=伬[F::from(七)-1];亅[F::from(七)-1]=乴;仲[F::from(七)-1]=乴.不(丰);丰|=乴;}let mut 乐=[j.丁(q),G::P,G::P,G::P];let 兙=互&j.丅(q);for 七 in 1..=亁{let 冗=兙&j.仐(七);乐[0]|=冗.且()&亅[F::from(七)-1];}let[mut
+乮,mut 佷,mut 侅,mut 俔]=乐;let mut 乫=G::P;for 东 in 0..{let 丽=乮.不(乫);if 來(东,丽){return;}乫|=丽;let 丄=丽.且().不(乫);佷|=丄&仲[0];侅|=丄&仲[1];俔|=丄&仲[2];(乮,佷,侅,俔)=(佷,侅,俔,G::P);if
+丽.is_empty()&&乮.不(乫).is_empty()&&佷.不(乫).is_empty()&&侅.不(乫).is_empty(){break;}}}impl 仿{fn 丽(j:&I,q:F,亰:O)->仿{let 亁=F::from(j.丸().亮());let mut 乆=[G::P;3];let
+伬=j.佦(q);乆[..亁].copy_from_slice(&伬[..亁]);let 丁=j.丁(q);let 且=&j.map().且[0];let mut 丌=[乳;T];let mut 久=[亜;T];let mut 乐=[G::P;4];for 一 in 丁.iter(){丌[一]=0;}乐[0]=丁;if
+亰&&q==j.丟(){for 丒 in j.亢().iter(){let Some(七)=j.冦(丒)else{continue;};let 丞=G::一(丒).且()&乆[F::from(七)-1];for 一 in 丞.iter(){丌[一]=0;}乐[0]|=丞;}}let mut 偠=G::P;let
+mut 丧=乐[0].count();let mut 东=0;while 丧>0{let 亻=乐[东%4];乐[东%4]=G::P;for 一 in 亻.iter(){丧-=1;偠.丨(一);for&丄 in&且[一]{if 丄==亜{break;}let 丄=F::from(丄);if 偠.test(丄)||丁.test(丄){continue;}let
+Some(七)=乆[..亁].iter().position(|乴|乴.test(丄))else{continue;};let 俕=丌[一]+10*(七 as C+1);if 俕<丌[丄]{if 丌[丄]==乳{丧+=1;}else{乐[(丌[丄]/10)as F%4].clear(丄);}乐[(俕/10)as
+F%4].丨(丄);丌[丄]=俕;久[丄]=一 as K;}}}东+=1;}仿{丌,久}}fn path(&self,世:F)->J<F>{let mut path=J::new();if 世>=T||self.丌[世]==乳{return path;}let mut 一=世;while self.久[一]!=亜{path.push(一);一=F::from(self.久[一]);}path.reverse();path}}struct
+住{丆:J<L>,丌:C,}fn 偀(j:&I,q:F,一:F)->M<K>{(1..=j.丸().亮()).find(|&七|j.佟(q,七,一))}fn 兵(乜:&mut I,丂:F,亗:F,中:C,丆:&mut Vec<L>,予:&mut i64,)->O{loop{if 乜.丝()==Some(习::于(丂)){return
+true;}if 乜.丙(丂).test(亗)&&乜.丁(丂).test(亗){return true;}let Some(一)=儯(乜,丂,亗,中-*予)else{return false;};let Some(七)=偀(乜,丂,一)else{return false;};let 丘=L::井{七,x:(一%Y)as
+K,y:(一/Y)as K,};if!乜.乔(丘){return false;}*予+=10*C::from(七);丆.push(丘);}}fn 倉(j:&I,丂:F,儶:&[F],中:C)->M<住>{let mut 乜=j.clone();let mut 丆=J::new();let mut 予=0;for&亗
+in 儶{if!兵(&mut 乜,丂,亗,中,&mut 丆,&mut 予){return None;}}(予<=中).then_some(住{丆,丌:予,})}fn 冢(j:&I,丂:F,世:F)->C{let 丗=j.map().丗;let 丙=j.丙(丂)&丗;let 你=|mut 么:G|loop{let
+丄=么|(么.且()&丙);if 丄==么{return 么;}么=丄;};let mut 么=你(j.丁(丂));let mut 丞=0;while!么.test(世){let 丽=么.且().不(么)&丗;if 丽.is_empty(){return C::MAX/20;}么=你(么|丽);丞+=1;}丞}fn
+価(j:&I,世:F,中:C)->M<住>{if 中<0||j.丝().is_some()||世>=T||j.map().乹.test(世){return None;}let 丂=j.丟();if j.丙(丂).test(世)&&j.丁(丂).test(世){return Some(住{丆:J::new(),丌:0,});}if
+10*冢(j,丂,世)>中{return None;}let mut 丑=倉(j,丂,&[世],中);let first=仿::丽(j,丂,false);let mut 书:J<F> =(j.书()&j.丙(1-丂)).iter().filter(|&乥|乥!=世&&first.丌[乥]!=乳).collect();书.sort_by_key(|&乥|(j.map().乗(乥,世),乥));书.truncate(傼);for
+乥 in 书{if let Some(乕)=倉(j,丂,&[乥,世],中){if 丑.as_ref().is_none_or(|买|乕.丌<买.丌){丑=Some(乕);}}}丑}const 傻:F=20000;#[derive(Clone)]struct 仼{丆:J<L>,丌:C,丕:C,丅:C,亖:C,丢:C,业:C,}#[derive(Default)]struct
+侎(Q);impl std::hash::Hasher for 侎{fn finish(&self)->Q{self.0^(self.0>>29)}fn write(&mut self,儎:&[K]){let mut 亿=儎.chunks_exact(8);for 亥 in&mut 亿{let mut
+倨=[0u8;8];倨.copy_from_slice(亥);self.write_u64(Q::from_le_bytes(倨));}for&儍 in 亿.remainder(){self.write_u64(Q::from(儍));}}fn write_u64(&mut self,亥:Q){self.0=(self.0
+.rotate_left(5)^亥).wrapping_mul(0x517cc1b727220a95);}fn write_usize(&mut self,亥:F){self.write_u64(亥 as Q);}}struct 侐{丕:C,丅:C,亖:C,}fn 倸(j:&I,q:F)->侐{let
+丁=j.丁(q);let 丅=j.丅(q)&丁;let 下=偳(j,丅);侐{丕:C::from(丁.count()),丅:下,亖:C::from(((j.丩()|j.书())&丁).count()),}}struct 俾{丂:F,伟:G,久:侐,丢:C,亭:F,中:C,众:F,path:J<L>,丳:J<仼>,index:HashMap<伣,F,BuildHasherDefault<侎>>,}type
+伣=[Q;3];fn 决(mut 亼:伣,一:F)->伣{亼[一/64]|=1<<(一%64);亼}impl 俾{fn 倥(&mut self,乜:&I,介:M<F>,侁:伣,丌:C,)->O{let l=self;let 丂=l.丂;let 仍=match 介{None=>乜.伹(丂),Some(一)=>G::丵(一),}&l.伟;let
+仍=仍.不(乜.丙(丂));let mut 乆=[G::P;3];let 亁=F::from(乜.丸().亮());乆[..亁].copy_from_slice(&乜.佦(丂)[..亁]);for 一 in 仍.iter(){let 亁=F::from(乜.丸().亮());let Some(丈)=乆[..亁].iter().position(|乴|乴.test(一))else{continue;};let
+七=丈 as K+1;let 亘=10*C::from(七);if 丌+亘>l.中{continue;}if l.众>=傻{return false;}l.众+=1;let mut 丄=乜.clone();let 丘=L::井{七,x:(一%Y)as K,y:(一/Y)as K,};if!丄.乔(丘){continue;}l.path.push(丘);let
+丨=决(侁,一);l.兲(&丄,丨,丌+亘);let 儞=l.path.len()<l.亭&&丄.丝().is_none();let 儴=!儞||l.倥(&丄,Some(一),丨,丌+亘);l.path.pop();if!儴{return false;}}true}fn 兲(&mut self,丱:&I,丨:伣,丌:C){let
+l=self;let 亽=1-l.丂;let 乮=倸(丱,亽);let 丕=l.久.丕-乮.丕;let 丅=l.久.丅-乮.丅;if 丕<=0&&丅<=0{return;}let 亖=l.久.亖-乮.亖;let 丢=丱.丢(l.丂)-l.丢;let 冷=丱.丝()==Some(习::于(l.丂));let
+业=if 冷{C::MAX/2}else{3*丕+丅+10*亖+2*丢-丌};if let Some(&串)=l.index.get(&丨){if 丌>=l.丳[串].丌{return;}}let 丮=仼{丆:l.path.clone(),丌,丕,丅,亖,丢,业,};match l.index.get(&丨){Some(&串)=>l.丳[串]=丮,None=>{l.index.insert(丨,l.丳.len());l.丳.push(丮);}}}}fn
+儗(j:&I,亭:F,中:C,丐:F)->J<仼>{主(j,亭,中,丐).0}fn 主(j:&I,亭:F,中:C,丐:F)->(J<仼>,F){if j.丝().is_some()||亭==0||丐==0{return(J::new(),0);}let 丂=j.丟();let 亽=1-丂;let mut
+佄=俾{丂,伟:j.丙(亽)|j.丙(亽).且(),久:倸(j,亽),丢:j.丢(丂),亭,中,众:0,path:J::new(),丳:J::new(),index:HashMap::default(),};佄.倥(j,None,[0;3],0);let 众=佄.众;let mut 丳=佄.丳;丳.sort_by(|a,b|b.业.cmp(&a.业).then(a.丌.cmp(&b.丌)));丳.truncate(丐);(丳,众)}const
+仂:C=1000000;const 侒:C=200;fn 偡(j:&I,q:F)->[C;5]{let 丁=j.丁(q);俈(j,q,侶(j,j.丅(q)&丁))}fn 俈(j:&I,q:F,乿:[C;3])->[C;5]{let 丁=j.丁(q);[j.三(q),3*j.丢(q),4*C::from(丁.count()),10*乿[0]+20*乿[1]+30*乿[2],10*C::from((j.书()&丁).count()),]}fn
+侶(j:&I,丕:G)->[C;3]{[1,2,3].map(|七|C::from((丕&j.仐(七)).count()))}fn 偳(j:&I,丕:G)->C{let 乿=侶(j,丕);10*乿[0]+20*乿[1]+30*乿[2]}fn 偂(j:&I,q:F,乭:G)->C{let 丐=j.三(q)+j.丢(q)+侒;倰(j,q,倞(j,q,乭,U[1-q],丐),)}fn
+偁(j:&I,q:F,乭:G)->(C,G){let 中=j.三(q)+j.丢(q);let(为,丌)=兰(j,q,乭,中,U[1-q],中+侒,);(倰(j,q,丌),为)}fn 倰(j:&I,q:F,丌:C)->C{if 丌==乳{return C::MIN;}j.三(q)+j.丢(q)-丌}fn
+佺(仟:C)->C{仟.clamp(-侒,0)}fn 儩(j:&I,q:F,乭:[G;2],)->(C,[C;2]){let 丛=1-q;儨(j,q,||{[偂(j,q,乭[0]),偂(j,丛,乭[1]),]})}fn 兒(j:&I,q:F,世:F)->O{let 与=j.丙(q);let 三=j.三(q)+C::from(与.count())+4*C::from((与&j.丩()).count());let
+丞=三.max(0)/10;let 亝=亝(世);if 丞+1>=亝.len()as C{return true;}let 丞=丞 as F;!(与&亝[丞]).is_empty()||!(j.丅(q)&亝[丞+1]).is_empty()}fn 儑(j:&I,q:F)->O{if q!=j.丟()||j.丝().is_some(){return
+false;}let 世=U[1-q];let 三=j.三(q);let 丞=三.max(0)/10;let 亝=亝(世);if 丞+1<亝.len()as C{let 丞=丞 as F;if(j.丙(q)&亝[丞]).is_empty()&&(j.丅(q)&亝[丞+1]).is_empty(){return
+false;}}借(j,q,true,世,三)!=乳}fn 亝(世:F)->&'static[G;2*Y-1]{static 偿:冹<[[G;2*Y-1];2]> =冹::new();let 仰=偿.get_or_init(||{let mut 万=[[G::P;2*Y-1];2];for(q,亝)in
+万.iter_mut().enumerate(){let(儾,儿)=(U[q]%Y,U[q]/Y);for 一 in 0..T{let d=(一%Y).abs_diff(儾)+(一/Y).abs_diff(儿);for 億 in 亝.iter_mut().skip(d){億.丨(一);}}}万});&仰[F::from(世!=U[0])]}fn
+儨(j:&I,q:F,亡:impl FnOnce()->[C;2],)->(C,[C;2]){let 代=[偡(j,q),偡(j,1-q)];倫(j,q,&代,亡)}fn 倫(j:&I,q:F,代:&[[C;5];2],亡:impl FnOnce()->[C;2],)->(C,[C;2]){let 丛=1-q;match
+j.丝(){Some(习::于(佊))=>{return(if 佊==q{仂}else{-仂},[0,0])}Some(习::佑)=>return(0,[0,0]),None=>{}}let mut 业=代[0].iter().sum::<C>()-代[1].iter().sum::<C>();if
+q==j.丟()&&兒(j,丛,U[q]){let mut 丄=j.clone();丄.佥();if 丄.丝().is_none()&&借(&丄,丛,true,U[q],丄.三(丛))!=乳{业-=仂/2;}}let 亡=亡();(业+佺(亡[0])-佺(亡[1]),亡)}

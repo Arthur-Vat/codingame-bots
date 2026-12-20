@@ -1,16 +1,16 @@
 ---
 id: E204
 date: 2026-12-19
-pull_request: "#NN"
+pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: At the search's leaves, which follow the opponent's reply with us to act, the threats term counts in full the cells of ours that the opponent's level-2 and level-3 units could take at its next turn, even when we can take their cells first; counting those cells less makes the search less afraid of units it can punish, and of the level-2 incursions it can answer, and beats `ice-and-fire-v046`.
 change: "`KILLABLE_MOVER_PCT`: the share of the threats term for the cells of the side to act that the other side reaches only through its movers on cells the side to act can take; 100 before E204 (off by default), screened at 0, 50 and 75."
 release: none
-sprt: pending
+sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: none
 ---
 ## Why
@@ -50,3 +50,8 @@ on the run's own maps.
 No faults. None stands clear of v046; leaving the threats of such movers
 out altogether (km0) trails, counting them at half leads by a little. km50
 goes on into E205's screening, with E202's leads.
+
+With E207's two reply climbs (run 50560065435, 1,600 pairs each, against
+`ice-and-fire-v046`), this experiment's changes add nothing: two climbs
+alone +21.3 [+11.4, +31.3], with them +15.0 to +17.6. Dropped; its switch
+stays in the code, off.
