@@ -182,10 +182,10 @@ pub const ROOT_CUTS: (usize, usize) = (7, 8);
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// E207: the opponent's climbs in a reply search, each from a first action
 /// the ones before did not start with; 1 before E207.
-const REPLY_CLIMBS: usize = 1;
+const REPLY_CLIMBS: usize = 2;
 /// E208: the longest cut and how many cuts the opponent's climb is offered
 /// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E208.
-const REPLY_MACRO_CUTS: (usize, usize) = (7, 8);
+const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH, MACRO_CUTS);
 /// E208: whether each further climb of the opponent's starts without the
 /// gains the climbs before found ([`Search::hints`]); false before E208.
 const REPLY_FRESH_HINTS: bool = false;
