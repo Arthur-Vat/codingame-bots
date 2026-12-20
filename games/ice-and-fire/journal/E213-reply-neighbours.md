@@ -27,3 +27,20 @@ in self-play, now against v045.
 
 On GitHub (`screen.yml`), each variant against `ice-and-fire-v045`, on the
 same maps (seed 2130), 1,600 pairs each; run 50576991694.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50576991694 | c | v046 with the exact speed-up | 1,600 | +36.4 [+26.0, +46.8] |
+| | ev4 | `REPLY_EVALS` 400 | 1,600 | +37.9 [+27.4, +48.5] |
+| | m16 | `MEMORY_CAP` 16 | 1,600 | +32.4 [+22.0, +43.0] |
+| | rx3 | `REPLY_CUT_EXTRA` 3 | 1,600 | +38.2 [+27.6, +48.7] |
+| | rcut5 | `REPLY_CUTS` 5 | 1,600 | +28.3 [+17.8, +38.9] |
+| | mc12 | `REPLY_MACRO_CUTS` (7, 12) | 1,600 | +37.9 [+27.7, +48.2] |
+| | sw30cl72 | `SKIP_WEAK` 30, `MAX_CLIMBS` 72 | 1,600 | +25.0 [+14.6, +35.5] |
+| | km25 | `KILLABLE_MOVER_PCT` 25 | 1,600 | +41.5 [+30.7, +52.3] |
+
+No faults. ev4 is in effect a second control: on the 40 banked positions
+it gives the same answers as c, the opponent's climbs ending before 300
+tries, so its +1.5 over c is the noise of timing alone. km25 leads c by
++5.1; rx3 and mc12 by less than 2; more reply cuts (−8.1) and E200's skip
+of weak plans (−11.4) lose. km25 is confirmed on other maps in E216.
