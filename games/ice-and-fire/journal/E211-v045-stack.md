@@ -25,3 +25,21 @@ may reach what an SPRT needs.
 
 On GitHub (`screen.yml`), each variant against `ice-and-fire-v045`, on the
 same maps (seed 211), 1,600 pairs each.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50568681809 | c1 | v046a's settings (`REPLY_CLIMBS` 1) | 1,600 | +24.1 [+14.2, +34.1] |
+| | k1 | c1, `KILLABLE_MOVER_PCT` 50 | 1,600 | +21.7 [+12.0, +31.5] |
+| | o1 | c1, `REPLY_MACRO_CUTS` (7, 8) | 1,600 | +23.9 [+14.3, +33.6] |
+| | ko1 | c1, both | 1,600 | +22.2 [+12.2, +32.2] |
+| | rk1 | k1, `RELATIVE_DAMAGE`, `MEMORY_CAP` 12, `REPLY_CUT_EXTRA` 2 | 1,600 | +28.3 [+18.1, +38.5] |
+| | rko1 | rk1, `REPLY_MACRO_CUTS` (7, 8) | 1,600 | +28.3 [+18.5, +38.1] |
+| | ko2 | ko1 with `REPLY_CLIMBS` 2 | 1,600 | +36.0 [+25.6, +46.4] |
+| | rko2 | rko1 with `REPLY_CLIMBS` 2 | 1,600 | +40.6 [+30.1, +51.1] |
+
+`rko1` timed out once in its 3,200 games; no other faults. With one reply
+climb the changes add little over c1 (−2.4 to +4.2); with two, ko2 and rko2
+lead c1 by +11.9 and +16.5. The second climb, which alone gains nothing
+against v045 (E209, E210), seems to pay with the opponent's longer cuts and
+the larger memory of replies. rko2 is the best of eight here, which flatters
+it; a confirmation on other maps follows.
