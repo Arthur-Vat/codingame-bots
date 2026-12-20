@@ -47,3 +47,16 @@ by 3 to 9. On the 40 positions of the time bank, a memory of 14 takes 12.2%
 more instructions than v046 and memory 12 with 400 reply tries 6.3% more.
 A confirmation on other maps follows, with 2,400 pairs a variant and the
 four changes together.
+
+Confirmation on other maps (seed 207), with the four changes together:
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50557316021 | s4 | `MEMORY_CAP` 12, `REPLY_EVALS` 400, `KILLABLE_MOVER_PCT` 50, `REPLY_CUT_EXTRA` 2 | 2,400 | +7.1 [−0.5, +14.7] |
+| | s4m14 | s4 with `MEMORY_CAP` 14 | 2,400 | +7.4 [−0.5, +15.2] |
+| | m12r4km50 | as above | 2,400 | +2.0 [−5.6, +9.6] |
+| | m12r4rx2 | as above | 2,400 | +3.6 [−3.9, +11.2] |
+
+`m12r4rx2` timed out once in its 4,800 games; no other faults. The four
+changes together lead by about 7, just short of clearing zero; each pair of
+them alone by 2 to 4. A small gain, below ADR 0062's +15 on its own.

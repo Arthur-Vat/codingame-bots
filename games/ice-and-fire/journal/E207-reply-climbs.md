@@ -35,4 +35,16 @@ change and the search takes 13.0% more instructions (2,717.3 M against
 
 ## Screening
 
-Pending.
+On GitHub (`screen.yml`), each variant against `ice-and-fire-v046` (the
+candidate's file on the experiment's branch) at CodinGame's speed and time,
+on the run's own maps.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50558128045 | rc2 | `REPLY_CLIMBS` 2 | 1,200 | +19.7 [+8.0, +31.5] |
+| | rc2e200 | `REPLY_CLIMBS` 2, `REPLY_EVALS` 200 | 1,200 | +9.6 [−2.2, +21.3] |
+| | rc3e200 | `REPLY_CLIMBS` 3, `REPLY_EVALS` 200 | 1,200 | −2.3 [−14.0, +9.3] |
+
+No faults. Two climbs of 300 tries lead clearly; at 200 tries each less,
+and three climbs of 200 not at all, which costs the most. A confirmation on
+other maps follows, alone and with E205's and E206's changes.
