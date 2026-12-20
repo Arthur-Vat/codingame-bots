@@ -179,7 +179,7 @@ pub const CUT_STEPS: usize = usize::MAX;
 /// we did.
 pub const ROOT_CUTS: (usize, usize) = (7, 8);
 /// Most plans scored by the opponent's climb in one reply search (E019).
-const REPLY_EVALS: u64 = 400 * CAP_SCALE as u64;
+const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// E207: the opponent's climbs in a reply search, each from a first action
 /// the ones before did not start with; 1 before E207, 2 in v046.
 const REPLY_CLIMBS: usize = 2;
