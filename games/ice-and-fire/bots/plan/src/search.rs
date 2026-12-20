@@ -147,7 +147,7 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// best mean of its worst replies, as many as the second number, among the
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
-pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
+pub const NEAR_TIE: Option<(i64, usize)> = Some((25, 99));
 
 /// E206: whether a reply's damage, by which the memory keeps the
 /// [`MEMORY_CAP`] most damaging, is the evaluation after it less the
