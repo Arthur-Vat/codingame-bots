@@ -10,8 +10,8 @@ sprt: accepted
 elo: +52.5 [+28.2, +77.3]
 pairs: 320
 full_time: +52.5 [+28.2, +77.3]
-decision: pending
-cg_rank: none
+decision: promoted
+cg_rank: "Legend, 2nd of 104 (2nd of 955 overall), score 34.32 (leader 37.70), ranking ended 2026-12-20: submitted through the API on the owner's approval once its SPRT showed more than 40 Elo, before the merge, from #499's frozen file after 2 test games won against the default bot (the third refused by the test-game limit) (submission 42050282, SHA-256 6abaa677dede11b3afaa885410403bfc96b8b96efdb1966eab0d535c73c69540): 2nd of 104, score 33.55 (leader 38.14), 109 of its 160 ranking games won, 2 of 24 against zasmu; then submitted again unchanged after the merge on the owner's request (submission 42052065): 2nd of 104, score 34.32 (leader 37.70), 114 of 160 won, 8 of 25 against zasmu; none of either's ranking games lost to a timeout of ours"
 ---
 ## Why
 
