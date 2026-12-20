@@ -643,7 +643,7 @@ pub fn shape(state: &State, seat: usize) -> i64 {
 /// steps would cut off, went with that side's land four turns later (+1.1 to
 /// +1.5 cells for each such cell, beyond the land and gold it held), while
 /// the threatened cells' term counts only the cells taken, not those cut off.
-pub const CUT_THREAT_QUARTERS: i64 = 5;
+pub const CUT_THREAT_QUARTERS: i64 = 4;
 /// E196: the share, in percent, of [`CUT_THREAT_QUARTERS`] for the side
 /// that does not act next, whose cut can be met first: 0 since E199.
 pub const CUT_THREAT_IDLE_PCT: i64 = 0;
@@ -819,7 +819,7 @@ pub(crate) fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -
 /// cell of the enemy in its reach), which it gains and the enemy loses: 25
 /// since E199, 0 before. The side not to act counts none, as for
 /// [`CUT_THREAT_IDLE_PCT`] at 0: the side to act moves first.
-pub const KILL_THREAT_PCT: i64 = 15;
+pub const KILL_THREAT_PCT: i64 = 25;
 
 /// [`KILL_THREAT_PCT`] of the training cost of the strongest unit of the
 /// side not to act on the cells the side to act can take (`theirs` when
@@ -937,7 +937,7 @@ pub(crate) fn debt(state: &State, seat: usize) -> i64 {
 }
 
 /// How much less than its training cost a level-2 unit is worth (E020).
-pub const LEVEL2_DISCOUNT: i64 = 10;
+pub const LEVEL2_DISCOUNT: i64 = 15;
 
 /// The turns of upkeep the evaluation charges for a level-2 and a level-3
 /// unit (E036); the shared evaluation charges 3, its weight of income.
@@ -1524,7 +1524,7 @@ pub const WIN_FIRST: Option<i64> = Some(1000);
 /// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
 /// fit itself lost, a quarter, a half and three quarters of the way won.
 pub const WEIGHTS: [i64; TERMS] = [
-    94, 94, 143, 99, 69, 97, 123, 92, 110, 91, 107, 139, 93, 101, 100, 100, 100,
+    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 
 /// E176: the game turns, first and last, in which [`PHASE_WEIGHTS`] replace
@@ -1532,7 +1532,7 @@ pub const WEIGHTS: [i64; TERMS] = [
 pub const PHASE: (u32, u32) = (5, 15);
 /// E176: the weights of the game turns of [`PHASE`]; [`WEIGHTS`] in v044.
 pub const PHASE_WEIGHTS: [i64; TERMS] = [
-    94, 94, 143, 99, 69, 97, 123, 92, 110, 91, 107, 139, 93, 101, 100, 100, 100,
+    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 /// Whether [`PHASE_WEIGHTS`] differ from [`WEIGHTS`].
 const PHASED: bool = {
