@@ -156,7 +156,7 @@ pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
 const RELATIVE_DAMAGE: bool = true;
 
 /// Replies kept in the memory: 8 before E211.
-pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
+pub(crate) const MEMORY_CAP: usize = 16 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
