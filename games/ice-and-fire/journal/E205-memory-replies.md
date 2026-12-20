@@ -26,4 +26,24 @@ were never screened.
 
 ## Screening
 
-Pending.
+On GitHub (`screen.yml`), each variant against `ice-and-fire-v046` (the
+candidate's file on the experiment's branch) at CodinGame's speed and time,
+on the run's own maps.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50555351815 | m10 | `MEMORY_CAP` 10 | 1,200 | −8.4 [−19.0, +2.2] |
+| | m12 | `MEMORY_CAP` 12 | 1,200 | +2.9 [−7.4, +13.2] |
+| | m14 | `MEMORY_CAP` 14 | 1,200 | +7.8 [−2.8, +18.5] |
+| | r4 | `REPLY_EVALS` 400 | 1,200 | +3.8 [−2.8, +10.3] |
+| | m10r4 | both, memory 10 | 1,200 | −5.2 [−16.0, +5.6] |
+| | m12r4 | both, memory 12 | 1,200 | +7.5 [−3.3, +18.4] |
+| | m12r4km50 | m12r4, `KILLABLE_MOVER_PCT` 50 | 1,200 | +9.3 [−1.3, +19.9] |
+| | m12r4rx2 | m12r4, `REPLY_CUT_EXTRA` 2 | 1,200 | +9.3 [−1.4, +20.0] |
+
+No faults. None stands clear of v046. A memory of 10 alone, which led by
++9.8 in E201, trails here; the larger memories and the combinations lead
+by 3 to 9. On the 40 positions of the time bank, a memory of 14 takes 12.2%
+more instructions than v046 and memory 12 with 400 reply tries 6.3% more.
+A confirmation on other maps follows, with 2,400 pairs a variant and the
+four changes together.
