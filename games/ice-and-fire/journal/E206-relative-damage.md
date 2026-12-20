@@ -34,4 +34,16 @@ search takes 2.5% more instructions (2,466.0 M against 2,404.7 M).
 
 ## Screening
 
-Pending.
+On GitHub (`screen.yml`), each variant against `ice-and-fire-v046` (the
+candidate's file on the experiment's branch) at CodinGame's speed and time,
+on the run's own maps.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50556588892 | rel | `RELATIVE_DAMAGE` | 1,200 | −1.2 [−12.3, +10.0] |
+| | relm12 | rel, `MEMORY_CAP` 12 | 1,200 | +14.2 [+3.5, +24.9] |
+| | relm12r4 | relm12, `REPLY_EVALS` 400 | 1,200 | +8.1 [−2.3, +18.6] |
+
+No faults. The relative damage with a memory of 12 is the first variant
+since v046 whose interval clears zero; a memory of 12 alone scored +2.9 in
+E205, the relative damage alone −1.2. A confirmation on other maps follows.
