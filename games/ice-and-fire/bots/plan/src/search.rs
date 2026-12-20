@@ -188,7 +188,7 @@ const REPLY_CLIMBS: usize = 2;
 const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH, MACRO_CUTS);
 /// E208: whether each further climb of the opponent's starts without the
 /// gains the climbs before found ([`Search::hints`]); false before E208.
-const REPLY_FRESH_HINTS: bool = false;
+const REPLY_FRESH_HINTS: bool = true;
 /// E208: the weights of one more climb of the opponent's, after the others,
 /// that scores its plans with these weights instead of [`WEIGHTS`]: another
 /// style of opponent. `None` before E208.
