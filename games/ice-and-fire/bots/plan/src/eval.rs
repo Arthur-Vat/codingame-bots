@@ -141,7 +141,7 @@ pub(crate) fn threat_points(state: &State, seat: usize, ours: Bits, theirs: Bits
 /// E204: the share, in percent, of the threats term ([`THREAT_QUARTERS`])
 /// for each active cell of the side to act that the other side reaches only
 /// through its movers the side to act can take first: 100 before E204.
-pub const KILLABLE_MOVER_PCT: i64 = 100;
+pub const KILLABLE_MOVER_PCT: i64 = 50;
 
 /// The threats term given back for the cells of the side to act that the
 /// other side reaches only through [`movers`] on cells the side to act can
@@ -819,7 +819,7 @@ pub(crate) fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -
 /// cell of the enemy in its reach), which it gains and the enemy loses: 25
 /// since E199, 0 before. The side not to act counts none, as for
 /// [`CUT_THREAT_IDLE_PCT`] at 0: the side to act moves first.
-pub const KILL_THREAT_PCT: i64 = 25;
+pub const KILL_THREAT_PCT: i64 = 35;
 
 /// [`KILL_THREAT_PCT`] of the training cost of the strongest unit of the
 /// side not to act on the cells the side to act can take (`theirs` when
@@ -1524,7 +1524,7 @@ pub const WIN_FIRST: Option<i64> = Some(1000);
 /// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
 /// fit itself lost, a quarter, a half and three quarters of the way won.
 pub const WEIGHTS: [i64; TERMS] = [
-    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+    94, 127, 143, 73, 81, 97, 123, 92, 96, 107, 126, 121, 109, 101, 100, 100, 100,
 ];
 
 /// E176: the game turns, first and last, in which [`PHASE_WEIGHTS`] replace
@@ -1532,7 +1532,7 @@ pub const WEIGHTS: [i64; TERMS] = [
 pub const PHASE: (u32, u32) = (5, 15);
 /// E176: the weights of the game turns of [`PHASE`]; [`WEIGHTS`] in v044.
 pub const PHASE_WEIGHTS: [i64; TERMS] = [
-    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+    94, 127, 143, 73, 81, 97, 123, 92, 96, 107, 126, 121, 109, 101, 100, 100, 100,
 ];
 /// Whether [`PHASE_WEIGHTS`] differ from [`WEIGHTS`].
 const PHASED: bool = {
