@@ -10,7 +10,7 @@ sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: pending
+decision: dropped
 cg_rank: none
 ---
 ## Why
@@ -23,3 +23,11 @@ make, which may change what the threat term should add.
 
 On GitHub (`screen.yml`), against `ice-and-fire-v045`, on E216's maps (seed
 2160), 1,600 pairs each; run 50580565521.
+
+| Run | Variant | Change | Pairs | Elo [95%] |
+|---|---|---|---:|---|
+| 50580565521 | k25ct3 | `KILLABLE_MOVER_PCT` 25, `CUT_THREAT_QUARTERS` 3 | 1,600 | +30.6 [+20.3, +40.9] |
+| | k25ct6 | 25, 6 | 1,600 | +34.3 [+24.2, +44.4] |
+
+No faults. Both below E216's km25 (+38.3) on the same maps: the cut threat
+stays at 4 quarters.
