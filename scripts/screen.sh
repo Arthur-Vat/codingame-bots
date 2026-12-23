@@ -21,7 +21,8 @@
 # runner claims a block when it is about to run out of games
 # (scripts/screen-queue.cjs), so that a fast runner plays more pairs than a
 # slow one and all of them end together. Every pair counts, so who played it
-# or finished first has no effect on the result.
+# or finished first has no effect on the result. Two runners that claim a
+# block at the same moment may both play it: `summary` counts one of them.
 #
 # plan: checks the dispatch inputs, which are untrusted text, given in the
 # environment: GAME, BOT, VARIANTS (space separated NAME=REF, 1 to 8: NAME is
@@ -404,6 +405,8 @@ summary() {
     cargo build --quiet --release --locked -p "$game-arena" >&2
   fi
 
+  local merged twice doubles=""
+  merged="$(mktemp)"
   local failed=0 short_rows="" runner_rows="" short_baseline="the baseline"
   local md="| Variant | Ref | Pairs | Elo over the baseline [95%] | Score | Faults of the variant | Faults of the baseline | Slowest answer, variant / baseline |
 |---|---|---|---|---|---|---|---|
@@ -413,6 +416,7 @@ summary() {
   while read -r variant sha; do
     ref="${sha:0:7}"
     files=()
+    : >"$merged"
     for ((runner = 0; runner < RUNNERS; runner++)); do
       file="$dir/$variant-$runner.jsonl"
       [[ -f $file ]] || continue
@@ -449,7 +453,22 @@ summary() {
       failed=$((failed + 1))
       continue
     fi
-    if ! out="$("$arena" sum "${files[@]}" 2>&1)"; then
+    # A block that two runners played counts once: the copy of the runner with
+    # the lower number, a choice that does not look at the results.
+    if ! twice="$(awk -v out="$merged" '
+      FNR == 1 { file++ }
+      !match($0, /^\{"pair":[0-9]+,/) { bad = 1; exit }
+      { pair = substr($0, 9, RLENGTH - 9) }
+      (pair in from) && from[pair] != file { again++; next }
+      { from[pair] = file; print >out }
+      END { if (bad) exit 1; print again / 2 }' "${files[@]}")"; then
+      die "a line of $variant's games does not start with its pair"
+    fi
+    if ((twice > 0)); then
+      echo "$twice pairs of $variant were played by two runners: the lower-numbered one's count."
+      doubles+=" $twice pairs of $variant were played by two runners and count once."
+    fi
+    if ! out="$("$arena" sum "$merged" 2>&1)"; then
       echo "::error title=Screening $variant::the arena could not add up the runners' games: ${out//$'\n'/ }"
       md+="| $variant | \`$ref\` | | sum failed | | | | |"$'\n'
       short_rows+="| ${experiment:--} | $variant | sum failed |"$'\n'
@@ -479,6 +498,7 @@ summary() {
     md+="| $variant | \`$ref\` | ${pairs_played:-?} of $PAIRS | $elo | ${score:-n/a} | $vfaults | $bfaults | ${slow:-n/a} |"$'\n'
     echo "::notice title=Screening $variant::Elo $elo over $baseline_name, $pairs_played pairs, faults (timeouts/crashes/invalid) $vfaults against the baseline's $bfaults, ${#files[@]} runner(s)"
   done <<<"$expected"
+  rm -f "$merged"
 
   local text="## Screening of $game"
   if [[ ${ARENA:-} == early ]]; then
@@ -486,7 +506,7 @@ summary() {
   fi
   text+="
 ${SEED:+
-Seed $SEED${RUNS_ON:+, on $RUNS_ON}.
+Seed $SEED${RUNS_ON:+, on $RUNS_ON}.$doubles
 }
 | Experiment | Variant | Elo over $short_baseline [95%] |
 |---|---|---|

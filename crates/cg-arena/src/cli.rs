@@ -42,7 +42,7 @@ pub enum Command {
     /// Plays two bots and summarizes the results from the first one's side.
     Match(MatchArgs),
     /// Adds up the games of several match outputs between the same two bots
-    /// (a screening split over runners, ADR 0049) and prints their summary
+    /// (a fixed-size run shared between runners, ADR 0073) and prints their summary
     /// as `match` does.
     Sum(SumArgs),
     /// Plays a candidate against a baseline until a sequential probability

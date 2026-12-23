@@ -3,12 +3,19 @@
 // and has the arena play them, until every block of every variant is claimed.
 //
 // A block is claimed by creating the artifact
-// screen-claim-ATTEMPT-VARIANT-BLOCK (both numbers from the plan, 1 day):
-// GitHub refuses a second artifact of the same name in a workflow run, so two
-// runners never play the same block. The arena takes the pairs from its
-// standard input (`match --pairs-from-stdin`) and writes a line per game; when
-// fewer than 3 games a CPU are left of what it was given, the next block is
-// claimed, so that it never waits for work between two blocks. A runner starts
+// screen-claim-ATTEMPT-VARIANT-BLOCK-RUNNER (1 day), then listing the claims:
+// when another runner's claim on the block was created before, this runner
+// leaves it and takes another. That order is the same for every runner, so
+// somebody always keeps the block. A claim shows about half a second after it
+// is created, so two runners can still both keep a block, now and then: both
+// play it, and the summary counts one of them. (An artifact's name is no lock:
+// GitHub took two of the same name in the same second, run 51446025330.)
+//
+// The arena takes the pairs from its standard input (`match
+// --pairs-from-stdin`) and writes a line per game; when fewer than 3 games a
+// CPU are left of what it was given, the next block is claimed, so that it
+// never waits for work between two blocks. Each runner asks for the free block
+// of its own rank, so that they rarely ask for the same one. A runner starts
 // with variant RUNNER modulo the number of variants, so that they share the
 // runners evenly, and then helps with the variant that has the most pairs
 // left. The results are RESULTS/VARIANT-RUNNER.jsonl and .txt, kept only when
@@ -23,7 +30,8 @@
 // the runner gives to actions only: that is why the workflow runs this file
 // through actions/github-script. Tokens are never printed.
 //
-// For tests, SCREEN_DRY_DIR is a folder where files stand for the claims:
+// For tests, SCREEN_DRY_DIR is a folder where files stand for the claims, each
+// showing SCREEN_DRY_DELAY ms (0) after it is created:
 //   node scripts/screen-queue.cjs
 // Environment: VARIANTS and BLOCKS (the plan's JSON), BASELINE_NAME, RUNNER,
 // RUN_ATTEMPT, SCREEN_WORK (target/screen, as screen.sh lays it out), and
@@ -37,8 +45,8 @@ const { spawn } = require('node:child_process');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Where the claims are: `names` lists those that exist (a late one may be
-// missing), `take` makes one and says whether it is ours.
+// Where the claims are: `list` gives the name and the creation time of those
+// that show already, `make` adds one.
 function artifactClaims(env) {
   const { DefaultArtifactClient } = require(env.SCREEN_ARTIFACT_LIB);
   const client = new DefaultArtifactClient();
@@ -47,38 +55,30 @@ function artifactClaims(env) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(file, `${env.RUNNER}\n`);
   return {
-    async names() {
-      return (await client.listArtifacts()).artifacts.map((artifact) => artifact.name);
+    async list() {
+      const { artifacts } = await client.listArtifacts();
+      return artifacts.map(({ name, createdAt }) => ({ name, at: createdAt ? createdAt.getTime() : 0 }));
     },
-    async take(name) {
-      try {
-        await client.uploadArtifact(name, [file], dir, { retentionDays: 1 });
-      } catch (error) {
-        const refused = /CreateArtifact/.test(error.message);
-        if (refused && /\(409\)/.test(error.message)) return false;
-        if (refused) throw error;
-        // Created, so ours, even if its content did not follow.
-        console.log(`The content of ${name} was not kept: ${error.message}`);
-      }
-      return true;
+    async make(name) {
+      await client.uploadArtifact(name, [file], dir, { retentionDays: 1 });
     },
   };
 }
 
-function dryClaims(dir) {
+function dryClaims(dir, delay) {
   return {
-    async names() {
-      return fs.readdirSync(dir);
+    async list() {
+      return fs
+        .readdirSync(dir)
+        .filter((name) => name.startsWith('screen-claim-'))
+        .map((name) => ({ name, at: Number(fs.readFileSync(path.join(dir, name), 'utf8')) }));
     },
-    async take(name) {
+    async make(name) {
       if (fs.existsSync(path.join(dir, 'broken'))) throw new Error('no answer, for the test');
-      try {
-        fs.writeFileSync(path.join(dir, name), '', { flag: 'wx' });
-        return true;
-      } catch (error) {
-        if (error.code === 'EEXIST') return false;
-        throw error;
-      }
+      const hidden = path.join(dir, `hidden-${name}`);
+      fs.writeFileSync(hidden, String(Date.now()));
+      await sleep(delay);
+      fs.renameSync(hidden, path.join(dir, name));
     },
   };
 }
@@ -88,6 +88,7 @@ class Queue {
   constructor(claims, prefix, variants, blocks, runner) {
     this.claims = claims;
     this.prefix = prefix;
+    this.runner = runner;
     this.blocks = blocks;
     this.free = variants.map(() => new Set(blocks.keys()));
     this.rank = Math.floor(runner / variants.length);
@@ -97,29 +98,33 @@ class Queue {
     return [...this.free[variant]].reduce((sum, block) => sum + this.blocks[block][1], 0);
   }
 
+  // Reads the claims that show, and returns them.
   async refresh() {
-    for (const name of await this.claims.names()) {
+    const claims = [];
+    for (const { name, at } of await this.claims.list()) {
       if (!name.startsWith(this.prefix)) continue;
-      const [variant, block] = name.slice(this.prefix.length).split('-').map(Number);
+      const [variant, block, runner] = name.slice(this.prefix.length).split('-').map(Number);
+      claims.push({ variant, block, runner, at });
       this.free[variant]?.delete(block);
     }
+    return claims;
   }
 
   // Claims a block of `variant` and returns it, or null when none is free.
-  // The large blocks go first; a runner's first try is the block of its rank,
-  // so that runners starting together do not all ask for the same one.
   async claim(variant) {
     const free = this.free[variant];
-    for (;;) {
-      await this.refresh();
-      if (free.size === 0) return null;
+    await this.refresh();
+    while (free.size > 0) {
       const sorted = [...free].sort((a, b) => a - b);
-      const block = sorted[Math.min(this.rank, sorted.length - 1)];
-      this.rank = 0;
-      const ours = await this.claims.take(`${this.prefix}${variant}-${block}`);
+      const block = sorted[this.rank % sorted.length];
       free.delete(block);
-      if (ours) return this.blocks[block];
+      await this.claims.make(`${this.prefix}${variant}-${block}-${this.runner}`);
+      const same = (await this.refresh()).filter((claim) => claim.variant === variant && claim.block === block);
+      const mine = same.find((claim) => claim.runner === this.runner);
+      const before = (claim) => claim.at < mine.at || (claim.at === mine.at && claim.runner < mine.runner);
+      if (!mine || !same.some(before)) return this.blocks[block];
     }
+    return null;
   }
 }
 
@@ -158,7 +163,7 @@ async function run(env = process.env) {
   const hung = Number(env.HUNG_SECONDS ?? 900) * 1000;
   const low = 3 * os.cpus().length;
   const options = fs.readFileSync(path.join(work, 'options'), 'utf8').trim().split(/\s+/);
-  const claims = env.SCREEN_DRY_DIR ? dryClaims(env.SCREEN_DRY_DIR) : artifactClaims(env);
+  const claims = env.SCREEN_DRY_DIR ? dryClaims(env.SCREEN_DRY_DIR, Number(env.SCREEN_DRY_DELAY ?? 0)) : artifactClaims(env);
   const queue = new Queue(claims, `screen-claim-${env.RUN_ATTEMPT}-`, variants, blocks, runner);
   const bot = (name) => ['--bot', `${name}=${path.join(work, 'bin', name)}`];
   fs.mkdirSync(results, { recursive: true });

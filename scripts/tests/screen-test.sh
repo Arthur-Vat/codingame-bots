@@ -217,6 +217,25 @@ run "a=$first" EXPERIMENT='E1; rm'
 expect "plan: bad experiment name" "$status" 1
 contains "plan: bad experiment name" "$output" "bad experiment name"
 
+# ---- a stand-in arena for the summary ----
+mkdir -p "$repo/target/screen/bin" "$tmp_dir/results"
+cat >"$repo/target/screen/bin/arena" <<'ARENA'
+#!/usr/bin/env bash
+# Stand-in: `sum FILE...` prints a summary of as many games as the lines.
+[[ $1 == sum ]] || exit 2
+shift
+games="$(cat "$@" | wc -l)"
+echo "a vs toy-v002: $games games, $((games / 2)) complete pairs"
+echo "  a: 12 wins, 0 draws, 8 losses (score 60.0%)"
+echo "  Elo of a over toy-v002: +30.2 [-5.0, +65.4] (95%, from pairs)"
+echo "  pairs by a's points (0, 1/2, 1, 3/2, 2): [1, 2, 3, 2, 2]"
+echo "  a faults: 1 timeouts, 0 crashes, 0 invalid answers"
+echo "  toy-v002 faults: 0 timeouts, 0 crashes, 0 invalid answers"
+echo "  slowest answer: a 48.5 ms, toy-v002 40.0 ms"
+echo "$(cat "$@" | sort -u | wc -l) different games"
+echo "copies of runner 2: $(cat "$@" | grep -c '"from":2')"
+ARENA
+
 # ---- runners sharing the blocks ----
 # The stand-in arena plays a pair of its standard input every $TOY_MS and
 # writes its two games; `die-NAME` in its folder makes it fail on NAME.
@@ -255,7 +274,7 @@ ARENA
 chmod +x "$share/bin/arena"
 queue() { # queue <runner> <ms a pair>: one runner, in the background
   RUNNER="$1" TOY_MS="$2" VARIANTS="$variants" BLOCKS="$blocks" BASELINE_NAME=toy-v002 RUN_ATTEMPT=1 \
-    SCREEN_WORK="$share" SCREEN_DRY_DIR="$claims" POLL_MS=5 \
+    SCREEN_WORK="$share" SCREEN_DRY_DIR="$claims" SCREEN_DRY_DELAY="${delay:-0}" POLL_MS=5 \
     timeout 30 node "$repo_root/scripts/screen-queue.cjs" >"$tmp_dir/queue-$1.log" 2>&1
 }
 fresh() { # fresh <claims folder>: no claim and no result yet
@@ -264,9 +283,24 @@ fresh() { # fresh <claims folder>: no claim and no result yet
   mkdir -p "$claims"
 }
 played() { # played <variant>: its pairs, each as often as it was played
-  cat "$share/results/$1"-*.jsonl | jq -r 'select(.swapped) | .pair' | sort -n | tr '\n' ' '
+  cat "$share/results/$1"-*.jsonl | jq -r 'select(.swapped) | .pair' | sort -n
 }
-every="$(seq 0 299 | tr '\n' ' ')"
+# Every pair is played, few are played twice (two claims at the same moment),
+# and the summary counts each of them once.
+all_played() { # all_played <description> <most pairs played, for 300>
+  local name count
+  for name in a b; do
+    expect "$1: every pair of $name" "$(played "$name" | uniq | tr '\n' ' ')" "$(seq 0 299 | tr '\n' ' ')"
+    count="$(played "$name" | wc -l)"
+    checks=$((checks + 1))
+    ((count <= $2)) || fail "$1: $count pairs of $name played for 300"
+  done
+  status=0
+  output="$(cd "$repo" && VARIANTS="$variants" RUNNERS=6 PAIRS=300 SEED=7 scripts/screen.sh summary toy "$share/results" 2>&1)" || status=$?
+  expect "$1: the summary's status" "$status" 0
+  expect "$1: 300 pairs counted, twice" "$(grep -c '| 300 of 300 |' <<<"$output")" 2
+  expect "$1: 600 different games, twice" "$(grep -c '^600 different games$' <<<"$output")" 2
+}
 run "a=$first b=$work" PAIRS=300 RUNNERS=3
 variants="$(plan_value variants)"
 blocks="$(plan_value blocks)"
@@ -284,8 +318,7 @@ for pid in "${pids[@]}"; do
   wait "$pid" || status=$?
   expect "shared: a runner's status" "$status" 0
 done
-expect "shared: every pair of a, once" "$(played a)" "$every"
-expect "shared: every pair of b, once" "$(played b)" "$every"
+all_played "shared" 320
 contains "shared: the arena's report is kept" "$(cat "$share/results/a-0.txt")" "a done with --seed 7 --time-scale 1"
 count_of() { cat "$share/results/"*-"$1".jsonl | jq -r 'select(.swapped) | .pair' | wc -l; }
 checks=$((checks + 1))
@@ -293,13 +326,30 @@ if (($(count_of 2) * 2 >= $(count_of 0))); then
   fail "shared: the slow runner played $(count_of 2) pairs, a fast one $(count_of 0)"
 fi
 
+# Claims that show late: a block can be played twice, but every pair is
+# played, and few are played twice.
+fresh late
+delay=40
+pids=()
+for runner in 0 1 2 3 4 5; do
+  queue "$runner" 2 &
+  pids+=("$!")
+done
+for pid in "${pids[@]}"; do
+  status=0
+  wait "$pid" || status=$?
+  expect "late claims: a runner's status" "$status" 0
+done
+delay=0
+all_played "late claims" 360
+
 # A runner that starts when every block is taken has nothing to do.
 status=0
-queue 3 2 || status=$?
+queue 6 2 || status=$?
 expect "late runner: status" "$status" 0
-contains "late runner" "$(cat "$tmp_dir/queue-3.log")" "every block is taken"
+contains "late runner" "$(cat "$tmp_dir/queue-6.log")" "every block is taken"
 checks=$((checks + 1))
-if compgen -G "$share/results/*-3.jsonl" >/dev/null; then fail "late runner: it wrote results"; fi
+if compgen -G "$share/results/*-6.jsonl" >/dev/null; then fail "late runner: it wrote results"; fi
 
 # An arena that fails: its games are not kept, and the runner fails.
 fresh dead
@@ -329,26 +379,14 @@ contains "no answer" "$(cat "$tmp_dir/queue-0.log")" "no more claims: no answer,
 claimed=0
 while read -r block; do
   claimed=$((claimed + $(jq ".[$block][1]" <<<"$blocks")))
-done < <(find "$claims" -name 'screen-claim-1-0-*' | sed 's/.*-//')
-expect "no answer: what was claimed is played and kept" "$(played a | wc -w)" "$claimed"
+done < <(find "$claims" -name 'screen-claim-1-0-*' | sed 's/.*-0-\([0-9]*\)-0$/\1/')
+expect "no answer: what was claimed is played and kept" "$(played a | wc -l)" "$claimed"
 
 # ---- summary, with a stand-in arena ----
-mkdir -p "$repo/target/screen/bin" "$tmp_dir/results"
-cat >"$repo/target/screen/bin/arena" <<'ARENA'
-#!/usr/bin/env bash
-# Stand-in: `sum FILE...` prints a summary naming the files it was given.
-[[ $1 == sum ]] || exit 2
-shift
-echo "a vs toy-v002: $(($# * 20)) games, $(($# * 10)) complete pairs"
-echo "  a: 12 wins, 0 draws, 8 losses (score 60.0%)"
-echo "  Elo of a over toy-v002: +30.2 [-5.0, +65.4] (95%, from pairs)"
-echo "  pairs by a's points (0, 1/2, 1, 3/2, 2): [1, 2, 3, 2, 2]"
-echo "  a faults: 1 timeouts, 0 crashes, 0 invalid answers"
-echo "  toy-v002 faults: 0 timeouts, 0 crashes, 0 invalid answers"
-echo "  slowest answer: a 48.5 ms, toy-v002 40.0 ms"
-ARENA
 for runner in 0 1; do
-  yes '{}' | head -n 20 >"$tmp_dir/results/a-$runner.jsonl" || true
+  for ((pair = runner * 10; pair < runner * 10 + 10; pair++)); do
+    printf '{"pair":%d,"swapped":%s}\n' "$pair" false "$pair" true
+  done >"$tmp_dir/results/a-$runner.jsonl"
   echo "time scale 1.5$runner, tolerance 20 ms, opening plies 0, seed 7, timeouts allowed in up to 1% of games; machine speed 9.$runner" >"$tmp_dir/results/$runner.settings"
   echo "  answers after the first (median, 99%, 99.9%): a 1.0, 20.0, 30.0 ms; toy-v002 2.0, 21.0, 31.0 ms" >"$tmp_dir/results/a-$runner.txt"
 done
@@ -382,6 +420,19 @@ for bad in 'E1; rm' $'E1\n::warning::x' 'E1|x' "$(printf 'E%.0s' {1..41})" ''; d
   expect "summary: bad experiment name ${bad:0:12}" "$status" 1
   contains "summary: bad experiment name ${bad:0:12}" "$output" "bad experiment name"
 done
+# A block that two runners played counts once, from the lower-numbered one.
+printf '{"pair":%d,"swapped":%s,"from":2}\n' 9 false 9 true 5 false 5 true >"$tmp_dir/results/a-2.jsonl"
+summary
+expect "played twice: status" "$status" 0
+contains "played twice" "$output" "2 pairs of a were played by two runners"
+contains "played twice" "$output" "| 20 of 20 |"
+contains "played twice: the other copy" "$output" "copies of runner 2: 0"
+echo '{"swapped":false}' >"$tmp_dir/results/a-2.jsonl"
+summary
+expect "a game without its pair: status" "$status" 1
+contains "a game without its pair" "$output" "does not start with its pair"
+rm "$tmp_dir/results/a-2.jsonl"
+
 rm "$tmp_dir/results/a-1.jsonl"
 summary
 expect "missing pairs: status" "$status" 1

@@ -53,7 +53,8 @@ name: Screening
 # bundle:  bundles and compiles one variant, once.
 # play:    one runner: calibrates itself, then claims and plays blocks until
 #          none is left. It needs no Rust toolchain.
-# summary: adds each variant's games up with the arena's `sum` and reports.
+# summary: counts a block that two runners played once, adds each variant's
+#          games up with the arena's `sum` and reports.
 
 on:
   workflow_dispatch:
