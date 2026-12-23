@@ -16,7 +16,7 @@ Claude Code reads the root `CLAUDE.md` again after each summary, and `/clear` st
 
 ## Decision
 
-1. **One conversation per topic.** When the topic changes, the owner types `/clear` in the same session. Claude suggests it once the handoff is up to date. A new session is for work that runs beside the first.
+1. **One conversation per topic.** When the topic changes, the owner types `/clear` in the same session. Claude suggests it once the handoff is up to date, and does not start the next topic in the old conversation unless the owner says to. A new session is for work that runs beside the first.
 2. **Rules that hold beyond one piece of work go into `CLAUDE.md` or a skill, by pull request.** A rule given only in the conversation is lost with it.
 3. **`CLAUDE.md` says what a summary must keep,** in its section "Compact instructions".
 4. **`HANDOFF.md` fits on one page: at most 10 KB.** It holds what waits for the owner, the work in progress, open questions, follow-ups and notes. Results go to the journal or a research note, and the file links them.
@@ -26,4 +26,5 @@ Claude Code reads the root `CLAUDE.md` again after each summary, and `/clear` st
 
 - A conversation starts with less to read, and each of its steps costs less.
 - The state of a piece of work is lost if its session ends abruptly between two updates. Commits, pull requests and the journal hold the rest.
+- An approval counts only in the conversation where it was given ([0023](0023-chat-approved-merges.md)), so a `/clear` ends those not yet carried out: Claude merges what is approved first, or asks again after it.
 - Nothing checks the file's size: the skill `handoff` says how to keep it.

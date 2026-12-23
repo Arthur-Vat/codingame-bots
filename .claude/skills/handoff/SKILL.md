@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Reads and updates HANDOFF.md on the standing branch claude/handoff - what waits for the owner, open questions, follow-ups and notes of the phase in progress. Use at the start of every conversation (after a /clear too), at the end of each piece of work, when something starts to wait for the owner, and before a /clear or a long wait.
+description: Reads and updates HANDOFF.md on the standing branch claude/handoff - what waits for the owner, the work in progress, open questions, follow-ups and notes. Use at the start of every conversation (after a /clear too), at the end of each piece of work, when something starts to wait for the owner, and before a /clear or a long wait.
 ---
 
 # Hand work over between conversations
@@ -54,7 +54,7 @@ Give the words to start the next conversation with, such as "Do step 2 of the wo
 
 When one of the first two holds, the line is also a stopping point: do not start the next step in this conversation unless the owner says to (the 2026-10-11 retrospective: sessions went on to contexts of 588k and 689k tokens).
 
-Before suggesting it, move what would be lost: a rule of the owner's that holds beyond this work goes into `CLAUDE.md` or a skill, by pull request, and results go into the journal or a research note.
+Before suggesting it, move what would be lost: a rule of the owner's that holds beyond this work goes into `CLAUDE.md` or a skill, by pull request, and results go into the journal or a research note. An approval ends with the conversation too, since this file never holds one (ADR 0023): carry out the approved merges first, or tell the owner which ones will need their approval again.
 
 ## The file
 
