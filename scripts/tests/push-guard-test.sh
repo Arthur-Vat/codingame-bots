@@ -14,6 +14,7 @@ script="$PWD/scripts/push-guard.sh"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+unset CLAUDE_PROJECT_DIR
 export PUSH_GUARD_GH="$tmp_dir/gh" CALLS="$tmp_dir/calls" RUNS="$tmp_dir/runs" MODE=ok
 
 # The stand-in gh: records the path asked for, and answers with the runs of
@@ -130,6 +131,8 @@ refused=(
   "git checkout -q claude/sprt && git push" "git switch -c claude/sprt && git push -u origin HEAD"
   'for b in a c; do git push origin $b; done' 'git push origin claude/idle "$B"' "git push --all"
   "git push --mirror origin" 'git push origin $(git branch --show-current)' "cd /no/such/dir && git push"
+  "for d in $other; do cd \"\$d\" && git push; done" "{ cd $other; git push; }"
+  "if cd $other; then git push; fi" "sleep 1 & cd $other && git push" "pushd $other && git push"
 )
 for command in "${refused[@]}"; do
   sprt
@@ -163,6 +166,13 @@ done
 # A run whose commit is unknown locally counts.
 echo "14 queued 0123456789012345678901234567890123456789 claude/unknown" >"$RUNS"
 run 2 "run 14" "git push origin claude/unknown"
+none
+
+# A cwd in no repository: the commits are looked at in the project.
+sprt
+run 2 "run 12" "git push origin claude/docs" "$tmp_dir"
+CLAUDE_PROJECT_DIR="$repo" run 0 "" "git push origin claude/docs" "$tmp_dir"
+CLAUDE_PROJECT_DIR="$repo" run 2 "run 11" "git push origin claude/sprt" "$tmp_dir"
 none
 
 # Failed lookups.

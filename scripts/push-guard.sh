@@ -12,6 +12,8 @@
 # This is plain matching, not a shell parser: while an SPRT runs, text that
 # merely mentions a push (an echo, a commit message, an API body) can be refused.
 # Aliases, scripts, GitHub's API and runs queued after the lookup are not seen.
+# Nor are `git checkout "$B" && git push`, `git switch -`, a bare `cd`,
+# `heads/claude/x`, `--git-dir` and `GIT_DIR=`.
 # Exits 0 to allow, 2 (reason on stderr) to refuse, also when it cannot tell (bad
 # input, failed lookup, over 15 s). For tests: PUSH_GUARD_GH, PUSH_GUARD_SECONDS.
 set -euo pipefail
@@ -38,7 +40,7 @@ limit="${PUSH_GUARD_SECONDS:-15}"
 arg="([^[:space:];&|\"']|\"[^\"]*\"|'[^']*')+"
 options="([[:blank:]]+(-[Cc][[:blank:]]+$arg|-$arg))*"
 push_re="(^|[^A-Za-z0-9_.-])git${options}[[:blank:]]+push([^A-Za-z0-9_.-]|$)"
-cd_re="(^|[;"$'\n'"(]|&&|\|\|)[[:blank:]]*cd[[:blank:]]+($arg)"
+cd_re="(^|[;&|"$'\n'"({]|(^|[[:space:];])(do|then|else|if))[[:blank:]]*(cd|pushd)[[:blank:]]+($arg)"
 
 # Moves `dir` to directory $1; sets `lost` if it is not literal or not there.
 go() {
@@ -66,7 +68,7 @@ while [[ $rest =~ $push_re ]]; do
   dir="$cwd" lost=0 text="$head"
   while [[ $text =~ $cd_re ]]; do
     found="${BASH_REMATCH[0]}"
-    go "${BASH_REMATCH[2]}"
+    go "${BASH_REMATCH[5]}"
     text="${text#*"$found"}"
   done
   if [[ $match =~ -C[[:blank:]]+($arg) ]]; then go "${BASH_REMATCH[1]}"; fi
@@ -116,11 +118,15 @@ json="$(timeout -k 1 "$limit" "${PUSH_GUARD_GH:-gh}" api "repos/$repo/actions/wo
 runs="$(jq -ser 'if length == 1 and (.[0].workflow_runs | type) == "array" then [.[0].workflow_runs[] | select(.status != "completed") | "\(.id) \(.head_sha) \(.head_branch)"] | join("\n") else error("no runs") end' <<<"$json" 2>/dev/null)" ||
   refuse "cannot look up the running SPRTs (no gh or network, an error, over $limit s). $way"
 
+# Where the head commits are looked at: the project when cwd is in no repository.
+tree="$cwd"
+git -C "$cwd" rev-parse --git-dir >/dev/null 2>&1 || tree="${CLAUDE_PROJECT_DIR:-$cwd}"
+
 while read -r id sha branch; do
   [[ -n $id ]] || continue
   # An SPRT unless git shows that the commit adds no release.
-  if base="$(git -C "$cwd" merge-base origin/main "$sha" 2>/dev/null)" &&
-    added="$(git -C "$cwd" diff --name-only --no-renames --diff-filter=A "$base" "$sha" -- 'games/*/releases/*.rs' 2>/dev/null)" &&
+  if base="$(git -C "$tree" merge-base origin/main "$sha" 2>/dev/null)" &&
+    added="$(git -C "$tree" diff --name-only --no-renames --diff-filter=A "$base" "$sha" -- 'games/*/releases/*.rs' 2>/dev/null)" &&
     [[ -z $added ]]; then
     continue
   fi
