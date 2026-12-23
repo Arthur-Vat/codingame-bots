@@ -1504,30 +1504,6 @@ mod blocks_of_an_sprt {
     }
 
     #[test]
-    fn the_block_options_go_together() {
-        let base = ["match", "--bot", "a=x", "--bot", "b=y"];
-        let ok = |extra: &[&str]| parse(&[&base[..], extra].concat()).is_ok();
-        assert!(ok(&["--shard", "3"]));
-        assert!(ok(&[
-            "--shard",
-            "3",
-            "--block-pairs",
-            "10",
-            "--block-dir",
-            "d"
-        ]));
-        assert!(
-            !ok(&["--block-pairs", "10"]),
-            "--block-pairs needs --block-dir"
-        );
-        assert!(
-            !ok(&["--block-dir", "d"]),
-            "--block-dir needs --block-pairs"
-        );
-        assert!(!ok(&["--shard", "70000"]), "a shard is a 16-bit number");
-    }
-
-    #[test]
     fn parses_sprt_check() {
         let command = parse(&[
             "sprt-check",
@@ -1561,35 +1537,70 @@ mod blocks_of_an_sprt {
         assert!(parse(&["sprt-check", "--candidate", "a", "--baseline", "b"]).is_err());
     }
 
-    #[test]
-    fn a_block_is_written_when_its_games_are_whole() {
-        let dir = directory("write");
-        let mut blocks = Blocks::create(Some(&dir.join("nested")), Some(2), 4).unwrap();
-        // Block 0 has pairs 0 and 1: four games, finishing out of order.
-        for (pair, swapped) in [(1, true), (0, false), (0, true)] {
-            blocks.add(&game(pair, swapped));
+    /// Writes a block with both games of each pair, whose game seed is the
+    /// pair's number plus `seed`, and returns its path.
+    fn write_block(dir: &Path, name: &str, pairs: Range<u32>, seed: u64) -> String {
+        let mut text = String::new();
+        for pair in pairs {
+            for swapped in [false, true] {
+                let mut game = game(pair, swapped);
+                game.game.seed = seed + u64::from(pair);
+                game.game.seats = ["a", "b"].map(str::to_string);
+                if swapped {
+                    game.game.seats.reverse();
+                }
+                text += &serde_json::to_string(&game).unwrap();
+                text.push('\n');
+            }
         }
-        assert!(!dir.join("nested/block-0.jsonl").exists());
-        blocks.add(&game(1, false));
-        // Block 1 is one game short.
-        blocks.add(&game(2, false));
-        blocks.finish().unwrap();
-        let games = crate::blocks::read_block(&dir.join("nested/block-0.jsonl")).unwrap();
-        let order: Vec<_> = games.iter().map(|g| (g.pair, g.swapped)).collect();
-        assert_eq!(order, [(0, false), (0, true), (1, false), (1, true)]);
-        assert!(!dir.join("nested/block-1.jsonl").exists());
-        let names: Vec<_> = fs::read_dir(dir.join("nested")).unwrap().collect();
-        assert_eq!(names.len(), 1, "no temporary file is left");
+        let path = dir.join(name);
+        fs::write(&path, text).unwrap();
+        path.display().to_string()
+    }
+
+    fn check(blocks: [&str; 2], extra: &[&str]) -> Result<u8, String> {
+        let [one, two] = blocks;
+        let args = ["sprt-check", "--block", one, "--block", two];
+        let bots = ["--candidate", "a", "--baseline", "b"];
+        let Ok(Command::SprtCheck(args)) = parse(&[&args[..], &bots, extra].concat()) else {
+            panic!("not sprt-check")
+        };
+        run_sprt_check(&args)
+    }
+
+    #[test]
+    fn sprt_check_refuses_a_game_that_is_in_two_blocks() {
+        let dir = directory("twice");
+        fs::create_dir_all(&dir).unwrap();
+        let one = write_block(&dir, "0", 0..1, 7);
+        let two = write_block(&dir, "1", 0..1, 8);
+        let again = write_block(&dir, "2", 0..1, 7);
+        assert_eq!(check([&one, &two], &[]).unwrap(), 4, "no verdict yet");
+        let error = check([&one, &again], &[]).unwrap_err();
+        assert!(error.contains("appears twice"), "{error}");
         fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
-    fn the_pairs_must_fill_whole_blocks() {
-        let dir = directory("whole");
-        assert!(Blocks::create(Some(&dir), Some(10), 25).is_err());
-        assert!(Blocks::create(Some(&dir), Some(10), 30).is_ok());
-        assert!(Blocks::create(None, None, 25).is_ok());
-        let _ = fs::remove_dir_all(&dir);
+    fn sprt_check_refuses_a_block_without_its_own_pairs() {
+        let dir = directory("numbers");
+        fs::create_dir_all(&dir).unwrap();
+        let one = write_block(&dir, "0", 0..3, 0);
+        let numbered = ["--block-pairs", "3"];
+        let two = write_block(&dir, "1", 3..6, 0);
+        assert_eq!(check([&one, &two], &numbered).unwrap(), 4);
+        for (name, pairs) in [
+            ("short", 3..5),
+            ("empty", 3..3),
+            ("long", 3..7),
+            ("next", 6..9),
+        ] {
+            let wrong = write_block(&dir, name, pairs, 0);
+            let error = check([&one, &wrong], &numbered).unwrap_err();
+            assert!(error.contains("must hold the pairs 3 to 5"), "{error}");
+        }
+        assert!(check([&two, &one], &numbered).is_err(), "out of order");
+        fs::remove_dir_all(&dir).unwrap();
     }
 }
 
@@ -1701,5 +1712,57 @@ mod sum_of_shards {
         assert_eq!(args.files.len(), 2);
         assert_eq!(args.max_timeout_rate, Some(0.01));
         assert!(Cli::try_parse_from(["arena", "sum"]).is_err());
+    }
+}
+
+mod pairs_from_stdin {
+    use super::*;
+    use crate::tournament::NextPair;
+
+    /// Every pair of `input` until its end, and the bad line, if any.
+    fn read(input: &'static str) -> (Vec<u32>, Option<String>) {
+        let (mut source, bad_line) = pairs_from(input.as_bytes());
+        let mut pairs = Vec::new();
+        loop {
+            match source.next_pair() {
+                NextPair::Pair(pair) => pairs.push(pair),
+                NextPair::Wait => thread::sleep(Duration::from_millis(1)),
+                NextPair::End => return (pairs, bad_line.get().cloned()),
+            }
+        }
+    }
+
+    #[test]
+    fn reads_ranges_line_by_line() {
+        assert_eq!(
+            read("40 3\n0 2\n7 0\n9 1\n"),
+            (vec![40, 41, 42, 0, 1, 9], None)
+        );
+        assert_eq!(read(""), (vec![], None));
+        assert_eq!(
+            read("4294967294 1\n"),
+            (vec![4_294_967_294], None),
+            "the last pairs a number can name"
+        );
+    }
+
+    #[test]
+    fn a_bad_line_ends_the_pairs_and_is_reported() {
+        for bad in ["5", "a 3", "1 -3", "4294967295 2", "1 2 3", ""] {
+            let input: &'static str = Box::leak(format!("0 1\n{bad}\n8 1\n").into_boxed_str());
+            let (pairs, message) = read(input);
+            assert_eq!(pairs, vec![0], "{bad}");
+            assert!(message.unwrap().contains("is not FIRST COUNT"), "{bad}");
+        }
+    }
+
+    #[test]
+    fn stands_alone_among_the_options_that_choose_the_pairs() {
+        let ok = |extra: &[&str]| {
+            let base = ["arena", "match", "--bot", "a=x", "--bot", "b=y"];
+            Cli::try_parse_from(base.iter().chain(extra)).is_ok()
+        };
+        assert!(ok(&["--pairs-from-stdin", "--seed", "3", "--out", "f"]));
+        assert!(!ok(&["--pairs-from-stdin", "--pairs", "3"]));
     }
 }

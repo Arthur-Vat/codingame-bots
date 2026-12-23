@@ -94,6 +94,7 @@ Gate: every item below done. The one-week trial of daily scheduled sessions that
 - [x] Decision records carry a scope (`framework` or a game), and the index groups them by scope ([ADR 0022](adr/0022-scopes-and-names.md))
 - [x] Pull request titles name their scope (a game, or a framework area); a workflow labels pull requests by the paths they change and checks titles
 - [x] CI checks that indexes and status lines match the repository (releases, decision records, journal, training runs) and that relative links resolve; shellcheck and actionlint run in CI
+- [ ] Results written once, in the journal entry, with the journal's index and the README's release table generated from it (owner, 2026-12-23, [ADR 0072](adr/0072-results-once-tables-generated.md))
 
 ### B. Agents, skills and the review loop
 
