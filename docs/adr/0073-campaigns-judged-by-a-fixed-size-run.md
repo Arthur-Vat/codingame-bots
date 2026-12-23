@@ -19,7 +19,6 @@ What was measured that day, with `ice-and-fire-v046` against `ice-and-fire-v045`
 - **Between runners, a lot is.** Each played the same number of pairs, at speeds that differ by a factor of two: over the shards of three screenings, runners stood idle 4, 18 and 30% of the time. Each also compiled the same programs for about 2 minutes.
 - **GitHub's ARM machines play more.** Their 4 processors are whole cores, where the others are 2 cores shared in two. Three of them played 81, 81 and 97 pairs a minute, three ordinary ones 37, 44 and 59.
 - **They judge alike.** The bot gave the same answers on the 200 positions of the speed bank, at a fixed number of tries. Its search ran 2.10 to 2.42 tries for each unit of the calibration's workload on ARM machines, 2.02 to 2.33 on ordinary ones.
-@@MATCH@@
 
 ## Decision
 
@@ -33,7 +32,7 @@ What was measured that day, with `ice-and-fire-v046` against `ice-and-fire-v045`
 ## Consequences
 
 - A campaign's gain is known with the same precision whatever its size, and the four numbers of four SPRTs give way to one.
-- A screening of 8 variants at 1,200 pairs, which took about 25 minutes, takes less than half of that. The same seed gives other games than before this record, since seeds came from the shard and now come from the pair.
+- A run of 8,000 pairs of A Code of Ice and Fire takes about 10 minutes, compiling included, and one of 8 variants at 1,200 pairs a little more. The same seed gives other games than before this record, since seeds came from the shard and now come from the pair.
 - A runner that fails loses the pairs it had claimed. The report says how many are missing, and the run is started again.
 - Claims are artifacts of the workflow run, kept one day: a run leaves a few hundred of them at most. An artifact's name is no lock, since GitHub accepted two of the same name within a second: hence the rule for a block played twice.
 - The SPRT and the league still give each runner its own games, on ordinary machines. The SPRT's rounds wait for its slowest runner, so it is the next to gain from blocks and ARM machines, in a change of its own, since it decides what is merged.
