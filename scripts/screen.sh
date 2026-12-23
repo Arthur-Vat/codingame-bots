@@ -1,68 +1,88 @@
 #!/usr/bin/env bash
-# The steps of the screening workflow (.github/workflows/screen.yml; ADR 0049,
-# decision 2): variants of one bot, each a git ref, played against a release on
-# runners of their own, calibrated as the SPRT is (ADR 0048), with the results
-# gathered in the run's step summary, log and annotations. It writes nothing to
-# GitHub except what the workflow's own steps do (artifacts, annotations, the
-# step summary), so it has no dry-run mode. It also runs locally.
+# The steps of the workflow of fixed-size runs (.github/workflows/screen.yml;
+# ADR 0073): variants of one bot, each a git ref, each played a number of pairs
+# against a release, the pairs shared out between runners in blocks. It writes
+# nothing to GitHub except what the workflow's own steps do (artifacts,
+# annotations, the step summary), so it has no dry-run mode.
 #
 # Usage:
 #   scripts/screen.sh plan
-#   scripts/screen.sh play GAME BOT NAME REV BASELINE.rs PAIRS SHARD SHARDS SEED
+#   scripts/screen.sh tools GAME BASELINE.rs
+#   scripts/screen.sh bundle GAME BOT NAME REV
+#   scripts/screen.sh calibrate GAME SEED RUNNER
 #   scripts/screen.sh summary GAME DIR
+#   scripts/screen.sh local GAME BOT NAME REV BASELINE.rs PAIRS SEED
+#
+# How the work is shared. The pairs of a variant are numbered from 0, and a
+# pair's games depend on its number and the seed only, so a run plays the
+# games of a plain `arena match --pairs PAIRS --seed SEED`, whichever runner
+# plays which pair. `plan` cuts them into blocks of consecutive pairs, the
+# same for every variant: large ones first, then smaller and smaller. A
+# runner claims a block when it is about to run out of games
+# (scripts/screen-queue.cjs), so that a fast runner plays more pairs than a
+# slow one and all of them end together. Every pair counts, so who played it
+# or finished first has no effect on the result.
 #
 # plan: checks the dispatch inputs, which are untrusted text, given in the
 # environment: GAME, BOT, VARIANTS (space separated NAME=REF, 1 to 8: NAME is
 # letters, digits, `_` and `-` up to 40 characters, unique and not the
 # baseline's name; REF is a commit SHA of 7 to 40 hexadecimal digits, a branch
 # or a tag), BASELINE (a release name such as ice-and-fire-v014, empty for the
-# newest release), PAIRS (2 to 8000 in all, a multiple of SHARDS, at most 1,000 a shard), SHARDS (1 to
-# 8; variants x shards at most 20) and SEED (a decimal u64; empty for the
-# workflow run's id, GITHUB_RUN_ID, so that the run plays maps of its own, ADR
-# 0066; outside a run, the game's SEED in evaluation.env), and ARENA (empty for whole games with the
-# game's arena, or `early` for games cut at the early arena's turn with
-# games/GAME/arena/src/bin/GAME-arena-early.rs). A bad input is an `::error`
-# annotation and
-# exit status 1. It resolves each REF to a full SHA, checks that the bot exists
-# there, and prints, also to $GITHUB_OUTPUT: matrix (a JSON array of
-# {"variant":NAME,"sha":SHA,"shard":K}), game, bot, baseline (the file),
-# baseline_name, pairs, shards, seed and arena.
+# newest release), PAIRS (2 to 8000 for each variant), RUNNERS (1 to 16 in
+# all, at most 1,000 pairs a runner; empty for one per 250 pairs, up to 16),
+# SEED (a decimal u64; empty for the workflow run's id, GITHUB_RUN_ID, so that
+# the run plays maps of its own, ADR 0066; outside a run, the game's SEED in
+# evaluation.env), ARENA (empty for whole games with the game's arena, or
+# `early` for games cut at the early arena's turn with
+# games/GAME/arena/src/bin/GAME-arena-early.rs) and RUNS_ON (ubuntu-latest or
+# ubuntu-24.04-arm; empty for the game's SCREEN_RUNS_ON in evaluation.env, or
+# ubuntu-latest). A bad input is an `::error` annotation and exit status 1. It
+# resolves each REF to a full SHA, checks that the bot exists there, and
+# prints, also to $GITHUB_OUTPUT: variants (a JSON array of
+# {"variant":NAME,"sha":SHA}), runners (a JSON array of numbers), blocks (a
+# JSON array of [FIRST PAIR, PAIRS]), game, bot, baseline (the file),
+# baseline_name, pairs, seed, arena and runs_on.
 #
-# play: one variant's shard K of SHARDS. Makes a git worktree of REV in
-# target/screen/src-NAME, builds that tree's own bundler there and bundles the
-# bot with it, minified, into target/screen/NAME.rs; compiles it, BASELINE.rs
-# (a file of the current tree) with scripts/cg-check.sh (the variant must fit
-# CodinGame's size limit); builds the arena (the early arena when ARENA is
-# `early`, as for `plan`), calibrates as sprt.sh does (the
-# game's evaluation.env, SPRT_TIME_SCALE and SPRT_TIME_TOLERANCE_MS included),
-# and plays PAIRS/SHARDS seat-swapped pairs of NAME against the baseline with
-# SEED (with `--shard K` when SHARDS is above 1, so that the shards play other
-# games; with one shard the games are those of a plain `arena match`), writing
-# the games to target/screen/NAME-K.jsonl, the summary to NAME-K.txt and the
-# settings in one line to NAME-K.settings (with the arena when it is the early
-# one). A variant that loses is a result,
-# not an error; an arena error is. For example, a look at the working tree's
-# last commit against the 13th release of A Code of Ice and Fire:
-#   scripts/screen.sh play ice-and-fire plan local HEAD \
-#     games/ice-and-fire/releases/ice-and-fire-v013.rs 20 0 1 1
+# tools: compiles what every runner needs besides the variants, into
+# target/screen/bin: the arena (the early arena when ARENA is `early`) as
+# `arena`, BASELINE.rs (a file of the current tree) under its name, and the
+# calibration's bot as `calibration`.
+#
+# bundle: makes a git worktree of REV in target/screen/src-NAME, builds that
+# tree's own bundler there, bundles the bot with it, minified, into
+# target/screen/NAME.rs, and compiles it into target/screen/bin/NAME (it must
+# fit CodinGame's size limit).
+#
+# calibrate: measures this machine as sprt.sh does (ADR 0048; the game's
+# evaluation.env, SPRT_TIME_SCALE and SPRT_TIME_TOLERANCE_MS included) with
+# target/screen/bin/calibration. Writes the arena's options for the games to
+# target/screen/options and the settings in one line to
+# target/screen/results/RUNNER.settings.
 #
 # summary: the report opens with a short table, one row a variant: the
 # experiment (EXPERIMENT, letters, digits, `.`, `_` and `-`, up to 40; empty
 # for `-`), the variant and its Elo over the baseline; the details follow.
-# DIR holds the artifacts of the run's shards (NAME-K.jsonl, .txt and
-# .settings). Adds each variant's shards up with the arena's `sum` (the early
-# arena's when ARENA is `early`) and writes a table to $GITHUB_STEP_SUMMARY
-# (and stdout), headed as games cut by the early arena when they are: per
-# variant the Elo with its 95%
-# interval, the score, the faults, the slowest answers and the time scales of
-# its shards; then, per shard, the answers after the first. One
-# `::notice title=Screening NAME::` line per variant carries the result, and a
-# `::warning` names each shard whose files are missing (its job failed), which
-# is also exit status 1. MATRIX (the plan's matrix) names the shards expected;
-# without it, the files found are the shards.
+# DIR holds the results of the run's runners: RUNNER.settings, and NAME-RUNNER
+# .jsonl and .txt for each variant a runner played. VARIANTS (the plan's),
+# RUNNERS (how many) and PAIRS say what to expect. Adds each variant's games up
+# with target/screen/bin/arena's `sum`, or with the arena it builds, and writes
+# a table to $GITHUB_STEP_SUMMARY (and stdout), headed as games cut by the
+# early arena when they are: per variant the Elo with its 95% interval, the
+# score, the faults and the slowest answers; then, per variant and runner, the
+# pairs played, the time scale and the answers after the first. One
+# `::notice title=Screening NAME::` line per variant carries the result. A
+# variant with fewer pairs than PAIRS (a runner failed) gets a `::warning`, and
+# the exit status is 1.
 #
-# Exit status: 0 on success; 1 for a bad input of `plan` or a missing shard in
-# `summary`, and for a failed step of `play`; 2 for a usage error.
+# local: a variant played on this machine alone, with `bundle`, `tools` and
+# `calibrate`: the same games as on GitHub for the same seed. A variant that
+# loses is a result, not an error; an arena error is. For example, a look at
+# the working tree's last commit:
+#   scripts/screen.sh local ice-and-fire plan local HEAD \
+#     games/ice-and-fire/releases/ice-and-fire-v013.rs 20 1
+#
+# Exit status: 0 on success; 1 for a bad input of `plan` or missing pairs in
+# `summary`, and for a failed step; 2 for a usage error.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -74,13 +94,18 @@ readonly WORD_RE='^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$'
 # An experiment's name for the report, such as E131.
 readonly EXPERIMENT_RE='^[A-Za-z0-9._-]{1,40}$'
 readonly MAX_VARIANTS=8
-readonly MAX_SHARDS=8
-readonly MAX_RUNNERS=20
+# The runners of one run, which leaves some of the account's concurrent jobs to
+# the other workflows.
+readonly MAX_RUNNERS=16
 readonly MAX_PAIRS=8000
-readonly MAX_SHARD_PAIRS=1000
+readonly MAX_RUNNER_PAIRS=1000
+# The pairs a runner gets when the inputs name no number of runners.
+readonly RUNNER_PAIRS=250
+# The smallest block, unless fewer pairs are left.
+readonly MIN_BLOCK_PAIRS=5
 
 usage() {
-  echo "usage: $0 plan | play GAME BOT NAME REV BASELINE.rs PAIRS SHARD SHARDS SEED | summary GAME DIR" >&2
+  sed -n '/^# Usage:/,/^# How the work/p' "$0" | sed '$d;s/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -122,7 +147,8 @@ resolve_ref() {
 
 plan() {
   local game="${GAME:-}" bot="${BOT:-}" variants="${VARIANTS:-}" baseline="${BASELINE:-}"
-  local pairs="${PAIRS:-}" shards="${SHARDS:-}" seed="${SEED:-}" arena="${ARENA:-}"
+  local pairs="${PAIRS:-}" runners="${RUNNERS:-}" seed="${SEED:-}" arena="${ARENA:-}"
+  local runs_on="${RUNS_ON:-}"
 
   [[ $game =~ $WORD_RE ]] || die "game must be a folder of games/ (letters, digits, - and _)"
   [[ -f games/$game/evaluation.env ]] || die "games/$game/evaluation.env does not exist"
@@ -146,10 +172,16 @@ plan() {
 
   [[ $pairs =~ ^[1-9][0-9]{0,3}$ ]] || die "pairs must be a number from 2 to $MAX_PAIRS"
   ((pairs >= 2 && pairs <= MAX_PAIRS)) || die "pairs must be a number from 2 to $MAX_PAIRS"
-  [[ $shards =~ ^[1-9]$ ]] || die "shards must be a number from 1 to $MAX_SHARDS"
-  ((shards <= MAX_SHARDS)) || die "shards must be a number from 1 to $MAX_SHARDS"
-  ((pairs % shards == 0)) || die "pairs ($pairs) must be a multiple of shards ($shards)"
-  ((pairs / shards <= MAX_SHARD_PAIRS)) || die "at most $MAX_SHARD_PAIRS pairs a shard: raise shards (now $shards for $pairs pairs)"
+  if [[ -n $runners ]]; then
+    [[ $runners =~ ^[1-9][0-9]?$ ]] || die "runners must be a number from 1 to $MAX_RUNNERS"
+    ((runners <= MAX_RUNNERS)) || die "runners must be a number from 1 to $MAX_RUNNERS"
+  fi
+  if [[ -z $runs_on ]]; then
+    runs_on="$(sed -n 's/^SCREEN_RUNS_ON=//p' "games/$game/evaluation.env" | head -n 1)"
+    runs_on="${runs_on:-ubuntu-latest}"
+  fi
+  [[ $runs_on == ubuntu-latest || $runs_on == ubuntu-24.04-arm ]] ||
+    die "runs_on must be ubuntu-latest or ubuntu-24.04-arm"
 
   if [[ -z $seed && ${GITHUB_RUN_ID:-} =~ ^[0-9]{1,18}$ ]]; then
     seed="$GITHUB_RUN_ID"
@@ -173,7 +205,13 @@ plan() {
   local names=" " rows=()
   read -r -d '' -a items <<<"$variants" || true
   ((${#items[@]} >= 1 && ${#items[@]} <= MAX_VARIANTS)) || die "give 1 to $MAX_VARIANTS variants as NAME=REF, separated by spaces"
-  ((${#items[@]} * shards <= MAX_RUNNERS)) || die "variants x shards must be at most $MAX_RUNNERS (now ${#items[@]} x $shards)"
+  local all=$((${#items[@]} * pairs))
+  if [[ -z $runners ]]; then
+    runners=$(((all + RUNNER_PAIRS - 1) / RUNNER_PAIRS))
+    ((runners <= MAX_RUNNERS)) || runners=$MAX_RUNNERS
+  fi
+  ((all <= runners * MAX_RUNNER_PAIRS)) ||
+    die "at most $MAX_RUNNER_PAIRS pairs a runner: ${#items[@]} x $pairs pairs are too many for $runners runners"
   for item in "${items[@]}"; do
     [[ $item == *=* ]] || die "variant '$item' is not NAME=REF"
     name="${item%%=*}"
@@ -189,94 +227,134 @@ plan() {
     rows+=("$name $sha")
   done
 
-  local matrix
-  matrix="$(printf '%s\n' "${rows[@]}" | jq -Rnc --argjson shards "$shards" \
-    '[inputs | split(" ") | . as $f | range(0; $shards) as $k | {variant: $f[0], sha: $f[1], shard: $k}]')"
-  emit "matrix=$matrix"
+  emit "variants=$(printf '%s\n' "${rows[@]}" | jq -Rnc '[inputs | split(" ") | {variant: .[0], sha: .[1]}]')"
+  emit "runners=$(jq -nc --argjson n "$runners" '[range(0; $n)]')"
+  emit "blocks=$(blocks "$pairs" "$(((runners + ${#items[@]} - 1) / ${#items[@]}))")"
   emit "game=$game"
   emit "bot=$bot"
   emit "baseline=games/$game/releases/$baseline.rs"
   emit "baseline_name=$baseline"
   emit "pairs=$pairs"
-  emit "shards=$shards"
   emit "seed=$seed"
   emit "arena=$arena"
+  emit "runs_on=$runs_on"
 }
 
-play() {
-  [[ $# -eq 9 ]] || usage
-  local game="$1" bot="$2" name="$3" rev="$4" baseline="$5" pairs="$6" shard="$7" shards="$8" seed="$9"
-  [[ $game =~ $WORD_RE ]] || die "bad game"
+# Cuts $1 pairs into blocks for $2 runners, as the JSON array of [FIRST, PAIRS]:
+# each block is half of a fair share of the pairs left, so that the first ones
+# are large (few claims) and the last ones small (every runner ends at about
+# the same time, however different their speeds).
+blocks() {
+  local left="$1" runners="$2" first=0 size list=""
+  while ((left > 0)); do
+    size=$((left / (2 * runners)))
+    ((size >= MIN_BLOCK_PAIRS)) || size=$MIN_BLOCK_PAIRS
+    ((size <= left)) || size=$left
+    list+="${list:+,}[$first,$size]"
+    first=$((first + size))
+    left=$((left - size))
+  done
+  echo "[$list]"
+}
+
+readonly WORK="$PWD/target/screen"
+
+# Checks a game folder and a baseline file given as arguments.
+check_game() {
+  [[ $1 =~ $WORD_RE && -f games/$1/evaluation.env ]] || die "bad game"
+  check_arena
+}
+check_baseline() { # check_baseline GAME BASELINE.rs
+  [[ $2 =~ ^games/$1/releases/[A-Za-z0-9][A-Za-z0-9_-]*\.rs$ && -f $2 ]] || die "bad baseline $2"
+}
+
+tools() {
+  [[ $# -eq 2 ]] || usage
+  local game="$1" baseline="$2"
+  check_game "$game"
+  check_baseline "$game" "$baseline"
+  mkdir -p "$WORK/bin"
+  load_settings "$game"
+  build_tools "$game"
+  cp "$(arena_binary "$game")" "$WORK/bin/arena"
+  CG_BIN_DIR="$WORK/bin" scripts/cg-check.sh "$baseline" >&2 || die "the baseline $baseline does not compile"
+  if [[ -n ${CALIBRATION_BOT:-} ]]; then
+    compile_calibration "$game" "$WORK/calibration"
+    cp "$WORK/calibration/bin/$game-$CALIBRATION_BOT" "$WORK/bin/calibration"
+  fi
+}
+
+bundle() {
+  [[ $# -eq 4 ]] || usage
+  local game="$1" bot="$2" name="$3" rev="$4" sha src package
+  check_game "$game"
   [[ $bot =~ $WORD_RE ]] || die "bad bot"
   [[ $name =~ $NAME_RE ]] || die "bad variant name"
   [[ $rev =~ ^[A-Za-z0-9][A-Za-z0-9_./^~{}@-]*$ ]] || die "bad revision"
-  [[ $baseline =~ ^games/$game/releases/[A-Za-z0-9][A-Za-z0-9_-]*\.rs$ && -f $baseline ]] || die "bad baseline $baseline"
-  [[ $pairs =~ ^[1-9][0-9]{0,3}$ && $shards =~ ^[1-9]$ && $shard =~ ^[0-9]$ ]] || die "bad pairs, shard or shards"
-  ((pairs % shards == 0 && shard < shards)) || die "pairs must be a multiple of shards, and shard below shards"
-  [[ $seed =~ ^[0-9]{1,20}$ ]] || die "bad seed"
-  check_arena
-  local sha
   sha="$(git rev-parse --verify --quiet "$rev^{commit}")" || die "no commit $rev"
-  [[ -f games/$game/bots/$bot/Cargo.toml ]] || die "games/$game/bots/$bot/Cargo.toml does not exist"
-
-  local work="$PWD/target/screen" src
-  src="$work/src-$name"
-  mkdir -p "$work/bin"
+  git cat-file -e "$sha:games/$game/bots/$bot/Cargo.toml" 2>/dev/null ||
+    die "games/$game/bots/$bot/Cargo.toml does not exist at $rev (${sha:0:7})"
+  src="$WORK/src-$name"
+  mkdir -p "$WORK/bin"
   rm -rf "$src"
   git worktree prune
   git worktree add --detach "$src" "$sha" >&2
-  git cat-file -e "$sha:games/$game/bots/$bot/Cargo.toml" 2>/dev/null ||
-    die "games/$game/bots/$bot/Cargo.toml does not exist at $rev (${sha:0:7})"
 
   # The variant is bundled by the bundler of its own tree, in that tree's own
   # target directory.
-  echo "Variant $name: ${sha:0:7}, bot $bot; shard $shard of $shards, $((pairs / shards)) pairs of $pairs."
-  local package
+  echo "Variant $name: ${sha:0:7}, bot $bot."
   package="$(sed -n 's/^name = "\(.*\)"$/\1/p' "$src/games/$game/bots/$bot/Cargo.toml" | head -n 1)"
   (
     cd "$src"
     unset CARGO_TARGET_DIR
     cargo build --quiet --release --locked -p cg-bundler >&2
-    target/release/cg-bundler "$package" --output "$work/$name.rs" >&2
+    target/release/cg-bundler "$package" --output "$WORK/$name.rs" >&2
   ) || die "could not bundle $bot at $rev (${sha:0:7})"
+  CG_BIN_DIR="$WORK/bin" scripts/cg-check.sh "$WORK/$name.rs" >&2 ||
+    die "$name (${sha:0:7}) does not compile or is over CodinGame's size limit"
+}
 
-  local base
-  base="$(basename "$baseline" .rs)"
-  CG_BIN_DIR="$work/bin" scripts/cg-check.sh "$work/$name.rs" "$baseline" >&2 ||
-    die "$name (${sha:0:7}) or the baseline $base does not compile or is over CodinGame's size limit"
-
+calibrate() {
+  [[ $# -eq 3 ]] || usage
+  local game="$1" seed="$2" runner="$3" settings
+  check_game "$game"
+  [[ $seed =~ ^[0-9]{1,20}$ ]] || die "bad seed"
+  [[ $runner =~ ^[0-9]{1,2}$ ]] || die "bad runner"
+  mkdir -p "$WORK/results"
+  # An artifact does not keep the programs' execution rights.
+  chmod +x "$WORK"/bin/*
   export SEED="$seed"
   load_settings "$game"
   TIME_SCALE="${SPRT_TIME_SCALE:-$TIME_SCALE}"
   TIME_TOLERANCE_MS="${SPRT_TIME_TOLERANCE_MS:-$TIME_TOLERANCE_MS}"
-  build_tools "$game"
-  calibrate_settings "$game" "$work/calibration"
-
-  local arena options shard_option=() status=0
-  arena="$(arena_binary "$game")"
-  read -r -a options <<<"$(arena_options)"
-  if ((shards > 1)); then
-    shard_option=(--shard "$shard")
-  fi
-  local settings
+  CALIBRATION_BIN="$WORK/bin/calibration" calibrate_settings "$game" "$WORK/calibration"
+  arena_options >"$WORK/options"
   settings="$(describe_settings); machine speed ${MACHINE_SPEED:-none}"
   if [[ ${ARENA:-} == early ]]; then
     settings+="; games cut by the early arena"
   fi
   echo "Settings: $settings."
-  echo "$settings" >"$work/$name-$shard.settings"
+  echo "$settings" >"$WORK/results/$runner.settings"
+}
+
+local_run() {
+  [[ $# -eq 7 ]] || usage
+  local game="$1" bot="$2" name="$3" rev="$4" baseline="$5" pairs="$6" seed="$7"
+  local base options status=0
+  check_game "$game"
+  check_baseline "$game" "$baseline"
+  [[ $pairs =~ ^[1-9][0-9]{0,3}$ ]] || die "bad pairs"
+  base="$(basename "$baseline" .rs)"
+  [[ $name != "$base" ]] || die "variant name '$name' is the baseline's name"
+  bundle "$game" "$bot" "$name" "$rev"
+  tools "$game" "$baseline"
+  calibrate "$game" "$seed" 0
+  read -r -a options <"$WORK/options"
   # No --expect-* option: a variant that loses is a result. A status of 2 or
   # more is an arena error.
-  "$arena" match "${options[@]}" ${shard_option[@]+"${shard_option[@]}"} \
-    --bot "$name=$work/bin/$name" --bot "$base=$work/bin/$base" \
-    --pairs "$((pairs / shards))" --out "$work/$name-$shard.jsonl.part" |
-    tee "$work/$name-$shard.txt" || status=$?
-  if ((status >= 2)); then
-    # The games of a shard cut short are not kept: summary reports it missing.
-    rm -f "$work/$name-$shard.jsonl.part"
-    die "the arena could not play $name (status $status)"
-  fi
-  mv "$work/$name-$shard.jsonl.part" "$work/$name-$shard.jsonl"
+  "$WORK/bin/arena" match "${options[@]}" --bot "$name=$WORK/bin/$name" --bot "$base=$WORK/bin/$base" \
+    --pairs "$pairs" --out "$WORK/results/$name-0.jsonl" | tee "$WORK/results/$name-0.txt" || status=$?
+  ((status < 2)) || die "the arena could not play $name (status $status)"
 }
 
 # Checks ARENA (empty or `early`), with an annotation: `arena_binary` runs in
@@ -307,69 +385,53 @@ join() {
 
 summary() {
   [[ $# -eq 2 ]] || usage
-  local game="$1" dir="$2" arena
+  local game="$1" dir="$2" arena="$WORK/bin/arena"
   [[ $game =~ $WORD_RE ]] || die "bad game"
   check_arena
-  arena="$(arena_binary "$1")"
   [[ -d $dir ]] || die "$dir is not a folder"
-  if [[ ! -x $arena ]]; then
+  [[ ${PAIRS:-} =~ ^[1-9][0-9]{0,3}$ ]] || die "PAIRS must be the pairs of each variant"
+  [[ ${RUNNERS:-} =~ ^[1-9][0-9]?$ ]] || die "RUNNERS must be the number of runners"
+  local experiment="${EXPERIMENT:-}"
+  [[ -z $experiment || $experiment =~ $EXPERIMENT_RE ]] || die "bad experiment name"
+  # The variants expected: "NAME SHA" lines.
+  local expected
+  expected="$(jq -r '.[] | "\(.variant) \(.sha)"' <<<"${VARIANTS:-[]}")" || die "VARIANTS is not the plan's"
+  [[ -n $expected ]] || die "no variant to report on"
+  if [[ -f $arena ]]; then
+    chmod +x "$arena"
+  else
+    arena="$(arena_binary "$game")"
     cargo build --quiet --release --locked -p "$game-arena" >&2
   fi
 
-  # The shards expected: "NAME SHARD SHA" lines.
-  local expected
-  if [[ -n ${MATRIX:-} ]]; then
-    expected="$(jq -r '.[] | "\(.variant) \(.shard) \(.sha)"' <<<"$MATRIX")"
-  else
-    expected="$(
-      shopt -s nullglob
-      for file in "$dir"/*.jsonl; do
-        file="$(basename "$file" .jsonl)"
-        echo "${file%-*} ${file##*-} -"
-      done | sort -k1,1 -k2,2n
-    )"
-  fi
-  [[ -n $expected ]] || die "no shard to report on"
-
-  local experiment="${EXPERIMENT:-}"
-  [[ -z $experiment || $experiment =~ $EXPERIMENT_RE ]] || die "bad experiment name"
-  local variants=() missing=0 failed=0 shard_rows="" short_rows="" short_baseline="the baseline"
-  local md="| Variant | Ref | Pairs | Elo over the baseline [95%] | Score | Faults of the variant | Faults of the baseline | Slowest answer, variant / baseline | Time scales |
-|---|---|---|---|---|---|---|---|---|
+  local failed=0 short_rows="" runner_rows="" short_baseline="the baseline"
+  local md="| Variant | Ref | Pairs | Elo over the baseline [95%] | Score | Faults of the variant | Faults of the baseline | Slowest answer, variant / baseline |
+|---|---|---|---|---|---|---|---|
 "
-  mapfile -t variants < <(awk '!seen[$1]++ { print $1 }' <<<"$expected")
-  local variant files scales shard sha ref out settings scale speed answers vcell bcell
-  local count total_shards baseline_name pairs_played elo score vfaults bfaults slow faults
-  for variant in "${variants[@]}"; do
+  local variant sha ref runner file files settings scale speed answers vcell bcell out
+  local count baseline_name pairs_played elo score vfaults bfaults slow faults
+  while read -r variant sha; do
+    ref="${sha:0:7}"
     files=()
-    scales=()
-    ref="-"
-    total_shards="$(awk -v v="$variant" '$1 == v' <<<"$expected" | wc -l)"
-    while read -r _ shard sha; do
-      [[ $sha == - ]] || ref="${sha:0:7}"
-      if [[ ! -f $dir/$variant-$shard.jsonl ]]; then
-        echo "::warning title=Screening $variant::shard $shard of $variant has no result (its job failed or was cancelled)"
-        missing=$((missing + 1))
-        continue
-      fi
-      files+=("$dir/$variant-$shard.jsonl")
-      settings=""
+    for ((runner = 0; runner < RUNNERS; runner++)); do
+      file="$dir/$variant-$runner.jsonl"
+      [[ -f $file ]] || continue
+      files+=("$file")
       scale="?"
       speed="?"
-      if [[ -f $dir/$variant-$shard.settings ]]; then
-        settings="$(cat "$dir/$variant-$shard.settings")"
+      if [[ -f $dir/$runner.settings ]]; then
+        settings="$(cat "$dir/$runner.settings")"
         scale="$(sed -n 's/^time scale \([0-9.]*\),.*/\1/p' <<<"$settings")"
-        speed="$(sed -n 's/.*machine speed \(.*\)$/\1/p' <<<"$settings")"
+        speed="$(sed -n 's/.*machine speed \([^;]*\).*$/\1/p' <<<"$settings")"
         scale="${scale:-?}"
         speed="${speed:-?}"
       fi
-      scales+=("$scale")
-      # The answers after the first of this shard, from the arena's report
+      # The answers after the first of this runner, from the arena's report
       # (the games' files do not hold them).
       vcell="n/a"
       bcell="n/a"
-      if [[ -f $dir/$variant-$shard.txt ]]; then
-        answers="$(sed -n 's/^  answers after the first (median, 99%, 99.9%): //p' "$dir/$variant-$shard.txt")"
+      if [[ -f $dir/$variant-$runner.txt ]]; then
+        answers="$(sed -n 's/^  answers after the first (median, 99%, 99.9%): //p' "$dir/$variant-$runner.txt")"
         if [[ -n $answers ]]; then
           vcell="${answers%%; *}"
           bcell="${answers#*; }"
@@ -377,18 +439,19 @@ summary() {
           bcell="${bcell#* }"
         fi
       fi
-      shard_rows+="| $variant | $shard | $scale | $speed | $vcell | $bcell |"$'\n'
-    done < <(awk -v v="$variant" '$1 == v' <<<"$expected")
+      runner_rows+="| $variant | $runner | $(($(wc -l <"$file") / 2)) | $scale | $speed | $vcell | $bcell |"$'\n'
+    done
 
     if ((${#files[@]} == 0)); then
-      md+="| $variant | \`$ref\` | 0 | no result | | | | | |"$'\n'
+      echo "::warning title=Screening $variant::no pair of $variant has a result (its runners failed or were cancelled)"
+      md+="| $variant | \`$ref\` | 0 | no result | | | | |"$'\n'
       short_rows+="| ${experiment:--} | $variant | no result |"$'\n'
       failed=$((failed + 1))
       continue
     fi
     if ! out="$("$arena" sum "${files[@]}" 2>&1)"; then
-      echo "::error title=Screening $variant::the arena could not add up the shards: ${out//$'\n'/ }"
-      md+="| $variant | \`$ref\` | | sum failed | | | | | |"$'\n'
+      echo "::error title=Screening $variant::the arena could not add up the runners' games: ${out//$'\n'/ }"
+      md+="| $variant | \`$ref\` | | sum failed | | | | |"$'\n'
       short_rows+="| ${experiment:--} | $variant | sum failed |"$'\n'
       failed=$((failed + 1))
       continue
@@ -406,45 +469,49 @@ summary() {
     bfaults="${faults[1]:-?}"
     slow="$(sed -n 's/^  slowest answer: .* \([0-9.]*\) ms, .* \([0-9.]*\) ms$/\1 \/ \2 ms/p' <<<"$out")"
     count=""
-    if ((${#files[@]} < total_shards)); then
-      count=" (${#files[@]} of $total_shards shards)"
+    if [[ $pairs_played != "$PAIRS" ]]; then
+      count=" (${pairs_played:-?} of $PAIRS pairs)"
+      echo "::warning title=Screening $variant::only ${pairs_played:-?} of $PAIRS pairs of $variant have a result (a runner failed or was cancelled)"
+      failed=$((failed + 1))
     fi
     short_baseline="${baseline_name:-the baseline}"
     short_rows+="| ${experiment:--} | $variant$count | $elo |"$'\n'
-    md+="| $variant$count | \`$ref\` | $pairs_played | $elo | ${score:-n/a} | $vfaults | $bfaults | ${slow:-n/a} | $(join ', ' "${scales[@]}") |"$'\n'
-    echo "::notice title=Screening $variant::Elo $elo over $baseline_name, $pairs_played pairs, faults (timeouts/crashes/invalid) $vfaults against the baseline's $bfaults, ${#files[@]} shard(s)"
-  done
+    md+="| $variant | \`$ref\` | ${pairs_played:-?} of $PAIRS | $elo | ${score:-n/a} | $vfaults | $bfaults | ${slow:-n/a} |"$'\n'
+    echo "::notice title=Screening $variant::Elo $elo over $baseline_name, $pairs_played pairs, faults (timeouts/crashes/invalid) $vfaults against the baseline's $bfaults, ${#files[@]} runner(s)"
+  done <<<"$expected"
 
   local text="## Screening of $game"
   if [[ ${ARENA:-} == early ]]; then
     text+=" (games cut by the early arena)"
   fi
   text+="
+${SEED:+
+Seed $SEED${RUNS_ON:+, on $RUNS_ON}.
+}
 | Experiment | Variant | Elo over $short_baseline [95%] |
 |---|---|---|
 $short_rows
 ### Details
 
-"
-  text+="$md"
-  if [[ -n $shard_rows ]]; then
+$md"
+  if [[ -n $runner_rows ]]; then
     text+="
-Faults are timeouts/crashes/invalid answers. Per shard (answers after the first, in ms: median, 99%, 99.9%):
+Faults are timeouts/crashes/invalid answers. Per runner (answers after the first, in ms: median, 99%, 99.9%):
 
-| Variant | Shard | Time scale | Machine speed | Variant's answers | Baseline's answers |
-|---|---|---|---|---|---|
-$shard_rows"
+| Variant | Runner | Pairs | Time scale | Machine speed | Variant's answers | Baseline's answers |
+|---|---|---|---|---|---|---|
+$runner_rows"
   fi
-  if ((missing > 0)); then
+  if ((failed > 0)); then
     text+="
-**$missing shard(s) have no result.**
+**$failed variant(s) lack pairs.**
 "
   fi
   printf '%s\n' "$text"
   if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then
     printf '%s\n' "$text" >>"$GITHUB_STEP_SUMMARY"
   fi
-  if ((missing > 0 || failed > 0)); then
+  if ((failed > 0)); then
     exit 1
   fi
 }
@@ -454,7 +521,10 @@ mode="$1"
 shift
 case "$mode" in
   plan) plan ;;
-  play) play "$@" ;;
+  tools) tools "$@" ;;
+  bundle) bundle "$@" ;;
+  calibrate) calibrate "$@" ;;
   summary) summary "$@" ;;
+  local) local_run "$@" ;;
   *) usage ;;
 esac

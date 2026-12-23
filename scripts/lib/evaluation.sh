@@ -40,13 +40,32 @@ releases() {
   fi
 }
 
+# Compiles the calibration bot of game $1 into $2/bin/$1-$CALIBRATION_BOT: the
+# frozen CALIBRATION_FILE when the game sets it (ADR 0070), else the bot
+# bundled from the sources.
+compile_calibration() {
+  local dir="$2"
+  mkdir -p "$dir/bin"
+  if [[ -n ${CALIBRATION_FILE:-} ]]; then
+    if [[ ! -f $CALIBRATION_FILE ]]; then
+      echo "error: no calibration file $CALIBRATION_FILE" >&2
+      exit 2
+    fi
+    cp "$CALIBRATION_FILE" "$dir/$1-$CALIBRATION_BOT.rs"
+  else
+    bundle_bot "$1" "$CALIBRATION_BOT" "$dir"
+  fi
+  CG_BIN_DIR="$dir/bin" scripts/cg-check.sh --any-size "$dir/$1-$CALIBRATION_BOT.rs" >&2
+}
+
 # When TIME_SCALE and TIME_TOLERANCE_MS are `auto` (ADR 0048), measures
 # this machine with the game's CALIBRATION_BOT and sets them to give
 # CodinGame's speed and real limit: TIME_SCALE = CG_SPEED / the machine's
 # speed, TIME_TOLERANCE_MS = CG_EXTRA_MS x TIME_SCALE, rounded, and at least
 # CG_MIN_TOLERANCE_MS when the game sets it (ADR 0064). The workload is the
 # frozen file CALIBRATION_FILE when the game sets it (ADR 0070), else
-# CALIBRATION_BOT bundled from the sources. Sets
+# CALIBRATION_BOT bundled from the sources; CALIBRATION_BIN names it already
+# compiled (`compile_calibration`, on another machine of the same kind). Sets
 # MACHINE_SPEED (units a millisecond of the bot's workload), and
 # CALIBRATION_JOBS, to the empty string for fixed settings. $1 is the game,
 # $2 a working directory. The bot runs in CALIBRATION_JOBS copies at once
@@ -80,18 +99,15 @@ calibrate_settings() {
     echo "error: CALIBRATION_JOBS and CALIBRATION_STRETCH_MS must be positive numbers" >&2
     exit 2
   fi
-  mkdir -p "$dir/bin"
-  if [[ -n ${CALIBRATION_FILE:-} ]]; then
-    if [[ ! -f $CALIBRATION_FILE ]]; then
-      echo "error: no calibration file $CALIBRATION_FILE" >&2
-      exit 2
-    fi
-    cp "$CALIBRATION_FILE" "$dir/$1-$CALIBRATION_BOT.rs"
-  else
-    bundle_bot "$1" "$CALIBRATION_BOT" "$dir"
+  mkdir -p "$dir"
+  bin="${CALIBRATION_BIN:-}"
+  if [[ -z $bin ]]; then
+    compile_calibration "$1" "$dir"
+    bin="$dir/bin/$1-$CALIBRATION_BOT"
+  elif [[ ! -x $bin ]]; then
+    echo "error: CALIBRATION_BIN: no program $bin" >&2
+    exit 2
   fi
-  CG_BIN_DIR="$dir/bin" scripts/cg-check.sh --any-size "$dir/$1-$CALIBRATION_BOT.rs" >&2
-  bin="$dir/bin/$1-$CALIBRATION_BOT"
   # Files of an earlier run cut short would join the median.
   rm -f "$dir"/calibration-*.txt
   for ((i = 0; i < CALIBRATION_JOBS; i++)); do
