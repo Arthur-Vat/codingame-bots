@@ -1,6 +1,6 @@
 # 0062. Small gains wait for the next release
 
-- Status: accepted (owner, 2026-11-28)
+- Status: accepted (owner, 2026-11-28); decision 4 superseded by [0072](0072-results-once-tables-generated.md) for what an entry says once its gain has shipped
 - Date: 2026-11-28
 - Supersedes: [0012](0012-evaluation.md), decision 11 for accepted candidates below +15 Elo
 - Scope: framework
