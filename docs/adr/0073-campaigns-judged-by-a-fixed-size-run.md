@@ -18,7 +18,8 @@ What was measured that day, with `ice-and-fire-v046` against `ice-and-fire-v045`
 - **Inside a runner, nothing is lost:** four games at once keep its processors 97 to 99% busy.
 - **Between runners, a lot is.** Each played the same number of pairs, at speeds that differ by a factor of two: over the shards of three screenings, runners stood idle 4, 18 and 30% of the time. Each also compiled the same programs for about 2 minutes.
 - **GitHub's ARM machines play more.** Their 4 processors are whole cores, where the others are 2 cores shared in two. Three of them played 81, 81 and 97 pairs a minute, three ordinary ones 37, 44 and 59.
-- **They judge alike.** The bot gave the same answers on the 200 positions of the speed bank, at a fixed number of tries. Its search ran 2.10 to 2.42 tries for each unit of the calibration's workload on ARM machines, 2.02 to 2.33 on ordinary ones.
+- **They judge nearly alike.** The bot gave the same answers on the 200 positions of the speed bank, at a fixed number of tries. Its search ran 2.10 to 2.42 tries for each unit of the calibration's workload on ARM machines, 2.02 to 2.33 on ordinary ones. Over a whole match of 8,000 pairs on the same maps, ARM machines gave +43.0 Elo [+38.3, +47.6] and ordinary ones +39.0 [+34.4, +43.7] (runs 51447474897 and 51449609147). Compared pair by pair, ARM gave 3.9 more, [+0.1, +7.8]: at the edge of what chance alone gives.
+- **Shared blocks work.** With this record's rule for the blocks, 16 ordinary runners, the fastest twice as fast as the slowest, ended within 20 seconds of each other and stood idle 1.1% of the time.
 
 ## Decision
 
