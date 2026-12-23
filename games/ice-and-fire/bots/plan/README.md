@@ -12,7 +12,7 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 6. From `HANDOVER_TURN` on it calls `Planned::end`. While `Planned::playing`, `Planned::turn` plays the opening (crate [opening](../../opening/)) and the turn ends here.
 7. Else it loops over `Search::climb`, or `Search::forced` once no first action is left. A climb takes its actions from `actions::generate_with` (the root) or `generate`, adds `blockers`, and tries them in `Search::pass`, which scores with `Search::score`, `rate` and `value` (`eval::eval`).
 8. After a climb, `Search::answers` gets the opponent's replies (`Search::replies`: `chain_to`, `cuts::cuts`, `greedy_turn`, and climbs from its seat), and `remember` keeps them.
-9. The plan is chosen by `Search::final_score`; its replies are searched if they were not; `Search::near_tie` breaks near ties; `Search::lean_step` checks the best two with our next turn (`think_in` at each leaf) in the time left.
+9. The plan is chosen by `Search::final_score`; its replies are searched if they were not; `Search::near_tie` breaks near ties. Then, only when the climbs ended before their limit of time or tries (`ended_early` in `think_in`; `LEAN_DEPTH` has `free: true`), `Search::lean_step` compares that choice with the best other plan by our next turn (`think_in` at each leaf).
 10. The chosen commands are applied again on a copy of the state, and `session::play` prints them with `answer_line` and a debug line on stderr.
 
 ## Files (under `src/`)
@@ -44,7 +44,7 @@ The search uses `actions`, `cuts`, `eval` and `strategy::Guide`. `actions` and `
 
 | Change | Where |
 | --- | --- |
-| An evaluation term | `eval.rs`: its function and constants, its line in `eval_with`; then `analysis/terms.rs` (`raw`, `fixed`, `NAMES`) and `analysis/explain.rs` (`terms`). A new weighted term also changes `TERMS`, `WEIGHTS` and `PHASE_WEIGHTS`. A term that reads something new adds it to `eval_key`, or the cache returns stale values. |
+| An evaluation term | `eval.rs`: its function and constants, its line in `eval_with`; then `analysis/terms.rs` (`raw`, `fixed`, `NAMES`) and `analysis/explain.rs` (`terms`, which does not list every term). The basic terms (gold, income, cells, units, towers, pressure) are computed in `ice_and_fire_tactics::eval` (`side_parts_with`, `pressure`) and only weighed in `eval.rs`. A new weighted term also changes `TERMS`, `WEIGHTS` and `PHASE_WEIGHTS`. A term that reads something new adds it to `eval_key`, or the cache returns stale values. |
 | The root's candidate actions | `actions::generate_with` and `ROOT_CUTS` in `search.rs`; the blockers in `blockers_of` |
 | The opponent's reply search | `Search::replies`, `answers`, `remember`; `MEMORY_CAP`, `REPLY_*`, `RELATIVE_DAMAGE` |
 | Which plan is played | `Search::final_score`, `near_tie` (`NEAR_TIE`), `lean_step` (`LEAN_DEPTH`), `PREY_SHARE` |

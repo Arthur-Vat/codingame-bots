@@ -29,10 +29,8 @@ records/
 *.summary.json
 testdata/
 
-# The plots of the studies. The studio's SVG artwork is a source and stays
-# searchable, so this one needs its folder: it applies to a search from the
-# root or inside research/ only.
-**/research/**/*.svg
+# The plots of the studies of Ice and Fire are hidden by
+# games/ice-and-fire/research/.ignore: the studio's SVG artwork is a source.
 
 # npm lockfiles: thousands of lines, made by npm.
 package-lock.json

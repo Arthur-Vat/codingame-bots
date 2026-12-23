@@ -26,7 +26,7 @@ How a new CodinGame game goes from its statement to a bot in Legend, stage by st
 | 3 | Model | `game-model` | `games/<game>/MODEL.md` | The model and its numbers read |
 | 4 | Framework gaps | `game-model`, `write-adr` | Gap list in `MODEL.md`; a decision record per gap | Each gap decided |
 | 5 | Referee and engine | `land-work`, `rules-check` | Referee, engine, parity tests, speed baseline, `rules-check` bot | CI green; `rules-check` agrees with CodinGame |
-| 6 | Arena and baseline bots | `land-work` | Arena binary, simple bots, evaluation settings, the game's numbers | Numbers recorded |
+| 6 | Arena and baseline bots | `land-work` | Arena binary, simple bots, evaluation settings, the game's numbers, `games/<game>/CLAUDE.md` | Numbers recorded |
 | 7 | Studio | `land-work` | Adapter and renderer; replay and analysis, human play when the turn format allows it | Tried in the studio |
 | 8 | Research | `game-research` | `games/<game>/research/` with ranked approaches | Approaches to prototype chosen |
 | 9 | Approach and first bot | `land-work`, `run-experiment` | Two or three prototypes compared in the arena, then `<game>-v001` | Approach chosen; v001 pasted on CodinGame |
@@ -126,6 +126,7 @@ Each gap is a decision for the owner (skill `ask-decision`) before the game's co
 ```text
 games/<game>/
 ├─ README.md          facts, layout, bots, how to play matches; current release
+├─ CLAUDE.md          short guide for Claude: folders, documents, commands, traps
 ├─ ROADMAP.md         the game's stages, gates and owner's answers
 ├─ RULES.md           the rules in our own words, with sources
 ├─ MODEL.md           the problem modelled, and the framework gaps
