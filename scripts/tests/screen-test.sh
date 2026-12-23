@@ -342,6 +342,7 @@ fi
 # one created first keeps the block, at the same time the lower-numbered one.
 rival() { # rival <description> <our runner> <rival> <its time> <pairs we play>
   fresh rival
+  [[ -z ${behind:-} ]] || touch "$claims/behind"
   local variants='[{"variant":"a"}]' blocks='[[0,5],[5,3]]' delay=400 pid now
   queue "$2" 1 &
   pid=$!
@@ -367,6 +368,8 @@ rival "at the same time, higher" 0 1 0 "0 1 2 3 4 5 6 7 "
 rival "at the same time, lower" 1 0 0 "5 6 7 "
 # It may show a little after ours: the runner waits before it looks.
 after=1 SETTLE_MS=1500 rival "an earlier claim that shows late" 0 1 -1000 "5 6 7 "
+# A list may be behind, without our own claim: the runner lists again.
+behind=1 rival "a list that is behind" 0 1 -1000 "5 6 7 "
 
 # The list of the claims fails after ours is made: its block is played, and the
 # runner goes on. The arena gets none of the action's tokens.

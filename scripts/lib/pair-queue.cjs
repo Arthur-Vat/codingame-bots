@@ -6,12 +6,16 @@
 // Claims. A block is claimed by creating the artifact PREFIX...BLOCK-RUNNER,
 // then listing the claims: when another runner's claim on the block was
 // created before, this runner leaves it and takes another. That order is the
-// same for every runner, so somebody always keeps the block. A claim shows 0.5
-// to 2 seconds after it is asked for, and its time is a whole second, so a
-// runner waits SETTLE_MS (500) before it lists the claims: without that, two
-// runners both kept 5 of the 88 blocks of runs 51456550172 and 51456553927.
-// They still can: both play the block, and one of them counts, by a rule that
-// does not look at the results.
+// same for every runner, so somebody always keeps the block. Two things can
+// hide another's claim, and both make two runners keep a block:
+// - A claim shows 0.5 to 2 seconds after it is asked for, and its time is a
+//   whole second. So a runner waits SETTLE_MS (500) before it lists the claims.
+//   (Without that: 5 of the 88 blocks of runs 51456550172 and 51456553927.)
+// - A list can be a second behind. One that lacks the runner's own claim is,
+//   so it lists again, up to LOOKS times. (Without that: 2 of the 163 blocks
+//   of run 51457786270.)
+// It can still happen: both play the block, and one of them counts, by a rule
+// that does not look at the results.
 // (An artifact's name is no lock: GitHub took two of the same name in the
 // same second, run 51446025330.)
 //
@@ -24,13 +28,15 @@
 // For tests, DRY_DIR is a folder where folders stand for the artifacts, each
 // showing DRY_DELAY ms (0) after it is created. A file `broken` in it makes
 // every `put` of a claim fail, a file `mute` the next `list` that follows one,
-// and a file `refuse` that holds a number that many `put`s of games.
+// a file `behind` makes that list show no claim, and a file `refuse` that holds a number that many `put`s of games.
 'use strict';
 
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+
+const LOOKS = 5;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -66,6 +72,11 @@ function dryStore(root, delay) {
       if (fs.existsSync(mute) && claims().length > 0) {
         fs.rmSync(mute);
         throw new Error('no list, for the test');
+      }
+      const behind = path.join(root, 'behind');
+      if (fs.existsSync(behind) && claims().length > 0) {
+        fs.rmSync(behind);
+        return [];
       }
       return fs
         .readdirSync(root)
@@ -144,17 +155,19 @@ class Claims {
       const block = this.choose([...free].sort((a, b) => a - b));
       free.delete(block);
       await this.store.put(`${this.prefix}${this.groups[group]}${block}-${this.runner}`, this.dir, [this.file]);
-      await sleep(this.settle);
-      let claims;
+      let same;
+      let mine;
       try {
-        claims = await this.refresh();
+        for (let look = 1; look <= LOOKS && !mine; look++) {
+          await sleep(this.settle);
+          same = (await this.refresh()).filter((claim) => claim.group === group && claim.block === block);
+          mine = same.find((claim) => claim.runner === this.runner);
+        }
       } catch (error) {
         // The others see this claim, so nobody else may play the block.
         console.log(`Runner ${this.runner}: keeps its block without having read the claims: ${error.message}`);
         return block;
       }
-      const same = claims.filter((claim) => claim.group === group && claim.block === block);
-      const mine = same.find((claim) => claim.runner === this.runner);
       if (!mine || !same.some((claim) => before(claim, mine))) return block;
     }
     return null;
