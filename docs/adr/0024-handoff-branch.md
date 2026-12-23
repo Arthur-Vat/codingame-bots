@@ -1,6 +1,6 @@
 # 0024. A handoff file on a standing branch carries state between sessions
 
-- Status: accepted (owner, 2026-10-09); the usage line of decision 3 superseded by [0034](0034-no-usage-monitoring.md)
+- Status: accepted (owner, 2026-10-09); the usage line of decision 3 superseded by [0034](0034-no-usage-monitoring.md), when the file is updated (decision 2) by [0071](0071-one-conversation-per-topic.md), which also completes decision 3
 - Date: 2026-10-09
 - Scope: framework
 
