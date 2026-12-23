@@ -305,6 +305,20 @@ run "a=$first b=$work" PAIRS=300 RUNNERS=3
 variants="$(plan_value variants)"
 blocks="$(plan_value blocks)"
 
+# Which block a runner asks for: one of about the largest size, by its rank.
+asks() { # asks <free block numbers> <block sizes>: what ranks 0 to 3 ask for
+  node -e '
+    const { nextBlock } = require(process.argv[1]);
+    const free = JSON.parse(process.argv[2]);
+    const blocks = JSON.parse(process.argv[3]).map((size) => [0, size]);
+    console.log([0, 1, 2, 3].map((rank) => nextBlock(free, blocks, rank)).join(" "));
+  ' "$repo_root/scripts/screen-queue.cjs" "$1" "$2"
+}
+expect "next block: spread over the large ones" "$(asks '[0,1,2,3]' '[100,90,75,74]')" "0 1 2 0"
+expect "next block: a large one left behind goes first" "$(asks '[1,5,6,7]' '[100,90,80,70,60,50,50,50]')" "1 1 1 1"
+expect "next block: spread over the small ones" "$(asks '[4,5,6,7]' '[9,8,7,6,5,5,5,5]')" "4 5 6 7"
+expect "next block: the last one" "$(asks '[7]' '[9,8,7,6,5,5,5,5]')" "7 7 7 7"
+
 # Three runners, one 10 times slower than the others.
 fresh shared
 pids=()

@@ -14,8 +14,8 @@
 // The arena takes the pairs from its standard input (`match
 // --pairs-from-stdin`) and writes a line per game; when fewer than 3 games a
 // CPU are left of what it was given, the next block is claimed, so that it
-// never waits for work between two blocks. Each runner asks for the free block
-// of its own rank, so that they rarely ask for the same one. A runner starts
+// never waits for work between two blocks. `nextBlock` says which block a
+// runner asks for. A runner starts
 // with variant RUNNER modulo the number of variants, so that they share the
 // runners evenly, and then helps with the variant that has the most pairs
 // left. The results are RESULTS/VARIANT-RUNNER.jsonl and .txt, kept only when
@@ -83,6 +83,18 @@ function dryClaims(dir, delay) {
   };
 }
 
+// The block that the runner of rank `rank` asks for among the numbers `free`,
+// in order (so the largest first). The largest must not wait: a runner that
+// took it at the very end would play it alone while the others stand idle. But
+// runners that all ask for it get in each other's way. So each asks, by its
+// rank, for one of those at least 3/4 as large as the largest: several at any
+// time, and only the largest once the others have shrunk. (With all the free
+// blocks to choose from, 16 runners were idle 16% of run 51447474897.)
+function nextBlock(free, blocks, rank) {
+  const near = free.filter((block) => blocks[block][1] >= 0.75 * blocks[free[0]][1]);
+  return near[rank % near.length];
+}
+
 // The blocks not claimed yet, as far as this runner knows.
 class Queue {
   constructor(claims, prefix, variants, blocks, runner) {
@@ -115,8 +127,7 @@ class Queue {
     const free = this.free[variant];
     await this.refresh();
     while (free.size > 0) {
-      const sorted = [...free].sort((a, b) => a - b);
-      const block = sorted[this.rank % sorted.length];
+      const block = nextBlock([...free].sort((a, b) => a - b), this.blocks, this.rank);
       free.delete(block);
       await this.claims.make(`${this.prefix}${variant}-${block}-${this.runner}`);
       const same = (await this.refresh()).filter((claim) => claim.variant === variant && claim.block === block);
@@ -250,6 +261,7 @@ async function run(env = process.env) {
 }
 
 module.exports = run;
+module.exports.nextBlock = nextBlock;
 
 if (require.main === module) {
   run().catch((error) => {
