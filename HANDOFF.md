@@ -7,8 +7,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 ## Waiting for the owner
 
 - **2026-12-23, the go-ahead for wave 2** of the workflow plan (below).
-- **2026-12-23, #506 for merging: fixed-size runs in shared blocks, and the campaign rule (ADR 0073).** Reviewed, findings fixed. Two points in it to confirm: ordinary machines stay the default (ARM gave 3.9 Elo more on the same maps, [+0.1, +7.8]), and 4,000 pairs against each of two older releases.
-- **After #506, the go-ahead for the same sharing in the SPRT** (a pull request of its own: it decides what is merged).
+- **2026-12-23, #507 for merging: an SPRT's runners share its pairs (ADR 0074).** Reviewed, findings fixed. To choose, if the owner wants: 16 runners instead of 8 (a test of 720 pairs 2.0 to 1.4 minutes of play, more pairs played for nothing); recommended: stay on 8.
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
@@ -28,7 +27,9 @@ Proposed order, in three waves (2026-12-23), each on the owner's go-ahead; withi
 - **Wave 2 (next):** step 4, split by file: Ice and Fire's README; the journal by theme; the long lines of the other documents (most in `studio/README.md`, `docs/GAME_ANALYSIS.md`, `docs/ARCHITECTURE.md`, `docs/WORKFLOW.md`), then the check on line length, last. After wave 1, since step 3's files point into these documents.
 - **Wave 3:** step 6. Step 5's generated tables (ADR 0072) are better done before wave 2's README and journal parts, which they replace in large part.
 
-**Campaigns and runners (#506, branch `claude/fixed-size-runs`).** The owner's answers of 2026-12-23: a campaign is judged by one run of 8,000 pairs on GitHub, final bot against the release it started from, new maps, no games against zasmu ("I want it to be fully on the CI"); games against two older releases reported, not judged. Runners now share numbered blocks and compile once. v046 against v045, 8,000 pairs: +39.0 [+34.4, +43.7] on ordinary machines (run 51449609147, 11.5 minutes, 1.1% idle), +43.0 [+38.3, +47.6] on ARM (51447474897); its SPRT had said +52.5. GitHub accepts two artifacts of the same name within a second: a claim is no lock, so the summary counts a block played twice once. The SPRT still wastes games: v046's second one counted 1,440 of 2,200 pairs played, since rounds wait for the slowest shard. `claude/scratch-runner-speed` can be deleted by the owner (a session gets 403).
+**Campaigns and runners.** #506 merged on 2026-12-23 (965685fc5, `main` green): a campaign is judged by one run of 8,000 pairs on GitHub, final bot against the release it started from, new maps, no games against zasmu; games against two older releases reported, not judged (ADR 0073). v046 against v045, 8,000 pairs: +39.0 [+34.4, +43.7] on ordinary machines (run 51449609147), +43.0 [+38.3, +47.6] on ARM (51447474897); its SPRT had said +52.5. Ordinary machines stay the default.
+
+**The same sharing for the SPRT (#507, branch `claude/sprt-shared-blocks`, ADR 0074).** The owner on 2026-12-23: "Merge 506 and start the SPRT pull request"; not yet an approval to merge it. A test that counts 720 pairs: 3 min 29 to its verdict instead of 8 min 37. A trial to the cap (51460513574) ended green without a verdict, since GitHub's client lists 1,000 artifacts at most and hangs without an error on a dropped connection; fixed, and shown on 51463334196. `main`'s fixed-size runs have the second fault until this merges, but their summary refuses missing pairs. The trials' settings are on `claude/scratch-runner-speed`, never to merge; the owner can delete that branch (a session gets 403).
 
 **Records-only pull requests (owner, 2026-12-23, "Agreed"):** carried by the next experiment's pull request. `docs/WORKFLOW.md` and the skill `deliver-release` must say so.
 
