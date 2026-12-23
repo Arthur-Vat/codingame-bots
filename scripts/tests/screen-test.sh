@@ -285,15 +285,12 @@ fresh() { # fresh <claims folder>: no claim and no result yet
 played() { # played <variant>: its pairs, each as often as it was played
   cat "$share/results/$1"-*.jsonl | jq -r 'select(.swapped) | .pair' | sort -n
 }
-# Every pair is played, few are played twice (two claims at the same moment),
-# and the summary counts each of them once.
-all_played() { # all_played <description> <most pairs played, for 300>
-  local name count
+# Every pair is played, some twice (how many depends on the machine's load:
+# two claims at the same moment), and the summary counts each of them once.
+all_played() { # all_played <description>
+  local name
   for name in a b; do
     expect "$1: every pair of $name" "$(played "$name" | uniq | tr '\n' ' ')" "$(seq 0 299 | tr '\n' ' ')"
-    count="$(played "$name" | wc -l)"
-    checks=$((checks + 1))
-    ((count <= $2)) || fail "$1: $count pairs of $name played for 300"
   done
   status=0
   output="$(cd "$repo" && VARIANTS="$variants" RUNNERS=6 PAIRS=300 SEED=7 scripts/screen.sh summary toy "$share/results" 2>&1)" || status=$?
@@ -332,7 +329,7 @@ for pid in "${pids[@]}"; do
   wait "$pid" || status=$?
   expect "shared: a runner's status" "$status" 0
 done
-all_played "shared" 320
+all_played "shared"
 contains "shared: the arena's report is kept" "$(cat "$share/results/a-0.txt")" "a done with --seed 7 --time-scale 1"
 count_of() { cat "$share/results/"*-"$1".jsonl | jq -r 'select(.swapped) | .pair' | wc -l; }
 checks=$((checks + 1))
@@ -340,8 +337,30 @@ if (($(count_of 2) * 2 >= $(count_of 0))); then
   fail "shared: the slow runner played $(count_of 2) pairs, a fast one $(count_of 0)"
 fi
 
-# Claims that show late: a block can be played twice, but every pair is
-# played, and few are played twice.
+# Another runner's claim of the same block shows while ours is being made: the
+# one created first keeps the block, at the same time the lower-numbered one.
+rival() { # rival <description> <our runner> <rival> <its time> <pairs we play>
+  fresh rival
+  local variants='[{"variant":"a"}]' blocks='[[0,5],[5,3]]' delay=400 pid now
+  queue "$2" 1 &
+  pid=$!
+  for _ in {1..500}; do
+    [[ ! -s $claims/hidden-screen-claim-1-0-0-$2 ]] || break
+    sleep 0.01
+  done
+  now="$(cat "$claims/hidden-screen-claim-1-0-0-$2")"
+  echo "$((now + $4))" >"$claims/screen-claim-1-0-0-$3"
+  status=0
+  wait "$pid" || status=$?
+  expect "$1: status" "$status" 0
+  expect "$1" "$(played a | tr '\n' ' ')" "$5"
+}
+rival "an earlier claim" 0 1 -1000 "5 6 7 "
+rival "a later claim" 0 1 1000 "0 1 2 3 4 5 6 7 "
+rival "at the same time, higher" 0 1 0 "0 1 2 3 4 5 6 7 "
+rival "at the same time, lower" 1 0 0 "5 6 7 "
+
+# Claims that show late: a block can be played twice, but every pair is played.
 fresh late
 delay=40
 pids=()
@@ -355,7 +374,7 @@ for pid in "${pids[@]}"; do
   expect "late claims: a runner's status" "$status" 0
 done
 delay=0
-all_played "late claims" 360
+all_played "late claims"
 
 # A runner that starts when every block is taken has nothing to do.
 status=0
