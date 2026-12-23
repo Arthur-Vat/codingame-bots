@@ -2,8 +2,9 @@
 # Submits a frozen release or probe to CodinGame through its public API, follows
 # its ranking and records its rank (ADR 0047, ADR 0060; skill deliver-release).
 #
-#   submit GAME FILE.rs [--submit]
-#   follow GAME [--submission ID] [--max-hours H]
+#   submit GAME FILE.rs [--submit [--replace-unrecorded]]
+#   follow GAME [--submission ID] [--max-hours H] [--pasted]
+#          [--write [--entry ENNN] [--append]]
 #   record GAME [--submission ID] [--pasted] [--write [--entry ENNN] [--append]]
 #
 # GAME is a folder of games/ whose evaluation.env sets CODINGAME_PUZZLE.
@@ -11,33 +12,40 @@
 # A submission needs the owner's approval of that release or probe in the
 # conversation (ADR 0047, ADR 0060), so submit sends nothing without --submit:
 # it prints what it would send and which submission it would replace. FILE is a
-# .rs file directly in games/GAME/releases/ or games/GAME/probes/, identical to
-# its blob at HEAD, and is sent unchanged. The POST is sent once: only an answer
-# 429 (not received) is tried again, at most 5 times. After any other failure,
-# look at GET /puzzles/<puzzle>/submissions before sending anything again. A
-# submission is added to games/GAME/codingame-submissions.txt, which is left to
-# be committed.
+# .rs file directly in games/GAME/releases/ or games/GAME/probes/, frozen:
+# identical to its blob at HEAD, and pushed, as origin/main has it, or, when
+# main lacks it, the current branch's remote ref (no fetch is made). A file that
+# differs from main's is always refused. It is sent unchanged. --submit refuses
+# to replace a submission that codingame-submissions.txt lacks (ours sent
+# without being recorded, or pasted) unless --replace-unrecorded is given. The
+# POST is sent once: only an answer 429 (not received) is tried again, at most 5
+# times. After any other failure, look at GET /puzzles/<puzzle>/submissions
+# before sending anything again. A submission is added to
+# games/GAME/codingame-submissions.txt, which is left to be committed.
 #
 # follow polls /progress every 120 s until the ranking has ended, printing a
-# line when the percentage or the rank changes, then prints what record prints.
-# It stops after --max-hours (6; status 0; run it again to resume), and with
-# status 1 when another submission replaced the one followed, whose final rank
-# can then no longer be read. A network error or a 5xx is tried again at the
-# next poll, at most 5 times in a row. Without --submission, follow and record
-# take the last line of codingame-submissions.txt.
+# line when the percentage or the rank changes, then does what record does,
+# with the same --write, --entry, --append and --pasted. follow --write is the
+# normal way to record a rank. It stops after --max-hours (6; status 0; run it
+# again to resume), and with status 1 when another submission replaced the one
+# followed, whose final rank can then no longer be read; an older one still
+# shown (just after submit) is waited for, 5 polls. A network error or a 5xx is
+# tried again at the next poll, at most 5 times in a row. Without --submission,
+# follow and record take the last line of codingame-submissions.txt.
 #
-# record prints the value of the journal entry's cg_rank. The date is that of
-# the last game counted. Games that other players' submissions cause may keep
-# appearing after our ranking ended, so the counts of "games" can pass the
-# ranking's own number. It refuses when CodinGame's code of the submission is
-# not the local file, final newlines apart: a file pasted on the website loses
-# its last one. --pasted says that the owner pasted it, rather than a session
-# submitting it through the API. --write puts the value in the front matter of
-# the entry and changes no other line: a probe's entry is in its name; a
-# release's is the only one with "release: <name>", or among several the only
-# one that holds a rank; otherwise name it with --entry. A rank already there is
-# kept: --append adds the new one after it. The game's README and the roadmap
-# stay by hand.
+# record prints the value of the journal entry's cg_rank. Games that other
+# players' submissions cause keep coming after our ranking ended, so only a
+# follow that saw the ranking in progress and then ended writes "ranking ended
+# <today, UTC>" and counts "its ranking games"; otherwise the value says when it
+# was read, and counts the games played by then. It refuses when CodinGame's
+# code of the submission is not the local file, final newlines apart: a file
+# pasted on the website loses its last one. --pasted says that the owner pasted
+# it, rather than a session submitting it through the API. --write puts the
+# value in the front matter of the entry and changes no other line: a probe's
+# entry is in its name; a release's is the only one with "release: <name>", or
+# among several the only one that holds a rank; otherwise name it with --entry.
+# A rank already there is kept: --append adds the new one after it. The game's
+# README and the roadmap stay by hand.
 #
 # The token is read from ${CODINGAME_TOKEN_FILE:-$HOME/.config/codingame/token}
 # and reaches curl through a header file, never an argument. Environment:
@@ -52,22 +60,28 @@ export LC_ALL=C.UTF-8
 
 usage() {
   cat <<'USAGE'
-Usage: scripts/submit-release.sh submit GAME FILE.rs [--submit]
+Usage: scripts/submit-release.sh submit GAME FILE.rs
+                [--submit [--replace-unrecorded]]
        scripts/submit-release.sh follow GAME [--submission ID] [--max-hours H]
+                [--pasted] [--write [--entry ENNN] [--append]]
        scripts/submit-release.sh record GAME [--submission ID] [--pasted]
                 [--write [--entry ENNN] [--append]]
 
   GAME             a folder of games/ whose evaluation.env sets CODINGAME_PUZZLE
-  FILE.rs          a committed file of games/GAME/releases/ or games/GAME/probes/
+  FILE.rs          a committed and pushed file of games/GAME/releases/ or
+                   games/GAME/probes/
   --submit         really send it; without it, submit is a dry run. A submission
                    needs the owner's approval of that release or probe in the
                    conversation (ADR 0047, ADR 0060)
+  --replace-unrecorded
+                   submit: replace a submission that
+                   codingame-submissions.txt lacks
   --submission ID  default: the last line of games/GAME/codingame-submissions.txt
   --max-hours H    follow: stop (status 0, resumable) after H hours (6)
-  --pasted         record: the owner pasted the file on CodinGame's website
-  --write          record: put the value in the journal entry's cg_rank
-  --entry ENNN     record --write: that entry
-  --append         record --write: add the value after the rank already there
+  --pasted         follow, record: the owner pasted the file on CodinGame
+  --write          follow, record: put the value in the entry's cg_rank
+  --entry ENNN     with --write: that entry
+  --append         with --write: add the value after the rank already there
 
 The header comment of the script says the rest.
 USAGE
@@ -100,12 +114,17 @@ only() { # only <commands>: the option just read belongs to one of them
   case " $1 " in *" $cmd "*) ;; *) bad_usage ;; esac
 }
 positional=()
-send=false submission="" max_hours=6 write=false append=false entry="" pasted=false
+send=false submission="" max_hours=6 write=false append=false entry="" pasted=false replace_unrecorded=false
 while (($#)); do
   case "$1" in
     --submit)
       only submit
       send=true
+      shift
+      ;;
+    --replace-unrecorded)
+      only submit
+      replace_unrecorded=true
       shift
       ;;
     --submission)
@@ -121,22 +140,22 @@ while (($#)); do
       shift 2
       ;;
     --pasted)
-      only record
+      only "follow record"
       pasted=true
       shift
       ;;
     --write)
-      only record
+      only "follow record"
       write=true
       shift
       ;;
     --append)
-      only record
+      only "follow record"
       append=true
       shift
       ;;
     --entry)
-      only record
+      only "follow record"
       [[ ${2:-} =~ ^E[0-9]+$ ]] || bad_usage
       entry="$2"
       shift 2
@@ -213,7 +232,7 @@ request() { # request <path with query> <body file> [JSON file to POST]
     sleep "$pace"
     : >"$scratch/headers"
     : >"$2"
-    status="$("$curl_bin" -sS -D "$scratch/headers" -o "$2" -w '%{http_code}' \
+    status="$("$curl_bin" -sS --connect-timeout 10 --max-time 60 -D "$scratch/headers" -o "$2" -w '%{http_code}' \
       -H "@$scratch/auth" ${post[@]+"${post[@]}"} "$url" 2>"$scratch/curl-err")" || status=000
     if [[ $status == 401 ]]; then
       posting=false
@@ -317,6 +336,7 @@ run_submit() {
     die 1 "$dir/$file is not committed: only a frozen file is submitted"
   cmp -s "$scratch/head.rs" "$scratch/code.rs" ||
     die 1 "$dir/$file differs from its committed content: only a frozen file is submitted"
+  check_pushed "$dir/$file"
   sha="$(sha256sum "$scratch/code.rs" | cut -d' ' -f1)"
   units="$(jq -n --rawfile code "$scratch/code.rs" '$code | explode | map(if . > 65535 then 2 else 1 end) | add // 0')"
 
@@ -335,12 +355,22 @@ run_submit() {
       echo "warning: the ranking of submission $p_sub is still in progress: its final rank will be lost"
     fi
   fi
+  local unrecorded=false
+  if [[ $p_sub != - ]] && ! recorded "$p_sub"; then
+    unrecorded=true
+    echo "warning: submission $p_sub is not in $submissions_file: it is unrecorded and may be one of ours (sent without being recorded, or pasted)"
+  fi
+
+  jq -n --rawfile code "$scratch/code.rs" '{language: "Rust", code: $code}' >"$scratch/post.json"
+  jq -j '.code' "$scratch/post.json" | cmp -s - "$scratch/code.rs" ||
+    die 1 "$dir/$file would not be sent byte for byte (not valid UTF-8?): nothing is sent"
   if [[ $send == false ]]; then
     echo "dry run: nothing was sent. --submit sends it, only on the owner's approval of this release in the conversation (ADR 0047, ADR 0060)."
     return 0
   fi
 
-  jq -n --rawfile code "$scratch/code.rs" '{language: "Rust", code: $code}' >"$scratch/post.json"
+  [[ $unrecorded == false || $replace_unrecorded == true ]] ||
+    die 1 "submission $p_sub is unrecorded: record it in $submissions_file, or give --replace-unrecorded; nothing was sent"
   # request tries a 429 again (not received), and nothing else.
   posting=true
   request "/puzzles/$puzzle/submissions" "$scratch/answer.json" "$scratch/post.json"
@@ -368,6 +398,28 @@ run_submit() {
   echo "next: scripts/submit-release.sh follow $game --submission $id"
 }
 
+# The file of $scratch/code.rs is pushed: origin/main has it unchanged, or,
+# when main lacks it, the current branch's remote ref does.
+check_pushed() { # check_pushed <path in the repository>
+  local branch ref=refs/remotes/origin/main
+  if git cat-file -e "$ref:$1" 2>/dev/null; then
+    git cat-file blob "$ref:$1" | cmp -s - "$scratch/code.rs" ||
+      die 1 "$1 differs from origin/main's: a frozen file never changes"
+    return 0
+  fi
+  branch="$(git symbolic-ref -q --short HEAD || true)"
+  ref="refs/remotes/origin/$branch"
+  if [[ -n $branch ]] && git cat-file -e "$ref:$1" 2>/dev/null &&
+    git cat-file blob "$ref:$1" | cmp -s - "$scratch/code.rs"; then
+    return 0
+  fi
+  die 1 "$1 is not on a remote branch (origin/main or the current branch's): push it first"
+}
+recorded() { # recorded <submission id>
+  [[ -f $submissions_file ]] &&
+    awk -v id="$1" '!/^[[:space:]]*#/ && $1 == id { found = 1 } END { exit !found }' "$submissions_file"
+}
+
 append_submission() { # append_submission <line>
   if [[ ! -e $submissions_file ]]; then
     printf '%s\n' "# Submissions to CodinGame (ADR 0047): \"<submission id> <release or probe> <UTC date>\"." \
@@ -393,7 +445,7 @@ check_same_submission() {
 }
 
 run_follow() {
-  local deadline now errors=0 key last="" path="/puzzles/$puzzle/progress" shown
+  local deadline now errors=0 older=0 key last="" path="/puzzles/$puzzle/progress" shown
   default_submission
   deadline=$(($(now_epoch) + $(awk -v h="$max_hours" 'BEGIN { printf "%d", h * 3600 }')))
   while :; do
@@ -406,9 +458,14 @@ run_follow() {
       check_answer "$path" "$scratch/progress.json" 'type == "object"'
       errors=0
       read_progress
-      check_same_submission
+      if [[ $p_sub =~ ^[0-9]+$ ]] && ((p_sub < submission && older < 5)); then
+        older=$((older + 1))
+        echo "/progress still shows the older submission $p_sub, waiting for $submission" >&2
+      else
+        check_same_submission
+      fi
       key="$p_pct $p_rank $p_league $p_lrank"
-      if [[ $key != "$last" ]]; then
+      if [[ $p_sub == "$submission" && $key != "$last" ]]; then
         last="$key"
         if [[ $p_league == - ]]; then
           shown="rank $p_rank of $p_total"
@@ -417,7 +474,10 @@ run_follow() {
         fi
         echo "submission $submission: $p_pct%, $shown, score $p_score"
       fi
-      ranking_ended && break
+      if [[ $p_sub == "$submission" ]]; then
+        ranking_ended && break
+        saw_running=true
+      fi
     fi
     now="$(now_epoch)"
     if ((now >= deadline)); then
@@ -430,10 +490,13 @@ run_follow() {
 }
 
 value="" rank_value="" games_value="" sha="" release=""
+# Whether follow saw the ranking in progress: then, once it has ended, the games
+# are those of the ranking and it ended today.
+saw_running=false
 # Builds the record of $submission: value, and its parts.
 make_record() {
   local file path before="" page=0 query leader_raw lead score leader_score="" leader="" counts same how
-  local counted skipped won vs_won vs_games ended
+  local counted skipped won vs_won vs_games today
   default_submission
   release=""
   [[ ! -f $submissions_file ]] ||
@@ -490,19 +553,23 @@ make_record() {
     | def won: .my_position == 0 and ([.players[] | select(.me != true and .position == 0)] | length) == 0;
       def vs: any(.players[]; .me != true and .nickname == $leader);
     [($c | length), ($all | length) - ($c | length), ([$c[] | select(won)] | length),
-     ([$c[] | select(vs and won)] | length), ([$c[] | select(vs)] | length),
-     ([$c[] | .ended_at // empty] | max // "-")] | map(tostring) | join(" ")' \
+     ([$c[] | select(vs and won)] | length), ([$c[] | select(vs)] | length)] | map(tostring) | join(" ")' \
     "$scratch/battles.jsonl" 2>/dev/null)" || die 1 "a battle of submission $submission is malformed"
-  read -r counted skipped won vs_won vs_games ended <<<"$counts"
+  read -r counted skipped won vs_won vs_games <<<"$counts"
   ((counted > 0)) || die 1 "submission $submission has no finished ranking game to count"
-  [[ $ended =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2} ]] || die 1 "the games of submission $submission have no end date"
   ((skipped == 0)) || echo "not counted: $skipped battles unfinished or without our position" >&2
 
   score="$(score_text "$p_score")"
   rank_value="$(rank_text), score $score"
   [[ $lead == true ]] || rank_value+=" (leader $leader_score)"
-  rank_value+=", ranking ended ${ended:0:10}"
-  games_value="$won of its $counted ranking games won"
+  today="$(date -u -d "@$(now_epoch)" +%F)"
+  if [[ $saw_running == true ]]; then
+    rank_value+=", ranking ended $today"
+    games_value="$won of its $counted ranking games won"
+  else
+    rank_value+=", read $today, after its ranking ended"
+    games_value="$won of the $counted games it had played by then won"
+  fi
   [[ $lead == true ]] || games_value+=", $vs_won of $vs_games against $leader"
   how="submitted through the API on the owner's approval"
   [[ $pasted == false ]] || how="pasted by the owner"
@@ -527,7 +594,9 @@ holds_rank() { # holds_rank <cg_rank value as written>
 entry_file=""
 find_entry() { # sets entry_file
   local files=() ranked=() f n="$entry"
-  if [[ -z $n && $release =~ ^$game-e([0-9]+)- ]]; then
+  if [[ $release =~ ^$game-e([0-9]+)- ]]; then
+    [[ -z $n ]] || ((10#${n#E} == 10#${BASH_REMATCH[1]})) ||
+      die 1 "--entry $n is not the entry in the probe's name, E${BASH_REMATCH[1]}"
     n="E${BASH_REMATCH[1]}"
   fi
   if [[ -n $n ]]; then

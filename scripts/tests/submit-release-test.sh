@@ -51,6 +51,7 @@ entry E011-b.md toy-v002 none
 git -C "$repo" init -q
 git -C "$repo" add -A
 git -C "$repo" commit -q -m "chore(repo): stand-in"
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
 script="$repo/scripts/submit-release.sh"
 submissions="$toy/codingame-submissions.txt"
 
@@ -68,13 +69,14 @@ while (($#)); do
     -o) body="$2"; shift 2 ;;
     -w) format="$2"; shift 2 ;;
     -H) [[ $2 == @* ]] && hfile="${2#@}"; shift 2 ;;
-    -X) shift 2 ;;
+    -X | --connect-timeout | --max-time) shift 2 ;;
     --data-binary) postfile="${2#@}"; shift 2 ;;
     -sS) shift ;;
     *) url="$1"; shift ;;
   esac
 done
 echo "$all" >>"$STUB_DIR/requests.log"
+echo "$all" >>"$STUB_DIR/all-requests.log"
 cat "$hfile" >>"$STUB_DIR/auth.log"
 name="$(sed 's|^http://stub||; s|[/?&=]|_|g; s|^_||' <<<"$url")"
 if [[ -n $postfile ]]; then
@@ -118,7 +120,7 @@ export CODINGAME_TOKEN_FILE="$tmp_dir/token" CODINGAME_CURL="$stub" CODINGAME_PA
 export CODINGAME_API="http://stub" CODINGAME_SLEEP="$sleep_stub"
 export STUB_DIR="$tmp_dir/stub" CODINGAME_NOW="$tmp_dir/stub/clock"
 mkdir -p "$STUB_DIR"
-echo 1000 >"$STUB_DIR/clock"
+echo 1798027200 >"$STUB_DIR/clock" # 2026-12-23 12:00 UTC
 
 all_out=""
 run() { # run <args...>: sets out (stdout and stderr) and rc
@@ -173,23 +175,62 @@ expect "no file is usage" "$rc" 2
 run submit toy games/toy/releases/toy-v001.rs --bogus
 expect "bad option" "$rc" 2
 
+# An unrecorded submission is replaced only on --replace-unrecorded.
+run submit toy games/toy/releases/toy-v001.rs
+contains "dry run warns of an unrecorded one" "$out" "submission 500 is not in games/toy/codingame-submissions.txt"
+run submit toy games/toy/releases/toy-v001.rs --submit
+expect "unrecorded refused" "$rc" 1
+contains "unrecorded message" "$out" "--replace-unrecorded"
+expect "unrecorded sends no POST" "$(posts)" 0
+printf '500 toy-v000 2026-01-01\n' >"$submissions"
+run submit toy games/toy/releases/toy-v001.rs
+lacks "recorded one is not warned of" "$out" "unrecorded"
+rm "$submissions"
+
+# Frozen means pushed: HEAD alone is not enough; the current branch's remote ref
+# is, unless origin/main holds another content.
+branch="$(git -C "$repo" symbolic-ref --short HEAD)"
+git -C "$repo" add games/toy/releases/toy-v003.rs
+git -C "$repo" commit -q -m "chore(repo): v003"
+run submit toy games/toy/releases/toy-v003.rs
+expect "unpushed refused" "$rc" 1
+contains "unpushed message" "$out" "push it first"
+git -C "$repo" update-ref "refs/remotes/origin/$branch" HEAD
+run submit toy games/toy/releases/toy-v003.rs
+expect "pushed on the branch" "$rc" 0
+printf '// other\n' >>"$toy/releases/toy-v002.rs"
+git -C "$repo" commit -q -am "chore(repo): v002 changed"
+git -C "$repo" update-ref "refs/remotes/origin/$branch" HEAD
+run submit toy games/toy/releases/toy-v002.rs --submit --replace-unrecorded
+expect "unlike main refused" "$rc" 1
+contains "unlike main message" "$out" "differs from origin/main"
+# A file that JSON cannot carry byte for byte is not sent.
+printf 'fn main() {} // \377\n' >"$toy/releases/toy-v004.rs"
+git -C "$repo" add games/toy/releases/toy-v004.rs
+git -C "$repo" commit -q -m "chore(repo): v004"
+git -C "$repo" update-ref "refs/remotes/origin/$branch" HEAD
+run submit toy games/toy/releases/toy-v004.rs --submit --replace-unrecorded
+expect "not byte for byte refused" "$rc" 1
+contains "byte for byte message" "$out" "byte for byte"
+expect "still no POST" "$(posts)" 0
+
 # One POST only after an error that may have been received.
 for answer in 500 000 201; do
   rm -f "$STUB_DIR/posts.log"
   enqueue "$post_name" 01 "$answer" 'oops not json'
-  run submit toy games/toy/releases/toy-v001.rs --submit
+  run submit toy games/toy/releases/toy-v001.rs --submit --replace-unrecorded
   expect "POST $answer exit" "$rc" 1
   expect "POST $answer sent once" "$(posts)" 1
   contains "POST $answer says to look first" "$out" "submissions first"
 done
 rm -f "$STUB_DIR/posts.log"
 enqueue "$post_name" 01 401 '{}'
-run submit toy games/toy/releases/toy-v001.rs --submit
+run submit toy games/toy/releases/toy-v001.rs --submit --replace-unrecorded
 expect "401 exit" "$rc" 3
 expect "401 sent once" "$(posts)" 1
 rm -f "$STUB_DIR/posts.log"
 for i in 1 2 3 4 5 6 7; do enqueue "$post_name" "0$i" "429 retry" '{}'; done
-run submit toy games/toy/releases/toy-v001.rs --submit
+run submit toy games/toy/releases/toy-v001.rs --submit --replace-unrecorded
 expect "429 forever exit" "$rc" 1
 expect "429 five retries" "$(posts)" 6
 expect "nothing recorded after failures" "$([[ -e $submissions ]] && echo file || echo none)" none
@@ -199,7 +240,7 @@ rm -rf "$STUB_DIR/$post_name.queue" "$STUB_DIR/posts.log"
 : >"$STUB_DIR/sleeps.log"
 enqueue "$post_name" 01 "429 retry" '{}'
 enqueue "$post_name" 02 201 '{"submission_id":600}'
-run submit toy games/toy/releases/toy-v001.rs --submit
+run submit toy games/toy/releases/toy-v001.rs --submit --replace-unrecorded
 expect "submit exit" "$rc" 0
 expect "submit posts" "$(posts)" 2
 expect "Retry-After waited" "$(cat "$STUB_DIR/sleeps.log")" 7
@@ -210,7 +251,7 @@ contains "follow hint" "$out" "follow toy --submission 600"
 # A missing final newline is repaired; a probe is accepted.
 printf '# c\n600 toy-v001 2026-01-01' >"$submissions"
 enqueue "$post_name" 01 201 '{"submission_id":601}'
-run submit toy games/toy/probes/toy-e007-k1.rs --submit
+run submit toy games/toy/probes/toy-e007-k1.rs --submit --replace-unrecorded
 expect "probe exit" "$rc" 0
 expect "lines kept apart" "$(sed 's/ [0-9-]*$//' "$submissions" | tr '\n' ';')" "# c;600 toy-v001;601 toy-e007-k1;"
 expect "final newline" "$(tail -c 1 "$submissions" | wc -l | tr -d ' ')" 1
@@ -218,7 +259,7 @@ expect "final newline" "$(tail -c 1 "$submissions" | wc -l | tr -d ' ')" 1
 mv "$submissions" "$tmp_dir/subs.keep"
 mkdir "$submissions"
 enqueue "$post_name" 01 201 '{"submission_id":602}'
-run submit toy games/toy/releases/toy-v001.rs --submit
+run submit toy games/toy/releases/toy-v001.rs --submit --replace-unrecorded
 expect "unwritable exit" "$rc" 1
 contains "line not lost" "$out" "add this line to it: 602 toy-v001 "
 rmdir "$submissions"
@@ -249,7 +290,9 @@ serve() { # serve <submission> <file>
 }
 serve 600 "$toy/releases/toy-v001.rs"
 sha="$(sha256sum "$toy/releases/toy-v001.rs" | cut -d' ' -f1)"
-expected="Legend, 2nd of 105 (3rd of 957 overall), score 34.80 (leader 37.40), ranking ended 2026-12-21: submitted through the API on the owner's approval (submission 600, SHA-256 $sha); 2 of its 4 ranking games won, 1 of 2 against $clean_leader"
+expected="Legend, 2nd of 105 (3rd of 957 overall), score 34.80 (leader 37.40), read 2026-12-23, after its ranking ended: submitted through the API on the owner's approval (submission 600, SHA-256 $sha); 2 of the 4 games it had played by then won, 1 of 2 against $clean_leader"
+ended="${expected/read 2026-12-23, after its ranking ended/ranking ended 2026-12-23}"
+ended="${ended/of the 4 games it had played by then won/of its 4 ranking games won}"
 
 name="${p}_progress"
 enqueue "$name" 01 200 "$(progress 600 10 true 5 5)"
@@ -264,9 +307,36 @@ expect "follow exit" "$rc" 0
 expect "a line per change" "$(grep -c '^submission 600: ' <<<"$out")" 3
 contains "follow line" "$out" "submission 600: 60%, Legend, rank 4 of 105 (4 of 957 overall), score 34.8"
 expect "polls every 120 s" "$(sort -u "$STUB_DIR/sleeps.log")" 120
-contains "follow prints the record" "$out" "$expected"
+contains "follow prints the record" "$out" "$ended"
 contains "left to do" "$out" "games/toy/README.md"
 contains "not counted said" "$out" "not counted: 2 battles"
+# A follow that starts after the end did not see it end.
+run follow toy
+contains "late follow" "$out" "$expected"
+# A follow that saw it end writes at once.
+cp "$toy/journal/E001-first.md" "$tmp_dir/e001.orig"
+enqueue "$name" 01 200 "$(progress 600 90 true 4 4)"
+run follow toy --write
+expect "follow --write exit" "$rc" 0
+contains "follow --write wrote" "$(cat "$toy/journal/E001-first.md")" "ranking ended 2026-12-23: submitted"
+cp "$tmp_dir/e001.orig" "$toy/journal/E001-first.md"
+run follow toy --write --pasted
+contains "late follow --write wording" "$(cat "$toy/journal/E001-first.md")" "read 2026-12-23, after its ranking ended: pasted by the owner"
+run follow toy --write --append
+expect "follow --append refuses the same submission" "$rc" 1
+cp "$tmp_dir/e001.orig" "$toy/journal/E001-first.md"
+run follow toy --append
+expect "follow --append needs --write" "$rc" 2
+# Just after submit, /progress may show the older submission for a while.
+for i in 1 2 3 4 5; do enqueue "$name" "0$i" 200 "$(progress 500 100 false 9 9)"; done
+run follow toy
+expect "five older polls" "$rc" 0
+contains "older said" "$out" "still shows the older submission 500"
+contains "older then record" "$out" "$expected"
+for i in 1 2 3 4 5 6; do enqueue "$name" "0$i" 200 "$(progress 500 100 false 9 9)"; done
+run follow toy
+expect "six older polls" "$rc" 1
+rm -rf "$STUB_DIR/$name.queue"
 
 set_progress 600 50 true 3 2
 : >"$STUB_DIR/sleeps.log"
@@ -318,7 +388,7 @@ expect "wording not guessed" "$(grep '^Legend' <<<"$out")" "$expected"
 run record toy --pasted
 expect "pasted exit" "$rc" 0
 lacks "no note with --pasted" "$out" "use --pasted"
-contains "pasted wording" "$out" "ranking ended 2026-12-21: pasted by the owner (submission 600, SHA-256 $sha)"
+contains "pasted wording" "$out" "read 2026-12-23, after its ranking ended: pasted by the owner (submission 600, SHA-256 $sha)"
 lacks "pasted is not the API" "$out" "through the API"
 printf 'fn main() {}\n' >"$tmp_dir/other.rs"
 serve 600 "$tmp_dir/other.rs"
@@ -346,11 +416,11 @@ cp "$tmp_dir/battles.json" "$STUB_DIR/$battles.json"
 # Without leagues, and when we lead.
 set_progress 600 100 false 2
 run record toy
-contains "no league" "$out" "2nd of 957, score 34.80 (leader 37.40), ranking ended"
+contains "no league" "$out" "2nd of 957, score 34.80 (leader 37.40), read"
 lacks "no league part" "$out" "Legend"
 set_progress 600 100 false 1 1
 run record toy
-contains "we lead" "$out" "score 34.80, ranking ended"
+contains "we lead" "$out" "score 34.80, read"
 lacks "no leader score" "$out" "(leader"
 lacks "no against" "$out" "against"
 
@@ -398,6 +468,12 @@ serve 601 "$toy/probes/toy-e007-k1.rs"
 run record toy --write
 expect "probe record" "$rc" 0
 contains "probe entry" "$out" "journal/E007-probe.md"
+entry E007-probe.md none 'not reported'
+run record toy --write --entry E001
+expect "another entry for a probe" "$rc" 1
+contains "probe entry message" "$out" "probe's name"
+run record toy --write --entry E007
+expect "the probe's own entry" "$rc" 0
 
 # Several entries of a release: --entry, or the only one with a rank.
 printf '602 toy-v002 2026-01-03\n' >>"$submissions"
@@ -420,6 +496,9 @@ expect "the ranked one is chosen" "$rc" 0
 contains "ranked entry" "$out" "journal/E011-b.md"
 run record toy --append
 expect "append needs write" "$rc" 2
+
+expect "every request has both timeouts" "$(grep -vc -- '--connect-timeout 10 --max-time 60 ' "$STUB_DIR/all-requests.log" || true)" 0
+contains "the POST has them" "$(grep -- '-X POST' "$STUB_DIR/all-requests.log" | head -n 1)" "--max-time 60"
 
 # The token shows in no output and in no argument.
 lacks "token in output" "$all_out" "$token"

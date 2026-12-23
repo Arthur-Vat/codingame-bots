@@ -18,18 +18,18 @@ With the CodinGame Agent Skill (`docs/CODINGAME.md`, section "API"; the owner ap
 
 1. A few test games against the league's boss first, to check that the release compiles and answers in time on CodinGame.
 2. `scripts/submit-release.sh submit <game> games/<game>/releases/<release>.rs`: a dry run, which says what would be sent and which submission it would replace (tell the owner if that one's ranking is still in progress). Once he has approved that release, run it again with `--submit`, and commit the line it adds to `codingame-submissions.txt`.
-3. `scripts/submit-release.sh follow <game>` in the background until the ranking ends. Never ask the owner for a rank.
+3. `scripts/submit-release.sh follow <game> --write` in the background until the ranking ends (`--entry` when several entries name the release): the normal way to record a rank, since games keep coming after the ranking ends. Never ask the owner for a rank.
 
 The script's header comment says the rest (what it refuses, what it retries, how to resume).
 
 ## A probe (ADR 0060)
 
-An experiment's bot that is not a release, submitted on the owner's approval of that probe: freeze its minified bundle at `games/<game>/probes/<game>-eNNN-<variant>.rs` in the experiment's pull request (committed, never changed afterwards), and submit that file as above, with `scripts/submit-release.sh`. Once its ranking ends, record its rank (`record <game> --write`) and its games' reading (`--release <name>`) in the experiment's journal entry; if it ranks lower than the release it replaced, submit that release's file again.
+An experiment's bot that is not a release, submitted on the owner's approval of that probe: freeze its minified bundle at `games/<game>/probes/<game>-eNNN-<variant>.rs` in the experiment's pull request (committed, never changed afterwards), and submit that file as above, with `scripts/submit-release.sh`. Once its ranking ends, its rank is recorded (`follow <game> --write`); record it and its games' reading (`--release <name>`) in the experiment's journal entry; if it ranks lower than the release it replaced, submit that release's file again.
 
 ## Recording a rank
 
 When a submission's ranking ends, or when the owner reports a rank of his own accord. In one documentation pull request (light review, skill `review-pr`):
-- the entry's `cg_rank`: `scripts/submit-release.sh record <game> --write` (`--pasted` when the owner pasted the file himself; `--entry` and `--append` when it asks);
+- the entry's `cg_rank`: what `follow --write` wrote, or, when no `follow` saw the ranking end, `scripts/submit-release.sh record <game> --write`, whose value says when it was read (`--pasted` when the owner pasted the file himself; `--entry` and `--append` when it asks);
 - the status line of `games/<game>/README.md` when it is the best or latest recorded rank;
 - the roadmap's "Ongoing" row when the league or a milestone changes.
 
