@@ -54,6 +54,8 @@ codingame-bots/
 │  ├─ ci-scopes.sh          which CI checks and SPRT games run for the paths a change touches, and the verdict of the aggregate jobs `CI passed` and `SPRT passed` (ADR 0029)
 │  ├─ annotate.sh           runs a workflow step and reports its failure as an annotation
 │  ├─ agent-guard.sh        hook of Claude's sessions: only the project's agents and the read-only built-in ones may start
+│  ├─ push-guard.sh         hook of Claude's sessions: no `git push` to a branch whose SPRT is running
+│  ├─ release-guard.sh      hook of Claude's sessions: no edit of a released, probe or calibration file that is on origin/main
 │  ├─ session-setup.sh      hook of Claude's cloud sessions: installs shellcheck, as in CI
 │  ├─ tests/                tests of the scripts
 │  ├─ lib/evaluation.sh     settings and helpers of sprt.sh, league.sh, league-replay.sh, league-night.sh, calibrate.sh, league-check.sh and new-release.sh; the calibration (ADR 0048)
