@@ -59,5 +59,5 @@ The search uses `actions`, `cuts`, `eval` and `strategy::Guide`. `actions` and `
 
 ```sh
 cargo test --release -p ice-and-fire-bot-plan
-cargo test --release -p ice-and-fire-bot-plan --features analysis analysis:: types::
+cargo test --release -p ice-and-fire-bot-plan --features analysis -- analysis:: types::
 ```
