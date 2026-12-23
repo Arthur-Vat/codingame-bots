@@ -1,9 +1,6 @@
-use std::collections::HashSet;
-
 use super::*;
 use crate::runner::{EndReason, MatchRecord};
 use crate::sprt::MIN_PAIRS;
-use crate::tournament::{pair_seed, shard_seed};
 
 const CANDIDATE: &str = "cand";
 const BASELINE: &str = "base";
@@ -334,20 +331,4 @@ fn reads_the_games_a_match_wrote() {
     assert!(err.contains("line 1"), "{err}");
     assert!(read_block(&dir.join("missing.jsonl")).is_err());
     std::fs::remove_dir_all(&dir).unwrap();
-}
-
-#[test]
-fn every_shard_has_its_own_seed_and_so_its_own_games() {
-    let mut seeds = HashSet::new();
-    let mut games = HashSet::new();
-    for shard in 0..8 {
-        assert!(seeds.insert(shard_seed(1, shard)), "{shard}");
-        for pair in 0..2_000 {
-            let seed = pair_seed(shard_seed(1, shard), pair);
-            assert!(games.insert(seed), "shard {shard} pair {pair}");
-        }
-    }
-    assert_eq!(shard_seed(1, 3), shard_seed(1, 3));
-    assert_ne!(shard_seed(1, 3), shard_seed(2, 3));
-    assert_ne!(shard_seed(1, 3), shard_seed(1, 4));
 }

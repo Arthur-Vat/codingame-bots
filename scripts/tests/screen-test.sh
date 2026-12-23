@@ -274,7 +274,7 @@ ARENA
 chmod +x "$share/bin/arena"
 queue() { # queue <runner> <ms a pair>: one runner, in the background
   RUNNER="$1" TOY_MS="$2" VARIANTS="$variants" BLOCKS="$blocks" BASELINE_NAME=toy-v002 RUN_ATTEMPT=1 \
-    SCREEN_WORK="$share" SCREEN_DRY_DIR="$claims" SCREEN_DRY_DELAY="${delay:-0}" POLL_MS=5 \
+    SCREEN_WORK="$share" DRY_DIR="$claims" DRY_DELAY="${delay:-0}" POLL_MS=5 \
     timeout 30 node "$repo_root/scripts/screen-queue.cjs" >"$tmp_dir/queue-$1.log" 2>&1
 }
 fresh() { # fresh <claims folder>: no claim and no result yet
@@ -345,11 +345,13 @@ rival() { # rival <description> <our runner> <rival> <its time> <pairs we play>
   queue "$2" 1 &
   pid=$!
   for _ in {1..500}; do
-    [[ ! -s $claims/hidden-screen-claim-1-0-0-$2 ]] || break
+    [[ ! -s $claims/hidden-screen-claim-1-0-0-$2/.at ]] || break
     sleep 0.01
   done
-  now="$(cat "$claims/hidden-screen-claim-1-0-0-$2")"
-  echo "$((now + $4))" >"$claims/screen-claim-1-0-0-$3"
+  now="$(cat "$claims/hidden-screen-claim-1-0-0-$2/.at")"
+  mkdir "$claims/hidden-rival"
+  echo "$((now + $4))" >"$claims/hidden-rival/.at"
+  mv "$claims/hidden-rival" "$claims/screen-claim-1-0-0-$3"
   status=0
   wait "$pid" || status=$?
   expect "$1: status" "$status" 0
@@ -367,7 +369,7 @@ touch "$claims/mute"
 export ACTIONS_RUNTIME_TOKEN=secret1 GITHUB_TOKEN=secret2
 status=0
 env 'INPUT_GITHUB-TOKEN=secret3' bash -c 'exec "$@"' _ env RUNNER=0 TOY_MS=1 VARIANTS='[{"variant":"a"}]' \
-  BLOCKS='[[0,5],[5,3]]' BASELINE_NAME=toy-v002 RUN_ATTEMPT=1 SCREEN_WORK="$share" SCREEN_DRY_DIR="$claims" POLL_MS=5 \
+  BLOCKS='[[0,5],[5,3]]' BASELINE_NAME=toy-v002 RUN_ATTEMPT=1 SCREEN_WORK="$share" DRY_DIR="$claims" POLL_MS=5 \
   timeout 30 node "$repo_root/scripts/screen-queue.cjs" >"$tmp_dir/queue-0.log" 2>&1 || status=$?
 unset ACTIONS_RUNTIME_TOKEN GITHUB_TOKEN
 expect "no list after a claim: status" "$status" 0

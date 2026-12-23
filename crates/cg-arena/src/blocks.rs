@@ -1,14 +1,13 @@
-//! The SPRT over blocks played apart (ADR 0049, decision 1).
+//! The SPRT over blocks played apart (ADR 0074).
 //!
-//! An SPRT split over runners plays blocks of seat-swapped pairs, each
-//! runner with seeds of its own ([`crate::tournament::shard_seed`]), and
-//! writes each block's games to a file. This module adds the blocks up and
-//! checks the test's bounds.
+//! An SPRT played over runners cuts its numbered pairs into blocks, and the
+//! runners share the blocks. This module adds the blocks up and checks the
+//! test's bounds.
 //!
-//! To make a verdict reproducible, blocks are counted in a fixed order, in
-//! rounds: a round is the next `round_blocks` blocks of the list given, one
-//! per runner. The bounds are checked after each whole round, in order, and
-//! the first check that decides ends the test, whatever came after it and
+//! To make a verdict reproducible, blocks are counted in a fixed order, that
+//! of their numbers, in rounds: a round is the next `round_blocks` blocks of
+//! the list given. The bounds are checked after each whole round, in order,
+//! and the first check that decides ends the test, whatever came after it and
 //! however many rounds the caller handed over at once. A group of blocks
 //! smaller than a round is left out. Checking only between rounds keeps
 //! Wald's error bounds (they hold for any stopping rule that looks at the
@@ -48,7 +47,7 @@ pub struct FaultCheck {
 #[derive(Clone, Debug)]
 pub struct BlockTest {
     pub settings: SprtSettings,
-    /// Blocks in a round: one per runner.
+    /// Blocks in a round.
     pub round_blocks: usize,
     /// Pairs at which a test still undecided after a round stops.
     pub max_pairs: u32,

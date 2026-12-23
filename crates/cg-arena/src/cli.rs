@@ -25,9 +25,7 @@ use crate::referee::RefereeFactory;
 use crate::runner::{BotSpec, MatchOptions};
 use crate::sprt::{SequentialTest, SprtSettings, Verdict};
 use crate::summary::{allowed_timeouts, Faults, Summary};
-use crate::tournament::{
-    self, shard_seed, ArrivingPairs, Flow, GameRecord, PairSource, Tournament,
-};
+use crate::tournament::{self, ArrivingPairs, Flow, GameRecord, PairSource, Tournament};
 
 /// Plays bots against each other as separate processes, the way CodinGame
 /// does, in seat-swapped pairs.
@@ -49,7 +47,7 @@ pub enum Command {
     /// ratio test decides whether the candidate is stronger.
     Sprt(SprtArgs),
     /// Adds up the blocks of games an SPRT played on several runners (ADR
-    /// 0049) and checks the test's bounds after each whole round of blocks.
+    /// 0074) and checks the test's bounds after each whole round of blocks.
     SprtCheck(SprtCheckArgs),
     /// Plays every pair of bots and computes Elo ratings; with `--results`,
     /// plays only a new release's pairings not yet stored.
@@ -159,7 +157,7 @@ pub struct MatchArgs {
     /// arrive until the input ends. A pair's games depend on its number and
     /// --seed only: the pairs of one run can be shared out between machines
     /// in any way (ADR 0073).
-    #[arg(long, conflicts_with_all = ["pairs", "shard", "block_pairs", "block_dir"])]
+    #[arg(long, conflicts_with = "pairs")]
     pub pairs_from_stdin: bool,
 
     /// Exit with status 1 if the first bot's score is below this, from 0 to 1.
@@ -170,25 +168,6 @@ pub struct MatchArgs {
     /// interval of its Elo advantage lies entirely below 0.
     #[arg(long)]
     pub expect_not_worse: bool,
-
-    /// This match is the share of an SPRT split over several runners (ADR
-    /// 0049) played by this shard (runner): the games' seeds derive from
-    /// --seed and the shard, so that no two shards play the same games.
-    #[arg(long, value_name = "K")]
-    pub shard: Option<u16>,
-
-    /// With --block-dir: cut the games into blocks of this many pairs, the
-    /// pairs 0 to N-1 being block 0, and so on. --pairs must be a whole
-    /// number of blocks.
-    #[arg(long, value_name = "N", requires = "block_dir")]
-    pub block_pairs: Option<u32>,
-
-    /// Write each block to this directory, created if missing, as
-    /// block-N.jsonl (the lines `--out` writes), as soon as all its games
-    /// are played. A file is never partly written: the match writes it under
-    /// another name and renames it.
-    #[arg(long, value_name = "DIR", requires = "block_pairs")]
-    pub block_dir: Option<PathBuf>,
 
     #[command(flatten)]
     pub common: CommonArgs,
@@ -244,14 +223,13 @@ pub struct SprtArgs {
 
 #[derive(Debug, clap::Args)]
 pub struct SprtCheckArgs {
-    /// The games of one block, the file `match --out` wrote. Give it once
-    /// per block, in the order the blocks are counted: the blocks of a round
-    /// together (one per shard), round after round.
+    /// The games of one block, lines that `match --out` wrote. Give it once
+    /// per block, in the order the blocks are counted.
     #[arg(long = "block", value_name = "FILE", required = true)]
     pub blocks: Vec<PathBuf>,
 
-    /// Blocks in a round (the number of shards). The bounds are checked
-    /// after each whole round; a last group of fewer blocks is left out.
+    /// Blocks in a round. The bounds are checked after each whole round; a
+    /// last group of fewer blocks is left out.
     #[arg(long, value_name = "N", default_value_t = 1)]
     pub round_blocks: usize,
 
@@ -656,11 +634,6 @@ fn run_match<F: RefereeFactory>(
     game: &str,
     new_referee: &F,
 ) -> Result<bool, String> {
-    let mut args = args;
-    if let Some(shard) = args.shard {
-        args.common.seed = shard_seed(args.common.seed, shard);
-    }
-    let mut blocks = Blocks::create(args.block_dir.as_deref(), args.block_pairs, args.pairs)?;
     let [first, second] = two_bots(&args.bots)?;
     check_fault_name(&args.common, &[first.name.clone(), second.name.clone()])?;
     let tournament = tournament([first, second], args.pairs, &args.common)?;
@@ -669,7 +642,6 @@ fn run_match<F: RefereeFactory>(
     let mut summary = Summary::new(tournament.bots.clone().map(|bot| bot.name));
     let on_game = |game: &GameRecord| {
         summary.add(game);
-        blocks.add(game);
         Flow::Continue
     };
     if args.pairs_from_stdin {
@@ -691,7 +663,6 @@ fn run_match<F: RefereeFactory>(
     }
     output.finish()?;
     let records_result = records.finish();
-    blocks.finish()?;
 
     print_match_summary(&summary);
     let mut passed = faults_ok(&args.common, &summary);
@@ -775,6 +746,24 @@ fn run_sum(args: &SumArgs) -> Result<bool, String> {
     })
 }
 
+/// Fails when a game (its seed and who sits in seat 0) is in the files twice.
+fn refuse_repeated_games(files: &[(&PathBuf, Vec<GameRecord>)]) -> Result<(), String> {
+    let mut seen = BTreeSet::new();
+    for (path, games) in files {
+        for game in games {
+            if !seen.insert((game.game.seed, game.swapped)) {
+                return Err(format!(
+                    "{}: the game of seed {} with {} in seat 0 appears twice",
+                    path.display(),
+                    game.game.seed,
+                    game.game.seats[0]
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Adds up the games of several files, each made of complete pairs of the
 /// same two bots, none played twice.
 fn sum_files(files: &[(&PathBuf, Vec<GameRecord>)]) -> Result<Summary, String> {
@@ -788,18 +777,8 @@ fn sum_files(files: &[(&PathBuf, Vec<GameRecord>)]) -> Result<Summary, String> {
         first.game.seats[1 - seat].clone(),
     ];
     let mut total = Summary::new(names.clone());
-    let mut seen = BTreeSet::new();
+    refuse_repeated_games(files)?;
     for (path, games) in files {
-        for game in games {
-            if !seen.insert((game.game.seed, game.swapped)) {
-                return Err(format!(
-                    "{}: the game of seed {} with {} in seat 0 appears twice (shards played without --shard?)",
-                    path.display(),
-                    game.game.seed,
-                    game.game.seats[0]
-                ));
-            }
-        }
         let mut part = Summary::new(names.clone());
         blocks::add_block(&mut part, games, &names)
             .map_err(|err| format!("{}: {err}", path.display()))?;
@@ -907,11 +886,13 @@ fn run_sprt_check(args: &SprtCheckArgs) -> Result<u8, String> {
         }),
         None => None,
     };
-    let games = args
+    let files = args
         .blocks
         .iter()
-        .map(|path| blocks::read_block(path))
+        .map(|path| blocks::read_block(path).map(|games| (path, games)))
         .collect::<Result<Vec<_>, _>>()?;
+    refuse_repeated_games(&files)?;
+    let games: Vec<_> = files.into_iter().map(|(_, games)| games).collect();
     let test = BlockTest {
         settings,
         round_blocks: args.round_blocks,
@@ -1384,84 +1365,6 @@ impl Output {
             None => Ok(()),
         }
     }
-}
-
-/// The optional directory of blocks: the games of a match cut into blocks of
-/// pairs, each written when it is whole (ADR 0049).
-struct Blocks {
-    dir: Option<PathBuf>,
-    block_pairs: u32,
-    /// The games of the blocks not whole yet, by block.
-    open: HashMap<u32, Vec<GameRecord>>,
-    error: Option<String>,
-}
-
-impl Blocks {
-    /// Prepares the directory `--block-dir` names, if any; `pairs` must be a
-    /// whole number of blocks of `block_pairs`.
-    fn create(dir: Option<&Path>, block_pairs: Option<u32>, pairs: u32) -> Result<Blocks, String> {
-        let block_pairs = block_pairs.unwrap_or(0);
-        if let Some(dir) = dir {
-            if block_pairs == 0 || !pairs.is_multiple_of(block_pairs) {
-                return Err(format!(
-                    "--pairs {pairs} must be a whole number of blocks of --block-pairs {block_pairs}"
-                ));
-            }
-            fs::create_dir_all(dir)
-                .map_err(|err| format!("cannot create {}: {err}", dir.display()))?;
-        }
-        Ok(Blocks {
-            dir: dir.map(Path::to_path_buf),
-            block_pairs,
-            open: HashMap::new(),
-            error: None,
-        })
-    }
-
-    fn add(&mut self, game: &GameRecord) {
-        let Some(dir) = &self.dir else { return };
-        let block = game.pair / self.block_pairs;
-        let games = self.open.entry(block).or_default();
-        games.push(game.clone());
-        if games.len() < 2 * self.block_pairs as usize {
-            return;
-        }
-        let games = self.open.remove(&block).unwrap_or_default();
-        let written = write_block(dir, block, &games);
-        if let Err(err) = written {
-            self.error.get_or_insert(format!(
-                "{}: {err}",
-                dir.join(block_file_name(block)).display()
-            ));
-        }
-    }
-
-    fn finish(self) -> Result<(), String> {
-        match self.error {
-            Some(err) => Err(format!("cannot write a block: {err}")),
-            None => Ok(()),
-        }
-    }
-}
-
-fn block_file_name(block: u32) -> String {
-    format!("block-{block}.jsonl")
-}
-
-/// Writes a block's games as JSON lines, in pair order, under a temporary
-/// name first.
-fn write_block(dir: &Path, block: u32, games: &[GameRecord]) -> Result<(), String> {
-    let mut games: Vec<&GameRecord> = games.iter().collect();
-    games.sort_by_key(|game| (game.pair, game.swapped));
-    let mut text = Vec::new();
-    for game in games {
-        serde_json::to_writer(&mut text, game).map_err(|err| err.to_string())?;
-        text.push(b'\n');
-    }
-    let name = block_file_name(block);
-    let temporary = dir.join(format!(".{name}.tmp"));
-    fs::write(&temporary, &text).map_err(|err| err.to_string())?;
-    fs::rename(&temporary, dir.join(name)).map_err(|err| err.to_string())
 }
 
 /// The optional directory of game records: one JSON file per kept game.

@@ -1,0 +1,275 @@
+// What the runners of one workflow run share to play numbered pairs together
+// (ADR 0073, ADR 0074): the store of the run's artifacts, the claims of
+// blocks, and an arena fed block by block. Used by scripts/screen-queue.cjs
+// and scripts/sprt-queue.cjs.
+//
+// Claims. A block is claimed by creating the artifact PREFIX...BLOCK-RUNNER,
+// then listing the claims: when another runner's claim on the block was
+// created before, this runner leaves it and takes another. That order is the
+// same for every runner, so somebody always keeps the block. A claim shows
+// about half a second after it is created, so two runners can still both keep
+// a block (3% of the pairs of run 51449609147, with 16 runners): both play
+// it, and one of them counts, by a rule that does not look at the results.
+// (An artifact's name is no lock: GitHub took two of the same name in the
+// same second, run 51446025330.)
+//
+// The artifact client (@actions/artifact, installed by the workflows from
+// scripts/artifact-client's lock file into the folder ARTIFACT_LIB) reads
+// tokens that the runner gives to actions only: that is why the workflows run
+// these scripts through actions/github-script. Its requests are not the REST
+// API's, whose limit is 1,000 an hour. Tokens are never printed.
+//
+// For tests, DRY_DIR is a folder where folders stand for the artifacts, each
+// showing DRY_DELAY ms (0) after it is created. A file `broken` in it makes
+// every `put` of a claim fail, a file `mute` the next `list` that follows one,
+// and a file `refuse` that holds a number that many `put`s of games.
+'use strict';
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// The run's artifacts: `list` gives the name, the creation time and the id of
+// those that show already, `put` makes one of files (all in the folder `dir`)
+// for `days`, and `get` writes the files of one into the folder `dir`.
+function openStore(env) {
+  return env.DRY_DIR ? dryStore(env.DRY_DIR, Number(env.DRY_DELAY ?? 0)) : artifactStore(env.ARTIFACT_LIB);
+}
+
+function artifactStore(lib) {
+  const { DefaultArtifactClient } = require(lib);
+  const client = new DefaultArtifactClient();
+  return {
+    async list() {
+      const { artifacts } = await client.listArtifacts();
+      return artifacts.map(({ name, id, createdAt }) => ({ name, id, at: createdAt ? createdAt.getTime() : 0 }));
+    },
+    async put(name, dir, files, days = 1) {
+      await client.uploadArtifact(name, files, dir, { retentionDays: days });
+    },
+    async get(artifact, dir) {
+      await client.downloadArtifact(artifact.id, { path: dir });
+    },
+  };
+}
+
+function dryStore(root, delay) {
+  const claims = () => fs.readdirSync(root).filter((name) => /^[a-z]+-claim-/.test(name));
+  return {
+    async list() {
+      const mute = path.join(root, 'mute');
+      if (fs.existsSync(mute) && claims().length > 0) {
+        fs.rmSync(mute);
+        throw new Error('no list, for the test');
+      }
+      return fs
+        .readdirSync(root)
+        .filter((name) => !name.startsWith('hidden-') && fs.existsSync(path.join(root, name, '.at')))
+        .map((name) => ({ name, id: name, at: Number(fs.readFileSync(path.join(root, name, '.at'), 'utf8')) }));
+    },
+    async put(name, dir, files) {
+      if (/-claim-/.test(name) && fs.existsSync(path.join(root, 'broken'))) throw new Error('no answer, for the test');
+      const refuse = path.join(root, 'refuse');
+      const left = /-games-/.test(name) && fs.existsSync(refuse) ? Number(fs.readFileSync(refuse, 'utf8')) : 0;
+      if (left > 0) {
+        fs.writeFileSync(refuse, String(left - 1));
+        throw new Error('refused, for the test');
+      }
+      const hidden = path.join(root, `hidden-${name}`);
+      fs.mkdirSync(hidden);
+      for (const file of files) fs.copyFileSync(file, path.join(hidden, path.relative(dir, file)));
+      fs.writeFileSync(path.join(hidden, '.at'), String(Date.now()));
+      await sleep(delay);
+      fs.renameSync(hidden, path.join(root, name));
+    },
+    async get(artifact, dir) {
+      fs.mkdirSync(dir, { recursive: true });
+      for (const file of fs.readdirSync(path.join(root, artifact.name))) {
+        if (file !== '.at') fs.copyFileSync(path.join(root, artifact.name, file), path.join(dir, file));
+      }
+    },
+  };
+}
+
+// Whether claim `a` comes before claim `b` of the same block.
+const before = (a, b) => a.at < b.at || (a.at === b.at && a.runner < b.runner);
+
+// The claims on the blocks of one or several groups (the variants of a
+// screening), named PREFIX + GROUP + BLOCK-RUNNER, and the blocks still free
+// as far as this runner knows. `choose` says which one it asks for among the
+// numbers of the free ones, in order. `seen` gets every list of artifacts.
+class Claims {
+  constructor({ store, prefix, groups, blocks, runner, dir, choose, seen = () => {} }) {
+    Object.assign(this, { store, prefix, groups, blocks, runner, dir, choose, seen });
+    this.free = groups.map(() => new Set(blocks.keys()));
+    this.file = path.join(dir, 'runner');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(this.file, `${runner}\n`);
+  }
+
+  pairsLeft(group) {
+    return [...this.free[group]].reduce((sum, block) => sum + this.blocks[block][1], 0);
+  }
+
+  // Reads the claims that show, and returns them.
+  async refresh() {
+    const artifacts = await this.store.list();
+    this.seen(artifacts);
+    const claims = [];
+    for (const { name, at } of artifacts) {
+      if (!name.startsWith(this.prefix)) continue;
+      const rest = name.slice(this.prefix.length);
+      const group = this.groups.findIndex((label) => rest.startsWith(label));
+      if (group < 0) continue;
+      const numbers = /^(\d+)-(\d+)$/.exec(rest.slice(this.groups[group].length));
+      if (!numbers) continue;
+      const [block, runner] = [Number(numbers[1]), Number(numbers[2])];
+      claims.push({ group, block, runner, at });
+      this.free[group].delete(block);
+    }
+    return claims;
+  }
+
+  // Claims a block of `group` and returns its number, or null when none is
+  // free.
+  async claim(group) {
+    const free = this.free[group];
+    await this.refresh();
+    while (free.size > 0) {
+      const block = this.choose([...free].sort((a, b) => a - b));
+      free.delete(block);
+      await this.store.put(`${this.prefix}${this.groups[group]}${block}-${this.runner}`, this.dir, [this.file]);
+      let claims;
+      try {
+        claims = await this.refresh();
+      } catch (error) {
+        // The others see this claim, so nobody else may play the block.
+        console.log(`Runner ${this.runner}: keeps its block without having read the claims: ${error.message}`);
+        return block;
+      }
+      const same = claims.filter((claim) => claim.group === group && claim.block === block);
+      const mine = same.find((claim) => claim.runner === this.runner);
+      if (!mine || !same.some((claim) => before(claim, mine))) return block;
+    }
+    return null;
+  }
+}
+
+// The environment for the arena and the bots, which come from the dispatched
+// refs: without the tokens that the runner gives to actions.
+function withoutTokens(env) {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !/^(ACTIONS_|INPUT_|GITHUB_TOKEN$|GH_TOKEN$)/i.test(name)));
+}
+
+// Reads the whole lines added to a file that grows.
+class LineReader {
+  constructor(file) {
+    this.file = file;
+    this.offset = 0;
+    this.rest = Buffer.alloc(0);
+  }
+
+  read() {
+    if (!fs.existsSync(this.file)) return [];
+    const handle = fs.openSync(this.file, 'r');
+    const parts = [this.rest];
+    const buffer = Buffer.alloc(1 << 16);
+    try {
+      let read;
+      while ((read = fs.readSync(handle, buffer, 0, buffer.length, this.offset)) > 0) {
+        this.offset += read;
+        parts.push(Buffer.from(buffer.subarray(0, read)));
+      }
+    } finally {
+      fs.closeSync(handle);
+    }
+    const text = Buffer.concat(parts);
+    const end = text.lastIndexOf(10) + 1;
+    this.rest = text.subarray(end);
+    return end === 0 ? [] : text.subarray(0, end - 1).toString('utf8').split('\n');
+  }
+}
+
+// Has the arena play blocks (`match --pairs-from-stdin`, a line per game to
+// `out`) until there is no more or `stopped()` says so, and resolves to its
+// exit status, or to null when it was stopped. `next()` resolves to the next
+// block [FIRST, PAIRS], or null; it is asked when fewer than 3 games a CPU
+// are left of what the arena was given, so that the arena never waits for
+// work between two blocks. `onGames` gets the lines of the games just played.
+// An arena that finishes no game for `hung` ms is killed and rejects. The
+// arena leads a process group, so that its bots end with it.
+async function playBlocks({ arena, args, out, report, first, next, onGames = () => {}, stopped = () => false, poll, hung }) {
+  const low = 3 * os.cpus().length;
+  const child = spawn(arena, args, {
+    detached: true,
+    env: withoutTokens(process.env),
+    stdio: ['pipe', fs.openSync(report, 'w'), 'inherit'],
+  });
+  let status = null;
+  const exited = new Promise((resolve) => {
+    child.on('error', (error) => resolve(error.message));
+    child.on('exit', (code, signal) => resolve(code ?? signal));
+  }).then((value) => (status = value));
+  // An arena that is gone is seen by its status, not by the broken pipe.
+  child.stdin.on('error', () => {});
+  const kill = async () => {
+    try {
+      process.kill(-child.pid, 'SIGKILL');
+    } catch {
+      // It is gone already.
+    }
+    await exited;
+  };
+  const reader = new LineReader(out);
+  let games = 0;
+  const look = async () => {
+    const lines = reader.read();
+    games += lines.length;
+    if (lines.length > 0) await onGames(lines);
+    return lines.length > 0;
+  };
+  let sent = 0;
+  let progress = Date.now();
+  let block = first;
+  try {
+    while (status === null) {
+      if (stopped()) {
+        await kill();
+        return null;
+      }
+      if (block) {
+        child.stdin.write(`${block[0]} ${block[1]}\n`);
+        sent += 2 * block[1];
+        block = undefined;
+      }
+      if (await look()) {
+        progress = Date.now();
+      } else if (Date.now() - progress > hung) {
+        throw new Error(`the arena finished no game in ${hung / 60000} minutes: stopped`);
+      }
+      if (block === undefined && sent - games <= low) {
+        block = await next();
+        if (block === null) child.stdin.end();
+      } else {
+        await Promise.race([sleep(poll), exited]);
+      }
+    }
+    await look();
+    return status;
+  } finally {
+    if (status === null) await kill();
+  }
+}
+
+// Runs an exported function of a script from the command line.
+function main(run) {
+  run().catch((error) => {
+    console.error(`error: ${error.message}`);
+    process.exit(1);
+  });
+}
+
+module.exports = { openStore, Claims, before, playBlocks, withoutTokens, sleep, main };
