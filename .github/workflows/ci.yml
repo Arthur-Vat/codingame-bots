@@ -636,6 +636,10 @@ jobs:
         if: ${{ !cancelled() }}
         # jq and git are preinstalled on ubuntu-latest.
         run: scripts/annotate.sh run "CodinGame fetch test" scripts/tests/codingame-test.sh
+      - name: Test the release submission script
+        if: ${{ !cancelled() }}
+        # jq and git are preinstalled on ubuntu-latest.
+        run: scripts/annotate.sh run "Release submission test" scripts/tests/submit-release-test.sh
       - name: Test the CodinGame token helper
         if: ${{ !cancelled() }}
         # jq is preinstalled on ubuntu-latest.
