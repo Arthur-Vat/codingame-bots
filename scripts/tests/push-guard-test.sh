@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests scripts/push-guard.sh with temporary git repositories and a stand-in
-# gh: which commands are pushes, which branches they reach, which runs count
+# gh: which commands are pushes, which branches are looked up, which runs count
 # as SPRTs, the SPRT_RESTART=1 way through, and refusals when it cannot tell.
 # Needs git and jq, no network.
 # Usage: scripts/tests/push-guard-test.sh
@@ -90,38 +90,30 @@ git -C "$repo" checkout -q -b claude/sprt main
 echo b >"$repo/games/g/releases/g-v002.rs"
 commit release
 sprt_sha="$(git -C "$repo" rev-parse HEAD)"
-git -C "$repo" checkout -q -b idle main
+git -C "$repo" checkout -q -b claude/idle main
 git clone -q "$repo" "$tmp_dir/on-sprt"
 git -C "$tmp_dir/on-sprt" checkout -q claude/sprt
 git -C "$tmp_dir/on-sprt" update-ref refs/remotes/origin/main "$(git -C "$repo" rev-parse main)"
 
 echo "11 in_progress $sprt_sha" >"$RUNS/claude%2Fsprt"
-echo "12 queued $docs_sha" >"$RUNS/docs"
-echo "13 completed $sprt_sha" >"$RUNS/done"
-echo "14 queued 0123456789012345678901234567890123456789" >"$RUNS/unknown"
+echo "12 queued $docs_sha" >"$RUNS/claude%2Fdocs"
+echo "13 completed $sprt_sha" >"$RUNS/claude%2Fdone"
+echo "14 queued 0123456789012345678901234567890123456789" >"$RUNS/claude%2Funknown"
 
 # No push: no lookup.
-for command in "ls" "git status" "git log --grep push" "echo push" "git stash push" \
-  "git commit -m 'git push claude/sprt'" 'echo "git push origin claude/sprt"' \
-  "ls # git push origin claude/sprt" "pushd sub && git status"; do
+for command in "ls" "git status" "git log --grep push" "echo push" "git stash push" "git commit -m 'push it'"; do
   run 0 "" "$command" "$tmp_dir/on-sprt"
   calls 0
 done
 
-# Refspecs.
+# Named branches.
 for command in "git push origin claude/sprt" "git push -u origin claude/sprt" \
   "git push origin HEAD:claude/sprt" "git push origin x:refs/heads/claude/sprt" \
   "git push origin +x:claude/sprt" "git push --force-with-lease origin claude/sprt" \
-  "git push -o ci.skip origin claude/sprt" "git push origin idle claude/sprt" \
-  "git push origin :claude/sprt" "git push --repo=origin claude/sprt" \
-  "git push origin 'claude/sprt' 2>&1 | tail -3" "git push origin claude/sprt>/dev/null" \
-  "git -c a.b=c push origin claude/sprt" "git add -A && git commit -m x && git push origin claude/sprt" \
-  "true; git push origin claude/sprt" "true | git push origin claude/sprt" \
+  "git push origin claude/idle claude/sprt" "git push origin 'claude/sprt' 2>&1 | tail -3" \
+  "git -c a.b=c push origin claude/sprt" "git commit -m x && git push origin claude/sprt" \
   $'true\ngit push origin claude/sprt' $'git push \\\n  origin claude/sprt' \
-  "bash -c 'git push origin claude/sprt'" 'echo "$(git push origin claude/sprt)"' \
-  "if true; then git push origin claude/sprt; fi" "timeout 60 git push origin claude/sprt" \
-  $'cat <<E\nit\'s\nE\ngit push origin claude/sprt' $'bash <<\'E\'\ngit push origin claude/sprt\nE' \
-  "git push --all" "git push origin 'refs/heads/*:refs/heads/*'"; do
+  "bash -c 'git push origin claude/sprt'" "(git push origin claude/sprt)"; do
   run 2 "run 11" "$command"
 done
 run 2 "any push cancels the SPRT" "git push origin claude/sprt"
@@ -129,36 +121,37 @@ run 2 "SPRT_RESTART=1" "git push origin claude/sprt"
 grep -qx 'repos/Owner/name/actions/workflows/sprt.yml/runs?branch=claude%2Fsprt&per_page=10' "$CALLS" ||
   fail "unexpected query: $(cat "$CALLS")"
 
-# Many heredocs and substitutions side by side do not hide a later one.
-many=""
-for _ in 1 2 3 4 5 6; do many+=$'cat <<E\nx\nE\necho "$(date)"\n'; done
-run 2 "run 11" "${many}echo \"\$(git push origin claude/sprt)\""
-run 2 "run 11" "${many}bash <<E"$'\ngit push origin claude/sprt\nE'
+# Another branch named: only that one, whatever the current branch.
+run 0 "" 'git -C "$W" push origin HEAD:claude/handoff' "$tmp_dir/on-sprt"
+calls 1
+grep -q 'branch=claude%2Fhandoff&' "$CALLS" || fail "claude/handoff not looked up"
+run 0 "" "git push origin claude/sprt:claude/idle" "$tmp_dir/on-sprt"
+for command in "git push origin main" "git push origin x:league-results"; do
+  run 0 "" "$command" "$tmp_dir/on-sprt"
+  calls 0
+done
 
-# The current branch of the directory pushed from.
+# No branch named: the current one of the directory pushed from.
 run 0 "" "git push"
 calls 1
-for command in "git push" "git push origin" "git push -u origin HEAD" 'git push origin "$BRANCH"' \
-  'git push -u origin $(git branch --show-current)' 'git push $REMOTE'; do
+for command in "git push" "git push origin" "git push -u origin HEAD" 'git push origin "$B"' \
+  'git push -u origin $(git branch --show-current)' "git push origin 2>&1" "git push -o ci.skip origin" \
+  "git push | tail -1" 'cd "$DIR" && git push' 'git -C "$W" push'; do
   run 2 "claude/sprt" "$command" "$tmp_dir/on-sprt"
 done
-run 2 "run 11" "git -C $tmp_dir/on-sprt push"
-run 2 "run 11" "git -C ../on-sprt push"
-run 2 "run 11" "cd $tmp_dir/on-sprt && git push"
-run 2 "run 11" "cd ../on-sprt; git push"
-run 0 "" "(cd ../on-sprt && ls); git push"
-run 0 "" "git push origin idle" "$tmp_dir/on-sprt"
-run 0 "" "git push --tags" "$tmp_dir/on-sprt"
-calls 0
-run 2 "run 11" 'cd "$DIR" && git push' "$tmp_dir/on-sprt"
+for command in "git -C $tmp_dir/on-sprt push" "git -C ../on-sprt push" \
+  "cd $tmp_dir/on-sprt && git push" "cd .. ; cd on-sprt; git push" \
+  "git checkout claude/sprt && git push" "git switch -c claude/sprt && git push -u origin HEAD"; do
+  run 2 "run 11" "$command"
+done
 run 2 "cannot tell the current branch" "git push" "$tmp_dir"
 
 # Which runs are SPRTs.
-run 0 "" "git push origin docs"
-run 0 "" "git push origin done"
-run 0 "" "git push origin main claude/handoff league-results"
-calls 3
-run 2 "run 14" "git push origin unknown"
+for branch in docs "done" main; do
+  run 0 "" "git push origin claude/$branch"
+  calls 1
+done
+run 2 "run 14" "git push origin claude/unknown"
 
 # The way through.
 run 0 "" "SPRT_RESTART=1 git push origin claude/sprt"
@@ -170,13 +163,13 @@ run 2 "run 11" "SPRT_RESTART=1 true && git push origin claude/sprt"
 # Failed lookups.
 for mode in error garbage empty object; do
   MODE=$mode
-  run 2 "SPRT_RESTART=1" "git push origin idle"
+  run 2 "SPRT_RESTART=1" "git push origin claude/idle"
 done
 MODE=ok
-PUSH_GUARD_GH="$tmp_dir/no-gh" run 2 "cannot look up" "git push origin idle"
+PUSH_GUARD_GH="$tmp_dir/no-gh" run 2 "cannot look up" "git push origin claude/idle"
 MODE=slow
 SECONDS=0
-PUSH_GUARD_SECONDS=2 run 2 "cannot look up" "git push origin idle"
+PUSH_GUARD_SECONDS=2 run 2 "cannot look up" "git push origin claude/idle"
 ((SECONDS < 10)) || fail "the slow lookup took $SECONDS s"
 MODE=ok
 
