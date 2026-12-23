@@ -16,7 +16,7 @@
 //   sprt-claim-GAME-ATTEMPT-BLOCK-RUNNER      a claim (1 day)
 //   sprt-games-GAME-ATTEMPT-BLOCK-RUNNER-TRY  the games of a block, BLOCK.jsonl,
 //                                             and calibration.txt (1 day)
-//   sprt-verdict-GAME-ATTEMPT                 the result (5 days)
+//   sprt-verdict-GAME-ATTEMPT-TRY             the result (5 days)
 // When two runners played a block, the copy of the one whose claim comes first
 // counts. It is known before either of them has played, so no result is
 // looked at.
@@ -51,7 +51,23 @@ const seconds = (value, fallback) => Number(value ?? fallback) * 1000;
 
 function names(env) {
   const run = `${env.GAME}-${env.RUN_ATTEMPT}`;
-  return { claim: `sprt-claim-${run}-`, games: `sprt-games-${run}-`, verdict: `sprt-verdict-${run}` };
+  return { claim: `sprt-claim-${run}-`, games: `sprt-games-${run}-`, verdict: `sprt-verdict-${run}-` };
+}
+
+// Hands files in as an artifact, in 3 tries. Each has a name of its own, PREFIX
+// and its number: an artifact that was created but not finished may refuse the
+// same name again.
+async function handIn(env, store, prefix, dir, files, days) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await store.put(`${prefix}${attempt}`, dir, files, days);
+      return;
+    } catch (error) {
+      console.log(`${prefix}${attempt} could not be handed in (try ${attempt} of 3): ${error.message}`);
+      if (attempt === 3) throw error;
+      await sleep(seconds(env.RETRY_SECONDS, 5) * attempt);
+    }
+  }
 }
 
 async function play(env = process.env) {
@@ -80,7 +96,7 @@ async function play(env = process.env) {
     },
     seen: (artifacts) => {
       looked = Date.now();
-      verdict ||= artifacts.some((artifact) => artifact.name === name.verdict);
+      verdict ||= artifacts.some((artifact) => artifact.name.startsWith(name.verdict));
     },
   });
 
@@ -98,24 +114,13 @@ async function play(env = process.env) {
     }
   };
 
-  // Uploads a block's games. Each try has a name of its own: an artifact that
-  // was created but not finished may refuse the same name again.
-  const handIn = async (block, lines) => {
+  const handInBlock = async (block, lines) => {
     const dir = path.join(work, 'handed-in', String(block));
     fs.mkdirSync(dir, { recursive: true });
     const files = [path.join(dir, `${block}.jsonl`), path.join(dir, 'calibration.txt')];
     fs.writeFileSync(files[0], `${lines.join('\n')}\n`);
     fs.copyFileSync(path.join(work, 'calibration.txt'), files[1]);
-    for (let attempt = 1; ; attempt++) {
-      try {
-        await store.put(`${name.games}${block}-${runner}-${attempt}`, dir, files);
-        return;
-      } catch (error) {
-        console.log(`Runner ${runner}: block ${block} could not be handed in (try ${attempt} of 3): ${error.message}`);
-        if (attempt === 3) throw error;
-        await sleep(seconds(env.RETRY_SECONDS, 5) * attempt);
-      }
-    }
+    await handIn(env, store, `${name.games}${block}-${runner}-`, dir, files, 1);
   };
   const playing = new Map();
   const uploads = [];
@@ -129,7 +134,7 @@ async function play(env = process.env) {
       games++;
       if (played.length === 2 * size) {
         playing.delete(block);
-        uploads.push(handIn(block, played).catch((error) => (lost ??= new Error(`block ${block} is lost: ${error.message}`))));
+        uploads.push(handInBlock(block, played).catch((error) => (lost ??= new Error(`block ${block} is lost: ${error.message}`))));
       }
     }
   };
@@ -203,7 +208,7 @@ async function coordinate(env = process.env) {
   }
   if (!written()) throw new Error('no result could be written');
   const files = fs.readdirSync(result).map((file) => path.join(result, file));
-  await store.put(name.verdict, result, files, 5);
+  await handIn(env, store, name.verdict, result, files, 5);
 }
 
 // Downloads the blocks as they are handed in, into WORK/blocks/BLOCK.jsonl, and

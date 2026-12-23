@@ -372,7 +372,7 @@ run_check() {
     blocks+=(--block "$work/blocks/$block.jsonl")
   done
   check_code=0
-  check_output="$("$work/bin/arena" sprt-check "${blocks[@]}" --round-blocks "$ROUND_BLOCKS" \
+  check_output="$("$work/bin/arena" sprt-check "${blocks[@]}" --round-blocks "$ROUND_BLOCKS" --block-pairs "$SPRT_BLOCK_PAIRS" \
     --candidate "$cand" --baseline "$base" \
     --elo0 "$SPRT_ELO0" --elo1 "$SPRT_ELO1" --alpha "$SPRT_ALPHA" --beta "$SPRT_BETA" \
     --max-pairs "$SPRT_MAX_PAIRS" --expect-no-faults-from "$cand" \

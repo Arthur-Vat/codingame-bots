@@ -233,6 +233,12 @@ pub struct SprtCheckArgs {
     #[arg(long, value_name = "N", default_value_t = 1)]
     pub round_blocks: usize,
 
+    /// The blocks are those of one numbered list of pairs: refuse block n
+    /// (from 0, in the order given) unless it holds the pairs n x N to
+    /// (n + 1) x N - 1.
+    #[arg(long, value_name = "N")]
+    pub block_pairs: Option<u32>,
+
     /// The name of the bot under test, as in the games.
     #[arg(long, value_name = "NAME")]
     pub candidate: String,
@@ -746,6 +752,27 @@ fn run_sum(args: &SumArgs) -> Result<bool, String> {
     })
 }
 
+/// Fails unless file n holds the pairs of block n, `block_pairs` pairs each,
+/// and no other.
+fn refuse_misnumbered_blocks(
+    files: &[(&PathBuf, Vec<GameRecord>)],
+    block_pairs: u32,
+) -> Result<(), String> {
+    for (block, (path, games)) in (0..).zip(files) {
+        let wanted = block * block_pairs..(block + 1) * block_pairs;
+        let held: BTreeSet<u32> = games.iter().map(|game| game.pair).collect();
+        if !held.iter().copied().eq(wanted.clone()) {
+            return Err(format!(
+                "{}: block {block} must hold the pairs {} to {}, not {held:?}",
+                path.display(),
+                wanted.start,
+                wanted.end - 1
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Fails when a game (its seed and who sits in seat 0) is in the files twice.
 fn refuse_repeated_games(files: &[(&PathBuf, Vec<GameRecord>)]) -> Result<(), String> {
     let mut seen = BTreeSet::new();
@@ -892,6 +919,9 @@ fn run_sprt_check(args: &SprtCheckArgs) -> Result<u8, String> {
         .map(|path| blocks::read_block(path).map(|games| (path, games)))
         .collect::<Result<Vec<_>, _>>()?;
     refuse_repeated_games(&files)?;
+    if let Some(block_pairs) = args.block_pairs {
+        refuse_misnumbered_blocks(&files, block_pairs)?;
+    }
     let games: Vec<_> = files.into_iter().map(|(_, games)| games).collect();
     let test = BlockTest {
         settings,

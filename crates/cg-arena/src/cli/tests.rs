@@ -1537,17 +1537,14 @@ mod blocks_of_an_sprt {
         assert!(parse(&["sprt-check", "--candidate", "a", "--baseline", "b"]).is_err());
     }
 
-    #[test]
-    fn sprt_check_refuses_a_game_that_is_in_two_blocks() {
-        let dir = directory("twice");
-        fs::create_dir_all(&dir).unwrap();
-        // Block `block` of one pair, played with game seed `seed`.
-        let block = |name: &str, seed: u64| {
-            let path = dir.join(name);
-            let mut text = String::new();
+    /// Writes a block with both games of each pair, whose game seed is the
+    /// pair's number plus `seed`, and returns its path.
+    fn write_block(dir: &Path, name: &str, pairs: Range<u32>, seed: u64) -> String {
+        let mut text = String::new();
+        for pair in pairs {
             for swapped in [false, true] {
-                let mut game = game(0, swapped);
-                game.game.seed = seed;
+                let mut game = game(pair, swapped);
+                game.game.seed = seed + u64::from(pair);
                 game.game.seats = ["a", "b"].map(str::to_string);
                 if swapped {
                     game.game.seats.reverse();
@@ -1555,22 +1552,54 @@ mod blocks_of_an_sprt {
                 text += &serde_json::to_string(&game).unwrap();
                 text.push('\n');
             }
-            fs::write(&path, text).unwrap();
-            path.display().to_string()
+        }
+        let path = dir.join(name);
+        fs::write(&path, text).unwrap();
+        path.display().to_string()
+    }
+
+    fn check(blocks: [&str; 2], extra: &[&str]) -> Result<u8, String> {
+        let [one, two] = blocks;
+        let args = ["sprt-check", "--block", one, "--block", two];
+        let bots = ["--candidate", "a", "--baseline", "b"];
+        let Ok(Command::SprtCheck(args)) = parse(&[&args[..], &bots, extra].concat()) else {
+            panic!("not sprt-check")
         };
-        let check = |blocks: [&str; 2]| {
-            let [one, two] = blocks;
-            let args = ["sprt-check", "--block", one, "--block", two];
-            let bots = ["--candidate", "a", "--baseline", "b"];
-            let Ok(Command::SprtCheck(args)) = parse(&[&args[..], &bots].concat()) else {
-                panic!("not sprt-check")
-            };
-            run_sprt_check(&args)
-        };
-        let (one, two, again) = (block("0", 7), block("1", 8), block("2", 7));
-        assert_eq!(check([&one, &two]).unwrap(), 4, "no verdict yet");
-        let error = check([&one, &again]).unwrap_err();
+        run_sprt_check(&args)
+    }
+
+    #[test]
+    fn sprt_check_refuses_a_game_that_is_in_two_blocks() {
+        let dir = directory("twice");
+        fs::create_dir_all(&dir).unwrap();
+        let one = write_block(&dir, "0", 0..1, 7);
+        let two = write_block(&dir, "1", 0..1, 8);
+        let again = write_block(&dir, "2", 0..1, 7);
+        assert_eq!(check([&one, &two], &[]).unwrap(), 4, "no verdict yet");
+        let error = check([&one, &again], &[]).unwrap_err();
         assert!(error.contains("appears twice"), "{error}");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn sprt_check_refuses_a_block_without_its_own_pairs() {
+        let dir = directory("numbers");
+        fs::create_dir_all(&dir).unwrap();
+        let one = write_block(&dir, "0", 0..3, 0);
+        let numbered = ["--block-pairs", "3"];
+        let two = write_block(&dir, "1", 3..6, 0);
+        assert_eq!(check([&one, &two], &numbered).unwrap(), 4);
+        for (name, pairs) in [
+            ("short", 3..5),
+            ("empty", 3..3),
+            ("long", 3..7),
+            ("next", 6..9),
+        ] {
+            let wrong = write_block(&dir, name, pairs, 0);
+            let error = check([&one, &wrong], &numbered).unwrap_err();
+            assert!(error.contains("must hold the pairs 3 to 5"), "{error}");
+        }
+        assert!(check([&two, &one], &numbered).is_err(), "out of order");
         fs::remove_dir_all(&dir).unwrap();
     }
 }

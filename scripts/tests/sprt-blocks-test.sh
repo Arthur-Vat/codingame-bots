@@ -165,6 +165,7 @@ const args = process.argv.slice(2);
 const all = (name) => args.flatMap((arg, i) => (arg === name ? [args[i + 1]] : []));
 if (args[0] === 'sprt-check') {
   const files = all('--block');
+  if (all('--block-pairs')[0] !== '5') process.exit(2);
   files.forEach((file, block) => {
     const pairs = fs.readFileSync(file, 'utf8').trim().split('\n').map((line) => JSON.parse(line).pair).sort((a, b) => a - b);
     const wanted = [0, 1, 2, 3, 4].flatMap((pair) => [5 * block + pair, 5 * block + pair]);
@@ -237,8 +238,8 @@ coordinator() { # coordinator: sets status and output
   status=0
   output="$(node_status coordinate 2>&1)" || status=$?
 }
-verdict() { cat "$store/sprt-verdict-toy-1/status" 2>/dev/null || echo none; }
-report() { cat "$store/sprt-verdict-toy-1/report.txt" 2>/dev/null || true; }
+verdict() { cat "$store/sprt-verdict-toy-1-1/status" 2>/dev/null || echo none; }
+report() { cat "$store/sprt-verdict-toy-1-1/report.txt" 2>/dev/null || true; }
 
 # Three runners, one 15 times slower than the others: the verdict comes from
 # whole rounds of the lowest blocks, and stops them all.
@@ -265,7 +266,7 @@ contains "shared: the calibrations" "$(report)" "  runner 0: calibrated
   runner 1: calibrated"
 contains "shared: the verdict" "$(report)" "Verdict: ACCEPTED"
 contains "shared: rounds of 4 blocks" "$(report)" "rounds of 4 blocks"
-expect "shared: origin" "$(cat "$store/sprt-verdict-toy-1/origin")" "5-1"
+expect "shared: origin" "$(cat "$store/sprt-verdict-toy-1-1/origin")" "5-1"
 checks=$((checks + 1))
 if grep -vE '^[0-9]+ pairs: sprt-check exit [04]\. |^Result: status 0\.$' <<<"$output" | grep -q .; then
   fail "shared: the coordinator met errors: $output"
@@ -357,6 +358,12 @@ expect "failed smoke test: verdict" "$status $(verdict)" "0 1"
 contains "failed smoke test: the report" "$(report)" "Verdict: SMOKE TEST FAILED"
 checks=$((checks + 1))
 if [[ "$(report)" == *"SPRT against"* ]]; then fail "failed smoke test: the report speaks of an SPRT"; fi
+# A verdict that is not taken at first is handed in again.
+fresh verdict
+echo 1 >"$store/refuse"
+run smoke toy "$candidate" "$baseline"
+coordinator
+expect "the verdict, handed in again" "$status $(cat "$store/sprt-verdict-toy-1-2/status")" "0 1"
 player 0 2
 contains "a runner that comes after the verdict plays nothing" "$(cat "$tmp_dir/player-0.log")" "played 0 pairs, and the verdict is in"
 # A smoke test that could not run is an error, and stops the runners as well.

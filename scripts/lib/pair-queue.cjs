@@ -28,7 +28,8 @@
 // For tests, DRY_DIR is a folder where folders stand for the artifacts, each
 // showing DRY_DELAY ms (0) after it is created. A file `broken` in it makes
 // every `put` of a claim fail, a file `mute` the next `list` that follows one,
-// a file `behind` makes that list show no claim, and a file `refuse` that holds a number that many `put`s of games.
+// a file `behind` makes that list show no claim, and a file `refuse` that holds a number that many `put`s of games
+// or of a verdict.
 'use strict';
 
 const fs = require('node:fs');
@@ -86,7 +87,7 @@ function dryStore(root, delay) {
     async put(name, dir, files) {
       if (/-claim-/.test(name) && fs.existsSync(path.join(root, 'broken'))) throw new Error('no answer, for the test');
       const refuse = path.join(root, 'refuse');
-      const left = /-games-/.test(name) && fs.existsSync(refuse) ? Number(fs.readFileSync(refuse, 'utf8')) : 0;
+      const left = /-(games|verdict)-/.test(name) && fs.existsSync(refuse) ? Number(fs.readFileSync(refuse, 'utf8')) : 0;
       if (left > 0) {
         fs.writeFileSync(refuse, String(left - 1));
         throw new Error('refused, for the test');
