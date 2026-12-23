@@ -23,7 +23,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { openStore, Claims, playBlocks, main } = require('./lib/pair-queue.cjs');
+const { openStore, Claims, playBlocks, guarded, main } = require('./lib/pair-queue.cjs');
 
 // The block that the runner of rank `rank` asks for among the numbers `free`,
 // in order (so the largest first). The largest must not wait: a runner that
@@ -116,7 +116,7 @@ async function run(env = process.env) {
   console.log(`Runner ${runner}: every block is taken.`);
 }
 
-module.exports = run;
+module.exports = guarded(run);
 module.exports.nextBlock = nextBlock;
 
-if (require.main === module) main(run);
+if (require.main === module) main(module.exports);

@@ -322,7 +322,7 @@ status=0
 "$script" frobnicate >/dev/null 2>&1 || status=$?
 if ((status != 2)); then fail "unknown mode: expected status 2, got $status"; fi
 
-# `SPRT passed` with the SPRT in blocks over runners (ADR 0049): a skipped
+# `SPRT passed` with the SPRT in blocks over runners (ADR 0074): a skipped
 # empty job is fine, a game that had to run must succeed.
 sprt_needs() { # sprt_needs <sprt result> <sprt-parallel result>
   echo "{\"releases\":{\"result\":\"success\"},\"sprt\":{\"result\":\"$1\"},\"sprt-parallel\":{\"result\":\"$2\"},\"league\":{\"result\":\"skipped\"},\"league-results\":{\"result\":\"success\"}}"

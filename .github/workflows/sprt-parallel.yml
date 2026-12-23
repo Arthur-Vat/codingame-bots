@@ -380,5 +380,6 @@ jobs:
             exit 1
           fi
       - name: Verdict
-        if: ${{ !cancelled() && steps.result.outputs.status != '' }}
-        run: exit "$(cat target/sprt-result/status)"
+        # Always: a test without a result has not accepted its candidate.
+        if: ${{ !cancelled() }}
+        run: scripts/sprt-blocks.sh verdict
