@@ -6,7 +6,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
-- **2026-12-23, wave 1's pull requests,** independent of each other: [#502](https://github.com/Arthur-Vat/codingame-bots/pull/502) (search ignores, folder guides, plan bot map; head 05791ef34), [#503](https://github.com/Arthur-Vat/codingame-bots/pull/503) (`scripts/submit-release.sh`; head 940d5e1e2), [#504](https://github.com/Arthur-Vat/codingame-bots/pull/504) (push and release hooks; head 0c42ea154). All reviewed, findings fixed.
+- **2026-12-23, the go-ahead for wave 2** of the workflow plan (below).
 - **2026-12-23, step 5's decision: release results written once, tables generated.** Recommended: the journal entry's front matter is the only source (all 202 Ice and Fire entries have every field); a script writes the journal index, the README's current release line and its CodinGame history, and the docs check refuses a stale one. The index rows also hold screening numbers that no field has: add one field for them (recommended), or drop them from the index. Needs a decision record.
 - **2026-12-23, two decisions of the workflow plan:** (a) judge a campaign on one fixed-size run on new maps, plus a fixed number of games against zasmu per release, the SPRT staying the gate for a merge (recommended; v046 took four SPRTs, +25.0, +15.0, +33.4 and +52.5, while fixed-size games said about +38); (b) records-only pull requests: carried by the next experiment's (recommended), or a standing approval once checks are green (changes ADR 0023).
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
@@ -16,19 +16,19 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 **Workflow and documentation plan (owner, 2026-12-23).** One pull request per step, each on the owner's go-ahead:
 
 1. Rules and agents, and this file cut to one page: done, merged as #501 (bd37c1e21).
-2. Hooks (running SPRTs, released files): #504.
-3. Finding things (`.ignore`, folder guides, plan bot map): #502.
+2. Hooks (running SPRTs, released files): done, #504.
+3. Finding things (`.ignore`, folder guides, plan bot map): done, #502.
 4. Smaller documents: a shorter Ice and Fire README (103 KB) and journal index; past experiments by theme, with the findings below that are not in the journal; long one-line paragraphs split, and a maximum line length in `scripts/check-docs.sh`.
-5. Release records: each release's results written once in its journal entry, the tables generated from it (needs a decision record); the script to submit, poll, read the rank and record it: #503.
+5. Release records: each release's results written once in its journal entry, the tables generated from it (needs a decision record); the script to submit, poll, read the rank and record it: done, #503.
 6. Instruction audit: `/doctor prompt-audit` over `CLAUDE.md`, the skills and the agents, once the rest is in.
 
 Proposed order, in three waves (2026-12-23), each on the owner's go-ahead; within a wave, one implementer per pull request, in parallel, each in its own worktree:
 
-- **Wave 1:** steps 2, 3 and step 5's script: written, #502 to #504, waiting for approval.
-- **Wave 2 (next, once wave 1 is merged):** step 4, split by file: Ice and Fire's README; the journal by theme; the long lines of the other documents (most in `studio/README.md`, `docs/GAME_ANALYSIS.md`, `docs/ARCHITECTURE.md`, `docs/WORKFLOW.md`), then the check on line length, last. After wave 1, since step 3's files point into these documents.
+- **Wave 1:** done, #502 to #504 merged on 2026-12-23 (`main` at b2eaca5b0).
+- **Wave 2 (next):** step 4, split by file: Ice and Fire's README; the journal by theme; the long lines of the other documents (most in `studio/README.md`, `docs/GAME_ANALYSIS.md`, `docs/ARCHITECTURE.md`, `docs/WORKFLOW.md`), then the check on line length, last. After wave 1, since step 3's files point into these documents.
 - **Wave 3:** step 5's generated tables, once decided (they rewrite the README and the journal index that wave 2 shortens), then step 6.
 
-**No bot experiment is running.** `ice-and-fire-v046` is current on `main` and on CodinGame: 2nd of 104 in Legend twice (33.55, then 34.32; v045 34.02; zasmu 37.70 to 38.14). Two submissions of 2026-12-20 after those were not recorded (#503 adds them): v030 (42053513), then v046 pasted (42053577), the live one: 2nd of 105, 35.30 on 2026-12-23. Details: E199 and the entries it lists.
+**No bot experiment is running.** `ice-and-fire-v046` is current on `main` and on CodinGame: 2nd of 104 in Legend twice (33.55, then 34.32; v045 34.02; zasmu 37.70 to 38.14). Two submissions of 2026-12-20 after those were recorded with #503: v030 (42053513), then v046 pasted (42053577), the live one: 2nd of 105, 35.30 on 2026-12-23. Details: E199 and the entries it lists.
 
 ## Open questions
 
@@ -36,7 +36,7 @@ Proposed order, in three waves (2026-12-23), each on the owner's go-ahead; withi
 
 ## Follow-ups
 
-- **How pull requests are merged:** ADR 0023 (decision 4) and the skill `github-api` say a merge commit; most merges since 2026-12-17, #501 included, were squashed. The owner chooses: back to merge commits, or a new record for squashing.
+- **How pull requests are merged:** ADR 0023 (decision 4) and the skill `github-api` say a merge commit; most merges from 2026-12-17 to #501 were squashed; #502 to #504 are merge commits, as the record says. The owner chooses: back to merge commits, or a new record for squashing.
 - The first real submission with `scripts/submit-release.sh` is untried: only its dry run and read-only commands met the real API.
 - About 150 worktrees of finished branches are left on the machine of the long session (session_014KgfM3mqiq8PPjH6iFaj1D), and one stash: to clean there, after checking that each branch is merged or archived.
 - **v046's surprise check** (skill `deliver-release`). Its first 160 games were stored before its submission lines reached `main`: they may need `scripts/codingame.sh fetch --backfill-releases`. The table stops at v039: v040 to v045 are missing too.
