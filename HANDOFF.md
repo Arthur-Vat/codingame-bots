@@ -7,8 +7,8 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 ## Waiting for the owner
 
 - **2026-12-23, the go-ahead for wave 2** of the workflow plan (below).
-- **2026-12-23, #505, the record of step 5's decision (ADR 0072), for merging.** The owner chose in a form: "Generate index and README", "Add two fields", "Point to one entry". Reviewed, checks green at f3348af1d.
-- **2026-12-23, ARM runners for Ice and Fire's evaluations** (`ubuntu-24.04-arm`), proposed after the owner asked "can't we optimize runners more before that?". Results below, under "Campaigns".
+- **2026-12-23, #506 for merging: fixed-size runs in shared blocks, and the campaign rule (ADR 0073).** Reviewed, findings fixed. Two points in it to confirm: ordinary machines stay the default (ARM gave 3.9 Elo more on the same maps, [+0.1, +7.8]), and 4,000 pairs against each of two older releases.
+- **After #506, the go-ahead for the same sharing in the SPRT** (a pull request of its own: it decides what is merged).
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
@@ -19,7 +19,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 2. Hooks (running SPRTs, released files): done, #504.
 3. Finding things (`.ignore`, folder guides, plan bot map): done, #502.
 4. Smaller documents: a shorter Ice and Fire README (103 KB) and journal index; past experiments by theme, with the findings below that are not in the journal; long one-line paragraphs split, and a maximum line length in `scripts/check-docs.sh`.
-5. Release records: each release's results written once in its journal entry, the tables generated from it (decided, #505, then to build); the script to submit, poll, read the rank and record it: done, #503.
+5. Release records: each release's results written once in its journal entry, the tables generated from it (decided, ADR 0072, #505 merged; to build); the script to submit, poll, read the rank and record it: done, #503.
 6. Instruction audit: `/doctor prompt-audit` over `CLAUDE.md`, the skills and the agents, once the rest is in.
 
 Proposed order, in three waves (2026-12-23), each on the owner's go-ahead; within a wave, one implementer per pull request, in parallel, each in its own worktree:
@@ -28,7 +28,7 @@ Proposed order, in three waves (2026-12-23), each on the owner's go-ahead; withi
 - **Wave 2 (next):** step 4, split by file: Ice and Fire's README; the journal by theme; the long lines of the other documents (most in `studio/README.md`, `docs/GAME_ANALYSIS.md`, `docs/ARCHITECTURE.md`, `docs/WORKFLOW.md`), then the check on line length, last. After wave 1, since step 3's files point into these documents.
 - **Wave 3:** step 6. Step 5's generated tables (ADR 0072) are better done before wave 2's README and journal parts, which they replace in large part.
 
-**Campaigns, the owner's answers of 2026-12-23:** judged by one fixed-size run on GitHub, 8,000 pairs of the final bot against the release the campaign started from, on new random maps; no games against zasmu ("I want it to be fully on the CI"); games against two older releases reported, not judged. To write as a decision record, with the runners' change, on the owner's go-ahead. Runners measured that day (scratch runs 51440279507 and 51441294754, v046 against v045): four games at once keep a runner 97-99% busy, five gain nothing on ordinary ones; ordinary runners play 37, 44 and 59 pairs a minute (16 screening shards: 11 to 21 minutes for 800 pairs), ARM ones 81, 81 and 97. Same answers on the 200 positions of the speed bank; tries for each calibration unit 2.10 to 2.42 on ARM, 2.02 to 2.33 on ordinary ones. Not checked: that a whole match gives the same Elo on both, and Ultimate Tic-Tac-Toe. The comments of `screen.yml` saying 800 pairs take 1.5 hours are out of date. Waiting (the owner asked, 2026-12-23, to maximize usage): fixed shares leave runners idle 4 to 30% of a screening, and v046's second SPRT counted 1,440 of the 2,200 pairs played, since rounds wait for the slowest shard; each runner also spends about 2 minutes building the same files. Proposed: small numbered blocks taken from a common list, counted in number order, and one build for all. `claude/scratch-runner-speed` holds the scripts; a session cannot delete it (403).
+**Campaigns and runners (#506, branch `claude/fixed-size-runs`).** The owner's answers of 2026-12-23: a campaign is judged by one run of 8,000 pairs on GitHub, final bot against the release it started from, new maps, no games against zasmu ("I want it to be fully on the CI"); games against two older releases reported, not judged. Runners now share numbered blocks and compile once. v046 against v045, 8,000 pairs: +39.0 [+34.4, +43.7] on ordinary machines (run 51449609147, 11.5 minutes, 1.1% idle), +43.0 [+38.3, +47.6] on ARM (51447474897); its SPRT had said +52.5. GitHub accepts two artifacts of the same name within a second: a claim is no lock, so the summary counts a block played twice once. The SPRT still wastes games: v046's second one counted 1,440 of 2,200 pairs played, since rounds wait for the slowest shard. `claude/scratch-runner-speed` can be deleted by the owner (a session gets 403).
 
 **Records-only pull requests (owner, 2026-12-23, "Agreed"):** carried by the next experiment's pull request. `docs/WORKFLOW.md` and the skill `deliver-release` must say so.
 
@@ -40,6 +40,7 @@ Proposed order, in three waves (2026-12-23), each on the owner's go-ahead; withi
 
 ## Follow-ups
 
+- **A flaky test on `main`** (2026-12-23, run 51443342885, green when run again): `scripts/tests/codingame-test.sh`, "index line of 9001", wants two times taken one after the other to fall in the same second.
 - **Pull requests are merged with a merge commit, never squashed** (owner, 2026-12-23), as ADR 0023 says. GitHub still offers squashing: the owner can turn it off in the repository's settings.
 - The first real submission with `scripts/submit-release.sh` is untried: only its dry run and read-only commands met the real API.
 - About 150 worktrees of finished branches are left on the machine of the long session (session_014KgfM3mqiq8PPjH6iFaj1D), and one stash: to clean there, after checking that each branch is merged or archived.
