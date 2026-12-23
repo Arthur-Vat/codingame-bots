@@ -1,35 +1,34 @@
 #!/usr/bin/env bash
-# The SPRT of a release played in blocks over several calibrated runners
-# (ADR 0049, decision 1), run by the workflow
-# .github/workflows/sprt-parallel.yml with the game's evaluation settings
-# (games/GAME/evaluation.env: SPRT_*, TIME_SCALE=auto). scripts/sprt.sh stays
-# the SPRT on one machine, for local runs and for games with one runner.
+# The SPRT of a release played over several calibrated runners (ADR 0074), run
+# by the workflow .github/workflows/sprt-parallel.yml with the game's
+# evaluation settings (games/GAME/evaluation.env: SPRT_*, TIME_SCALE=auto).
+# scripts/sprt.sh stays the SPRT on one machine, for local runs and for games
+# with one runner.
 #
 # Usage:
 #   scripts/sprt-blocks.sh classify GAMES_JSON [FILE...]
 #   scripts/sprt-blocks.sh plan GAME CANDIDATE.rs [BASELINE.rs]
+#   scripts/sprt-blocks.sh build GAME CANDIDATE.rs BASELINE
+#   scripts/sprt-blocks.sh calibrate GAME CANDIDATE.rs RUNNER
 #   scripts/sprt-blocks.sh smoke GAME CANDIDATE.rs BASELINE
-#   scripts/sprt-blocks.sh shard-start GAME CANDIDATE.rs BASELINE SHARD
-#   scripts/sprt-blocks.sh shard-finish
-#   scripts/sprt-blocks.sh coordinate GAME CANDIDATE.rs BASELINE
+#   scripts/sprt-blocks.sh check GAME CANDIDATE.rs BASELINE BLOCKS
+#   scripts/sprt-blocks.sh fail GAME CANDIDATE.rs BASELINE BLOCKS REASON
+#   scripts/sprt-blocks.sh verdict
 #
-# How it works. Each of SPRT_RUNNERS shards builds, calibrates itself on its
-# own runner at its own parallelism (ADR 0048, decision 2) and plays, with the
-# arena's `match`, one long tournament of its own seed (--shard), cut into
-# blocks of SPRT_BLOCK_PAIRS seat-swapped pairs. Block n of shard k is a file
-# K-N.jsonl. To stay within the API's limit (1,000 requests an hour for the
-# workflow's token) the shard uploads on a timer, not per block: scripts/
-# sprt-upload/loop.cjs, every UPLOAD_SECONDS (120), uploads one artifact
-# sprt-blocks-GAME-ATTEMPT-K-J, a folder of every block finished since the last
-# upload, and looks for the verdict at the same moments. The coordinator polls every 60 seconds, downloads the new
-# artifacts, takes the complete rounds
-# (round n is block n of every shard), and runs the arena's `sprt-check` over
-# them in a fixed order; a verdict is uploaded as the artifact
-# sprt-verdict-GAME-ATTEMPT, which stops the shards. A shard plays at most
-# ceil(SPRT_MAX_PAIRS / (SPRT_RUNNERS x SPRT_BLOCK_PAIRS)) blocks. A partial
-# re-run of a workflow run ("re-run failed jobs") cannot work: the artifacts
-# are named after the run's attempt, which the jobs not re-run do not share;
-# shard-start and coordinate fail then (PREPARE_ATTEMPT is prepare's attempt).
+# How it works. The pairs of the test are numbered from 0, and a pair's games
+# depend on its number and the test's seed only. They are cut into blocks of
+# SPRT_BLOCK_PAIRS consecutive pairs, which SPRT_RUNNERS runners claim and play
+# one after the other (scripts/sprt-queue.cjs `play`), so that a fast runner
+# plays more of them. The coordinator (`coordinate` there) takes the blocks in
+# the order of their numbers, whoever played them, and has `check` look at the
+# SPRT's bounds after every SPRT_CHECK_PAIRS pairs. So the number of runners
+# and their speeds change how long the test takes, not which games it counts:
+# the verdict is that of the same pairs played on one machine and checked as
+# often. At the cap, SPRT_MAX_PAIRS (rounded up to a check), the test ends.
+# The coordinator's machine plays the smoke test first, while the runners play:
+# a candidate that fails it stops them. A partial re-run of a workflow run
+# ("re-run failed jobs") cannot work: the artifacts are named after the run's
+# attempt, which the jobs not re-run do not share. The workflow refuses it.
 #
 # classify: for the games of the JSON array GAMES_JSON and the added release
 # FILEs of the pull request, prints (and appends to $GITHUB_OUTPUT) three lines:
@@ -37,49 +36,49 @@
 #   parallel_games=["id",...]   the games with more
 #   parallel_candidates={"id":"games/id/releases/x.rs",...}   the candidate of each
 # A game with more than one runner needs TIME_SCALE=auto (calibrated; the
-# runners differ in speed otherwise), SPRT_BLOCK_PAIRS, and exactly one added
-# release: one experiment per pull request. Exit status 1 otherwise.
+# runners differ in speed otherwise), SPRT_BLOCK_PAIRS, SPRT_CHECK_PAIRS (a
+# whole number of blocks), and exactly one added release: one experiment per
+# pull request. Exit status 1 otherwise.
 #
 # plan: checks the game and the files (a game folder name, releases of
 # games/GAME/releases), finds the baseline (BASELINE.rs, else the newest
 # release older than the candidate, else `bot:` and the game's BASELINE_BOT),
-# and prints, also to $GITHUB_OUTPUT: candidate, baseline, baseline_name,
-# runners, shards (a JSON array), block_pairs, blocks (a shard's), seed (the
-# candidate's, ADR 0066) and key (of the kept result: the framework's and the
-# game's code and these two bots; the seed follows from the candidate's name).
+# and prints, also to $GITHUB_OUTPUT: candidate, candidate_name, baseline,
+# baseline_name, runners (a JSON array of numbers), block_pairs, blocks (up to
+# the cap), check_pairs, seed (the candidate's, ADR 0066) and key (of the kept
+# result: the framework's and the game's code and these two bots; the seed
+# follows from the candidate's name).
 #
-# Seed (ADR 0066): the smoke test and every shard take their seed from the
+# Seed (ADR 0066): the smoke test and the SPRT take their seed from the
 # candidate's name, or from SPRT_SEED in the environment when set.
 #
-# smoke: builds, calibrates this machine, and plays the smoke test of
-# scripts/sprt.sh. Writes target/sprt-parallel/head.txt (the report's
-# beginning, with the smoke test) and smoke-status (0 passed, 1 failed). The
-# smoke test's games are kept as records in target/records when RECORDS_SAMPLE
-# is set or by default 10 a step. Exit status 2 on errors only.
+# build: compiles, once for every machine of the run, into
+# target/sprt-parallel/bin: the arena as `arena`, the two bots and the random
+# bot under their names, and the calibration's bot as `calibration`.
 #
-# shard-start: builds, calibrates, compiles the two bots, writes the
-# calibration to target/sprt-parallel/calibration-K.txt, and starts the
-# tournament of shard K in the background (session of its own, log in
-# target/sprt-parallel/player.log). Shard 0 keeps a sample of its games as
-# records in target/records.
+# calibrate: measures this machine at its own parallelism (ADR 0048, decision
+# 2) and writes the arena's options to target/sprt-parallel/options, and its
+# line of the report to target/sprt-parallel/calibration.txt.
 #
-# launch-detached LOG PIDFILE COMMAND...: starts COMMAND as shard-start starts
-# the tournament (for the tests).
+# smoke: calibrates this machine and plays the smoke test of scripts/sprt.sh.
+# Writes target/sprt-parallel/head.txt (the report's beginning, with the smoke
+# test) and smoke-status (0 passed, 1 failed); a failed one is also the
+# result. The games are kept as records in RECORDS_DIR when it is set, a sample
+# of RECORDS_SAMPLE (10). Exit status 2 on errors only.
 #
-# shard-finish: stops the tournament and prints the end of its log. The
-# uploads are scripts/sprt-upload/loop.cjs, run by the workflow in the step
-# after shard-start.
+# check: runs the arena's `sprt-check` over the blocks 0 to BLOCKS - 1 in
+# target/sprt-parallel/blocks. Exit status 0 when they give a verdict: the
+# result is then in target/sprt-result, report.txt, status (0 accepted; 1
+# rejected, inconclusive at the cap, or a candidate's fault; 2 error) and
+# origin. Exit status 4 when they do not yet, 2 on errors.
 #
-# coordinate: polls the run's artifacts, adds up the complete rounds with the
-# arena's `sprt-check`, and writes the result to target/sprt-result:
-# report.txt, status (0 accepted; 1 rejected, inconclusive at the cap, or
-# a candidate fault or failed smoke test; 2 error) and origin. Exit status 0
-# whenever a result was written, 2 on errors before.
+# fail: writes a result of status 2 with the REASON, after BLOCKS blocks.
 #
-# Environment: for coordinate, GH_TOKEN, REPO (owner/name),
-# RUN_ID and RUN_ATTEMPT; SPRT_WORK (target/sprt-parallel), SPRT_RESULT
-# (target/sprt-result), POLL_SECONDS (60, the coordinator's polling),
-# UPLOAD_SECONDS (120, the shards'), RECORDS_SAMPLE (10).
+# verdict: ends with the status of the result, and with 2 when there is none: a
+# test that ends without a word has not accepted its candidate.
+#
+# Environment: SPRT_WORK (target/sprt-parallel), SPRT_RESULT
+# (target/sprt-result), RUN_ID and RUN_ATTEMPT (the result's origin).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -88,6 +87,9 @@ source scripts/lib/evaluation.sh
 
 work="${SPRT_WORK:-target/sprt-parallel}"
 result_dir="${SPRT_RESULT:-target/sprt-result}"
+# A block leaves two artifacts, its claim and its games, or a few more when two
+# runners played it.
+readonly MAX_BLOCKS=400
 
 usage() {
   sed -n '/^# Usage:/,/^# How it works/p' "$0" | sed '$d;s/^# \{0,1\}//' >&2
@@ -117,13 +119,19 @@ emit() { # emit <name>=<value>: to stdout and to $GITHUB_OUTPUT
 
 name_of() { basename "$1" .rs; }
 
+# The name in the games of baseline $1, as `plan` prints it: a release's, or
+# that of the file that `build` makes of a bot of game $game.
+baseline_name() {
+  if [[ $1 == bot:* ]]; then echo "$game-${1#bot:}"; else name_of "$1"; fi
+}
+
 # Sets the shared settings for game $1 and checks the ones a parallel SPRT needs.
 parallel_settings() {
   load_settings "$1"
   TIME_SCALE="${SPRT_TIME_SCALE:-$TIME_SCALE}"
   TIME_TOLERANCE_MS="${SPRT_TIME_TOLERANCE_MS:-$TIME_TOLERANCE_MS}"
   local key
-  for key in SPRT_RUNNERS SPRT_BLOCK_PAIRS SPRT_MAX_PAIRS; do
+  for key in SPRT_RUNNERS SPRT_BLOCK_PAIRS SPRT_CHECK_PAIRS SPRT_MAX_PAIRS; do
     [[ ${!key:-} =~ ^[1-9][0-9]*$ ]] || die "$key must be a positive number (now '${!key:-}') in games/$1/evaluation.env"
   done
   if ((SPRT_RUNNERS < 2)); then
@@ -132,15 +140,25 @@ parallel_settings() {
   if [[ $TIME_SCALE != auto || $TIME_TOLERANCE_MS != auto ]]; then
     die "$1 plays its SPRT over $SPRT_RUNNERS runners, which differ in speed: it needs TIME_SCALE=auto and TIME_TOLERANCE_MS=auto (calibrated, ADR 0048, ADR 0049 decision 8)"
   fi
-  BLOCKS_PER_SHARD=$(((SPRT_MAX_PAIRS + SPRT_RUNNERS * SPRT_BLOCK_PAIRS - 1) / (SPRT_RUNNERS * SPRT_BLOCK_PAIRS)))
+  if ((SPRT_CHECK_PAIRS % SPRT_BLOCK_PAIRS != 0)); then
+    die "SPRT_CHECK_PAIRS ($SPRT_CHECK_PAIRS) must be a whole number of blocks of SPRT_BLOCK_PAIRS ($SPRT_BLOCK_PAIRS) pairs in games/$1/evaluation.env"
+  fi
+  ROUND_BLOCKS=$((SPRT_CHECK_PAIRS / SPRT_BLOCK_PAIRS))
+  if ((SPRT_MAX_PAIRS > MAX_BLOCKS * SPRT_BLOCK_PAIRS)); then
+    die "SPRT_MAX_PAIRS ($SPRT_MAX_PAIRS) is more than $MAX_BLOCKS blocks of SPRT_BLOCK_PAIRS ($SPRT_BLOCK_PAIRS) pairs in games/$1/evaluation.env: each makes two artifacts or more, and GitHub lists only 1,000 of a run"
+  fi
 }
 
-# A partial re-run ("re-run failed jobs") starts a new attempt without running
-# prepare again: the artifacts of the attempts would not match.
-check_attempt() {
-  if [[ -n ${PREPARE_ATTEMPT:-} && ${PREPARE_ATTEMPT} != "${RUN_ATTEMPT:-}" ]]; then
-    die "this is attempt ${RUN_ATTEMPT:-?} of the run but its prepare job ran in attempt $PREPARE_ATTEMPT: a partial re-run cannot work, re-run all jobs"
-  fi
+# Sets game, candidate, cand and the settings from GAME ($1) and CANDIDATE.rs
+# ($2), for every mode after `plan`.
+start() {
+  game="$1"
+  candidate="$2"
+  valid_game "$game" || die "'$game' is not a game name"
+  check_release "$game" "$candidate" "the candidate"
+  parallel_settings "$game"
+  use_candidate_seed "$candidate"
+  cand="$(name_of "$candidate")"
 }
 
 # ---- classify ----------------------------------------------------------
@@ -213,46 +231,65 @@ mode_plan() {
     fi
   fi
   [[ $baseline != "$candidate" ]] || die "the candidate and the baseline are the same file"
-  local baseline_name="${baseline#bot:}"
-  baseline_name="$(name_of "$baseline_name")"
+  local base
+  base="$(baseline_name "$baseline")"
   # A result is kept for the exact code and settings it was obtained with, as
   # in sprt.yml, and for these two bots: a run may test any two releases.
   local hash
   hash="$(git ls-tree -r HEAD -- Cargo.toml Cargo.lock crates scripts "games/$game" | grep -v -e '\.md$' -e "[[:space:]]games/$game/league\.jsonl\$" | sha256sum | cut -c 1-20)"
-  local shards
-  shards="$(seq 0 $((SPRT_RUNNERS - 1)) | paste -sd, -)"
   emit "candidate=$candidate"
   emit "candidate_name=$(name_of "$candidate")"
   emit "baseline=$baseline"
-  emit "baseline_name=$baseline_name"
-  emit "runners=$SPRT_RUNNERS"
-  emit "shards=[$shards]"
+  emit "baseline_name=$base"
+  emit "runners=[$(seq -s, 0 $((SPRT_RUNNERS - 1)))]"
   emit "block_pairs=$SPRT_BLOCK_PAIRS"
-  emit "blocks=$BLOCKS_PER_SHARD"
+  local rounds=$(((SPRT_MAX_PAIRS + SPRT_CHECK_PAIRS - 1) / SPRT_CHECK_PAIRS))
+  emit "blocks=$((rounds * ROUND_BLOCKS))"
+  emit "check_pairs=$SPRT_CHECK_PAIRS"
   emit "seed=$SEED"
-  emit "key=sprt-blocks-$game-$(name_of "$candidate")-$baseline_name-$hash"
+  emit "key=sprt-blocks-$game-$(name_of "$candidate")-$base-$hash"
 }
 
-# ---- shared by smoke and the shards ------------------------------------
+# ---- build and calibrate -----------------------------------------------
 
-# Builds the tools, calibrates this machine (CALIBRATION_JOBS copies at once,
-# the number of CPUs: the games the arena plays at once, ADR 0048), compiles
-# the two bots, and sets baseline_file, cand, base and options. $1 is the
-# candidate, $2 the baseline as `plan` prints it.
-prepare_bots() {
-  local candidate="$1" baseline="$2"
+mode_build() {
+  (($# == 3)) || usage
+  local candidate cand baseline="$3"
+  start "$1" "$2"
+  mkdir -p "$work/bin"
   build_tools "$game"
-  mkdir -p "$work/bin" "$work/calibration"
-  calibrate_settings "$game" "$work/calibration"
-  baseline_file="$baseline"
+  cp "target/release/$game-arena" "$work/bin/arena"
+  local -a files=("$candidate")
   if [[ $baseline == bot:* ]]; then
     bundle_bot "$game" "${baseline#bot:}" "$work"
-    baseline_file="$work/$game-${baseline#bot:}.rs"
+    files+=("$work/$(baseline_name "$baseline").rs")
+  else
+    check_release "$game" "$baseline" "the baseline"
+    files+=("$baseline")
   fi
-  CG_BIN_DIR="$work/bin" scripts/cg-check.sh "$candidate" "$baseline_file" >&2
-  cand="$(name_of "$candidate")"
-  base="$(name_of "$baseline_file")"
-  read -r -a options <<<"$(arena_options)"
+  bundle_bot "$game" random "$work"
+  files+=("$work/$game-random.rs")
+  CG_BIN_DIR="$work/bin" scripts/cg-check.sh "${files[@]}" >&2
+  compile_calibration "$game" "$work/calibration"
+  cp "$work/calibration/bin/$game-$CALIBRATION_BOT" "$work/bin/calibration"
+}
+
+# Calibrates this machine (CALIBRATION_JOBS copies at once, the number of CPUs:
+# the games the arena plays at once, ADR 0048) with the programs of `build`.
+calibrate_machine() {
+  # An artifact does not keep the programs' execution rights.
+  chmod +x "$work"/bin/*
+  CALIBRATION_BIN="$work/bin/calibration" calibrate_settings "$game" "$work/calibration"
+}
+
+mode_calibrate() {
+  (($# == 3)) || usage
+  local candidate cand runner="$3"
+  start "$1" "$2"
+  [[ $runner =~ ^[0-9]{1,2}$ ]] || die "RUNNER must be a number"
+  calibrate_machine
+  arena_options >"$work/options"
+  calibration_line "runner $runner" | tee "$work/calibration.txt"
 }
 
 # One line on a runner's calibration.
@@ -264,30 +301,24 @@ calibration_line() { # calibration_line <label>
 describe_parallel() {
   local percent
   percent="$(awk -v rate="$MAX_TIMEOUT_RATE" 'BEGIN { print rate * 100 }')"
-  echo "opening plies $OPENING_PLIES, seed $SEED (from $SEED_ORIGIN, ADR 0066), timeouts allowed in up to $percent% of games; each runner calibrated to CodinGame's speed and real limit (ADR 0048); the SPRT played in blocks of $SPRT_BLOCK_PAIRS pairs over $SPRT_RUNNERS runners, checked after each round of $((SPRT_RUNNERS * SPRT_BLOCK_PAIRS)) pairs (ADR 0049)"
+  echo "opening plies $OPENING_PLIES, seed $SEED (from $SEED_ORIGIN, ADR 0066), timeouts allowed in up to $percent% of games; each runner calibrated to CodinGame's speed and real limit (ADR 0048); the SPRT played in blocks of $SPRT_BLOCK_PAIRS pairs shared between $SPRT_RUNNERS runners, checked after every $SPRT_CHECK_PAIRS pairs in the order of their numbers (ADR 0074)"
 }
 
 # ---- smoke -------------------------------------------------------------
 
 mode_smoke() {
   (($# == 3)) || usage
-  game="$1"
-  local candidate="$2" baseline="$3"
-  valid_game "$game" || die "'$game' is not a game name"
-  check_release "$game" "$candidate" "the candidate"
-  parallel_settings "$game"
-  use_candidate_seed "$candidate"
-  mkdir -p "$work"
-  local baseline_file cand base
+  local candidate cand base
+  start "$1" "$2"
+  base="$(baseline_name "$3")"
+  calibrate_machine
   local -a options
-  prepare_bots "$candidate" "$baseline"
-  bundle_bot "$game" random "$work"
-  CG_BIN_DIR="$work/bin" scripts/cg-check.sh "$work/$game-random.rs" >&2
+  read -r -a options <<<"$(arena_options)"
   local -a records=()
   if [[ -n ${RECORDS_DIR:-} ]]; then
     records=(--records "$RECORDS_DIR/$cand-smoke" --records-sample "${RECORDS_SAMPLE:-10}")
   fi
-  local head="$work/head.txt" arena="target/release/$game-arena" status=0
+  local head="$work/head.txt" status=0
   {
     echo "Candidate: $cand. Baseline: $base."
     echo "Settings: $(describe_parallel)."
@@ -298,7 +329,7 @@ mode_smoke() {
       echo "Smoke test against $game-random, on a runner calibrated as follows:"
       calibration_line "smoke test"
     } >>"$head"
-    "$arena" match "${options[@]}" ${records[@]+"${records[@]}"} --expect-no-faults-from "$cand" \
+    "$work/bin/arena" match "${options[@]}" ${records[@]+"${records[@]}"} --expect-no-faults-from "$cand" \
       --bot "$cand=$work/bin/$cand" --bot "random=$work/bin/$game-random" \
       --pairs "$SMOKE_PAIRS" --min-score "$SMOKE_MIN_SCORE" \
       --out "$work/$cand-smoke.jsonl" >>"$head" || status=$?
@@ -314,315 +345,91 @@ mode_smoke() {
       echo >>"$head"
     fi
   fi
-  echo "$status" >"$work/smoke-status"
   cat "$head"
-  emit "smoke_status=$status"
-  emit "machine_speed=$MACHINE_SPEED"
-}
-
-# ---- shards ------------------------------------------------------------
-
-# Runs `gh api` with a few tries; prints nothing and fails when it cannot.
-gh_get() {
-  local try
-  for try in 1 2 3; do
-    if gh api "$@" 2>/dev/null; then
-      return 0
-    fi
-    sleep $((try * 3))
-  done
-  return 1
-}
-
-stop_player() {
-  local pid
-  pid="$(cat "$work/player.pid" 2>/dev/null || true)"
-  if [[ -n $pid ]]; then
-    # The tournament leads a session of its own: its bots die with it.
-    kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true
+  if ((status != 0)); then
+    write_result 1 ""
   fi
+  echo "$status" >"$work/smoke-status"
 }
 
-# Starts "$@" in a session of its own, in the background, with its output in
-# $1 and its process id in $2. It keeps no file descriptor of the caller beyond
-# its own three: a wrapper such as `scripts/annotate.sh run` copies stderr
-# through a pipe on a higher descriptor and waits for that pipe's end, so an
-# inherited copy would keep the caller's step running until the command ends
-# (2026-11-04: the SPRT's upload loop started only after every block was played).
-launch_detached() {
-  local log="$1" pidfile="$2"
-  shift 2
-  (
-    for fd in /proc/"$BASHPID"/fd/*; do
-      fd="${fd##*/}"
-      if [[ $fd =~ ^[0-9]+$ ]] && ((fd > 2)); then
-        eval "exec $fd>&-" 2>/dev/null || true
-      fi
-    done
-    exec setsid nohup "$@" >"$log" 2>&1 </dev/null
-  ) &
-  echo "$!" >"$pidfile"
-}
+# ---- check and fail ----------------------------------------------------
 
-mode_shard_start() {
-  (($# == 4)) || usage
-  game="$1"
-  local candidate="$2" baseline="$3" shard="$4"
-  valid_game "$game" || die "'$game' is not a game name"
-  check_release "$game" "$candidate" "the candidate"
-  [[ $shard =~ ^[0-9]+$ ]] || die "SHARD must be a number"
-  parallel_settings "$game"
-  use_candidate_seed "$candidate"
-  check_attempt
-  ((shard < SPRT_RUNNERS)) || die "shard $shard is not one of the $SPRT_RUNNERS runners"
-  mkdir -p "$work/blocks" "$work/upload"
-  local baseline_file cand base
-  local -a options
-  prepare_bots "$candidate" "$baseline"
+# Writes the result: $1 the status, $2 the text after the head and the
+# calibrations (the SPRT's lines, or the reason), empty when the smoke test
+# failed, which is the whole report then.
+write_result() {
+  mkdir -p "$result_dir"
   {
-    echo "shard $shard"
-    calibration_line "shard $shard"
-  } >"$work/calibration-$shard.txt"
-  echo "$game: shard $shard of $SPRT_RUNNERS. $(calibration_line "this runner")"
-  echo "$BLOCKS_PER_SHARD" >"$work/blocks-total"
-  local -a records=()
-  if ((shard == 0)); then
-    records=(--records "target/records/$cand-sprt" --records-sample "${RECORDS_SAMPLE:-10}")
-  fi
-  local pairs=$((BLOCKS_PER_SHARD * SPRT_BLOCK_PAIRS))
-  echo "Settings: $(describe_parallel). This shard plays up to $BLOCKS_PER_SHARD blocks ($pairs pairs)."
-  # No --expect-no-faults: the coordinator decides on faults.
-  launch_detached "$work/player.log" "$work/player.pid" \
-    "target/release/$game-arena" match "${options[@]}" ${records[@]+"${records[@]}"} \
-    --shard "$shard" --block-pairs "$SPRT_BLOCK_PAIRS" --block-dir "$work/blocks" --pairs "$pairs" \
-    --bot "$cand=$work/bin/$cand" --bot "$base=$work/bin/$base"
-  echo "Tournament started (process $(cat "$work/player.pid"))."
-}
-
-mode_shard_finish() {
-  stop_player
-  if [[ -f $work/player.log ]]; then
-    echo "---- the end of the tournament's log ----"
-    tail -n 5 "$work/player.log"
-  fi
-}
-
-# ---- coordinate --------------------------------------------------------
-
-# Downloads the batch artifacts (sprt-blocks-...) not seen yet and puts their
-# blocks into $work/coordinator/blocks, as SHARD-N.jsonl. $1 is `full` to list
-# every page, else the newest page and the next ones only while they hold
-# nothing known.
-fetch_blocks() {
-  local mode="$1" page=1 prefix="sprt-blocks-$game-$RUN_ATTEMPT-" listing id name rest unseen file
-  local dir="$work/coordinator/blocks" tmp="$work/coordinator/unzipped"
-  mkdir -p "$dir"
-  while true; do
-    listing="$(gh_get "repos/$REPO/actions/runs/$RUN_ID/artifacts?per_page=100&page=$page" \
-      --jq '.artifacts[] | select(.expired | not) | [.id, .name] | @tsv')" || {
-      echo "::warning title=SPRT::the artifacts could not be listed; trying again at the next poll"
-      return 0
-    }
-    unseen=0
-    while IFS=$'\t' read -r id name; do
-      [[ -n $id ]] || continue
-      [[ $name == "$prefix"* ]] || continue
-      rest="${name#"$prefix"}"
-      [[ $rest =~ ^[0-9]+-[0-9]+$ ]] || continue
-      if [[ -n ${seen[$id]:-} ]]; then
-        continue
-      fi
-      unseen=$((unseen + 1))
-      rm -rf "$tmp"
-      mkdir -p "$tmp"
-      if gh_get "repos/$REPO/actions/artifacts/$id/zip" >"$work/coordinator/artifact.zip" &&
-        unzip -q -j -d "$tmp" "$work/coordinator/artifact.zip"; then
-        # Only files named SHARD-N.jsonl count; a partial copy never shows.
-        for file in "$tmp"/*.jsonl; do
-          [[ $(basename "$file") =~ ^[0-9]+-[0-9]+\.jsonl$ ]] || continue
-          mv "$file" "$dir/$(basename "$file")"
-        done
-        seen[$id]=1
-      else
-        echo "::warning title=SPRT::artifact $name could not be downloaded; trying again at the next poll"
-      fi
-    done <<<"$listing"
-    # A page of 100 that holds something new may be followed by older ones.
-    if [[ $(grep -c . <<<"$listing" || true) -lt 100 ]]; then
-      break
+    cat "$work/head.txt" 2>/dev/null || true
+    if [[ -n $2 ]]; then
+      echo "Calibration of the runners whose blocks came in:"
+      cat "$work"/calibrations/*.txt 2>/dev/null | sort -V || true
+      echo
+      echo "SPRT against $base, in blocks of $SPRT_BLOCK_PAIRS pairs shared between $SPRT_RUNNERS runners:"
+      echo "$2"
     fi
-    if [[ $mode != full && $unseen -eq 0 ]]; then
-      break
-    fi
-    page=$((page + 1))
-  done
+  } | sed '/^::error title=/d' >"$result_dir/report.txt"
+  echo "${RUN_ID:-local}-${RUN_ATTEMPT:-0}" >"$result_dir/origin"
+  echo "$1" >"$result_dir/status"
+  echo "Result: status $1."
 }
 
-# The number of rounds whose blocks are all downloaded.
-complete_rounds() {
-  local round=0 shard
-  while true; do
-    for ((shard = 0; shard < SPRT_RUNNERS; shard++)); do
-      [[ -s $work/coordinator/blocks/$shard-$round.jsonl ]] || {
-        echo "$round"
-        return 0
-      }
-    done
-    round=$((round + 1))
-  done
-}
-
-# Whether every shard job of this run has ended. Fails when unknown.
-shards_ended() {
-  local listing shard
-  listing="$(gh_get "repos/$REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" \
-    --jq '.jobs[] | [.name, .status] | @tsv')" || return 2
-  for ((shard = 0; shard < SPRT_RUNNERS; shard++)); do
-    grep -qE "Shard $shard \\($game\\)"$'\t'"completed\$" <<<"$listing" || return 1
-  done
-  return 0
-}
-
-# Runs sprt-check over the first $1 rounds; sets check_code and check_output.
+# Runs sprt-check over the first $1 blocks; sets check_code and check_output.
 run_check() {
-  local rounds="$1" round shard
+  local block
   local -a blocks=()
-  for ((round = 0; round < rounds; round++)); do
-    for ((shard = 0; shard < SPRT_RUNNERS; shard++)); do
-      blocks+=(--block "$work/coordinator/blocks/$shard-$round.jsonl")
-    done
+  for ((block = 0; block < $1; block++)); do
+    blocks+=(--block "$work/blocks/$block.jsonl")
   done
   check_code=0
-  check_output="$("target/release/$game-arena" sprt-check "${blocks[@]}" --round-blocks "$SPRT_RUNNERS" \
+  check_output="$("$work/bin/arena" sprt-check "${blocks[@]}" --round-blocks "$ROUND_BLOCKS" --block-pairs "$SPRT_BLOCK_PAIRS" \
     --candidate "$cand" --baseline "$base" \
     --elo0 "$SPRT_ELO0" --elo1 "$SPRT_ELO1" --alpha "$SPRT_ALPHA" --beta "$SPRT_BETA" \
     --max-pairs "$SPRT_MAX_PAIRS" --expect-no-faults-from "$cand" \
     --max-timeout-rate "$MAX_TIMEOUT_RATE" 2>&1)" || check_code=$?
 }
 
-# Gets the shards' calibration lines (artifacts sprt-calibration-...), sorted.
-fetch_calibrations() {
-  local shard id file="$work/coordinator/calibrations.txt"
-  : >"$file"
-  for ((shard = 0; shard < SPRT_RUNNERS; shard++)); do
-    id="$(gh_get "repos/$REPO/actions/runs/$RUN_ID/artifacts?name=sprt-calibration-$game-$RUN_ATTEMPT-$shard&per_page=1" \
-      --jq '.artifacts[0].id // empty')" || id=""
-    if [[ -n $id ]] && gh_get "repos/$REPO/actions/artifacts/$id/zip" >"$work/coordinator/artifact.zip"; then
-      unzip -p "$work/coordinator/artifact.zip" | sed -n '2p' >>"$file" || true
-    else
-      echo "  shard $shard: no calibration found" >>"$file"
-    fi
-  done
-}
-
-# Writes the result: $1 the status, $2 the text after the head and the
-# calibrations (the SPRT's lines, or the reason).
-write_result() {
-  mkdir -p "$result_dir"
-  {
-    cat "$work/head.txt"
-    if [[ ! -f $work/smoke-failed ]]; then
-      echo "Calibration of the SPRT's runners:"
-      cat "$work/coordinator/calibrations.txt"
-      echo
-      echo "SPRT against $base, in blocks of $SPRT_BLOCK_PAIRS pairs over $SPRT_RUNNERS runners:"
-      echo "$2"
-    fi
-  } | sed '/^::error title=/d' >"$result_dir/report.txt"
-  echo "$1" >"$result_dir/status"
-  echo "$RUN_ID-$RUN_ATTEMPT" >"$result_dir/origin"
-  echo "Result: status $1."
-}
-
-mode_coordinate() {
-  (($# == 3)) || usage
-  game="$1"
-  local candidate="$2" baseline="$3"
-  valid_game "$game" || die "'$game' is not a game name"
-  check_release "$game" "$candidate" "the candidate"
-  : "${REPO:?set REPO to owner/name}" "${RUN_ID:?set RUN_ID}" "${RUN_ATTEMPT:?set RUN_ATTEMPT}"
-  parallel_settings "$game"
-  use_candidate_seed "$candidate"
-  check_attempt
-  [[ -f $work/head.txt && -f $work/smoke-status ]] || die "$work has no head.txt or smoke-status: the prepare job's files are missing"
-  cand="$(name_of "$candidate")"
-  if [[ $baseline == bot:* ]]; then
-    base="$game-${baseline#bot:}"
-  else
-    base="$(name_of "$baseline")"
-  fi
-  mkdir -p "$work/coordinator"
-  # The smoke test failed: that is the result, with nothing to wait for.
-  if [[ $(cat "$work/smoke-status") != 0 ]]; then
-    touch "$work/smoke-failed"
-    write_result 1 ""
-    return 0
-  fi
-  declare -gA seen=()
-  local poll=0 checked=0 rounds
-  local poll_seconds="${POLL_SECONDS:-60}"
-  echo "Waiting for the blocks of $SPRT_RUNNERS shards: up to $BLOCKS_PER_SHARD rounds of $((SPRT_RUNNERS * SPRT_BLOCK_PAIRS)) pairs."
-  while true; do
-    poll=$((poll + 1))
-    if ((poll % 10 == 0)); then
-      fetch_blocks full
-    else
-      fetch_blocks newest
-    fi
-    rounds="$(complete_rounds)"
-    if ((rounds > checked)); then
-      run_check "$rounds"
-      checked=$rounds
-      echo "Round $rounds: sprt-check exit $check_code. $(grep -E '^SPRT ' <<<"$check_output" | tail -n 1)"
-      if conclude; then
-        return 0
-      fi
-    fi
-    # The shard jobs are looked at every fourth poll, to spare the API.
-    if ((poll % 4 == 0)) && shards_ended; then
-      # Nothing new will come: a last look at what was uploaded just before.
-      fetch_blocks full
-      rounds="$(complete_rounds)"
-      if ((rounds > checked)); then
-        run_check "$rounds"
-        checked=$rounds
-        if conclude; then
-          return 0
-        fi
-      fi
-      fetch_calibrations
-      local note="error: every shard ended before a verdict ($checked complete rounds counted)."
-      echo "$note"
-      write_result 2 "${check_output:-}
-$note"
-      return 0
-    fi
-    sleep "$poll_seconds"
-  done
-}
-
-# Writes the result and returns 0 when sprt-check's exit status in $check_code
-# is a verdict; returns 1 to go on; writes an error result for any other.
-conclude() {
+mode_check() {
+  (($# == 4)) || usage
+  local candidate cand base check_code check_output
+  start "$1" "$2"
+  base="$(baseline_name "$3")"
+  [[ $4 =~ ^[1-9][0-9]*$ ]] || die "BLOCKS must be a positive number"
+  run_check "$4"
+  echo "$(($4 * SPRT_BLOCK_PAIRS)) pairs: sprt-check exit $check_code. $(grep -E '^SPRT ' <<<"$check_output" | tail -n 1)"
   case $check_code in
-    0)
-      fetch_calibrations
-      write_result 0 "$check_output"
-      return 0
-      ;;
-    1 | 3)
-      fetch_calibrations
-      write_result 1 "$check_output"
-      return 0
-      ;;
-    4) return 1 ;;
+    0) write_result 0 "$check_output" ;;
+    1 | 3) write_result 1 "$check_output" ;;
+    4) exit 4 ;;
     *)
-      fetch_calibrations
-      write_result 2 "$check_output
-error: sprt-check failed (status $check_code)"
-      return 0
+      echo "$check_output" >&2
+      die "sprt-check failed (status $check_code)"
       ;;
   esac
+}
+
+mode_fail() {
+  (($# == 5)) || usage
+  local candidate cand base check_code check_output=""
+  start "$1" "$2"
+  base="$(baseline_name "$3")"
+  [[ $4 =~ ^[0-9]+$ ]] || die "BLOCKS must be a number"
+  if (($4 > 0)); then
+    run_check "$4"
+  fi
+  write_result 2 "${check_output:+$check_output
+}error: $5 ($(($4 * SPRT_BLOCK_PAIRS)) pairs counted)."
+}
+
+mode_verdict() {
+  (($# == 0)) || usage
+  local status
+  status="$(cat "$result_dir/status" 2>/dev/null || true)"
+  if [[ ! $status =~ ^[0-9]+$ ]]; then
+    echo "::error title=SPRT::the test ended without a verdict: look at the steps before this one"
+    exit 2
+  fi
+  exit "$status"
 }
 
 # ---- main --------------------------------------------------------------
@@ -633,11 +440,12 @@ shift
 case $mode in
   classify) mode_classify "$@" ;;
   plan) mode_plan "$@" ;;
+  build) mode_build "$@" ;;
+  calibrate) mode_calibrate "$@" ;;
   smoke) mode_smoke "$@" ;;
-  shard-start) mode_shard_start "$@" ;;
-  launch-detached) launch_detached "$@" ;;
-  shard-finish) mode_shard_finish "$@" ;;
-  coordinate) mode_coordinate "$@" ;;
+  check) mode_check "$@" ;;
+  fail) mode_fail "$@" ;;
+  verdict) mode_verdict "$@" ;;
   *)
     echo "sprt-blocks: unknown mode $mode" >&2
     usage

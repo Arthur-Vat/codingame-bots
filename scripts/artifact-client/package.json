@@ -1,0 +1,9 @@
+{
+  "name": "artifact-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The artifact client of scripts/lib/pair-queue.cjs: installed by screen.yml and sprt-parallel.yml with npm ci --ignore-scripts; every dependency is locked in package-lock.json.",
+  "dependencies": {
+    "@actions/artifact": "2.3.2"
+  }
+}

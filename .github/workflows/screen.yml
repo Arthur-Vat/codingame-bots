@@ -255,11 +255,11 @@ jobs:
           merge-multiple: true
       - name: Install the artifact client
         # The client and its dependencies are locked, with their hashes, in
-        # scripts/sprt-upload/package-lock.json, and installed without install
+        # scripts/artifact-client/package-lock.json, and installed without install
         # scripts: they run with the job's tokens in the process.
         run: |
           mkdir -p "$RUNNER_TEMP/artifact-client"
-          cp scripts/sprt-upload/package.json scripts/sprt-upload/package-lock.json "$RUNNER_TEMP/artifact-client/"
+          cp scripts/artifact-client/package.json scripts/artifact-client/package-lock.json "$RUNNER_TEMP/artifact-client/"
           cd "$RUNNER_TEMP/artifact-client"
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Calibrate
@@ -273,7 +273,7 @@ jobs:
           BLOCKS: ${{ needs.plan.outputs.blocks }}
           BASELINE_NAME: ${{ needs.plan.outputs.baseline_name }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
-          SCREEN_ARTIFACT_LIB: ${{ runner.temp }}/artifact-client/node_modules/@actions/artifact
+          ARTIFACT_LIB: ${{ runner.temp }}/artifact-client/node_modules/@actions/artifact
         with:
           script: |
             await require('./scripts/screen-queue.cjs')(process.env)

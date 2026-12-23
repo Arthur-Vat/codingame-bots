@@ -1,46 +1,42 @@
 name: SPRT in blocks
 
-# The SPRT of one release played in blocks over the game's SPRT_RUNNERS
-# calibrated runners (ADR 0049, decision 1; scripts/sprt-blocks.sh holds the
-# logic). Called by sprt.yml for each game that has a new release and more than
-# one runner; started by hand, it tests any two releases, for example
+# The SPRT of one release played over the game's SPRT_RUNNERS calibrated
+# runners, which share its pairs in blocks (ADR 0074; scripts/sprt-blocks.sh
+# holds the test, scripts/sprt-queue.cjs the sharing). Called by sprt.yml for
+# each game that has a new release and more than one runner; started by hand,
+# it tests any two releases, for example
 #   gh workflow run sprt-parallel.yml -f game=ice-and-fire \
 #     -f candidate=games/ice-and-fire/releases/ice-and-fire-v014.rs \
 #     -f baseline=games/ice-and-fire/releases/ice-and-fire-v013.rs
 # and then never posts a comment.
 #
 # prepare:     the kept-result check (a result of the same code, settings and
-#              bots is reused), the build, and the smoke test against the
-#              random bot, calibrated on its own runner.
-# shard 0..N:  each runner builds, calibrates itself (ADR 0048) and plays a
-#              tournament of its own seed, cut into blocks of SPRT_BLOCK_PAIRS
-#              pairs. Every 2 minutes at most (scripts/sprt-upload/loop.cjs,
-#              one step) it uploads, as one artifact of this run, the blocks
-#              finished since its last upload, and looks for the artifact
-#              sprt-verdict-<game>-<attempt>, at which it stops. The
-#              coordinator downloads the batches while the run goes on
-#              (upload-artifact v4: an artifact is listable and downloadable
-#              as soon as its upload ends). A tournament that finishes no
-#              block for 15 minutes is killed and the shard fails.
-# coordinator: every 60 seconds it downloads the new batches, takes the
-#              complete rounds (round n is block n of every shard) and runs
-#              the arena's sprt-check over them; on a verdict (accepted,
-#              rejected, a candidate fault, the cap), or when every shard has
-#              ended, it uploads sprt-verdict-<game>-<attempt>, keeps the
-#              result as sprt.yml does, posts it when `post` is true, and
-#              fails the job unless the candidate is accepted.
-# Request budget. The token allows about 1,000 REST requests an hour for the
-# repository, and 8 shards of blocks of 10 pairs make about 36 blocks a minute,
-# so blocks are transferred in batches, not one by one. In an hour of a running
-# test: 8 x 30 uploads, 8 x 30 verdict checks, 60 listings and 8 x 30
-# downloads, about 800 requests, counting the uploads although the artifact
-# service they use is not the REST API (the real count is about 560, with 15
-# listings of the jobs). Most tests end in a fraction of an hour.
+#              bots is reused), and the programs of the run, compiled once.
+# runner 0..N: each calibrates itself (ADR 0048), then claims blocks of pairs
+#              and plays them, one after the other, and hands each one in as an
+#              artifact of this run. It looks for the verdict at the same time,
+#              and stops at it.
+# coordinator: plays the smoke test against the random bot, calibrated on its
+#              own machine, while the runners play. Then it takes the blocks in
+#              the order of their numbers, checks the test's bounds after every
+#              SPRT_CHECK_PAIRS pairs, and on a verdict (accepted, rejected, a
+#              candidate fault, the cap) or an error hands in the result as
+#              sprt-verdict-<game>-<attempt>-<try>, keeps it as sprt.yml does,
+#              posts it when `post` is true, and fails the job unless the candidate
+#              is accepted.
 #
-# Artifacts of a run are named after the game and the run's attempt, so that
-# two games of one run, or a re-run, do not collide. Re-run ALL jobs, never
-# only the failed ones: prepare would not run again and its attempt would no
-# longer match the others' (the shards and the coordinator say so and fail).
+# GitHub's client lists 1,000 artifacts of a run at most, whatever made them.
+# One test makes about 800 at its cap; when the run holds more, because of
+# another game's test or an earlier attempt, the test ends with an error that
+# says so. Then start a new run instead of a re-run.
+#
+# A runner that fails makes the run fail, whatever the verdict: look at why
+# before running it again. The claims and the blocks go through the artifact
+# service, whose requests do not count against the token's 1,000 REST requests
+# an hour. Artifacts are named after the game and the run's attempt, so that
+# two games of one run, or a re-run, do not collide. Re-run ALL jobs, never only
+# the failed ones: prepare would not run again and its attempt would no longer
+# match the others', which say so and fail.
 on:
   workflow_call:
     inputs:
@@ -101,19 +97,20 @@ jobs:
   prepare:
     name: "Prepare (${{ inputs.game }})"
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
     outputs:
       reused: ${{ steps.cache.outputs.cache-matched-key != '' }}
       matched_key: ${{ steps.cache.outputs.cache-matched-key }}
-      # The shards play when there is no kept result and the smoke test passed.
-      proceed: ${{ steps.cache.outputs.cache-matched-key == '' && steps.smoke.outputs.smoke_status == '0' }}
       candidate: ${{ steps.plan.outputs.candidate }}
       candidate_name: ${{ steps.plan.outputs.candidate_name }}
       baseline: ${{ steps.plan.outputs.baseline }}
       baseline_name: ${{ steps.plan.outputs.baseline_name }}
-      shards: ${{ steps.plan.outputs.shards }}
+      runners: ${{ steps.plan.outputs.runners }}
+      blocks: ${{ steps.plan.outputs.blocks }}
+      block_pairs: ${{ steps.plan.outputs.block_pairs }}
+      check_pairs: ${{ steps.plan.outputs.check_pairs }}
       key: ${{ steps.plan.outputs.key }}
       # A partial re-run cannot work: see the header.
       attempt: ${{ github.run_attempt }}
@@ -147,57 +144,39 @@ jobs:
         if: steps.cache.outputs.cache-matched-key == ''
         with:
           key: ${{ inputs.game }}
-      - name: Smoke test
-        id: smoke
+      - name: Compile the arena and the bots
         if: steps.cache.outputs.cache-matched-key == ''
         env:
           GAME: ${{ inputs.game }}
           CANDIDATE: ${{ steps.plan.outputs.candidate }}
           BASELINE: ${{ steps.plan.outputs.baseline }}
-          # A sample of the games, uploaded with the SPRT's (ADR 0027).
-          RECORDS_DIR: target/records
-        run: scripts/annotate.sh run "Smoke test of $CANDIDATE" scripts/sprt-blocks.sh smoke "$GAME" "$CANDIDATE" "$BASELINE"
-      - name: Keep the smoke test's report
+        run: scripts/annotate.sh run "SPRT of $CANDIDATE, compiling" scripts/sprt-blocks.sh build "$GAME" "$CANDIDATE" "$BASELINE"
+      - name: Hand the programs to the runners
         if: steps.cache.outputs.cache-matched-key == ''
         uses: actions/upload-artifact@v7
         with:
-          name: sprt-prepare-${{ inputs.game }}-${{ github.run_attempt }}
-          path: |
-            target/sprt-parallel/head.txt
-            target/sprt-parallel/smoke-status
+          name: sprt-bin-${{ inputs.game }}-${{ github.run_attempt }}
+          path: target/sprt-parallel/bin
           if-no-files-found: error
           retention-days: 1
-      - name: Keep the smoke test's games
-        if: steps.cache.outputs.cache-matched-key == ''
-        uses: actions/upload-artifact@v7
-        with:
-          name: sprt-smoke-records-${{ inputs.game }}-${{ github.run_attempt }}
-          path: target/records
-          if-no-files-found: ignore
-          retention-days: 1
 
-  shard:
-    name: "Shard ${{ matrix.shard }} (${{ inputs.game }})"
+  runner:
+    name: "Runner ${{ matrix.runner }} (${{ inputs.game }})"
     needs: prepare
-    if: needs.prepare.outputs.proceed == 'true'
+    if: needs.prepare.outputs.reused != 'true'
     runs-on: ubuntu-latest
     # GitHub's limit is 360 minutes.
     timeout-minutes: 340
     permissions:
       contents: read
-      actions: read # to list the run's artifacts
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.prepare.outputs.shards) }}
+        runner: ${{ fromJSON(needs.prepare.outputs.runners) }}
     env:
       GAME: ${{ inputs.game }}
       CANDIDATE: ${{ needs.prepare.outputs.candidate }}
-      BASELINE: ${{ needs.prepare.outputs.baseline }}
-      SHARD: ${{ matrix.shard }}
-      GH_TOKEN: ${{ github.token }}
-      REPO: ${{ github.repository }}
-      RUN_ID: ${{ github.run_id }}
+      RUNNER: ${{ matrix.runner }}
       RUN_ATTEMPT: ${{ github.run_attempt }}
       PREPARE_ATTEMPT: ${{ needs.prepare.outputs.attempt }}
     steps:
@@ -208,53 +187,38 @@ jobs:
             echo "::error title=SPRT::attempt $RUN_ATTEMPT, but prepare ran in attempt $PREPARE_ATTEMPT: a partial re-run cannot work, re-run all jobs"
             exit 1
           fi
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1, master on 2026-11-06
+      - uses: actions/download-artifact@v8
         with:
-          toolchain: ${{ env.CG_RUST }}
-          components: rustfmt
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ inputs.game }}
-          save-if: ${{ matrix.shard == 0 }}
-      - name: Build, calibrate and start the tournament
-        timeout-minutes: 30
-        run: scripts/annotate.sh run "SPRT shard $SHARD" scripts/sprt-blocks.sh shard-start "$GAME" "$CANDIDATE" "$BASELINE" "$SHARD"
-      - name: Keep the calibration
-        uses: actions/upload-artifact@v7
-        with:
-          name: sprt-calibration-${{ inputs.game }}-${{ github.run_attempt }}-${{ matrix.shard }}
-          path: target/sprt-parallel/calibration-${{ matrix.shard }}.txt
-          if-no-files-found: error
-          retention-days: 1
-      # The uploads are one loop in a JavaScript action: the artifact client
-      # (@actions/artifact 2.3.2, March 2025; no action of ours bundles it and
-      # upload-artifact cannot be called from a script) reads
-      # ACTIONS_RUNTIME_TOKEN and ACTIONS_RESULTS_URL, which the runner gives
-      # to actions only, not to `run` steps, and an action cannot run
+          name: sprt-bin-${{ inputs.game }}-${{ github.run_attempt }}
+          path: target/sprt-parallel/bin
       - name: Install the artifact client
         # The client and its dependencies are locked, with their hashes, in
-        # scripts/sprt-upload/package-lock.json, and installed without install
-        # scripts: they run with the job's tokens in the process.
+        # scripts/artifact-client/package-lock.json, and installed without
+        # install scripts: they run with the job's tokens in the process.
         run: |
           mkdir -p "$RUNNER_TEMP/artifact-client"
-          cp scripts/sprt-upload/package.json scripts/sprt-upload/package-lock.json "$RUNNER_TEMP/artifact-client/"
+          cp scripts/artifact-client/package.json scripts/artifact-client/package-lock.json "$RUNNER_TEMP/artifact-client/"
           cd "$RUNNER_TEMP/artifact-client"
           npm ci --ignore-scripts --no-audit --no-fund
-      - name: Upload the blocks as they are finished
-        # The step's time counts from its start, after up to 30 minutes of
-        # build and calibration: 300 ends it before the job's 340.
-        timeout-minutes: 300
+      - name: Calibrate
+        run: scripts/annotate.sh run "SPRT runner $RUNNER" scripts/sprt-blocks.sh calibrate "$GAME" "$CANDIDATE" "$RUNNER"
+      - name: Claim blocks and play them
+        # A JavaScript action, since only actions get the tokens of the
+        # artifact client.
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          SPRT_ARTIFACT_LIB: ${{ runner.temp }}/artifact-client/node_modules/@actions/artifact
+          CANDIDATE_NAME: ${{ needs.prepare.outputs.candidate_name }}
+          BASELINE_NAME: ${{ needs.prepare.outputs.baseline_name }}
+          BLOCKS: ${{ needs.prepare.outputs.blocks }}
+          BLOCK_PAIRS: ${{ needs.prepare.outputs.block_pairs }}
+          # Runner 0 keeps a sample of its games (ADR 0027).
+          RECORDS_DIR: ${{ matrix.runner == 0 && 'target/records' || '' }}
+          ARTIFACT_LIB: ${{ runner.temp }}/artifact-client/node_modules/@actions/artifact
         with:
           script: |
-            await require('./scripts/sprt-upload/loop.cjs')(process.env)
-      - name: Stop the tournament
-        if: ${{ always() }}
-        run: scripts/sprt-blocks.sh shard-finish
-      - name: Add the smoke test's games to shard 0's sample
-        if: ${{ always() && matrix.shard == 0 }}
+            await require('./scripts/sprt-queue.cjs').play(process.env)
+      - name: Add the smoke test's games to the sample
+        if: ${{ always() && matrix.runner == 0 }}
         # There may be none: the smoke test keeps a sample, but not always.
         continue-on-error: true
         uses: actions/download-artifact@v8
@@ -262,9 +226,9 @@ jobs:
           name: sprt-smoke-records-${{ inputs.game }}-${{ github.run_attempt }}
           path: target/records
       - name: Upload a sample of the games
-        # The artifact the archive looks for (scripts/arena-archive.sh). Shard
-        # 0 only; a re-run replaces it.
-        if: ${{ always() && matrix.shard == 0 }}
+        # The artifact the archive looks for (scripts/arena-archive.sh); a
+        # re-run replaces it.
+        if: ${{ always() && matrix.runner == 0 }}
         uses: actions/upload-artifact@v7
         with:
           name: game-records-${{ inputs.game }}
@@ -280,38 +244,27 @@ jobs:
     timeout-minutes: 350
     permissions:
       contents: read
-      actions: read # to list and download the run's artifacts, and its jobs
       pull-requests: write # to post the result as a comment
     env:
       GAME: ${{ inputs.game }}
       CANDIDATE: ${{ needs.prepare.outputs.candidate }}
       BASELINE: ${{ needs.prepare.outputs.baseline }}
-      GH_TOKEN: ${{ github.token }}
-      REPO: ${{ github.repository }}
       RUN_ID: ${{ github.run_id }}
       RUN_ATTEMPT: ${{ github.run_attempt }}
       PREPARE_ATTEMPT: ${{ needs.prepare.outputs.attempt }}
       REUSED: ${{ needs.prepare.outputs.reused }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The candidate plays here, and this job's token may write comments:
+          # it is given to the step that posts, and left nowhere else.
+          persist-credentials: false
       - name: Refuse a partial re-run
         run: |
           if [ "$PREPARE_ATTEMPT" != "$RUN_ATTEMPT" ]; then
             echo "::error title=SPRT::attempt $RUN_ATTEMPT, but prepare ran in attempt $PREPARE_ATTEMPT: a partial re-run cannot work, re-run all jobs"
             exit 1
           fi
-      # The cache comes before the restore and the download: on a partial
-      # match it cleans target/, files included.
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1, master on 2026-11-06
-        if: needs.prepare.outputs.proceed == 'true'
-        with:
-          toolchain: ${{ env.CG_RUST }}
-          components: rustfmt
-      - uses: Swatinem/rust-cache@v2
-        if: needs.prepare.outputs.proceed == 'true'
-        with:
-          key: ${{ inputs.game }}
-          save-if: false
       - name: Restore the kept result
         if: needs.prepare.outputs.reused == 'true'
         uses: actions/cache/restore@v6
@@ -319,21 +272,49 @@ jobs:
           path: target/sprt-result
           key: ${{ needs.prepare.outputs.matched_key }}
           fail-on-cache-miss: true
-      - name: Take the smoke test's report
+      - uses: actions/download-artifact@v8
         if: needs.prepare.outputs.reused != 'true'
-        uses: actions/download-artifact@v8
         with:
-          name: sprt-prepare-${{ inputs.game }}-${{ github.run_attempt }}
-          path: target/sprt-parallel
-      - name: Build the arena
-        if: needs.prepare.outputs.proceed == 'true'
-        run: cargo build --quiet --release --locked -p "$GAME-arena"
-      - name: Add up the blocks as they come
-        id: run
+          name: sprt-bin-${{ inputs.game }}-${{ github.run_attempt }}
+          path: target/sprt-parallel/bin
+      - name: Install the artifact client
+        # The client and its dependencies are locked, with their hashes, in
+        # scripts/artifact-client/package-lock.json, and installed without
+        # install scripts: they run with the job's tokens in the process.
         if: needs.prepare.outputs.reused != 'true'
-        # Ends 5 minutes before the job, so that the steps after it run.
-        timeout-minutes: 345
-        run: scripts/annotate.sh run "SPRT of $CANDIDATE" scripts/sprt-blocks.sh coordinate "$GAME" "$CANDIDATE" "$BASELINE"
+        run: |
+          mkdir -p "$RUNNER_TEMP/artifact-client"
+          cp scripts/artifact-client/package.json scripts/artifact-client/package-lock.json "$RUNNER_TEMP/artifact-client/"
+          cd "$RUNNER_TEMP/artifact-client"
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Smoke test
+        # An error here is reported, and stops the runners, in the next steps.
+        if: needs.prepare.outputs.reused != 'true'
+        timeout-minutes: 30
+        env:
+          # A sample of the games, uploaded with the SPRT's (ADR 0027).
+          RECORDS_DIR: target/records
+        run: scripts/annotate.sh run "Smoke test of $CANDIDATE" scripts/sprt-blocks.sh smoke "$GAME" "$CANDIDATE" "$BASELINE"
+      - name: Keep the smoke test's games
+        if: ${{ !cancelled() && needs.prepare.outputs.reused != 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: sprt-smoke-records-${{ inputs.game }}-${{ github.run_attempt }}
+          path: target/records
+          if-no-files-found: ignore
+          retention-days: 1
+      - name: Add up the blocks as they come
+        if: ${{ !cancelled() && needs.prepare.outputs.reused != 'true' }}
+        # Ends before the job, so that the steps after it run.
+        timeout-minutes: 310
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CHECK_PAIRS: ${{ needs.prepare.outputs.check_pairs }}
+          BLOCK_PAIRS: ${{ needs.prepare.outputs.block_pairs }}
+          ARTIFACT_LIB: ${{ runner.temp }}/artifact-client/node_modules/@actions/artifact
+        with:
+          script: |
+            await require('./scripts/sprt-queue.cjs').coordinate(process.env)
       - name: Read the result
         id: result
         if: ${{ !cancelled() }}
@@ -341,15 +322,6 @@ jobs:
           if [ -f target/sprt-result/status ]; then
             echo "status=$(cat target/sprt-result/status)" >>"$GITHUB_OUTPUT"
           fi
-      - name: Tell the shards
-        # They stop at this artifact; an error result stops them too.
-        if: ${{ !cancelled() && needs.prepare.outputs.reused != 'true' && steps.result.outputs.status != '' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: sprt-verdict-${{ inputs.game }}-${{ github.run_attempt }}
-          path: target/sprt-result
-          if-no-files-found: error
-          retention-days: 5
       - name: Keep the result
         # Status 2 is an error, not a verdict: keep no result.
         if: ${{ !cancelled() && needs.prepare.outputs.reused != 'true' && (steps.result.outputs.status == '0' || steps.result.outputs.status == '1') }}
@@ -368,7 +340,11 @@ jobs:
             echo '```'
             cat target/sprt-result/report.txt
             echo '```'
-          } >>"$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Annotate an error
+        # Status 2: the test could not be played to a verdict, or its smoke test.
+        if: ${{ !cancelled() && steps.result.outputs.status == '2' }}
+        run: scripts/annotate.sh file "SPRT of $CANDIDATE" target/sprt-result/report.txt
       - name: Post the result on the pull request
         # Posted once per result, also when an earlier run produced it. A
         # failure to post does not change the verdict: the result is in the
@@ -379,6 +355,8 @@ jobs:
           && github.event.pull_request.head.repo.full_name == github.repository }}
         continue-on-error: true
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           REUSED_KEY: ${{ needs.prepare.outputs.matched_key }}
@@ -407,5 +385,6 @@ jobs:
             exit 1
           fi
       - name: Verdict
-        if: ${{ !cancelled() && steps.result.outputs.status != '' }}
-        run: exit "$(cat target/sprt-result/status)"
+        # Always: a test without a result has not accepted its candidate.
+        if: ${{ !cancelled() }}
+        run: scripts/sprt-blocks.sh verdict

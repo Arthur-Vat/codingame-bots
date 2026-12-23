@@ -12,6 +12,7 @@ repo_root="$PWD"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY GITHUB_RUN_ID EXPERIMENT ARENA
+export SETTLE_MS=0
 unset GAME BOT VARIANTS BASELINE PAIRS RUNNERS SEED RUNS_ON BLOCKS
 
 checks=0
@@ -274,7 +275,7 @@ ARENA
 chmod +x "$share/bin/arena"
 queue() { # queue <runner> <ms a pair>: one runner, in the background
   RUNNER="$1" TOY_MS="$2" VARIANTS="$variants" BLOCKS="$blocks" BASELINE_NAME=toy-v002 RUN_ATTEMPT=1 \
-    SCREEN_WORK="$share" SCREEN_DRY_DIR="$claims" SCREEN_DRY_DELAY="${delay:-0}" POLL_MS=5 \
+    SCREEN_WORK="$share" DRY_DIR="$claims" DRY_DELAY="${delay:-0}" POLL_MS=5 \
     timeout 30 node "$repo_root/scripts/screen-queue.cjs" >"$tmp_dir/queue-$1.log" 2>&1
 }
 fresh() { # fresh <claims folder>: no claim and no result yet
@@ -341,37 +342,49 @@ fi
 # one created first keeps the block, at the same time the lower-numbered one.
 rival() { # rival <description> <our runner> <rival> <its time> <pairs we play>
   fresh rival
+  [[ -z ${behind:-} ]] || touch "$claims/behind"
   local variants='[{"variant":"a"}]' blocks='[[0,5],[5,3]]' delay=400 pid now
   queue "$2" 1 &
   pid=$!
   for _ in {1..500}; do
-    [[ ! -s $claims/hidden-screen-claim-1-0-0-$2 ]] || break
+    [[ ! -s $claims/hidden-screen-claim-1-0-0-$2/.at ]] || break
     sleep 0.01
   done
-  now="$(cat "$claims/hidden-screen-claim-1-0-0-$2")"
-  echo "$((now + $4))" >"$claims/screen-claim-1-0-0-$3"
+  now="$(cat "$claims/hidden-screen-claim-1-0-0-$2/.at")"
+  mkdir "$claims/hidden-rival"
+  echo "$((now + $4))" >"$claims/hidden-rival/.at"
+  if [[ -n ${after:-} ]]; then
+    until [[ -d $claims/screen-claim-1-0-0-$2 ]]; do sleep 0.01; done
+  fi
+  mv "$claims/hidden-rival" "$claims/screen-claim-1-0-0-$3"
   status=0
   wait "$pid" || status=$?
   expect "$1: status" "$status" 0
   expect "$1" "$(played a | tr '\n' ' ')" "$5"
+  # A claim that lost is deleted, and one that holds stays.
+  expect "$1: our claim" "$(find "$claims" -name "screen-claim-1-0-0-$2" | wc -l)" "$([[ $5 == 0* ]] && echo 1 || echo 0)"
 }
 rival "an earlier claim" 0 1 -1000 "5 6 7 "
 rival "a later claim" 0 1 1000 "0 1 2 3 4 5 6 7 "
 rival "at the same time, higher" 0 1 0 "0 1 2 3 4 5 6 7 "
 rival "at the same time, lower" 1 0 0 "5 6 7 "
+# It may show a little after ours: the runner waits before it looks.
+after=1 SETTLE_MS=1500 rival "an earlier claim that shows late" 0 1 -1000 "5 6 7 "
+# A list may be behind, without our own claim: the runner lists again.
+behind=1 rival "a list that is behind" 0 1 -1000 "5 6 7 "
 
 # The list of the claims fails after ours is made: its block is played, and the
 # runner goes on. The arena gets none of the action's tokens.
 fresh mute
-touch "$claims/mute"
+echo 3 >"$claims/mute"
 export ACTIONS_RUNTIME_TOKEN=secret1 GITHUB_TOKEN=secret2
 status=0
 env 'INPUT_GITHUB-TOKEN=secret3' bash -c 'exec "$@"' _ env RUNNER=0 TOY_MS=1 VARIANTS='[{"variant":"a"}]' \
-  BLOCKS='[[0,5],[5,3]]' BASELINE_NAME=toy-v002 RUN_ATTEMPT=1 SCREEN_WORK="$share" SCREEN_DRY_DIR="$claims" POLL_MS=5 \
+  BLOCKS='[[0,5],[5,3]]' BASELINE_NAME=toy-v002 RUN_ATTEMPT=1 SCREEN_WORK="$share" DRY_DIR="$claims" POLL_MS=5 \
   timeout 30 node "$repo_root/scripts/screen-queue.cjs" >"$tmp_dir/queue-0.log" 2>&1 || status=$?
 unset ACTIONS_RUNTIME_TOKEN GITHUB_TOKEN
 expect "no list after a claim: status" "$status" 0
-contains "no list after a claim" "$(cat "$tmp_dir/queue-0.log")" "no list, for the test"
+contains "no list after a claim" "$(cat "$tmp_dir/queue-0.log")" "keeps its block without having read the claims: no list, for the test"
 expect "no list after a claim: every pair" "$(played a | tr '\n' ' ')" "0 1 2 3 4 5 6 7 "
 contains "the arena's environment" "$(cat "$share/results/a-0.txt")" "a done with"
 contains "the arena's environment" "$(cat "$share/results/a-0.txt")" "tokens: 0"
