@@ -47,6 +47,7 @@ codingame-bots/
 │  ├─ check.sh              the local checks CI would run for a branch's changes, chosen by ci-scopes.sh (ADR 0054)
 │  ├─ check-docs.sh         indexes, status lines and links match the repository; agents declare model and tools; workflows and scripts are listed
 │  ├─ codingame.sh          downloads our CodinGame ranking games and a leaderboard snapshot of a game into a data directory (ADR 0056), and plays test-game batches (ADR 0057)
+│  ├─ submit-release.sh     submits a frozen release or probe to CodinGame on the owner's approval (a dry run without --submit), follows its ranking and records its rank in the journal (ADR 0047, ADR 0060)
 │  ├─ codingame-token.sh    for the owner's computer: makes the collection's CodinGame token and stores it as the secret of the environment `codingame` (ADR 0058)
 │  ├─ codingame-summary.sh  the job summary of a run of the collection workflow (ADR 0058)
 │  ├─ pr-hygiene.sh         pull request titles (ADR 0022) and labels from changed paths
