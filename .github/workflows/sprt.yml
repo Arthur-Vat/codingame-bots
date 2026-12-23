@@ -14,7 +14,7 @@ name: SPRT
 # nightly league (LEAGUE_NIGHTLY=true in its evaluation.env, ADR 0049) has
 # no league job: its release merges on the SPRT, and the ratings arrive
 # overnight (league-nightly.yml). A game with more than one runner for its
-# SPRT (SPRT_RUNNERS in its evaluation.env, ADR 0049) plays it in
+# SPRT (SPRT_RUNNERS in its evaluation.env, ADR 0074) plays it in
 # sprt-parallel.yml, in blocks over calibrated runners, instead of the `sprt`
 # job; its pull request adds one release. The check
 # `SPRT passed` fails unless every step of every game passes, the new

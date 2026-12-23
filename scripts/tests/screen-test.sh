@@ -352,6 +352,9 @@ rival() { # rival <description> <our runner> <rival> <its time> <pairs we play>
   now="$(cat "$claims/hidden-screen-claim-1-0-0-$2/.at")"
   mkdir "$claims/hidden-rival"
   echo "$((now + $4))" >"$claims/hidden-rival/.at"
+  if [[ -n ${after:-} ]]; then
+    until [[ -d $claims/screen-claim-1-0-0-$2 ]]; do sleep 0.01; done
+  fi
   mv "$claims/hidden-rival" "$claims/screen-claim-1-0-0-$3"
   status=0
   wait "$pid" || status=$?
@@ -362,6 +365,8 @@ rival "an earlier claim" 0 1 -1000 "5 6 7 "
 rival "a later claim" 0 1 1000 "0 1 2 3 4 5 6 7 "
 rival "at the same time, higher" 0 1 0 "0 1 2 3 4 5 6 7 "
 rival "at the same time, lower" 1 0 0 "5 6 7 "
+# It may show a little after ours: the runner waits before it looks.
+after=1 SETTLE_MS=1500 rival "an earlier claim that shows late" 0 1 -1000 "5 6 7 "
 
 # The list of the claims fails after ours is made: its block is played, and the
 # runner goes on. The arena gets none of the action's tokens.
