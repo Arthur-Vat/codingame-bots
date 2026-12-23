@@ -6,7 +6,6 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
-- **2026-12-23, [Arthur-Vat/codingame-bots#501](https://github.com/Arthur-Vat/codingame-bots/pull/501), step 1 of the workflow plan below:** standing rules in `CLAUDE.md`, ADR 0071, effort levels of the agents. Approval to merge.
 - **2026-12-23, two decisions of the workflow plan:** (a) judge a campaign on one fixed-size run on new maps, plus a fixed number of games against zasmu per release, the SPRT staying the gate for a merge (recommended; v046 took four SPRTs, +25.0, +15.0, +33.4 and +52.5, while fixed-size games said about +38); (b) records-only pull requests: carried by the next experiment's (recommended), or a standing approval once checks are green (changes ADR 0023).
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
@@ -14,8 +13,8 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 **Workflow and documentation plan (owner, 2026-12-23).** One pull request per step, each on the owner's go-ahead:
 
-1. Rules and agents: #501, above. This file cut to one page: done.
-2. Hooks: refuse a push to a pull request's branch while its SPRT runs; refuse edits to released files once merged.
+1. Rules and agents, and this file cut to one page: done, merged as #501 (bd37c1e21).
+2. **Next.** Hooks: refuse a push to a pull request's branch while its SPRT runs; refuse edits to released files once merged.
 3. Finding things: a root `.ignore` for the frozen copies, research CSVs and review data; a short `CLAUDE.md` in each game folder and in `studio/`; a code map of the plan bot.
 4. Smaller documents: a shorter Ice and Fire README (103 KB) and journal index; past experiments by theme, with the findings below that are not in the journal; long one-line paragraphs split, and a maximum line length in `scripts/check-docs.sh`.
 5. Release records: each release's results written once in its journal entry, the tables generated from it (needs a decision record); one script to submit, poll, read the rank and record it.
@@ -29,6 +28,8 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Follow-ups
 
+- **How pull requests are merged:** ADR 0023 (decision 4) and the skill `github-api` say a merge commit; most merges since 2026-12-17, #501 included, were squashed. The owner chooses: back to merge commits, or a new record for squashing.
+- About 150 worktrees of finished branches are left on the machine of the long session (session_014KgfM3mqiq8PPjH6iFaj1D), and one stash: to clean there, after checking that each branch is merged or archived.
 - **v046's surprise check** (skill `deliver-release`). Its first 160 games were stored before its submission lines reached `main`: they may need `scripts/codingame.sh fetch --backfill-releases`. The table stops at v039: v040 to v045 are missing too.
 - **The nightly league is off** since 2026-12-17 (`disabled_manually`). Before it is enabled again, Ice and Fire's file on `league-results` must restart from `main`'s fresh replay (#494); that push needs the owner's permission.
 - **The CodinGame collection often ends red** (6 of its last 8 runs on 2026-12-23) because the replays of a few zasmu games cannot be fetched (936507381 and 936507810 first, error 422). The other games are played and stored. To fix: skip a replay that keeps failing.
