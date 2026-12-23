@@ -1,0 +1,38 @@
+# Read by ripgrep, and so by Claude Code's Grep tool. Git does not read it.
+# It hides what drowns a search for the code that matters: frozen copies of
+# bots and bulky measured data. Markdown and the sources stay searchable.
+#
+# To search something hidden on purpose, name it as the path to search: a
+# file, or a releases/, readable/, probes/ or records/ folder. Inside another
+# folder the data files stay hidden: run rg with --no-ignore-dot (or -u), or
+# give a glob that names them (-g '*.csv'), which overrides this file.
+#
+# The patterns name no parent folder where possible: ripgrep 14 does not apply
+# such a pattern of this file when the search starts in a subfolder.
+
+# Frozen copies of whole bots (releases, their readable copies, probes): the
+# same code many times over.
+releases/
+readable/
+probes/
+
+# Measured data: tables, banks of positions, league results and the game
+# records and summaries of the reviews.
+*.csv
+*.tsv
+*.bank
+*.judge
+*.surprise
+speed-bank.txt
+league.jsonl
+records/
+*.summary.json
+testdata/
+
+# The plots of the studies. The studio's SVG artwork is a source and stays
+# searchable, so this one needs its folder: it applies to a search from the
+# root or inside research/ only.
+**/research/**/*.svg
+
+# npm lockfiles: thousands of lines, made by npm.
+package-lock.json
