@@ -24,8 +24,9 @@ An SPRT differs from a fixed-size run in one way that matters: it stops, so whic
 
 ## Consequences
 
-- TRIALS
-- Some pairs are still played for nothing: those in progress when the verdict comes, about 200 with 8 runners, whatever the length of the test. More runners would shorten a test and waste more: in a simulation with the runners' measured speeds, a test of 720 pairs takes 2.0 minutes of play with 8 runners and 1.4 with 16, one of 3,040 pairs 7.1 and 3.8.
+- A test is over sooner. Of two SPRTs of A Code of Ice and Fire that counted 720 pairs each, the one before this record had its verdict 8 minutes 37 seconds after it started (run 50501745222), the one after it 3 minutes 29 (run 51456550172). In 10 minutes, 3,120 pairs were counted (run 51457786270), where 1,440 were (run 50563215737).
+- Of the pairs played, 80% counted in that test of 720 pairs, 92% in that of 3,120.
+- Some pairs are still played for nothing: those in progress when the verdict comes, 190 to 300 in the trials with 8 runners, whatever the length of the test. More runners would shorten a test and waste more: in a simulation with the runners' measured speeds, a test of 720 pairs takes 2.0 minutes of play with 8 runners and 1.4 with 16, one of 3,040 pairs 7.1 and 3.8.
 - A candidate's SPRT plays other games than it would have before this record, since a pair's seed no longer comes from its runner. Earlier results stand.
 - A candidate that fails its smoke test costs a minute or two of the 8 runners, where it cost none.
-- The arena's options that played one runner's tournament in blocks are gone (`match --shard`, `--block-pairs`, `--block-dir`), and `sprt-check` refuses a game that is in two blocks.
+- The arena's options that played one runner's tournament in blocks are gone (`match --shard`, `--block-pairs`, `--block-dir`), and `sprt-check` refuses a game that is in two blocks, and a block that does not hold exactly its own pairs.

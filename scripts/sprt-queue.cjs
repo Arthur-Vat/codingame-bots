@@ -40,7 +40,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { openStore, Claims, before, playBlocks, withoutTokens, sleep, main } = require('./lib/pair-queue.cjs');
+const { openStore, FullList, Claims, before, playBlocks, withoutTokens, sleep, guarded, main } = require('./lib/pair-queue.cjs');
 
 // A runner asks for one of this many lowest free blocks, at random: the lowest
 // ones are waited for, but runners that all ask for the same get in each
@@ -258,6 +258,7 @@ async function count(env, store, name, work, check) {
       const fetched = await Promise.allSettled([...wanted].map(([block, [artifact, runner]]) => fetch(artifact, block, runner)));
       for (const { reason } of fetched) if (reason) console.log(`A block could not be downloaded, next try in ${poll / 1000} s: ${reason.message}`);
     } catch (error) {
+      if (error instanceof FullList) throw error;
       console.log(`The artifacts could not be listed, next try in ${poll / 1000} s: ${error.message}`);
     }
     const last = run;
@@ -275,10 +276,10 @@ async function count(env, store, name, work, check) {
   }
 }
 
-module.exports = { play, coordinate };
+module.exports = { play: guarded(play), coordinate: guarded(coordinate) };
 
 if (require.main === module) {
-  const mode = { play, coordinate }[process.argv[2]];
+  const mode = module.exports[process.argv[2]];
   main(async () => {
     if (!mode) throw new Error('usage: node scripts/sprt-queue.cjs play|coordinate');
     await mode();

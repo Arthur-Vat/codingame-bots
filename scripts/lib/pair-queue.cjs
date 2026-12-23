@@ -25,11 +25,25 @@
 // these scripts through actions/github-script. Its requests are not the REST
 // API's, whose limit is 1,000 an hour. Tokens are never printed.
 //
+// What the client does not say, so this file does:
+// - When a connection drops in the middle of an answer, its promise never
+//   settles, and Node, with nothing left to wait for, ends with status 0. The
+//   coordinator of run 51460513574 ended so, green and without a verdict. So
+//   every request has a time limit (REQUEST_SECONDS, 60), a list is asked for
+//   again (it changes nothing), and `guarded` keeps the exit status at 1 until
+//   the work is done.
+// - It lists 1,000 artifacts of a run at most, without a word about the others:
+//   in the same run, which made 1,800, 55 of the 480 blocks never showed. A
+//   list that long is an error, and a runner deletes the claims it lost, so that
+//   a block leaves two artifacts and not one more for each runner that asked.
+//
 // For tests, DRY_DIR is a folder where folders stand for the artifacts, each
 // showing DRY_DELAY ms (0) after it is created. A file `broken` in it makes
-// every `put` of a claim fail, a file `mute` the next `list` that follows one,
-// a file `behind` makes that list show no claim, and a file `refuse` that holds a number that many `put`s of games
-// or of a verdict.
+// every `put` of a claim fail; a file `mute` that holds a number, that many
+// `list`s once there is a claim; a file `refuse` that holds a number, that many
+// `put`s of games or of a verdict. A file `behind` makes the next `list` show no
+// claim, and a file `silent` leaves the next one without an answer. LISTED
+// (1000) is the length of a list that is full.
 'use strict';
 
 const fs = require('node:fs');
@@ -43,9 +57,58 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // The run's artifacts: `list` gives the name, the creation time and the id of
 // those that show already, `put` makes one of files (all in the folder `dir`)
-// for `days`, and `get` writes the files of one into the folder `dir`.
+// for `days`, `get` writes the files of one into the folder `dir`, and `drop`
+// deletes one. Each rejects when it has no answer in time.
 function openStore(env) {
-  return env.DRY_DIR ? dryStore(env.DRY_DIR, Number(env.DRY_DELAY ?? 0)) : artifactStore(env.ARTIFACT_LIB);
+  const store = env.DRY_DIR ? dryStore(env.DRY_DIR, Number(env.DRY_DELAY ?? 0)) : artifactStore(env.ARTIFACT_LIB);
+  const limit = Number(env.REQUEST_SECONDS ?? 60) * 1000;
+  const full = Number(env.LISTED ?? 1000);
+  const timed = (request) => (...args) => withLimit(request(...args), limit);
+  return {
+    async list() {
+      for (let attempt = 1; ; attempt++) {
+        let artifacts;
+        try {
+          artifacts = await timed(store.list)();
+        } catch (error) {
+          if (attempt === 3) throw error;
+          console.log(`The artifacts could not be listed (try ${attempt} of 3): ${error.message}`);
+          continue;
+        }
+        if (artifacts.length >= full) throw new FullList(full);
+        return artifacts;
+      }
+    },
+    put: timed(store.put),
+    get: timed(store.get),
+    drop: timed(store.drop),
+  };
+}
+
+// The list of the run's artifacts may lack some: no block can be trusted to be
+// free, or missing.
+class FullList extends Error {
+  constructor(full) {
+    super(`this run has ${full} artifacts or more, and GitHub lists no more than that: start a new run, not a re-run`);
+  }
+}
+
+// `promise`, or a rejection after `ms`. The timer also keeps Node running.
+function withLimit(promise, ms) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer in ${ms / 1000} seconds`)), ms);
+  });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
+// `run`, for which ending before it is done is a failure: see above.
+function guarded(run) {
+  return async (env) => {
+    process.exitCode = 1;
+    await run(env);
+    process.exitCode = 0;
+  };
 }
 
 function artifactStore(lib) {
@@ -62,6 +125,9 @@ function artifactStore(lib) {
     async get(artifact, dir) {
       await client.downloadArtifact(artifact.id, { path: dir });
     },
+    async drop(name) {
+      await client.deleteArtifact(name);
+    },
   };
 }
 
@@ -69,9 +135,16 @@ function dryStore(root, delay) {
   const claims = () => fs.readdirSync(root).filter((name) => /^[a-z]+-claim-/.test(name));
   return {
     async list() {
+      const silent = path.join(root, 'silent');
+      if (fs.existsSync(silent)) {
+        fs.rmSync(silent);
+        return new Promise(() => {});
+      }
       const mute = path.join(root, 'mute');
       if (fs.existsSync(mute) && claims().length > 0) {
-        fs.rmSync(mute);
+        const left = Number(fs.readFileSync(mute, 'utf8')) - 1;
+        if (left > 0) fs.writeFileSync(mute, String(left));
+        else fs.rmSync(mute);
         throw new Error('no list, for the test');
       }
       const behind = path.join(root, 'behind');
@@ -104,6 +177,9 @@ function dryStore(root, delay) {
       for (const file of fs.readdirSync(path.join(root, artifact.name))) {
         if (file !== '.at') fs.copyFileSync(path.join(root, artifact.name, file), path.join(dir, file));
       }
+    },
+    async drop(name) {
+      fs.rmSync(path.join(root, name), { recursive: true });
     },
   };
 }
@@ -155,7 +231,8 @@ class Claims {
     while (free.size > 0) {
       const block = this.choose([...free].sort((a, b) => a - b));
       free.delete(block);
-      await this.store.put(`${this.prefix}${this.groups[group]}${block}-${this.runner}`, this.dir, [this.file]);
+      const name = `${this.prefix}${this.groups[group]}${block}-${this.runner}`;
+      await this.store.put(name, this.dir, [this.file]);
       let same;
       let mine;
       try {
@@ -165,11 +242,15 @@ class Claims {
           mine = same.find((claim) => claim.runner === this.runner);
         }
       } catch (error) {
+        if (error instanceof FullList) throw error;
         // The others see this claim, so nobody else may play the block.
         console.log(`Runner ${this.runner}: keeps its block without having read the claims: ${error.message}`);
         return block;
       }
       if (!mine || !same.some((claim) => before(claim, mine))) return block;
+      // Another claim is before this one, which says nothing any more. If it
+      // stays, it only takes room.
+      this.store.drop(name).catch(() => {});
     }
     return null;
   }
@@ -289,4 +370,4 @@ function main(run) {
   });
 }
 
-module.exports = { openStore, Claims, before, playBlocks, withoutTokens, sleep, main };
+module.exports = { openStore, FullList, Claims, before, playBlocks, withoutTokens, sleep, guarded, main };

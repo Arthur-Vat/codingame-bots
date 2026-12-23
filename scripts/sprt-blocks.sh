@@ -13,6 +13,7 @@
 #   scripts/sprt-blocks.sh smoke GAME CANDIDATE.rs BASELINE
 #   scripts/sprt-blocks.sh check GAME CANDIDATE.rs BASELINE BLOCKS
 #   scripts/sprt-blocks.sh fail GAME CANDIDATE.rs BASELINE BLOCKS REASON
+#   scripts/sprt-blocks.sh verdict
 #
 # How it works. The pairs of the test are numbered from 0, and a pair's games
 # depend on its number and the test's seed only. They are cut into blocks of
@@ -73,6 +74,9 @@
 #
 # fail: writes a result of status 2 with the REASON, after BLOCKS blocks.
 #
+# verdict: ends with the status of the result, and with 2 when there is none: a
+# test that ends without a word has not accepted its candidate.
+#
 # Environment: SPRT_WORK (target/sprt-parallel), SPRT_RESULT
 # (target/sprt-result), RUN_ID and RUN_ATTEMPT (the result's origin).
 set -euo pipefail
@@ -83,6 +87,9 @@ source scripts/lib/evaluation.sh
 
 work="${SPRT_WORK:-target/sprt-parallel}"
 result_dir="${SPRT_RESULT:-target/sprt-result}"
+# A block leaves two artifacts, its claim and its games, or a few more when two
+# runners played it.
+readonly MAX_BLOCKS=400
 
 usage() {
   sed -n '/^# Usage:/,/^# How it works/p' "$0" | sed '$d;s/^# \{0,1\}//' >&2
@@ -137,6 +144,9 @@ parallel_settings() {
     die "SPRT_CHECK_PAIRS ($SPRT_CHECK_PAIRS) must be a whole number of blocks of SPRT_BLOCK_PAIRS ($SPRT_BLOCK_PAIRS) pairs in games/$1/evaluation.env"
   fi
   ROUND_BLOCKS=$((SPRT_CHECK_PAIRS / SPRT_BLOCK_PAIRS))
+  if ((SPRT_MAX_PAIRS > MAX_BLOCKS * SPRT_BLOCK_PAIRS)); then
+    die "SPRT_MAX_PAIRS ($SPRT_MAX_PAIRS) is more than $MAX_BLOCKS blocks of SPRT_BLOCK_PAIRS ($SPRT_BLOCK_PAIRS) pairs in games/$1/evaluation.env: each makes two artifacts or more, and GitHub lists only 1,000 of a run"
+  fi
 }
 
 # Sets game, candidate, cand and the settings from GAME ($1) and CANDIDATE.rs
@@ -411,6 +421,17 @@ mode_fail() {
 }error: $5 ($(($4 * SPRT_BLOCK_PAIRS)) pairs counted)."
 }
 
+mode_verdict() {
+  (($# == 0)) || usage
+  local status
+  status="$(cat "$result_dir/status" 2>/dev/null || true)"
+  if [[ ! $status =~ ^[0-9]+$ ]]; then
+    echo "::error title=SPRT::the test ended without a verdict: look at the steps before this one"
+    exit 2
+  fi
+  exit "$status"
+}
+
 # ---- main --------------------------------------------------------------
 
 (($# >= 1)) || usage
@@ -424,6 +445,7 @@ case $mode in
   smoke) mode_smoke "$@" ;;
   check) mode_check "$@" ;;
   fail) mode_fail "$@" ;;
+  verdict) mode_verdict "$@" ;;
   *)
     echo "sprt-blocks: unknown mode $mode" >&2
     usage

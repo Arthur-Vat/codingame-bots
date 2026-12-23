@@ -361,6 +361,8 @@ rival() { # rival <description> <our runner> <rival> <its time> <pairs we play>
   wait "$pid" || status=$?
   expect "$1: status" "$status" 0
   expect "$1" "$(played a | tr '\n' ' ')" "$5"
+  # A claim that lost is deleted, and one that holds stays.
+  expect "$1: our claim" "$(find "$claims" -name "screen-claim-1-0-0-$2" | wc -l)" "$([[ $5 == 0* ]] && echo 1 || echo 0)"
 }
 rival "an earlier claim" 0 1 -1000 "5 6 7 "
 rival "a later claim" 0 1 1000 "0 1 2 3 4 5 6 7 "
@@ -374,7 +376,7 @@ behind=1 rival "a list that is behind" 0 1 -1000 "5 6 7 "
 # The list of the claims fails after ours is made: its block is played, and the
 # runner goes on. The arena gets none of the action's tokens.
 fresh mute
-touch "$claims/mute"
+echo 3 >"$claims/mute"
 export ACTIONS_RUNTIME_TOKEN=secret1 GITHUB_TOKEN=secret2
 status=0
 env 'INPUT_GITHUB-TOKEN=secret3' bash -c 'exec "$@"' _ env RUNNER=0 TOY_MS=1 VARIANTS='[{"variant":"a"}]' \
@@ -382,7 +384,7 @@ env 'INPUT_GITHUB-TOKEN=secret3' bash -c 'exec "$@"' _ env RUNNER=0 TOY_MS=1 VAR
   timeout 30 node "$repo_root/scripts/screen-queue.cjs" >"$tmp_dir/queue-0.log" 2>&1 || status=$?
 unset ACTIONS_RUNTIME_TOKEN GITHUB_TOKEN
 expect "no list after a claim: status" "$status" 0
-contains "no list after a claim" "$(cat "$tmp_dir/queue-0.log")" "no list, for the test"
+contains "no list after a claim" "$(cat "$tmp_dir/queue-0.log")" "keeps its block without having read the claims: no list, for the test"
 expect "no list after a claim: every pair" "$(played a | tr '\n' ' ')" "0 1 2 3 4 5 6 7 "
 contains "the arena's environment" "$(cat "$share/results/a-0.txt")" "a done with"
 contains "the arena's environment" "$(cat "$share/results/a-0.txt")" "tokens: 0"

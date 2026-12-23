@@ -110,6 +110,11 @@ contains "plan first release" "$output" "baseline_name=toy-greedy"
 SPRT_CHECK_PAIRS=18 run plan toy games/toy/releases/toy-v002.rs
 expect "checks between blocks" "$status" 2
 contains "checks between blocks" "$output" "must be a whole number of blocks"
+SPRT_MAX_PAIRS=2000 run plan toy games/toy/releases/toy-v002.rs
+expect "as many blocks as GitHub can list" "$status" 0
+SPRT_MAX_PAIRS=2001 run plan toy games/toy/releases/toy-v002.rs
+expect "more blocks than GitHub can list" "$status" 2
+contains "more blocks than GitHub can list" "$output" "is more than 400 blocks"
 run plan 'toy/../x' games/toy/releases/toy-v002.rs
 expect "bad game" "$status" 2
 run plan toy 'games/toy/releases/../../../etc/passwd'
@@ -347,6 +352,46 @@ coordinator
 expect "bad block: status" "$status $(verdict)" "0 2"
 contains "bad block: the report" "$(report)" "the check of 4 blocks failed (status 2)"
 unset STALL_SECONDS
+# A list that is full may hide blocks: an error at once, for the coordinator and
+# for the runners.
+fresh full
+claimed 0 0 100; claimed 1 0 100
+LISTED=2 coordinator
+expect "full list: status" "$status $(verdict)" "0 2"
+contains "full list: the report" "$(report)" "GitHub lists no more than that"
+status=0
+LISTED=2 player 0 1 || status=$?
+expect "full list: the runner's status" "$status" 1
+contains "full list: the runner" "$(cat "$tmp_dir/player-0.log")" "no more claims: this run has 2 artifacts or more"
+# A request that is never answered is given up, and the list asked for again.
+fresh silent
+claimed 0 0 100; claimed 1 0 100; claimed 2 0 100; claimed 3 0 100
+handed_in 0 0; handed_in 1 0; handed_in 2 0; handed_in 3 0
+touch "$store/silent"
+REQUEST_SECONDS=0.2 coordinator
+expect "silent request: verdict" "$status $(verdict)" "0 0"
+contains "silent request" "$output" "could not be listed (try 1 of 3): no answer in 0.2 seconds"
+# Node ends with 0 when it has nothing left to wait for: not here.
+status=0
+output="$(node -e 'require(process.argv[1]).guarded(() => new Promise(() => {}))()' "$repo/scripts/lib/pair-queue.cjs" 2>&1)" || status=$?
+expect "work that never ends" "$status" 1
+status=0
+output="$(node -e 'require(process.argv[1]).guarded(async () => {})()' "$repo/scripts/lib/pair-queue.cjs" 2>&1)" || status=$?
+expect "work that is done" "$status" 0
+# The verdict step: only an accepted result ends well.
+for result_status in 0 1 2; do
+  mkdir -p "$result"
+  echo "$result_status" >"$result/status"
+  run verdict
+  expect "verdict step, result $result_status" "$status" "$result_status"
+done
+: >"$result/status"
+run verdict
+expect "verdict step, empty result" "$status" 2
+rm -r "$result"
+run verdict
+expect "verdict step, no result" "$status" 2
+contains "verdict step, no result" "$output" "::error title=SPRT::the test ended without a verdict"
 # A failed smoke test is the result, without a look at the blocks.
 fresh smoke
 touch "$work/bin/smoke-fails"
@@ -405,6 +450,9 @@ contains "hung arena" "$(cat "$tmp_dir/player-0.log")" "the arena finished no ga
 workflow="$repo_root/.github/workflows/sprt-parallel.yml"
 # The artifacts are named after the attempt: every job after the first refuses
 # a partial re-run.
+# The job must fail without a verdict, whatever happened before.
+contains "the workflow always asks for the verdict" "$(cat "$workflow")" "        if: \${{ !cancelled() }}
+        run: scripts/sprt-blocks.sh verdict"
 expect "the workflow refuses partial re-runs" "$(grep -c 'name: Refuse a partial re-run' "$workflow")" 2
 
 if ((failures > 0)); then
