@@ -32,8 +32,8 @@
 // Environment: GAME, RUN_ATTEMPT, BLOCKS (how many), BLOCK_PAIRS, SPRT_WORK
 // (target/sprt-parallel, as sprt-blocks.sh lays it out) and ARTIFACT_LIB (or
 // DRY_DIR). For `play`, RUNNER, CANDIDATE_NAME, BASELINE_NAME, and optionally
-// RECORDS_DIR, RECORDS_SAMPLE (10), POLL_MS (200) and LOOK_SECONDS (10, how
-// often it looks for the verdict). For `coordinate`, CHECK_PAIRS, CANDIDATE,
+// RECORDS_DIR, RECORDS_SAMPLE (10), POLL_MS (200), SETTLE_MS (500) and
+// LOOK_SECONDS (10, how often it looks for the verdict). For `coordinate`, CHECK_PAIRS, CANDIDATE,
 // BASELINE, SPRT_RESULT (target/sprt-result) and optionally POLL_SECONDS (10).
 'use strict';
 
@@ -72,6 +72,7 @@ async function play(env = process.env) {
     blocks: Array.from({ length: Number(env.BLOCKS) }, (_, block) => [block * size, size]),
     runner,
     dir: path.join(work, 'claim'),
+    settle: env.SETTLE_MS,
     choose: (free) => {
       const choice = first ? Math.min(runner, free.length - 1) : Math.floor(Math.random() * Math.min(NEAR, free.length));
       first = false;

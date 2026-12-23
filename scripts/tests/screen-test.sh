@@ -12,6 +12,7 @@ repo_root="$PWD"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY GITHUB_RUN_ID EXPERIMENT ARENA
+export SETTLE_MS=0
 unset GAME BOT VARIANTS BASELINE PAIRS RUNNERS SEED RUNS_ON BLOCKS
 
 checks=0

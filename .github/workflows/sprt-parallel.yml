@@ -335,7 +335,7 @@ jobs:
             echo '```'
             cat target/sprt-result/report.txt
             echo '```'
-          } >>"$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Post the result on the pull request
         # Posted once per result, also when an earlier run produced it. A
         # failure to post does not change the verdict: the result is in the

@@ -6,10 +6,12 @@
 // Claims. A block is claimed by creating the artifact PREFIX...BLOCK-RUNNER,
 // then listing the claims: when another runner's claim on the block was
 // created before, this runner leaves it and takes another. That order is the
-// same for every runner, so somebody always keeps the block. A claim shows
-// about half a second after it is created, so two runners can still both keep
-// a block (3% of the pairs of run 51449609147, with 16 runners): both play
-// it, and one of them counts, by a rule that does not look at the results.
+// same for every runner, so somebody always keeps the block. A claim shows 0.5
+// to 2 seconds after it is asked for, and its time is a whole second, so a
+// runner waits SETTLE_MS (500) before it lists the claims: without that, two
+// runners both kept 5 of the 88 blocks of runs 51456550172 and 51456553927.
+// They still can: both play the block, and one of them counts, by a rule that
+// does not look at the results.
 // (An artifact's name is no lock: GitHub took two of the same name in the
 // same second, run 51446025330.)
 //
@@ -102,8 +104,8 @@ const before = (a, b) => a.at < b.at || (a.at === b.at && a.runner < b.runner);
 // as far as this runner knows. `choose` says which one it asks for among the
 // numbers of the free ones, in order. `seen` gets every list of artifacts.
 class Claims {
-  constructor({ store, prefix, groups, blocks, runner, dir, choose, seen = () => {} }) {
-    Object.assign(this, { store, prefix, groups, blocks, runner, dir, choose, seen });
+  constructor({ store, prefix, groups, blocks, runner, dir, choose, settle = 500, seen = () => {} }) {
+    Object.assign(this, { store, prefix, groups, blocks, runner, dir, choose, settle: Number(settle), seen });
     this.free = groups.map(() => new Set(blocks.keys()));
     this.file = path.join(dir, 'runner');
     fs.mkdirSync(dir, { recursive: true });
@@ -142,6 +144,7 @@ class Claims {
       const block = this.choose([...free].sort((a, b) => a - b));
       free.delete(block);
       await this.store.put(`${this.prefix}${this.groups[group]}${block}-${this.runner}`, this.dir, [this.file]);
+      await sleep(this.settle);
       let claims;
       try {
         claims = await this.refresh();

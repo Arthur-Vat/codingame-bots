@@ -217,7 +217,7 @@ node_status() { # node_status <mode>: scripts/sprt-queue.cjs in the stand-in rep
   timeout 40 node "$repo/scripts/sprt-queue.cjs" "$1"
 }
 export GAME=toy CANDIDATE="$candidate" BASELINE="$baseline" CANDIDATE_NAME=toy-v002 BASELINE_NAME=toy-v001
-export BLOCKS=80 BLOCK_PAIRS=5 CHECK_PAIRS=20 POLL_MS=5 POLL_SECONDS=0.05 LOOK_SECONDS=0.05 RETRY_SECONDS=0.01
+export BLOCKS=80 BLOCK_PAIRS=5 CHECK_PAIRS=20 POLL_MS=5 SETTLE_MS=0 POLL_SECONDS=0.05 LOOK_SECONDS=0.05 RETRY_SECONDS=0.01
 export TOY_ACCEPT=12 TOY_MS=2
 fresh() { # fresh <name>: no artifact, no block and no result yet
   store="$tmp_dir/store-$1"

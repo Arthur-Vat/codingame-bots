@@ -18,7 +18,7 @@
 //   node scripts/screen-queue.cjs
 // Environment: VARIANTS and BLOCKS (the plan's JSON), BASELINE_NAME, RUNNER,
 // RUN_ATTEMPT, SCREEN_WORK (target/screen, as screen.sh lays it out),
-// ARTIFACT_LIB (or DRY_DIR), and optionally POLL_MS (200).
+// ARTIFACT_LIB (or DRY_DIR), and optionally POLL_MS (200) and SETTLE_MS (500).
 'use strict';
 
 const fs = require('node:fs');
@@ -52,6 +52,7 @@ async function run(env = process.env) {
     blocks,
     runner,
     dir: path.join(work, 'claim'),
+    settle: env.SETTLE_MS,
     choose: (free) => nextBlock(free, blocks, rank),
   });
   const bot = (name) => ['--bot', `${name}=${path.join(work, 'bin', name)}`];
