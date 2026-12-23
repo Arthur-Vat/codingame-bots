@@ -123,11 +123,8 @@ run "a=$first b=$work" PAIRS=400
 expect "2 x 400 pairs" "$(plan_value runners | jq length)" 4
 run "a=$first" PAIRS=8000
 expect "8000 pairs" "$(plan_value runners | jq length)" 16
-echo 'SCREEN_RUNS_ON=ubuntu-24.04-arm' >>"$repo/games/toy/evaluation.env"
-run "a=$first"
-expect "the game's machines" "$(plan_value runs_on)" "ubuntu-24.04-arm"
-run "a=$first" RUNS_ON=ubuntu-latest
-expect "the machines asked for" "$(plan_value runs_on)" "ubuntu-latest"
+run "a=$first" RUNS_ON=ubuntu-24.04-arm
+expect "the machines asked for" "$(plan_value runs_on)" "ubuntu-24.04-arm"
 bad "unknown machines" "runs_on must be" "a=$first" RUNS_ON=self-hosted
 out_file="$tmp_dir/output"
 (
@@ -164,6 +161,8 @@ bad "name with a dot" "variant name" "x.y=$first"
 bad "name with a slash" "variant name" "a/b=$first"
 bad "name too long" "variant name" "$(printf 'n%.0s' {1..41})=$first"
 bad "no equal sign" "not NAME=REF" "$first"
+bad "the arena's name" "is the name of a tool" "arena=$first"
+bad "the calibration bot's name" "is the name of a tool" "calibration=$first"
 bad "duplicate names" "used twice" "a=$first a=$work"
 bad "name of the baseline" "baseline's name" "toy-v002=$first"
 bad "no variant" "1 to 8 variants" ""
@@ -265,6 +264,7 @@ const play = () => {
     fs.appendFileSync(out, `{"pair":${pair},"swapped":false}\n{"pair":${pair},"swapped":true}\n`);
   } else if (ended) {
     console.log(`${name} done with ${args.slice(1, 5).join(' ')}`);
+    console.log(`tokens: ${Object.values(process.env).filter((value) => /^secret\d$/.test(value)).length}`);
     process.exit(0);
   }
   setTimeout(play, Number(process.env.TOY_MS));
@@ -359,6 +359,22 @@ rival "an earlier claim" 0 1 -1000 "5 6 7 "
 rival "a later claim" 0 1 1000 "0 1 2 3 4 5 6 7 "
 rival "at the same time, higher" 0 1 0 "0 1 2 3 4 5 6 7 "
 rival "at the same time, lower" 1 0 0 "5 6 7 "
+
+# The list of the claims fails after ours is made: its block is played, and the
+# runner goes on. The arena gets none of the action's tokens.
+fresh mute
+touch "$claims/mute"
+export ACTIONS_RUNTIME_TOKEN=secret1 GITHUB_TOKEN=secret2
+status=0
+env 'INPUT_GITHUB-TOKEN=secret3' bash -c 'exec "$@"' _ env RUNNER=0 TOY_MS=1 VARIANTS='[{"variant":"a"}]' \
+  BLOCKS='[[0,5],[5,3]]' BASELINE_NAME=toy-v002 RUN_ATTEMPT=1 SCREEN_WORK="$share" SCREEN_DRY_DIR="$claims" POLL_MS=5 \
+  timeout 30 node "$repo_root/scripts/screen-queue.cjs" >"$tmp_dir/queue-0.log" 2>&1 || status=$?
+unset ACTIONS_RUNTIME_TOKEN GITHUB_TOKEN
+expect "no list after a claim: status" "$status" 0
+contains "no list after a claim" "$(cat "$tmp_dir/queue-0.log")" "no list, for the test"
+expect "no list after a claim: every pair" "$(played a | tr '\n' ' ')" "0 1 2 3 4 5 6 7 "
+contains "the arena's environment" "$(cat "$share/results/a-0.txt")" "a done with"
+contains "the arena's environment" "$(cat "$share/results/a-0.txt")" "tokens: 0"
 
 # Claims that show late: a block can be played twice, but every pair is played.
 fresh late

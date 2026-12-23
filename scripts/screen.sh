@@ -36,9 +36,8 @@
 # evaluation.env), ARENA (empty for whole games with the game's arena, or
 # `early` for games cut at the early arena's turn with
 # games/GAME/arena/src/bin/GAME-arena-early.rs) and RUNS_ON (ubuntu-latest or
-# ubuntu-24.04-arm; empty for the game's SCREEN_RUNS_ON in evaluation.env, or
-# ubuntu-latest). A bad input is an `::error` annotation and exit status 1. It
-# resolves each REF to a full SHA, checks that the bot exists there, and
+# ubuntu-24.04-arm; empty for ubuntu-latest, ADR 0073 decision 6). A bad input
+# is an `::error` annotation and exit status 1. It resolves each REF to a full SHA, checks that the bot exists there, and
 # prints, also to $GITHUB_OUTPUT: variants (a JSON array of
 # {"variant":NAME,"sha":SHA}), runners (a JSON array of numbers), blocks (a
 # JSON array of [FIRST PAIR, PAIRS]), game, bot, baseline (the file),
@@ -149,7 +148,7 @@ resolve_ref() {
 plan() {
   local game="${GAME:-}" bot="${BOT:-}" variants="${VARIANTS:-}" baseline="${BASELINE:-}"
   local pairs="${PAIRS:-}" runners="${RUNNERS:-}" seed="${SEED:-}" arena="${ARENA:-}"
-  local runs_on="${RUNS_ON:-}"
+  local runs_on="${RUNS_ON:-ubuntu-latest}"
 
   [[ $game =~ $WORD_RE ]] || die "game must be a folder of games/ (letters, digits, - and _)"
   [[ -f games/$game/evaluation.env ]] || die "games/$game/evaluation.env does not exist"
@@ -176,10 +175,6 @@ plan() {
   if [[ -n $runners ]]; then
     [[ $runners =~ ^[1-9][0-9]?$ ]] || die "runners must be a number from 1 to $MAX_RUNNERS"
     ((runners <= MAX_RUNNERS)) || die "runners must be a number from 1 to $MAX_RUNNERS"
-  fi
-  if [[ -z $runs_on ]]; then
-    runs_on="$(sed -n 's/^SCREEN_RUNS_ON=//p' "games/$game/evaluation.env" | head -n 1)"
-    runs_on="${runs_on:-ubuntu-latest}"
   fi
   [[ $runs_on == ubuntu-latest || $runs_on == ubuntu-24.04-arm ]] ||
     die "runs_on must be ubuntu-latest or ubuntu-24.04-arm"
@@ -220,6 +215,8 @@ plan() {
     [[ $name =~ $NAME_RE ]] || die "variant name '$name' must be letters, digits, _ - (1 to 40, starting with a letter or digit)"
     [[ $names != *" $name "* ]] || die "variant name '$name' is used twice"
     [[ $name != "$baseline" ]] || die "variant name '$name' is the baseline's name"
+    # Its program sits beside these two.
+    [[ $name != arena && $name != calibration ]] || die "variant name '$name' is the name of a tool"
     names+="$name "
     [[ $ref =~ ^[A-Za-z0-9][A-Za-z0-9_./-]{0,199}$ && $ref != *..* ]] || die "ref '$ref' of $name is not a commit, a branch or a tag"
     sha="$(resolve_ref "$ref")" || die "ref '$ref' of $name is not a commit, a branch or a tag of this repository"
@@ -290,7 +287,7 @@ bundle() {
   local game="$1" bot="$2" name="$3" rev="$4" sha src package
   check_game "$game"
   [[ $bot =~ $WORD_RE ]] || die "bad bot"
-  [[ $name =~ $NAME_RE ]] || die "bad variant name"
+  [[ $name =~ $NAME_RE && $name != arena && $name != calibration ]] || die "bad variant name"
   [[ $rev =~ ^[A-Za-z0-9][A-Za-z0-9_./^~{}@-]*$ ]] || die "bad revision"
   sha="$(git rev-parse --verify --quiet "$rev^{commit}")" || die "no commit $rev"
   git cat-file -e "$sha:games/$game/bots/$bot/Cargo.toml" 2>/dev/null ||

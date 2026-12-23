@@ -27,8 +27,8 @@ name: Screening
 #             runners there are
 #   arena     empty: whole games; `early`: games cut by the game's early arena
 #             (games/<game>/arena/src/bin/<game>-arena-early.rs)
-#   runs_on   ubuntu-latest or ubuntu-24.04-arm; empty: the game's
-#             SCREEN_RUNS_ON in evaluation.env, or ubuntu-latest
+#   runs_on   ubuntu-latest (the default) or ubuntu-24.04-arm, whose machines
+#             play faster but are not cleared to judge (ADR 0073, decision 6)
 #   experiment  the experiment's name, such as E131, for the report's first
 #             table; letters, digits, `.`, `_` and `-`, up to 40; empty: -
 #
@@ -97,10 +97,10 @@ on:
         required: false
         default: ""
       runs_on:
-        description: "ubuntu-latest or ubuntu-24.04-arm; empty: the game's setting"
+        description: "ubuntu-latest or ubuntu-24.04-arm"
         type: string
         required: false
-        default: ""
+        default: "ubuntu-latest"
       experiment:
         description: "The experiment, such as E131, named in the summary's first table; empty: -"
         type: string
@@ -194,7 +194,10 @@ jobs:
     needs: plan
     runs-on: ${{ needs.plan.outputs.runs_on }}
     timeout-minutes: 30
+    # A variant that does not compile stops the run before any game; the others
+    # are still compiled, to report all of those that do not at once.
     strategy:
+      fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.variants) }}
     env:

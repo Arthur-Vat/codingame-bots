@@ -7,8 +7,9 @@
 // when another runner's claim on the block was created before, this runner
 // leaves it and takes another. That order is the same for every runner, so
 // somebody always keeps the block. A claim shows about half a second after it
-// is created, so two runners can still both keep a block, now and then: both
-// play it, and the summary counts one of them. (An artifact's name is no lock:
+// is created, so two runners can still both keep a block (3% of the pairs of
+// run 51449609147, with 16 runners): both play it, and the summary counts one
+// of them. (An artifact's name is no lock:
 // GitHub took two of the same name in the same second, run 51446025330.)
 //
 // The arena takes the pairs from its standard input (`match
@@ -68,6 +69,11 @@ function artifactClaims(env) {
 function dryClaims(dir, delay) {
   return {
     async list() {
+      const mute = path.join(dir, 'mute');
+      if (fs.existsSync(mute) && fs.readdirSync(dir).some((name) => name.startsWith('screen-claim-'))) {
+        fs.rmSync(mute);
+        throw new Error('no list, for the test');
+      }
       return fs
         .readdirSync(dir)
         .filter((name) => name.startsWith('screen-claim-'))
@@ -130,13 +136,27 @@ class Queue {
       const block = nextBlock([...free].sort((a, b) => a - b), this.blocks, this.rank);
       free.delete(block);
       await this.claims.make(`${this.prefix}${variant}-${block}-${this.runner}`);
-      const same = (await this.refresh()).filter((claim) => claim.variant === variant && claim.block === block);
+      let claims;
+      try {
+        claims = await this.refresh();
+      } catch (error) {
+        // The others see this claim, so nobody else may play the block.
+        console.log(`Runner ${this.runner}: keeps its block without having read the claims: ${error.message}`);
+        return this.blocks[block];
+      }
+      const same = claims.filter((claim) => claim.variant === variant && claim.block === block);
       const mine = same.find((claim) => claim.runner === this.runner);
       const before = (claim) => claim.at < mine.at || (claim.at === mine.at && claim.runner < mine.runner);
       if (!mine || !same.some(before)) return this.blocks[block];
     }
     return null;
   }
+}
+
+// The environment for the arena and the bots, which come from the dispatched
+// refs: without the tokens that the runner gives to actions.
+function withoutTokens(env) {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !/^(ACTIONS_|INPUT_|GITHUB_TOKEN$|GH_TOKEN$)/i.test(name)));
 }
 
 // Counts the lines of a file that grows.
@@ -198,7 +218,7 @@ async function run(env = process.env) {
     const arena = spawn(
       path.join(work, 'bin', 'arena'),
       ['match', ...options, ...bot(name), ...bot(env.BASELINE_NAME), '--pairs-from-stdin', '--out', `${out}.part`],
-      { stdio: ['pipe', fs.openSync(report, 'w'), 'inherit'] },
+      { env: withoutTokens(process.env), stdio: ['pipe', fs.openSync(report, 'w'), 'inherit'] },
     );
     let status = null;
     const exited = new Promise((resolve) => {
