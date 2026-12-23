@@ -6,8 +6,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
-- **2026-12-23, the go-ahead for wave 2** of the workflow plan (below).
-- **2026-12-23, #507 for merging: an SPRT's runners share its pairs (ADR 0074).** Reviewed, findings fixed. To choose, if the owner wants: 16 runners instead of 8 (a test of 720 pairs 2.0 to 1.4 minutes of play, more pairs played for nothing); recommended: stay on 8.
+- **2026-12-23, the go-ahead for the next step** of the workflow plan (below): recommended, the generated tables of ADR 0072, then wave 2.
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
@@ -29,7 +28,7 @@ Proposed order, in three waves (2026-12-23), each on the owner's go-ahead; withi
 
 **Campaigns and runners.** #506 merged on 2026-12-23 (965685fc5, `main` green): a campaign is judged by one run of 8,000 pairs on GitHub, final bot against the release it started from, new maps, no games against zasmu; games against two older releases reported, not judged (ADR 0073). v046 against v045, 8,000 pairs: +39.0 [+34.4, +43.7] on ordinary machines (run 51449609147), +43.0 [+38.3, +47.6] on ARM (51447474897); its SPRT had said +52.5. Ordinary machines stay the default.
 
-**The same sharing for the SPRT (#507, branch `claude/sprt-shared-blocks`, ADR 0074).** The owner on 2026-12-23: "Merge 506 and start the SPRT pull request"; not yet an approval to merge it. A test that counts 720 pairs: 3 min 29 to its verdict instead of 8 min 37. A trial to the cap (51460513574) ended green without a verdict, since GitHub's client lists 1,000 artifacts at most and hangs without an error on a dropped connection; fixed, and shown on 51463334196. `main`'s fixed-size runs have the second fault until this merges, but their summary refuses missing pairs. The trials' settings are on `claude/scratch-runner-speed`, never to merge; the owner can delete that branch (a session gets 403).
+**The same sharing for the SPRT (#507, ADR 0074)** merged on 2026-12-23 (c0ff177cb, `main` green). The owner: "stay on 8 runners". A test that counts 720 pairs: 3 min 29 to its verdict instead of 8 min 37. GitHub's artifact client lists 1,000 artifacts of a run at most and hangs without an error on a dropped connection: a trial to the cap (51460513574) ended green without a verdict; fixed before the merge, shown on 51463334196. Not tried: two games' SPRTs in one run, a re-run after a very long test (both may reach the 1,000, and then end with an error that says so). `claude/scratch-runner-speed` holds the trials' settings, never to merge; the owner can delete it (a session gets 403).
 
 **Records-only pull requests (owner, 2026-12-23, "Agreed"):** carried by the next experiment's pull request. `docs/WORKFLOW.md` and the skill `deliver-release` must say so.
 
