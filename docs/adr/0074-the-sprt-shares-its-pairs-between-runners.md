@@ -20,7 +20,9 @@ An SPRT differs from a fixed-size run in one way that matters: it stops, so whic
 3. **The test itself does not change:** the same bounds, error rates and cap, checked after every 80 pairs as before, so the simulation behind that number still holds (`games/ice-and-fire/evaluation.env`). The number of runners no longer enters it: more runners make a test shorter, and count the same pairs.
 4. **A block that is claimed and never handed in ends the test with an error,** not with a verdict, after 15 minutes. A runner that fails makes the run fail, whatever the verdict.
 5. **The programs are compiled once, and the smoke test runs beside the SPRT,** on the coordinator's machine, which has nothing else to do. A candidate that fails it stops the runners, and that is the result.
-6. **An SPRT stays on 8 of GitHub's ordinary machines.** ARM ones wait for what 0073, decision 6, asks of them.
+6. **A test without a verdict fails,** whatever the reason it ended for: the last step asks for a result, and a request to GitHub that is never answered is given up after a minute.
+7. **A test has at most 400 blocks,** as many as 8,000 pairs make. A block leaves two artifacts, and GitHub's client lists no more than 1,000 of a run: a run that reaches them ends with an error.
+8. **An SPRT stays on 8 of GitHub's ordinary machines.** ARM ones wait for what 0073, decision 6, asks of them.
 
 ## Consequences
 
@@ -29,4 +31,6 @@ An SPRT differs from a fixed-size run in one way that matters: it stops, so whic
 - Some pairs are still played for nothing: those in progress when the verdict comes, 190 to 300 in the trials with 8 runners, whatever the length of the test. More runners would shorten a test and waste more: in a simulation with the runners' measured speeds, a test of 720 pairs takes 2.0 minutes of play with 8 runners and 1.4 with 16, one of 3,040 pairs 7.1 and 3.8.
 - A candidate's SPRT plays other games than it would have before this record, since a pair's seed no longer comes from its runner. Earlier results stand.
 - A candidate that fails its smoke test costs a minute or two of the 8 runners, where it cost none.
+- Decisions 6 and 7 come from a trial made to reach the cap (run 51460513574): past 1,000 artifacts, 55 of its 480 blocks never showed to the coordinator, whose script then ended without an error and without a verdict, and the run was green. The likely cause is a connection dropped in the middle of an answer, which reproduces that ending. With the two rules, a trial to a cap of 400 blocks counted all of them and left 836 artifacts (run 51463334196). Fixed-size runs share the code that gives up a request.
+- A higher cap needs larger blocks.
 - The arena's options that played one runner's tournament in blocks are gone (`match --shard`, `--block-pairs`, `--block-dir`), and `sprt-check` refuses a game that is in two blocks, and a block that does not hold exactly its own pairs.

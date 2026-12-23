@@ -21,9 +21,14 @@ name: SPRT in blocks
 #              the order of their numbers, checks the test's bounds after every
 #              SPRT_CHECK_PAIRS pairs, and on a verdict (accepted, rejected, a
 #              candidate fault, the cap) or an error hands in the result as
-#              sprt-verdict-<game>-<attempt>, keeps it as sprt.yml does, posts
-#              it when `post` is true, and fails the job unless the candidate
+#              sprt-verdict-<game>-<attempt>-<try>, keeps it as sprt.yml does,
+#              posts it when `post` is true, and fails the job unless the candidate
 #              is accepted.
+#
+# GitHub's client lists 1,000 artifacts of a run at most, whatever made them.
+# One test makes about 800 at its cap; when the run holds more, because of
+# another game's test or an earlier attempt, the test ends with an error that
+# says so. Then start a new run instead of a re-run.
 #
 # A runner that fails makes the run fail, whatever the verdict: look at why
 # before running it again. The claims and the blocks go through the artifact

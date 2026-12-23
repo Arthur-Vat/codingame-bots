@@ -439,6 +439,18 @@ status=0
 player 0 1 || status=$?
 expect "no claim: status" "$status" 1
 contains "no claim" "$(cat "$tmp_dir/player-0.log")" "no more claims: no answer, for the test"
+# A claim that fails twice is asked for again, and one whose answer is lost
+# holds: every block is played, once.
+for case in "broken 2 could not claim block" "unheard 1 played 20 pairs."; do
+  read -r file count said <<<"$case"
+  fresh "$file"
+  echo "$count" >"$store/$file"
+  status=0
+  player 0 1 || status=$?
+  expect "$file claims: status" "$status" 0
+  contains "$file claims: the log" "$(cat "$tmp_dir/player-0.log")" "$said"
+  expect "$file claims: blocks" "$(find "$store" -maxdepth 1 -name 'sprt-games-*' -printf '%f\n' | cut -d- -f5 | sort -n | tr '\n' ' ')" "0 1 2 3 "
+done
 # An arena that finishes no game is stopped.
 fresh hung
 status=0

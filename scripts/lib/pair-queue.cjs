@@ -38,12 +38,14 @@
 //   a block leaves two artifacts and not one more for each runner that asked.
 //
 // For tests, DRY_DIR is a folder where folders stand for the artifacts, each
-// showing DRY_DELAY ms (0) after it is created. A file `broken` in it makes
-// every `put` of a claim fail; a file `mute` that holds a number, that many
-// `list`s once there is a claim; a file `refuse` that holds a number, that many
-// `put`s of games or of a verdict. A file `behind` makes the next `list` show no
-// claim, and a file `silent` leaves the next one without an answer. LISTED
-// (1000) is the length of a list that is full.
+// showing DRY_DELAY ms (0) after it is created. Files in it make requests fail:
+// - `broken`: every `put` of a claim, or as many as the number it holds;
+// - `unheard`: the next `put` of a claim, although the claim is made;
+// - `refuse`: as many `put`s of games or of a verdict as the number it holds;
+// - `mute`: as many `list`s, once there is a claim, as the number it holds;
+// - `behind`: the next `list` shows no claim;
+// - `silent`: the next `list` never answers.
+// LISTED (1000) is the length of a list that is full.
 'use strict';
 
 const fs = require('node:fs');
@@ -158,7 +160,13 @@ function dryStore(root, delay) {
         .map((name) => ({ name, id: name, at: Number(fs.readFileSync(path.join(root, name, '.at'), 'utf8')) }));
     },
     async put(name, dir, files) {
-      if (/-claim-/.test(name) && fs.existsSync(path.join(root, 'broken'))) throw new Error('no answer, for the test');
+      const broken = path.join(root, 'broken');
+      if (/-claim-/.test(name) && fs.existsSync(broken)) {
+        const count = Number(fs.readFileSync(broken, 'utf8'));
+        if (count === 1) fs.rmSync(broken);
+        else if (count > 1) fs.writeFileSync(broken, String(count - 1));
+        throw new Error('no answer, for the test');
+      }
       const refuse = path.join(root, 'refuse');
       const left = /-(games|verdict)-/.test(name) && fs.existsSync(refuse) ? Number(fs.readFileSync(refuse, 'utf8')) : 0;
       if (left > 0) {
@@ -171,6 +179,11 @@ function dryStore(root, delay) {
       fs.writeFileSync(path.join(hidden, '.at'), String(Date.now()));
       await sleep(delay);
       fs.renameSync(hidden, path.join(root, name));
+      const unheard = path.join(root, 'unheard');
+      if (/-claim-/.test(name) && fs.existsSync(unheard)) {
+        fs.rmSync(unheard);
+        throw new Error('answer lost, for the test');
+      }
     },
     async get(artifact, dir) {
       fs.mkdirSync(dir, { recursive: true });
@@ -224,15 +237,18 @@ class Claims {
   }
 
   // Claims a block of `group` and returns its number, or null when none is
-  // free.
+  // free. A claim that fails may have been made all the same: it holds when it
+  // shows, and else the block is free again. Three in a row are an error.
   async claim(group) {
     const free = this.free[group];
+    let failures = 0;
     await this.refresh();
     while (free.size > 0) {
       const block = this.choose([...free].sort((a, b) => a - b));
       free.delete(block);
       const name = `${this.prefix}${this.groups[group]}${block}-${this.runner}`;
-      await this.store.put(name, this.dir, [this.file]);
+      let failure = null;
+      await this.store.put(name, this.dir, [this.file]).catch((error) => (failure = error));
       let same;
       let mine;
       try {
@@ -243,10 +259,18 @@ class Claims {
         }
       } catch (error) {
         if (error instanceof FullList) throw error;
+        if (failure) throw failure;
         // The others see this claim, so nobody else may play the block.
         console.log(`Runner ${this.runner}: keeps its block without having read the claims: ${error.message}`);
         return block;
       }
+      if (failure && !mine) {
+        if (++failures === 3) throw failure;
+        console.log(`Runner ${this.runner}: could not claim block ${block} (try ${failures} of 3): ${failure.message}`);
+        if (same.length === 0) free.add(block);
+        continue;
+      }
+      failures = 0;
       if (!mine || !same.some((claim) => before(claim, mine))) return block;
       // Another claim is before this one, which says nothing any more. If it
       // stays, it only takes room.
