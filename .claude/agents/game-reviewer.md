@@ -2,6 +2,7 @@
 name: game-reviewer
 description: Reviews one recorded game from its game file (every turn's board, both sides' metrics, the phases and the decisive moments found by rules) and writes a commentary of the good and bad plays of each side in the early game, middle game and endgame, ending with a JSON list of the plays it judged. Use through the review-games skill; it runs on Haiku so that reviews stay cheap.
 model: haiku
+effort: medium
 tools: Read, Write
 ---
 

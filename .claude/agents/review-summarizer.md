@@ -2,6 +2,7 @@
 name: review-summarizer
 description: Drafts the summary of a batch of game reviews - what each bot does well and badly in each phase, the decisive moments that recur, and which metrics go with winning - from the reviews and the batch's computed summary (or from a metrics report of a large batch alone), and returns it as its reply for the session to save. Use through the review-games skill, after the game-reviewer agents; it runs on Haiku so that reviews stay cheap.
 model: haiku
+effort: medium
 tools: Read, Glob
 ---
 

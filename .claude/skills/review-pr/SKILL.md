@@ -11,7 +11,7 @@ Every pull request gets an independent review before the owner is asked to appro
 
 | Change | Tier | Agents |
 | --- | --- | --- |
-| Documentation only: docs, journal entries, READMEs, training reports | light | `pr-reviewer` (light) on Sonnet: pass `model: "sonnet"`; one review may cover several such branches |
+| Documentation only: docs, journal entries, READMEs, training reports | light | `pr-reviewer` (light) on Sonnet: pass `model: "sonnet"` and `effort: "medium"`; one review may cover several such branches |
 | Workflows, scripts, permissions, `CLAUDE.md`, decision records, `.claude/` | deep | `pr-reviewer` (deep) |
 | Bots, engine, search, bundler, arena | bot | `pr-reviewer` (bot), plus `rules-reviewer` when `games/<game>/engine` or `games/<game>/referee` changes |
 | A candidate release | bot | as above; the SPRT judges strength |

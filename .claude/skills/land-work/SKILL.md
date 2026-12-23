@@ -32,7 +32,7 @@ An implementer gets, in its prompt:
   - timing races: asynchronous interfaces, servers, tests that wait;
   - Windows: paths, line endings, starting processes, shell scripts;
   - writes to GitHub (comments, labels, branch deletions, workflow dispatches): a dry-run mode, on by default, whose output is checked once before the first real run;
-- the checks to run and the commit subject and trailers to use (`Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` and the session's `Claude-Session:` line).
+- the checks to run and the commit subject and trailers to use (`Co-Authored-By: Claude Sonnet <noreply@anthropic.com>` and the session's `Claude-Session:` line).
 
 Dispatch independent specs in parallel with `isolation: "worktree"`. To fix findings, resume the same agent with `SendMessage` rather than starting a new one: it keeps its context.
 
@@ -57,4 +57,4 @@ Only what the owner approved in the conversation, naming its number or approving
 
 ## 6. Afterwards
 
-Clean up scratch worktrees. Tell the owner what went wrong or cost too much, judged without measuring ([ADR 0033](../../../docs/adr/0033-no-daily-scheduled-session.md); no usage line, [ADR 0034](../../../docs/adr/0034-no-usage-monitoring.md)). Between batches or steps, follow "Suggest a fresh session" in skill `handoff`.
+Clean up scratch worktrees. Tell the owner what went wrong or cost too much, judged without measuring ([ADR 0033](../../../docs/adr/0033-no-daily-scheduled-session.md); no usage line, [ADR 0034](../../../docs/adr/0034-no-usage-monitoring.md)). Between batches or steps, follow "Suggest a fresh conversation" in skill `handoff`.

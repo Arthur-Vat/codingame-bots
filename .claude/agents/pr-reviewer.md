@@ -2,6 +2,7 @@
 name: pr-reviewer
 description: Independently reviews one pull request or branch at the risk tier it is given (light, deep or bot) and returns a verdict with verified findings. Use for every pull request before the owner is asked to approve it; it never edits anything.
 model: opus
+effort: high
 tools: Read, Grep, Glob, Bash
 ---
 

@@ -1,6 +1,6 @@
 # 0034. No usage monitoring
 
-- Status: accepted (owner, 2026-10-13)
+- Status: accepted (owner, 2026-10-13); decision 2 completed by [0071](0071-one-conversation-per-topic.md)
 - Date: 2026-10-13
 - Supersedes: [0024](0024-handoff-branch.md) decision 3 (the usage line), [0033](0033-no-daily-scheduled-session.md) decision 3 (the usage line)
 - Scope: framework

@@ -2,6 +2,7 @@
 name: implementer
 description: Codes one change that the main session has already planned, to a precise spec, on the branch it names, and reports in about 200 words. Use for implementation only, never for planning, decisions or reviews.
 model: sonnet
+effort: medium
 tools: Read, Edit, Write, Grep, Glob, Bash
 ---
 

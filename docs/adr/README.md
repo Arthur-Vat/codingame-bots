@@ -28,7 +28,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0021](0021-prune-finished-branches.md) | Delete finished branches, keeping their content | Accepted; decision 2's weekly schedule and decision 3's rule for `claude/` branches with no pull request superseded by 0065 |
 | [0022](0022-scopes-and-names.md) | Scopes for decision records and pull requests | Accepted; decision 2 completed by 0025 |
 | [0023](0023-chat-approved-merges.md) | The owner approves merges in the conversation; Claude carries them out | Accepted |
-| [0024](0024-handoff-branch.md) | A handoff file on a standing branch carries state between sessions | Accepted; the usage line of decision 3 superseded by 0034 |
+| [0024](0024-handoff-branch.md) | A handoff file on a standing branch carries state between sessions | Accepted; the usage line of decision 3 superseded by 0034, when the file is updated (decision 2) by 0071; decision 3 completed by 0071 |
 | [0025](0025-studio.md) | A local studio to play and review games in the browser | Accepted; decision 1 superseded by 0030; decisions 2, 3, 4 and 5 completed by 0030, decision 6 by 0032, decision 4 also by 0040 |
 | [0026](0026-node-for-the-studio.md) | Node and npm build the studio's front end | Accepted; decision 3 completed by 0030 |
 | [0027](0027-game-records.md) | Game records: one format, a sample of each run, kept on the owner's computer | Accepted; decision 3 completed by 0030, decisions 2 and 3 by 0031 |
@@ -38,7 +38,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0031](0031-arena-games-archive.md) | Arena games: one archive per game on GitHub, shown read-only in the studio | Accepted; the league sample's source in decision 2 superseded by 0038; decision 2's league sample at publication superseded by 0049 |
 | [0032](0032-analysis-engine.md) | Analysis: one program per game, run as WebAssembly in the page or natively by the local server | Accepted |
 | [0033](0033-no-daily-scheduled-session.md) | No daily scheduled session | Accepted; the usage line of decision 3 superseded by 0034; decision 1 superseded for the weekly league results pull request by 0051, and for the daily collection of CodinGame games by 0057 |
-| [0034](0034-no-usage-monitoring.md) | No usage monitoring | Accepted |
+| [0034](0034-no-usage-monitoring.md) | No usage monitoring | Accepted; decision 2 completed by 0071 |
 | [0035](0035-new-game-lifecycle.md) | A lifecycle for each new game | Accepted |
 | [0036](0036-ranks-optional.md) | CodinGame ranks are reported only when the owner wishes | Accepted; decision 1 superseded by 0047 |
 | [0037](0037-size-limit-in-characters.md) | Count a bot's size in characters, and pack its data with Rust tools | Accepted |
@@ -70,6 +70,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0067](0067-zasmu-test-days.md) | Test days: a candidate and the release against zasmu on the same maps | Accepted |
 | [0068](0068-bundler-folds-constant-switches.md) | The bundler folds constant switches | Accepted |
 | [0069](0069-ice-and-fire-human-play-free-turns.md) | Human play for A Code of Ice and Fire: free turns with a preview | Accepted |
+| [0071](0071-one-conversation-per-topic.md) | One conversation per topic, and a one-page handoff | Accepted |
 
 ## Ultimate Tic-Tac-Toe (`uttt`)
 
