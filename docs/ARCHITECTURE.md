@@ -20,7 +20,8 @@ Items marked "Phase N" do not exist yet.
 codingame-bots/
 ├─ Cargo.toml               workspace: edition 2021, rust-version 1.90
 ├─ README.md                overview, the games, where things are
-├─ CLAUDE.md                rules for every Claude session
+├─ CLAUDE.md                rules for every Claude session; games/<game>/ and studio/ have their own
+├─ .ignore                  what ripgrep skips: frozen bots and bulky data
 ├─ LICENSE-MIT, LICENSE-APACHE
 ├─ deny.toml                dependency license and source policy
 ├─ docs/                    this file, ROADMAP, WORKFLOW, CODINGAME, NEW_GAME (the new-game playbook), adr/, research/ (methods shared by games), templates/ (a game's roadmap, model and research)

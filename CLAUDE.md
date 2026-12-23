@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Rust framework for two-player CodinGame bots. Claude writes the code; CI judges; the owner (Arthur) decides and approves merges, which Claude carries out. Read `docs/ROADMAP.md` for the current phase and `docs/ARCHITECTURE.md` for the target design before starting non-trivial work, and `HANDOFF.md` on the branch `claude/handoff` at the start of every conversation, after a `/clear` too (skill `handoff`, [ADR 0071](docs/adr/0071-one-conversation-per-topic.md)).
+Rust framework for two-player CodinGame bots. Claude writes the code; CI judges; the owner (Arthur) decides and approves merges, which Claude carries out. Read `docs/ROADMAP.md` for the current phase and `docs/ARCHITECTURE.md` for the target design before starting non-trivial work, and `HANDOFF.md` on the branch `claude/handoff` at the start of every conversation, after a `/clear` too (skill `handoff`, [ADR 0071](docs/adr/0071-one-conversation-per-topic.md)). The game folders and `studio/` have their own `CLAUDE.md`; `.ignore` hides frozen releases and bulky data from searches, and its comments say how to search them.
 
 ## Commands
 
