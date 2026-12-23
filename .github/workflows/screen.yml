@@ -1,12 +1,12 @@
 name: Screening
 
-# Screening of variants of one bot, one runner per variant and shard (ADR 0049,
-# decision 2; scripts/screen.sh holds the logic). A session dispatches it with a
-# game, a bot, variants given as git refs, a baseline release, a number of
-# pairs, a number of shards and a seed. Each (variant, shard) bundles the bot at
-# its ref with that tree's own bundler, calibrates its runner as the SPRT does
-# (ADR 0048) and plays its share of the pairs against the baseline with
-# `<game>-arena match`. A variant that loses is a result, not a failure.
+# Fixed-size runs: variants of one bot, each played a number of pairs against a
+# release, the pairs shared out between runners in blocks (ADR 0073;
+# scripts/screen.sh holds the logic, scripts/screen-queue.cjs the sharing). It
+# screens an experiment's variants, and judges a campaign: its final bot, 8,000
+# pairs against the release it started from. A session dispatches it. Every
+# runner is calibrated as the SPRT's are (ADR 0048). A variant that loses is a
+# result, not a failure.
 #
 # Inputs (all text, checked by `plan` before anything is built):
 #   game      a folder of games/ with an evaluation.env
@@ -14,42 +14,47 @@ name: Screening
 #   variants  1 to 8 of NAME=REF separated by spaces; NAME is letters, digits,
 #             _ - (up to 40), unique and not the baseline's name; REF is a
 #             commit SHA (7 to 40 hex digits), a branch or a tag of this
-#             repository
+#             repository (a release's tag, such as ice-and-fire-v045, plays
+#             that release)
 #   baseline  a release name such as ice-and-fire-v014 (the file
 #             games/<game>/releases/<name>.rs on the dispatched ref); empty:
 #             the newest release
-#   pairs     seat-swapped pairs per variant in all, 2 to 8000 (default 400),
-#             at most 1,000 a shard: 800 pairs take about 1.5 hours on one
-#             runner for A Code of Ice and Fire and 3 to 3.5 hours for
-#             Ultimate Tic-Tac-Toe (ADR 0049), within the job's 330 minutes
-#   shards    runners per variant, 1 to 8, pairs a multiple of it, variants x
-#             shards at most 20 (default 1)
-#   seed      a decimal u64; empty: the workflow run's id (ADR 0066)
+#   pairs     seat-swapped pairs of each variant, 2 to 8000 (default 400)
+#   runners   runners for all the variants together, 1 to 16, at most 1,000
+#             pairs each; empty: one per 250 pairs, up to 16
+#   seed      a decimal u64; empty: the workflow run's id (ADR 0066). The same
+#             seed and number of pairs play the same games, however many
+#             runners there are
 #   arena     empty: whole games; `early`: games cut by the game's early arena
 #             (games/<game>/arena/src/bin/<game>-arena-early.rs)
+#   runs_on   ubuntu-latest (the default) or ubuntu-24.04-arm, whose machines
+#             play faster but are not cleared to judge (ADR 0073, decision 6)
 #   experiment  the experiment's name, such as E131, for the report's first
 #             table; letters, digits, `.`, `_` and `-`, up to 40; empty: -
 #
 # Results come back in the run's step summary (a short table, experiment,
-# variant and Elo, then a table per variant), in the
-# summary job's log, and as annotations on its check run (a notice per variant,
-# a warning per missing shard): a session reads them with
+# variant and Elo, then the details), in the summary job's log, and as
+# annotations on its check run (a notice per variant, a warning per variant
+# that lacks pairs): a session reads them with
 #   gh api repos/Arthur-Vat/codingame-bots/check-runs/<job id>/annotations
-# since it cannot download artifacts. Each shard's games and settings are kept
-# as the artifact screen-<NAME>-<SHARD> for 7 days. The workflow writes nothing
-# else to GitHub, so it has no dry-run mode.
+# since it cannot download artifacts. Each runner's games and settings are kept
+# as the artifact screen-results-<ATTEMPT>-<RUNNER> for 7 days. The workflow
+# writes nothing else to GitHub, so it has no dry-run mode.
 #
 # Started by a session, for example (variants a at a commit and b at a branch):
 #   gh api -X POST repos/Arthur-Vat/codingame-bots/actions/workflows/screen.yml/dispatches \
 #     -f ref=claude/ice-and-fire-e032 -f 'inputs[game]=ice-and-fire' -f 'inputs[bot]=plan' \
-#     -f 'inputs[variants]=a=3f2c1d0 b=claude/ice-and-fire-e032' \
-#     -f 'inputs[pairs]=800' -f 'inputs[shards]=2'
+#     -f 'inputs[variants]=a=3f2c1d0 b=claude/ice-and-fire-e032' -f 'inputs[pairs]=1200'
 # The dispatched ref supplies the scripts, the arena and the baseline release;
 # each variant's ref supplies its bot and its bundler.
 #
-# plan:    checks the inputs, resolves the refs to SHAs and makes the matrix.
-# play:    one runner per variant and shard.
-# summary: adds each variant's shards up with the arena's `sum` and reports.
+# plan:    checks the inputs, resolves the refs to SHAs and cuts the blocks.
+# tools:   compiles the arena, the baseline and the calibration's bot, once.
+# bundle:  bundles and compiles one variant, once.
+# play:    one runner: calibrates itself, then claims and plays blocks until
+#          none is left. It needs no Rust toolchain.
+# summary: counts a block that two runners played once, adds each variant's
+#          games up with the arena's `sum` and reports.
 
 on:
   workflow_dispatch:
@@ -72,15 +77,15 @@ on:
         required: false
         default: ""
       pairs:
-        description: "Seat-swapped pairs per variant in all, 2 to 8000; a multiple of shards, at most 1000 a shard"
+        description: "Seat-swapped pairs of each variant, 2 to 8000"
         type: string
         required: false
         default: "400"
-      shards:
-        description: "Runners per variant, 1 to 8 (variants x shards at most 20)"
+      runners:
+        description: "Runners in all, 1 to 16, at most 1000 pairs each; empty: one per 250 pairs"
         type: string
         required: false
-        default: "1"
+        default: ""
       seed:
         description: "Decimal u64 seed; empty: the workflow run's id (ADR 0066)"
         type: string
@@ -91,6 +96,11 @@ on:
         type: string
         required: false
         default: ""
+      runs_on:
+        description: "ubuntu-latest or ubuntu-24.04-arm"
+        type: string
+        required: false
+        default: "ubuntu-latest"
       experiment:
         description: "The experiment, such as E131, named in the summary's first table; empty: -"
         type: string
@@ -116,20 +126,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
+      variants: ${{ steps.plan.outputs.variants }}
+      runners: ${{ steps.plan.outputs.runners }}
+      blocks: ${{ steps.plan.outputs.blocks }}
+      # The jobs after this one refuse to run in another attempt: the claims
+      # and the artifacts are named after the attempt.
+      attempt: ${{ github.run_attempt }}
       game: ${{ steps.plan.outputs.game }}
       bot: ${{ steps.plan.outputs.bot }}
       baseline: ${{ steps.plan.outputs.baseline }}
+      baseline_name: ${{ steps.plan.outputs.baseline_name }}
       pairs: ${{ steps.plan.outputs.pairs }}
-      shards: ${{ steps.plan.outputs.shards }}
       seed: ${{ steps.plan.outputs.seed }}
       arena: ${{ steps.plan.outputs.arena }}
+      runs_on: ${{ steps.plan.outputs.runs_on }}
     steps:
       - uses: actions/checkout@v7
         with:
           # Every branch and tag, to resolve the refs of the variants.
           fetch-depth: 0
-      - name: Check the inputs and plan the matrix
+      - name: Check the inputs and plan the blocks
         id: plan
         env:
           # Text from whoever dispatched the run: checked by the script before
@@ -139,33 +155,56 @@ jobs:
           VARIANTS: ${{ inputs.variants }}
           BASELINE: ${{ inputs.baseline }}
           PAIRS: ${{ inputs.pairs }}
-          SHARDS: ${{ inputs.shards }}
+          RUNNERS: ${{ inputs.runners }}
           SEED: ${{ inputs.seed }}
           ARENA: ${{ inputs.arena }}
+          RUNS_ON: ${{ inputs.runs_on }}
           EXPERIMENT: ${{ inputs.experiment }}
         run: scripts/screen.sh plan
 
-  play:
-    name: "Play ${{ matrix.variant }} (${{ matrix.shard }})"
+  tools:
+    name: Tools
     needs: plan
-    runs-on: ubuntu-latest
-    # GitHub's limit is 360 minutes.
-    timeout-minutes: 330
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 30
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      BASELINE: ${{ needs.plan.outputs.baseline }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1, master on 2026-11-06
+        with:
+          toolchain: ${{ env.CG_RUST }}
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ needs.plan.outputs.game }}
+      - name: Compile the arena, the baseline and the calibration's bot
+        run: scripts/annotate.sh run "Screening, tools" scripts/screen.sh tools "$GAME" "$BASELINE"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screen-bin-${{ github.run_attempt }}-tools
+          path: target/screen/bin
+          if-no-files-found: error
+          retention-days: 1
+
+  bundle:
+    name: "Bundle ${{ matrix.variant }}"
+    needs: plan
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 30
+    # A variant that does not compile stops the run before any game; the others
+    # are still compiled, to report all of those that do not at once.
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+        include: ${{ fromJSON(needs.plan.outputs.variants) }}
     env:
       GAME: ${{ needs.plan.outputs.game }}
       BOT: ${{ needs.plan.outputs.bot }}
-      BASELINE: ${{ needs.plan.outputs.baseline }}
-      PAIRS: ${{ needs.plan.outputs.pairs }}
-      SHARDS: ${{ needs.plan.outputs.shards }}
-      SEED: ${{ needs.plan.outputs.seed }}
-      ARENA: ${{ needs.plan.outputs.arena }}
       VARIANT: ${{ matrix.variant }}
       SHA: ${{ matrix.sha }}
-      SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -175,53 +214,111 @@ jobs:
         with:
           toolchain: ${{ env.CG_RUST }}
           components: rustfmt
-      - uses: Swatinem/rust-cache@v2
+      - name: Bundle and compile the variant
+        run: scripts/annotate.sh run "Bundle of $VARIANT" scripts/screen.sh bundle "$GAME" "$BOT" "$VARIANT" "$SHA"
+      - uses: actions/upload-artifact@v7
         with:
-          key: ${{ needs.plan.outputs.game }}
-          save-if: ${{ strategy.job-index == 0 }}
-      - name: Bundle, calibrate and play
-        run: scripts/annotate.sh run "Screening of $VARIANT ($SHARD)" scripts/screen.sh play "$GAME" "$BOT" "$VARIANT" "$SHA" "$BASELINE" "$PAIRS" "$SHARD" "$SHARDS" "$SEED"
+          name: screen-bin-${{ github.run_attempt }}-variant-${{ matrix.variant }}
+          path: target/screen/bin
+          if-no-files-found: error
+          retention-days: 1
+
+  play:
+    name: "Play (${{ matrix.runner }})"
+    needs: [plan, tools, bundle]
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    # GitHub's limit is 360 minutes.
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.plan.outputs.runners) }}
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ matrix.runner }}
+    steps:
+      - name: Refuse a partial re-run
+        env:
+          PLAN_ATTEMPT: ${{ needs.plan.outputs.attempt }}
+        run: |
+          if [[ $PLAN_ATTEMPT != "$GITHUB_RUN_ATTEMPT" ]]; then
+            echo "::error title=Screening::The blocks were claimed in attempt $PLAN_ATTEMPT. Re-run all the jobs, not only the failed ones."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: screen-bin-${{ github.run_attempt }}-*
+          path: target/screen/bin
+          merge-multiple: true
+      - name: Install the artifact client
+        # The client and its dependencies are locked, with their hashes, in
+        # scripts/sprt-upload/package-lock.json, and installed without install
+        # scripts: they run with the job's tokens in the process.
+        run: |
+          mkdir -p "$RUNNER_TEMP/artifact-client"
+          cp scripts/sprt-upload/package.json scripts/sprt-upload/package-lock.json "$RUNNER_TEMP/artifact-client/"
+          cd "$RUNNER_TEMP/artifact-client"
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Calibrate
+        run: scripts/annotate.sh run "Screening, runner $RUNNER" scripts/screen.sh calibrate "$GAME" "$SEED" "$RUNNER"
+      - name: Claim blocks and play them
+        # A JavaScript action, since only actions get the tokens of the
+        # artifact client.
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          VARIANTS: ${{ needs.plan.outputs.variants }}
+          BLOCKS: ${{ needs.plan.outputs.blocks }}
+          BASELINE_NAME: ${{ needs.plan.outputs.baseline_name }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SCREEN_ARTIFACT_LIB: ${{ runner.temp }}/artifact-client/node_modules/@actions/artifact
+        with:
+          script: |
+            await require('./scripts/screen-queue.cjs')(process.env)
       - name: Keep the games
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: screen-${{ matrix.variant }}-${{ matrix.shard }}
+          name: screen-results-${{ github.run_attempt }}-${{ matrix.runner }}
           path: |
-            target/screen/${{ matrix.variant }}-${{ matrix.shard }}.jsonl
-            target/screen/${{ matrix.variant }}-${{ matrix.shard }}.settings
-            target/screen/${{ matrix.variant }}-${{ matrix.shard }}.txt
+            target/screen/results/*.jsonl
+            target/screen/results/*.settings
+            target/screen/results/*.txt
           if-no-files-found: ignore
           retention-days: 7
 
   summary:
     name: Summary
-    needs: [plan, play]
-    if: ${{ always() && needs.plan.result == 'success' }}
-    runs-on: ubuntu-latest
+    needs: [plan, tools, play]
+    if: ${{ !cancelled() && needs.play.result != 'skipped' }}
+    # The arena is the one compiled for the runners that play.
+    runs-on: ${{ needs.plan.outputs.runs_on }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1, master on 2026-11-06
-        with:
-          toolchain: ${{ env.CG_RUST }}
-          components: rustfmt
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ needs.plan.outputs.game }}
-          save-if: false
       - uses: actions/download-artifact@v8
-        # No artifact at all (every shard failed) is reported by the script.
+        with:
+          name: screen-bin-${{ github.run_attempt }}-tools
+          path: target/screen/bin
+      - uses: actions/download-artifact@v8
+        # No artifact at all (every runner failed) is reported by the script.
         continue-on-error: true
         with:
-          pattern: screen-*
-          path: target/screen-results
+          pattern: screen-results-${{ github.run_attempt }}-*
+          path: target/screen/results
           merge-multiple: true
-      - name: Add the shards up and report
+      - name: Add the games up and report
         env:
           GAME: ${{ needs.plan.outputs.game }}
-          MATRIX: ${{ needs.plan.outputs.matrix }}
+          VARIANTS: ${{ needs.plan.outputs.variants }}
+          RUNNERS_JSON: ${{ needs.plan.outputs.runners }}
+          PAIRS: ${{ needs.plan.outputs.pairs }}
+          SEED: ${{ needs.plan.outputs.seed }}
+          RUNS_ON: ${{ needs.plan.outputs.runs_on }}
           ARENA: ${{ needs.plan.outputs.arena }}
           EXPERIMENT: ${{ inputs.experiment }}
         run: |
-          mkdir -p target/screen-results
-          scripts/screen.sh summary "$GAME" target/screen-results
+          mkdir -p target/screen/results
+          RUNNERS="$(jq length <<<"$RUNNERS_JSON")" scripts/screen.sh summary "$GAME" target/screen/results

@@ -1703,3 +1703,63 @@ mod sum_of_shards {
         assert!(Cli::try_parse_from(["arena", "sum"]).is_err());
     }
 }
+
+mod pairs_from_stdin {
+    use super::*;
+    use crate::tournament::NextPair;
+
+    /// Every pair of `input` until its end, and the bad line, if any.
+    fn read(input: &'static str) -> (Vec<u32>, Option<String>) {
+        let (mut source, bad_line) = pairs_from(input.as_bytes());
+        let mut pairs = Vec::new();
+        loop {
+            match source.next_pair() {
+                NextPair::Pair(pair) => pairs.push(pair),
+                NextPair::Wait => thread::sleep(Duration::from_millis(1)),
+                NextPair::End => return (pairs, bad_line.get().cloned()),
+            }
+        }
+    }
+
+    #[test]
+    fn reads_ranges_line_by_line() {
+        assert_eq!(
+            read("40 3\n0 2\n7 0\n9 1\n"),
+            (vec![40, 41, 42, 0, 1, 9], None)
+        );
+        assert_eq!(read(""), (vec![], None));
+        assert_eq!(
+            read("4294967294 1\n"),
+            (vec![4_294_967_294], None),
+            "the last pairs a number can name"
+        );
+    }
+
+    #[test]
+    fn a_bad_line_ends_the_pairs_and_is_reported() {
+        for bad in ["5", "a 3", "1 -3", "4294967295 2", "1 2 3", ""] {
+            let input: &'static str = Box::leak(format!("0 1\n{bad}\n8 1\n").into_boxed_str());
+            let (pairs, message) = read(input);
+            assert_eq!(pairs, vec![0], "{bad}");
+            assert!(message.unwrap().contains("is not FIRST COUNT"), "{bad}");
+        }
+    }
+
+    #[test]
+    fn stands_alone_among_the_options_that_choose_the_pairs() {
+        let ok = |extra: &[&str]| {
+            let base = ["arena", "match", "--bot", "a=x", "--bot", "b=y"];
+            Cli::try_parse_from(base.iter().chain(extra)).is_ok()
+        };
+        assert!(ok(&["--pairs-from-stdin", "--seed", "3", "--out", "f"]));
+        assert!(!ok(&["--pairs-from-stdin", "--pairs", "3"]));
+        assert!(!ok(&["--pairs-from-stdin", "--shard", "3"]));
+        assert!(!ok(&[
+            "--pairs-from-stdin",
+            "--block-pairs",
+            "1",
+            "--block-dir",
+            "d"
+        ]));
+    }
+}

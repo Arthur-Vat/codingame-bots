@@ -5,9 +5,11 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, BufWriter, Write};
+use std::io::{self, BufRead, BufReader, BufWriter, Write};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::{mpsc, Arc, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -23,7 +25,9 @@ use crate::referee::RefereeFactory;
 use crate::runner::{BotSpec, MatchOptions};
 use crate::sprt::{SequentialTest, SprtSettings, Verdict};
 use crate::summary::{allowed_timeouts, Faults, Summary};
-use crate::tournament::{self, shard_seed, Flow, GameRecord, Tournament};
+use crate::tournament::{
+    self, shard_seed, ArrivingPairs, Flow, GameRecord, PairSource, Tournament,
+};
 
 /// Plays bots against each other as separate processes, the way CodinGame
 /// does, in seat-swapped pairs.
@@ -38,7 +42,7 @@ pub enum Command {
     /// Plays two bots and summarizes the results from the first one's side.
     Match(MatchArgs),
     /// Adds up the games of several match outputs between the same two bots
-    /// (a screening split over runners, ADR 0049) and prints their summary
+    /// (a fixed-size run shared between runners, ADR 0073) and prints their summary
     /// as `match` does.
     Sum(SumArgs),
     /// Plays a candidate against a baseline until a sequential probability
@@ -149,6 +153,14 @@ pub struct MatchArgs {
     /// Number of seat-swapped pairs; twice as many games are played.
     #[arg(long, default_value_t = 100)]
     pub pairs: u32,
+
+    /// Take the pairs to play from standard input instead of --pairs: lines
+    /// `FIRST COUNT`, for the pairs FIRST to FIRST+COUNT-1, played as they
+    /// arrive until the input ends. A pair's games depend on its number and
+    /// --seed only: the pairs of one run can be shared out between machines
+    /// in any way (ADR 0073).
+    #[arg(long, conflicts_with_all = ["pairs", "shard", "block_pairs", "block_dir"])]
+    pub pairs_from_stdin: bool,
 
     /// Exit with status 1 if the first bot's score is below this, from 0 to 1.
     #[arg(long)]
@@ -655,17 +667,28 @@ fn run_match<F: RefereeFactory>(
     let mut output = Output::create(args.common.out.as_deref())?;
     let mut records = Records::create(&args.common, game, "arena match")?;
     let mut summary = Summary::new(tournament.bots.clone().map(|bot| bot.name));
-    play(
-        &tournament,
-        new_referee,
-        &mut output,
-        &mut records,
-        |game| {
-            summary.add(game);
-            blocks.add(game);
-            Flow::Continue
-        },
-    )?;
+    let on_game = |game: &GameRecord| {
+        summary.add(game);
+        blocks.add(game);
+        Flow::Continue
+    };
+    if args.pairs_from_stdin {
+        let (pairs, bad_line) = pairs_from(BufReader::new(io::stdin()));
+        play_pairs(
+            &tournament,
+            pairs,
+            None,
+            new_referee,
+            &mut output,
+            &mut records,
+            on_game,
+        )?;
+        if let Some(message) = bad_line.get() {
+            return Err(message.clone());
+        }
+    } else {
+        play(&tournament, new_referee, &mut output, &mut records, on_game)?;
+    }
     output.finish()?;
     let records_result = records.finish();
     blocks.finish()?;
@@ -684,6 +707,45 @@ fn run_match<F: RefereeFactory>(
         passed = false;
     }
     records_result.map(|()| passed)
+}
+
+/// The pairs that `--pairs-from-stdin` reads from `input`, line by line as
+/// they arrive, in a thread of their own. A line that is not `FIRST COUNT`
+/// ends them, and is reported in the second value.
+fn pairs_from(input: impl BufRead + Send + 'static) -> (ArrivingPairs, Arc<OnceLock<String>>) {
+    let (sender, ranges) = mpsc::channel();
+    let bad_line = Arc::new(OnceLock::new());
+    let error = Arc::clone(&bad_line);
+    thread::spawn(move || {
+        for line in input.lines() {
+            let range = line
+                .map_err(|err| format!("cannot read the pairs: {err}"))
+                .and_then(|line| {
+                    parse_pairs(&line).ok_or(format!("the pairs line '{line}' is not FIRST COUNT"))
+                });
+            match range {
+                Ok(range) => {
+                    if sender.send(range).is_err() {
+                        break;
+                    }
+                }
+                Err(message) => {
+                    // Set before the sender is dropped, which ends the match.
+                    let _ = error.set(message);
+                    break;
+                }
+            }
+        }
+    });
+    (ArrivingPairs::new(ranges), bad_line)
+}
+
+/// The pairs that the line `FIRST COUNT` names.
+fn parse_pairs(line: &str) -> Option<Range<u32>> {
+    let (first, count) = line.trim().split_once(' ')?;
+    let first: u32 = first.parse().ok()?;
+    let count: u32 = count.trim_start().parse().ok()?;
+    Some(first..first.checked_add(count)?)
 }
 
 /// The summary `match` and `sum` print.
@@ -1202,20 +1264,47 @@ fn play<F: RefereeFactory>(
     new_referee: &F,
     output: &mut Output,
     records: &mut Records,
+    on_game: impl FnMut(&GameRecord) -> Flow,
+) -> Result<(), String> {
+    play_pairs(
+        tournament,
+        0..tournament.pairs,
+        Some(tournament.pairs * 2),
+        new_referee,
+        output,
+        records,
+        on_game,
+    )
+}
+
+/// [`play`] on the pairs of `pairs`, `total` games in all when it is known.
+fn play_pairs<F: RefereeFactory>(
+    tournament: &Tournament,
+    pairs: impl PairSource,
+    total: Option<u32>,
+    new_referee: &F,
+    output: &mut Output,
+    records: &mut Records,
     mut on_game: impl FnMut(&GameRecord) -> Flow,
 ) -> Result<(), String> {
-    let total = tournament.pairs * 2;
     let [first, second] = &tournament.bots;
     eprintln!(
-        "{} vs {}: up to {total} games with {} jobs, seed {}",
-        first.name, second.name, tournament.jobs, tournament.seed
+        "{} vs {}: {} with {} jobs, seed {}",
+        first.name,
+        second.name,
+        match total {
+            Some(total) => format!("up to {total} games"),
+            None => "the pairs of standard input".to_string(),
+        },
+        tournament.jobs,
+        tournament.seed
     );
     let mut played = 0u32;
-    tournament::run(tournament, new_referee, |game| {
+    tournament::run_pairs(tournament, pairs, new_referee, |game| {
         output.write(game);
         records.write(tournament, game);
         played += 1;
-        if played.is_multiple_of(200) && played < total {
+        if played.is_multiple_of(200) && Some(played) != total {
             eprintln!("  {played} games played");
         }
         on_game(game)
@@ -1276,7 +1365,10 @@ impl Output {
         if let Some(file) = self.file.as_mut() {
             let written = serde_json::to_writer(&mut *file, game)
                 .map_err(|err| err.to_string())
-                .and_then(|()| file.write_all(b"\n").map_err(|err| err.to_string()));
+                .and_then(|()| file.write_all(b"\n").map_err(|err| err.to_string()))
+                // Each game at once: whoever feeds --pairs-from-stdin counts
+                // the lines to know when to send more.
+                .and_then(|()| file.flush().map_err(|err| err.to_string()));
             if let Err(err) = written {
                 self.error.get_or_insert(err);
             }

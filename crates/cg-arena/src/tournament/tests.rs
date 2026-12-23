@@ -138,3 +138,73 @@ fn pair_seeds_differ() {
     let seeds: std::collections::HashSet<u64> = (0..1000).map(|pair| pair_seed(1, pair)).collect();
     assert_eq!(seeds.len(), 1000);
 }
+
+#[test]
+fn arriving_pairs_play_the_same_games_as_a_whole_tournament() {
+    let play = |pairs: &mut dyn FnMut(&mut Vec<GameRecord>)| {
+        let mut games = Vec::new();
+        pairs(&mut games);
+        games.sort_by_key(|game: &GameRecord| (game.pair, game.swapped));
+        games
+            .iter()
+            .map(|game| {
+                (
+                    game.pair,
+                    game.swapped,
+                    game.game.seed,
+                    game.game.seats.clone(),
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let whole = play(&mut |games| {
+        run(&tournament(9, 3), &new_referee, |game| {
+            games.push(game.clone());
+            Flow::Continue
+        })
+        .unwrap();
+    });
+    // Two machines: the second starts at the end, and its last pairs arrive
+    // once it has nothing left to play.
+    let shared = play(&mut |games| {
+        for ranges in [vec![0..4, 6..7], vec![7..9, 4..6]] {
+            let (sender, receiver) = mpsc::channel();
+            thread::spawn(move || {
+                for range in ranges {
+                    sender.send(range).unwrap();
+                    thread::sleep(Duration::from_millis(300));
+                }
+            });
+            run_pairs(
+                &tournament(0, 3),
+                ArrivingPairs::new(receiver),
+                &new_referee,
+                |game| {
+                    games.push(game.clone());
+                    Flow::Continue
+                },
+            )
+            .unwrap();
+        }
+    });
+    assert_eq!(whole.len(), 18);
+    assert_eq!(shared, whole);
+}
+
+#[test]
+fn a_failed_game_ends_a_tournament_whose_pairs_are_still_arriving() {
+    let mut broken = tournament(0, 2);
+    broken.bots[1].program = "/no/such/ghost".to_string();
+    let (sender, receiver) = mpsc::channel();
+    sender.send(0..3).unwrap();
+    // `sender` lives on: the workers must not wait for its next pairs.
+    let error = run_pairs(&broken, ArrivingPairs::new(receiver), &new_referee, |_| {
+        Flow::Continue
+    })
+    .unwrap_err();
+    assert!(
+        error.to_string().contains("cannot start bot \"b\""),
+        "{error}"
+    );
+    drop(sender);
+}
