@@ -579,6 +579,12 @@ jobs:
       - name: Test the agent guard
         if: ${{ !cancelled() }}
         run: scripts/annotate.sh run "Agent guard test" scripts/tests/agent-guard-test.sh
+      - name: Test the push guard
+        if: ${{ !cancelled() }}
+        run: scripts/annotate.sh run "Push guard test" scripts/tests/push-guard-test.sh
+      - name: Test the release guard
+        if: ${{ !cancelled() }}
+        run: scripts/annotate.sh run "Release guard test" scripts/tests/release-guard-test.sh
       - name: Test the annotation wrapper
         if: ${{ !cancelled() }}
         run: scripts/annotate.sh run "Annotation wrapper test" scripts/tests/annotate-test.sh
