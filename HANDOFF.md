@@ -14,11 +14,17 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 **Workflow and documentation plan (owner, 2026-12-23).** One pull request per step, each on the owner's go-ahead:
 
 1. Rules and agents, and this file cut to one page: done, merged as #501 (bd37c1e21).
-2. **Next.** Hooks: refuse a push to a pull request's branch while its SPRT runs; refuse edits to released files once merged.
+2. Hooks: refuse a push to a pull request's branch while its SPRT runs; refuse edits to released files once merged.
 3. Finding things: a root `.ignore` for the frozen copies, research CSVs and review data; a short `CLAUDE.md` in each game folder and in `studio/`; a code map of the plan bot.
 4. Smaller documents: a shorter Ice and Fire README (103 KB) and journal index; past experiments by theme, with the findings below that are not in the journal; long one-line paragraphs split, and a maximum line length in `scripts/check-docs.sh`.
 5. Release records: each release's results written once in its journal entry, the tables generated from it (needs a decision record); one script to submit, poll, read the rank and record it.
 6. Instruction audit: `/doctor prompt-audit` over `CLAUDE.md`, the skills and the agents, once the rest is in.
+
+Proposed order, in three waves (2026-12-23), each on the owner's go-ahead; within a wave, one implementer per pull request, in parallel, each in its own worktree:
+
+- **Wave 1 (next):** step 2; step 3; step 5's script (submit, poll, rank, record). Steps 2 and 5 each add a script to the list in `docs/ARCHITECTURE.md`: a small conflict, settled at the merge. Meanwhile, prepare step 5's decision (results written once, tables generated) for the owner.
+- **Wave 2:** step 4, split by file: Ice and Fire's README; the journal by theme; the long lines of the other documents (most in `studio/README.md`, `docs/GAME_ANALYSIS.md`, `docs/ARCHITECTURE.md`, `docs/WORKFLOW.md`), then the check on line length, last. After wave 1, since step 3's files point into these documents.
+- **Wave 3:** step 5's generated tables, once decided (they rewrite the README and the journal index that wave 2 shortens), then step 6.
 
 **No bot experiment is running.** `ice-and-fire-v046` is current on `main` and on CodinGame: 2nd of 104 in Legend twice (33.55, then 34.32; v045 34.02; zasmu 37.70 to 38.14). Details: E199 and the entries it lists.
 
