@@ -448,9 +448,15 @@ export function GamePage({
   const mode = shownSession === null ? null : sessionMode(shownSession);
   const gameInProgress = hasGameInProgress(session) || running !== null;
   useCloseWatcher(active && dialogMode !== null && !starting, closeDialog);
-  const menuMoment = `${sessionId}|${shownSession?.turns.length ?? -1}|${shownSession?.status}`;
-  // A hidden tab or the setup menu closes it, as a new moment does.
+  const loadingMoment = `${sessionId}|loading`;
+  const menuMoment =
+    shownSession === null
+      ? loadingMoment
+      : `${sessionId}|${shownSession.turns.length}|${shownSession.status}`;
+  // A hidden tab or the setup menu closes it, as a new moment does; a game that has just loaded
+  // (after a reload) does not.
   if (menuAt !== null && (!active || dialogMode !== null)) setMenuAt(null);
+  else if (menuAt === loadingMoment && shownSession !== null) setMenuAt(menuMoment);
   const menuOpen = menuAt === menuMoment;
   useCloseWatcher(active && menuOpen, () => setMenuAt(null));
   // A new game, or the end of one, shows the Play tab: the turn, or the result.
