@@ -170,7 +170,7 @@ Baseline, measured on 2026-10-16 with Rust 1.90.0 on main at 85c10c4 (the search
 | NNUE 256: incremental updates (one move) | about 24,800,000 per second (23,302,562 to 27,379,919) |
 | NNUE 256: evaluations | about 4,860,000 per second (4,837,051 to 5,408,160) |
 | NNUE 256: accumulators from scratch | about 1,250,000 per second (1,242,307 to 1,253,664) |
-| NNUE search: the MCTS bot's network and settings, 20 searches of up to 20,000 iterations | about 488,000 iterations per second (443,354 to 500,115) |
+| NNUE search: the MCTS bot's network, exploration and minimax weight, without its PUCT selection ([E030](journal/E030-puct.md)), 20 searches of up to 20,000 iterations | about 488,000 iterations per second (443,354 to 500,115) |
 | NNUE search: per iteration | 9.4 moves walking down, 0.85 nodes expanded, 6.4 children, 6.2 judged by the network |
 | NNUE search: share of the time, updating the accumulators with each move walking down, and the rules | 14.4% to 18.2% |
 | NNUE search: share of the time, copying the accumulators for each child | 0.7% to 2.8% |
