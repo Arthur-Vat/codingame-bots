@@ -430,9 +430,18 @@ impl State {
     pub(crate) fn income_of(&self, seat: usize) -> i64 {
         let active = self.active[seat];
         let units = active & self.units[seat];
-        let mut income = i64::from(active.count()) + 4 * i64::from((active & self.mine).count());
+        let mut income = i64::from(active.count());
+        // Counting a set takes many instructions without POPCNT, and there
+        // is often no mine or no unit of a level.
+        let mines = active & self.mine;
+        if !mines.is_empty() {
+            income += 4 * i64::from(mines.count());
+        }
         for (level, upkeep) in UPKEEP.iter().enumerate() {
-            income -= upkeep * i64::from((units & self.level[level]).count());
+            let paid = units & self.level[level];
+            if !paid.is_empty() {
+                income -= upkeep * i64::from(paid.count());
+            }
         }
         income
     }
