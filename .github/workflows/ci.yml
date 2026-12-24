@@ -399,7 +399,7 @@ jobs:
         run: |
           "$GITHUB_WORKSPACE/scripts/annotate.sh" run "npm ci" npm ci
       # The next steps run even when an earlier one fails, so that one run
-      # reports every problem.
+      # reports every problem (but the browser tests, which need the build).
       - name: Licenses of the packages
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
