@@ -42,6 +42,12 @@ cells (median turn 16.5), 13 by a chain of trainings that reaches our HQ (median
 turn 23, paid from 152 gold saved, against 8 of ours), 2 by debt, 4 by no single
 moment. 3 of the 35 were lost by our own timeouts.
 
+**Its score sees the result late.** In the same 50 games, how often the
+search's score of a won game is above that of a lost one: 70% at turn 7 (17 won
+and 17 lost games compared), 75% at 8, 85% at 9, 92% at 12. Replies it did not
+foresee do not explain the losses: 21% of the games with a large miss were lost,
+23% of those without (`codingame-surprise`, 160 games).
+
 **Looking further has paid before.** In December, on v042, whole searches 2 to 3
 turns ahead at turns 7 to 10 gained much when their time was not bounded (+92
 and +162 over 200 pairs against itself). Cheap rollouts did not.
@@ -67,3 +73,7 @@ others:
 - a share, 0 to 200%, for each term of the hand-made evaluation;
 - four networks;
 - a turn 0.7 and 1.4 times as long, to know what time itself is worth.
+
+Run 51619396748, the same kind of games: whole turns played out by both sides
+after each leaf of the deep step (0, 1 or 2 of them, in all turns or up to turn
+10), and four newer networks.
