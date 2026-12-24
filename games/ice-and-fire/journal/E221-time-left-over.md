@@ -77,3 +77,36 @@ others:
 Run 51619396748, the same kind of games: whole turns played out by both sides
 after each leaf of the deep step (0, 1 or 2 of them, in all turns or up to turn
 10), and four newer networks.
+
+## More of the same finds nothing
+
+Run 51608524136, 203,931 games. Each setting's effect against v049's value,
+averaged over the draws of all the others, with its 95% interval:
+
+| Setting | v049 | Tried | Elo |
+|---|---|---|---|
+| Length of the turn | 100% | 140% | +18.3 ± 2.6 |
+| | | 70% | -28.3 ± 2.6 |
+| More plans from the 6 best, one command less | none | one | -3.8 ± 2.6 |
+| | | two in a row | -6.6 ± 2.6 |
+| The chosen plan against harder replies | never | up to 1, 2, 4 times | +1.4, +2.4, +1.9 ± 3.0 |
+| Deep step: candidates | 3 | 6 | +6.2 ± 3.0 |
+| | | 12 | +3.1 ± 3.0 |
+| | | 2 | -9.1 ± 3.0 |
+| Deep step: replies | 2 | 3 | -2.6 ± 3.0 |
+| | | 5 | -7.9 ± 3.0 |
+| Main search stops at | 93% | 80%, 65%, 50% | -2.0, -6.6, -19.1 ± 3.0 |
+| Replies remembered | 12 | 20 | +6.7 ± 2.1 |
+| Term `cells` of the hand-made evaluation | 100% | 200% | +8.7 ± 2.6 |
+| Term `shape` | 100% | none | +6.3 ± 2.6 |
+
+**Time is worth little to this search:** 40% more of it gives 18 Elo, so a use
+of the time left over must find what the search cannot, not more of the same.
+More plans of the same kind lose, and harder replies are not shown to gain.
+
+The four gains of 6 to 9 are to be tried together. They may not add up, and the
+two on the hand-made evaluation were measured while its other terms were drawn
+too. Two more terms gain less (`goal` at 200% +3.8, `stuck` at 200% +2.7,
+± 2.6): with 79 levels measured, about 4 leave their interval by chance. The
+others change nothing or lose, and none of the three other networks beats v049's
+(-9.3, +0.9 and -4.2 ± 3.0).
