@@ -10,6 +10,8 @@ export interface ShownTheme {
   pieces: string;
   board: string;
   state: DrawingsState;
+  /** The chosen themes are not there yet, and others drawn before are shown in their place. */
+  old: boolean;
 }
 
 /* The last themes whose drawings were all there. */
@@ -24,6 +26,6 @@ export function useShownTheme(): ShownTheme {
   useEffect(() => {
     if (state === 'ready') good = { pieces, board };
   }, [state, pieces, board]);
-  if (state === 'ready') return { pieces, board, state };
-  return { ...(good ?? { pieces, board }), state };
+  if (state === 'ready') return { pieces, board, state, old: false };
+  return { ...(good ?? { pieces, board }), state, old: good !== null };
 }

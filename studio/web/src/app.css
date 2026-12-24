@@ -2220,9 +2220,9 @@ html {
     touch-action: manipulation;
   }
 
-  /* The warning of debt takes its room from the board, which is still whole. */
+  /* The warning of debt, two lines, takes its room from the board, which is still whole. */
   .game.play:has(.turn-panel .debt) {
-    --mid: 156px;
+    --mid: 152px;
   }
 
   /* On the Play tab a toast lies over the top of the board: no clock and no button is there. */
@@ -2890,6 +2890,15 @@ html {
     grid-row: 2 / 5;
     align-self: stretch;
     contain: size;
+    /* On the lowest screens it slides under the choices of a cell, which stay in view. */
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .game.play .turn-panel .picker-row {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
   }
 
   .game.play .board-row + .player {

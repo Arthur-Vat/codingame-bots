@@ -7,7 +7,8 @@ import { TurnDraftContext } from './turnDraft';
  * Take back, in the phone's bar (`bar`) or under the move list (`panel`). A game with a draft of
  * the turn (turnDraft.ts) undoes its last action first; with none to undo, a played turn is
  * removed only after "Take back turn?" is pressed, within a few seconds. The other games take
- * their turn back at once. `disabled` says there is no played turn to remove.
+ * their turn back at once. `disabled` says there is no played turn to remove; a draft that an
+ * older position hides disables the button too, until the player is back on the turn.
  */
 export function TakebackButton({
   variant,
@@ -20,9 +21,10 @@ export function TakebackButton({
 }) {
   const draft = useContext(TurnDraftContext);
   const undoes = draft?.canUndo === true;
+  const off = draft?.held === true || (disabled && !undoes);
   // The button's size when it asked, which it keeps, so that its neighbours do not move.
   const [asking, setAsking] = useState<CSSProperties | null>(null);
-  if ((disabled || undoes) && asking !== null) setAsking(null);
+  if ((off || undoes) && asking !== null) setAsking(null);
   const sure = asking !== null;
   useEffect(() => {
     if (!sure) return;
@@ -38,18 +40,14 @@ export function TakebackButton({
   }, [sure]);
   const bar = variant === 'bar';
   const text = sure ? 'Take back turn?' : bar ? 'Take back' : 'Takeback';
-  const name = undoes
-    ? 'Undo the last action'
-    : bar && !sure
-      ? 'Take back the last turn'
-      : undefined;
+  const name = undoes ? draft.name : bar && !sure ? 'Take back the last turn' : undefined;
   return (
     <button
       type="button"
       className={`${bar ? 'btn takeback' : 'ctrl takeback'}${sure ? ' asking' : ''}`}
       style={asking ?? undefined}
       aria-label={name}
-      disabled={!undoes && disabled}
+      disabled={off}
       onClick={(event) => {
         if (undoes) {
           draft.undo();

@@ -224,15 +224,27 @@ export function FreeTurn(props: FreeTurnProps) {
     [list, current, previewFrame],
   );
 
+  // Asked again when the preview answers: a cell pressed before may turn out to offer nothing.
+  const nothingThere = useMemo(
+    () => (pickerAt === null ? null : noActionNote(shown, seat, pickerAt, choices)),
+    [shown, seat, pickerAt, choices],
+  );
   const picker = useMemo(
     () =>
-      pickerAt === null || noActionNote(shown, seat, pickerAt, choices) !== null
+      pickerAt === null || nothingThere !== null
         ? null
         : pickerFor(shown, seat, pickerAt, gold, choices),
-    [shown, seat, pickerAt, gold, choices],
+    [shown, seat, pickerAt, gold, choices, nothingThere],
   );
 
+  /** Closes the picker; a key pressed on one of its buttons leaves the focus to the map. */
+  const closePicker = () => {
+    if (inPicker()) focusMap();
+    setPickerAt(null);
+  };
+
   const act = (action: ListAction) => {
+    closePicker();
     const next = listReducer(
       list,
       action.type === 'add'
@@ -240,7 +252,6 @@ export function FreeTurn(props: FreeTurnProps) {
         : action,
     );
     setList(next);
-    setPickerAt(null);
     setNote('');
     setPinned(null);
     setPointed(null);
@@ -282,6 +293,7 @@ export function FreeTurn(props: FreeTurnProps) {
     if (unit !== null && unit.owner === seat) {
       setPickerAt(null);
       if (movable.has(unit.id)) setSelected(unit.id);
+      else setNote(`Nothing to do at (${x}, ${y}): this unit has no move left this turn.`);
       return;
     }
     const nothing = noActionNote(shown, seat, cell, choices);
@@ -290,22 +302,26 @@ export function FreeTurn(props: FreeTurnProps) {
     toPicker.current = keyboard;
   };
 
-  const closePicker = () => setPickerAt(null);
-
   const pick = (option: PickerOption) => {
     if (!editable || option.disabled) return;
-    if (inPicker()) focusMap();
     act({ type: 'add', text: option.command });
   };
 
-  // After End turn the focus goes to the board, once the next turn takes input.
-  const endedAt = useRef<string | null>(null);
+  // Once another turn of the game takes input, the focus goes to the board: after End turn, and
+  // where it would be lost, the button pressed being gone or disabled (Take back).
+  const ended = useRef(false);
+  const focused = useRef({ sessionId, turnId });
   useEffect(() => {
-    if (!editable || endedAt.current === null || endedAt.current === turnId) return;
-    endedAt.current = null;
+    if (!editable || focused.current.turnId === turnId) return;
+    const same = focused.current.sessionId === sessionId;
+    focused.current = { sessionId, turnId };
+    const after = ended.current;
+    ended.current = false;
+    if (!same) return;
     const at = document.activeElement;
-    if (at === null || at === document.body || at.closest('.turn-panel, .iaf')) focusMap();
-  }, [editable, turnId]);
+    const lost = at === null || at === document.body || at.matches(':disabled');
+    if (lost || (after && at.closest('.turn-panel, .iaf') !== null)) focusMap();
+  }, [editable, sessionId, turnId]);
 
   const end = () => {
     if (!editable) return;
@@ -321,7 +337,7 @@ export function FreeTurn(props: FreeTurnProps) {
     ) {
       return;
     }
-    endedAt.current = turnId;
+    ended.current = true;
     void onSend(seat, accepted.answer);
   };
 
@@ -339,8 +355,7 @@ export function FreeTurn(props: FreeTurnProps) {
     }
     if (event.key === 'Escape') {
       if (picker !== null || selected !== null) event.preventDefault();
-      if (inPicker()) focusMap();
-      setPickerAt(null);
+      closePicker();
       setSelected(null);
     } else if (
       (event.key === 'z' && (event.ctrlKey || event.metaKey)) ||
@@ -405,26 +420,30 @@ export function FreeTurn(props: FreeTurnProps) {
     edit,
     act,
     end,
-    note,
+    note: note === '' ? (nothingThere ?? '') : note,
   };
 
   // What the opponent did, said once when it is this seat's turn again.
   const [news, setNews] = useState({ turn: '', text: '' });
   if (ready && news.turn !== turnId) setNews({ turn: turnId, text: opponentNews(start, seat) });
 
-  // The list, or a list just cleared, is what Take back undoes first.
+  // The list, or a list just cleared, is what Take back undoes first. Not while it is out of sight,
+  // behind an older position: Take back then waits.
+  const written = ready && (list.entries.length > 0 || list.cleared !== undefined);
   const draft = {
-    canUndo: ready && (list.entries.length > 0 || list.cleared !== undefined),
+    canUndo: written && editable,
+    held: written && !editable,
+    name: list.entries.length > 0 ? 'Undo the last action' : 'Bring back the actions cleared',
     undo: () => act({ type: 'undo' }),
   };
   const offered = picker?.options.filter((option) => !option.disabled).map((o) => o.label) ?? [];
   return (
     <Ctx.Provider value={ready ? editor : null}>
       <TurnDraftContext.Provider value={draft}>{children}</TurnDraftContext.Provider>
-      <div className="visually-hidden" role="status" data-testid="turn-news">
+      <div className="visually-hidden announce" role="status" data-testid="turn-news">
         {news.text}
       </div>
-      <div className="visually-hidden" role="status" data-testid="picker-news">
+      <div className="visually-hidden announce" role="status" data-testid="picker-news">
         {ready && editable && picker !== null
           ? `Actions at ${picker.at[0]}, ${picker.at[1]}: ${offered.join(', ') || 'none'}.`
           : ''}

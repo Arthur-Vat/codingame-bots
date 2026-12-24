@@ -288,7 +288,7 @@ export function noActionNote(
     return `Not enough gold to train or build at ${here}.`;
   }
   return choices.far.has(`${x},${y}`)
-    ? `Nothing to do at ${here}: train on your land or next to it.`
+    ? `Nothing to do at ${here}: train on land joined to your HQ, or next to it.`
     : `Nothing to do at ${here}: it cannot be taken.`;
 }
 
@@ -303,7 +303,7 @@ export function debtWarning(frame: IceAndFireFrame, seat: Seat): string | null {
   // With no unit left there is no army to lose: after debt the frame still shows the old income.
   const army = frame.units.some((unit) => unit.owner === seat);
   if (frame.turn >= TURNS || frame.result !== null || !army || gold + income >= 0) return null;
-  return `Next turn your gold runs out (gold ${gold}, income ${signed(income)}): all your units will die, unless the opponent's turn changes your income.`;
+  return `Gold ${gold}, income ${signed(income)}: all your units die next turn, unless your income rises.`;
 }
 
 /**

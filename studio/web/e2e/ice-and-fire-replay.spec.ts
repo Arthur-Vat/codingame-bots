@@ -301,11 +301,15 @@ test('every drawing is asked for once, however far the game goes', async ({ page
   });
   await openRecord(page);
   await expect(caption(page)).toHaveText('Start');
+  await page.keyboard.press('ArrowRight');
+  await expect(caption(page)).not.toHaveText('Start');
+  // The theme's grounds and pieces have all been asked for: the rest of the game asks for none.
+  const count = asked.length;
+  expect(count).toBeGreaterThan(12);
   for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowRight');
   await page.keyboard.press('End');
   await expect(view(page).locator('.iaf-turn .to-move')).toHaveText('Game over');
   for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowLeft');
-  // The theme's grounds and pieces, each once.
-  expect(asked.length).toBeGreaterThan(12);
+  expect(asked.slice(count)).toEqual([]);
   expect(asked.filter((url, i) => asked.indexOf(url) < i)).toEqual([]);
 });

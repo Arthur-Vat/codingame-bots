@@ -254,7 +254,7 @@ test('the chart fills in the background, one analysis at a time, and jumps to a 
     'aria-label',
     "Evaluation chart: X's win chance by move",
   );
-  // No text on it.
+  // No text but the axis.
   await expect(chart(page)).toHaveText("X's winning chance100%50%0%");
   await expect(page.getByTestId('chart-pending')).toHaveCount(0);
 
@@ -299,7 +299,7 @@ test('a chart that fails twice says so in the panel, and the lines go on', async
   await expect(panel(page).getByRole('alert')).toHaveCount(0);
   // The first position was tried twice, and the chart gave up.
   expect(mock.posts.filter((post) => post.iterations === 50_000)).toHaveLength(2);
-  // No text on the chart itself.
+  // No text on the chart but the axis.
   await expect(chart(page)).toHaveText("X's winning chance100%50%0%");
   // The live analysis still follows the position.
   await page.keyboard.press('ArrowRight');

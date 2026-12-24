@@ -64,11 +64,16 @@ for (const [name, use] of [
         })) as [number, number];
       await cell(page, x, y).click();
       await expect(panel.locator('.guide').first()).toHaveText(
-        `Nothing to do at (${x}, ${y}): train on your land or next to it.`,
+        `Nothing to do at (${x}, ${y}): train on land joined to your HQ, or next to it.`,
       );
       await expect(choices(page, x, y)).toHaveCount(0);
 
       await train(page, 1, 1, 0);
+      // A unit just trained does not move before the next turn.
+      await cell(page, 1, 0).click();
+      await expect(panel.locator('.guide').first()).toHaveText(
+        'Nothing to do at (1, 0): this unit has no move left this turn.',
+      );
       await train(page, 1, 0, 1);
       // The gold is gone: said, with no choice to press.
       await cell(page, 1, 1).click();
@@ -116,12 +121,29 @@ for (const [name, use] of [
 
       await page.getByRole('button', { name: 'Clear' }).click();
       await expect(actions(page)).toHaveCount(0);
-      await undo.click();
+      await page.getByRole('button', { name: 'Bring back the actions cleared' }).click();
       await expect(actions(page)).toHaveCount(1);
       await undo.click();
       await expect(actions(page)).toHaveCount(0);
       await train(page, 1, 1, 0);
       await endBoth(page);
+
+      // Behind an older position the turn's actions are out of sight: Take back leaves them alone.
+      await cell(page, 1, 0).click();
+      await cell(page, 11, 11).click();
+      await expect(actions(page)).toHaveCount(1);
+      await expect(undo).toBeEnabled();
+      // The page's arrows, not the map's.
+      await page.evaluate('document.activeElement?.blur()');
+      if (phone) await page.getByRole('button', { name: 'Step back', exact: true }).click();
+      else await page.keyboard.press('ArrowLeft');
+      await expect(page.locator('.turn-panel')).toHaveCount(0);
+      await expect(takeback).toBeDisabled();
+      if (phone) await page.getByRole('button', { name: 'Step forward', exact: true }).click();
+      else await page.keyboard.press('ArrowRight');
+      await expect(actions(page)).toHaveCount(1);
+      await undo.click();
+      await expect(actions(page)).toHaveCount(0);
 
       const before = await takeback.boundingBox();
       const others = page.getByRole('button', { name: phone ? 'Step back' : 'Save', exact: true });
@@ -154,7 +176,7 @@ for (const [name, use] of [
       if (name === 'a phone') await expect(third).toContainText('L3');
       await third.click();
       const warning = panel.locator('.debt');
-      await expect(warning).toContainText('Next turn your gold runs out');
+      await expect(warning).toContainText('all your units die next turn');
       const end = await page.getByRole('button', { name: 'End turn' }).boundingBox();
       const box = await map(page).boundingBox();
       const said = await warning.boundingBox();
@@ -169,7 +191,7 @@ for (const [name, use] of [
       }
       await expect(panel.getByText('Your gold ran out: all your units died.')).toBeVisible();
       // With no army left there is nothing more to warn of.
-      await expect(panel.getByText('Next turn your gold runs out')).toHaveCount(0);
+      await expect(panel.getByText('all your units die next turn')).toHaveCount(0);
     });
   });
 }
@@ -186,6 +208,52 @@ test('End turn stays where it is as actions come', async ({ page }) => {
   await train(page, 1, 1, 0);
   await train(page, 1, 0, 1);
   expect(await end.boundingBox()).toEqual(place);
+  // The page fits the screen: nothing scrolls it.
+  expect(await page.locator('html').evaluate((html) => html.scrollHeight)).toBe(768);
+});
+
+test('on every phone the choices of a cell stay whole under the warning of debt', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const panel = await twoHumans(page);
+  const gold = async () =>
+    Number(/Gold (\d+)/.exec((await panel.locator('.money').textContent())!)![1]);
+  // Enough for a level 3, and then for a level 1.
+  while ((await gold()) < 43) await endBoth(page);
+  await train(page, 3, 1, 0);
+  await cell(page, 0, 1).click();
+  await expect(panel.locator('.debt')).toBeVisible();
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 664],
+    [667, 375],
+    [740, 310],
+    [844, 390],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(choices(page, 0, 1).locator('.btn').first()).toBeVisible();
+    const box = async (selector: string) =>
+      (await page.locator(selector).filter({ visible: true }).all()).map(
+        async (element) => (await element.boundingBox())!,
+      );
+    const room = async () => {
+      const [row] = await Promise.all(await box('.picker-row'));
+      const [debt] = await Promise.all(await box('.turn-panel .debt'));
+      const others = await Promise.all(await box('.phone-bar, .player, .iaf-map'));
+      const over = others.filter(
+        (other) =>
+          other.x < row!.x + row!.width - 1 &&
+          other.x + other.width > row!.x + 1 &&
+          other.y < row!.y + row!.height - 1 &&
+          other.y + other.height > row!.y + 1,
+      );
+      return { over: over.length, warned: debt!.y + debt!.height <= row!.y + 1 };
+    };
+    await expect.poll(room, { message: `${width}x${height}` }).toEqual({ over: 0, warned: true });
+  }
 });
 
 test.describe('on a phone, a long turn', () => {
@@ -260,20 +328,45 @@ test('a whole turn with the keyboard alone', async ({ page }) => {
   await expect(page.locator('.turn-panel h3', { hasText: 'Your turn as Blue' })).toBeAttached();
   await expect(map(page)).toBeFocused();
   await expect(page.getByTestId('turn-news')).toHaveText('Red: 1 action. Turn 1, your turn.');
+
+  // The focus comes back to the map from a closed picker, by its button or by an undo.
+  await page.keyboard.press('ArrowLeft');
+  await expect(map(page)).toBeFocused();
+  await train(page, 1, 10, 11);
+  await cell(page, 11, 10).click();
+  const row = choices(page, 11, 10);
+  await row.getByRole('button', { name: 'Close the actions' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveCount(0);
+  await expect(map(page)).toBeFocused();
+  await cell(page, 11, 10).click();
+  await row.getByRole('button', { name: 'Close the actions' }).focus();
+  await page.keyboard.press('Backspace');
+  await expect(actions(page)).toHaveCount(0);
+  await expect(map(page)).toBeFocused();
+
+  // And after a turn taken back, and on the board once the game is over.
+  const takeback = page.getByRole('button', { name: 'Takeback', exact: true });
+  await takeback.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.turn-panel h3', { hasText: 'Your turn as Red' })).toBeAttached();
+  await expect(map(page)).toBeFocused();
+  await page.getByRole('button', { name: 'Resign' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('board-slot').filter({ visible: true })).toBeFocused();
 });
 
 test.describe('offline', () => {
   test.use({ serviceWorkers: 'block' });
 
-  test('a theme that cannot be loaded leaves the old one on the board', async ({ page }) => {
-    test.setTimeout(120_000);
-    // Without the service worker, so that the drawings can be kept from the page; the headers it
-    // adds are then added here.
-    let lost = false;
-    await page.route('**/*', async (route) => {
+  /** Without the service worker, so that the drawings can be kept from the page; the headers it
+      adds are then added here. */
+  const without = (page: Page, lost: (url: string) => boolean) =>
+    page.route('**/*', async (route) => {
       if (route.request().resourceType() !== 'document') {
-        if (lost && route.request().url().endsWith('.svg')) return route.abort();
-        return route.continue();
+        return lost(route.request().url()) ? route.abort() : route.continue();
       }
       const response = await route.fetch();
       await route.fulfill({
@@ -285,6 +378,22 @@ test.describe('offline', () => {
         },
       });
     });
+
+  test('a drawing that cannot be loaded at first is said, with no old theme', async ({ page }) => {
+    test.setTimeout(120_000);
+    let lost = true;
+    await without(page, (url) => lost && url.includes('unit-ice-3'));
+    await twoHumans(page);
+    const said = page.locator('.iaf-theme-lost').filter({ visible: true });
+    await expect(said).toHaveText('Some drawings could not be loaded. They are asked for again.');
+    lost = false;
+    await expect(said).toHaveCount(0, { timeout: 15_000 });
+  });
+
+  test('a theme that cannot be loaded leaves the old one on the board', async ({ page }) => {
+    test.setTimeout(120_000);
+    let lost = false;
+    await without(page, (url) => lost && url.endsWith('.svg'));
     await twoHumans(page);
     const board = page.locator('.iaf').filter({ visible: true });
     await expect(board).toHaveAttribute('data-pieces', 'lava');
@@ -297,8 +406,8 @@ test.describe('offline', () => {
       .getByRole('group', { name: 'Pieces' })
       .getByRole('button', { name: 'Bauhaus' })
       .click();
-    await expect(page.locator('.iaf-theme-lost').filter({ visible: true })).toContainText(
-      'could not be loaded',
+    await expect(page.locator('.iaf-theme-lost').filter({ visible: true })).toHaveText(
+      'This theme could not be loaded. The old one stays until it loads.',
     );
     await expect(board).toHaveAttribute('data-pieces', 'lava');
     lost = false;

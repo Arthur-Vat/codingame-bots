@@ -394,7 +394,9 @@ export default function Board({ frame, ...rest }: BoardProps) {
       <BoardView {...rest} {...drawn} />
       {theme.state === 'broken' && (
         <p className="iaf-theme-lost" role="status">
-          This theme could not be loaded. The old one stays until it loads.
+          {theme.old
+            ? 'This theme could not be loaded. The old one stays until it loads.'
+            : 'Some drawings could not be loaded. They are asked for again.'}
         </p>
       )}
     </>

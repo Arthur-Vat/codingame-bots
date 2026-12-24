@@ -310,7 +310,7 @@ describe('what can be done', () => {
       'Not enough gold to train or build at (0, 1).',
     );
     expect(noActionNote(frame, 0, [5, 5], choices)).toBe(
-      'Nothing to do at (5, 5): train on your land or next to it.',
+      'Nothing to do at (5, 5): train on land joined to your HQ, or next to it.',
     );
     expect(noActionNote(frame, 0, [4, 4], choices)).toBe(
       'Nothing to do at (4, 4): it cannot be taken.',
@@ -323,7 +323,9 @@ describe('what can be done', () => {
     const army = [{ id: 1, owner: 0 as const, level: 3 as const, x: 1, y: 0 }];
     const broke: IceAndFireFrame = { ...emptyFrame(), gold: [2, 0], income: [-13, 0], units: army };
     expect(debtWarning({ ...broke, units: [] }, 0)).toBeNull();
-    expect(debtWarning(broke, 0)).toContain('gold 2, income -13');
+    expect(debtWarning(broke, 0)).toBe(
+      'Gold 2, income -13: all your units die next turn, unless your income rises.',
+    );
     expect(debtWarning({ ...broke, income: [-2, 0] }, 0)).toBeNull();
     expect(debtWarning({ ...broke, turn: 100 }, 0)).toBeNull();
     const died: IceAndFireFrame = {

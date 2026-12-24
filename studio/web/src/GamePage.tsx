@@ -396,7 +396,7 @@ export function GamePage({
 
   // ← → Home End look back and forward, as on Lichess. Escape closes the phone's menu.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === 'Escape' && menuAt !== null) {
+    if (event.key === 'Escape' && menuOpen) {
       setMenuAt(null);
       return;
     }
@@ -447,12 +447,12 @@ export function GamePage({
       : null;
   const mode = shownSession === null ? null : sessionMode(shownSession);
   const gameInProgress = hasGameInProgress(session) || running !== null;
-  useCloseWatcher(active && menuAt !== null, () => setMenuAt(null));
   useCloseWatcher(active && dialogMode !== null && !starting, closeDialog);
   const menuMoment = `${sessionId}|${shownSession?.turns.length ?? -1}|${shownSession?.status}`;
   // A hidden tab or the setup menu closes it, as a new moment does.
   if (menuAt !== null && (!active || dialogMode !== null)) setMenuAt(null);
   const menuOpen = menuAt === menuMoment;
+  useCloseWatcher(active && menuOpen, () => setMenuAt(null));
   // A new game, or the end of one, shows the Play tab: the turn, or the result.
   const tabMoment = `${sessionId}|${over}`;
   const [tabAt, setTabAt] = useState(tabMoment);
@@ -490,11 +490,12 @@ export function GamePage({
   }, [requested]);
 
   const free = game?.free_turns === true ? ownEntry(freeTurns, gameId) : undefined;
-  // A game whose turns are written in a panel looks after its own focus, but for the start.
+  // A game whose turns are written in a panel looks after its own focus, but for the start and the
+  // end.
   const boardColumn = useBoardFocus(
     session === null
       ? null
-      : `${session.id}|${free === undefined ? `${session.turns.length}|${pending}` : ''}`,
+      : `${session.id}|${free === undefined ? `${session.turns.length}|${pending}` : over}`,
     active && dialogMode === null,
   );
   const humanSeat = shownSession?.to_act[0];

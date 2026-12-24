@@ -146,11 +146,57 @@ test('an unfinished turn of A Code of Ice and Fire survives a reload', async ({ 
   await map.press('Enter');
   await page.keyboard.press('1');
   await expect(actions).toHaveCount(1);
+  // The next player's turn: the first turn's draft has the key a page with no game has.
+  await page.getByRole('button', { name: 'End turn' }).first().click();
+  await expect(page.locator('.turn-panel h3', { hasText: 'Your turn as Blue' })).toBeAttached();
+  await expect(actions).toHaveCount(0);
+  await map.focus();
+  await map.press('ArrowLeft');
+  await map.press('Enter');
+  await page.keyboard.press('1');
+  await expect(actions).toHaveCount(1);
   const text = await actions.first().innerText();
   await page.reload();
   await expect(actions).toHaveCount(1);
   await expect(actions.first()).toHaveText(text, { useInnerText: true });
   await expect(page.getByRole('button', { name: 'End turn' }).first()).toBeEnabled();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
+
+  test('the menu closed by a move takes no Back gesture', async ({ page }) => {
+    // Counts the watchers for the Back gesture that are waiting.
+    await page.addInitScript(`{
+      const Watcher = window.CloseWatcher;
+      window.watching = new Set();
+      window.CloseWatcher = class extends Watcher {
+        constructor() {
+          super();
+          window.watching.add(this);
+          this.addEventListener('close', () => window.watching.delete(this));
+        }
+        destroy() {
+          window.watching.delete(this);
+          super.destroy();
+        }
+      };
+    }`);
+    await open(page, '/#/game/uttt');
+    await startGame(page, 'Human vs bot', async (menu) => {
+      // The slider's last step, two seconds: time to open the menu.
+      await menu.getByLabel(/^Think time/).fill('6');
+    });
+    const waiting = () => page.evaluate<number>('window.watching.size');
+    const options = page.getByRole('button', { name: 'Options' });
+    await cells(page).first().click();
+    await options.click();
+    await expect(options).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(waiting).toBe(1);
+    // The bot moves: the menu closes, and Back is the page's again.
+    await expect(options).toHaveAttribute('aria-expanded', 'false', { timeout: 30_000 });
+    await expect.poll(waiting).toBe(0);
+  });
 });
 
 test('the address of a game this browser does not have says so', async ({ page }) => {
