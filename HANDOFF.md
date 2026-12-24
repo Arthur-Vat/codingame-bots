@@ -6,7 +6,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
-- **#520, v048 (E219):** accepted by its SPRT; its merge, and a test that no longer holds: `the_search_scores_its_own_plan_as_a_played_one` (analysis mode) expects that doing nothing never scores above a 60-try plan, which the search does not promise. Asked twice on 2026-12-24: remove that one comparison, then merge once its SPRT and checks pass again. Its conflict with `main` is resolved and v048's submission line committed at 159d7a0a7, on this session's machine only and in `claude/ice-and-fire-e220-net-opening`: a push to #520 starts its SPRT again, so one push with the test's fix.
+- **#520, v048 (E219):** its merge. On 2026-12-24 the owner agreed to remove the comparison of the test `the_search_scores_its_own_plan_as_a_played_one` ("You may remove the comparison from the red test indeed"); done at 6b0802f09 with `main` merged, so its SPRT runs again (51609184678). Once it is green, ask for the merge.
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
@@ -22,7 +22,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 - Yizhi1026 (v047 won 7 of 24): level at turn 5; in v047's playouts from the real positions our chances go from 41% at turn 6 to 26% at turn 8, yet no move of either side at turns 6 to 8 is measurably better than our own choice (48 games).
 - Scratch, never to be merged: `claude/ice-and-fire-e220-factors` holds the generator, the trainer and the settings' games (`games/ice-and-fire/bots/datagen/`, mode `factors`) and the study `net` that runs them on GitHub (`study.yml`; artifacts kept 7 days). To clean and bring to `main` in their own pull request.
 
-**Studio's front end:** #525 and #526 merged on 2026-12-24 (102ffadac). Left for later: a long name almost gone on the tiniest phones, a second row of chips half hidden on short ones.
+**Studio's front end:** #525 and #526 merged on 2026-12-24 (102ffadac). Left for later: a long name almost gone on the tiniest phones, a second row of chips half hidden on short ones. Asked on 2026-12-24: the replay action by action with a slider, cells and units changing together: branch `claude/studio-replay-by-action` (an agent works on it).
 
 **Runners.** The SPRT stays on 8 (the owner). v046 against v045, 8,000 pairs: +39.0 [+34.4, +43.7] on ordinary machines (run 51449609147), the default. Not tried: two games' SPRTs in one run, a re-run after a very long test (both may reach GitHub's 1,000 artifacts, and then end with an error that says so).
 
