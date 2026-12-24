@@ -13,7 +13,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 **Ice and Fire bot campaign.** The owner, 2026-12-24: "Keep iterating on your own, the goal is to have +40 with judgement, SPRT and then submit indefinitely. Do not ask me for intermediate steps." and "When the SPRT is validated you can directly submit." Then: "Keep going autonomously and now the goal is +80 elo !" (over v049, at the judgement). Merges are not covered. 4 to 5 tasks at once; at most 14 machines, in parts of about 20 minutes (ADR 0076).
 
 - **E219, v048:** still to run, its report against v046 and v045 (ADR 0073 decision 2): `g2` = 1d70bc191 and v047 = 18cacef51, 4,000 pairs each, seed 21901, from `claude/ice-and-fire-e219-variants`.
-- **E221, next** (`claude/ice-and-fire-e221-fresh-playouts`, entry E221; ideas in `research/2026-12-24-next-directions.md`): best so far +37.6 [+28.5, +46.9] over v049 (`net-search`, 40313d796 on `claude/ice-and-fire-e221-variants`). Runs in progress: 51662974239 (settings and six networks around it), 51662951778 (four networks, `batch17.txt`).
+- **E221, next** (`claude/ice-and-fire-e221-fresh-playouts`, entry E221): `n16-t1` (0ecd77e27 on `claude/ice-and-fire-e221-variants`: new network, search from turn 1) screened at +83.2 [+73.2, +93.4] over v049. Next: its judgement (8,000 pairs), v050, SPRT, submission. Runs in progress: 51674156736 (the new bot's own games, to train `batch18.tmpl` on), 51662951778 (`batch17.txt`).
 - **Scratch, never to be merged:** `claude/ice-and-fire-e220-factors`, the generator, the trainer and the settings' games (`games/ice-and-fire/bots/datagen/`), run by the study `net` (`study.yml`; artifacts kept 7 days). To clean and bring to `main` in their own pull request.
 
 **Rules the owner set:** the SPRT stays on 8 runners; records-only changes travel with the next experiment's pull request (2026-12-23).
@@ -24,9 +24,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Follow-ups
 
-- **Finished branches to archive** (Prune branches, `archive`): E219's and E220's and the audit's; keep `claude/ice-and-fire-e219-variants` until its report is run.
 - **For the owner on GitHub:** turn off squash and rebase merges in the settings (merge commits only, 2026-12-23).
-- **Not reviewed yet:** Dependabot's #523 and #524, both green.
 - **Surprise checks of v046 to v049** (skill `deliver-release`); the table stops at v039. v046's games may need `scripts/codingame.sh fetch --backfill-releases`.
 - **Only on the machine of session_014KgfM3mqiq8PPjH6iFaj1D:** about 60 worktrees with changes or commits, and one stash (2026-12-23).
 - **The nightly league is off** since 2026-12-17 (`disabled_manually`). Before it returns: Ice and Fire's file on `league-results` must restart from `main`'s fresh replay (#494; that push needs the owner's permission), and two shards of a night must stop giving their records the same names (`record_file_name` in `crates/cg-arena/src/cli.rs`; `league-night.yml` merges the folders).
