@@ -256,7 +256,9 @@ run() {
     (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-datagen)
     local gen="${CHECKED[3]}" seed="${CHECKED[5]}" data="$src/games/ice-and-fire/bots/datagen/nn/play.net"
     if [[ -f $data ]]; then export CG_PLAY="$data,$data,-"; fi
-    if ((seed >= 200)); then # games alone, played and scored by the net
+    if ((seed >= 300)); then # playouts from starts of turns 6 to 16
+      CG_LATE=16 "$target_dir/release/ice-and-fire-datagen" early "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" "$data" 150 | tee "$base.md"
+    elif ((seed >= 200)); then # games alone, played and scored by the net
       CG_PLAY="$data" CG_LABEL="$data" CG_ONLY=16 "$target_dir/release/ice-and-fire-datagen" "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" 150 450 | tee "$base.md"
     elif ((seed >= 100)); then # the early positions, each with its own result
       "$target_dir/release/ice-and-fire-datagen" early "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" "$data" 120 | tee "$base.md"

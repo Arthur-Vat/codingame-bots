@@ -451,6 +451,8 @@ fn early(args: &[String]) {
     let net = net::open(&args[4]);
     let tries: f64 = args[5].parse().expect("tries");
     let next = Arc::new(AtomicU64::new(0));
+    // CG_LATE: starts of turns 6 to that one, and the rows of 12 turns more.
+    let late: Option<u64> = std::env::var("CG_LATE").ok().map(|a| a.parse().expect("CG_LATE"));
     let handles: Vec<_> = (0..threads)
         .map(|_| {
             let (out, next) = (out.clone(), next.clone());
@@ -474,7 +476,7 @@ fn early(args: &[String]) {
                             search::think(state, search::Limit { soft: deadline, hard: deadline, deep: None, max_evals }, &mut openings[state.to_act()])
                         };
                         // One opening gives several starts, from the same line of play.
-                        let branch = 6 + (rng.next() % 4) as u32;
+                        let branch = 6 + (rng.next() % late.map_or(4, |last| last - 5)) as u32;
                         let first = (rng.next() % 2) as usize;
                         while state.outcome().is_none() && !(state.game_turn() as u32 >= branch && state.to_act() == first) {
                             for command in think(&state, &mut rng, &mut openings).commands {
@@ -501,7 +503,7 @@ fn early(args: &[String]) {
                                 }
                                 let me = state.to_act();
                                 let thought = think(&state, &mut rng, &mut openings);
-                                if state.game_turn() <= 12 {
+                                if state.game_turn() as u32 <= late.map_or(12, |_| branch + 12) {
                                     rows.push((me, record(&state, (game * 4 + which as u64) as u32, false, thought.score, false)));
                                 }
                                 if let Some(score) = thought.score {
