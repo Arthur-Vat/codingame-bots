@@ -214,7 +214,7 @@ const STALE_LOSS: Option<i64> = None;
 /// leaves out the actions whose last gain was no more than this: ours, the
 /// opponent's. Actions the rules refused are always tried again. `i64::MIN`
 /// for none (before E219).
-const RETRY_FLOOR: (i64, i64) = (i64::MIN, i64::MIN);
+const RETRY_FLOOR: (i64, i64) = (-8, -8);
 /// E219: whether the full pass takes the first action that pays rather than
 /// the best.
 const RETRY_FIRST: bool = false;
