@@ -5,13 +5,13 @@ pull_request: "none yet"
 parent: ice-and-fire-v047
 hypothesis: "A network that learns which side won, not only what a short search scores, judges the first turns better; and a search that does the same work in less time, and does not try again what just lost, looks at more plans in its turn: together they beat `ice-and-fire-v047`."
 short: "A network that also learns who won, in a search that wastes less time, beats `ice-and-fire-v047`"
-change: "To write when the candidate is chosen."
-release: none
+change: "The network's weights: on the positions played up to turn 12, the fit weighs the game's result 3 and the search's score 0.2; elsewhere it learns the score alone, as before. The network, the engine and the cut search do the same work in 23% fewer instructions."
+release: ice-and-fire-v048
 sprt: pending
 elo: none
 pairs: none
 full_time: none
-screening: none
+screening: "+47.6 [+36.2, +59.1] over 1,600 pairs, then +52.9 [+47.8, +58.0] over 8,000"
 decision: pending
 cg_rank: not reported
 ---
@@ -27,6 +27,28 @@ No move of either side at turns 6 to 8 was measurably better than v047's own
 choice (48 games, differences of 1 to 5 points, each interval including 0),
 so the loss is not one bad move that a rule could forbid.
 
+## The network that learns who won
+
+Same network as E218, on its positions (20 generating jobs) and those of 30 more
+jobs (runs 51490638060 and 51509338102). The fit
+minimises the error on the search's score, and on some positions the error on
+the result. Each fit played v047's network in one process at equal tries, 500
+pairs a match at 300 tries a turn (seeds 9101 and 55021):
+
+| Fit | Weight of the result, of the score | Up to turn | Elo [95%] |
+|---|---|---|---|
+| g0 | 1, 0.5 | 10 | −13.9 [−34.1, +6.2] |
+| g1 | 3, 0 | 10 | +30.7, +15.3 |
+| **g2** | 3, 0.2 | 12 | +33.5 [+14.2, +52.9], +48.3 [+27.9, +68.9] |
+| g3 | 1, 1 | all | +14.6 [−6.1, +35.4] |
+| g4: g1 with 4 outputs by turn and a second activation | 3, 0 | 10 | +32.8 [+13.4, +52.3], +12.5 [−7.9, +33.1] |
+| g5: the same form, almost no weight on the result | 0.001, 1 | 10 | −13.2 [−33.1, +6.6], −7.6 [−27.8, +12.5] |
+
+So the gain comes from the results, not from more positions nor from another
+form: g5 has both and gains nothing. In E218 the results alone lost 322.7 Elo, on
+0.5 million positions and over the whole game. What changed is the number of
+games, and the search's scores kept for the search's own leaves and the later turns.
+
 ## The search in less time
 
 The same choices on 966 positions, at 600 and at 2,000 tries, for each step:
@@ -38,6 +60,20 @@ The same choices on 966 positions, at 600 and at 2,000 tries, for each step:
   +5.0 [-6.2, +16.2] over 1,600 pairs (run 51539642150);
 - second round, outside it (the cut search, the incomes, the flood): to
   597.94 million (-7.6%).
+
+## Screening and judgement
+
+At CodinGame's limits over `ice-and-fire-v047`, 1,600 pairs each (run 51546697259):
+
+| Variant | Elo [95%] |
+|---|---|
+| now: the search in less time, v047's network | +18.3 [+7.1, +29.4] |
+| **g2: the same, with the network g2** | +47.6 [+36.2, +59.1] |
+| g2sl0: g2, and the reply search tries last what it lost with before | +34.6 [+23.3, +46.1] |
+| g2rbsl0: g2sl0, and no action that lost is tried again in a climb | −42.3 [−53.8, −31.0] |
+
+Then g2 alone, chosen before the run, on maps of its own (run 51554156222, ADR
+0073): **+52.9 [+47.8, +58.0]** over 8,000 pairs, no fault on either side.
 
 ## What lost or gained nothing clear
 

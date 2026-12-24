@@ -1243,3 +1243,81 @@ fn a_flood_holds_what_one_step_at_a_time_reaches() {
         assert_eq!(flood(own, hq), plain, "case {case}");
     }
 }
+
+#[test]
+fn applying_and_ending_the_turn_is_playing_the_turn() {
+    // `play_turn` stops at the command that takes an HQ, and drops what the
+    // rules drop on reading: the commands after a win must change nothing.
+    let mut rng = Rng::new(31);
+    let mut commands = Vec::new();
+    let mut won_early = 0;
+    for league in LEAGUES {
+        for seed in 0..15 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                state.random_turn(&mut rng, &mut commands);
+                // Trainings all over the map, tried after the others.
+                for cell in (0..CELLS).step_by(7) {
+                    let (x, y) = ((cell % SIZE) as u8, (cell / SIZE) as u8);
+                    commands.push(Command::Train { level: 1, x, y });
+                }
+                let mut played = state.clone();
+                played.play_turn(&commands);
+                state.apply_and_end_turn(&commands);
+                assert!(state.same_position(&played), "{seed} {league:?}");
+                won_early += u32::from((0..2).any(|seat| !state.owned(seat).test(HQ[seat])));
+            }
+        }
+    }
+    assert!(won_early > 10, "{won_early} games won by an HQ");
+}
+
+#[test]
+fn a_start_that_keeps_only_pays_the_income() {
+    let mut rng = Rng::new(31);
+    let mut commands = Vec::new();
+    let (mut kept, mut changed) = (0, 0);
+    for league in LEAGUES {
+        for seed in 0..15 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                state.random_turn(&mut rng, &mut commands);
+                let mut now = state.clone();
+                for &command in &commands {
+                    now.apply(command);
+                    let other = 1 - now.to_act();
+                    let last = other == 0 && now.game_turn() >= 100;
+                    let paid = now.gold(other) + now.income(other);
+                    // No start follows the end of the game, and a debt wipes
+                    // the units whatever `start_keeps` says.
+                    if now.outcome().is_some() || last || paid < 0 {
+                        continue;
+                    }
+                    let mut next = now.clone();
+                    next.end_turn();
+                    let same = next.own == now.own
+                        && next.active == now.active
+                        && next.units == now.units
+                        && next.income(other) == now.income(other)
+                        && next.gold(other) == paid;
+                    assert_eq!(now.start_keeps(other), same, "{seed} {league:?}");
+                    kept += u32::from(same);
+                    changed += u32::from(!same);
+                }
+                state.play_turn(&commands);
+            }
+        }
+    }
+    assert!(kept > 1_000 && changed > 100, "{kept} kept, {changed} not");
+}
+
+#[test]
+fn a_start_does_not_keep_marks_or_an_income_read_otherwise() {
+    let mut state = Pair::new(1, League::Bronze).state;
+    assert!(state.start_keeps(1));
+    state.income_exact[1] = false;
+    assert!(!state.start_keeps(1));
+    state.income_exact[1] = true;
+    state.marked = false;
+    assert!(!state.start_keeps(1));
+}

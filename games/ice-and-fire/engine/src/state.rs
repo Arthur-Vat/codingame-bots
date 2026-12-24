@@ -382,8 +382,9 @@ impl State {
 
     /// Whether the next start of turn of `seat` only pays its income and
     /// lets its units move: its cells are marked, its income is the rules'
-    /// and it has no unit off its active cells, so that no land, unit or
-    /// income changes (a debt aside, which wipes its units).
+    /// and it has no unit off its active cells, so that neither the land, nor
+    /// a unit, nor its income changes (a debt aside, which wipes its units).
+    /// Whether the game ends before that start is for the caller to know.
     pub fn start_keeps(&self, seat: usize) -> bool {
         self.marked
             && self.income_exact[seat]
@@ -684,7 +685,8 @@ impl State {
     /// Applies each of `commands` in turn (a refused one changes nothing) and
     /// ends the turn: the same position as [`State::apply`] on each and then
     /// [`State::end_turn`], with the incomes, which no command reads, found
-    /// at the end alone.
+    /// at the end alone. After the last turn of a game, that holds when each
+    /// income is the rules' (CodinGame's inputs always give those).
     pub fn apply_and_end_turn(&mut self, commands: &[Command]) {
         let mut changed = false;
         for &command in commands {
