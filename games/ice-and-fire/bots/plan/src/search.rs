@@ -149,7 +149,7 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// best mean of its worst replies, as many as the second number, among the
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
-pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
+pub const NEAR_TIE: Option<(i64, usize)> = Some((0, 99));
 
 /// E206: whether a reply's damage, by which the memory keeps the
 /// [`MEMORY_CAP`] most damaging, is the evaluation after it less the
@@ -191,7 +191,7 @@ pub const ROOT_CUTS: (usize, usize) = (7, 8);
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// E207: the opponent's climbs in a reply search, each from a first action
 /// the ones before did not start with; 1 before E207, 2 in v046.
-const REPLY_CLIMBS: usize = 2;
+const REPLY_CLIMBS: usize = 3;
 /// E208: the longest cut and how many cuts the opponent's climb is offered
 /// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E211, which took
 /// our root's (7, 8) since E198 (`ROOT_CUTS`).
