@@ -1,19 +1,19 @@
 ---
 id: E220
 date: 2026-12-24
-pull_request: "none yet"
+pull_request: "#527"
 parent: ice-and-fire-v048
 hypothesis: "A network fitted on the results of more games judges better, and well enough to take the game over from the planned opening before turn 6; and each setting of the search, measured in games that draw them all at random, gives a few Elo more: together they beat `ice-and-fire-v048`."
 short: "More results in the network, which takes over from the opening earlier, and settings measured all at once, beat `ice-and-fire-v048`"
 change: "The network's weights (k4: the results of all turns, from more games); 40% of the hand-made evaluation added to its score; the search from turn 4, not 6; every other climb mends the best plan instead of starting afresh; replies left unsearched to a plan 30 points below the best; near ties within 7 points, not 15; macro cuts of up to 7 trainings, not 5; 3 candidates in the deep step, not 2."
 release: ice-and-fire-v049
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +119.6 [+83.9, +158.0]
+pairs: 160
+full_time: +119.6 [+83.9, +158.0]
 screening: "+110.2 to +111.1 over 1,600 pairs for three close variants, then +99.3 [+93.9, +104.7] over 8,000"
-decision: pending
-cg_rank: not reported
+decision: promoted
+cg_rank: "Legend, 2nd of 105 (2nd of 958 overall), score 36.67 (leader 37.04), ranking ended 2026-12-24: submitted through the API on the owner's approval (submission 42094365, SHA-256 54f8c57257f9772465ef7987f2773c846aa3b0934bf51d568fa04896d10f3391); 125 of its 160 ranking games won, 14 of 26 against zasmu"
 ---
 
 ## Why
@@ -132,10 +132,21 @@ second round, 30 points and k4.
 The candidate, on 8,000 pairs over v048 with maps of its own (ADR 0073; run
 51599586224): **+99.3 [+93.9, +104.7]**, no fault in 16,000 games.
 
-One test of E077's guide, which the bot does not use, takes 60 tries instead of
-200: the search now ends on its own on that small position, and the deep step
-that follows knows nothing of the guide's term. Another gives red 9 gold, not
-40, so that only the guided step takes the cell, as the test means.
+## A flaw left in
+
+The review found that the deep step may choose a plan whose replies the search
+skipped (`SKIP_WEAK`), with time left: in 34 of 4,533 turns, and in 3 of them
+the skipped search finds the HQ taken or takeable. The gains above include it;
+the next experiment starts from the fix.
+
+## SPRT
+
+On #527 at `5032807` (run 51604206951): accepted against v048 after 160 pairs,
++119.6 [+83.9, +158.0], 213 wins and 107 losses, no fault. An SPRT that ends
+early overstates the gain; the 8,000 pairs above are the better measure.
+
+Six test games on CodinGame before the submission: 4 won (1 of 2 against
+zasmu, 1 of 2 against Yizhi1026, 2 of 2 against FrancoisB), no timeout.
 
 ## Not in this release
 

@@ -109,6 +109,15 @@ describe('the registry lookups', () => {
       'bauhaus',
       'deco',
     ]);
+    // The gallery shows each by drawings that exist, and the pieces on the chosen board's ground.
+    for (const option of [...offered.pieces.options, ...offered.board.options]) {
+      expect(option.preview.length, option.id).toBeGreaterThan(1);
+      for (const url of option.preview) expect(url, option.id).toMatch(/\.svg/);
+    }
+    for (const option of offered.board.options) {
+      expect(option.preview, option.id).toHaveLength(12);
+      expect(option.ground, option.id).toMatch(/\.svg/);
+    }
     for (const id of ['uttt', 'nope', 'constructor', '__proto__']) {
       expect(themesFor(id), id).toBeUndefined();
     }

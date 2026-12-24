@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Session } from './api';
 import { clockClass, formatClock, formatSpent, type ClockState } from './clock';
+import { ExportIcon, FlagIcon, SaveIcon, TakebackIcon } from './Icons';
 import { SeatMark } from './Marks';
 import { timeUsed } from './play';
 import { moveRows, resultText, seatMark, statusText } from './sessionView';
@@ -67,12 +68,17 @@ export function PlayerStrip({
     );
   }
   return (
-    <div className={`player${toMove ? ' to-move' : ''}`} data-testid={`player-${seat}`}>
+    <div
+      className={`player seat-${seat}${toMove ? ' to-move' : ''}`}
+      data-testid={`player-${seat}`}
+    >
       <div className="who">
         {avatar ?? <SeatMark seat={seat} className="chip" game={gameId} />}
-        <b>{name}</b>
-        {toMove && <span className="visually-hidden">, to move</span>}
-        <small>{sub}</small>
+        <span className="id">
+          <b>{name}</b>
+          {toMove && <span className="visually-hidden">, to move</span>}
+          <small>{sub}</small>
+        </span>
       </div>
       {stats}
       {clock}
@@ -261,7 +267,8 @@ function ResignButton({ disabled, onResign }: { disabled: boolean; onResign: () 
         onResign();
       }}
     >
-      {sure ? 'Confirm resign' : '⚑ Resign'}
+      <FlagIcon />
+      <span>{sure ? 'Confirm resign' : 'Resign'}</span>
     </button>
   );
 }
@@ -305,16 +312,19 @@ export function Controls({
             disabled={takebackTo === null}
             onClick={onTakeback}
           >
-            ↶ Takeback
+            <TakebackIcon />
+            <span>Takeback</span>
           </button>
           <ResignButton key={sessionId} disabled={resignSeat === null} onResign={onResign} />
         </>
       )}
       <button className="ctrl" type="button" disabled={!canSave || saved} onClick={onSave}>
-        {saved ? 'In your history' : 'Save'}
+        <SaveIcon />
+        <span>{saved ? 'In your history' : 'Save'}</span>
       </button>
       <button className="ctrl" type="button" disabled={!canSave} onClick={onExport}>
-        Export file
+        <ExportIcon />
+        <span>Export file</span>
       </button>
     </div>
   );

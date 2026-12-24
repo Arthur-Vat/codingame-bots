@@ -156,8 +156,16 @@ function dryStore(root, delay) {
       }
       return fs
         .readdirSync(root)
-        .filter((name) => !name.startsWith('hidden-') && fs.existsSync(path.join(root, name, '.at')))
-        .map((name) => ({ name, id: name, at: Number(fs.readFileSync(path.join(root, name, '.at'), 'utf8')) }));
+        .filter((name) => !name.startsWith('hidden-'))
+        .flatMap((name) => {
+          try {
+            return [{ name, id: name, at: Number(fs.readFileSync(path.join(root, name, '.at'), 'utf8')) }];
+          } catch (error) {
+            // Not an artifact, or one another process drops at this moment.
+            if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return [];
+            throw error;
+          }
+        });
     },
     async put(name, dir, files) {
       const broken = path.join(root, 'broken');

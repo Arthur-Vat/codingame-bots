@@ -34,7 +34,7 @@ const cells = (page: Page): Locator => page.getByRole('button', { name: /^play r
 
 /** Resigning asks twice: the button, then its confirmation. */
 async function resign(page: Page) {
-  await page.getByRole('button', { name: '⚑ Resign' }).click();
+  await page.getByRole('button', { name: 'Resign', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm resign' }).click();
 }
 
@@ -80,7 +80,7 @@ test('a friend game is played in the browser, by the Rust rules', async ({ page 
   await expect(page.getByRole('img', { name: 'row 4 column 5 O' })).toBeVisible();
   await expect(moves(page)).toHaveCount(2);
 
-  await page.getByRole('button', { name: '↶ Takeback' }).click();
+  await page.getByRole('button', { name: 'Takeback', exact: true }).click();
   await expect(moves(page)).toHaveCount(1);
   await expect(cells(page)).toHaveCount(8);
 
@@ -112,7 +112,7 @@ test('against uttt-v001 in fixed mode: two moves, a takeback that replays the bo
   const bots = await moves(page).allTextContents();
 
   // The takeback restarts the bot and replays its answers: the same ones, or the game fails.
-  await page.getByRole('button', { name: '↶ Takeback' }).click();
+  await page.getByRole('button', { name: 'Takeback', exact: true }).click();
   await expect(moves(page)).toHaveCount(2, { timeout: 60_000 });
   await expect(cells(page).first()).toBeVisible({ timeout: 60_000 });
   expect(await moves(page).allTextContents()).toEqual(bots.slice(0, 2));
