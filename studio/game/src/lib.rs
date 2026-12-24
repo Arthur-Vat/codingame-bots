@@ -91,6 +91,20 @@ pub trait StudioGame: Send + Sync {
         turns: &[Vec<RecordedAnswer>],
     ) -> Result<Vec<serde_json::Value>, ReplayError>;
 
+    /// The [`frames`](StudioGame::frames) from frame `from` on, for a caller
+    /// that holds the earlier ones: they do not change as turns are added.
+    /// Every turn is still judged. A game whose frames are costly to make
+    /// makes only those asked for.
+    fn frames_from(
+        &self,
+        setup: &GameSetup,
+        turns: &[Vec<RecordedAnswer>],
+        from: usize,
+    ) -> Result<Vec<serde_json::Value>, ReplayError> {
+        let mut frames = self.frames(setup, turns)?;
+        Ok(frames.split_off(from.min(frames.len())))
+    }
+
     /// The moves a human in `seat` may play after `turns`, built from the
     /// referee's turn input for that seat. Empty when `seat` does not act
     /// now, and while the opening is not over.

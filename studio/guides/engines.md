@@ -53,7 +53,7 @@ A request is a JSON object with a string `op`; the response is `{"ok": value}` o
 | --- | --- | --- |
 | `games` | none | `[{"id", "name", "human_play", "free_turns", "baselines"}]` |
 | `new` | `request` (body of `POST /api/sessions`), `releases` | a `State` with no turns; errors as that route |
-| `settle` | `state` | see below |
+| `settle` | `state`, `frames_from` (0 by default) | see below; `frames` starts at that one, for a caller that holds those before it (they do not change as turns are added) |
 | `play` | `state`, `answer` | `{"turns", "result"}`; a rejected answer is kept and loses the game |
 | `preview` | `state`, `seat`, `answer` | `{"line", "preview"}` (the recorded line, empty is `WAIT`), or `{"refused": {"status", "message"}}` (400 or 409). The caller checks first that the session waits for that seat |
 | `replay` | `state`, `seat` | `[{"input", "answer_lines", "lines"}]`: what a restarted bot is asked and must answer |
