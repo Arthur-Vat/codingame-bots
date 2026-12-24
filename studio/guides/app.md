@@ -8,15 +8,24 @@ Ultimate Tic-Tac-Toe and A Code of Ice and Fire are playable, in three modes: **
 
 - **Setup menu** (**Game setup**). Clocks, the bot (the latest release by default, else the first baseline bot), your side, the think time. Two bots: X defaults to the latest release, O to the second latest (else the second baseline bot). **Advanced mode** adds the seed and a think time per bot. It warns that Start ends a game in progress.
 - **Clocks** of human seats (minutes plus increment) run in the front end, which ends the game on a timeout. Resign asks for a second click.
-- **Looking back.** The move list and ← → Home End show earlier positions; input is accepted on the latest one only.
+- **Looking back.** The move list and ← → Home End show earlier positions; input is accepted on the latest one only. A Code of Ice and Fire goes action by action ([The replay](#the-replay)), and a turn of the move list shows its last position.
 - **Bot vs bot** is not shown while it is played: the board stays empty, with "Playing…", and no move, result or time appears. It is seen once over, opening paused on its first move.
-- **After a game**, it stays in the Play tab with a playback bar (speeds 0.25× to 4×; the whole game lasts 120 s at 1×), Save, Export file, and **Rematch** (same settings, new seed), **New game** and **Analysis board**.
+- **After a game**, it stays in the Play tab with a playback bar ([The replay](#the-replay)), Save, Export file, and **Rematch** (same settings, new seed), **New game** and **Analysis board**.
 - **Tabs.** Each game has one page: **Play** (`#/game/<game>[/<session>]`) and **History** (`#/game/<game>/history[/arena]`). The Play tab stays alive while hidden, so the game goes on (bots, clocks, timeouts).
-- **Themes.** The palette in the top bar of a game's page opens a gallery of its pieces and boards, each shown by its own drawings. A choice changes the board at once and is remembered in the browser. A game without themes has no palette.
+- **Themes.** The palette in the top bar of a game's page opens a gallery of its pieces and boards, each shown by its own drawings. A choice changes the board at once and is remembered in the browser. A game without themes has no palette. A board loads all its themes' drawings at once and changes only when they are there (it waits a second at most), so a cell and the unit that takes it change together.
 - **Phones** (800 px wide or less, or held sideways): the Play tab is one screen that never scrolls. The page installs on the home screen as a full-screen app.
   - Upright: the board between the players' strips, then the turn, then one bar with Options, the steps, Take back and End turn.
   - Sideways: the board takes the height at the left, and the rest is right of it.
 - **Tablets held upright** (801 to 1180 px wide): the panel is under the board, which takes the width.
+
+### The replay
+
+A finished game has the same playback bar in the Play tab and on the analysis board: a line that says where the board is, a slider over the positions, the steps, and the speeds (0.25× to 4×).
+
+- **Positions.** Ultimate Tic-Tac-Toe has one per move. A Code of Ice and Fire has one per action that changed the board, then "End of turn" when the next side's start of turn changes it too (a cut-off unit dies).
+- **Marks.** The marks of the action shown (arrow, circle, dashed square, cross) are at full strength; those of the turn's earlier actions are faded, so the turn's last position shows it whole.
+- **Keys.** ← → step, Home End jump, Space plays or pauses, also with the slider focused.
+- **Speed.** The whole game lasts 120 s at 1×, but a position never less than 400 ms, so a game of more than 300 actions lasts longer.
 
 ### History tab
 
@@ -47,7 +56,7 @@ A separate view of a game, `#/game/<game>/analysis/<kind>/<id>`, where `<kind>` 
 
 ### Side lines
 
-- The board shows one side line at a time, for a game with a renderer and `actionTexts` / `moveCells` in the registry and one acting seat per turn. The engine is not needed.
+- The board shows one side line at a time (the slider then goes through its own moves), for a game with a renderer and `actionTexts` / `moveCells` in the registry and one acting seat per turn. The engine is not needed.
 - A move other than the game's next one, or a clicked engine line, starts or extends a side line. Playing inside it drops the moves after the cursor.
 - Frames come from the rules (`POST /api/view` with a record of the game up to the frame plus the side line's moves), one request at a time.
 - A side line stops at 200 moves in all, the game's turns included. It is not saved, exported or put in the address.

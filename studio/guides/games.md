@@ -22,9 +22,9 @@ A game adds an adapter crate, `games/<game>/studio`, implementing `studio_game::
 - **Free turns**: `POST /api/sessions/{id}/move` takes `{"seat", "answer"}` and refuses an `index` (a game without free turns refuses an `answer`); `human_moves` may be empty.
 - **Preview**: fails with a `PreviewError`: `Broken` (the turns break the rules) and `NotAllowed` (not that seat's turn, or the game is over) are 409, `BadAnswer` (unreadable, so it would lose the game) is 400. It changes nothing. Ice and Fire answers `{"frame", "commands": [{"text", "ok", "reason"}]}`, with `to_move` still the seat and the referee's reason for each ignored command.
 
-`studio_game::live_game` replays turns into a `cg_arena::live::LiveGame`. The frame format is documented in the adapter's crate; `games/uttt/studio` is the first example, `games/ice-and-fire/studio` the first with free turns.
+`studio_game::live_game` replays turns into a `cg_arena::live::LiveGame`. The frame format is documented in the adapter's crate (Ice and Fire's frames also list, in `steps`, what each command changed); `games/uttt/studio` is the first example, `games/ice-and-fire/studio` the first with free turns.
 
 **The renderer** lives in `web/src/games/<game>/` and is registered in `web/src/games/registry.ts`:
 
 - a React component that draws one frame and reports a chosen `onAction` (the `action` of a `human_moves` entry);
-- optional: `resultDetails` (how a finished game ended), `emptyFrames` (the board before a game), `thumbs` (the home card's picture, else Ultimate Tic-Tac-Toe's), `seatNames` (else X and O), `themes` (board and piece choices, read with `themesFor`).
+- optional: `turnSteps` (the positions inside a turn, for a game whose turns have several actions; without it, one position per turn), `resultDetails` (how a finished game ended), `emptyFrames` (the board before a game), `thumbs` (the home card's picture, else Ultimate Tic-Tac-Toe's), `seatNames` (else X and O), `themes` (board and piece choices, read with `themesFor`).
