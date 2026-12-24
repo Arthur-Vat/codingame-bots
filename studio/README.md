@@ -226,7 +226,7 @@ The same request gives the same lines (the search is seeded and counts iteration
 Implementation notes, not promised by the protocol:
 
 - Error messages number moves from 1. A move after the game is over is an error.
-- Ultimate Tic-Tac-Toe's node limit is 8,000,000 (288 MB of nodes; stays under the 2^23 nodes at which the tree's vector would double to 600 MB). The tree's size is checked every 1000 iterations at most, so a large `report_every` cannot fill the memory.
+- Ultimate Tic-Tac-Toe's node limit is 8,000,000 (320 MB of nodes; stays under the 2^23 nodes at which the tree's vector would double to 671 MB). The tree's size is checked every 1000 iterations at most, so a large `report_every` cannot fill the memory.
 - A move's `wdl` comes from its average score and share of draws (`cg-search`'s `analysis` feature, which bots never enable). Since `uttt-v011` only finished games give a draw of exactly ½, so the draw share is 0 until the search reaches the end of the game. A proven move is exactly `[1,0,0]` or `[0,0,1]`. In a finished game's report `proven` is `null`.
 
 ## Dependencies
