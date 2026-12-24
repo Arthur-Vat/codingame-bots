@@ -54,7 +54,7 @@ The rules are in [ADR 0012](adr/0012-evaluation.md).
    - `games/<game>/releases/<game>-vNNN.rs`, the minified bundle that is pasted into CodinGame (rustc 1.90.0 must be installed: `rustup toolchain install 1.90.0`);
    - `games/<game>/readable/<game>-vNNN.rs`, the same bundle with its comments (it may be over the size limit).
 
-   It plays them against each other with a fixed seed and iterations (`scripts/check-minified.sh`: the same answers every turn). Point the root README's games table to the release; `scripts/results-tables.sh --write` writes the game README's current release from the journal entry (`scripts/check-docs.sh` checks both).
+   It plays them against each other with a fixed seed and iterations (`scripts/check-minified.sh`: the same answers every turn). Point the root README's games table to the release; `scripts/results-tables.sh --write` writes the game README's current release (`scripts/check-docs.sh` checks both).
 
    To see what the code costs before the bundle nears the limit, `cg-bundler <package> --size-report FILE` reports where the minified bundle's characters go (the bundle is the same with or without it). `CG_SIZE_REPORT=DIR scripts/bundle-bots.sh` writes `DIR/<game>-<bot>.md` for every bot (a relative `DIR` from the repository's root).
 
@@ -137,7 +137,7 @@ The same workflow replays a release after a change of the league's settings.
 
 A game with `LEAGUE_NIGHTLY=true` (both games, [ADR 0049](adr/0049-parallel-evaluations-and-nightly-league.md), decision 8) plays no league on a release's pull request. Its release merges on the SPRT, the required checks and the owner's approval. Its rating arrives overnight, on the branch `league-results`, and reaches `main` in the weekly pull request.
 
-**The night.** `league-nightly.yml` is scheduled at 19:17 UTC, because GitHub starts this repository's scheduled runs 5 to 8 hours late, so the night lands around 00:30 to 03:30 UTC. A scheduled run skips a game whose night of the same UTC date is already on `league-results`. It calls `league-night.yml` for each such game, with `LEAGUE_NIGHTLY_RUNNERS` (6) runners for `LEAGUE_NIGHTLY_MINUTES` (180) minutes each ([ADR 0050](adr/0050-league-anchor-target-and-budget.md)). The workflow's header and `scripts/league-night.sh` give the steps and time limits:
+**The night.** `league-nightly.yml` is scheduled at 19:17 UTC, because GitHub starts this repository's scheduled runs 5 to 8 hours late, so the night lands around 00:30 to 03:30 UTC. A scheduled run skips a game whose night of the same UTC date is already on `league-results`. It calls `league-night.yml` for each such game, with `LEAGUE_NIGHTLY_RUNNERS` (6) runners for `LEAGUE_NIGHTLY_MINUTES` (180) minutes each ([ADR 0050](adr/0050-league-anchor-target-and-budget.md)). The header of `league-night.yml` and `scripts/league-night.sh` give the steps and time limits:
 
 1. **Plan**, from `league.jsonl` on `league-results`, else on `main`: bots without games first; then 80% of the remaining budget to the pairs that shrink the top bots' intervals most ([ADR 0052](adr/0052-league-precision-from-the-whole-matrix.md)) and 20% to the other bots.
 2. **Wave 1** plays the lines on calibrated runners. No line starts so late that the merge, wave 2 and the publication would not fit, and a stopped job keeps what it played.
