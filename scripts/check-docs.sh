@@ -35,6 +35,12 @@
 #    release and releases) match the headers of the journal entries, as
 #    scripts/results-tables.sh --check says (ADR 0072).
 #
+# j. No paragraph of a living document is longer than MAX_PARAGRAPH characters
+#    (not bytes) on one line. Living documents are the tracked Markdown files
+#    but for journal entries, decision records, research notes, leaderboards,
+#    releases and their readable copies. Lines of fenced code blocks and table
+#    rows do not count.
+#
 # A link to a record or entry that does not exist is a broken link: check e
 # reports it, in the index like anywhere else.
 #
@@ -64,6 +70,9 @@ cd "$(dirname "$0")/.."
 export LC_ALL=C
 shopt -s extglob nullglob
 
+# The longest a line of a living document may be, in characters (check j).
+MAX_PARAGRAPH=700
+
 problems=0
 fail() {
   echo "FAIL $1: $2"
@@ -71,15 +80,17 @@ fail() {
 }
 
 # Reads Markdown file $1 and prints what the checks need, tab separated: a
-# kind (H or L), a line number, a flag and a text.
+# kind (H, L or P), a line number, a flag and a text.
 #
 # - H: a "## " heading outside code and comments; the flag is 0 and the text
 #   is the heading, with its inline code and without trailing blanks.
 # - L: a link [text](target) outside code and comments; the flag is 1 when the
 #   line is a table row and the text is the target as written, without its
 #   title. A link with an empty target is not printed.
+# - P: a line longer than MAX_PARAGRAPH characters, outside fenced code and
+#   not a table row; the flag is 0 and the text is its length in characters.
 scan_markdown() {
-  awk '
+  awk -v max="$MAX_PARAGRAPH" '
     # The leading run of one fence character (` or ~) of s, or "".
     function fence_run(s,    c, n) {
       c = substr(s, 1, 1)
@@ -231,6 +242,13 @@ scan_markdown() {
       if (!in_comment && length(run) >= 3 && (substr(run, 1, 1) == "~" || index(rest, "`") == 0)) {
         fence = run
         next
+      }
+      # In the C locale awk counts bytes: every byte of a UTF-8 character but
+      # the first is left out.
+      if ($0 !~ /^[ \t]*\|/) {
+        chars = $0
+        gsub(/[\200-\277]/, "", chars)
+        if (length(chars) > max) printf "P\t%d\t0\t%d\n", NR, length(chars)
       }
       kept = strip_comments($0)
       if (kept ~ /^## /) {
@@ -403,7 +421,7 @@ check_adr_scopes() {
   while IFS=$'\t' read -r kind line row target; do
     if [[ $kind == H ]]; then
       heading="$target"
-    elif resolve_link "$index" "$target"; then
+    elif [[ $kind == L ]] && resolve_link "$index" "$target"; then
       path="$resolved"
       linked["$path"]=1
       if [[ $row == 1 && -z ${row_seen[$line]:-} ]]; then
@@ -482,7 +500,15 @@ for dir in games/*/; do
   fi
 done
 
-# e. Relative links. The names are NUL-separated: git quotes the odd ones
+# Whether check j covers Markdown file $1.
+is_living() {
+  case $1 in
+    games/*/journal/* | docs/adr/* | research/* | */research/* | \
+      LEADERBOARD.md | */LEADERBOARD.md | games/*/releases/* | games/*/readable/*) return 1 ;;
+  esac
+}
+
+# e. Relative links, and j. paragraph lengths. The names are NUL-separated: git quotes the odd ones
 # otherwise.
 files=0
 links=0
@@ -493,14 +519,23 @@ fi
 for file in "${markdown_files[@]}"; do
   [[ -f $file ]] || continue
   files=$((files + 1))
-  while IFS=$'\t' read -r line path target; do
-    links=$((links + 1))
-    if [[ $path == .. || $path == ../* ]]; then
-      fail "$file" "line $line: broken link $target (outside the repository)"
-    elif [[ ! -e $path ]]; then
-      fail "$file" "line $line: broken link $target (no $path)"
+  living=0
+  if is_living "$file"; then
+    living=1
+  fi
+  while IFS=$'\t' read -r kind line _ target; do
+    if [[ $kind == P ]] && ((living)); then
+      fail "$file:$line" "a paragraph of $target characters on one line (limit $MAX_PARAGRAPH): split it"
+    elif [[ $kind == L ]] && resolve_link "$file" "$target"; then
+      links=$((links + 1))
+      path="$resolved"
+      if [[ $path == .. || $path == ../* ]]; then
+        fail "$file" "line $line: broken link $target (outside the repository)"
+      elif [[ ! -e $path ]]; then
+        fail "$file" "line $line: broken link $target (no $path)"
+      fi
     fi
-  done < <(links_of "$file")
+  done < <(scan_markdown "$file")
 done
 
 # f. Decision records' scopes and index groups.
@@ -562,4 +597,4 @@ if ((problems > 0)); then
   echo "$problems problem(s) in the documentation" >&2
   exit 1
 fi
-echo "ok   documentation: $links relative links in $files Markdown files; indexes, scopes, status lines and generated tables match; $agents agents declare model and tools; $workflows workflows and $scripts scripts are listed"
+echo "ok   documentation: $links relative links in $files Markdown files; indexes, scopes, status lines and generated tables match; no paragraph over $MAX_PARAGRAPH characters; $agents agents declare model and tools; $workflows workflows and $scripts scripts are listed"
