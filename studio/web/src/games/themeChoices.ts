@@ -1,13 +1,30 @@
-import { BOARD_THEMES, DEFAULT_BOARD, DEFAULT_PIECES, PIECE_THEMES } from './ice-and-fire/themes';
+import {
+  BOARD_THEMES,
+  boardPreview,
+  DEFAULT_BOARD,
+  DEFAULT_PIECES,
+  groundUrl,
+  PIECE_THEMES,
+  piecesPreview,
+} from './ice-and-fire/themes';
 
-/* The theme choices a game offers for its pieces and its board, shown in Board settings and
-   remembered in the browser (`gameThemes.ts`). They live apart from the registry, which
+/* The theme choices a game offers for its pieces and its board, shown in the theme gallery
+   (`ThemePicker.tsx`) and remembered in the browser (`gameThemes.ts`). They live apart from the registry, which
    re-exports them, so that a renderer can read its choice without importing the registry that
    imports the renderer. */
 
-/** The options of one choice (their ids and labels) and the id used until the user picks one. */
+/** One theme: its id, its name, and the drawings that show it in the gallery. */
+export interface ThemeOption {
+  id: string;
+  label: string;
+  preview: string[];
+  /** A board's plain ground: the pieces are shown on the chosen board's. */
+  ground?: string;
+}
+
+/** The options of one choice and the id used until the user picks one. */
 export interface ThemeChoice {
-  options: { id: string; label: string }[];
+  options: ThemeOption[];
   default: string;
 }
 
@@ -23,11 +40,16 @@ export const themes: Record<string, GameThemes> = Object.assign(
   {
     'ice-and-fire': {
       pieces: {
-        options: PIECE_THEMES.map(({ id, label }) => ({ id, label })),
+        options: PIECE_THEMES.map(({ id, label }) => ({ id, label, preview: piecesPreview(id) })),
         default: DEFAULT_PIECES,
       },
       board: {
-        options: BOARD_THEMES.map(({ id, label }) => ({ id, label })),
+        options: BOARD_THEMES.map(({ id, label }) => ({
+          id,
+          label,
+          preview: boardPreview(id),
+          ground: groundUrl(id, 'ground-neutral'),
+        })),
         default: DEFAULT_BOARD,
       },
     },
