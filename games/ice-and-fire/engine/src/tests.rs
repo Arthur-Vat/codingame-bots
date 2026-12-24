@@ -1038,3 +1038,77 @@ fn a_cell_splits_nothing_when_its_neighbours_stay_joined_around_it() {
         at(5, 5)
     ));
 }
+
+/// [`crate::state::joined_around`] the plain way: the runs of `land` among
+/// the eight cells walked round `cell`.
+fn plain_joined_around(land: Bits, cell: usize) -> bool {
+    const RING: [(i32, i32); 8] = [
+        (0, -1),
+        (1, -1),
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        (-1, 1),
+        (-1, 0),
+        (-1, -1),
+    ];
+    let size = SIZE as i32;
+    let (x, y) = ((cell % SIZE) as i32, (cell / SIZE) as i32);
+    let held = RING.map(|(dx, dy)| {
+        let (nx, ny) = (x + dx, y + dy);
+        (0..size).contains(&nx) && (0..size).contains(&ny) && land.test((ny * size + nx) as usize)
+    });
+    let Some(start) = held.iter().position(|&on| !on) else {
+        return true;
+    };
+    let mut sides = Vec::new();
+    let mut in_run = false;
+    for step in 1..=8 {
+        let at = (start + step) % 8;
+        if held[at] {
+            if !in_run {
+                sides.push(false);
+            }
+            if at % 2 == 0 {
+                *sides.last_mut().unwrap() = true;
+            }
+        }
+        in_run = held[at];
+    }
+    sides.iter().filter(|&&side| side).count() <= 1
+}
+
+#[test]
+fn the_table_of_the_cells_around_agrees_with_walking_round_them() {
+    use crate::state::joined_around;
+    let size = SIZE as i32;
+    for cell in 0..CELLS {
+        let (x, y) = ((cell % SIZE) as i32, (cell / SIZE) as i32);
+        let ring: Vec<usize> = (-1..=1)
+            .flat_map(|dy| (-1..=1).map(move |dx| (x + dx, y + dy)))
+            .filter(|&(nx, ny)| {
+                (nx, ny) != (x, y) && (0..size).contains(&nx) && (0..size).contains(&ny)
+            })
+            .map(|(nx, ny)| (ny * size + nx) as usize)
+            .collect();
+        for held in 0..1u32 << ring.len() {
+            // Also with every other cell of the map held, which counts for
+            // nothing.
+            for mut land in [Bits::EMPTY, Bits::ALL] {
+                for (i, &next) in ring.iter().enumerate() {
+                    if held >> i & 1 != 0 {
+                        land.set(next);
+                    } else {
+                        land.clear(next);
+                    }
+                }
+                land.set(cell);
+                assert_eq!(
+                    joined_around(land, cell),
+                    plain_joined_around(land, cell),
+                    "cell {cell}, around {held:b}"
+                );
+            }
+        }
+    }
+}

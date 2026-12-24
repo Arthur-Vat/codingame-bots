@@ -133,47 +133,62 @@ fn grow(mut region: Bits, own: Bits) -> Bits {
 /// round it, and taking `cell` splits nothing off. False also when the
 /// cells around do not show it.
 pub(crate) fn joined_around(land: Bits, cell: usize) -> bool {
-    const RING: [(i32, i32); 8] = [
-        (0, -1),
-        (1, -1),
-        (1, 0),
-        (1, 1),
-        (0, 1),
-        (-1, 1),
-        (-1, 0),
-        (-1, -1),
-    ];
-    let size = SIZE as i32;
-    let (x, y) = ((cell % SIZE) as i32, (cell / SIZE) as i32);
-    let mut held = [false; 8];
-    for (on, &(dx, dy)) in held.iter_mut().zip(RING.iter()) {
-        let (nx, ny) = (x + dx, y + dy);
-        *on = (0..size).contains(&nx)
-            && (0..size).contains(&ny)
-            && land.test((ny * size + nx) as usize);
-    }
-    let Some(start) = held.iter().position(|&on| !on) else {
-        return true;
-    };
-    // Runs of held cells that hold a side neighbour (even index), walking
-    // round from a cell that is not held, so every run ends inside the walk.
-    let mut runs = 0;
-    let mut side = false;
-    let mut in_run = false;
-    for step in 1..=8 {
-        let at = (start + step) % 8;
-        if held[at] {
-            if !in_run {
-                in_run = true;
-                side = false;
-            }
-            side |= at % 2 == 0;
-        } else if in_run {
-            in_run = false;
-            runs += usize::from(side);
+    let (x, y) = (cell % SIZE, cell / SIZE);
+    // The three cells of a row around column `x`, the west one lowest.
+    let three = |row: usize| (land.row(row) << 1) >> x & 7;
+    let north = if y > 0 { three(y - 1) } else { 0 };
+    let level = three(y);
+    let south = if y + 1 < SIZE { three(y + 1) } else { 0 };
+    let around = north | (level & 1) << 3 | (level >> 2) << 4 | south << 5;
+    (JOINED_AROUND[around as usize / 64] >> (around % 64)) & 1 != 0
+}
+
+/// The answer of [`joined_around`] for each of the 256 ways the eight cells
+/// around a cell may be held, a bit each. In the number of a way, the bits
+/// are the cells north-west, north, north-east, west, east, south-west,
+/// south and south-east.
+static JOINED_AROUND: [u64; 4] = joined_around_table();
+
+const fn joined_around_table() -> [u64; 4] {
+    // The bits of the eight cells, walking round from the north one, so that
+    // consecutive cells are neighbours and the even places are the sides.
+    const RING: [usize; 8] = [1, 2, 4, 7, 6, 5, 3, 0];
+    let mut table = [0u64; 4];
+    let mut around = 0;
+    while around < 256 {
+        // A place of the ring that is not held, if there is one.
+        let mut start = 0;
+        while start < 8 && (around >> RING[start]) & 1 != 0 {
+            start += 1;
         }
+        // Runs of held cells that hold a side neighbour, walking round from
+        // a cell that is not held, so every run ends inside the walk.
+        let mut runs = 0;
+        let mut side = false;
+        let mut in_run = false;
+        let mut step = 1;
+        while start < 8 && step <= 8 {
+            let at = (start + step) % 8;
+            if (around >> RING[at]) & 1 != 0 {
+                if !in_run {
+                    in_run = true;
+                    side = false;
+                }
+                side |= at % 2 == 0;
+            } else if in_run {
+                in_run = false;
+                if side {
+                    runs += 1;
+                }
+            }
+            step += 1;
+        }
+        if runs <= 1 {
+            table[around / 64] |= 1 << (around % 64);
+        }
+        around += 1;
     }
-    runs <= 1
+    table
 }
 
 /// [`grow`] after `own` gained `cell`: when `cell` touches `region` and its
