@@ -10,18 +10,16 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## In progress
 
-**Merges approved in the conversation on 2026-12-24,** each a merge commit once green, then the approval as a comment and a look at `main`'s CI:
+**Merges approved in the conversation on 2026-12-24,** each a merge commit once green, then the approval as a comment and a look at `main`'s CI (#520, #527, #529 and #530 are merged):
 
-- **#520, v048 (E219),** head 6b0802f09, "Merge 520 once it checks green": its SPRT is run 51609184678.
-- **#528, the replay by action,** head 960ab4b36, "Merge 528 once it checks green"; then check the published page.
-- **The audit fixes' pull request,** "Merge the audit fixes pull request once it checks green": from `claude/studio-audit-fixes`, after #528, once reviewed. Three parts by implementers and the long games' stutter, still only on the session's machine.
+- **The audit fixes' pull request,** "Merge the audit fixes pull request once it checks green": from `claude/studio-audit-fixes`, complete and in review, still only on the session's machine. Then check the published page.
+- **#528, the replay by action,** "Merge 528 once it checks green": red, because its test of the drawings turned the browser's cache off. The audit fixes hold all of it and the test's fix: merge that one, then close #528.
 
-**Ice and Fire bot campaign.** The owner, 2026-12-24: "Keep iterating on your own, the goal is to have +40 with judgement, SPRT and then submit indefinitely. Do not ask me for intermediate steps." and "When the SPRT is validated you can directly submit." Merges are not covered. 4 to 5 tasks at once.
+**Ice and Fire bot campaign.** The owner, 2026-12-24: "Keep iterating on your own, the goal is to have +40 with judgement, SPRT and then submit indefinitely. Do not ask me for intermediate steps." and "When the SPRT is validated you can directly submit." Merges are not covered. 4 to 5 tasks at once; at most 14 machines, in parts of about 20 minutes (ADR 0076).
 
-- **E219, v048 (#520):** still to run, its report against v046 and v045 (ADR 0073 decision 2): `g2` = 1d70bc191 and v047 = 18cacef51, 4,000 pairs each, seed 21901, from `claude/ice-and-fire-e219-variants`.
-- **E220, v049 (#527, stacked on #520):** SPRT accepted, submitted, 2nd of 105. After #520 is merged: push its records (in `claude/ice-and-fire-e221-fresh-playouts` up to 1d5859037) with `main` merged, once, since a push restarts its SPRT; retarget to `main`; ask the owner to merge it.
-- **E221, next** (`claude/ice-and-fire-e221-fresh-playouts`, entry E221): uses of the time left over and new networks. Runs: 51608524136 and 51619396748 (settings played at random), 51590878566 and 51597297660 (networks), 51606075449 (playouts by v049 to fit on).
-- **Scratch, never to be merged:** `claude/ice-and-fire-e220-factors`, the generator, the trainer and the settings' games (`games/ice-and-fire/bots/datagen/`), run by the study `net` (`study.yml`; artifacts kept 7 days). To clean and bring to `main` in their own pull request.
+- **E219, v048:** still to run, its report against v046 and v045 (ADR 0073 decision 2): `g2` = 1d70bc191 and v047 = 18cacef51, 4,000 pairs each, seed 21901, from `claude/ice-and-fire-e219-variants`.
+- **E221, next** (`claude/ice-and-fire-e221-fresh-playouts`, entry E221; what to try after it in `research/2026-12-24-next-directions.md`): the first round is read, a few small gains to stack. Runs in progress: 51619396748 (turns played out after the deep step), 51625343411 (networks).
+- **Scratch, never to be merged:** `claude/ice-and-fire-e220-factors`, the generator, the trainer and the settings' games (`games/ice-and-fire/bots/datagen/`), run by the study `net` (`study.yml`; artifacts kept 7 days). It must take `main` in before its next run (ADR 0076). To clean and bring to `main` in their own pull request.
 
 **Rules the owner set:** the SPRT stays on 8 runners; records-only changes travel with the next experiment's pull request (2026-12-23).
 
