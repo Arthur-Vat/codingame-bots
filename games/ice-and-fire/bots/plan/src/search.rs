@@ -209,12 +209,12 @@ const REPLY_STYLE: Option<[i64; TERMS]> = None;
 /// search that tried them was no more than this start the next one with that
 /// gain: tried after the others, if no other pays. Its good gains are not
 /// kept (E103: they stopped the lazy passes too early). `None` before E219.
-const STALE_LOSS: Option<i64> = None;
+const STALE_LOSS: Option<i64> = Some(0);
 /// E219: a climb's full pass, which tries again what the lazy pass left,
 /// leaves out the actions whose last gain was no more than this: ours, the
 /// opponent's. Actions the rules refused are always tried again. `i64::MIN`
 /// for none (before E219).
-const RETRY_FLOOR: (i64, i64) = (i64::MIN, i64::MIN);
+const RETRY_FLOOR: (i64, i64) = (-15, -8);
 /// E219: whether the full pass takes the first action that pays rather than
 /// the best.
 const RETRY_FIRST: bool = false;
