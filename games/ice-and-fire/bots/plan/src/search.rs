@@ -54,12 +54,19 @@ pub mod judge;
 mod steer;
 
 /// The knobs of the duels, by index (scratch).
-pub const DEFAULTS: [i64; 24] = [12, 56, 25, 15, -1, 3, 2, 300, 2, 7, 8, 4, 5, 2, 2, 1000, 6, 1, 1 << 40, 99, 0, 0, 0, 0];
+/// 20 the hand-made evaluation's share, 21 OWN_CELLS, 22 STEP_GUARD, 23
+/// FALL_BACK, 24 BLOCK_NEIGHBOURS, 25 BLOCK_LEVEL (0 none), 26 MINE_SPOT, 27
+/// the least gain of a step, 28 the lazy pass's stop in %, 29 DEAD_END, 30 the
+/// reply's root cuts, 31 REPLY_FRESH_HINTS, 32 one climb in this many mends the
+/// best plan, 33 the share of the reply's evaluations a second climb has in %.
+pub const KNOBS_IN_ALL: usize = 40;
+pub const DEFAULTS: [i64; KNOBS_IN_ALL] = [12, 56, 25, 15, -1, 3, 2, 300, 2, 7, 8, 4, 5, 2, 2, 1000, 6, 1, 1 << 40, 99,
+    0, 2, 1, 2, 0, 0, 1, 0, 100, 0, 8, 0, 0, 100, 0, 0, 0, 0, 0, 0];
 thread_local! {
-    static KNOBS: Cell<[i64; 24]> = const { Cell::new(DEFAULTS) };
+    static KNOBS: Cell<[i64; KNOBS_IN_ALL]> = const { Cell::new(DEFAULTS) };
 }
 #[allow(dead_code)]
-pub fn set_knobs(knobs: [i64; 24]) {
+pub fn set_knobs(knobs: [i64; KNOBS_IN_ALL]) {
     KNOBS.with(|k| k.set(knobs));
 }
 pub fn knob(i: usize) -> i64 {
@@ -409,14 +416,11 @@ pub(crate) fn removed_cost(prey: &[(usize, i64)], end: &State, me: usize) -> i64
 /// Adds to `out` the blockers of the replies of `memory` (E044), as
 /// [`BLOCK_TOWERS`], [`BLOCK_NEIGHBOURS`] and [`BLOCK_LEVEL`] say.
 fn blockers(state: &State, memory: &[Reply], out: &mut Vec<Action>) {
-    if !BLOCK_TOWERS && BLOCK_LEVEL.is_none() {
-        return;
-    }
     let replies = memory.iter().map(|reply| reply.commands.as_slice());
     blockers_of(
         state,
         replies,
-        (BLOCK_TOWERS, BLOCK_NEIGHBOURS, BLOCK_LEVEL),
+        (BLOCK_TOWERS, knob(24) != 0, (knob(25) > 0).then(|| knob(25) as u8)),
         out,
     );
 }
@@ -514,10 +518,7 @@ fn after_turn(end: &State) -> State {
 /// [`after_reply`]`(end, reply)` for `turn` = [`after_turn`]`(end)`.
 fn then_reply(turn: &State, reply: &[Command]) -> State {
     let mut next = turn.clone();
-    for &command in reply {
-        next.apply(command);
-    }
-    next.end_turn();
+    next.apply_and_end_turn(reply);
     next
 }
 
@@ -605,7 +606,11 @@ impl Search {
             crate::net::AT.with(|a| a.set(15));
             crate::net::observe(&after_turn(end));
             let value = match crate::net::get() {
-                Some(net) => crate::net::after(net, end, self.me),
+                Some(net) => {
+                    let share = knob(20);
+                    let hand = if share != 0 { eval(&after_turn(end), self.me) * share / 100 } else { 0 };
+                    crate::net::after(net, end, self.me) + hand
+                }
                 None => eval(end, self.me),
             };
             if self.opponent {
@@ -653,7 +658,9 @@ impl Search {
     fn value(&self, state: &State) -> i64 {
         crate::net::observe(state);
         if let Some(net) = crate::net::get() {
-            return crate::net::leaf(net, state, self.me);
+            let share = knob(20);
+            let hand = if share != 0 { eval(state, self.me) * share / 100 } else { 0 };
+            return crate::net::leaf(net, state, self.me) + hand;
         }
         let base = match &self.style {
             Some(weights) => eval_with(state, self.me, weights),
@@ -708,12 +715,12 @@ impl Search {
         lazy: bool,
     ) -> (Option<(usize, State, i64)>, bool) {
         let mut best = None;
-        let mut best_score = cur_score;
+        let mut best_score = cur_score.saturating_add(knob(27));
         for &(old, index) in order {
             if done[index] {
                 continue;
             }
-            if lazy && old != i64::MAX && old <= best_score - cur_score {
+            if lazy && old != i64::MAX && old.saturating_mul(knob(28)) <= (best_score - cur_score) * 100 {
                 return (best, true);
             }
             if self.spent() {
@@ -754,7 +761,7 @@ impl Search {
                     Some(root_actions) => actions.clone_from(root_actions),
                     None => {
                         let macro_cuts = if self.opponent {
-                            REPLY_MACRO_CUTS
+                            (CUT_LENGTH + 2, knob(30) as usize)
                         } else {
                             (knob(9) as usize, knob(10) as usize)
                         };
@@ -895,7 +902,8 @@ impl Search {
         while climbs < knob(8) as usize && !banned.is_empty() {
             climbs += 1;
             theirs.evals = 0;
-            if REPLY_FRESH_HINTS {
+            theirs.limit.max_evals = (knob(7) * knob(33) / 100) as u64;
+            if knob(31) != 0 {
                 theirs.hints = Gains::default();
             }
             let plan = theirs.climb(next, &[], &banned, true);
@@ -932,6 +940,40 @@ impl Search {
                 Reply { commands, damage }
             })
             .collect()
+    }
+
+    /// A climb from the best of `plans` without its command `at`, which the
+    /// climb may not add first; none once `at` is past its end.
+    fn mended(&mut self, root: &State, plans: &[Plan], memory: &[Reply], place: &mut (usize, usize)) -> Option<Plan> {
+        let mut best: Option<(i64, usize)> = None;
+        for (index, plan) in plans.iter().enumerate() {
+            let score = self.rate(&plan.end, memory, best.map_or(i64::MIN, |b| b.0));
+            if best.is_none_or(|(top, _)| score > top) {
+                best = Some((score, index));
+            }
+        }
+        let index = best?.1;
+        if place.0 != index + 1 {
+            *place = (index + 1, 0);
+        }
+        let old = &plans[index].commands;
+        let at = place.1;
+        let &gone = old.get(at)?;
+        place.1 += 1;
+        let mut after = root.clone();
+        let mut commands = Vec::new();
+        for (i, &command) in old.iter().enumerate() {
+            if i != at && after.apply(command) {
+                commands.push(command);
+            }
+        }
+        if after.outcome().is_some() || self.breaks_reserve(&after) {
+            return None;
+        }
+        self.evals += 1;
+        let rest = self.climb(&after, memory, &[key(&[gone])], false);
+        commands.extend_from_slice(&rest.commands);
+        Some(Plan { commands, end: rest.end, first: None, own: None })
     }
 
     /// A climb from `root` forced to start with `action` (E029), or `None`
@@ -1487,6 +1529,7 @@ fn think_in(
     let mut forced: Vec<Action> = Vec::new();
     // E200: the best final score of the plans whose replies were searched.
     let mut incumbent: Option<i64> = None;
+    let mut place = (0, 0);
     // The first climb starts with the strategic turn (E077).
     let mut start = search
         .guide
@@ -1498,7 +1541,16 @@ fn think_in(
             Some(action) => search.forced(state, &action, &memory),
             None => None,
         };
+        let every = knob(32) as usize;
+        let mend = if every > 0 && thought.climbs >= 2 && thought.climbs % every == every - 1 {
+            search.mended(state, &plans, &memory, &mut place)
+        } else {
+            None
+        };
+        let mending = mend.is_some();
         let plan = if let Some(plan) = started {
+            plan
+        } else if let Some(plan) = mend {
             plan
         } else if exhausted {
             let Some(action) = forced.pop() else {
@@ -1548,7 +1600,7 @@ fn think_in(
         // the next one starts elsewhere (E014). When the plan was empty, no
         // first action left improves it: the next climbs are forced to start
         // with each of the others, the best gain so far first (E029).
-        if !more && !exhausted {
+        if !more && !exhausted && !mending {
             match first {
                 Some(first) => banned.push(first),
                 None => {

@@ -22,6 +22,8 @@ const START_GOLD: i64 = 20;
 pub const BUILD_COST: i64 = 15;
 /// Gold per turn of a unit of level 1, 2 and 3 on an active cell.
 const UPKEEP: [i64; 3] = [1, 4, 20];
+// `State::income_of` relies on it.
+const _: () = assert!(UPKEEP[0] == 1);
 /// The headquarters cell of each seat.
 pub const HQ: [usize; 2] = [0, CELLS - 1];
 
@@ -116,7 +118,10 @@ impl State {
 /// step or two when `own` only grew by a cell.
 fn grow(mut region: Bits, own: Bits) -> Bits {
     loop {
-        let next = (region | region.neighbours()) & own;
+        // Up and down first, then left and right from there: a turn of the
+        // loop goes further than one step, so fewer turns are needed.
+        let tall = (region | region.shift_up() | region.shift_down()) & own;
+        let next = (tall | tall.shift_left() | tall.shift_right()) & own;
         if next == region {
             return region;
         }
@@ -131,47 +136,62 @@ fn grow(mut region: Bits, own: Bits) -> Bits {
 /// round it, and taking `cell` splits nothing off. False also when the
 /// cells around do not show it.
 pub(crate) fn joined_around(land: Bits, cell: usize) -> bool {
-    const RING: [(i32, i32); 8] = [
-        (0, -1),
-        (1, -1),
-        (1, 0),
-        (1, 1),
-        (0, 1),
-        (-1, 1),
-        (-1, 0),
-        (-1, -1),
-    ];
-    let size = SIZE as i32;
-    let (x, y) = ((cell % SIZE) as i32, (cell / SIZE) as i32);
-    let mut held = [false; 8];
-    for (on, &(dx, dy)) in held.iter_mut().zip(RING.iter()) {
-        let (nx, ny) = (x + dx, y + dy);
-        *on = (0..size).contains(&nx)
-            && (0..size).contains(&ny)
-            && land.test((ny * size + nx) as usize);
-    }
-    let Some(start) = held.iter().position(|&on| !on) else {
-        return true;
-    };
-    // Runs of held cells that hold a side neighbour (even index), walking
-    // round from a cell that is not held, so every run ends inside the walk.
-    let mut runs = 0;
-    let mut side = false;
-    let mut in_run = false;
-    for step in 1..=8 {
-        let at = (start + step) % 8;
-        if held[at] {
-            if !in_run {
-                in_run = true;
-                side = false;
-            }
-            side |= at % 2 == 0;
-        } else if in_run {
-            in_run = false;
-            runs += usize::from(side);
+    let (x, y) = (cell % SIZE, cell / SIZE);
+    // The three cells of a row around column `x`, the west one lowest.
+    let three = |row: usize| (land.row(row) << 1) >> x & 7;
+    let north = if y > 0 { three(y - 1) } else { 0 };
+    let level = three(y);
+    let south = if y + 1 < SIZE { three(y + 1) } else { 0 };
+    let around = north | (level & 1) << 3 | (level >> 2) << 4 | south << 5;
+    (JOINED_AROUND[around as usize / 64] >> (around % 64)) & 1 != 0
+}
+
+/// The answer of [`joined_around`] for each of the 256 ways the eight cells
+/// around a cell may be held, a bit each. In the number of a way, the bits
+/// are the cells north-west, north, north-east, west, east, south-west,
+/// south and south-east.
+static JOINED_AROUND: [u64; 4] = joined_around_table();
+
+const fn joined_around_table() -> [u64; 4] {
+    // The bits of the eight cells, walking round from the north one, so that
+    // consecutive cells are neighbours and the even places are the sides.
+    const RING: [usize; 8] = [1, 2, 4, 7, 6, 5, 3, 0];
+    let mut table = [0u64; 4];
+    let mut around = 0;
+    while around < 256 {
+        // A place of the ring that is not held, if there is one.
+        let mut start = 0;
+        while start < 8 && (around >> RING[start]) & 1 != 0 {
+            start += 1;
         }
+        // Runs of held cells that hold a side neighbour, walking round from
+        // a cell that is not held, so every run ends inside the walk.
+        let mut runs = 0;
+        let mut side = false;
+        let mut in_run = false;
+        let mut step = 1;
+        while start < 8 && step <= 8 {
+            let at = (start + step) % 8;
+            if (around >> RING[at]) & 1 != 0 {
+                if !in_run {
+                    in_run = true;
+                    side = false;
+                }
+                side |= at % 2 == 0;
+            } else if in_run {
+                in_run = false;
+                if side {
+                    runs += 1;
+                }
+            }
+            step += 1;
+        }
+        if runs <= 1 {
+            table[around / 64] |= 1 << (around % 64);
+        }
+        around += 1;
     }
-    runs <= 1
+    table
 }
 
 /// [`grow`] after `own` gained `cell`: when `cell` touches `region` and its
@@ -191,14 +211,7 @@ pub(crate) fn flood(own: Bits, hq: usize) -> Bits {
     if !own.test(hq) {
         return Bits::EMPTY;
     }
-    let mut region = Bits::cell(hq);
-    loop {
-        let next = (region | region.neighbours()) & own;
-        if next == region {
-            return region;
-        }
-        region = next;
-    }
+    grow(Bits::cell(hq), own)
 }
 
 impl State {
@@ -367,6 +380,17 @@ impl State {
 
     // --- Turn structure ---
 
+    /// Whether the next start of turn of `seat` only pays its income and
+    /// lets its units move: its cells are marked, its income is the rules'
+    /// and it has no unit off its active cells, so that neither the land, nor
+    /// a unit, nor its income changes (a debt aside, which wipes its units).
+    /// Whether the game ends before that start is for the caller to know.
+    pub fn start_keeps(&self, seat: usize) -> bool {
+        self.marked
+            && self.income_exact[seat]
+            && self.units[seat].and_not(self.active[seat]).is_empty()
+    }
+
     /// A player's start of turn (RULES.md, "Start of a player's turn").
     fn start_turn(&mut self, seat: usize) {
         // 1. Mark the cells: `apply` keeps them marked after every capture,
@@ -420,9 +444,21 @@ impl State {
     pub(crate) fn income_of(&self, seat: usize) -> i64 {
         let active = self.active[seat];
         let units = active & self.units[seat];
-        let mut income = i64::from(active.count()) + 4 * i64::from((active & self.mine).count());
-        for (level, upkeep) in UPKEEP.iter().enumerate() {
-            income -= upkeep * i64::from((units & self.level[level]).count());
+        // A level 1 unit's upkeep is its cell's gold, so the cells without a
+        // unit count 1 each and the units of level 2 and 3 what their upkeep
+        // takes beyond that: one set less to count.
+        let mut income = i64::from(active.and_not(units).count());
+        // Counting a set takes many instructions without POPCNT, and there
+        // is often no mine or no unit of a level.
+        let mines = active & self.mine;
+        if !mines.is_empty() {
+            income += 4 * i64::from(mines.count());
+        }
+        for (level, upkeep) in UPKEEP.iter().enumerate().skip(1) {
+            let paid = units & self.level[level];
+            if !paid.is_empty() {
+                income -= (upkeep - UPKEEP[0]) * i64::from(paid.count());
+            }
         }
         income
     }
@@ -643,6 +679,32 @@ impl State {
     /// nothing, and nothing is carried out once the game is over. Cells off the
     /// map or void, and levels out of range, fail like any other check.
     pub fn apply(&mut self, command: Command) -> bool {
+        self.carry_out(command, true)
+    }
+
+    /// Applies each of `commands` in turn (a refused one changes nothing) and
+    /// ends the turn: the same position as [`State::apply`] on each and then
+    /// [`State::end_turn`], with the incomes, which no command reads, found
+    /// at the end alone. After the last turn of a game, that holds when each
+    /// income is the rules' (CodinGame's inputs always give those).
+    pub fn apply_and_end_turn(&mut self, commands: &[Command]) {
+        let mut changed = false;
+        for &command in commands {
+            changed |= self.carry_out(command, false);
+        }
+        if changed {
+            // The next start of turn finds the incomes, unless there is none.
+            if self.outcome.is_some() || (self.to_act == 1 && self.game_turn >= MAX_TURNS) {
+                self.compute_incomes();
+            } else {
+                self.income_exact[self.to_act] = false;
+            }
+        }
+        self.end_turn();
+    }
+
+    /// [`State::apply`], leaving the incomes as they were unless `incomes`.
+    fn carry_out(&mut self, command: Command, incomes: bool) -> bool {
         if self.outcome.is_some() {
             return false;
         }
@@ -690,10 +752,12 @@ impl State {
         // any other command leaves the opponent's income as it was. A
         // position read from text keeps the opponent's income it was given
         // until then, which is the rules' for every input CodinGame sends.
-        if matches!(capture, Capture::Opponent(_)) {
-            self.compute_incomes();
-        } else {
-            self.compute_income(seat);
+        if incomes {
+            if matches!(capture, Capture::Opponent(_)) {
+                self.compute_incomes();
+            } else {
+                self.compute_income(seat);
+            }
         }
         if !self.own[0].test(HQ[0]) {
             self.outcome = Some(Outcome::Win(1));
@@ -771,22 +835,28 @@ impl State {
         }
         let level = self.level_at(from);
         let around = self.map.neighbours[seat][from];
-        if around.contains(&(target as u8)) && !self.can_enter(seat, level, target) {
-            return None;
-        }
-        // The first neighbour in the order wins a tie: only a strictly
-        // smaller distance replaces the best.
-        let mut best = self.map.distance(from, target);
-        let mut destination = None;
-        for &next in around.iter().take_while(|&&next| next != NONE) {
-            let next = usize::from(next);
-            let distance = self.map.distance(next, target);
-            if distance < best && self.can_enter(seat, level, next) {
-                best = distance;
-                destination = Some(next);
+        let destination = if around.contains(&(target as u8)) {
+            // A neighbour aimed at is the one at distance 0, nearer than any
+            // other: the step goes there or nowhere.
+            if !self.can_enter(seat, level, target) {
+                return None;
             }
-        }
-        let destination = destination?;
+            target
+        } else {
+            // The first neighbour in the order wins a tie: only a strictly
+            // smaller distance replaces the best.
+            let mut best = self.map.distance(from, target);
+            let mut destination = None;
+            for &next in around.iter().take_while(|&&next| next != NONE) {
+                let next = usize::from(next);
+                let distance = self.map.distance(next, target);
+                if distance < best && self.can_enter(seat, level, next) {
+                    best = distance;
+                    destination = Some(next);
+                }
+            }
+            destination?
+        };
         let capture = self.take_cell(seat, destination);
         self.units[seat].clear(from);
         self.level[usize::from(level) - 1].clear(from);

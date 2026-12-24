@@ -238,7 +238,7 @@ fn duel(args: &[String]) {
     let threads: usize = args[4].parse().expect("threads");
     let tries: [u64; 2] = [args[5].parse().expect("tries"), args[6].parse().expect("tries")];
     // Each side's knobs, as INDEX=VALUE,...
-    let knobs: [[i64; 24]; 2] = std::array::from_fn(|i| {
+    let knobs: [[i64; search::KNOBS_IN_ALL]; 2] = std::array::from_fn(|i| {
         let mut knobs = search::DEFAULTS;
         for part in args.get(7 + i).map_or("", |s| s.as_str()).split(',').filter(|p| p.contains('=')) {
             let (k, v) = part.split_once('=').expect("INDEX=VALUE");
@@ -276,7 +276,7 @@ fn duel(args: &[String]) {
                                 net::set(if turn as u32 <= last { early } else { all });
                                 search::set_knobs(knobs[player]);
                                 let now = Instant::now();
-                                let deadline = (turn < 6).then(|| now + Duration::from_secs_f64(if turn == 1 { 0.008 } else { 0.0015 }));
+                                let deadline = (i64::from(turn) < knobs[player][16]).then(|| now + Duration::from_secs_f64(if turn == 1 { 0.008 } else { 0.0015 }));
                                 let limit = search::Limit { soft: deadline, hard: deadline, deep: None, max_evals: tries[player] };
                                 let thought = search::think(&state, limit, &mut openings[me]);
                                 if turn >= 6 {
@@ -544,8 +544,149 @@ fn early(args: &[String]) {
     println!("early games {} positions {} red wins {}", total[0], total[1], total[2]);
 }
 
+/// factors OUT SEED SECONDS THREADS TRIES SPEC: games in which each side draws
+/// a level of every factor of the file SPEC (a line each: a name, what it sets,
+/// its levels). It sets a knob by its number, or `net` (a file next to SPEC),
+/// `tries` (% of TRIES), `crowd` or `cap` (the opening's). A line a game:
+/// number, red's result, last turn, both sides' time a turn from turn 6 (µs),
+/// both sides' levels, a letter each. A game is over once three turns in a row
+/// are worth 450 points or more to the same side.
+fn factors(args: &[String]) {
+    let out = Arc::new(Mutex::new(std::io::BufWriter::new(std::fs::File::create(&args[0]).expect("out"))));
+    let seed: u64 = args[1].parse().expect("seed");
+    let end = Instant::now() + Duration::from_secs_f64(args[2].parse().expect("seconds"));
+    let threads: usize = args[3].parse().expect("threads");
+    let base: f64 = args[4].parse().expect("tries");
+    let spec = std::fs::read_to_string(&args[5]).expect("spec");
+    let dir = std::path::Path::new(&args[5]).parent().expect("dir").to_path_buf();
+    #[derive(Clone)]
+    enum Sets {
+        Net(Vec<&'static net::Net>),
+        Tries(Vec<f64>),
+        Crowd(Vec<i64>),
+        Cap(Vec<i64>),
+        Knob(usize, Vec<i64>),
+    }
+    let list: Vec<Sets> = spec
+        .lines()
+        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+        .map(|line| {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let numbers = || words[2..].iter().map(|w| w.parse::<i64>().expect("level")).collect::<Vec<i64>>();
+            match words[1] {
+                "net" => Sets::Net(words[2..].iter().map(|w| net::open(dir.join(w).to_str().expect("path")).expect("net")).collect()),
+                "tries" => Sets::Tries(numbers().into_iter().map(|n| n as f64 / 100.0).collect()),
+                "crowd" => Sets::Crowd(numbers()),
+                "cap" => Sets::Cap(numbers()),
+                k => Sets::Knob(k.parse().expect("knob"), numbers()),
+            }
+        })
+        .collect();
+    let list = Arc::new(list);
+    let next = Arc::new(AtomicU64::new(0));
+    let handles: Vec<_> = (0..threads)
+        .map(|_| {
+            let (out, next, list) = (out.clone(), next.clone(), list.clone());
+            std::thread::Builder::new()
+                .stack_size(64 << 20)
+                .spawn(move || {
+                    let mut stats = [0u64; 2];
+                    while Instant::now() < end {
+                        let game = next.fetch_add(1, Ordering::Relaxed);
+                        let mut rng = Rng(seed.wrapping_mul(0x1_0000_0001).wrapping_add(game << 20));
+                        let map = ice_and_fire_referee::map::generate(rng.next(), ice_and_fire_referee::League::Bronze);
+                        let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+                        let mut levels = [String::new(), String::new()];
+                        let mut knobs = [search::DEFAULTS; 2];
+                        let mut nets: [Option<&'static net::Net>; 2] = [None; 2];
+                        let mut tries = [base; 2];
+                        let mut open = [(1i64, 6i64); 2];
+                        for side in 0..2 {
+                            for sets in list.iter() {
+                                let n = match sets {
+                                    Sets::Net(v) => v.len(),
+                                    Sets::Tries(v) => v.len(),
+                                    Sets::Crowd(v) | Sets::Cap(v) | Sets::Knob(_, v) => v.len(),
+                                };
+                                let at = (rng.next() % n as u64) as usize;
+                                levels[side].push((b'a' + at as u8) as char);
+                                match sets {
+                                    Sets::Net(v) => nets[side] = Some(v[at]),
+                                    Sets::Tries(v) => tries[side] = base * v[at],
+                                    Sets::Crowd(v) => open[side].0 = v[at],
+                                    Sets::Cap(v) => open[side].1 = v[at],
+                                    Sets::Knob(k, v) => knobs[side][*k] = v[at],
+                                }
+                            }
+                        }
+                        let mut openings: [Planned; 2] = std::array::from_fn(|side| opening_of(open[side].0, open[side].1));
+                        let mut time = [0f64; 2];
+                        let mut turns = [0u32; 2];
+                        let mut sure = 0i32;
+                        let winner = loop {
+                            match state.outcome() {
+                                Some(Outcome::Win(w)) => break Some(w),
+                                Some(_) => break None,
+                                None => {}
+                            }
+                            let me = state.to_act();
+                            let turn = state.game_turn();
+                            net::set(nets[me]);
+                            search::set_knobs(knobs[me]);
+                            let now = Instant::now();
+                            let deadline = (i64::from(turn) < knobs[me][16]).then(|| now + Duration::from_secs_f64(if turn == 1 { 0.008 } else { 0.0015 }));
+                            let limit = search::Limit { soft: deadline, hard: deadline, deep: None, max_evals: tries[me] as u64 };
+                            let thought = search::think(&state, limit, &mut openings[me]);
+                            if turn >= 6 {
+                                time[me] += now.elapsed().as_secs_f64();
+                                turns[me] += 1;
+                            }
+                            if let Some(score) = thought.score {
+                                let red = if me == 0 { score } else { -score };
+                                sure = if red >= 450 { sure.max(0) + 1 } else if red <= -450 { sure.min(0) - 1 } else { 0 };
+                                if sure.abs() >= 3 {
+                                    break Some(usize::from(sure < 0));
+                                }
+                            }
+                            for command in thought.commands {
+                                state.apply(command);
+                            }
+                            state.end_turn();
+                        };
+                        stats[0] += 1;
+                        stats[1] += u64::from(winner == Some(0));
+                        let us = |s: usize| (1e6 * time[s] / f64::from(turns[s].max(1))) as u64;
+                        let red = winner.map_or(0, |w| if w == 0 { 1 } else { -1 });
+                        writeln!(out.lock().expect("lock"), "{game},{red},{},{},{},{},{}", state.game_turn(), us(0), us(1), levels[0], levels[1]).expect("write");
+                    }
+                    stats
+                })
+                .expect("thread")
+        })
+        .collect();
+    let mut total = [0u64; 2];
+    for h in handles {
+        let s = h.join().expect("join");
+        total[0] += s[0];
+        total[1] += s[1];
+    }
+    out.lock().expect("lock").flush().expect("flush");
+    println!("factor games {} red wins {}", total[0], total[1]);
+}
+
+/// The opening the bot plays, but for its crowding and its frontier's cap.
+fn opening_of(crowd: i64, cap: i64) -> Planned {
+    let objective = Objective { cells: 2, income: 0, gold: 1, cut: 1, joints: 2, tips: 2, reach: 4, voronoi: 1, chokes: 0, assign: false, order: Order::Frontier { cap: cap as _ } };
+    let planner = Planner::Solo { turns: 8, width: 8, objective, replan_from: 0 };
+    let sets = solo::SETS.iter().map(|&params| Params { safe_spot: u8::MAX, crowd, horizon: 16, after_contact: 0, ..params }).collect();
+    Planned::new(planner, sets, Params::V003).with_tie_pick(TiePick::Blue)
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args[1] == "factors" {
+        return factors(&args[2..]);
+    }
     if args[1] == "early" {
         return early(&args[2..]);
     }

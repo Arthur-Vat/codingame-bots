@@ -231,7 +231,7 @@ pub fn generate_with(state: &State, out: &mut Vec<Action>, macro_cuts: Option<(u
     // Our inactive cells stay offered: a training there joins them again.
     let active = state.active(me);
     let near = state.near_active(me);
-    let trainable = match OWN_CELLS {
+    let trainable = match crate::search::knob(21) {
         0 => near,
         1 => {
             let border = state.map().valid.and_not(active).neighbours() & active;
@@ -248,7 +248,7 @@ pub fn generate_with(state: &State, out: &mut Vec<Action>, macro_cuts: Option<(u
         for lower in 1..level {
             cells = cells.and_not(enter[usize::from(lower)]);
         }
-        let spawn = DEAD_END && level == 1 && state.game_turn() >= SPAWN_FROM;
+        let spawn = crate::search::knob(29) != 0 && level == 1 && state.game_turn() >= SPAWN_FROM;
         for cell in cells.iter() {
             if spawn && dead_end(state, me, enter[1], cell) {
                 continue;
@@ -263,7 +263,7 @@ pub fn generate_with(state: &State, out: &mut Vec<Action>, macro_cuts: Option<(u
         let free = state.owned(me) & near & state.empty_cells();
         if state.league().allows_mines() {
             let mut spots = free & state.map().spots;
-            if MINE_SPOT && spots.count() >= 2 {
+            if crate::search::knob(26) != 0 && spots.count() >= 2 {
                 spots = costliest(spots, &spot_costs(state, 1 - me));
             }
             for cell in spots.iter() {
@@ -297,7 +297,8 @@ pub fn generate_with(state: &State, out: &mut Vec<Action>, macro_cuts: Option<(u
     }
 
     // Step and guard (E070): the step, then the cell left behind guarded.
-    let guard_cost = match STEP_GUARD {
+    let step_guard = crate::search::knob(22);
+    let guard_cost = match step_guard {
         1 => BUILD_COST,
         2 => 10,
         _ => i64::MAX,
@@ -314,7 +315,7 @@ pub fn generate_with(state: &State, out: &mut Vec<Action>, macro_cuts: Option<(u
             };
             let steps = Bits::cell(from).neighbours() & enter[usize::from(level)] & neutral;
             let (fx, fy) = xy(from);
-            let guard = if STEP_GUARD == 1 {
+            let guard = if step_guard == 1 {
                 if state.map().spots.test(from) {
                     continue;
                 }
@@ -335,7 +336,7 @@ pub fn generate_with(state: &State, out: &mut Vec<Action>, macro_cuts: Option<(u
 
     // Fall back and guard (E076): a step onto an owned cell, then a tower
     // on the cell left behind.
-    if FALL_BACK != 0 && gold >= BUILD_COST && state.league().allows_towers() {
+    if crate::search::knob(23) != 0 && gold >= BUILD_COST && state.league().allows_towers() {
         fall_back(state, &enter, out);
     }
 
@@ -419,7 +420,7 @@ fn fall_back(state: &State, enter: &[Bits; 4], out: &mut Vec<Action>) {
         let steps = Bits::cell(from).neighbours() & enter[usize::from(level)];
         let (fx, fy) = xy(from);
         for to in steps.iter() {
-            let allowed = match FALL_BACK {
+            let allowed = match crate::search::knob(23) {
                 1 => ours.test(to) && state.map().distance(to, HQ[enemy]) > away,
                 2 => ours.test(to) && border.test(to),
                 // A step onto the enemy HQ wins: it is offered alone.
