@@ -272,6 +272,7 @@ train() {
   line="$(sed -n "$((k + 1))p" "$nn/$batch")"
   mkdir -p target/fit
   [[ -n $line ]] || return 0
+  if [[ $line == runs=* ]]; then line="${line#* }"; fi
   read -r -a settings <<<"$line"
   python3 -m venv target/venv
   target/venv/bin/pip install -q numpy jax optax

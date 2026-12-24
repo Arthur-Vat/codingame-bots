@@ -163,13 +163,15 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, tgt='score', tau=3., gmask='', grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
     fs = [np.memmap(p, dtype=DT, mode='r', shape=(os.path.getsize(p) // 308,)) for p in paths]
     tr = []; te = []; trg = []; teg = []
+    big = sum(len(a) for a in fs) > o['pool'] * 1.6e6
     for i, a in enumerate(fs):
+        if big: a = np.array(a[:200_000])
         g = np.array(a['game']); keep = (np.array(a['turn']) >= o['lo'])
         hold = (g % 25 == 0)
         tr.append(np.stack([np.full((~hold & keep).sum(), i), np.flatnonzero(~hold & keep)], 1)); te.append(np.stack([np.full((hold & keep).sum(), i), np.flatnonzero(hold & keep)], 1))
@@ -239,12 +241,42 @@ def main():
             m = (s >= a) & (s <= b); out.append(f'{a}-{b}:{l[m].mean():.4f}')
         return ' '.join(out)
     q = queue.Queue(16)
+    # With more positions than the memory holds, batches come from a pool of
+    # chunks of consecutive positions, replaced one after the other.
+    total = sum(len(a) for a in fs); L = 100_000; C = int(o['pool'] * 1e6 / L)
+    pool = [None] * C
+    def chunk(r):
+        i = r.choice(len(fs), p=np.array([len(a) for a in fs]) / total); at = int(r.integers(0, max(1, len(fs[i]) - L)))
+        with open(paths[i], 'rb') as h: h.seek(at * 308); a = np.fromfile(h, DT, L)
+        ok = (a['game'] % 25 != 0); g = np.flatnonzero(ok & (a['k'] == 1)); g = g[g < len(a) - 2]
+        return a, np.flatnonzero(ok & (a['turn'] >= o['lo'])), g
+    def renew():
+        r = np.random.default_rng(o['seed'] + 99)
+        while True:
+            for c in r.permutation(C): pool[c] = chunk(r); gate.acquire()
+    def feed_pool():
+        n = o['b'] // 8; used = 0
+        while True:
+            parts = []
+            for c in rng.choice(C, 8, replace=False):
+                a, t, g = pool[c]; k = n // 6 * 3 if len(g) > 100 else 0
+                ix = t[rng.integers(0, len(t), n - k)]
+                if k: ix = np.concatenate([(g[rng.integers(0, len(g), k // 3)][:, None] + np.arange(3)).reshape(-1), ix])
+                parts.append(a[ix])
+            q.put(feats(np.concatenate(parts), cnn, o['sets'] if o['arch'] == 'bits' else None)); used += o['b']
+            # A chunk gives about two batches' worth of its own size, then goes.
+            if used >= 2 * L: used -= 2 * L; gate.release()
+    gate = threading.Semaphore(0)
     def feed():
         while True:
             ix = tr[rng.integers(0, len(tr), o['b'] - (o['b'] // 6 * 3 if grouped else 0))]
             if grouped: ix = np.concatenate([triple(trg[rng.integers(0, len(trg), o['b'] // 6)]), ix])
             q.put(get(ix))
-    threading.Thread(target=feed, daemon=True).start()
+    if big:
+        r0 = np.random.default_rng(o['seed'] + 98)
+        for c in range(C): pool[c] = chunk(r0)
+        threading.Thread(target=renew, daemon=True).start(); threading.Thread(target=feed_pool, daemon=True).start()
+    else: threading.Thread(target=feed, daemon=True).start()
     print(name, {k: v for k, v in o.items() if k != 'gm'}, 'train', len(tr), 'test', len(te), 'params', sum(v.size for v in jax.tree.leaves(P)), flush=True)
     t = time.time(); av = None
     for i in range(o['steps']):

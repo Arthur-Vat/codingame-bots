@@ -170,7 +170,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUNS: ${{ needs.plan.outputs.data || github.run_id }}
+          ARGS: ${{ needs.plan.outputs.args }}
+          K: ${{ matrix.k }}
         run: |
+          # A line of the batch may name its own runs: `runs=ID,ID` first.
+          read -r -a words <<<"$ARGS"
+          line="$(sed -n "$((K + 1))p" "games/ice-and-fire/bots/datagen/nn/${words[1]}")"
+          if [[ $line =~ ^runs=([0-9,]+)\  ]]; then RUNS="${BASH_REMATCH[1]}"; fi
           for run in ${RUNS//,/ }; do
             mkdir -p "target/data/$run"
             gh run download "$run" --repo "$GITHUB_REPOSITORY" --pattern 'study-*' --dir "target/data/$run"
