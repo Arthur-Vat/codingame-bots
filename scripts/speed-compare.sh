@@ -25,6 +25,12 @@
 # (N, 1/2) puts the true median inside with at least 95% probability (the 4th
 # and 12th of 15 rounds: 96.5%). It assumes independent rounds.
 #
+# Each commit runs its own copy of the engine's example: a change that edits the
+# example compares different work, and its figures say nothing about speed.
+#
+# A position of the bank that one commit leaves out and the other times makes
+# the search's total times cover different work: the search is then not compared.
+#
 # For ice-and-fire it also says whether both commits answer every position
 # alike: a bot that chooses otherwise may rightly take another time.
 #
@@ -175,6 +181,8 @@ for ((round = 1; round <= rounds; round++)); do
 done
 
 choices=""
+# Why the search's times cannot be compared, when they cannot.
+unlike=""
 if [[ $game == ice-and-fire ]]; then
   [[ -s $tmp/answers/base && -s $tmp/answers/head ]] || die "the search wrote no answers"
   choices="$(awk '
@@ -188,10 +196,18 @@ if [[ $game == ice-and-fire ]]; then
       else printf "Choices: same choices on all %d positions.", total
     }
   ' "$tmp/answers/base" "$tmp/answers/head")"
+  # The positions a commit left out: lines ending in "left out".
+  for side in base head; do
+    { grep $'\tleft out$' "$tmp/answers/$side" || true; } | sort >"$tmp/left-$side"
+  done
+  left="$(comm -3 "$tmp/left-base" "$tmp/left-head" | wc -l)"
+  if ((left > 0)); then
+    unlike="$left position(s) left out at one commit only"
+  fi
 fi
 
 # The table on stdout, the annotations in $tmp/notes.
-report="$(awk -F'\t' -v rounds="$rounds" -v notes="$tmp/notes" -v game="$game" '
+report="$(awk -F'\t' -v rounds="$rounds" -v notes="$tmp/notes" -v game="$game" -v unlike="$unlike" '
   function sort(a, n,    i, j, v) {
     for (i = 2; i <= n; i++) {
       v = a[i]
@@ -229,6 +245,11 @@ report="$(awk -F'\t' -v rounds="$rounds" -v notes="$tmp/notes" -v game="$game" '
         bs[n] = b; hs[n] = h
         ratio[n] = kind[name] == "ms" ? h / b : b / h
       }
+      if (kind[name] == "ms" && unlike != "") {
+        printf "| %s | - | - | not compared | - |\n", name
+        printf "::notice title=Speed %s::%s: not compared (%s)\n", game, name, unlike > notes
+        continue
+      }
       if (n != rounds) {
         printf "| %s | - | - | not compared | - |\n", name
         printf "::notice title=Speed %s::%s: not compared (not reported by both commits in every round)\n", game, name > notes
@@ -247,6 +268,10 @@ text="$(
   echo "## Speed of $game: $head_name against $(git rev-parse --short "$base")"
   echo
   echo "$report"
+  if [[ -n $unlike ]]; then
+    echo
+    echo "Search not compared: $unlike, so the total times cover different work."
+  fi
   if [[ -n $choices ]]; then
     echo
     echo "$choices"

@@ -22,6 +22,7 @@ mkdir -p "$tmp_dir/bin" "$tmp_dir/tmp"
 cat >"$tmp_dir/bin/cargo" <<'EOF'
 #!/usr/bin/env bash
 set -eu
+echo "$(basename "$CARGO_TARGET_DIR") ${RUSTUP_TOOLCHAIN:-none}" >>"$BUILD_LOG"
 [[ ! -e fail-build ]] || { echo "error: broken" >&2; exit 101; }
 out=$CARGO_TARGET_DIR/release
 mkdir -p "$out/examples"
@@ -32,9 +33,11 @@ case " $* " in
 esac
 cp "$data" "$program.data"
 cp choices.txt "$program.choices"
+cp extra.txt "$program.extra"
 cat >"$program" <<'RUN'
 #!/usr/bin/env bash
 set -eu
+echo "$(basename "$0") $*" >>"$RUN_LOG"
 [[ $(head -n1 "$DATA") != crash ]] || exit 3
 n=$(($(cat "$COUNT" 2>/dev/null || echo 0) + 1))
 echo "$n" >"$COUNT"
@@ -48,10 +51,11 @@ if [[ ${1:-} == speed ]]; then
   done
 else
   printf '| Engine benchmark | Result |\n| --- | --- |\n| Playouts | %s per second |\n| Moves per playout | 59.0 |\n' "$value"
+  cat "$EXTRA"
 fi
 RUN
 # The copies the script makes run from another folder: the paths are fixed here.
-sed -i "2i DATA=$program.data CHOICES=$program.choices COUNT=$CARGO_TARGET_DIR/$(basename "$program").n" "$program"
+sed -i "2i DATA=$program.data CHOICES=$program.choices EXTRA=$program.extra COUNT=$CARGO_TARGET_DIR/$(basename "$program").n" "$program"
 chmod +x "$program"
 EOF
 chmod +x "$tmp_dir/bin/cargo"
@@ -61,13 +65,17 @@ mkdir -p "$repo/scripts" "$repo/games/ice-and-fire/bots/plan"
 cp "$script" "$repo/scripts/"
 git init --quiet "$repo"
 echo target/ >"$repo/.gitignore"
+export BUILD_LOG="$tmp_dir/builds" RUN_LOG="$tmp_dir/runs"
 
 # Commits figures: the search's times and the engine's rates (one line a run,
-# separated by spaces here) and the choices; prints the commit.
-commit() { # commit <times> <rates> [<choices>]
+# separated by spaces here), the choices (":" for a tab, "_" for a space), an
+# extra row of the engine's table and the toolchain; prints the commit.
+commit() { # commit <times> <rates> [<choices>] [<extra row>] [<toolchain>]
   tr ' ' '\n' <<<"$1" >"$repo/times.txt"
   tr ' ' '\n' <<<"$2" >"$repo/rates.txt"
-  tr ' ' '\n' <<<"${3:-a b c}" >"$repo/choices.txt"
+  tr ' ' '\n' <<<"${3:-a b c}" | tr ':_' '\t ' >"$repo/choices.txt"
+  echo "${4:-}" >"$repo/extra.txt"
+  echo "channel = \"${5:-1.2.3}\"" >"$repo/rust-toolchain.toml"
   git -C "$repo" add -A
   git -C "$repo" commit --quiet --allow-empty -m figures
   git -C "$repo" rev-parse HEAD
@@ -83,6 +91,8 @@ fail() {
 # Runs the script in the stand-in repository: `output` and `status`.
 compare() { # compare <arguments>...
   status=0
+  : >"$BUILD_LOG"
+  : >"$RUN_LOG"
   output="$(PATH="$tmp_dir/bin:$PATH" TMPDIR="$tmp_dir/tmp" "$repo/scripts/speed-compare.sh" "$@" 2>&1)" || status=$?
 }
 
@@ -150,6 +160,64 @@ status_is 0 "uttt"
 has "uttt" "| Engine: Playouts | 1000 /s | 1000 /s | 1.000 | 1.000 to 1.000 |"
 lacks "uttt has no choices" "Choices:"
 lacks "uttt has no search" "Plan search"
+
+# ---- the order, the arguments and the toolchain ----
+
+base="$(commit 100 1,000 "a b c" "" 9.9.9)"
+commit 100 1,000 >/dev/null
+compare --rounds 6 ice-and-fire "$base"
+status_is 0 "the runs"
+order=""
+for _ in 1 2 3; do
+  order+="base-search head-search base-engine head-engine "
+  order+="head-search base-search head-engine base-engine "
+done
+checks=$((checks + 1))
+ran="$(cut -d' ' -f1 "$RUN_LOG" | tr '\n' ' ')"
+if [[ $ran != "$order" ]]; then fail "the order of the runs: $ran"; fi
+searched="speed --positions $(cd "$repo" && pwd -P)/games/ice-and-fire/bots/plan/speed-bank.txt --tries 600 --reps 1"
+checks=$((checks + 1))
+if [[ $(grep -c -- "^base-search $searched --answers " "$RUN_LOG") != 1 ||
+  $(grep -c -x -- "head-search $searched" "$RUN_LOG") != 5 ||
+  $(grep -c -x -- "head-engine 0.2" "$RUN_LOG") != 6 ]]; then
+  fail "the arguments of the runs: $(cat "$RUN_LOG")"
+fi
+checks=$((checks + 1))
+built="$(tr '\n' ' ' <"$BUILD_LOG")"
+if [[ $built != "base 1.2.3 base 1.2.3 head 1.2.3 head 1.2.3 " ]]; then
+  fail "the toolchain of the builds (this commit's, for both): $built"
+fi
+
+# ---- what is not compared ----
+
+# Fewer answers than the base: other choices.
+base="$(commit 100 1,000 "a b c")"
+commit 100 1,000 "a b" >/dev/null
+compare --rounds 6 ice-and-fire "$base"
+has "fewer answers" "Choices: other choices on 1 of 3 positions."
+
+# A figure only the base reports.
+base="$(commit 100 1,000 "a b c" "| Gone | 5 per second |")"
+commit 100 1,000 >/dev/null
+compare --rounds 6 uttt "$base"
+status_is 0 "a figure of one commit"
+has "a figure of one commit" "| Engine: Gone | - | - | not compared | - |"
+has "a figure of one commit" "Engine: Gone: not compared (not reported by both commits in every round)"
+
+# A position left out at one commit only: the total times do not compare.
+base="$(commit 100 1,000 "p:1:MOVE q:2:left_out")"
+commit 50 1,000 "p:1:left_out q:2:left_out" >/dev/null
+compare --rounds 6 ice-and-fire "$base"
+status_is 0 "a position left out"
+has "a position left out" "| Plan search, 600 tries | - | - | not compared | - |"
+has "a position left out" "Search not compared: 1 position(s) left out at one commit only"
+has "a position left out" "| Engine: Playouts | 1000 /s | 1000 /s | 1.000 |"
+# Left out by both: compared.
+base="$(commit 100 1,000 "p:1:MOVE q:2:left_out")"
+commit 50 1,000 "p:1:MOVE q:2:left_out" >/dev/null
+compare --rounds 6 ice-and-fire "$base"
+has "left out by both" "| Plan search, 600 tries | 100.0 ms | 50.0 ms | 0.500 |"
+lacks "left out by both" "not compared"
 
 # ---- the errors ----
 
