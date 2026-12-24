@@ -20,9 +20,10 @@ run-name: "Study ${{ inputs.study }} on ${{ inputs.machines }} machines"
 #   shards  parts, 1 to 60 (default 8), each a job of its own. Cut the work in
 #           parts of about 20 minutes when it can be, so that machines come
 #           free often (ADR 0076)
-#   machines  shards run at once, 1 to 14 (default 14). They must fit beside
-#           the experiments in progress, which hold together at most 14
-#           (scripts/machines.sh): otherwise the plan refuses the run
+#   machines  shards run at once, 1 to 14 (default 14; never more than there
+#           are shards). They must fit beside the experiments in progress,
+#           which hold together at most 14 (scripts/machines.sh): otherwise
+#           the plan refuses the run
 #
 # Started by a session, for example:
 #   gh api -X POST repos/Arthur-Vat/codingame-bots/actions/workflows/study.yml/dispatches \
@@ -32,7 +33,7 @@ run-name: "Study ${{ inputs.study }} on ${{ inputs.machines }} machines"
 # study's code.
 #
 # plan:    checks the inputs, resolves the ref and makes the matrix.
-# run:     one runner per shard.
+# run:     one job per shard, `machines` of them at once.
 # collect: gathers the shards' files and commits them to claude/study/<run id>.
 # A shard stops its study after 300 minutes, so that its rows so far are still
 # uploaded; collect reports it as partial. The claude/study/<run id> branches
@@ -97,6 +98,9 @@ jobs:
       args: ${{ steps.plan.outputs.args }}
       shards: ${{ steps.plan.outputs.shards }}
       machines: ${{ steps.machines.outputs.machines }}
+      # The parts refuse to run in another attempt: only the plan checks that
+      # their machines fit.
+      attempt: ${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -118,7 +122,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # Text too: the script checks that it is a number.
           MACHINES: ${{ inputs.machines }}
+          SHARDS: ${{ steps.plan.outputs.shards }}
         run: |
+          if [[ $MACHINES =~ ^[1-9][0-9]?$ ]] && ((MACHINES > SHARDS)); then
+            MACHINES="$SHARDS"
+          fi
           scripts/machines.sh check "$MACHINES"
           echo "machines=$MACHINES" >>"$GITHUB_OUTPUT"
 
@@ -140,6 +148,14 @@ jobs:
       SHARDS: ${{ needs.plan.outputs.shards }}
       SHARD: ${{ matrix.shard }}
     steps:
+      - name: Refuse a partial re-run
+        env:
+          PLAN_ATTEMPT: ${{ needs.plan.outputs.attempt }}
+        run: |
+          if [[ $PLAN_ATTEMPT != "$GITHUB_RUN_ATTEMPT" ]]; then
+            echo "::error title=Study::The machines were checked in attempt $PLAN_ATTEMPT. Re-run all the jobs, not only the failed ones."
+            exit 1
+          fi
       - uses: actions/checkout@v7
         with:
           # The study's commit may be on another branch.

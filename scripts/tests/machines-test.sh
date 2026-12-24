@@ -110,6 +110,20 @@ jobs 410 "Run (0)=completed" "Run (1)=completed" "Run (2)=in_progress" "Run (3)=
 check 6
 expect "a study that ends: status" "$status" 0
 contains "a study that ends" "$output" "beside 8 of 14"
+# Parts of any name count, and a run whose parts were skipped holds none.
+jobs 410 "Run (0)=completed" "Train (0)=in_progress" "Train (1)=in_progress" "Train (2)=queued" "Collect=queued"
+check 5
+contains "parts of another name" "$output" "beside 9 of 14"
+# shellcheck disable=SC2016 # the workflow's own expression
+jobs 410 'Run (${{ matrix.shard }})=completed' "Collect=queued"
+check 8
+contains "skipped parts" "$output" "beside 6 of 14"
+# Parts that GitHub lists as one job until their number is known.
+# shellcheck disable=SC2016
+jobs 410 "Plan=in_progress" 'Run (${{ matrix.shard }})=queued'
+check 1
+contains "parts not listed one by one yet" "$output" "hold 14 of 14"
+jobs 410 "Run (0)=completed" "Run (1)=completed" "Run (2)=in_progress" "Run (3)=in_progress" "Collect=queued"
 # A screening that only sums up holds none.
 jobs 400 "Play (0)=completed" "Play (1)=completed" "Summary=in_progress"
 check 12
@@ -140,6 +154,12 @@ rm "$STUB/100.json"
 check 1
 expect "no jobs: status" "$status" 1
 contains "no jobs" "$output" "did not list the jobs of run 100"
+# An answer that is not a list of runs, before one that is.
+runs study.yml
+echo '{"message": "x"}' >"$STUB/screen.yml.json"
+check 1
+expect "not a list of runs: status" "$status" 1
+contains "not a list of runs" "$output" "did not list the experiments"
 rm "$STUB/screen.yml.json"
 check 1
 expect "no runs: status" "$status" 1
@@ -162,10 +182,13 @@ for workflow in screen study; do
   checks=$((checks + 1))
   grep -q 'scripts/machines.sh check' "$file" || fail "$file: the plan does not check its machines"
   checks=$((checks + 1))
+  # shellcheck disable=SC2016
+  grep -qF 'max-parallel: ${{ fromJSON(needs.plan.outputs.machines) }}' "$file" || fail "$file: no max-parallel"
+  checks=$((checks + 1))
+  grep -q 'name: Refuse a partial re-run' "$file" || fail "$file: a partial re-run would skip the check"
+  checks=$((checks + 1))
   grep -qE '^    name: "(Run|Play) \(\$\{\{ matrix\.[a-z]+ \}\}\)"$' "$file" || fail "$file: the long jobs' names changed"
 done
-checks=$((checks + 1))
-grep -q 'max-parallel: ' .github/workflows/study.yml || fail "study.yml: no max-parallel"
 
 if ((failures > 0)); then
   echo "$failures of $checks checks failed" >&2

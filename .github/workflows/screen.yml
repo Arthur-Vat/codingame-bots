@@ -138,6 +138,7 @@ jobs:
     outputs:
       variants: ${{ steps.plan.outputs.variants }}
       runners: ${{ steps.plan.outputs.runners }}
+      machines: ${{ steps.machines.outputs.machines }}
       blocks: ${{ steps.plan.outputs.blocks }}
       # The jobs after this one refuse to run in another attempt: the claims
       # and the artifacts are named after the attempt.
@@ -172,10 +173,14 @@ jobs:
           EXPERIMENT: ${{ inputs.experiment }}
         run: scripts/screen.sh plan
       - name: Check that the runners fit beside the other experiments
+        id: machines
         env:
           GH_TOKEN: ${{ github.token }}
           RUNNERS_JSON: ${{ steps.plan.outputs.runners }}
-        run: scripts/machines.sh check "$(jq length <<<"$RUNNERS_JSON")"
+        run: |
+          machines="$(jq length <<<"$RUNNERS_JSON")"
+          scripts/machines.sh check "$machines"
+          echo "machines=$machines" >>"$GITHUB_OUTPUT"
 
   tools:
     name: Tools
@@ -210,9 +215,11 @@ jobs:
     runs-on: ${{ needs.plan.outputs.runs_on }}
     timeout-minutes: 30
     # A variant that does not compile stops the run before any game; the others
-    # are still compiled, to report all of those that do not at once.
+    # are still compiled, to report all of those that do not at once. No more at
+    # once than the run may hold machines (ADR 0076).
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.machines) }}
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.variants) }}
     env:
