@@ -474,7 +474,8 @@ detail() { # detail <body file>
     text="curl: $(head -n 1 "$scratch/curl-err")"
   fi
   if [[ -f $1 ]]; then
-    hint="$(jq -r '.hint // .message // .error // empty' "$1" 2>/dev/null | head -n 1 || true)"
+    # The rule that refused (`code`), what it says, then what to do next.
+    hint="$(jq -r '[.code, .detail, (.hint // .message // .error)] | map(select(type == "string" and . != "") | split("\n")[0]) | join("; ")' "$1" 2>/dev/null || true)"
     [[ -z $hint ]] || text+="${text:+; }$hint"
   fi
   [[ -z $text ]] || printf ' (%s)' "$text"
@@ -768,7 +769,7 @@ await_test_game() { # await_test_game <test game id>
 tg_outcome="" tg_message="" tg_test_id=null tg_seconds=0
 play_once() { # play_once <body file>
   local busy=0 id st polls=0 t0 slug fl awaited
-  tg_outcome=retry tg_message="" tg_test_id=null tg_seconds=0
+  tg_outcome=retry tg_message="" tg_code="" tg_test_id=null tg_seconds=0
   while :; do
     # Before every start: the deadline, then the floor of the day's quota.
     if past_deadline; then
@@ -821,9 +822,14 @@ play_once() { # play_once <body file>
           return 0
         fi
         ;;
-      400)
+      400 | 422)
+        # A rule rejected the request, and would again: no other attempt. A 400
+        # is about this game alone; a 422 still counts among the failures in a
+        # row that stop a batch.
         tg_outcome=rejected
-        tg_message="$(jq -r '.code // .error // "request-rejected"' "$scratch/tg.json" 2>/dev/null || true)"
+        [[ $status == 400 ]] || tg_outcome=refused
+        tg_code="$(jq -r '.code // empty' "$scratch/tg.json" 2>/dev/null || true)"
+        tg_message="$(jq -r '(.code // .error // "request-rejected") + (if (.detail // "") == "" then "" else ": " + (.detail | split("\n")[0]) end)' "$scratch/tg.json" 2>/dev/null || true)"
         [[ -n $tg_message ]] || tg_message="request-rejected"
         return 0
         ;;
@@ -1301,8 +1307,12 @@ run_batch() {
 
 # --- replay ---
 
+# CodinGame drops our old games (docs/CODINGAME.md): asked to replay one, it
+# answers with this code, "Game not found". That is no failure.
+readonly GAME_GONE=ERROR_548
+
 run_replay() {
-  local names_json="[]" names_arr=() count i gid opp result stored=0 failed_games=0 streak=0
+  local names_json="[]" names_arr=() count i gid opp result stored=0 failed_games=0 streak=0 gone=0 gone_streak=0
   if [[ -n $max_hours ]]; then
     deadline=$(($(now_epoch) + $(awk -v h="$max_hours" 'BEGIN { printf "%d", h * 3600 }')))
   fi
@@ -1351,10 +1361,20 @@ run_replay() {
         "$(jq -nc --argjson g "$gid" --arg r "$release" '{replay_of: $g, release: $r}')" null; then
       stored=$((stored + 1))
       streak=0
+      gone_streak=0
       publish_what="replay $release, $(plural "$stored" game)"
       result="$(result_of "$out/logs/$rec_id.json")"
       echo "replay of $gid: vs $opp, $result, ${tg_seconds} s, quota left ${quota_remaining:-?}"
+    elif [[ $pg_outcome == failed && $tg_code == "$GAME_GONE" ]]; then
+      gone=$((gone + 1))
+      gone_streak=$((gone_streak + 1))
+      echo "replay of $gid: vs $opp, CodinGame no longer has this game ($pg_message)"
+      if ((gone_streak >= 3 && i + 1 < count)); then
+        echo "stopping: CodinGame no longer has these 3 games, and the $(plural $((count - i - 1)) game) left ended before them"
+        break
+      fi
     else
+      gone_streak=0
       [[ $pg_outcome == "done" ]] && pg_message="$rec_err"
       failed_games=$((failed_games + 1))
       echo "replay of $gid: vs $opp, FAILED after $pg_attempts attempts: $pg_message, quota left ${quota_remaining:-?}"
@@ -1365,7 +1385,7 @@ run_replay() {
       fi
     fi
   done
-  echo "replayed: $stored, failed: $failed_games"
+  echo "replayed: $stored, failed: $failed_games$( ((gone == 0)) || echo ", no longer there: $gone")"
   ((failed_games == 0)) || exit_status=1
 }
 

@@ -512,8 +512,28 @@ expect "prune: dry run says what it would delete" "$(has "$tmp_dir/stdout" 'woul
 prune uttt 2 DRY_RUN=true
 expect "prune: DRY_RUN=true deletes nothing" "$(lacks "$stub/gh.log" DELETE && echo 0 || echo 1)"
 
+# GitHub's list can miss the artifact just uploaded for a moment: it is read
+# again, and nothing is deleted before the artifact shows.
+listed="$stub/api/$(printf '%s' 'repos/owner/repo/actions/artifacts?name=arena-games-uttt&per_page=100' | tr '/?&=' '____').json"
+cp "$listed" "$tmp_dir/listed.json"
+jq 'walk(if type == "array" then map(select((type != "object") or .id != 2)) else . end)' "$tmp_dir/listed.json" >"$listed"
+expect "prune: the late list lacks the kept one" "$(lacks "$listed" '"id": 2,' && has "$listed" '"id": 1,' && echo 0 || echo 1)"
+: >"$stub/gh.log"
+(
+  sleep 1
+  cp "$tmp_dir/listed.json" "$listed.new"
+  mv "$listed.new" "$listed"
+) &
+prune uttt 2 DRY_RUN=false ARCHIVE_LIST_WAIT=1
+wait
+status_is "prune: a list that is behind" false
+expect "prune: a list that is behind is read again" "$(has "$tmp_dir/stdout" 'artifact 2 is not listed yet (try 1 of 5)' && echo 0 || echo 1)"
+expect "prune: a list that is behind: the others are deleted" "$(has "$stub/gh.log" 'api -X DELETE repos/owner/repo/actions/artifacts/1' && echo 0 || echo 1)"
+expect "prune: a list that is behind: the kept one is not" "$(lacks "$stub/gh.log" 'DELETE repos/owner/repo/actions/artifacts/2' && echo 0 || echo 1)"
+
+: >"$stub/gh.log"
 for keep in '' abc 12x 9; do
-  prune uttt "$keep" DRY_RUN=false
+  prune uttt "$keep" DRY_RUN=false ARCHIVE_LIST_WAIT=0
   status_is "prune: keep id '$keep'" true
   expect "prune: keep id '$keep': nothing deleted" "$(lacks "$stub/gh.log" DELETE && echo 0 || echo 1)"
 done

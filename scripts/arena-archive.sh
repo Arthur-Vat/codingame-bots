@@ -46,7 +46,7 @@
 #
 # prune: deletes every arena-games-GAME artifact but KEEP_ID, the one just
 # uploaded. Refuses an empty or non-numeric KEEP_ID, and a KEEP_ID that is
-# not listed. With DRY_RUN=true (the default) it only prints what it would
+# not listed after 5 tries, ARCHIVE_LIST_WAIT (10) seconds apart. With DRY_RUN=true (the default) it only prints what it would
 # delete.
 #
 # site: collects the archives for the site (ADR 0031, decision 5), read-only:
@@ -368,12 +368,17 @@ mode_prune() {
   valid_game "$game" || usage
   : "${REPO:?set REPO to owner/name}"
   [[ $keep =~ ^[0-9]+$ ]] || die "prune needs the numeric id of the artifact to keep, not '$keep'"
-  local ids id deleted=0
-  ids="$(list_artifacts "arena-games-$game" | jq -r '.[] | [.id, (.expired | tostring)] | @tsv')"
-  # The artifact just uploaded must be listed, or something is wrong.
-  if ! awk -v keep="$keep" '$1 == keep { found = 1 } END { exit !found }' <<<"$ids"; then
-    die "$game: artifact $keep to keep is not among the arena-games-$game artifacts; nothing is deleted"
-  fi
+  local ids id deleted=0 try
+  # The artifact just uploaded must be listed, or something is wrong. GitHub's
+  # list can be a little behind, so it is read again a few times.
+  for ((try = 1; ; try++)); do
+    ids="$(list_artifacts "arena-games-$game" | jq -r '.[] | [.id, (.expired | tostring)] | @tsv')"
+    if awk -v keep="$keep" '$1 == keep { found = 1 } END { exit !found }' <<<"$ids"; then break; fi
+    ((try < 5)) ||
+      die "$game: artifact $keep to keep is not among the arena-games-$game artifacts; nothing is deleted"
+    echo "$game: artifact $keep is not listed yet (try $try of 5)"
+    sleep "${ARCHIVE_LIST_WAIT:-10}"
+  done
   while IFS=$'\t' read -r id expired; do
     [[ -n $id && $id != "$keep" ]] || continue
     # An expired artifact is gone already.

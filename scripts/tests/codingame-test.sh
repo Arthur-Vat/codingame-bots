@@ -417,10 +417,15 @@ expect "release sent unchanged" "$(jq -j '.code' "$STUB_DIR/post-1.json" | cmp -
 expect "release sent unchanged, last post" "$(jq -j '.code' "$STUB_DIR/post-6.json" | cmp - "$release_file" && echo same)" same
 expect "logs stored" "$(find "$bdata/toy/logs" -name '*.json' -printf '%f\n' | sort | tr '\n' ' ')" "9001.json 9002.json 9003.json 9004.json "
 expect "log without limits" "$(jq -c 'has("limits")' "$bdata/toy/logs/9001.json")" false
-line9001='{"game_id":9001,"kind":"test","puzzle":"toy-puzzle","submission_id":null,"ended_at":"NOW","fetched_at":"NOW","our_seat":0,"players":[{"seat":0,"name":"Mine","agent_id":-1,"me":true},{"seat":1,"name":"Alpha","agent_id":11}],"ranking":[0,1],"game_options":"seed=1","batch":"tb1","release":"toy-v1"}'
+line9001='{"game_id":9001,"kind":"test","puzzle":"toy-puzzle","submission_id":null,"ended_at":"ENDED","fetched_at":"FETCHED","our_seat":0,"players":[{"seat":0,"name":"Mine","agent_id":-1,"me":true},{"seat":1,"name":"Alpha","agent_id":11}],"ranking":[0,1],"game_options":"seed=1","batch":"tb1","release":"toy-v1"}'
 actual="$(sed -n 1p "$bdata/toy/index.jsonl")"
+# The two times are read from the clock one after the other: they may differ by
+# a second, or by a few on a busy machine.
 fetched_at="$(jq -r '.fetched_at' <<<"$actual")"
-expect "index line of 9001" "$actual" "${line9001//NOW/$fetched_at}"
+ended_at="$(jq -r '.ended_at' <<<"$actual")"
+line9001="${line9001/ENDED/$ended_at}"
+expect "index line of 9001" "$actual" "${line9001/FETCHED/$fetched_at}"
+expect "times of 9001" "$(jq '(.fetched_at | fromdate) - (.ended_at | fromdate) | . >= 0 and . <= 10' <<<"$actual")" true
 expect "ended_at is when it was seen" "$(jq -r '.ended_at == .fetched_at' <<<"$actual")" true
 expect "index has four" "$(wc -l <"$bdata/toy/index.jsonl" | tr -d ' ')" 4
 batch_json="$bdata/toy/batches/tb1.json"
@@ -563,6 +568,29 @@ run replay toy "$release_file" --opponents Alpha --all --seat 0 --data "$rdata"
 expect "replay --seat 0" "$(grep -o '^  [0-9]*' <<<"$out" | tr -d ' ' | tr '\n' ' ')" "102 "
 run replay toy "$release_file" --opponents Alpha --all --seat 1 --since 2026-01-07 --data "$rdata"
 expect "replay --since" "$(grep -o '^  [0-9]*' <<<"$out" | tr -d ' ' | tr '\n' ' ')" "106 "
+# CodinGame drops old games: asked once each, no failure, and the older ones
+# are left alone after three in a row.
+gone='{"type":"https://www.codingame.com/api/v1/problems/request-rejected","status":422,"code":"ERROR_548","detail":"Game not found","hint":"Read the detail and the code, fix the request, then retry."}'
+odata="$tmp_dir/odata"
+mkdir -p "$odata/toy"
+for n in 9 8 7 6 5 4 3; do rline "20$n" "2026-01-0${n}T00:00:00Z" Alpha '[1,0]'; done >"$odata/toy/index.jsonl"
+before="$(posts)"
+enqueue "$post_name" 01 422 "$gone"
+enqueue "$post_name" 02 200 "$(done_reply 5201 "$(tglog 9201 seed=5 Alpha 11 0 '[300,100]')" 3 5)"
+for n in 3 4 5; do enqueue "$post_name" "0$n" 422 "$gone"; done
+run replay toy "$release_file" --play --data "$odata"
+expect "replay of games that are gone: exit" "$rc" 0
+expect "replay of games that are gone: asked once each" "$(($(posts) - before))" 5
+contains "replay of games that are gone: said" "$out" "replay of 209: vs Alpha, CodinGame no longer has this game (ERROR_548: Game not found)"
+contains "replay of games that are gone: stops" "$out" "and the 2 games left ended before them"
+contains "replay of games that are gone: totals" "$out" "replayed: 1, failed: 0, no longer there: 4"
+# Any other rejection is a failure, asked once and named.
+before="$(posts)"
+enqueue "$post_name" 01 422 '{"status":422,"code":"ERROR_9","detail":"Something else"}'
+run replay toy "$release_file" --limit 1 --play --data "$odata"
+expect "replay rejected: exit" "$rc" 1
+expect "replay rejected: asked once" "$(($(posts) - before))" 1
+contains "replay rejected: said" "$out" "FAILED after 1 attempts: ERROR_9: Something else"
 run replay toy "$release_file" --seat 2
 expect "replay seat 0 or 1" "$rc" 2
 run replay toy "$release_file" --since 2026-1-7
