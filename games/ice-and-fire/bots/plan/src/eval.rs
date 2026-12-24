@@ -1579,9 +1579,9 @@ pub fn eval(state: &State, seat: usize) -> i64 {
 }
 
 /// Slots of the cache of [`eval`], a power of two.
-const EVAL_SLOTS: usize = 1 << 12;
+pub(crate) const EVAL_SLOTS: usize = 1 << 12;
 /// Words of an [`eval`] key.
-const KEY_WORDS: usize = 45;
+pub(crate) const KEY_WORDS: usize = 45;
 
 thread_local! {
     /// [`eval`] by everything it reads of the position (an exact key, so a
@@ -1591,7 +1591,7 @@ thread_local! {
 }
 
 /// The exact key of `state` seen from `seat`, and its hash.
-fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
+pub(crate) fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
     let mut k = [0u64; KEY_WORDS];
     let mut i = 0;
     let mut put = |b: Bits| {

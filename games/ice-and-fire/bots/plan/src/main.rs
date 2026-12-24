@@ -56,6 +56,7 @@ mod analysis;
 mod cuts;
 mod eval;
 mod mines;
+mod net;
 mod search;
 mod session;
 mod strategy;
