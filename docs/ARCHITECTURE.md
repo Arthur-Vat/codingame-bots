@@ -44,6 +44,7 @@ codingame-bots/
 │  ├─ league-check.sh       the merge gate: a release has its pairings in league.jsonl and LEADERBOARD.md matches them (ADR 0038)
 │  ├─ prune-branches.sh     deletes finished claude/ branches, archiving some into `claude/archive` first (ADR 0021, ADR 0065)
 │  ├─ arena-archive.sh      keeps each game's arena games in one artifact: plan, gather, prune (ADR 0031)
+│  ├─ speed-compare.sh      a game's speed at this commit against a base, on one machine: a report of time ratios
 │  ├─ check.sh              the local checks CI would run for a branch's changes, chosen by ci-scopes.sh (ADR 0054)
 │  ├─ check-docs.sh         indexes, status lines and links match the repository; agents declare model and tools; workflows and scripts are listed
 │  ├─ codingame.sh          downloads our CodinGame ranking games and a leaderboard snapshot of a game into a data directory (ADR 0056), and plays test-game batches (ADR 0057)
