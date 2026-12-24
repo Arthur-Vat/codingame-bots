@@ -703,7 +703,17 @@ pub fn exposed_cut(active: Bits, root: usize, exposed: Bits, units: CutUnits) ->
     if !active.test(root) {
         return 0;
     }
-    let left = (possibly_cut(active) & exposed).and_not(Bits::cell(root));
+    let [a, b, c] = active.words();
+    let at = (a ^ b.rotate_left(16) ^ c.rotate_left(32)).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 56;
+    let joints = JOINTS_OF.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let entry = &mut cache[at as usize];
+        if entry.0 != active {
+            *entry = (active, possibly_cut(active));
+        }
+        entry.1
+    });
+    let left = (joints & exposed).and_not(Bits::cell(root));
     if left.is_empty() {
         return 0;
     }
@@ -736,6 +746,10 @@ const NO_CUT: (Bits, Bits, CutUnits, i64) = (
 );
 
 thread_local! {
+    /// [`possibly_cut`] by territory: a side's is often the one of the
+    /// position scored before. No cell of an empty one is a joint.
+    static JOINTS_OF: std::cell::RefCell<[(Bits, Bits); 256]> =
+        const { std::cell::RefCell::new([(Bits::EMPTY, Bits::EMPTY); 256]) };
     /// [`exposed_cut`] by territory, joints looked at and units (the HQ is
     /// the one the territory holds).
     static CUTS: std::cell::RefCell<Vec<(Bits, Bits, CutUnits, i64)>> =
