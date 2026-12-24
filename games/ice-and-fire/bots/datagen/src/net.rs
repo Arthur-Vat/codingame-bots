@@ -36,9 +36,28 @@ pub struct Net {
     second: bool,
     act: usize,
     id: usize,
+    /// The nets whose scores are averaged with this one's (`a.net+b.net`), and this one's place among them.
+    others: Vec<Net>,
+    place: usize,
 }
 
 fn load(path: &str) -> Net {
+    let mut names = path.split('+');
+    let first = names.next().expect("a net");
+    let mut net = load_one(first);
+    let dir = std::path::Path::new(first).parent().expect("dir").to_path_buf();
+    net.others = names.map(|n| load_one(dir.join(n).to_str().expect("path"))).collect();
+    for (i, other) in net.others.iter_mut().enumerate() {
+        other.place = i + 1;
+    }
+    assert!(net.others.len() < MOST);
+    net
+}
+
+/// The most nets averaged.
+const MOST: usize = 8;
+
+fn load_one(path: &str) -> Net {
     let bytes = std::fs::read(path).expect("CG_NET");
     let mut f = bytes
         .chunks_exact(4)
@@ -95,6 +114,8 @@ fn load(path: &str) -> Net {
         second: second > 0,
         act,
         id: ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+        others: Vec::new(),
+        place: 0,
     }
 }
 
@@ -107,7 +128,7 @@ struct Last {
 
 /// Accumulators kept: for each side to act, one a reply of the memory (its
 /// leaves differ by our plan's changes alone) and one for the other leaves.
-const SLOTS: usize = 2 * 16;
+const SLOTS: usize = 2 * 16 * MOST;
 
 /// The orbit of each cell under the transposition.
 const ORBIT: [u8; CELLS] = {
@@ -280,7 +301,15 @@ impl Net {
     pub fn points(&self, state: &State, margins: [i64; 2], reaches: [Bits; 2]) -> i64 {
         let turn = state.game_turn();
         let logit = self.logit(state, margins, reaches) + lerp(&self.bias, turn);
-        (logit * 100.0 * crate::search::knob(35) as f32 / lerp(&self.e, turn).max(0.5)).round() as i64
+        let mut points = logit * 100.0 / lerp(&self.e, turn).max(0.5);
+        if !self.others.is_empty() {
+            for net in &self.others {
+                let logit = net.logit(state, margins, reaches) + lerp(&net.bias, turn);
+                points += logit * 100.0 / lerp(&net.e, turn).max(0.5);
+            }
+            points /= 1.0 + self.others.len() as f32;
+        }
+        (points * crate::search::knob(35) as f32).round() as i64
     }
 
     pub fn logit(&self, state: &State, margins: [i64; 2], reaches: [Bits; 2]) -> f32 {
@@ -289,7 +318,7 @@ impl Net {
         let me = state.to_act();
         let turned = |cell: usize| ORBIT[if me == 0 { cell } else { CELLS - 1 - cell }] as usize;
         let acc = LAST.with(|last| {
-            let last = &mut last.borrow_mut()[AT.with(|a| a.get()) * 2 + me];
+            let last = &mut last.borrow_mut()[self.place * 32 + AT.with(|a| a.get()) * 2 + me];
             if last.id != self.id {
                 *last = Last { id: self.id, planes: [Bits::EMPTY; PLANES], acc: [0; H] };
             }

@@ -452,6 +452,10 @@ fn early(args: &[String]) {
     let tries: f64 = args[5].parse().expect("tries");
     let next = Arc::new(AtomicU64::new(0));
     // CG_LATE: starts of turns 6 to that one, and the rows of 12 turns more.
+    let near: Option<(u64, Option<i64>)> = std::env::var("CG_NEAR").ok().map(|a| {
+        let mut w = a.split(':');
+        (w.next().expect("tries").parse().expect("CG_NEAR"), w.next().map(|h| h.parse().expect("CG_NEAR")))
+    });
     let late: Option<u64> = std::env::var("CG_LATE").ok().map(|a| a.parse().expect("CG_LATE"));
     // CG_KNOBS: K=V,...: the search's settings of both sides.
     let set: Vec<(usize, i64)> = std::env::var("CG_KNOBS").map_or(Vec::new(), |a| {
@@ -507,9 +511,20 @@ fn early(args: &[String]) {
                         if state.outcome().is_some() {
                             continue;
                         }
-                        net::evenly(rng.next());
-                        think(&state, &mut rng, &mut openings);
-                        let starts: Vec<State> = net::drawn().into_iter().flatten().filter(|l| l.outcome().is_none()).collect();
+                        // CG_NEAR=TRIES[:HAND]: the starts are the worst leaves of plans whose
+                        // score is close to the best, of a search of that many tries (with
+                        // that share of the hand-made evaluation), not any leaves.
+                        let starts: Vec<State> = if let Some((n, share)) = near {
+                            net::sample(rng.next());
+                            search::set_knobs({ let mut k = knobs; k[20] = share.unwrap_or(k[20]); k });
+                            search::think(&state, search::Limit { soft: None, hard: None, deep: None, max_evals: n }, &mut openings[state.to_act()]);
+                            search::set_knobs(knobs);
+                            net::sampled().into_iter().take(3).flatten().filter(|l| l.outcome().is_none()).collect()
+                        } else {
+                            net::evenly(rng.next());
+                            think(&state, &mut rng, &mut openings);
+                            net::drawn().into_iter().flatten().filter(|l| l.outcome().is_none()).collect()
+                        };
                         let mut text = Vec::new();
                         for (which, start) in starts.into_iter().enumerate() {
                             let mut state = start;

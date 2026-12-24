@@ -1,0 +1,4 @@
+# E221: what less noise in the network is worth, at equal tries: one net, the mean of 3, the mean of 6
+net net n14_2.net n14_2.net+n14_0.net+n16_0.net n14_2.net+n14_0.net+n16_0.net+n16_1.net+n16_2.net+n16_3.net n14_0.net+n16_0.net+n16_1.net
+tries tries 100 200
+hand 20 40 0
