@@ -504,6 +504,9 @@ expect "append needs write" "$rc" 2
 # An entry that ships in another's release is never the release's own.
 printf -- '---\nid: E012\nrelease: toy-v002\nshipped_with: E011\ncg_rank: none\n---\n' >"$toy/journal/E012-c.md"
 printf -- '---\nid: E010\nrelease: toy-v002\nshipped_with: E011\ncg_rank: none\n---\n' >"$toy/journal/E010-a.md"
+run record toy --write --entry E010
+expect "an entry that shipped with another" "$rc" 1
+contains "names the release's entry" "$out" "shipped with E011"
 printf '604 toy-v002 2026-01-05\n' >>"$submissions"
 set_progress 604 100 false 3 2
 serve 604 "$toy/releases/toy-v002.rs"

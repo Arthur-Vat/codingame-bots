@@ -608,6 +608,8 @@ find_entry() { # sets entry_file
     if [[ ! $release =~ ^$game-e[0-9]+- ]]; then
       f="$(header_value "$entry_file" release)"
       [[ $f == "$release" || $f == "\"$release\"" ]] || die 1 "$entry_file is not an entry of $release (release: $f)"
+      f="$(header_value "$entry_file" shipped_with)"
+      [[ -z $f ]] || die 1 "$entry_file shipped with $f: the rank of $release goes in that entry"
     fi
     return 0
   fi
@@ -672,7 +674,10 @@ write_record() {
     printf 'cg_rank: "%s"\n' "$new"
     tail -n "+$((n + 1))" "$entry_file"
   } >"$scratch/entry"
-  cat "$scratch/entry" >"$entry_file"
+  # Beside the entry, then renamed: an interrupted write leaves it whole.
+  cp -p "$entry_file" "$entry_file.new"
+  cat "$scratch/entry" >"$entry_file.new"
+  mv "$entry_file.new" "$entry_file"
   echo "written: cg_rank of $entry_file"
   scripts/results-tables.sh --write --game "$game" ||
     die 1 "cg_rank is written, but the tables are not: fix what is named above and run scripts/results-tables.sh --write"

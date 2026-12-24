@@ -248,8 +248,11 @@ generate() {
         }
       }
 
+      n = split(releases, list, " ")
+      for (i = 1; i <= n; i++) frozen[list[i]] = 1
       for (i = 1; i <= count; i++) {
         f = files[i]
+        if (word[f] == "promoted" && !(rel[f] in frozen)) bad(f, "promoted, but its release has no file: " rel[f])
         if (!((f, "shipped_with") in field)) continue
         t = field[f, "shipped_with"]
         if (!(t in by_id)) {
@@ -369,7 +372,10 @@ part() {
           while ((getline row <content) > 0) print row
           close(content)
         }' "$file" >"$tmp/new"
-      cat "$tmp/new" >"$file"
+      # Beside the file, then renamed: an interrupted write leaves it whole.
+      cp -p "$file" "$file.new"
+      cat "$tmp/new" >"$file.new"
+      mv "$file.new" "$file"
       echo "written: $name of $file"
     fi
   fi
@@ -381,9 +387,13 @@ for dir in games/*/journal; do
   [[ -z $only || $game == "$only" ]] || continue
   entries=("$dir"/E[0-9]*-*.md)
   ((${#entries[@]} > 0)) || continue
+  empty=false
   for entry in "${entries[@]}"; do
-    [[ -s $entry ]] || fail "$entry" "cannot read the header: the file is empty"
+    [[ -s $entry ]] && continue
+    fail "$entry" "cannot read the header: the file is empty"
+    empty=true
   done
+  [[ $empty == false ]] || continue
   generate "$game" "${entries[@]}"
   if [[ -s $tmp/errors ]]; then
     while IFS=$'\t' read -r file text; do

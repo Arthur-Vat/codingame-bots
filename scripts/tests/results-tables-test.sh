@@ -148,8 +148,26 @@ sed -i 's/^release: none/release: toy-v001/' "$journal/E002-screened.md"
 problem "two entries of a release" journal/E002-screened.md "shipped_with"
 sed -i 's/^shipped_with: E005/shipped_with: E005\nrelease: toy-v002/' "$journal/E006-pointer.md"
 problem "new pointer with a release" journal/E006-pointer.md "no release and no decision"
-: >"$journal/E007-empty.md"
-problem "empty entry" journal/E007-empty.md "empty"
+: >"$journal/E002-screened.md"
+problem "empty entry" journal/E002-screened.md "empty"
+sed -i 's/^decision: .*/decision: promoted/' "$journal/E002-screened.md"
+problem "promoted without a release" journal/E002-screened.md "has no file"
+sed -i 's/^release: toy-v001/release: toy-v009/' "$journal/E001-first.md"
+problem "promoted release without a file" journal/E001-first.md "has no file"
+
+# An interrupted write leaves the file whole: here cat fails halfway.
+sed -i 's/^short: two$/short: other/' "$journal/E002-screened.md"
+cp "$journal/README.md" "$tmp_dir/index"
+mkdir "$tmp_dir/bin"
+printf '#!/bin/sh\nhead -c 40 "$1"\nexit 1\n' >"$tmp_dir/bin/cat"
+chmod +x "$tmp_dir/bin/cat"
+rc=0
+(cd "$repo" && PATH="$tmp_dir/bin:$PATH" scripts/results-tables.sh --write) >/dev/null 2>&1 || rc=$?
+expect "interrupted write fails" "$rc" 1
+expect "interrupted write leaves the file" "$(cmp "$tmp_dir/index" "$journal/README.md" && echo same)" same
+rm -r "${tmp_dir:?}/bin"
+rm -f "$journal/README.md.new"
+good
 
 sed -i '/\/results-tables: index/d' "$journal/README.md"
 run --check
