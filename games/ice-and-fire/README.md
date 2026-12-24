@@ -7,7 +7,7 @@ CodinGame's [A Code of Ice and Fire](https://www.codingame.com/multiplayer/bot-p
 
 | Release | Entry | SPRT | CodinGame rank |
 | --- | --- | --- | --- |
-| [`ice-and-fire-v048`](releases/ice-and-fire-v048.rs) | [E219](journal/E219-results-and-speed.md) | Accepted, +51.6 [+29.1, +74.6], 400 pairs, against `ice-and-fire-v047` | not reported |
+| [`ice-and-fire-v048`](releases/ice-and-fire-v048.rs) | [E219](journal/E219-results-and-speed.md) | Accepted, +51.6 [+29.1, +74.6], 400 pairs, against `ice-and-fire-v047` | Legend, 3rd of 105 (3rd of 957 overall), score 34.98 (leader 37.43), ranking ended 2026-12-24 |
 | [`ice-and-fire-v047`](releases/ice-and-fire-v047.rs) | [E218](journal/E218-learned-evaluation.md) | Accepted, +57.0 [+32.0, +82.6], 320 pairs, against `ice-and-fire-v046` | Legend, 3rd of 105 (3rd of 957 overall), score 33.39 (leader 38.20), ranking ended 2026-12-24 |
 | [`ice-and-fire-v046`](releases/ice-and-fire-v046.rs) | [E199](journal/E199-stack.md) | Accepted, +52.5 [+28.2, +77.3], 320 pairs, against `ice-and-fire-v045` | Legend, 2nd of 104 (2nd of 955 overall), score 34.32 (leader 37.70), ranking ended 2026-12-20 |
 | [`ice-and-fire-v045`](releases/ice-and-fire-v045.rs) | [E189](journal/E189-stack.md) | Accepted, +28.5 [+11.7, +45.5], 720 pairs, against `ice-and-fire-v044` | Legend, 2nd of 104 (2nd of 955 overall), score 34.02 (leader 37.39), ranking ended 2026-12-19 |

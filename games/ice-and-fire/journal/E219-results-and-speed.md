@@ -13,7 +13,7 @@ pairs: 400
 full_time: +51.6 [+29.1, +74.6]
 screening: "+47.6 [+36.2, +59.1] over 1,600 pairs, then +52.9 [+47.8, +58.0] over 8,000"
 decision: promoted
-cg_rank: not reported
+cg_rank: "Legend, 3rd of 105 (3rd of 957 overall), score 34.98 (leader 37.43), ranking ended 2026-12-24: submitted through the API on the owner's approval (submission 42092663, SHA-256 e6e190bbdce27da165222e6045e86ef0422951c3fe707099a25013abe21fffb2); 114 of its 160 ranking games won, 7 of 18 against zasmu"
 ---
 
 ## Why
