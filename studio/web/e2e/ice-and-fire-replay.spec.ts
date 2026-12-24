@@ -222,13 +222,8 @@ test.describe('the drawings', () => {
   // routes below: it is blocked, and the document gets its headers here.
   test.use({ serviceWorkers: 'block' });
 
-  /** Serves every drawing once `until` is done, but those `broken`, which fail; gives the list asked for. */
-  async function lateDrawings(
-    page: Page,
-    until: Promise<unknown>,
-    broken = /^$/,
-  ): Promise<string[]> {
-    const asked: string[] = [];
+  /** Serves every drawing once `until` is done, but those `broken`, which fail. */
+  async function lateDrawings(page: Page, until: Promise<unknown>, broken = /^$/) {
     await page.route('**/*', async (route) => {
       const url = route.request().url();
       if (route.request().resourceType() === 'document') {
@@ -244,17 +239,15 @@ test.describe('the drawings', () => {
         return;
       }
       if (!url.endsWith('.svg')) return route.continue();
-      asked.push(url);
       if (broken.test(url)) return route.abort();
       await until;
       await route.continue();
     });
-    return asked;
   }
 
   test('a cell never changes before the unit that takes it is drawn', async ({ page }) => {
     let send = () => {};
-    const asked = await lateDrawings(page, new Promise<void>((resolve) => (send = resolve)));
+    await lateDrawings(page, new Promise<void>((resolve) => (send = resolve)));
     // The board's limit (DRAWING_LIMIT_MS) is another test's: here a slow machine must not reach it.
     await page.addInitScript(`(() => {
       const wait = window.setTimeout;
@@ -287,13 +280,6 @@ test.describe('the drawings', () => {
     expect(seen.some(([taken]) => !taken)).toBe(true);
     expect(seen.some(([taken]) => taken)).toBe(true);
     expect(seen.filter(([taken, drawn]) => taken !== drawn)).toEqual([]);
-
-    // Every drawing of the themes has been asked for: the rest of the game asks for none.
-    const before = asked.length;
-    await page.keyboard.press('End');
-    await expect(view(page).locator('.iaf-turn .to-move')).toHaveText('Game over');
-    for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowLeft');
-    expect(asked.slice(before)).toEqual([]);
   });
 
   test('a drawing that fails, or never comes, does not hold the board', async ({ page }) => {
@@ -303,4 +289,23 @@ test.describe('the drawings', () => {
     await page.keyboard.press('ArrowRight');
     await expect(units(page)).toHaveCount(1, { timeout: 3000 });
   });
+});
+
+// Apart from the tests above: a route turns the browser's cache off, and then some versions of
+// Chromium (141) ask for a drawing again when the board first uses it.
+test('every drawing is asked for once, however far the game goes', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/assets/') && request.url().endsWith('.svg'))
+      asked.push(request.url());
+  });
+  await openRecord(page);
+  await expect(caption(page)).toHaveText('Start');
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('End');
+  await expect(view(page).locator('.iaf-turn .to-move')).toHaveText('Game over');
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowLeft');
+  // The theme's grounds and pieces, each once.
+  expect(asked.length).toBeGreaterThan(12);
+  expect(asked.filter((url, i) => asked.indexOf(url) < i)).toEqual([]);
 });
