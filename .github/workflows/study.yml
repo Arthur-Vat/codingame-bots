@@ -1,4 +1,6 @@
 name: Study
+# scripts/machines.sh reads the number at the end.
+run-name: "Study ${{ inputs.study }} on ${{ inputs.machines }} machines"
 
 # A research computation on the repository's own code, too long for a session,
 # split over runners (scripts/study.sh holds the logic). A session dispatches it
@@ -15,7 +17,12 @@ name: Study
 #           repository, whose tree holds the study's code
 #   args    the study's arguments, separated by spaces, checked by the
 #           study's own rules in scripts/study.sh
-#   shards  runners, 1 to 20 (default 8)
+#   shards  parts, 1 to 60 (default 8), each a job of its own. Cut the work in
+#           parts of about 20 minutes when it can be, so that machines come
+#           free often (ADR 0076)
+#   machines  shards run at once, 1 to 14 (default 14). They must fit beside
+#           the experiments in progress, which hold together at most 14
+#           (scripts/machines.sh): otherwise the plan refuses the run
 #
 # Started by a session, for example:
 #   gh api -X POST repos/Arthur-Vat/codingame-bots/actions/workflows/study.yml/dispatches \
@@ -50,10 +57,15 @@ on:
         required: false
         default: ""
       shards:
-        description: "Runners, 1 to 20"
+        description: "Parts, 1 to 60, of about 20 minutes each when the work can be cut"
         type: string
         required: false
         default: "8"
+      machines:
+        description: "Parts run at once, 1 to 14; refused when the experiments in progress leave fewer"
+        type: string
+        required: false
+        default: "14"
 
 permissions:
   contents: read
@@ -73,6 +85,10 @@ jobs:
     name: Plan
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      # The experiments in progress and their jobs.
+      actions: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       study: ${{ steps.plan.outputs.study }}
@@ -80,6 +96,7 @@ jobs:
       sha: ${{ steps.plan.outputs.sha }}
       args: ${{ steps.plan.outputs.args }}
       shards: ${{ steps.plan.outputs.shards }}
+      machines: ${{ steps.machines.outputs.machines }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -95,6 +112,15 @@ jobs:
           ARGS: ${{ inputs.args }}
           SHARDS: ${{ inputs.shards }}
         run: scripts/study.sh plan
+      - name: Check that the machines fit beside the other experiments
+        id: machines
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Text too: the script checks that it is a number.
+          MACHINES: ${{ inputs.machines }}
+        run: |
+          scripts/machines.sh check "$MACHINES"
+          echo "machines=$MACHINES" >>"$GITHUB_OUTPUT"
 
   run:
     name: "Run (${{ matrix.shard }})"
@@ -104,6 +130,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.machines) }}
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:

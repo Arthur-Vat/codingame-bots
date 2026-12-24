@@ -1,4 +1,6 @@
 name: Screening
+# scripts/machines.sh reads the number at the end.
+run-name: "Screening ${{ inputs.experiment }} on ${{ inputs.runners || '14' }} machines"
 
 # Fixed-size runs: variants of one bot, each played a number of pairs against a
 # release, the pairs shared out between runners in blocks (ADR 0073;
@@ -20,8 +22,11 @@ name: Screening
 #             games/<game>/releases/<name>.rs on the dispatched ref); empty:
 #             the newest release
 #   pairs     seat-swapped pairs of each variant, 2 to 8000 (default 400)
-#   runners   runners for all the variants together, 1 to 16, at most 1,000
-#             pairs each; empty: one per 250 pairs, up to 16
+#   runners   runners for all the variants together, 1 to 14, at most 1,000
+#             pairs each; empty: one per 250 pairs, up to 14. They must fit
+#             beside the experiments in progress, which hold together at most
+#             14 machines (ADR 0076, scripts/machines.sh): otherwise the plan
+#             refuses the run
 #   seed      a decimal u64; empty: the workflow run's id (ADR 0066). The same
 #             seed and number of pairs play the same games, however many
 #             runners there are
@@ -48,7 +53,8 @@ name: Screening
 # The dispatched ref supplies the scripts, the arena and the baseline release;
 # each variant's ref supplies its bot and its bundler.
 #
-# plan:    checks the inputs, resolves the refs to SHAs and cuts the blocks.
+# plan:    checks the inputs and that the runners fit, resolves the refs to
+#          SHAs and cuts the blocks.
 # tools:   compiles the arena, the baseline and the calibration's bot, once.
 # bundle:  bundles and compiles one variant, once.
 # play:    one runner: calibrates itself, then claims and plays blocks until
@@ -82,7 +88,7 @@ on:
         required: false
         default: "400"
       runners:
-        description: "Runners in all, 1 to 16, at most 1000 pairs each; empty: one per 250 pairs"
+        description: "Runners in all, 1 to 14, at most 1000 pairs each; empty: one per 250 pairs"
         type: string
         required: false
         default: ""
@@ -125,6 +131,10 @@ jobs:
     name: Plan
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      # The experiments in progress and their jobs.
+      actions: read
     outputs:
       variants: ${{ steps.plan.outputs.variants }}
       runners: ${{ steps.plan.outputs.runners }}
@@ -161,6 +171,11 @@ jobs:
           RUNS_ON: ${{ inputs.runs_on }}
           EXPERIMENT: ${{ inputs.experiment }}
         run: scripts/screen.sh plan
+      - name: Check that the runners fit beside the other experiments
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNNERS_JSON: ${{ steps.plan.outputs.runners }}
+        run: scripts/machines.sh check "$(jq length <<<"$RUNNERS_JSON")"
 
   tools:
     name: Tools

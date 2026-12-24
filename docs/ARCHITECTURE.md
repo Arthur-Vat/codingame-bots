@@ -35,6 +35,7 @@ codingame-bots/
 │  ├─ sprt-blocks.sh        the steps of the SPRT over runners, with sprt-queue.cjs (ADR 0074)
 │  ├─ screen.sh             fixed-size runs (`screen.yml`), with screen-queue.cjs (ADR 0073)
 │  ├─ study.sh              studies on GitHub (`study.yml`)
+│  ├─ machines.sh           how many machines the experiments may hold (ADR 0076)
 │  ├─ league.sh             the league of each new release (ADR 0038)
 │  ├─ league-replay.sh      a stored league played again in shards (ADR 0048)
 │  ├─ league-night.sh       the steps of a game's nightly league (ADR 0049, 0050)
@@ -175,7 +176,7 @@ GitHub Actions on free standard runners. `main` only accepts changes whose check
 | `sprt-parallel.yml` | Called by `sprt.yml`; by hand | The SPRT of one release over `SPRT_RUNNERS` runners, for a game with more than 1 (8 in both games) ([ADR 0074](adr/0074-the-sprt-shares-its-pairs-between-runners.md)). By hand it tests any two releases and posts nothing |
 | `speed.yml` | Pull requests to `main`, by hand | Tier 5: times the bots a pull request changes against `main` on one runner, with `scripts/speed-compare.sh`. It only reports: nothing requires it, and only a failed build or run fails it ([ADR 0029](adr/0029-ci-scoped-by-area-and-game.md), decision 7) |
 | `screen.yml` | By hand (dispatched by a session) | Fixed-size runs: screenings of variants and a campaign's result ([ADR 0073](adr/0073-campaigns-judged-by-a-fixed-size-run.md); inputs in `scripts/screen.sh`) |
-| `study.yml` | By hand (dispatched by a session) | A research computation too long for a session; results go to a branch `claude/study/<run id>` (inputs in `scripts/study.sh`). Those branches have no pull request, so `prune-branches.yml` keeps them: delete them by hand once their results are in a pull request, or archive them with that workflow |
+| `study.yml` | By hand (dispatched by a session) | A research computation too long for a session, in parts of about 20 minutes ([ADR 0076](adr/0076-experiments-leave-machines-free.md)); results go to a branch `claude/study/<run id>` (inputs in `scripts/study.sh`). Those branches have no pull request, so `prune-branches.yml` keeps them: delete them by hand once their results are in a pull request, or archive them with that workflow |
 | `league.yml` | By hand only | The bootstrap and replays of the league; read-only ([ADR 0038](adr/0038-incremental-league.md)) |
 | `league-replay.yml` | By hand only | A game's stored pairings played again at its current settings, in parallel; read-only ([ADR 0048](adr/0048-ice-and-fire-codingame-speed.md)) |
 | `league-nightly.yml` | Every night (19:17 UTC, started hours late), and by hand | Calls `league-night.yml` for each game with `LEAGUE_NIGHTLY=true` |
