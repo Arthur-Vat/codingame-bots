@@ -133,10 +133,19 @@ export function isTextEntry(target: {
   const tag = target.tagName.toUpperCase();
   if (tag === 'SELECT' || tag === 'TEXTAREA') return true;
   if (tag !== 'INPUT') return false;
-  // Checkboxes, switches and buttons are not text entry: the arrows still look back.
-  return !['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'image', 'color'].includes(
-    (target.type ?? 'text').toLowerCase(),
-  );
+  // Checkboxes, switches and buttons are not text entry: the arrows still look back. Nor is the
+  // slider of the positions: the page's keys move it, and the browser's own step is prevented.
+  return ![
+    'checkbox',
+    'radio',
+    'button',
+    'submit',
+    'reset',
+    'file',
+    'image',
+    'color',
+    'range',
+  ].includes((target.type ?? 'text').toLowerCase());
 }
 
 /**
@@ -216,8 +225,8 @@ export function turnOfFrame(frame: number, openingTurns: number): number {
 }
 
 /**
- * Where a key moves the shown frame. `shown` is the frame on the board, `latest` the last one.
- * Gives the frame to pin, `null` to follow the latest frame, or `undefined` for a key that does
+ * Where a key moves the shown position. `shown` is the one on the board, `latest` the last one.
+ * Gives the position to pin, `null` to follow the latest one, or `undefined` for a key that does
  * nothing here. Looking back is Lichess-style: ← and → step, Home and End jump.
  */
 export function cursorAfterKey(
@@ -225,7 +234,7 @@ export function cursorAfterKey(
   shown: number,
   latest: number,
 ): number | null | undefined {
-  const pin = (frame: number) => (frame >= latest ? null : Math.max(0, frame));
+  const pin = (position: number) => (position >= latest ? null : Math.max(0, position));
   switch (key) {
     case 'ArrowLeft':
       return pin(shown - 1);

@@ -551,6 +551,14 @@ test('clicking an engine line enters a side line; the board, the bar and the pan
   await expect(sideMoves(page).locator('[aria-current="true"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Next move' }).click();
   await expect(sideMoves(page).first()).toHaveAttribute('aria-current', 'true');
+  // The slider goes over the side line's own moves.
+  const slider = page.getByRole('slider', { name: 'Position in the game' });
+  await expect(slider).toHaveAttribute('max', String(await sideMoves(page).count()));
+  await expect(slider).toHaveAttribute('aria-valuetext', /^Side line · move 1 of \d+$/);
+  await slider.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(sideMoves(page).nth(1)).toHaveAttribute('aria-current', 'true');
+  await page.keyboard.press('ArrowLeft');
   // Nothing plays along in a side line.
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
   // (Space on a focused button is the button's own, so the focus is taken off the bar first.)

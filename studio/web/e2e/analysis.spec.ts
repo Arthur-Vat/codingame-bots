@@ -125,6 +125,26 @@ test('a saved game starts at the first frame and steps with the buttons and the 
   expect(await slotBox(page)).toEqual(start);
 });
 
+test('the slider goes through a game without steps one move at a time', async ({ page }) => {
+  await mockSaved(page);
+  await page.goto(`/#/game/uttt/analysis/saved/${SAVED}`);
+  const slider = page.getByRole('slider', { name: 'Position in the game' });
+  await expect(slider).toHaveAttribute('max', '4');
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Move 0 of 4');
+  await slider.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(slider).toHaveValue('1');
+  await expect(page.getByText('Move 1 of 4', { exact: true })).toBeVisible();
+  await expect(cell(page, 4, 4, 'X')).toBeVisible();
+  await expect(cell(page, 4, 5, 'O')).toHaveCount(0);
+
+  const box = (await slider.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
+  await expect(slider).toHaveValue('4');
+  await expect(cell(page, 3, 7, 'O')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Last move' })).toBeDisabled();
+});
+
 test('the analysis board has its heading, no Rematch or New game, and a way back to the history', async ({
   page,
 }) => {

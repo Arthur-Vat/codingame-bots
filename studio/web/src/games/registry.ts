@@ -1,5 +1,6 @@
 import { createElement, type ComponentType } from 'react';
 import IceAndFireBoard from './ice-and-fire/Board';
+import { uncheckedTurnPositions } from './ice-and-fire/steps';
 import { FreeTurn, TurnPanel, useEditProps } from './ice-and-fire/Editor';
 import {
   asIceAndFireFrame,
@@ -148,6 +149,21 @@ export const seatNames: Record<string, SeatNames> = byId({
   'ice-and-fire': ['Red', 'Blue'],
 });
 
+/** A position inside a turn: a frame of the game, and the plain words for the action that led to it. */
+export interface TurnStep {
+  frame: unknown;
+  label: string;
+}
+
+/**
+ * A game whose turns are made of several actions gives a turn's positions, one after each action:
+ * from the frame before the turn and the one after it, at least one, the last being the turn's
+ * frame. Optional: a game without an entry has one position per turn.
+ */
+export const turnSteps: Record<string, (previous: unknown, frame: unknown) => TurnStep[]> = byId({
+  'ice-and-fire': uncheckedTurnPositions,
+});
+
 /** Where a move is on the board: the renderer's cell key (for its heat map) and the cell to outline. */
 export interface MoveCell {
   key: string;
@@ -211,6 +227,13 @@ export function actionTextFor(gameId: string, action: unknown): string | null {
 /** Whether a game can write its renderer's actions as moves (it can have side lines). */
 export function hasActionTexts(gameId: string): boolean {
   return ownEntry(actionTexts, gameId) !== undefined;
+}
+
+/** A game's reading of a turn as several positions, if its turns have several actions. */
+export function turnStepsFor(
+  gameId: string,
+): ((previous: unknown, frame: unknown) => TurnStep[]) | undefined {
+  return ownEntry(turnSteps, gameId);
 }
 
 /** The names of a game's two seats: its own, else X and O. */

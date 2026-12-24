@@ -92,6 +92,9 @@ export function lastFrame(model: AnalysisModel): number {
 /** How long the whole game lasts at 1×, in milliseconds. */
 export const GAME_PLAYBACK_MS = 120_000;
 
+/** The least time between two positions at 1×: a game of many actions takes longer than the above. */
+export const MIN_STEP_MS = 400;
+
 /** The playback speeds, as the speed buttons offer them. */
 export const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
 export const DEFAULT_SPEED = 1;
@@ -102,13 +105,13 @@ export function speedLabel(speed: number): string {
 }
 
 /**
- * The time between two frames, in milliseconds: the whole game lasts 120 s at 1×, so the
- * interval is that over the number of steps, and shorter at a higher speed. Null for a game with
- * no step to play.
+ * The time between two positions, in milliseconds: the whole game lasts 120 s at 1×, so the
+ * interval is that over the number of steps, but never less than `MIN_STEP_MS`, and shorter at a
+ * higher speed. Null for a game with no step to play.
  */
-export function playbackInterval(frameCount: number, speed: number): number | null {
-  if (frameCount < 2 || !(speed > 0)) return null;
-  return GAME_PLAYBACK_MS / (frameCount - 1) / speed;
+export function playbackInterval(positionCount: number, speed: number): number | null {
+  if (positionCount < 2 || !(speed > 0)) return null;
+  return Math.max(MIN_STEP_MS, GAME_PLAYBACK_MS / (positionCount - 1)) / speed;
 }
 
 /** How much the wanted delay may differ from the one in use before the timer is restarted. */

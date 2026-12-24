@@ -1,9 +1,12 @@
 import './board.css';
-import type { KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { useGameTheme } from '../../gameThemes';
 import { CloseIcon } from '../../Icons';
+import { useDrawings } from './drawings';
+import { splitMarks } from './steps';
 import {
   boardThemeOf,
+  drawingsOf,
   groundName,
   groundUrl,
   mirrored,
@@ -29,6 +32,7 @@ import {
   type Building,
   type IceAndFireFrame,
   type Level,
+  type Marks,
   type Point,
   type Seat,
   type Unit,
@@ -125,7 +129,7 @@ interface RemovedProps {
   theme: string;
 }
 
-/** A unit removed by the last turn: its piece, faded, under a cross. */
+/** A unit the turn removed: its piece, faded, under a cross. */
 function RemovedMark({ owner, level, x, y, theme }: RemovedProps) {
   return (
     <g className={`removed ${side(owner)}`} transform={`translate(${x} ${y})`}>
@@ -315,11 +319,80 @@ function EditLayer({ frame, edit }: { frame: IceAndFireFrame; edit: EditProps })
   );
 }
 
-export default function Board({ frame, showCoordinates, edit }: BoardProps) {
+/** The marks over the pieces: a dashed square, a circle or an arrow. */
+function ActionMarks({ marks, earlier }: { marks: Marks; earlier: boolean }) {
+  if (marks.built.length + marks.trained.length + marks.moved.length === 0) return null;
+  return (
+    <g className={earlier ? 'last earlier' : 'last'}>
+      {marks.built.map(({ x, y, kind }) => (
+        <rect
+          key={`b${x},${y}`}
+          className="built"
+          x={x + 0.06}
+          y={y + 0.06}
+          width={0.88}
+          height={0.88}
+        >
+          <title>{`Built ${kind} at ${x},${y}`}</title>
+        </rect>
+      ))}
+      {marks.trained.map(({ id, x, y, level }) => (
+        <circle key={`t${id}`} className="trained" cx={x + 0.5} cy={y + 0.5} r={0.43}>
+          <title>{`Trained level ${level} unit at ${x},${y}`}</title>
+        </circle>
+      ))}
+      {marks.moved.map(({ id, from, to }) => (
+        <MoveArrow key={`m${id}`} from={from} to={to} />
+      ))}
+    </g>
+  );
+}
+
+/** The crosses of the units removed. */
+function RemovedUnits({
+  marks,
+  earlier,
+  theme,
+}: {
+  marks: Marks;
+  earlier: boolean;
+  theme: string;
+}) {
+  if (marks.removed.length === 0) return null;
+  return (
+    <g className={earlier ? 'removed-units earlier' : 'removed-units'}>
+      {marks.removed.map(({ id, owner, level, x, y }) => (
+        <RemovedMark key={id} owner={owner} level={level} x={x} y={y} theme={theme} />
+      ))}
+    </g>
+  );
+}
+
+/**
+ * The board. It changes all at once: until the drawings of the chosen themes are loaded, it keeps
+ * the position and the themes it shows, so that no cell changes before the unit that takes it.
+ */
+export default function Board({ frame, ...rest }: BoardProps) {
   const chosen = useGameTheme('ice-and-fire');
   // The stored ids are looked up in the lists: an unknown one gives the default.
   const pieces = pieceThemeOf(chosen.pieces).id;
-  const ground = boardThemeOf(chosen.board);
+  const board = boardThemeOf(chosen.board).id;
+  const ready = useDrawings(drawingsOf(pieces, board));
+  const [drawn, setDrawn] = useState({ frame, pieces, board });
+  if (ready && (drawn.frame !== frame || drawn.pieces !== pieces || drawn.board !== board)) {
+    setDrawn({ frame, pieces, board });
+  }
+  return <BoardView {...rest} {...drawn} />;
+}
+
+function BoardView({
+  frame,
+  pieces,
+  board,
+  showCoordinates,
+  edit,
+}: BoardProps & { pieces: string; board: string }) {
+  const ground = boardThemeOf(board);
   const built = new Set(frame.buildings.map((b) => `${b.x},${b.y}`));
   const spotCells = new Set(frame.mine_spots.map(([x, y]) => `${x},${y}`));
   const tiles: Tile[] = [];
@@ -343,7 +416,7 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
       });
     }
   }
-  const last = frame.last;
+  const marks = splitMarks(frame);
   const answer = answerText(frame);
   const toMove = toMoveText(frame);
   const label = boardLabel(frame);
@@ -452,20 +525,8 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
               />
             ))}
           </g>
-          {last !== null && (
-            <g className="removed-units">
-              {last.removed.map((r) => (
-                <RemovedMark
-                  key={r.id}
-                  owner={r.owner}
-                  level={r.level}
-                  x={r.x}
-                  y={r.y}
-                  theme={pieces}
-                />
-              ))}
-            </g>
-          )}
+          <RemovedUnits marks={marks.earlier} earlier theme={pieces} />
+          <RemovedUnits marks={marks.now} earlier={false} theme={pieces} />
           <g className="units">
             {frame.units.map((unit) => (
               <UnitMark key={unit.id} unit={unit} doomed={isDoomed(frame, unit)} theme={pieces} />
@@ -478,30 +539,8 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
               )),
             )}
           </g>
-          {last !== null && (
-            <g className="last">
-              {last.built.map(({ x, y, kind }) => (
-                <rect
-                  key={`b${x},${y}`}
-                  className="built"
-                  x={x + 0.06}
-                  y={y + 0.06}
-                  width={0.88}
-                  height={0.88}
-                >
-                  <title>{`Built ${kind} at ${x},${y}`}</title>
-                </rect>
-              ))}
-              {last.trained.map(({ id, x, y, level }) => (
-                <circle key={`t${id}`} className="trained" cx={x + 0.5} cy={y + 0.5} r={0.43}>
-                  <title>{`Trained level ${level} unit at ${x},${y}`}</title>
-                </circle>
-              ))}
-              {last.moved.map(({ id, from, to }) => (
-                <MoveArrow key={`m${id}`} from={from} to={to} />
-              ))}
-            </g>
-          )}
+          <ActionMarks marks={marks.earlier} earlier />
+          <ActionMarks marks={marks.now} earlier={false} />
           {edit !== undefined && <EditLayer frame={frame} edit={edit} />}
         </svg>
         {edit?.picker != null && (

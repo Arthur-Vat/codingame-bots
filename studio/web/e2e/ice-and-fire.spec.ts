@@ -1,52 +1,8 @@
-import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { isolated, open, openRecord, view } from './iceAndFire';
 import { releasesOf } from './releases';
 
 const [NEWEST, SECOND] = releasesOf('ice-and-fire') as [string, string, ...string[]];
-
-/** The board shown: the hidden Play tab draws an empty board of its own. */
-const view = (page: Page) => page.locator('.iaf').filter({ visible: true });
-
-// A game of A Code of Ice and Fire on the analysis board, by the browser engine as GitHub Pages
-// serves it (nothing mocked; it runs in the project "browser-engine"): the rules program knows the
-// game, reads the record and gives the frames the board draws. The record is a real game of the
-// arena, bronze (red) against random (blue), ended by the capture of blue's HQ after 21 answers:
-// ice-and-fire-game.json, made by `ice-and-fire-arena match --pairs 1 --seed 2 --records DIR`.
-
-async function isolated(page: Page): Promise<boolean> {
-  try {
-    return await page.evaluate<boolean>('crossOriginIsolated');
-  } catch {
-    // The page is reloading.
-    return false;
-  }
-}
-
-/** Opens `hash` and waits until the page is cross-origin isolated (after its one reload). */
-async function open(page: Page, hash: string): Promise<void> {
-  await page.goto(hash);
-  await expect.poll(() => isolated(page), { timeout: 30_000 }).toBe(true);
-}
-
-/** Loads the record into the history and opens it on the analysis board. */
-async function openRecord(page: Page): Promise<void> {
-  const buffer = await readFile(new URL('./ice-and-fire-game.json', import.meta.url));
-  await open(page, '/#/game/ice-and-fire/history');
-  await page
-    .getByLabel('Load game files')
-    .setInputFiles({ name: 'ice-and-fire-game.json', mimeType: 'application/json', buffer });
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Imported 1, 0 already there, 0 refused' }),
-  ).toBeVisible();
-  const rows = page.getByTestId('history-row');
-  await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText('bronze');
-  await expect(rows.first()).toContainText('random');
-  await rows.first().getByRole('link', { name: 'Analysis board' }).click();
-  await expect(page).toHaveURL(
-    /#\/game\/ice-and-fire\/analysis\/saved\/ice-and-fire-\d+-[0-9a-f]{12}$/,
-  );
-}
 
 test('a record is loaded into the history and stepped through on the analysis board', async ({
   page,
@@ -54,7 +10,7 @@ test('a record is loaded into the history and stepped through on the analysis bo
   await openRecord(page);
   const board = page.getByRole('group', { name: /^A Code of Ice and Fire board/ });
   const units = view(page).locator('.unit');
-  const next = page.getByRole('button', { name: 'Next move' });
+  const next = page.getByRole('button', { name: 'Next action' });
 
   // The start: red to move, nothing on the map but the two HQs, no last answer.
   await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
@@ -63,24 +19,30 @@ test('a record is loaded into the history and stepped through on the analysis bo
   await expect(units).toHaveCount(0);
   await expect(view(page).locator('.iaf-answer')).toHaveText('');
 
-  // Red trains two units: they appear with a ring, and the answer is shown whole.
+  // Red trains two units, one after the other: each appears with a ring, and its action is named.
+  await next.click();
+  await expect(units).toHaveCount(1);
+  await expect(view(page).locator('.iaf-answer')).toHaveText('Red: Train level 1 at (1, 0)');
+  await expect(board).toHaveAttribute('aria-label', /Red to move/);
   await next.click();
   await expect(units).toHaveCount(2);
   await expect(view(page).locator('.unit.r')).toHaveCount(2);
   await expect(view(page).locator('.trained')).toHaveCount(2);
-  await expect(view(page).locator('.iaf-answer')).toHaveText('Red: TRAIN 1 1 0;TRAIN 1 2 0');
+  await expect(view(page).locator('.iaf-answer')).toHaveText('Red: Train level 1 at (2, 0)');
   await expect(board).toHaveAttribute('aria-label', /Blue to move/);
 
   // Blue trains one.
   await next.click();
   await expect(view(page).locator('.unit.b')).toHaveCount(1);
-  await expect(view(page).locator('.iaf-answer')).toHaveText('Blue: TRAIN 2 11 10');
+  await expect(view(page).locator('.iaf-answer')).toHaveText('Blue: Train level 2 at (11, 10)');
 
   // Red moves both: an arrow for each move, and the rings are gone.
   await next.click();
+  await expect(view(page).locator('.move')).toHaveCount(1);
+  await next.click();
   await expect(view(page).locator('.move')).toHaveCount(2);
   await expect(view(page).locator('.trained')).toHaveCount(0);
-  await expect(view(page).locator('.iaf-answer')).toHaveText('Red: MOVE 2 2 1;MOVE 1 1 1');
+  await expect(view(page).locator('.iaf-answer')).toHaveText('Red: Unit 1 → (1, 1)');
 
   // The end: the capture of blue's HQ, in the result and on the board.
   await page.getByRole('button', { name: 'Last move' }).click();
@@ -100,7 +62,8 @@ test('a record is loaded into the history and stepped through on the analysis bo
 test('the board fits a phone: no sideways scrolling at 360 px wide', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await openRecord(page);
-  await page.getByRole('button', { name: 'Next move' }).click();
+  await page.getByRole('button', { name: 'Next action' }).click();
+  await page.getByRole('button', { name: 'Next action' }).click();
   await expect(view(page).locator('.unit')).toHaveCount(2);
   const box = await view(page).boundingBox();
   expect(box).not.toBeNull();
@@ -283,7 +246,7 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   await expect(page.getByTestId('result')).toBeVisible();
   await expect(page.getByTestId('result')).toContainText('wins');
   await expect(options).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByRole('button', { name: 'Previous move' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Previous action' })).toBeVisible();
   expect(await fits()).toBe(true);
   const after = await page.getByTestId('end-block').boundingBox();
   const playback = await page.getByTestId('playback').boundingBox();
@@ -594,6 +557,16 @@ test('against random: a training by keyboard, End turn, and the bot answers', as
   await expect(actions).toHaveCount(0, { timeout: 60_000 });
   await expect(panel.getByRole('button', { name: 'End turn' })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('alert')).toHaveCount(0);
+
+  // Looking back goes action by action too, and takes no input; the latest position is the turn.
+  await page.keyboard.press('Home');
+  await expect(map).toHaveCount(0);
+  await expect(view(page).locator('.unit')).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(view(page).locator('.unit')).toHaveCount(1);
+  await expect(view(page).locator('.iaf-answer')).toHaveText('Red: Train level 1 at (1, 0)');
+  await page.keyboard.press('End');
+  await expect(map).toBeVisible();
 });
 
 test('the setup menu offers the releases, then the baseline bots, the two newest releases first', async ({

@@ -47,6 +47,7 @@ import { PlaybackBar } from './PlaybackBar';
 import { routeHash, type AnalysisKind } from './route';
 import { formatSpent } from './clock';
 import { moveRows, resultText, seatMark } from './sessionView';
+import { captionOf, frameOfPosition, lastPosition, positionOfFrame, timelineOf } from './timeline';
 import { Toast, useToast } from './Toast';
 import { Redirect, StatusPanel } from './Panels';
 import { usePlayback } from './usePlayback';
@@ -266,20 +267,25 @@ function AnalysisScreen({
     [],
   );
   const pending = ticket !== null;
-  const last = lastFrame(model);
-  // The analysis board opens on the first frame. In a side line, or while one is asked for, the
+  // The board steps over the timeline's positions; the engine, the chart, the side lines and the
+  // move list count the frames.
+  const timeline = useMemo(() => timelineOf(model.game, model.frames), [model]);
+  const last = lastPosition(timeline);
+  // The analysis board opens on the first position. In a side line, or while one is asked for, the
   // keys are the page's own.
   const playback = usePlayback(last, 0, `${model.kind}/${model.id}`, {
     active: true,
     keys: variation === null && !pending,
   });
   const cursor = playback.cursor;
+  const cursorFrame = useMemo(() => frameOfPosition(timeline, cursor), [timeline, cursor]);
 
   // What is asked of the engine: the position on the board, the game's or the side line's.
   // The same array for as long as the position is the same (the game's cursor does not matter in a
   // side line, and a side line at its start is the game's frame it branches from), so that the
   // engine keeps its analysis, its time and its report.
-  const wanted = variation === null ? requestMoves(model, cursor) : shownMoves(model, variation);
+  const wanted =
+    variation === null ? requestMoves(model, cursorFrame) : shownMoves(model, variation);
   const position = JSON.stringify(wanted);
   const moves = useMemo(() => JSON.parse(position) as string[] | null, [position]);
   const sideLines =
@@ -306,9 +312,9 @@ function AnalysisScreen({
 
   const Renderer = renderers[model.game];
   const frame =
-    (variation === null ? model.frames[cursor] : shownFrame(model, variation)) ??
+    (variation === null ? timeline.positions[cursor]?.frame : shownFrame(model, variation)) ??
     emptyFrameFor(model.game);
-  const finalFrame = model.frames[last];
+  const finalFrame = model.frames[lastFrame(model)];
   const detail =
     model.result.end.kind === 'finished' && finalFrame !== undefined
       ? resultDetailFor(model.game, finalFrame)
@@ -318,7 +324,7 @@ function AnalysisScreen({
   const resultLine = `${text.headline}${endDetail ? `, ${endDetail}` : ''}`;
 
   // No move of the game is current while a side line is on the board.
-  const shownTurn = variation === null ? turnOfFrame(cursor, model.openingTurns) : -1;
+  const shownTurn = variation === null ? turnOfFrame(cursorFrame, model.openingTurns) : -1;
   const saved = model.saved || savedHere;
 
   /** Drops the request for a side line that is on its way, if any: its answer is ignored. */
@@ -327,14 +333,16 @@ function AnalysisScreen({
     flying.current = false;
     setTicket(null);
   };
-  /** Back to the game, on a frame of it: the side line is discarded. */
-  const showFrame = (frame: number) => {
+  /** Back to the game, on a position of it: the side line is discarded. */
+  const showPosition = (position: number) => {
     cancel();
     // Leaving a side line never resumes the game's playback.
     if (variation !== null && playback.playing) playback.toggle();
     setVariation(null);
-    playback.goto(frame);
+    playback.goto(position);
   };
+  /** The same on a frame, at the end of its turn. */
+  const showFrame = (frame: number) => showPosition(positionOfFrame(timeline, frame));
   /** A cursor of the side line. */
   const showCursor = (to: number) => {
     cancel();
@@ -371,7 +379,7 @@ function AnalysisScreen({
         toast.show(plan.message);
         return;
       case 'frame':
-        playback.goto(plan.frame);
+        playback.goto(positionOfFrame(timeline, plan.frame));
         return;
       case 'cursor':
         if (variation !== null) setVariation(withCursor(variation, plan.cursor));
@@ -384,7 +392,7 @@ function AnalysisScreen({
   /** Plays moves on the board: one from a click on a cell, or a whole engine line. */
   const play = (path: string[]) => {
     if (!sideLines || pending) return;
-    follow(planPath(model, { frame: cursor, variation }, path));
+    follow(planPath(model, { frame: cursorFrame, variation }, path));
   };
 
   // Keys of a side line: ← → Home End step through it, Escape leaves it; Space does nothing. The
@@ -397,7 +405,8 @@ function AnalysisScreen({
       if (document.querySelector('[role="dialog"]') !== null) return;
       if (variation === null && !pending) return;
       event.preventDefault();
-      showFrame(variation?.from ?? cursor);
+      if (variation === null) showPosition(cursor);
+      else showFrame(variation.from);
       return;
     }
     if (variation === null || pending) return;
@@ -493,10 +502,20 @@ function AnalysisScreen({
           <PlaybackBar
             cursor={variation === null ? cursor : variation.cursor}
             last={variation === null ? last : variation.moves.length}
+            caption={
+              variation === null
+                ? captionOf(timeline, cursor, {
+                    gameId: model.game,
+                    turns: model.turns,
+                    openingTurns: model.openingTurns,
+                  })
+                : `Side line · move ${variation.cursor} of ${variation.moves.length}`
+            }
+            byAction={variation === null && timeline.byAction}
             playing={variation === null && playback.playing}
             canPlay={variation === null && !pending}
             speed={playback.speed}
-            onGoto={variation === null ? showFrame : showCursor}
+            onGoto={variation === null ? showPosition : showCursor}
             onToggle={playback.toggle}
             onSpeed={playback.setSpeed}
           />
@@ -504,7 +523,7 @@ function AnalysisScreen({
             <div className="chart-row">
               <EvalChart
                 values={engine.chart.values}
-                cursor={variation === null ? cursor : variation.from}
+                cursor={variation === null ? cursorFrame : variation.from}
                 onGoto={showFrame}
               />
             </div>
@@ -529,7 +548,7 @@ function AnalysisScreen({
               }}
               ply={
                 model.openingTurns +
-                (variation === null ? cursor : variation.from + variation.cursor)
+                (variation === null ? cursorFrame : variation.from + variation.cursor)
               }
               onHover={setHovered}
               onPick={

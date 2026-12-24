@@ -1,0 +1,282 @@
+import { expect, test, type Page } from '@playwright/test';
+import { isolated, openRecord, view } from './iceAndFire';
+
+// The replay of A Code of Ice and Fire, action by action, with its slider, on both pages.
+
+const slider = (page: Page) => page.getByRole('slider', { name: 'Position in the game' });
+const caption = (page: Page) => page.locator('.timeline-caption');
+const units = (page: Page) => view(page).locator('.unit');
+const at = (page: Page) =>
+  slider(page).evaluate((input) => Number((input as { value: string }).value));
+
+/** Plays bronze against random to the end; the finished game stays on the Play page. */
+async function finishedGame(page: Page): Promise<void> {
+  await page.goto('/#/game/ice-and-fire');
+  await expect.poll(() => isolated(page), { timeout: 30_000 }).toBe(true);
+  const dialog = page.getByRole('dialog', { name: 'Game setup' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole('button', { name: 'Bot vs bot' }).click();
+  await dialog.getByLabel(/^Red \(moves first\)/).selectOption('ice-and-fire-bronze');
+  await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
+  await dialog.getByLabel(/^Think time/).fill('0');
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByTestId('playback')).toBeVisible({ timeout: 180_000 });
+}
+
+/** Nothing scrolls sideways, and the slider with its caption is whole, off the map and off the buttons. */
+async function checkLayout(page: Page, name: string, oneScreen: boolean): Promise<void> {
+  const size = page.viewportSize()!;
+  const box = async (selector: string) =>
+    (await page.locator(selector).filter({ visible: true }).first().boundingBox())!;
+  const map = await box('.iaf-map');
+  const line = await box('.timeline-caption');
+  const range = await box('.timeline input');
+  const play = await box('.playback .play');
+  const phone = size.width <= 800 || (size.width <= 1000 && size.height <= 520);
+  for (const [what, part] of Object.entries({ map, line, range, play })) {
+    expect(part.x, `${name}, ${what}`).toBeGreaterThanOrEqual(0);
+    expect(part.x + part.width, `${name}, ${what}`).toBeLessThanOrEqual(size.width);
+    if (oneScreen) {
+      expect(part.y + part.height, `${name}, ${what}`).toBeLessThanOrEqual(size.height + 0.5);
+    }
+  }
+  const apart = (a: typeof map, b: typeof map) =>
+    a.y + a.height <= b.y + 0.5 ||
+    b.y + b.height <= a.y + 0.5 ||
+    a.x + a.width <= b.x + 0.5 ||
+    b.x + b.width <= a.x + 0.5;
+  expect(apart(map, line), `${name}, map and caption`).toBe(true);
+  expect(apart(map, range), `${name}, map and slider`).toBe(true);
+  expect(apart(range, play), `${name}, slider and buttons`).toBe(true);
+  expect(range.width, name).toBeGreaterThan(200);
+  expect(range.height, name).toBeGreaterThanOrEqual(phone ? 40 : 24);
+  expect(
+    await page.evaluate<boolean>(
+      'document.documentElement.scrollWidth > document.documentElement.clientWidth',
+    ),
+    `${name}, sideways scroll`,
+  ).toBe(false);
+}
+
+const VIEWPORTS = [
+  { width: 1366, height: 768 },
+  { width: 1920, height: 1080 },
+  { width: 1024, height: 768 },
+  { width: 768, height: 1024 },
+  { width: 412, height: 915 },
+  { width: 390, height: 844 },
+  { width: 360, height: 640 },
+  { width: 320, height: 568 },
+  { width: 844, height: 390 },
+];
+
+test('the slider goes through the actions by mouse and by keys, one position at a time', async ({
+  page,
+}) => {
+  await openRecord(page);
+  await expect(slider(page)).toHaveAttribute('min', '0');
+  const last = Number(await slider(page).getAttribute('max'));
+  // 21 turns, and more actions.
+  expect(last).toBeGreaterThan(21);
+  await expect(caption(page)).toHaveText('Start');
+
+  // One press moves one position, with the slider focused as without it.
+  await slider(page).focus();
+  for (const [key, to] of [
+    ['ArrowRight', 1],
+    ['ArrowRight', 2],
+    ['ArrowLeft', 1],
+    ['ArrowUp', 2],
+    ['End', last],
+    ['ArrowLeft', last - 1],
+    ['Home', 0],
+    ['ArrowRight', 1],
+  ] as const) {
+    await page.keyboard.press(key);
+    expect(await at(page), key).toBe(to);
+  }
+  await expect(caption(page)).toHaveText('Turn 1 · Red · 1 of 2 · Train level 1 at (1, 0)');
+  await expect(slider(page)).toHaveAttribute(
+    'aria-valuetext',
+    'Turn 1 · Red · 1 of 2 · Train level 1 at (1, 0)',
+  );
+  await expect(units(page)).toHaveCount(1);
+  // The turn is marked in the move list from its first action on.
+  const current = page.locator('.moves [aria-current="true"]').filter({ visible: true });
+  await expect(current).toHaveText('TRAIN 1 1 0;TRAIN 1 2 0');
+
+  // The track is drawn, filled up to the thumb.
+  expect(
+    await page.evaluate<string>(
+      `getComputedStyle(document.querySelector('.timeline input')).getPropertyValue('--track')`,
+    ),
+  ).toContain('gradient');
+
+  // Space plays and pauses.
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+
+  // Dragging moves the board live, before the button is released.
+  const box = (await slider(page).boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 12, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, y, { steps: 5 });
+  const middle = await at(page);
+  expect(Math.abs(middle - last / 2)).toBeLessThanOrEqual(2);
+  await expect(caption(page)).toHaveText(/^Turn \d+ · (Red|Blue) · \d+ of \d+ · /);
+  await page.mouse.move(box.x + box.width + 30, y, { steps: 5 });
+  await expect(view(page).locator('.iaf-turn .to-move')).toHaveText('Game over');
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: 'Next action' })).toBeDisabled();
+
+  // A click on a turn of the move list shows its last action.
+  await page.getByRole('button', { name: 'MOVE 2 2 1;MOVE 1 1 1' }).click();
+  await expect(caption(page)).toHaveText('Turn 2 · Red · 2 of 2 · Unit 1 → (1, 1)');
+});
+
+test('inside a turn the earlier marks fade, and the last position shows the whole turn', async ({
+  page,
+}) => {
+  await openRecord(page);
+  await page.getByRole('button', { name: 'MOVE 2 3 3;MOVE 1 2 3;BUILD MINE 1 0' }).click();
+  const marks = view(page).locator('.last:not(.earlier)');
+  const earlier = view(page).locator('.last.earlier');
+  await expect(marks.locator('.built')).toHaveCount(1);
+  await expect(marks.locator('.move')).toHaveCount(0);
+  await expect(earlier.locator('.move')).toHaveCount(2);
+  await expect(earlier).toHaveCSS('opacity', '0.35');
+  await page.getByRole('button', { name: 'Previous action' }).click();
+  await expect(marks.locator('.move')).toHaveCount(1);
+  await expect(earlier.locator('.move')).toHaveCount(1);
+  await expect(view(page).locator('.building.mine')).toHaveCount(0);
+});
+
+test('the analysis board keeps the slider off the map at every size', async ({ page }) => {
+  await openRecord(page);
+  await slider(page).focus();
+  await page.keyboard.press('ArrowRight');
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await checkLayout(page, `${viewport.width}x${viewport.height}`, false);
+  }
+});
+
+test('a finished game is stepped through action by action, at every size', async ({ page }) => {
+  test.setTimeout(240_000);
+  await finishedGame(page);
+  await expect(caption(page)).toHaveText('Start');
+  await page.getByRole('button', { name: 'Next action' }).click();
+  await expect(caption(page)).toHaveText(/^Turn 1 · Red · 1 of \d+ · Train level 1 at/);
+  await expect(units(page)).toHaveCount(1);
+  await page.keyboard.press('ArrowRight');
+  expect(await at(page)).toBe(2);
+  await slider(page).focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await at(page)).toBe(3);
+
+  for (const viewport of [...VIEWPORTS, { width: 667, height: 375 }]) {
+    const name = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize(viewport);
+    await checkLayout(page, name, true);
+    // Nothing of the page is under the playback.
+    const bar = (await page.getByTestId('playback').boundingBox())!;
+    const top = Math.min(bar.y, (await page.locator('.timeline').boundingBox())!.y);
+    const actions = (await page.getByTestId('end-block').boundingBox())!;
+    expect(actions.y + actions.height, name).toBeLessThanOrEqual(top + 0.5);
+  }
+
+  // The lowest screen drops the caption, and keeps the slider and both strips in view.
+  await page.setViewportSize({ width: 568, height: 320 });
+  const timeline = (await page.locator('.timeline').boundingBox())!;
+  const strip = (await page.getByTestId('player-0').boundingBox())!;
+  const result = (await page.getByTestId('end-block').boundingBox())!;
+  expect(result.y + result.height).toBeLessThanOrEqual(strip.y);
+  expect(strip.y + strip.height).toBeLessThanOrEqual(timeline.y);
+  await expect(slider(page)).toBeVisible();
+
+  // The map keeps a phone's width; a caption of any length moves nothing.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const map = (await view(page).locator('.iaf-map').boundingBox())!;
+  expect(map.width).toBeGreaterThanOrEqual(390 - 24);
+  const before = (await slider(page).boundingBox())!;
+  await caption(page).evaluate((element) => (element.textContent = 'Turn 12 · '.repeat(20)));
+  expect(await slider(page).boundingBox()).toEqual(before);
+});
+
+test.describe('the drawings', () => {
+  // The page's service worker, which isolates it on GitHub Pages, would hide the requests from the
+  // routes below: it is blocked, and the document gets its headers here.
+  test.use({ serviceWorkers: 'block' });
+
+  /** Serves every drawing `delay` ms late, but those `broken`, which fail; gives the list asked for. */
+  async function lateDrawings(page: Page, delay: number, broken = /^$/): Promise<string[]> {
+    const asked: string[] = [];
+    await page.route('**/*', async (route) => {
+      const url = route.request().url();
+      if (route.request().resourceType() === 'document') {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          headers: {
+            ...response.headers(),
+            'cross-origin-opener-policy': 'same-origin',
+            'cross-origin-embedder-policy': 'require-corp',
+          },
+        });
+        return;
+      }
+      if (!url.endsWith('.svg')) return route.continue();
+      asked.push(url);
+      if (broken.test(url)) return route.abort();
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      await route.continue();
+    });
+    return asked;
+  }
+
+  test('a cell never changes before the unit that takes it is drawn', async ({ page }) => {
+    const asked = await lateDrawings(page, 400);
+    await openRecord(page);
+    await expect(caption(page)).toHaveText('Start');
+    // Every frame painted from here on: the ground of the cell (1, 0), and its unit's drawing.
+    await page.evaluate(`(() => {
+      const board = [...document.querySelectorAll('.iaf')].find((b) => b.offsetParent !== null);
+      const loaded = (url) =>
+        performance.getEntriesByName(new URL(url, location.href).href).some((e) => e.responseEnd > 0);
+      window.seen = [];
+      const look = () => {
+        const ground = board.querySelector('.tile[x="1"][y="0"]').getAttribute('href');
+        const unit = board.querySelector('.unit image');
+        window.seen.push([ground.includes('ground-fire'), unit !== null && loaded(unit.getAttribute('href'))]);
+        requestAnimationFrame(look);
+      };
+      look();
+    })()`);
+    // At once: the drawings are still on their way.
+    await page.keyboard.press('ArrowRight');
+    await expect(caption(page)).toHaveText(/Train level 1 at \(1, 0\)$/);
+    await expect(units(page)).toHaveCount(1);
+    const seen = await page.evaluate<[boolean, boolean][]>('window.seen');
+    expect(seen.some(([taken]) => !taken)).toBe(true);
+    expect(seen.some(([taken]) => taken)).toBe(true);
+    expect(seen.filter(([taken, drawn]) => taken !== drawn)).toEqual([]);
+
+    // Every drawing of the themes has been asked for: the rest of the game asks for none.
+    const count = asked.length;
+    await page.keyboard.press('End');
+    await expect(view(page).locator('.iaf-turn .to-move')).toHaveText('Game over');
+    for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowLeft');
+    expect(asked.length).toBe(count);
+  });
+
+  test('a drawing that fails, or never comes, does not hold the board', async ({ page }) => {
+    await lateDrawings(page, 60_000, /unit-fire-1/);
+    await openRecord(page);
+    await expect(caption(page)).toHaveText('Start');
+    await page.keyboard.press('ArrowRight');
+    await expect(units(page)).toHaveCount(1, { timeout: 3000 });
+  });
+});

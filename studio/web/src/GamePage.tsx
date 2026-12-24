@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   createSession,
   deleteSession,
@@ -68,6 +68,7 @@ import {
   type ClockSettings,
   type Mode,
 } from './setup';
+import { captionOf, frameOfPosition, lastPosition, positionOfFrame, timelineOf } from './timeline';
 import { Toast, useToast } from './Toast';
 import { useClocks } from './useClocks';
 import { usePlayback } from './usePlayback';
@@ -146,6 +147,8 @@ function InfoCard({
   );
 }
 
+const NO_FRAMES: unknown[] = [];
+
 /** How long to wait before reporting a timeout again after a failure. */
 const TIMEOUT_RETRY_MS = 1000;
 
@@ -181,10 +184,10 @@ export function GamePage({
   const [starting, setStarting] = useState(false);
   // After a failed timeout report, the next try waits a moment.
   const [backingOff, setBackingOff] = useState(false);
-  // The frame the user looks at while looking back; null follows the latest frame.
   // The session whose finished game was saved from this page (it reads "In your history").
   const [savedSession, setSavedSession] = useState<string | null>(null);
-  const [pinned, setPinned] = useState<{ sessionId: string | null; frame: number } | null>(null);
+  // The position the user looks at while looking back; null follows the latest one.
+  const [pinned, setPinned] = useState<{ sessionId: string | null; position: number } | null>(null);
   const toast = useToast();
 
   const game = gamesState.games?.find((candidate) => candidate.id === gameId) ?? null;
@@ -216,21 +219,27 @@ export function GamePage({
   const clocks = useClocks(shownSession, clock);
   const running = clock === null ? null : runningSeat(shownSession);
 
-  const frames = shownSession?.frames ?? [];
-  const latest = frames.length - 1;
-  const pinnedFrame = pinned !== null && pinned.sessionId === sessionId ? pinned.frame : null;
-  const looked = pinnedFrame === null ? latest : Math.min(pinnedFrame, latest);
-  // A game that is over stays here with its playback: it starts on the frame that was looked at,
-  // and a game between two bots on its first frame, paused.
+  // The board steps over the timeline's positions; the turns and the rules count the frames.
+  const frames = shownSession?.frames ?? NO_FRAMES;
+  const latestFrame = frames[frames.length - 1];
+  const timeline = useMemo(() => timelineOf(gameId, frames), [gameId, frames]);
+  const latest = lastPosition(timeline);
+  const pinnedAt = pinned !== null && pinned.sessionId === sessionId ? pinned.position : null;
+  const looked = pinnedAt === null ? latest : Math.min(pinnedAt, latest);
+  // A game that is over stays here with its playback: it starts on the position that was looked at,
+  // and a game between two bots on its first one, paused.
   const over = shownSession?.status === 'over';
-  const startFrame = over && sessionMode(shownSession) === 'bots' ? 0 : looked;
-  const playback = usePlayback(latest, startFrame, over ? shownSession.id : null, {
+  const startAt = over && sessionMode(shownSession) === 'bots' ? 0 : looked;
+  const playback = usePlayback(latest, startAt, over ? shownSession.id : null, {
     active,
     keys: active && dialogMode === null,
   });
   const shown = over ? playback.cursor : looked;
   const atLatest = shown === latest;
-  const shownTurn = shownSession === null ? -1 : turnOfFrame(shown, shownSession.opening_turns);
+  const shownTurn =
+    shownSession === null
+      ? -1
+      : turnOfFrame(frameOfPosition(timeline, shown), shownSession.opening_turns);
 
   const launch = async (request: SessionRequest, newClock: ClockSettings | null) => {
     if (launching.current) return;
@@ -356,7 +365,7 @@ export function GamePage({
     const next = cursorAfterKey(event.key, shown, latest);
     if (next === undefined) return;
     event.preventDefault();
-    setPinned(next === null ? null : { sessionId, frame: next });
+    setPinned(next === null ? null : { sessionId, position: next });
   });
   useEffect(() => {
     const handler = (event: KeyboardEvent) => onKey(event);
@@ -368,17 +377,17 @@ export function GamePage({
   const step = (key: 'ArrowLeft' | 'ArrowRight') => {
     if (over || latest < 0) return;
     const next = cursorAfterKey(key, shown, latest);
-    if (next !== undefined) setPinned(next === null ? null : { sessionId, frame: next });
+    if (next !== undefined) setPinned(next === null ? null : { sessionId, position: next });
   };
 
   const pickTurn = (turn: number) => {
     if (shownSession === null) return;
-    const frame = frameAfterTurn(turn, shownSession.opening_turns);
+    const position = positionOfFrame(timeline, frameAfterTurn(turn, shownSession.opening_turns));
     if (over) {
-      playback.goto(frame);
+      playback.goto(position);
       return;
     }
-    setPinned(frame >= latest ? null : { sessionId, frame });
+    setPinned(position >= latest ? null : { sessionId, position });
   };
 
   const bottom = bottomSeat(shownSession);
@@ -389,13 +398,12 @@ export function GamePage({
       : null;
 
   const Renderer = renderers[gameId];
-  const frame = frames[shown];
+  const frame = timeline.positions[shown]?.frame;
   // With no frame yet (no game, or a session still compiling) the game's empty board is drawn.
   const shownFrame = frame ?? emptyFrameFor(gameId);
-  const finalFrame = frames[latest];
   const detail =
-    shownSession?.result?.end.kind === 'finished' && finalFrame !== undefined
-      ? resultDetailFor(gameId, finalFrame)
+    shownSession?.result?.end.kind === 'finished' && latestFrame !== undefined
+      ? resultDetailFor(gameId, latestFrame)
       : null;
   const mode = shownSession === null ? null : sessionMode(shownSession);
   const gameInProgress = hasGameInProgress(session);
@@ -619,6 +627,12 @@ export function GamePage({
             <PlaybackBar
               cursor={playback.cursor}
               last={latest}
+              caption={captionOf(timeline, playback.cursor, {
+                gameId,
+                turns: shownSession.turns,
+                openingTurns: shownSession.opening_turns,
+              })}
+              byAction={timeline.byAction}
               playing={playback.playing}
               speed={playback.speed}
               onGoto={playback.goto}
@@ -716,7 +730,7 @@ export function GamePage({
     <free.Provider
       sessionId={shownSession?.id ?? null}
       seat={shownSession?.status === 'waiting_human' && humanSeat !== undefined ? humanSeat : null}
-      frame={frames[latest]}
+      frame={latestFrame}
       turnKey={String(shownSession?.turns.length ?? 0)}
       editable={playable && frame !== undefined}
       keys={active && dialogMode === null}

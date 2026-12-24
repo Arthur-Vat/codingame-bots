@@ -792,6 +792,100 @@
   color: var(--fg-strong);
 }
 
+/* The slider over the positions, and the line that says where the board is: a line of a fixed
+   height over the buttons, so that nothing moves when its text changes. */
+.timeline {
+  flex: 1 1 100%;
+  min-width: 0;
+  height: 46px;
+}
+
+.timeline-caption {
+  height: 18px;
+  line-height: 18px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-strong);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline input {
+  /* Here and not on the row: the filled share is set on the input. */
+  --thumb: 24px;
+  --track: linear-gradient(
+    to right,
+    var(--accent-text) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--filled)),
+    var(--line) 0
+  );
+
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.timeline input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.timeline input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.timeline input::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.timeline input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -9px;
+  border: 3px solid var(--fg-strong);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.timeline input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 3px solid var(--fg-strong);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* The keyboard's focus is a ring round the thumb. */
+.timeline input:focus-visible {
+  outline: none;
+}
+
+.timeline input:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.timeline input:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
 /* Right panel */
 .table {
   display: flex;
@@ -1656,9 +1750,9 @@ td .res + .tag {
    In the wide layout the panels at its sides are exactly as tall as the squares; below 1181 px
    they stack under or beside the board and the page may scroll for them, never for the board. */
 .game {
-  /* The playback bar's room (40 px and the 12 px above it) is kept on the game page too, so the
-     board stays where it is when a finished game opens the analysis board. */
-  --bar: 52px;
+  /* The playback bar's room: the slider and its caption (46 px), the buttons (40 px), the 6 px
+     between them and the 12 px above. */
+  --bar: 104px;
   /* The widest the board's row gets: 900 px for the board, and no wider than the window's height
      leaves (the board is square), plus the eval bar and its gap. */
   --row-max: min(930px, max(280px, 100dvh - 85px - var(--bar) - var(--notice, 0px)) + 30px);
@@ -1684,9 +1778,12 @@ td .res + .tag {
   .playback {
     grid-column: 2;
     grid-row: 2;
+    justify-self: center;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--row-max);
     margin-top: 12px;
-    height: 40px;
-    flex-wrap: nowrap;
+    height: 92px;
   }
 
   /* The chart is under the playback bar, where the page may scroll to it. The gap keeps it out of
@@ -2323,13 +2420,43 @@ html {
     clip-path: inset(50%);
   }
 
-  /* The playback of a finished game, right of the menu. */
+  /* The playback of a finished game: the slider over the whole bar, which is taller by its row,
+     then the buttons, right of the menu. */
+  .game.play.over {
+    --bar: calc(108px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html:has(.game.play.over:not([hidden])) .toast {
+    bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  }
+
   .game.play.over .phone-bar {
     justify-content: flex-start;
+    align-items: flex-end;
   }
 
   .game.play.over .phone-bar .btn {
     flex: 0 0 64px;
+    height: 48px;
+  }
+
+  .game.play .side-right > .playback .timeline {
+    position: absolute;
+    left: -64px;
+    right: 4px;
+    bottom: 100%;
+    height: 50px;
+  }
+
+  /* A finger's height: the slider reaches under its caption, which takes no touch. */
+  .timeline input {
+    height: 40px;
+    margin-top: -8px;
+  }
+
+  .timeline-caption {
+    position: relative;
+    pointer-events: none;
   }
 
   .game.play .side-right > .playback {
@@ -2460,6 +2587,27 @@ html {
     left: calc(var(--left) + var(--map) + 6px);
     border-left: 1px solid var(--line);
     border-radius: 20px 0 0;
+  }
+}
+
+/* The lowest screens: the slider without its caption (a screen reader still has it), and the result
+   without its reason, so that both strips stay in view. */
+@media (max-width: 1000px) and (max-height: 350px) and (orientation: landscape) {
+  .game.play.over {
+    --bar: calc(90px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .game.play .side-right > .playback .timeline {
+    height: 32px;
+  }
+
+  .game.play .timeline-caption,
+  .game.play .table > .moves > .result span {
+    display: none;
+  }
+
+  .game.play .timeline input {
+    margin-top: -4px;
   }
 }
 
