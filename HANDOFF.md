@@ -6,7 +6,8 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
-- Merges approved on 2026-12-24, each at the head named once its checks are green: "Merge 511, 512, 513, 514 once they check green" (af7fced00, 47dc8ca05, 6831df961, 866edfe49), then "Merge 515, 516 and 517 once they check green" (f3d8c8586, 3c4455407, ffee167ff). Order: #514 after #511, #516 after #514, #517 last. Then "Merge the paragraph length pull request once it checks green": `claude/readable-paragraphs` at 9f1104c3d, reviewed, opened after #517.
+- Merges approved on 2026-12-24 and left to do, once green: #514 at 866edfe49 ("Merge 511, 512, 513, 514 once they check green"), then #516 at 3c4455407 and #517 at ffee167ff ("Merge 515, 516 and 517 once they check green"), then `claude/readable-paragraphs` at 9f1104c3d, to open after #517 ("Merge the paragraph length pull request once it checks green"). GitHub sees a false conflict on the last two, so "Merge both once updated": `main` merged into their branches, nothing else.
+- **README format:** one page for people, details in `guides/`; trial on `claude/one-page-readme` (ff2de671e). If he likes it: a record (ADR 0072 puts the table in the README), the other READMEs, rules in the docs check and two reminder hooks.
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
@@ -45,8 +46,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 - **The collection and the archive are often red without a cause to repair** (17 and 9 of their last 30 runs on 2026-12-23): CodinGame answers `ERROR_548`, "Game not found", for replays of games about 11 days old, and GitHub's artifact list is late. Fixed by #509 (merged 2026-12-24).
 - **Before the nightly league returns:** two shards of a night give their game records the same names (`record_file_name` in `crates/cg-arena/src/cli.rs`), and `league-night.yml` merges the folders, so files get mixed: the likely cause of the archive's 7 other red runs (read in the code; the files had expired).
 - **CI on a pull request:** about 4.8 minutes; next longest: "Game: bots (uttt)", 230 s.
-- **Next change to the bot's search:** two doc comments in `search.rs` (the "most damaging first" line and `KILLER_FIRST`/`rate`), left because they change the readable release; also `main.rs`'s crate docs ("next 9 turns", `OPENING_TURNS` is 8) and `explain`'s terms, which lack `stuck`, `cut_threat`, `kill_threat`, `l3_front` and `flank` (so their sum is not `eval`).
-- **Next change to the evaluation or the search, older nits:** no test that `explain`'s terms add up to `eval` (#384); E070's step and guard (no `allows_towers()` check, the enemy's reach computed twice, its test not checking the guarded cell); `think`'s doc (#344); E060's `IDLE_CAP` doc; E058's comments on `mines`.
+- **Next change to the evaluation or the search, older nits:** (the stale comments and `explain`'s terms are fixed in E219) E070's step and guard (no `allows_towers()` check, the enemy's reach computed twice, its test not checking the guarded cell); `think`'s doc (#344); E060's `IDLE_CAP` doc; E058's comments on `mines`.
 - E032, when the owner says go: a 56 ms hard limit by the bot's clock, every phase bounded.
 - Ultimate Tic-Tac-Toe, with the next trainer pull request: self-play's progress lines, the width plan (rANS, 5- or 6-bit weights). Its experiments proposed on 2026-10-16 wait for the owner (this branch's history of that date).
 - Studio: records re-serialised on export and import, 64-bit seeds rounded on the review page, `deploy-pages@v4` on Node 20, e2e port 4173 hard-coded.
