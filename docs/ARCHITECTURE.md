@@ -17,7 +17,7 @@ This document describes the target design. [ROADMAP.md](ROADMAP.md) says which p
 ```text
 codingame-bots/
 ├─ Cargo.toml               workspace: edition 2021, rust-version 1.90
-├─ README.md                overview, the games, where things are
+├─ README.md                one page for people: the games, how a bot gets better (ADR 0075)
 ├─ CLAUDE.md                rules for every Claude session; games/<game>/ and studio/ have their own
 ├─ .ignore                  what ripgrep skips: frozen bots and bulky data
 ├─ LICENSE-MIT, LICENSE-APACHE
@@ -44,7 +44,7 @@ codingame-bots/
 │  ├─ arena-archive.sh      keeps each game's arena games in one artifact: plan, gather, prune (ADR 0031)
 │  ├─ speed-compare.sh      a game's speed at this commit against a base, on one machine: a report of time ratios
 │  ├─ check.sh              the local checks CI would run for a branch's changes, chosen by ci-scopes.sh (ADR 0054)
-│  ├─ check-docs.sh         indexes, status lines, tables, links, agents' headers, paragraphs' length and these lists
+│  ├─ check-docs.sh         indexes, status lines, tables, links, one-page READMEs, agents' headers, paragraphs' length and these lists
 │  ├─ results-tables.sh     the journal index and release tables, from the entries' headers (ADR 0072)
 │  ├─ codingame.sh          downloads our CodinGame games and plays test-game batches (ADR 0056, 0057)
 │  ├─ submit-release.sh     submits a release or probe on the owner's approval (ADR 0047, 0060)
@@ -56,6 +56,7 @@ codingame-bots/
 │  ├─ agent-guard.sh        hook of Claude's sessions: only the project's agents and the read-only built-in ones may start
 │  ├─ push-guard.sh         hook of Claude's sessions: no `git push` to a branch whose SPRT is running
 │  ├─ release-guard.sh      hook of Claude's sessions: no edit of a released, probe or calibration file that is on origin/main
+│  ├─ docs-reminder.sh      hook of Claude's sessions: the docs check on an edited page, and the documents that mention a file just committed
 │  ├─ session-setup.sh      hook of Claude's cloud sessions: installs shellcheck, as in CI
 │  ├─ tests/                tests of the scripts
 │  ├─ lib/evaluation.sh     settings, helpers and calibration of the evaluation scripts
@@ -71,7 +72,9 @@ codingame-bots/
 │  └─ cg-search/            bot side: game trait, MCTS, time budgets
 ├─ games/
 │  ├─ uttt/
-│  │  ├─ README.md          layout, bots, how to play matches
+│  │  ├─ README.md          one page for people (ADR 0075)
+│  │  ├─ guides/            the details, one topic a page
+│  │  ├─ RELEASES.md        every release, generated from the journal
 │  │  ├─ RULES.md           the rules in our own words, with sources
 │  │  ├─ MODEL.md           new games (ADR 0035): the problem modelled, the framework gaps; also ROADMAP.md, research/, RETROSPECTIVE.md
 │  │  ├─ evaluation.env     SPRT, league and arena settings
@@ -89,7 +92,7 @@ codingame-bots/
 │  │  ├─ journal/           one entry per experiment, with an index
 │  │  ├─ training/          reports of the training runs used, E011's class weights
 │  │  └─ studio/            the game's adapter for the studio
-│  └─ ice-and-fire/        A Code of Ice and Fire, laid out alike; see its README
+│  └─ ice-and-fire/        A Code of Ice and Fire, laid out alike
 ├─ studio/                  local app to play and analyse games (ADR 0025)
 │  ├─ core/                 the studio's logic that needs the rules, shared by the server and the browser (ADR 0030)
 │  ├─ game/                 the interface a game implements for the studio

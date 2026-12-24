@@ -1,0 +1,34 @@
+# Training
+
+How the bot's learned knowledge is made: self-play, then a fit.
+
+Learned knowledge comes from self-play ([ADR 0016](../../../docs/adr/0016-self-play-training.md)). The playout policy (`uttt_policy::PlayoutPolicy`) draws each move with a weight that depends on its class: which of a few features it has (wins its small board, blocks the opponent's line, gives the opponent a free choice, sends it to a board it can win, takes the centre cell).
+
+From E015 to E017, the bot's policy was a pattern policy (`uttt_policy::PatternPolicy`, `uttt_policy::PatternBoard`): 26,275 weights, each a 6-bit digit, by the small board's pattern, the move's cell and the kind of destination ([E015](../journal/E015-pattern-policy.md) has the model and the digits).
+
+- **As text:** the trainer writes one base64 character per weight, which `PatternPolicy::decode` reads; the releases up to `uttt-v010` hold them so.
+- **Packed:** `uttt-v011` and `uttt-v012` hold the 19,707 bytes of the digits one after the other (`PatternPolicy::decode_packed`) in 9,984 characters by `cg-pack`, 16,291 fewer than the text. They are `uttt-v010`'s, bit for bit (a test of the trainer reads them from the release).
+- **Since E018** the bot asks for no priors, so the weights left it: they are in [`training/pattern_weights.rs`](../training/pattern_weights.rs), for the trainer and the Train workflow.
+
+The value network (`uttt_value`, [ADR 0017](../../../docs/adr/0017-value-network.md)) gives the side to move's expected score from 217 inputs that describe the position from its view, through 64 and 16 hidden units. `ValueBoard` searches with it: a new leaf gets its estimate instead of a playout. Its weights come from the trainer as base64 text, 8 bits each with one scale per group, which `ValueNetwork::decode` reads.
+
+- `uttt-trainer selfplay --games N --iterations K --out FILE`: plays self-play games with the bot's search and records, for every searched position, the root's average score and how many visits each move got. `--help` explains the options (playouts, network search, openings, side games).
+  - **As the newest release searches:** the exact options are in the `nnue` stage of the [Train workflow](../../../.github/workflows/train.yml), and a test checks its settings against the newest file in `releases/`.
+  - **Side games** (`--side-games N`, the workflow's `side_games` input): `fit-nnue` holds a game out with its side games.
+- `uttt-trainer fit-policy --data FILE... --weights-out weights.rs --report-out report.md`: fits the class weights to those visits, holding a quarter of the positions out to check the fit, and writes them as Rust source with a report.
+- `uttt-trainer fit-patterns --data FILE... --models all --temperature T --weights-dir DIR --report-out report.md`: fits move models to the same visits, holding every 20th game out, and compares them in the report: the 32 classes, E015's patterns, and larger models for E016 (more kinds of destination, two game phases, the pattern of the board the opponent is sent to, the roles of both boards in the big board).
+  - **Output:** each model's weights, divided by `T` (sharper below 1), go to `DIR/<model>.rs` as a Rust module of packed characters (`PATTERN_PACKED`); `patterns.rs` is `training/pattern_weights.rs`.
+  - **Sizes:** the report gives each model's size as base64 text, as packed characters, and about what an entropy coder would make of the text.
+- `uttt-trainer fit-value --data FILE... --policy games/uttt/training/class_weights.rs --weights-out value_weights.rs --report-out report.md`: trains the value network (`--size 64-16` or `128-32`) on the games' results (or the root scores, `--target`), each position in a random symmetry, holding every 20th game out.
+  - **Gate:** the report plays pairs of games between a search with the network and one with the bot's playouts, at the bot's time budgets (900 ms on the first move, then 90 ms), for the network alone and half network, half playout ([ADR 0019](../../../docs/adr/0019-value-network-gate-at-time.md)).
+  - **Predictions:** it also compares the network's predictions with averages of playouts on held-out positions.
+- `uttt-trainer fit-nnue --data FILE... --width 256 --weights-out nnue_weights.rs --report-out report.md`: trains the NNUE of `uttt_engine::nnue` (`--width 128`, `256` or `512`) on the games' results (or the root scores, `--target`), each position in a random symmetry, holding every 20th game out as `fit-value` does. It writes the network quantized and packed as a Rust module (`NNUE_WEIGHTS`, for `cg_pack::unpack`), and a report.
+  - **Copied games:** a game whose moves are those of a game read before, from any file, is dropped first and counted in the report: with the network, self-play is deterministic after its sampled opening, so games that open alike are copies.
+  - **Report, first table:** on the held-out positions, the average result, the float network and the quantized one (measured by the engine's own arithmetic), and the network of `--compare-network FILE` (width 256, such as the bot's, which the Train workflow passes).
+  - **Then,** on an even sample of those positions, for the quantized networks: the error and the share of moves played that the network would choose (the child it scores best) by ply, the calibration (average prediction against average result by tenth of the prediction), and the first layer's units that never rise above 0 (dead) or never fall below full scale.
+  - **Last,** the fitted positions by ply: how far the root scores are from even, the shares beyond 0.3 or 0.7 and beyond 0.1 or 0.9, the first player's results and how many distinct positions there are at plies 4, 8 and 12.
+  - **Threads:** they live as long as the training; each sums the gradient of its part of a batch, then the batch's gradient and Adam's step over its share of the parameters. The result depends on their number (`--threads`, one per core by default), not on their timing.
+  - **Processor:** the Train workflow builds the trainer for the runner's own (`-C target-cpu=native`).
+- The [Train workflow](../../../.github/workflows/train.yml), started by hand from the Actions tab, runs these on GitHub: self-play in up to 20 parallel jobs, then the fit of the chosen stage (`policy`, `value`, `patterns` or `nnue`), whose results it commits to a new branch `claude/train/<run id>`. Weights reach a bot only through an experiment and its SPRT. Reports of the runs used are kept in [training/runs/](../training/runs/), after which the Prune branches workflow deletes the run's branch ([ADR 0021](../../../docs/adr/0021-prune-finished-branches.md)).
+
+On one core, a game at 10,000 iterations per move takes about a quarter of a second with decisive playouts (0.37 s with the bot's playouts, measured on a slower processor) and gives about 42 positions.

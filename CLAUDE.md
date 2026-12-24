@@ -6,7 +6,7 @@ Rust framework for two-player CodinGame bots. Claude writes the code; CI judges;
 
 Run `scripts/check.sh` before saying work is done, and paste its summary lines in the pull request. It runs the local checks that CI would run for the files changed since `origin/main` ([ADR 0054](docs/adr/0054-local-checks-follow-ci-scopes.md)); its header lists them. `--dry-run` lists the steps for the change at hand; `--all` runs every one. CI alone runs the games' `ci.sh` (but for the plan bot's analysis tests), the release checks and the front end's checks.
 
-For bot or engine changes, also play the bundled bots against each other with the game's arena (for example `target/release/uttt-arena --help`) and report the summary. For engine changes, also report `cargo +1.90.0 run --release -p uttt-engine --example speed` against the baseline in `games/uttt/README.md`.
+For bot or engine changes, also play the bundled bots against each other with the game's arena (for example `target/release/uttt-arena --help`) and report the summary. For engine changes, also report `cargo +1.90.0 run --release -p uttt-engine --example speed` against the baseline in `games/uttt/guides/speed.md`.
 
 For a bot strength experiment, follow "An experiment, step by step" in `docs/WORKFLOW.md`: `scripts/new-release.sh` makes the candidate (the minified release and its readable copy, which `scripts/check-minified.sh` shows to play the same), `scripts/sprt.sh` runs the test locally, and the SPRT workflow judges it.
 
@@ -48,7 +48,7 @@ Procedures that repeat are project skills in `.claude/skills/`, each with a desc
 - Commit subjects and pull request titles follow Conventional Commits with a required scope, `type(scope): summary` ([ADR 0022](docs/adr/0022-scopes-and-names.md)). Types: `feat`, `fix`, `docs`, `test`, `ci`, `refactor`, `perf`, `chore`, `build`, `revert`, without `!`. Scope: a game's folder name (`uttt`) for work on that game, else a framework area: `core`, `search`, `arena`, `bundler`, `workflows`, `scripts`, `adr`, `docs`, `agents`, `repo`, `studio`. Several scopes are separated by commas without spaces (`ci(workflows,uttt): ...`). At most 100 characters, no final period.
 - Every decision record has a `Scope:` line, `framework` or a game's folder name (`framework` if any of its decisions binds the framework), and appears in its scope's group in `docs/adr/README.md`.
 - New crates join the workspace in the root `Cargo.toml` and inherit `[workspace.package]` fields and `[lints] workspace = true`.
-- Game rules go in `games/<game>/RULES.md`, in our own words, with a source for every rule; other game facts in `games/<game>/README.md`; platform facts in `docs/CODINGAME.md`.
+- Game rules go in `games/<game>/RULES.md`, in our own words, with a source for every rule; other game facts in the game's `guides/`; a README is one page for people ([ADR 0075](docs/adr/0075-one-page-readmes-details-in-guides.md)); platform facts in `docs/CODINGAME.md`.
 - Keep `docs/ROADMAP.md` status in sync when a phase item is done.
 
 ## Compact instructions

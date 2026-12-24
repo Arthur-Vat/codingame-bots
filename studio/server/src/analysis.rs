@@ -2,8 +2,7 @@
 //! game's analysis program run natively, one request per thread, and the three
 //! routes that start, read and stop one.
 //!
-//! The program calls `emit` with each line it writes (studio/README.md, "The
-//! analysis program"); `emit` keeps the latest report for `GET`, and says
+//! The program calls `emit` with each line it writes (`studio/guides/analysis.md`); `emit` keeps the latest report for `GET`, and says
 //! false once the analysis was stopped, which ends the search. The program
 //! also asks `stop` between its steps (at most 1000 iterations apart for
 //! Ultimate Tic-Tac-Toe), which says true as soon as the analysis was stopped.

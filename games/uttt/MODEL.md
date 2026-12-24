@@ -13,11 +13,11 @@ The routing rule is what makes the game hard: a move is judged by the small boar
 | Quantity | Value | How it was obtained |
 | --- | --- | --- |
 | Players | 2 | [RULES.md](RULES.md) |
-| Moves per game | at most 81; 58.9 on average in random play from the start | rules; `cargo run --release -p uttt-engine --example speed` ([README.md](README.md), "Engine speed") |
+| Moves per game | at most 81; 58.9 on average in random play from the start | rules; `cargo run --release -p uttt-engine --example speed` ([guides/speed.md](guides/speed.md)) |
 | Legal moves per turn | 81 on the first move; at most 9 when sent to an open board; up to 81 minus the cells played on a free choice | rules |
 | State size | about 50 bytes: two marks per small board, won and closed boards, the target board, the player to move (`Board` in [engine/src/board.rs](engine/src/board.rs)) | engine |
 | Time per turn | 1,000 ms for the first answer, then 100 ms | [RULES.md](RULES.md) |
-| Engine speed | about 1,190,000 random playouts and 755,000 MCTS iterations per second on one thread | [README.md](README.md), "Engine speed" (2026-10-08) |
+| Engine speed | about 1,190,000 random playouts and 755,000 MCTS iterations per second on one thread | [guides/speed.md](guides/speed.md) (2026-10-08) |
 | Draws between strong bots | between a sixth and a third of the games of the SPRT samples | the journal, [E002](journal/E002-tree-reuse.md) to [E006](journal/E006-faster-search-2.md) (for example 236 draws in 721 games in E006) |
 
 ## Formal model

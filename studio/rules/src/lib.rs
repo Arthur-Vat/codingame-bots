@@ -12,7 +12,7 @@
 //!
 //! A request is an object with a string field `op`; the response is
 //! `{"ok": value}` or `{"error": "message"}`. The operations are in
-//! [`ops`] and the shapes they exchange in [`wire`]; `studio/README.md`
+//! [`ops`] and the shapes they exchange in [`wire`]; `studio/guides/engines.md`
 //! lists them. A record travels as text (`record_text`) and a bot seed as a
 //! decimal string, because JavaScript loses the precision of a 64-bit
 //! number.

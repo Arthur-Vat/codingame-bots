@@ -1,5 +1,5 @@
 /* The browser engine's API: the routes, JSON shapes, status codes and error bodies of the local
-   server (studio/README.md, "API"), answered in the browser. `handle` takes what a `fetch` would
+   server (studio/guides/server.md, "API"), answered in the browser. `handle` takes what a `fetch` would
    send and gives what it would receive.
 
    Records travel as text: a record is stored and given back exactly as it came, and only the

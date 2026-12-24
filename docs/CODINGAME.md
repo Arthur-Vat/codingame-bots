@@ -1,6 +1,6 @@
 # CodinGame platform facts
 
-Facts the code depends on, and where each one comes from. Re-check them when CodinGame announces a language update. Game-specific facts live in each game's `RULES.md` (rules, protocol and time limits) and README (for example [games/uttt/README.md](../games/uttt/README.md)).
+Facts the code depends on, and where each one comes from. Re-check them when CodinGame announces a language update. Game-specific facts live in each game's `RULES.md` (rules, protocol and time limits) and guides (for example [facts.md](../games/ice-and-fire/guides/facts.md) of A Code of Ice and Fire).
 
 ## Compilers
 
@@ -85,7 +85,7 @@ A bot must not think during the opponent's turn ("pondering"): it is strictly fo
 
 ### Measured in A Code of Ice and Fire
 
-The timing bot (`games/ice-and-fire/bots/timing`, [its README section](../games/ice-and-fire/README.md#measuring-the-time-on-codingame)) played three self-play games in the IDE on 2026-10-31, run by the owner:
+The timing bot (`games/ice-and-fire/bots/timing`, [its guide](../games/ice-and-fire/guides/codingame.md#measuring-the-time-on-codingame)) played three self-play games in the IDE on 2026-10-31, run by the owner:
 
 - **The limit by a bot's clock is about 63 ms, not 50.** Answers held to 62, 64 and 64 ms after the turn's first line were accepted, and the games were cut at 63, 65 and 64 ms. The lowest cut, 63 ms, is what the evaluations allow for ([ADR 0048](adr/0048-ice-and-fire-codingame-speed.md)).
 - **The machine is slower than ours.** Its workload ran 10.6 to 11.6 units a millisecond, with dips to 5.0 and 8.2. The same file runs at 18.9 to 22 on a session's machine and, on GitHub's runners with four games at a time, at 13.4 (AMD EPYC 7763, Intel Xeon Platinum 8573C) or 24.2 (AMD EPYC 9V45).
@@ -95,7 +95,7 @@ These figures are this game's; another game's limit and speed are measured with 
 
 ### Measured in Ultimate Tic-Tac-Toe
 
-The timing bot (`games/uttt/bots/timing`, [its README section](../games/uttt/README.md#measuring-the-time-on-codingame)) played 12 test games against itself through the API on 2026-11-05 (game ids in `games/uttt/evaluation.env`):
+The timing bot (`games/uttt/bots/timing`, [its guide](../games/uttt/guides/codingame.md#measuring-the-time-on-codingame)) played 12 test games against itself through the API on 2026-11-05 (game ids in `games/uttt/evaluation.env`):
 
 - **The limit by a bot's clock is about 112 ms, not 100.** Answers held to 111 ms after the turn's first line were accepted in every game, and the games were cut at 112 to 116 ms (112 in three of them). The lowest cut, 112 ms, is what the evaluations allow for ([ADR 0048](adr/0048-ice-and-fire-codingame-speed.md), applied to this game by [ADR 0049](adr/0049-parallel-evaluations-and-nightly-league.md) decision 8).
 - **The machine runs this game's workload about as fast as ours.** The workload (new searches of `uttt-v018`'s) ran a median of 296 search iterations a millisecond over 461 timed stretches, but the games' medians ranged from 256 to 377: CodinGame's machines differ between games more than in A Code of Ice and Fire's probe. The same file runs at about 290 to 300 on a session's machine with four copies at once (Intel Xeon at 2.8 GHz, 4 CPUs) and about 360 with one. Measured against A Code of Ice and Fire's workload, CodinGame is 1.6 to 1.8 times slower than a session's machine; against this one, it is not: how much slower CodinGame is depends on the work.

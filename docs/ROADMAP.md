@@ -44,7 +44,7 @@ Phases 0 to 3 built the framework and phase 4 the first real bot; phase 5 makes 
 - [x] `uttt-engine`: bitboard position, move generation without allocation, random playouts; std only, bundled into bots
 - [x] Property tests on 2,000 random games and scenario tests for every rule
 - [x] Parity with the reference referee on 10,000 random games (valid actions, small-board winners, points, results)
-- [x] Speed baseline: about 440,000 random playouts per second on one thread ([games/uttt/README.md](../games/uttt/README.md)); CI reports it on every push
+- [x] Speed baseline: about 440,000 random playouts per second on one thread ([games/uttt/guides/speed.md](../games/uttt/guides/speed.md)); CI reports it on every push
 - [x] `wood` bot: perfect 3×3 tic-tac-toe, to leave Wood league, where Ultimate is not played yet
 - [x] `rules-check` bot: compares CodinGame's valid actions with the engine's every turn
 - [x] CI green on the Phase 2 pull request
@@ -94,7 +94,8 @@ Gate: every item below done. The one-week trial of daily scheduled sessions that
 - [x] Decision records carry a scope (`framework` or a game), and the index groups them by scope ([ADR 0022](adr/0022-scopes-and-names.md))
 - [x] Pull request titles name their scope (a game, or a framework area); a workflow labels pull requests by the paths they change and checks titles
 - [x] CI checks that indexes and status lines match the repository (releases, decision records, journal, training runs) and that relative links resolve; shellcheck and actionlint run in CI
-- [x] Results written once, in the journal entry, with the journal's index and the README's release table generated from it (owner, 2026-12-23, [ADR 0072](adr/0072-results-once-tables-generated.md))
+- [x] Results written once, in the journal entry, with the journal's index and each game's table of releases generated from it (owner, 2026-12-23, [ADR 0072](adr/0072-results-once-tables-generated.md))
+- [x] READMEs of one page for people, their details in guides (owner, 2026-12-24, [ADR 0075](adr/0075-one-page-readmes-details-in-guides.md)): the root README, both games and the studio, the rules in the docs check, and a hook that reminds of documents (`scripts/docs-reminder.sh`)
 
 ### B. Agents, skills and the review loop
 
@@ -136,7 +137,7 @@ Background runs stay off until the owner turns them on.
 - [x] Speed regression check (tier 5 of the evaluation pipeline): the pull request against `main` in the same job, to cancel the runner's noise (2026-12-24, `speed.yml`: a report, not a gate)
 - [x] CI scoped by area and game (owner, 2026-10-11, [ADR 0029](adr/0029-ci-scoped-by-area-and-game.md)): a pull request runs only the checks of what it changes, documentation-only ones included, behind aggregate required checks; the SPRT and the league run per game
 - [x] Agentic checks stay in Claude's sessions (owner's choice, 2026-10-09): no Claude job in GitHub Actions; none runs there (checked 2026-10-13)
-- [x] The docs check also verifies that the architecture lists every workflow and script, and the README every workflow (the README names scripts by area)
+- [x] The docs check also verifies that the architecture lists every workflow and script (and, until ADR 0075, the README every workflow)
 - [x] Shellcheck also lints the scripts' tests, `scripts/tests/*.sh` (owner, 2026-10-09)
 - [x] Every workflow's failures are reported as annotations with an excerpt of the output, readable without the job's log (owner, 2026-10-11)
 - [ ] Optional: commit subjects checked like pull request titles

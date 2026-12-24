@@ -7,7 +7,7 @@ The state of this game in the new-game lifecycle ([playbook](../../docs/NEW_GAME
 
 | # | Stage | Status | Gate: the owner's answer |
 | --- | --- | --- | --- |
-| 1 | Intake | Done (2026-10-17) | Facts in [README.md](README.md), #157 merged; "Merge 157 and go on" (2026-10-17) |
+| 1 | Intake | Done (2026-10-17) | Facts in [guides/facts.md](guides/facts.md), #157 merged; "Merge 157 and go on" (2026-10-17) |
 | 2 | Rules | Done (2026-10-17) | [RULES.md](RULES.md), #158 merged; "Merge #158, go on" (form, 2026-10-17) |
 | 3 | Model | Done (2026-10-17) | [MODEL.md](MODEL.md), #159 merged; "Merge #159" (form, 2026-10-17) |
 | 4 | Framework gaps | Done (2026-10-17) | [ADR 0039](../../docs/adr/0039-ice-and-fire-maps-and-studio.md) merged (#160); "Merge #160" (form, 2026-10-17) |
@@ -87,17 +87,17 @@ Referee and engine: the list in the [playbook](../../docs/NEW_GAME.md).
 - [x] Readable referee and map generator (#161)
 - [x] Map generator reproducing the source's maps ([ADR 0041](../../docs/adr/0041-ice-and-fire-source-maps-from-a-spec.md)), checked against maps printed by the source
 - [x] A fast, standard-library engine; parity tests against the referee on many random games; property tests (#162)
-- [x] A speed baseline in the game's README (`cargo run --release -p ice-and-fire-engine --example speed`)
+- [x] A speed baseline ([guides/speed.md](guides/speed.md)) (`cargo run --release -p ice-and-fire-engine --example speed`)
 - [x] One bot per league (`wood3`, `wood2`, `wood1`, `bronze`) to climb to Bronze, where the `rules-check` bot can run (owner: never played the game, and one bot per league, 2026-10-17)
 - [x] A `rules-check` bot (skill `rules-check`), written (`bots/rules-check/`)
-- [x] Each league's bot against the source's boss of that league, run outside the repository: 200 of 200 games won in each league ([README.md](README.md#bots), 2026-10-19)
+- [x] Each league's bot against the source's boss of that league, run outside the repository: 200 of 200 games won in each league ([guides/bots.md](guides/bots.md), 2026-10-19)
 - [x] The `rules-check` bot pasted by the owner on CodinGame in Bronze, where the full rules apply: 4 games as red and blue, 0 differences, the longest 95 turns and 4,045 checks; the maps CodinGame sent hold every map fact of RULES.md (2026-10-19)
 
 Arena and baseline bots: the list in the [playbook](../../docs/NEW_GAME.md).
 
 - [x] The game's arena binary (`arena/`) and `evaluation.env`
 - [x] Baseline bots: `random` (the anchor of the ratings) and the greedy `bronze`; a first-valid bot is not needed, since `wait` is always valid (the checklist's "first valid, random, greedy")
-- [x] The game's numbers from the arena: seat advantage, game length, draw rate, and how the SPRT's seeds are drawn ([README.md](README.md#numbers))
+- [x] The game's numbers from the arena: seat advantage, game length, draw rate, and how the SPRT's seeds are drawn ([guides/facts.md](guides/facts.md#numbers))
 - [x] CI: `ci.sh` plays the arena's games and the evaluation controls (`scripts/ci-scopes.sh` picks up the game's folder by itself)
 - [x] The owner's gate: a pull request for stage 6 merged (#166)
 
