@@ -9,9 +9,12 @@
 //! bitboard, so the units of a position are found from those of one seen
 //! before by the cells that changed ([`Last`]). Two dense layers follow.
 //!
-//! The weights ([`weights`]) are fitted on the scores of the search itself,
-//! on positions of its own games and of the leaves it looks at.
+//! The weights ([`weights`]) are fitted on the scores of the search itself and
+//! on the results of games played out, from positions of its own games and of
+//! the leaves it looks at (E219, E220).
 
+// Packed characters include ones that clippy takes for invisible.
+#[allow(clippy::invisible_characters)]
 mod weights;
 
 use std::cell::{Cell, RefCell};
@@ -22,7 +25,8 @@ use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
 
 use crate::eval::{
-    eval, eval_words, exposed_cut, movers_from, CutUnits, KEY_WORDS, MARGIN_MOVER_LEVEL,
+    eval, eval_beside, eval_words, exposed_cut, movers_from, CutUnits, KEY_WORDS,
+    MARGIN_MOVER_LEVEL,
 };
 
 /// The bitboards read.
@@ -45,6 +49,9 @@ const ONE: f32 = 256.0;
 const WIN_NOW: i64 = 1000;
 /// Points a unit of the network's output is worth.
 const POINTS: f32 = 80.0;
+/// E220: the share of the hand-made evaluation, in percent, added to the
+/// network's score ([`eval_beside`]); 0 for none (v047, v048).
+const HAND: i64 = 25;
 
 /// The weights of a cell of a bitboard for the first layer's units, aligned
 /// so that SSE2 adds them straight from memory.
@@ -310,16 +317,17 @@ fn add_input(mut sums: Sums, input: f32, row: &Sums) -> Sums {
 
 impl Net {
     /// The network's score, in points, of `state`, the start of the turn of
-    /// the side to act, for it, and the margins of that side and of the
-    /// other that it read ([`margin_and_reach`], with the movers of
-    /// [`MARGIN_MOVER_LEVEL`]).
-    fn points(&self, state: &State) -> (i64, [i64; 2]) {
+    /// the side to act, for it, and the margins and the reaches of that side
+    /// and of the other that it read ([`margin_and_reach`], with the movers
+    /// of [`MARGIN_MOVER_LEVEL`]).
+    fn points(&self, state: &State) -> (i64, [i64; 2], [Bits; 2]) {
         let me = state.to_act();
         let [(ours, rx), (theirs, ry)] = [me, 1 - me].map(|side| {
             margin_and_reach(state, side, movers_from(state, side, MARGIN_MOVER_LEVEL))
         });
-        let numbers = globals(state, [ours, theirs], [rx, ry]);
-        let new = planes(state, [rx, ry]);
+        let reaches = [rx, ry];
+        let numbers = globals(state, [ours, theirs], reaches);
+        let new = planes(state, reaches);
         let mut hidden = self.base;
         let orbit = &self.orbit[me];
         LASTS.with(|lasts| {
@@ -376,7 +384,7 @@ impl Net {
         let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
         let (first, share) = (at as usize, at.fract());
         let bias = self.bias[first] * (1.0 - share) + self.bias[first + 1] * share;
-        (((output + bias) * POINTS) as i64, [ours, theirs])
+        (((output + bias) * POINTS) as i64, [ours, theirs], reaches)
     }
 }
 
@@ -452,7 +460,11 @@ pub fn score(state: &State, seat: usize) -> i64 {
         return value;
     }
     let me = state.to_act();
-    let (mut value, [ours, theirs]) = NET.with(|net| net.points(state));
+    let (mut value, margins, reaches) = NET.with(|net| net.points(state));
+    if HAND != 0 {
+        value += eval_beside(state, me, margins, reaches) * HAND / 100;
+    }
+    let [ours, theirs] = margins;
     if takes_hq_now(state, ours) {
         value += WIN_NOW;
     } else if threatens_hq(state, theirs) {

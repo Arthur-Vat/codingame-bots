@@ -1447,13 +1447,13 @@ fn middle(state: &State) -> bool {
 }
 
 #[test]
-fn the_search_plays_from_game_turn_six() {
+fn the_search_plays_from_game_turn_five() {
     use crate::search::HANDOVER_TURN;
     // E067: on the referee's maps the opening plays no turn from game turn
-    // 7 on (6 since E189), even before the middle game, and every earlier
-    // turn of the opening's while it has not ended; some game reaches turn 6
+    // 7 on (6 since E189, 5 since E220), even before the middle game, and every earlier
+    // turn of the opening's while it has not ended; some game reaches turn 5
     // before its middle game, so the rule does change who plays.
-    assert_eq!(HANDOVER_TURN, Some(6));
+    assert_eq!(HANDOVER_TURN, Some(5));
     let mut handed = 0;
     for seed in 1..=6 {
         let map = generate(seed, RefereeLeague::Bronze);
@@ -1465,11 +1465,11 @@ fn the_search_plays_from_game_turn_six() {
                 break;
             }
             let seat = state.to_act();
-            let early = state.game_turn() < 6;
+            let early = state.game_turn() < 5;
             let before_middle = !middle(&state);
             let thought = think(&state, evals(50), &mut openings[seat]);
             if thought.opening {
-                assert!(early, "seed {seed}: the opening played turn 6 or later");
+                assert!(early, "seed {seed}: the opening played turn 5 or later");
                 assert!(!searched[seat], "seed {seed}: the opening played again");
             } else {
                 if !searched[seat] && before_middle {
