@@ -59,10 +59,13 @@ mod steer;
 /// the least gain of a step, 28 the lazy pass's stop in %, 29 DEAD_END, 30 the
 /// reply's root cuts, 31 REPLY_FRESH_HINTS, 32 one climb in this many mends the
 /// best plan, 33 the share of the reply's evaluations a second climb has in %, 34 the
-/// share of the mean over the replies in a plan's last score, in %.
+/// share of the mean over the replies in a plan's last score, in %, 35 the
+/// points of the net's scores are worth 1 / this (the other knobs in points of 1), 36 what a
+/// mended plan loses: 0 one command, the first to the last, 1 the last to the
+/// first, 2 the last ones, one more each time.
 pub const KNOBS_IN_ALL: usize = 40;
 pub const DEFAULTS: [i64; KNOBS_IN_ALL] = [12, 56, 25, 15, -1, 3, 2, 300, 2, 7, 8, 4, 5, 2, 2, 1000, 6, 1, 1 << 40, 99,
-    0, 2, 1, 2, 0, 0, 1, 0, 100, 0, 8, 0, 0, 100, 0, 0, 0, 0, 0, 0];
+    0, 2, 1, 2, 0, 0, 1, 0, 100, 0, 8, 0, 0, 100, 0, 1, 0, 0, 0, 0];
 thread_local! {
     static KNOBS: Cell<[i64; KNOBS_IN_ALL]> = const { Cell::new(DEFAULTS) };
 }
@@ -609,7 +612,7 @@ impl Search {
             let value = match crate::net::get() {
                 Some(net) => {
                     let share = knob(20);
-                    let hand = if share != 0 { eval(&after_turn(end), self.me) * share / 100 } else { 0 };
+                    let hand = if share != 0 { eval(&after_turn(end), self.me) * share * knob(35) / 100 } else { 0 };
                     crate::net::after(net, end, self.me) + hand
                 }
                 None => eval(end, self.me),
@@ -651,7 +654,7 @@ impl Search {
         if self.prey.is_empty() {
             return 0;
         }
-        removed_cost(&self.prey, end, self.me) * knob(2) / 100
+        removed_cost(&self.prey, end, self.me) * knob(2) * knob(35) / 100
     }
 
     /// The evaluation of `state` for us, with the objectives' term of the
@@ -660,7 +663,7 @@ impl Search {
         crate::net::observe(state);
         if let Some(net) = crate::net::get() {
             let share = knob(20);
-            let hand = if share != 0 { eval(state, self.me) * share / 100 } else { 0 };
+            let hand = if share != 0 { eval(state, self.me) * share * knob(35) / 100 } else { 0 };
             return crate::net::leaf(net, state, self.me) + hand;
         }
         let base = match &self.style {
@@ -716,7 +719,7 @@ impl Search {
         lazy: bool,
     ) -> (Option<(usize, State, i64)>, bool) {
         let mut best = None;
-        let mut best_score = cur_score.saturating_add(knob(27));
+        let mut best_score = cur_score.saturating_add(knob(27) * knob(35));
         for &(old, index) in order {
             if done[index] {
                 continue;
@@ -958,13 +961,17 @@ impl Search {
             *place = (index + 1, 0);
         }
         let old = &plans[index].commands;
-        let at = place.1;
-        let &gone = old.get(at)?;
+        let mode = knob(36);
+        if place.1 >= old.len() {
+            return None;
+        }
+        let at = if mode == 0 { place.1 } else { old.len() - 1 - place.1 };
+        let gone = old[at];
         place.1 += 1;
         let mut after = root.clone();
         let mut commands = Vec::new();
         for (i, &command) in old.iter().enumerate() {
-            if i != at && after.apply(command) {
+            if (i < at || i > at && mode != 2) && after.apply(command) {
                 commands.push(command);
             }
         }
@@ -1005,7 +1012,7 @@ impl Search {
             _ => score,
         };
         let share = knob(34);
-        if share == 0 || worst.abs() > 5000 || plan.end.outcome().is_some() {
+        if share == 0 || worst.abs() > 5000 * knob(35) || plan.end.outcome().is_some() {
             return worst;
         }
         // The mean over every reply known, none of them worth more than 300
@@ -1013,7 +1020,7 @@ impl Search {
         let turn = after_turn(&plan.end);
         let (mut sum, mut n) = (0, 0);
         for reply in memory.iter().chain(plan.own.iter().flatten()) {
-            sum += (self.value(&then_reply(&turn, &reply.commands)) + self.credit(&plan.end)).clamp(worst, worst + 300);
+            sum += (self.value(&then_reply(&turn, &reply.commands)) + self.credit(&plan.end)).clamp(worst, worst + 300 * knob(35));
             n += 1;
         }
         if n == 0 { worst } else { worst + (sum / n - worst) * share / 100 }
@@ -1587,7 +1594,7 @@ fn think_in(
         let mut more = false;
         // E200: a plan already below the best searched one by the margin
         // keeps its replies unsearched.
-        let weak = match ((knob(4) >= 0).then(|| knob(4)), incumbent) {
+        let weak = match ((knob(4) >= 0).then(|| knob(4) * knob(35)), incumbent) {
             (Some(margin), Some(top)) => {
                 let bound = top.saturating_sub(margin);
                 !stop && !same && search.rate(&plan.end, &memory, bound) <= bound
@@ -1696,7 +1703,7 @@ fn think_in(
         best = pick(&scores);
     }
     // E152: a near tie is broken by the mean of the plans' worst replies.
-    if let (Some((near, worst)), Some((top, index))) = (Some((knob(3), knob(19) as usize)), best) {
+    if let (Some((near, worst)), Some((top, index))) = (Some((knob(3) * knob(35), knob(19) as usize)), best) {
         if !late() {
             if let Some(other) =
                 search.near_tie(&plans, &scores, &memory, (top, index), (near, worst))

@@ -655,6 +655,7 @@ fn factors(args: &[String]) {
                                 turns[me] += 1;
                             }
                             if let Some(score) = thought.score {
+                                let score = score / knobs[me][35];
                                 let red = if me == 0 { score } else { -score };
                                 sure = if red >= 450 { sure.max(0) + 1 } else if red <= -450 { sure.min(0) - 1 } else { 0 };
                                 if sure.abs() >= 3 {

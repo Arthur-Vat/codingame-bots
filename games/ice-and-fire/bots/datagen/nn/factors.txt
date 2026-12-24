@@ -1,33 +1,22 @@
-# name, what it sets, its levels
-net net play.net k4.net k5.net
+# name, what it sets, its levels (round 2; round 1 is factors1.txt)
+net net k4.net k5.net
 tries tries 100 70 140
-handover 16 6 5 4 3
-memory 0 12 8 18
-prey 2 25 0 50
-near 3 15 0 40
-weak 4 -1 60 200
-replycuts 5 3 1 6
-replycutlen 6 2 0 3
-replyevals 7 300 150 600
-replyclimbs 8 2 1 3
-secondshare 33 100 50
-replyroot 30 8 3 16
-replyhints 31 0 1
-rootcutlen 9 7 5
-rootcuts 10 8 4 16
-cuts 11 4 2 8
-cutlen 12 5 3 6
-cutsteps 18 1000000 1 3
-hand 20 0 10 25
-owncells 21 2 1 0
-stepguard 22 1 0 2
-fallback 23 2 0 3
-blocknear 24 0 1
-blocklevel 25 0 1 2
-minespot 26 1 0
-gain 27 0 3 8
-lazy 28 100 60 160
-deadend 29 0 1
-mend 32 0 4 2
+handover 16 5 4 2
+hand 20 0 15 25 40 60 100
+mend 32 2 0 1 3
+mendway 36 0 1 2
+scale 35 1 4 16
+mean 34 0 10 25 50
+near 3 15 0 7 23
+weak 4 -1 30 60 100
+replyclimbs 8 2 1 3 4
+memory 0 12 8
+owncells 21 2 3 4
+cuts 11 4 8 12
+cutlen 12 5 4 7
+prey 2 25 12 35
+fallback 23 2 3 4
+leancand 13 2 1 3
+leanreply 14 2 1 3
 crowd crowd 1 2
-cap cap 6 8
+cap cap 6 8 10

@@ -280,7 +280,7 @@ impl Net {
     pub fn points(&self, state: &State, margins: [i64; 2], reaches: [Bits; 2]) -> i64 {
         let turn = state.game_turn();
         let logit = self.logit(state, margins, reaches) + lerp(&self.bias, turn);
-        (logit * 100.0 / lerp(&self.e, turn).max(0.5)) as i64
+        (logit * 100.0 * crate::search::knob(35) as f32 / lerp(&self.e, turn).max(0.5)).round() as i64
     }
 
     pub fn logit(&self, state: &State, margins: [i64; 2], reaches: [Bits; 2]) -> f32 {
@@ -399,7 +399,7 @@ fn with(net: &Net, state: &State) -> i64 {
 pub fn leaf(net: &Net, state: &State, seat: usize) -> i64 {
     use crate::eval::{eval_key, EVAL_SLOTS};
     let (key, _) = eval_key(state, seat);
-    let mut seed = net.id as u64;
+    let mut seed = net.id as u64 ^ (crate::search::knob(35) as u64) << 20;
     let key = key.chunks(2).fold(0u64, |h, pair| {
         seed = seed.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let (a, b) = (pair[0] ^ seed, pair.get(1).unwrap_or(&0) ^ seed.rotate_left(32));
@@ -449,7 +449,7 @@ fn fresh(net: &Net, state: &State, seat: usize) -> i64 {
     let me = state.to_act();
     let mut score = with(net, state);
     if can_take_hq_now(state, me) {
-        score += crate::search::knob(15);
+        score += crate::search::knob(15) * crate::search::knob(35);
     } else {
         let mut next = state.clone();
         next.end_turn();
