@@ -22,8 +22,15 @@ pub struct Net {
     hb: [f32; H],
     /// The weights of each plane's cells, for red to act.
     w: Vec<[i16; H]>,
-    d0: [[f32; D]; H + GLOBALS],
-    d1: [f32; D],
+    /// By bucket of game turns: the dense weights, their bases, the second
+    /// dense layer's (none when `second` is false) and the output's.
+    d0: Vec<Vec<[f32; D]>>,
+    b0: Vec<[f32; D]>,
+    d2: Vec<[[f32; D]; D]>,
+    b2: Vec<[f32; D]>,
+    d1: Vec<[f32; D]>,
+    second: bool,
+    act: usize,
     id: usize,
 }
 
@@ -33,15 +40,29 @@ fn load(path: &str) -> Net {
         .chunks_exact(4)
         .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]));
     let mut take = |n: usize| -> Vec<f32> { (0..n).map(|_| f.next().expect("short net")).collect() };
-    let head = take(4);
+    let head = take(7);
+    let (act, buckets, second) = (head[4] as usize, head[5] as usize, head[6] as usize);
+    let width = if act == 3 { 2 * H } else { H } + GLOBALS;
     assert_eq!((head[0] as usize, head[1] as usize), (H, D), "the net's shape");
     let e = take(8);
     let bias = take(8);
     let gw = take(GLOBALS * H);
     let hb = take(H);
     let w = take(PLANES * CELLS * H);
-    let d0 = take((H + GLOBALS) * D);
-    let d1 = take(D);
+    let mut row = |n: usize| -> [f32; D] {
+        let v = take(n);
+        std::array::from_fn(|i| v.get(i).copied().unwrap_or(0.0))
+    };
+    let d0 = (0..buckets).map(|_| (0..width).map(|_| row(D)).collect()).collect();
+    let b0 = (0..buckets).map(|_| row(D)).collect();
+    let (mut d2, mut b2) = (Vec::new(), Vec::new());
+    if second > 0 {
+        for _ in 0..buckets {
+            d2.push(std::array::from_fn(|_| row(second)));
+        }
+        b2 = (0..buckets).map(|_| row(second)).collect();
+    }
+    let d1 = (0..buckets).map(|_| row(if second > 0 { second } else { D })).collect();
     static ID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
     Net {
         ev: head[2] != 0.0,
@@ -56,8 +77,13 @@ fn load(path: &str) -> Net {
             })
             .map(|r| std::array::from_fn(|i| (r[i] * ONE).round().clamp(-30000.0, 30000.0) as i16))
             .collect(),
-        d0: std::array::from_fn(|k| std::array::from_fn(|i| d0[k * D + i])),
-        d1: std::array::from_fn(|i| d1[i]),
+        d0,
+        b0,
+        d2,
+        b2,
+        d1,
+        second: second > 0,
+        act,
         id: ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
     }
 }
@@ -257,23 +283,52 @@ impl Net {
                 *h += v * w;
             }
         }
-        let mut dense = [0f32; D];
-        for (v, row) in hidden.iter().zip(&self.d0) {
+        let edges: &[u32] = match self.d1.len() {
+            1 => &[],
+            2 => &[12],
+            3 => &[10, 15],
+            4 => &[9, 12, 17],
+            _ => &[8, 10, 12, 15, 20],
+        };
+        let k = edges.iter().filter(|e| state.game_turn() >= **e).count();
+        let mut dense = self.b0[k];
+        let table = &self.d0[k];
+        let mut add = |v: f32, row: &[f32; D]| {
             // A silent unit adds nothing.
-            if *v <= 0.0 {
-                continue;
+            if v != 0.0 {
+                for (o, w) in dense.iter_mut().zip(row) {
+                    *o += v * w;
+                }
             }
-            let v = v.min(1.0);
-            for (o, w) in dense.iter_mut().zip(row) {
-                *o += v * w;
+        };
+        let on = hidden.map(|v| v.clamp(0.0, 1.0));
+        match self.act {
+            0 => on.iter().zip(table).for_each(|(v, row)| add(*v, row)),
+            1 => on.iter().zip(table).for_each(|(v, row)| add(v * v, row)),
+            2 => {
+                for i in 0..H / 2 {
+                    add(on[i] * on[H / 2 + i], &table[i]);
+                    add(on[i], &table[H / 2 + i]);
+                }
+            }
+            _ => {
+                on.iter().zip(table).for_each(|(v, row)| add(*v, row));
+                on.iter().zip(&table[H..]).for_each(|(v, row)| add(v * v, row));
             }
         }
-        for (v, row) in g.iter().zip(&self.d0[H..]) {
-            for (o, w) in dense.iter_mut().zip(row) {
-                *o += v * w;
+        g.iter().zip(&table[table.len() - GLOBALS..]).for_each(|(v, row)| add(*v, row));
+        if self.second {
+            let mut next = self.b2[k];
+            for (v, row) in dense.iter().zip(&self.d2[k]) {
+                if *v > 0.0 {
+                    for (o, w) in next.iter_mut().zip(row) {
+                        *o += v * w;
+                    }
+                }
             }
+            dense = next;
         }
-        dense.iter().zip(&self.d1).map(|(o, w)| o.max(0.0) * w).sum()
+        dense.iter().zip(&self.d1[k]).map(|(o, w)| o.max(0.0) * w).sum()
     }
 }
 
