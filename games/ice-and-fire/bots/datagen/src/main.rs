@@ -312,11 +312,19 @@ fn main() {
     let lo: f64 = args.get(5).map_or(60.0, |a| a.parse().expect("lo"));
     let side_tries: u64 = args.get(7).map_or(250, |a| a.parse().expect("side"));
     let hi: f64 = args.get(6).map_or(500.0, |a| a.parse().expect("hi"));
+    // CG_PLAY: nets (files, or -, separated by commas), one drawn for each
+    // side of each game; CG_LABEL: the net of the searches that label.
+    let nets: Vec<Option<&'static net::Net>> =
+        std::env::var("CG_PLAY").unwrap_or("-".into()).split(',').map(net::open).collect();
+    let label = net::open(&std::env::var("CG_LABEL").unwrap_or("-".into()));
+    let label_is = std::env::var("CG_LABEL").unwrap_or("-".into());
+    let same: Vec<bool> = std::env::var("CG_PLAY").unwrap_or("-".into()).split(',').map(|n| n == label_is).collect();
+    let (nets, same) = (Arc::new(nets), Arc::new(same));
     let next = Arc::new(AtomicU64::new(0));
     let end = Instant::now() + Duration::from_secs_f64(seconds);
     let handles: Vec<_> = (0..threads)
         .map(|_| {
-            let (out, next) = (out.clone(), next.clone());
+            let (out, next, nets, same) = (out.clone(), next.clone(), nets.clone(), same.clone());
             std::thread::Builder::new()
                 .stack_size(64 << 20)
                 .spawn(move || {
@@ -334,6 +342,7 @@ fn main() {
                         let mut openings = [opening(&mut rng, vary[0]), opening(&mut rng, vary[1])];
                         let base: [f64; 2] =
                             std::array::from_fn(|_| lo * (hi / lo).powf(rng.unit()));
+                        let plays: [usize; 2] = std::array::from_fn(|_| (rng.next() % nets.len() as u64) as usize);
                         let mut rows: Vec<(usize, Vec<u8>)> = Vec::new();
                         while state.outcome().is_none() {
                             let me = state.to_act();
@@ -356,7 +365,10 @@ fn main() {
                             if turn >= 6 {
                                 net::sample(rng.next());
                             }
+                            net::set(nets[plays[me]]);
                             let thought = search::think(&state, limit, &mut openings[me]);
+                            net::set(label);
+                            let score = thought.score.filter(|_| same[plays[me]]);
                             let mut leaves: Vec<(usize, State)> = net::sampled()
                                 .into_iter()
                                 .enumerate()
@@ -376,7 +388,7 @@ fn main() {
                                 rows.push((seat, row));
                             }
                             if turn >= 4 {
-                                rows.push((me, record(&state, game as u32, weak || cut, thought.score, false)));
+                                rows.push((me, record(&state, game as u32, weak || cut, score, false)));
                             }
                             let commands: Vec<Command> = if cut {
                                 thought.commands.iter().copied().filter(|_| rng.unit() < 0.6).collect()

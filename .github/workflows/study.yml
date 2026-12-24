@@ -89,7 +89,7 @@ jobs:
         env:
           ARGS: ${{ inputs.args }}
         run: |
-          if [[ $ARGS =~ --data\ ([0-9]+) ]]; then echo "data=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"; else echo "data=" >> "$GITHUB_OUTPUT"; fi
+          if [[ $ARGS =~ --data\ ([0-9,]+) ]]; then echo "data=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"; else echo "data=" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v7
         with:
           # Every branch and tag, to resolve the ref.
@@ -157,7 +157,7 @@ jobs:
   train:
     name: "Train (${{ matrix.k }})"
     needs: [plan, run]
-    if: ${{ !cancelled() && needs.plan.outputs.study == 'net' && !contains(inputs.args, '--only') }}
+    if: ${{ !cancelled() && needs.plan.outputs.study == 'net' && needs.plan.outputs.fits != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
@@ -166,13 +166,17 @@ jobs:
         k: ${{ fromJSON(needs.plan.outputs.fits) }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: study-*
-          path: target/data
-          merge-multiple: true
-          run-id: ${{ needs.plan.outputs.data || github.run_id }}
-          github-token: ${{ github.token }}
+      - name: Fetch the positions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ needs.plan.outputs.data || github.run_id }}
+        run: |
+          for run in ${RUNS//,/ }; do
+            mkdir -p "target/data/$run"
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --pattern 'study-*' --dir "target/data/$run"
+          done
+          du -sh target/data
+          df -h .
       - name: Train
         env:
           ARGS: ${{ needs.plan.outputs.args }}
