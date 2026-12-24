@@ -113,3 +113,7 @@ The smoke test against the random bot: 200 wins of 200, no fault.
   about +30, and giving it the sixth lost as much.
 - The finding came from our own debug lines in the collected games (who
   played each turn and what it bought), not from the opponents' play.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): `ice-and-fire-v027` was not submitted to CodinGame.

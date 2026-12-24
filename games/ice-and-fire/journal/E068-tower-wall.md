@@ -88,3 +88,7 @@ Verdict: ACCEPTED: ice-and-fire-v028 is stronger than ice-and-fire-v027
 ```
 
 The SPRT agrees with the screening of w8f (+41.9 both). Kept nit from the bot review: the test `a_tower_counts_wall_for_each_frontier_cell_it_guards` takes the frontier from `frontier` itself and does not check that `eval` uses the term; fix it with the next change to the bot.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): `ice-and-fire-v028` was submitted without test games.

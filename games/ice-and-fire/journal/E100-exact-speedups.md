@@ -119,3 +119,7 @@ before, and proposed a test of how `State::read` sets `State::marked`
 (the new engine test sets the field by hand): left for a test-only pull
 request after this one, since a code commit here would run the SPRT
 again.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): When v034's ranking ended, zasmu's score was 37.10.

@@ -169,3 +169,7 @@ a point of a pair's score, around +4 Elo, for about 48 ms of one core here,
 some 210 ms on CodinGame's first turn, where the solo opening already takes
 about 610 ms of the 1,000. The greedy rule is close to what a playout to
 the handover can tell.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): When v038's ranking ended, zasmu's score was 36.66.

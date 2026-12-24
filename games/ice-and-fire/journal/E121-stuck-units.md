@@ -115,3 +115,7 @@ Over both runs the gain is about +19, as in the screenings.
   as often, but less on the border and on a joint and more next to land
   they can take. A charge for that parking gained nothing.
 - The gain sits at the ADR 0062 line (+15.2 against +15), so it ships.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): When v036's ranking ended, zasmu's score was 37.42.

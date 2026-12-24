@@ -92,3 +92,7 @@ Verdict: ACCEPTED: ice-and-fire-v024 is stronger than ice-and-fire-v023
 ```
 
 The sharp peak held: about +20 in the SPRT, as in both screenings.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): `ice-and-fire-v024` was submitted without test games, at the owner's choice.

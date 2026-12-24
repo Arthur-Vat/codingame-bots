@@ -92,3 +92,7 @@ Checked 15 rounds of 8 blocks (120 blocks counted, 48 left out)
 SPRT elo0=0 elo1=10 alpha=0.05 beta=0.05: LLR 3.02 (bounds -2.94, 2.94) after 1200 pairs
 Verdict: ACCEPTED: ice-and-fire-v025 is stronger than ice-and-fire-v024
 ```
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): `ice-and-fire-v025` was submitted without test games.

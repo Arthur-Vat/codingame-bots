@@ -117,3 +117,7 @@ runners (four of eight at 0.46).
 Over the three runs v037 scored +10.9 to +26.7; E124 alone had scored
 +8.2 [+2.1, +14.3] and +19.8 [+7.7, +31.8]. A combined release ships once
 its SPRT accepts it, whatever its estimate (ADR 0062, decision 3).
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): When v037's ranking ended, zasmu's score was 37.42.

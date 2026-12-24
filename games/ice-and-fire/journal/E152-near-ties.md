@@ -110,3 +110,7 @@ no crash or invalid move.
 On #484 at head `602c573`, at CodinGame's speed and real limit, in blocks of 10 pairs over 8 runners, on the candidate's own seed 850669845047250401 (ADR 0066) ([run 49158662966](https://github.com/Arthur-Vat/codingame-bots/actions/runs/49158662966)): the smoke test against `random` won its 100 pairs; against `ice-and-fire-v041`, after 960 pairs (1,920 games), +19.6 [+6.1, +33.1], LLR 3.08 (bounds ±2.94): accepted. Faults: 8 timeouts of v042 and 4 of v041 in 1,920 games, no crash or invalid answer. The later commits change only documentation and the studio's end-to-end tests, so the result was kept.
 
 The estimate is above +15, so v042 ships on its own (ADR 0062). Its interval is wide: the gain is likely positive, its size less sure (the screenings gave about +11).
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): `ice-and-fire-v042` was submitted after three test games against the default bot.

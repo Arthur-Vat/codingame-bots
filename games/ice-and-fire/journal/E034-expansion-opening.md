@@ -182,3 +182,7 @@ Verdict: ACCEPTED: ice-and-fire-v016 is stronger than ice-and-fire-v015
 The SPRT's +31.0 is within the screening's +39 over 2,400 pairs (an SPRT
 that stops early on a lucky run tends to read high, the screening's chosen
 leader too). The nightly league rates the release.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): The owner submitted `ice-and-fire-v016` on 2026-11-13; its rank was not measured, since v018 replaced it the same day.

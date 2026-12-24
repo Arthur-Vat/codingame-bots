@@ -134,3 +134,7 @@ also accepted: +21.4 [+8.2, +34.6] after 960 pairs
   excludes the weights' own +7.9 only at its low end.
 - Depth in free time grows with every saving in today's search: a faster
   search leaves more time to look further.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): When v035's ranking ended, zasmu's score was 37.59.
