@@ -77,7 +77,7 @@ Seen through search summaries only, not read; listed as leads for the bet that n
 | Use a learned policy to order or prune candidate actions | reCurse, [W24][w24-1] | Same | A |
 | Spend the 1,000 ms first turn on a long plan | MSmits, [2019 #21][ice-21]; blasterpoard, [W24 #66][w24-66]; reCurse, [W24][w24-1] | Our opening already plans 9 turns in about 610 ms ([README.md](../README.md)) | — |
 | Sparring partners with fixed styles (economy only, aggressive, older versions) to catch regressions outside the targeted behaviour | laconic_pixel, [TF #23][tf-23]; Agade checking older versions, [GitC][gitc-1] | None | Evaluation |
-| Count the cells the opponent can take next turn as lost in the evaluation | frictionless, [W24 #80][w24-80]; ValGrowth, [2019 #34][ice-34] | — | Already in our bot (E023, [README.md](../README.md)) |
+| Count the cells the opponent can take next turn as lost in the evaluation | frictionless, [W24 #80][w24-80]; ValGrowth, [2019 #34][ice-34] | — | Already in our bot ([E023](../journal/E023-safe-territory.md)) |
 
 Not transferable: the matrix-game and Nash methods (arturgo, miklla) and averaging over replies (ValGrowth in Fall 2022) answer simultaneous moves; Ice and Fire's turns alternate.
 
