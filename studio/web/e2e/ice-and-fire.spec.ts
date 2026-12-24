@@ -346,6 +346,14 @@ test('the board is drawn with the default themes, and the choice is made in the 
   await expect(pieces.getByRole('button', pressed)).toHaveText('Storybook');
 });
 
+/** Whether an element shows all of its text. */
+const whole = (element: {
+  scrollWidth: number;
+  scrollHeight: number;
+  clientWidth: number;
+  clientHeight: number;
+}) => element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight;
+
 /** Starts a human against human game and waits for the first turn's panel. */
 async function twoHumans(page: Page) {
   await open(page, '/#/game/ice-and-fire');
@@ -401,9 +409,18 @@ test('the listed actions: a press marks the cell, and a phone says why one was r
   await expect(refusal).toContainText('Train level 1 at (10, 11) is left out');
   await list.getByRole('button', { name: /^Train level 1 at \(11, 10\)/ }).click();
   await expect(refusal).toContainText('Train level 1 at (11, 10) is left out');
-  const line = await refusal.boundingBox();
-  const bar = await page.locator('.phone-bar').boundingBox();
-  expect(line!.y + line!.height).toBeLessThanOrEqual(bar!.y);
+  for (const viewport of [
+    { width: 390, height: 664 },
+    { width: 360, height: 640 },
+    { width: 320, height: 568 },
+  ]) {
+    const name = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize(viewport);
+    const line = await refusal.boundingBox();
+    const bar = await page.locator('.phone-bar').boundingBox();
+    expect(line!.y + line!.height, name).toBeLessThanOrEqual(bar!.y);
+    expect(await refusal.evaluate(whole), name).toBe(true);
+  }
 });
 
 test('a phone held sideways shows the whole map beside the turn, and an upright tablet a wide one', async ({
@@ -443,29 +460,34 @@ test('a phone held sideways shows the whole map beside the turn, and an upright 
   }
 
   // In a small or low window the players' names keep their room, and nothing covers them.
-  for (const viewport of [
+  const figures = async (viewport: { width: number; height: number }) => {
+    const name = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize(viewport);
+    for (const seat of [0, 1]) {
+      const strip = page.getByTestId(`player-${seat}`);
+      const [card, id, stats, clock] = await Promise.all(
+        [strip, strip.locator('.id'), strip.locator('.stats'), strip.locator('.clock')].map(
+          (each) => each.boundingBox(),
+        ),
+      );
+      expect(stats!.x, name).toBeGreaterThanOrEqual(id!.x + id!.width);
+      expect(clock!.x, name).toBeGreaterThanOrEqual(stats!.x + stats!.width);
+      expect(clock!.x + clock!.width, name).toBeLessThanOrEqual(card!.x + card!.width);
+      expect(await strip.locator('.clock').evaluate(whole), `${name}, the clock`).toBe(true);
+    }
+  };
+  const windows = [
     { width: 1280, height: 600 },
     { width: 1024, height: 600 },
     { width: 1001, height: 500 },
     { width: 850, height: 900 },
     { width: 1366, height: 650 },
-  ]) {
-    const name = `${viewport.width}x${viewport.height}`;
-    await page.setViewportSize(viewport);
+  ];
+  for (const viewport of windows) {
+    await figures(viewport);
     for (const seat of [0, 1]) {
-      const strip = page.getByTestId(`player-${seat}`);
-      const said = await strip.locator('.id b').evaluate((element) => ({
-        shown: element.clientWidth,
-        whole: element.scrollWidth,
-        right: element.getBoundingClientRect().right,
-      }));
-      expect(said.shown, name).toBeGreaterThanOrEqual(said.whole);
-      const figures = await strip.locator('.stats').boundingBox();
-      const clock = await strip.locator('.clock').boundingBox();
-      const card = await strip.boundingBox();
-      expect(figures!.x, name).toBeGreaterThanOrEqual(said.right);
-      expect(clock!.x, name).toBeGreaterThanOrEqual(figures!.x + figures!.width);
-      expect(clock!.x + clock!.width, name).toBeLessThanOrEqual(card!.x + card!.width);
+      const name = page.getByTestId(`player-${seat}`).locator('.id b');
+      expect(await name.evaluate(whole), `${viewport.width}x${viewport.height}`).toBe(true);
     }
   }
 
@@ -475,6 +497,39 @@ test('a phone held sideways shows the whole map beside the turn, and an upright 
   expect(board!.width).toBeGreaterThan(820 * 0.7);
   expect(turn!.y).toBeGreaterThanOrEqual(board!.y + board!.height);
   expect(turn!.y + turn!.height).toBeLessThanOrEqual(1180);
+
+  // Under a narrow window's small map, the turn's buttons stay in their half of the panel.
+  for (const viewport of [
+    { width: 850, height: 900 },
+    { width: 801, height: 1000 },
+    { width: 900, height: 1000 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const room = await panel.boundingBox();
+    for (const button of await panel.locator('.row .btn').all()) {
+      const box = await button.boundingBox();
+      expect(box!.x + box!.width, `${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(
+        room!.x + room!.width,
+      );
+    }
+  }
+
+  // A long name is cut, never the figures nor the clock.
+  for (const seat of [0, 1]) {
+    await page
+      .getByTestId(`player-${seat}`)
+      .locator('.id b')
+      .evaluate((element) => (element.textContent = 'ice-and-fire-v100'));
+  }
+  for (const viewport of [
+    ...windows,
+    { width: 390, height: 664 },
+    { width: 320, height: 568 },
+    { width: 667, height: 375 },
+    { width: 568, height: 320 },
+  ]) {
+    await figures(viewport);
+  }
 });
 
 test('the board still fits 360 px wide with other themes chosen', async ({ page }) => {

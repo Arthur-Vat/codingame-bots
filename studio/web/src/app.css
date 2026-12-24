@@ -2019,6 +2019,7 @@ html {
 
   /* The line of help, or the reason (three lines at most). */
   .game.play .turn-panel .guide {
+    flex: none;
     padding: 2px 4px;
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -2354,10 +2355,25 @@ html {
   }
 }
 
-/* A small phone held sideways: End turn leaves no room for the names under the bar's icons. */
+/* A small phone held sideways: End turn leaves no room for the names under the bar's icons, and the
+   strips give the player's name what they can. */
 @media (max-width: 739px) and (max-height: 520px) and (orientation: landscape) {
   .takes-turns .phone-bar .btn small {
     display: none;
+  }
+
+  .game.play .player .stats {
+    gap: 2px;
+  }
+
+  .game.play .player .stat {
+    padding: 2px;
+    font-size: 14px;
+  }
+
+  .game.play .player .clock {
+    padding-inline: 5px;
+    font-size: 16px;
   }
 }
 
@@ -2463,6 +2479,12 @@ html {
 
 /* The players' strips: an avatar, the name, the game's figures as chips with icons, the clock, on
    a card with an edge in the side's colour. */
+/* A long name is cut, never the clock. */
+.game.play .player .clock,
+.game.play .player .stats {
+  flex: none;
+}
+
 .game.play .player {
   container: strip / inline-size;
   position: relative;
@@ -2869,6 +2891,10 @@ html {
       gap: 5px;
     }
 
+    .game.play .player .who b {
+      font-size: 14px;
+    }
+
     .game.play .player .stats {
       margin-inline: -4px;
     }
@@ -2880,6 +2906,7 @@ html {
 
     .game.play .player .clock {
       padding-inline: 3px;
+      font-size: 14px;
     }
   }
 }
@@ -2896,6 +2923,10 @@ html {
   .game.play > .side-right {
     grid-column: 1;
     grid-row: 4;
+    /* Two columns need this room, also under a board made small by a low window. */
+    width: max(100%, min(100vw - 40px, 640px));
+    justify-self: center;
+    box-sizing: border-box;
     height: calc(var(--under) - 16px);
     margin-top: 14px;
     display: grid;

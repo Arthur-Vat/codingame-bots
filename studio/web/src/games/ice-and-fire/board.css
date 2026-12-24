@@ -377,6 +377,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  margin: 0;
+  padding: 0;
   background: var(--panel-2, #2f2d2a);
   border: 1px solid transparent;
   border-radius: 10px;
@@ -395,6 +397,11 @@
   background: transparent;
   color: inherit;
   font: inherit;
+}
+
+/* The list scrolls, and would cut a focus ring drawn outside its buttons. */
+.turn-list button:focus-visible {
+  outline-offset: -2px;
 }
 
 .turn-list .what {
