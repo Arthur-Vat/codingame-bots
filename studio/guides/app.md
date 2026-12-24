@@ -12,7 +12,7 @@ Ultimate Tic-Tac-Toe and A Code of Ice and Fire are playable, in three modes: **
 - **Bot vs bot** is not shown while it is played: the board stays empty, with "Playing…", and no move, result or time appears. It is seen once over, opening paused on its first move.
 - **After a game**, it stays in the Play tab with a playback bar ([The replay](#the-replay)), Save, Export file, and **Rematch** (same settings, new seed), **New game** and **Analysis board**.
 - **Tabs.** Each game has one page: **Play** (`#/game/<game>[/<session>]`) and **History** (`#/game/<game>/history[/arena]`). The Play tab stays alive while hidden, so the game goes on (bots, clocks, timeouts).
-- **Themes.** The palette in the top bar of a game's page opens a gallery of its pieces and boards, each shown by its own drawings. A choice changes the board at once and is remembered in the browser. A game without themes has no palette. A board loads all its themes' drawings at once and changes only when they are there (it waits a second at most), so a cell and the unit that takes it change together.
+- **Themes.** The palette in the top bar of a game's page opens a gallery of its pieces and boards, each shown by its own drawings. A choice changes the board at once and is remembered in the browser. A game without themes has no palette. A board loads all its themes' drawings at once and changes only when they are there (it waits a second at most), so a cell and the unit that takes it change together. A theme whose drawings cannot be loaded leaves the old one on the board, with a message, and is taken once they load.
 - **Phones** (800 px wide or less, or held sideways): the Play tab is one screen that never scrolls. The page installs on the home screen as a full-screen app.
   - Upright: the board between the players' strips, then the turn, then one bar with Options, the steps, Take back and End turn.
   - Sideways: the board takes the height at the left, and the rest is right of it.
@@ -43,11 +43,13 @@ Its adapter is `games/ice-and-fire/studio` ([ADR 0039](../../docs/adr/0039-ice-a
 
 The **turn editor** (code in `web/src/games/ice-and-fire/`):
 
-- Click a unit that can move, then a cell, to add `MOVE id x y`. Click elsewhere for training or building; a button is disabled when the previewed gold is short.
+- Click a unit that can move, then a cell, to add `MOVE id x y`. Click elsewhere for training or building. The preview lists what the referee accepts, asked at the turn's start too: the cells a selected unit can move to are marked, a choice it refuses is disabled ("not enough gold" or "not possible here"), and a cell with no choice says why in a line. On a phone each choice shows the level, the cost and the upkeep.
+- A warning shows when the gold would fall below 0 at the seat's next turn, and a line says when the army has just died of it.
+- Take back undoes the last action; with none it asks "Take back turn?" first. Undo after Clear brings the list back.
 - After every change the whole list goes to `POST /api/sessions/{id}/preview` (one request at a time, older answers dropped). The board shows the previewed position, and each row shows a tick or a cross with the referee's reason.
 - Pointing at a listed action marks its cell on the map; pressing it keeps the mark. On a phone the actions are chips (piece, cell, a cross to remove it) above the choices of the cell tapped. Between two choices, the line under them says why an action was refused: the one pressed, else the last refused.
-- A refused action stays until deleted. End turn (or Enter) sends only the accepted commands; an empty list sends the wait after a confirmation.
-- Keys: arrows move a cell cursor, Enter clicks, 1 2 3 pick the training level, Escape unselects, Ctrl+Z or Backspace undoes.
+- A refused action stays until deleted, or until a new action of the same unit (or, for a training or building, the same cell) takes its place. End turn (or Enter) sends only the accepted commands; an empty list sends the wait after a confirmation.
+- Keys: arrows move a cell cursor, Enter clicks, Escape unselects, Ctrl+Z or Backspace undoes. A cell's choices opened by Enter take the focus: the arrows go through them, Enter picks, 1 2 3 pick the level, Escape returns to the board. The focus returns to the board after End turn, and a screen reader hears the choices opened and what the opponent did.
 - The costs shown before a click come from `games/ice-and-fire/RULES.md`; everything else comes from the preview.
 
 ## The analysis board
