@@ -135,13 +135,25 @@ Run 51619396748, 115,525 games (its last job failed, the games are all there):
 
 - **Playing turns out finds nothing**, though theory put it first: one more turn
   by both sides costs 5% of the time and tells the search no more.
-- **n14_2 differs by its averaged weights:** the network kept is the running
-  mean of the last steps of its training, not the last step. n14_3, on the same
-  games without the mean and for half the steps, gains nothing. Which of the two
-  counts is not tested apart; the mean is the likely one.
+- **Why n14_2 gains is not known.** It was the first network kept as the running
+  mean of its training's last steps, but the steps shrink to nothing at the end,
+  so that mean is close to the last step. n14_3, on the same games for half the
+  steps, gains nothing, and all of them predict the results as well.
 - **The two gains are one.** With n14_2 a share of 40% or 60% gives +19.5 and
   +19.6 ± 6.3: the larger share helps only the networks fitted beside it.
 - Three replies gained here and lost 2.6 in the run before: not kept.
+
+## The better network, alone and with the search's settings
+
+Screening 51639235410, 2,400 pairs each over v049, no faults:
+
+| Variant | Elo over ice-and-fire-v049 [95%] |
+|---|---|
+| net: n14_2 alone | +20.6 [+11.4, +29.7] |
+| **net-search: n14_2, 20 replies remembered, 6 deep candidates** | **+37.6 [+28.5, +46.9]** |
+
+The search's two settings gain about 17 with this network, against 8 with
+v049's. `net-search` is the base of what follows.
 
 ## Comparing two plans of the same turn
 
