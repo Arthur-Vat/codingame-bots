@@ -95,7 +95,7 @@ Gate: every item below done. The one-week trial of daily scheduled sessions that
 - [x] Pull request titles name their scope (a game, or a framework area); a workflow labels pull requests by the paths they change and checks titles
 - [x] CI checks that indexes and status lines match the repository (releases, decision records, journal, training runs) and that relative links resolve; shellcheck and actionlint run in CI
 - [x] Results written once, in the journal entry, with the journal's index and each game's table of releases generated from it (owner, 2026-12-23, [ADR 0072](adr/0072-results-once-tables-generated.md))
-- [ ] READMEs of one page for people, their details in guides (owner, 2026-12-24, [ADR 0075](adr/0075-one-page-readmes-details-in-guides.md)): done for the root README, both games and the studio; then the rules in the docs check, and two reminder hooks
+- [x] READMEs of one page for people, their details in guides (owner, 2026-12-24, [ADR 0075](adr/0075-one-page-readmes-details-in-guides.md)): the root README, both games and the studio, the rules in the docs check, and a hook that reminds of documents (`scripts/docs-reminder.sh`)
 
 ### B. Agents, skills and the review loop
 
