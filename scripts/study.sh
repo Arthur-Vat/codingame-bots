@@ -2,7 +2,7 @@
 # The steps of the study workflow (.github/workflows/study.yml): a research
 # computation on the repository's own code, too long for a session, split over
 # runners, its results committed to a branch claude/study/<run id> since
-# sessions cannot download artifacts. Only the studies listed below run, each
+# artifacts expire after a week. Only the studies listed below run, each
 # with arguments checked by its own rules. It writes nothing to GitHub itself:
 # the workflow's last step commits what `collect` wrote. It also runs locally.
 #

@@ -6,7 +6,7 @@ name: Study
 # the study's arguments and a number of shards. Each shard builds the study
 # from a worktree of the ref and runs its share; the last job gathers the
 # shards' files and commits them to a new branch claude/study/<run id>, which a
-# session fetches (sessions cannot download artifacts). Nothing else is
+# session fetches (artifacts expire after a week). Nothing else is
 # written to GitHub.
 #
 # Inputs (all text, checked by `plan` before anything is built):

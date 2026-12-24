@@ -4,13 +4,13 @@ Rust framework for two-player CodinGame bots. Claude writes the code; CI judges;
 
 ## Commands
 
-Run `scripts/check.sh` before saying work is done, and paste its summary lines in the pull request. It runs the local checks that CI would run for the files changed since `origin/main` ([ADR 0054](docs/adr/0054-local-checks-follow-ci-scopes.md)); its header lists them. `--dry-run` lists the steps for the change at hand; `--all` runs every one. CI alone runs the games' `ci.sh`, the release checks and the front end's checks.
+Run `scripts/check.sh` before saying work is done, and paste its summary lines in the pull request. It runs the local checks that CI would run for the files changed since `origin/main` ([ADR 0054](docs/adr/0054-local-checks-follow-ci-scopes.md)); its header lists them. `--dry-run` lists the steps for the change at hand; `--all` runs every one. CI alone runs the games' `ci.sh` (but for the plan bot's analysis tests), the release checks and the front end's checks.
 
 For bot or engine changes, also play the bundled bots against each other with the game's arena (for example `target/release/uttt-arena --help`) and report the summary. For engine changes, also report `cargo +1.90.0 run --release -p uttt-engine --example speed` against the baseline in `games/uttt/README.md`.
 
 For a bot strength experiment, follow "An experiment, step by step" in `docs/WORKFLOW.md`: `scripts/new-release.sh` makes the candidate (the minified release and its readable copy, which `scripts/check-minified.sh` shows to play the same), `scripts/sprt.sh` runs the test locally, and the SPRT workflow judges it.
 
-Procedures that repeat are project skills in `.claude/skills/`, each with a description that says when to use it. Never skip these: `handoff` at the start of a conversation, `github-api` before any GitHub operation, `land-work` for work that needs pull requests or implementers, `review-pr` before asking the owner to approve, `ask-decision` for choices that are his (in the conversation only). The agents they use are in `.claude/agents/`; a hook (`scripts/agent-guard.sh`) refuses the others.
+Procedures that repeat are project skills in `.claude/skills/`, each with a description that says when to use it. Never skip these: `handoff` at the start of a conversation, `github-api` before any GitHub operation, `land-work` for work that needs pull requests or implementers, `review-pr` before asking the owner to approve, `ask-decision` for choices that are his (in the conversation only). The agents they use are in `.claude/agents/`; a hook (`scripts/agent-guard.sh`) refuses any other but the read-only built-in ones (Explore, Plan, claude-code-guide).
 
 ## Hard rules
 
