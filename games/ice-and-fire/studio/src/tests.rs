@@ -175,6 +175,7 @@ fn a_frame_has_the_fields_of_the_format() {
         "mine_spots",
         "owner",
         "result",
+        "steps",
         "to_move",
         "turn",
         "units",
@@ -699,4 +700,161 @@ fn the_referee_of_the_adapter_is_the_bronze_one() {
     let bronze = IceAndFireReferee::new(&setup(3));
     assert_eq!(from_adapter.initial_input(0), bronze.initial_input(0));
     assert_eq!(from_adapter.turn_input(0), bronze.turn_input(0));
+}
+
+/// `frame` with `step` carried out, as a reader of the format rebuilds it.
+fn after_step(frame: &Value, step: &Value) -> Value {
+    let mut next = frame.clone();
+    for cell in step["cells"].as_array().unwrap() {
+        let (x, y) = (cell[0].as_u64().unwrap(), cell[1].as_u64().unwrap());
+        next["owner"][y as usize][x as usize] = cell[2].clone();
+        next["active"][y as usize][x as usize] = cell[3].clone();
+    }
+    let has = |list: &Value, item: &Value| list.as_array().unwrap().contains(item);
+    let units = next["units"].as_array_mut().unwrap();
+    units.retain(|unit| {
+        let changed = step["units"].as_array().unwrap();
+        !has(&step["gone"], &unit["id"]) && !changed.iter().any(|new| new["id"] == unit["id"])
+    });
+    units.extend(step["units"].as_array().unwrap().iter().cloned());
+    units.sort_by_key(|unit| unit["id"].as_u64());
+    let buildings = next["buildings"].as_array_mut().unwrap();
+    buildings.retain(|b| !has(&step["razed"], &json!([b["x"], b["y"]])));
+    buildings.extend(step["built"].as_array().unwrap().iter().cloned());
+    buildings.sort_by_key(|b| (b["y"].as_u64(), b["x"].as_u64()));
+    for key in ["gold", "income", "military"] {
+        next[key] = step[key].clone();
+    }
+    next
+}
+
+/// The keys of a frame that a step changes.
+const STEPPED: [&str; 7] = [
+    "owner",
+    "active",
+    "units",
+    "buildings",
+    "gold",
+    "income",
+    "military",
+];
+
+/// The texts of a frame's steps.
+fn step_texts(frame: &Value) -> Vec<&str> {
+    let steps = frame["steps"].as_array().unwrap();
+    steps.iter().map(|s| s["text"].as_str().unwrap()).collect()
+}
+
+#[test]
+fn each_step_rebuilds_the_position_after_its_command() {
+    let (mut several, mut ended_apart, mut gone, mut razed) = (0, 0, 0, 0);
+    for seed in 1..=8 {
+        let turns = policy_game(seed, [true, true], 400);
+        let frames = frames_of(seed, &turns);
+        assert_eq!(frames[0]["steps"], json!([]));
+        let mut game = IceAndFireReferee::new(&setup(seed));
+        for (index, played) in turns.iter().enumerate() {
+            let (seat, line) = (played[0].seat, &played[0].lines[0]);
+            let (before, after) = (&frames[index], &frames[index + 1]);
+            let steps = after["steps"].as_array().unwrap();
+            let mut left = steps.iter().peekable();
+            let mut position = before.clone();
+            // The whole line cut after each command, on a new clone each time.
+            let commands: Vec<&str> = line.split(';').collect();
+            for k in 1..=commands.len() {
+                let mut cut = game.clone();
+                cut.run_answer(seat, &commands[..k].join(";")).unwrap();
+                let real = frame(&cut, &Position::read(&cut), &[], Value::Null, Vec::new());
+                if STEPPED.iter().any(|&key| real[key] != position[key]) {
+                    let step = left.next().expect("a command that changes something");
+                    assert_eq!(step["text"], json!(commands[k - 1].trim()));
+                    position = after_step(&position, step);
+                    gone += step["gone"].as_array().unwrap().len();
+                    razed += step["razed"].as_array().unwrap().len();
+                }
+                for key in STEPPED {
+                    assert_eq!(position[key], real[key], "seed {seed}, turn {index}, {key}");
+                }
+            }
+            assert!(left.next().is_none(), "a step for each change and no more");
+            several += usize::from(steps.len() > 1);
+
+            // The end of the turn pays the next seat and kills its cut-off
+            // units; it changes nothing else.
+            let next = 1 - seat;
+            for key in ["owner", "active", "buildings"] {
+                assert_eq!(
+                    position[key], after[key],
+                    "seed {seed}, turn {index}, {key}"
+                );
+            }
+            assert_eq!(position["gold"][seat], after["gold"][seat]);
+            for unit in position["units"].as_array().unwrap() {
+                if !after["units"].as_array().unwrap().contains(unit) {
+                    ended_apart += 1;
+                    assert_eq!(unit["owner"], json!(next));
+                }
+            }
+            assert!(after["units"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|unit| position["units"].as_array().unwrap().contains(unit)));
+            game.play(&answers_of(played)).unwrap();
+        }
+    }
+    // The games show every case.
+    assert!(several > 0 && ended_apart > 0 && gone > 0 && razed > 0);
+}
+
+#[test]
+fn a_step_has_the_fields_of_the_format() {
+    let frames = frames_of(1, &scripted());
+    assert_eq!(
+        frames[1]["steps"],
+        json!([{
+            "text": "TRAIN 1 1 0",
+            "cells": [[1, 0, 0, true]],
+            "gone": [],
+            "units": [{"id": 1, "owner": 0, "level": 1, "x": 1, "y": 0}],
+            "razed": [],
+            "built": [],
+            "gold": [11, 20],
+            "income": [1, 2],
+            "military": [21, 20],
+        }])
+    );
+}
+
+#[test]
+fn refused_and_idle_commands_give_no_step() {
+    let line = " WAIT ;TRAIN 3 1 0;MSG hi; TRAIN 1 1 0 ;MOVE 9 5 5;WAIT;";
+    let frames = frames_of(1, &[turn(0, line), turn(1, "WAIT"), turn(0, "MSG a;WAIT")]);
+    assert_eq!(step_texts(&frames[1]), ["TRAIN 1 1 0"]);
+    assert_eq!(frames[2]["steps"], json!([]));
+    assert_eq!(frames[3]["steps"], json!([]));
+    // Neither does a preview list steps: it lists its commands.
+    let preview = IceAndFire.preview(&setup(1), &[], 0, line).unwrap();
+    assert_eq!(preview["frame"]["steps"], json!([]));
+}
+
+#[test]
+fn the_step_that_takes_the_hq_is_the_turn_s_last() {
+    let turns = policy_game(2, [true, true], 400);
+    let frames = frames_of(2, &turns);
+    let (last, before) = frames.split_last().unwrap();
+    assert_eq!(last["result"]["end"], json!("hq"));
+    let steps = last["steps"].as_array().unwrap();
+    let position = steps
+        .iter()
+        .fold(before.last().unwrap().clone(), |p, s| after_step(&p, s));
+    for key in STEPPED {
+        assert_eq!(position[key], last[key], "{key}");
+    }
+    let taken = &steps.last().unwrap()["cells"];
+    assert!(taken
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|cell| cell[0] == json!(11) && cell[1] == json!(11) && cell[2] == json!(0)));
 }
