@@ -150,7 +150,7 @@ pub fn save(state: &State, body: &[u8]) -> Response {
 /// `POST /api/sessions/{id}/save`: saves the session's record.
 pub fn save_session(state: &State, id: &str) -> Response {
     let Some(shared) = state.session(id) else {
-        return Response::error(404, "unknown session");
+        return crate::api::unknown_session();
     };
     let record = lock(&shared).record();
     save_checked(state, &record)
