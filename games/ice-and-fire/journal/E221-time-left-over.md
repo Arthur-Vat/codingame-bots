@@ -6,7 +6,7 @@ parent: ice-and-fire-v049
 hypothesis: "`ice-and-fire-v049` leaves much of its turn unused, most of all at turns 4 to 7, just before its games against the best players are decided: spending that time on more plans, or on deeper checks of the best ones, beats it."
 short: "Fresh games of the newest bot for the network, and the search from the first turn, beat `ice-and-fire-v049`; the time it leaves unused gave little"
 change: "The network's weights (n16_2: v049's own games alone), packed in steps half as large; the search from the first turn, in place of the planned opening, which leaves the bot; 20 replies remembered, not 12; 6 candidates in the deep step, not 3, only among plans whose replies were searched."
-release: none
+release: ice-and-fire-v050
 sprt: pending
 elo: none
 pairs: none
@@ -199,9 +199,11 @@ tries a turn, it gives the same answers as n16-t1 in all 8 games.
 
 **Open: the share of the hand-made evaluation.** On one machine, 11,340 games
 from turn 1 on (seed 60602): 65% is +14.5 ± 11.0 over 40%, and 90% +19.0 ± 11.0,
-where the screening above shows nothing at 70%. A larger round is to settle it.
-There too, 4 deep candidates (+6.5 ± 9.0), a near tie of 13 points (+7.4 ± 9.1),
-cuts of 7 trainings (+1.4 ± 8.9) and 28 replies (-1.8 ± 8.9) show nothing.
+where the screening above shows nothing at 70%. In 12,553 more (seed 60603): 90%
++17.4 ± 12.1, 140% +4.0 ± 12.1, 200% -14.0 ± 12.1. A larger round is to settle it.
+4 deep candidates in place of 6 may gain a little (+6.5 ± 9.0, then +10.1 ± 8.5).
+A near tie of 13 points (+7.4 ± 9.1, then +7.2 ± 10.4), cuts of 7 trainings
+(+1.4 ± 8.9) and 28 replies (-1.8 ± 8.9) show nothing.
 
 **A measure without games.** 40,000 playouts from positions the search nearly
 chose, in place of any it looked at. There a network picks the better of two

@@ -9,7 +9,7 @@ A bot is one file that you paste into CodinGame's editor. Everything around it i
 | Game | On CodinGame | Current release |
 | --- | --- | --- |
 | [Ultimate Tic-Tac-Toe](games/uttt/README.md) | Legend since 2026-10-07; 59th with `uttt-v008` (2026-10-08) | [`uttt-v018`](games/uttt/releases/uttt-v018.rs) |
-| [A Code of Ice and Fire](games/ice-and-fire/README.md) | Legend since 2026-10-31; 3rd with `ice-and-fire-v048` (2026-12-24) | [`ice-and-fire-v049`](games/ice-and-fire/releases/ice-and-fire-v049.rs) |
+| [A Code of Ice and Fire](games/ice-and-fire/README.md) | Legend since 2026-10-31; 2nd with `ice-and-fire-v049` (2026-12-24) | [`ice-and-fire-v050`](games/ice-and-fire/releases/ice-and-fire-v050.rs) |
 
 Each game's page says how its bot plays.
 
