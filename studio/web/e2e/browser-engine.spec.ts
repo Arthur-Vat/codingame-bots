@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { arenaRow, serveArena } from './arena';
-import { chooseMode, pageHeights, setupMenu, type SetupMode } from './fixtures';
+import { chooseMode, setupMenu, type SetupMode } from './fixtures';
 import { ORIGIN } from './origin';
 import { releasesOf } from './releases';
 import { gameFile } from './uttt-game';
@@ -576,7 +576,7 @@ test.describe('the engine on the analysis board (the real analysis program, in a
     await expect(lines).toHaveCount(1, { timeout: 60_000 });
   });
 
-  test('the chart fills in the background and jumps to the frame clicked; the page scrolls to it', async ({
+  test('the chart fills in the background and jumps to the frame clicked; it is in view', async ({
     page,
   }) => {
     test.setTimeout(240_000);
@@ -584,17 +584,15 @@ test.describe('the engine on the analysis board (the real analysis program, in a
     await openGame(page, 8);
     const chart = page.getByTestId('eval-chart');
     await expect(chart).toBeVisible();
-    // The window shows the board and its playback bar; the chart is below, and the page scrolls to it.
-    const heights = await pageHeights(page);
-    expect(heights.scroll).toBeGreaterThan(heights.inner);
+    // The window shows the board, its playback bar and the chart, without scrolling.
+    const shownChart = await chart.boundingBox();
+    expect(shownChart!.y + shownChart!.height).toBeLessThanOrEqual(730);
     const squares = await shownOnly(page.locator('.uttt-board')).boundingBox();
     const playback = await page.getByTestId('playback').boundingBox();
     expect(playback!.y + playback!.height).toBeLessThanOrEqual(730);
     expect(squares!.y + squares!.height).toBeLessThanOrEqual(730);
 
     await expect(page.getByTestId('chart-pending')).toHaveCount(0, { timeout: 180_000 });
-    await chart.scrollIntoViewIfNeeded();
-    expect(await page.evaluate<number>('window.scrollY')).toBeGreaterThan(0);
     const plot = await chart.locator('svg').boundingBox();
     await page.mouse.click(plot!.x + plot!.width * 0.5, plot!.y + plot!.height / 2);
     await expect(page.getByRole('button', { name: '4 2' })).toHaveAttribute('aria-current', 'true');
