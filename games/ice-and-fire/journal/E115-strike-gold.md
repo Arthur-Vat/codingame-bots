@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#410"
 parent: ice-and-fire-v034
 hypothesis: E113 found that counting the gold held for a strike less loses, more with each step; counting it more (gold kept towards the chain to the enemy HQ) makes the search keep its strike closer and beats ice-and-fire-v034.
+short: "Gold held for a strike counted more in every turn beats `ice-and-fire-v034`"
 change: A switch in the evaluation (both sides, every turn): the pressure term and the standing threat scaled to `STRIKE_GOLD_PERCENT` of their value.
 release: none
 sprt: not run: every variant lost in screening
 elo: none
 pairs: none
 full_time: none
+screening: "lost in screening (125% −11.5, 150% −16.1, 200% −70.9; control +1.5; 1,600 pairs each)"
 decision: dropped
 cg_rank: none
 ---

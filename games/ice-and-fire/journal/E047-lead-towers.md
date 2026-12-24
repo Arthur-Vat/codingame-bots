@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#317"
 parent: ice-and-fire-v022
 hypothesis: Once ahead, the top 10 of CodinGame spend about a third of their gold on towers and the top 1 two thirds (turns 13 to 20), where v019 to v021 spend about a tenth when ahead by 8 cells or more and put a quarter in mines; a threatened cell of a side that leads costs it more in the evaluation, so that the search guards what it took with towers, and beats v022.
+short: "Threatened cells of a side that leads by 3 or 8 active cells costing 8 or 12 quarters rather than 5, so that the search guards a lead with towers as the top 10 do, beat `ice-and-fire-v022`"
 change: None released. Screening only: the plan bot's evaluation charges each threatened cell of a side that leads by at least 3 or 8 active cells 8 or 12 quarters rather than 5 (THREAT_QUARTERS, E037).
 release: none
 sprt: not run: lost in screening
 elo: none
 pairs: none
 full_time: none
+screening: "lost in screening"
 decision: dropped
 cg_rank: none
 ---

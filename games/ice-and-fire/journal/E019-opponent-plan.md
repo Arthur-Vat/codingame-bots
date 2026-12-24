@@ -4,12 +4,14 @@ date: 2026-10-29
 pull_request: "#210"
 parent: ice-and-fire-v007
 hypothesis: The first large cut decides most games, and most large cuts use moves as well as trainings, which v007's replies (trainings-only cuts, the lethal chain, bronze's greedy turn) do not model; with the opponent's own plan among its replies, the search keeps plans that hold against such cuts and beats v007.
+short: "The opponent's own climbed plan (moves, trainings, cuts) among the replies the search plans against beats `ice-and-fire-v007` (candidate `ice-and-fire-v008`)"
 change: The opponent's replies to a plan also hold its own plan, the same climb run from its seat on the state after our turn (moves, trainings, mines, towers, cuts), scored by the evaluation from its side, with an empty memory and up to 300 tries.
 release: ice-and-fire-v008
 sprt: accepted
 elo: +78.5 [+47.2, +111.2] at CodinGame's limits
 pairs: 153
 full_time: +78.5 [+47.2, +111.2] (the SPRT's own, ADR 0042), no timeout in 307 games, slowest answer 614.4 ms (the first turn)
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

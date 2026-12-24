@@ -4,12 +4,14 @@ date: 2026-11-29
 pull_request: "#420"
 parent: ice-and-fire-v036
 hypothesis: Our CodinGame timeouts are stalls of CodinGame's machine landing on turns that run to the 45 ms limit; a turn that ends earlier (a budget of 43 or 41 ms, or a deep step that stops 4 ms before the limit) times out less often, at a cost in search small enough to keep its strength against ice-and-fire-v036.
+short: "A turn that ends earlier (budget 43 or 41 ms, or the deep step 4 ms before the limit) times out less on CodinGame and keeps the strength of `ice-and-fire-v036`"
 change: The turn's budget `BUDGET_MS` lowered from 45, or the free-time deep step stopped `LEAN_MARGIN_US` before the turn's hard limit (a new switch, 0 in v036).
 release: none
 sprt: not run: m4 goes into the next candidate, whose SPRT judges it
 elo: none
 pairs: none
 full_time: none
+screening: "budgets 43 −9.4 and 41 −9.1, the deep step 4 ms early −2.4 (control +0.9; 3,200 pairs each); the last goes into the next candidate"
 decision: pending
 cg_rank: not reported
 ---

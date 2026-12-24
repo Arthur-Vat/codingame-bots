@@ -4,12 +4,14 @@ date: 2026-11-13
 pull_request: "#296"
 parent: ice-and-fire-v017
 hypothesis: v016's evaluation counts income three times and income is net of upkeep, so a level-3 training scores about -50 (-30 gold, +30 unit, -57 income, +4 cell) and a level-2 one about -20 before what they take, while the top 10 of CodinGame train more of both (Pduhard- 2.6 level-3 units a game against our 1.0; level-2 units twice as often as us) and our search scores their level-3 turns 109 below its own choice and their level-2 turns 29; charging the upkeep of strong units over fewer turns makes the search use them and beats v017 (E037).
+short: "A level-3 unit charged one turn of upkeep rather than income's three, so that the search trains level-3 units as the top 10 of CodinGame do, beats `ice-and-fire-v017` (candidate `ice-and-fire-v018`)"
 change: The plan bot's evaluation gives back, for each level-3 unit on an active cell, two of the three turns of upkeep that its weight of income charges (40 a unit); level-2 units and E020's discount are unchanged. Screened from 3 to 0 turns for each level, with the discount kept or lowered.
 release: ice-and-fire-v018
 sprt: accepted
 elo: +7.6 [+2.1, +13.1] at CodinGame's limits
 pairs: 2800
 full_time: +7.6 [+2.1, +13.1] (the SPRT's own, ADR 0042), 2 timeouts of v018 in 5,600 games (v017 none), slowest answer 504.5 ms (the first turn)
+screening: none
 decision: promoted
 cg_rank: Legend, 18th of 87 (18th of 925 overall), 2026-11-13: submitted through the API on the owner's approval (submission 41709589)
 ---

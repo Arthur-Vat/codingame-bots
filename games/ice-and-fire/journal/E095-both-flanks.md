@@ -4,12 +4,14 @@ date: 2026-11-27
 pull_request: "#395"
 parent: ice-and-fire-v032
 hypothesis: Holding both flanks early, as the top players do and v032 rarely does, makes our land wider and claims the flank we now leave to the enemy, and beats ice-and-fire-v032 (candidate ice-and-fire-v033).
+short: "Holding both flanks early (the weaker flank's cells counted in the search's evaluation until game turn 12, or the opening ordered closer to the whole frontier), as the top players do and v032 rarely does, beats `ice-and-fire-v032` (candidate `ice-and-fire-v033`)"
 change: The opening's plans are ranked by the most active cells, then by E073's `Frontier { cap: 8 }` (the least total distance from our land to each cell of the frontier, each distance capped at 8) rather than `Central(Linear(7))`; the search's weaker-flank term (`eval::FLANK`, `FLANK_CAP`, `FLANK_UNTIL`) is added at 0, as it lost the screening.
 release: ice-and-fire-v033
 sprt: accepted
 elo: +49.8 [+28.0, +72.1]
 pairs: 400
 full_time: +49.8 [+28.0, +72.1]
+screening: none
 decision: promoted
 cg_rank: Legend, 2nd of 92 (2nd of 936 overall), score 31.13, ranking ended 2026-11-27: submitted through the API on the owner's approval, after three test games (submission 41833136)
 ---

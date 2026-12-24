@@ -4,12 +4,14 @@ date: 2026-11-29
 pull_request: "#420"
 parent: ice-and-fire-v036
 hypothesis: Zasmu trains its level-1 units in turns 5 to 8 farther from the fight than we do, claiming land the enemy does not contest; counting our land far from the enemy's in the early middle game makes our search spend on that land too, and beats ice-and-fire-v036.
+short: "Counting land at least 4 steps from the enemy's in game turns 7 to 14 (or the Voronoi term at weight 1) makes the search claim uncontested land as zasmu does, and beats `ice-and-fire-v036`"
 change: From game turn 7 to 14, each active cell of a side at least 4 steps from the enemy's land adds `FAR` (1 or 2) to its score, ours less the enemy's (a new term, off in v036); or E076's Voronoi term at weight 1.
 release: none
 sprt: not run: every variant lost in screening
 elo: none
 pairs: none
 full_time: none
+screening: "lost in screening (far land at 1 −7.3, at 2 −14.7, Voronoi at 1 −25.9; control −3.8; 3,200 pairs each)"
 decision: dropped
 cg_rank: none
 ---

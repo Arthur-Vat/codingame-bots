@@ -4,12 +4,14 @@ date: 2026-12-19
 pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: A designed experiment that moves all of the evaluation's weights at once, separately before and after game turn 16, measures each weight's effect on game results more precisely than one-at-a-time screenings, and the weights moved along the measured effects beat `ice-and-fire-v044`.
+short: "A designed experiment that moves all of the evaluation's weights at once, separately before and after game turn 16, measures each weight's effect on game results more precisely than one-at-a-time screenings, and the weights moved along the measured effects beat `ice-and-fire-v044`"
 change: Each run of the design sets `WEIGHTS` (positions of game turn 16 and later) and E176's `PHASE_WEIGHTS` (game turns 5 to 15; the search plays from game turn 7) to v044's weights times 1.2 or 0.8, term by term.
 release: none
 sprt: not run: a screening design
 elo: pending
 pairs: pending
 full_time: pending
+screening: "a screening design; its step `T10` was screened again in E189 and adds nothing on top of `loi`"
 decision: dropped
 cg_rank: not reported
 ---

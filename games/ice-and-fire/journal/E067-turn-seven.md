@@ -4,12 +4,14 @@ date: 2026-11-15
 pull_request: "#344"
 parent: ice-and-fire-v026
 hypothesis: In v025's and v026's CodinGame games against the top 5 we hold 13 to 16 gold at game turn 7 and keep 65% (red) to 88% (blue) of it, where the top 5 in the same seat keep 14% to 24% (the red ones train, the blue ones build a tower in 59% of their games); the opening plays that turn in over 90% of our games and buys nothing in 84% (red) to 100% (blue) of them, since its purchases must pay back before the territories meet, while the search, when it plays turn 7, trains 1.7 units and at turn 8 builds a tower in half of blue's games; handing the turn to the search when the opening would keep the gold of a training spends that gold a turn sooner, and beats v026.
+short: "The search playing, in place of the opening, from game turn 7 (or from the first turn the opening would buy nothing while holding the gold of a training), so that we spend at game turn 7 as the top 5 do, beats `ice-and-fire-v026` (candidate `ice-and-fire-v027`)"
 change: The plan bot's search plays, and the opening ends for good, from game turn 7 (screened also: from the first turn at which the opening's turn buys nothing while we hold 10 or 15 gold, and from game turns 6 and 8).
 release: ice-and-fire-v027
 sprt: accepted
 elo: +32.7 [+14.8, +50.7] at CodinGame's limits
 pairs: 640
 full_time: +32.7 [+14.8, +50.7] (the SPRT's own, ADR 0042), 2 timeouts of v027 in 1,280 games (1 of v026)
+screening: none
 decision: promoted
 cg_rank: not reported
 ---
@@ -111,3 +113,7 @@ The smoke test against the random bot: 200 wins of 200, no fault.
   about +30, and giving it the sixth lost as much.
 - The finding came from our own debug lines in the collected games (who
   played each turn and what it bought), not from the opponents' play.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): `ice-and-fire-v027` was not submitted to CodinGame.

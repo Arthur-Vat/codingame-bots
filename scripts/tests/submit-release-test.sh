@@ -36,6 +36,10 @@ repo="$tmp_dir/repo"
 toy="$repo/games/toy"
 mkdir -p "$repo/scripts" "$toy/releases" "$toy/probes" "$toy/journal"
 cp "$repo_root/scripts/submit-release.sh" "$repo/scripts/"
+# A stand-in for results-tables.sh (tested apart): it logs its arguments.
+# shellcheck disable=SC2016
+printf '#!/usr/bin/env bash\necho "$*" >>"$STUB_DIR/tables.log"\n' >"$repo/scripts/results-tables.sh"
+chmod +x "$repo/scripts/results-tables.sh"
 printf 'SEED=1\nCODINGAME_PUZZLE=toy-puzzle\n' >"$toy/evaluation.env"
 printf 'fn main() {\n    println!("\303\251 \360\237\230\200 \\"q\\" \\\\");\n}\n' >"$toy/releases/toy-v001.rs"
 printf 'fn main() {}\n' >"$toy/releases/toy-v002.rs"
@@ -308,7 +312,7 @@ expect "a line per change" "$(grep -c '^submission 600: ' <<<"$out")" 3
 contains "follow line" "$out" "submission 600: 60%, Legend, rank 4 of 105 (4 of 957 overall), score 34.8"
 expect "polls every 120 s" "$(sort -u "$STUB_DIR/sleeps.log")" 120
 contains "follow prints the record" "$out" "$ended"
-contains "left to do" "$out" "games/toy/README.md"
+contains "left to do" "$out" "next experiment's pull request"
 contains "not counted said" "$out" "not counted: 2 battles"
 # A follow that starts after the end did not see it end.
 run follow toy
@@ -440,6 +444,7 @@ set_progress 600 100 false 3 2
 cp "$toy/journal/E001-first.md" "$tmp_dir/e001"
 run record toy --write
 expect "write exit" "$rc" 0
+expect "write regenerates the tables" "$(tail -n 1 "$STUB_DIR/tables.log")" "--write --game toy"
 expect "only one line changed" "$(diff "$tmp_dir/e001" "$toy/journal/E001-first.md" | grep -c '^[<>]')" 2
 expect "escaped value reads back" "$(rank_line E001-first.md)" "$expected"
 # The same submission again, then a new one over a rank.
@@ -454,11 +459,11 @@ contains "prints the new" "$out" "new: Legend, 2nd of 105"
 expect "file untouched" "$(cmp "$tmp_dir/e001" "$toy/journal/E001-first.md" && echo same)" same
 run record toy --write --append
 expect "append exit" "$rc" 0
-contains "appended" "$(rank_line E001-first.md)" "Legend, 9th of 90, \"old\" \\ rank (submission 5); then submitted again (submission 600, SHA-256 $sha): Legend, 2nd of 105"
+expect "new ranking first" "$(rank_line E001-first.md)" "$expected; before that: Legend, 9th of 90, \"old\" \\ rank (submission 5)"
 # A quoted old value is kept as it is written.
 entry E001-first.md toy-v001 '"9th, \"q\" (submission 5)"'
 run record toy --write --append
-contains "quoted append" "$(rank_line E001-first.md)" '9th, "q" (submission 5); then submitted again'
+expect "quoted append" "$(rank_line E001-first.md)" "$expected; before that: 9th, \"q\" (submission 5)"
 
 # A probe: the entry is in its name.
 printf '600 toy-v001 2026-01-01\n601 toy-e007-k1 2026-01-02\n' >"$submissions"
@@ -496,6 +501,19 @@ expect "the ranked one is chosen" "$rc" 0
 contains "ranked entry" "$out" "journal/E011-b.md"
 run record toy --append
 expect "append needs write" "$rc" 2
+# An entry that ships in another's release is never the release's own.
+printf -- '---\nid: E012\nrelease: toy-v002\nshipped_with: E011\ncg_rank: none\n---\n' >"$toy/journal/E012-c.md"
+printf -- '---\nid: E010\nrelease: toy-v002\nshipped_with: E011\ncg_rank: none\n---\n' >"$toy/journal/E010-a.md"
+run record toy --write --entry E010
+expect "an entry that shipped with another" "$rc" 1
+contains "names the release's entry" "$out" "shipped with E011"
+printf '604 toy-v002 2026-01-05\n' >>"$submissions"
+set_progress 604 100 false 3 2
+serve 604 "$toy/releases/toy-v002.rs"
+entry E011-b.md toy-v002 none
+run record toy --write
+expect "pointers skipped" "$rc" 0
+contains "own entry" "$out" "journal/E011-b.md"
 
 expect "every request has both timeouts" "$(grep -vc -- '--connect-timeout 10 --max-time 60 ' "$STUB_DIR/all-requests.log" || true)" 0
 contains "the POST has them" "$(grep -- '-X POST' "$STUB_DIR/all-requests.log" | head -n 1)" "--max-time 60"

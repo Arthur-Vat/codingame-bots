@@ -18,7 +18,7 @@ With the CodinGame Agent Skill (`docs/CODINGAME.md`, section "API"; the owner ap
 
 1. A few test games against the league's boss first, to check that the release compiles and answers in time on CodinGame.
 2. `scripts/submit-release.sh submit <game> games/<game>/releases/<release>.rs`: a dry run, which says what would be sent and which submission it would replace (tell the owner if that one's ranking is still in progress). Once he has approved that release, run it again with `--submit`, and commit the line it adds to `codingame-submissions.txt`.
-3. `scripts/submit-release.sh follow <game> --write` in the background until the ranking ends (`--entry` when several entries name the release): the normal way to record a rank, since games keep coming after the ranking ends. Never ask the owner for a rank.
+3. `scripts/submit-release.sh follow <game> --write` in the background until the ranking ends (`--entry` when it cannot tell the entry): the normal way to record a rank, since games keep coming after the ranking ends; it also regenerates the tables. Never ask the owner for a rank.
 
 The script's header comment says the rest (what it refuses, what it retries, how to resume).
 
@@ -28,16 +28,16 @@ An experiment's bot that is not a release, submitted on the owner's approval of 
 
 ## Recording a rank
 
-When a submission's ranking ends, or when the owner reports a rank of his own accord. In one documentation pull request (light review, skill `review-pr`):
-- the entry's `cg_rank`: what `follow --write` wrote, or, when no `follow` saw the ranking end, `scripts/submit-release.sh record <game> --write`, whose value says when it was read (`--pasted` when the owner pasted the file himself; `--entry` and `--append` when it asks);
-- the status line of `games/<game>/README.md` when it is the best or latest recorded rank;
+When a submission's ranking ends, or when the owner reports a rank of his own accord. A change of records only (a rank, a promotion) gets no pull request of its own: the next experiment's pull request carries it (the owner, 2026-12-23). There:
+- the entry's `cg_rank`: what `follow --write` wrote, or, when no `follow` saw the ranking end, `scripts/submit-release.sh record <game> --write`, whose value says when it was read (`--pasted` when the owner pasted the file himself; `--entry` and `--append` when it asks: the latest ranking comes first);
+- the tables: `--write` runs `scripts/results-tables.sh --write`; after a `cg_rank` edited by hand, run it yourself;
 - the roadmap's "Ongoing" row when the league or a milestone changes.
 
 Never guess a rank or a league: record what `/progress` says, and if the owner's report is unclear, ask.
 
 ## The release's check (A Code of Ice and Fire)
 
-Once the collection holds the release's games (its ranking games and a first day of test games: about 100 games or more; skill `collect-games`), run `codingame-surprise` on them, judged by the release's own search, and add its row to `games/ice-and-fire/research/codingame/surprise-by-release.md`, in the pull request that records the rank or one of its own (light review):
+Once the collection holds the release's games (its ranking games and a first day of test games: about 100 games or more; skill `collect-games`), run `codingame-surprise` on them, judged by the release's own search, and add its row to `games/ice-and-fire/research/codingame/surprise-by-release.md`, in the next experiment's pull request:
 
 ```sh
 W="$(mktemp -d)"; DATA="$W/data"; SRC="$W/src"; OUT="$W/out"

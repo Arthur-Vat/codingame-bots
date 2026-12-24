@@ -94,7 +94,7 @@ Gate: every item below done. The one-week trial of daily scheduled sessions that
 - [x] Decision records carry a scope (`framework` or a game), and the index groups them by scope ([ADR 0022](adr/0022-scopes-and-names.md))
 - [x] Pull request titles name their scope (a game, or a framework area); a workflow labels pull requests by the paths they change and checks titles
 - [x] CI checks that indexes and status lines match the repository (releases, decision records, journal, training runs) and that relative links resolve; shellcheck and actionlint run in CI
-- [ ] Results written once, in the journal entry, with the journal's index and the README's release table generated from it (owner, 2026-12-23, [ADR 0072](adr/0072-results-once-tables-generated.md))
+- [x] Results written once, in the journal entry, with the journal's index and the README's release table generated from it (owner, 2026-12-23, [ADR 0072](adr/0072-results-once-tables-generated.md))
 
 ### B. Agents, skills and the review loop
 
@@ -133,7 +133,7 @@ Background runs stay off until the owner turns them on.
 
 ### E. CI, fixed checks
 
-- [ ] Speed regression check (tier 5 of the evaluation pipeline): the pull request against `main` in the same job, to cancel the runner's noise
+- [x] Speed regression check (tier 5 of the evaluation pipeline): the pull request against `main` in the same job, to cancel the runner's noise (2026-12-24, `speed.yml`: a report, not a gate)
 - [x] CI scoped by area and game (owner, 2026-10-11, [ADR 0029](adr/0029-ci-scoped-by-area-and-game.md)): a pull request runs only the checks of what it changes, documentation-only ones included, behind aggregate required checks; the SPRT and the league run per game
 - [x] Agentic checks stay in Claude's sessions (owner's choice, 2026-10-09): no Claude job in GitHub Actions; none runs there (checked 2026-10-13)
 - [x] The docs check also verifies that the architecture lists every workflow and script, and the README every workflow (the README names scripts by area)

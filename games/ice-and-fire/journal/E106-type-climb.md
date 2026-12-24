@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#406"
 parent: ice-and-fire-v034
 hypothesis: zasmu's unit-type tables hold 91% of its unit actions in each unit's three likeliest kinds; offering our climbs only the moves of each unit's likeliest kinds, in the tables' order, spends the search on the moves a strong player makes and beats ice-and-fire-v034.
+short: "Our climbs offered only the moves of each unit's likeliest kinds in zasmu's tables, in their order, beat `ice-and-fire-v034`"
 change: Switches in our own climbs (never the opponent's model), from game turn 7: each unit offered only the moves of its type's k likeliest kinds (`TYPE_KINDS`), and moves tried in the tables' order among actions of equal last gain (`TYPE_ORDER`); left off, with the screening report's new land, units and crowding measures.
 release: none
 sprt: not run: every pruning variant lost in screening, the order alone level
 elo: none
 pairs: none
 full_time: none
+screening: "pruning lost in screening (keep 4 −33.8, keep 3 −75.2, keep 2 −175.5; the order alone +3.0, control −1.7; 1,600 pairs each)"
 decision: dropped
 cg_rank: none
 ---

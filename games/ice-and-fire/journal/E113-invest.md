@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#410"
 parent: ice-and-fire-v034
 hypothesis: Our evaluation counts gold twice (as material and in the pressure term towards the chain to the enemy HQ), so it rarely builds a mine when it could; at game turns 9 to 14, where zasmu builds 2.7 times our mines, counting the gold held for a strike less (an "invest" strategy, the first of a portfolio) makes us build mines and beats ice-and-fire-v034.
+short: "Gold held for a strike counted less at game turns 9 to 14 (an invest strategy) makes us build mines and beats `ice-and-fire-v034`"
 change: A switch in the evaluation (both sides): from game turn 9 to 14, the pressure term and the standing threat scaled to `INVEST_PERCENT` of their value (100 elsewhere and when off).
 release: none
 sprt: not run: every variant lost in screening
 elo: none
 pairs: none
 full_time: none
+screening: "lost in screening (at 50% −10.2, 25% −18.5, 0% −61.4; control +1.5; 1,600 pairs each)"
 decision: dropped
 cg_rank: none
 ---

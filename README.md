@@ -23,6 +23,7 @@ Every bot change is judged by CI: unit tests, a check that the bot compiles on C
 - [`.claude/`](.claude/): Claude's project agents (implementer, reviewers) and skills (the procedures that repeat).
 - [`.github/workflows/`](.github/workflows/):
   - `ci.yml`: format, lint, tests, bot checks, dependency licenses, docs and scripts, the studio; each runs only for the areas and games a pull request changes ([ADR 0029](docs/adr/0029-ci-scoped-by-area-and-game.md)).
+  - `speed.yml`: a pull request's speed against `main`'s on one runner, for the games whose timed code it changes; a report, not a check.
   - `screen.yml`: fixed-size runs of variants of one bot (given as refs) against a release, the pairs shared between calibrated runners, dispatched by a session: an experiment's screening, or a campaign's result; the results are in the run's summary and annotations ([ADR 0073](docs/adr/0073-campaigns-judged-by-a-fixed-size-run.md)).
   - `sprt-parallel.yml`: the SPRT of one release, its pairs shared between the game's calibrated runners (8 in both games), called by `sprt.yml` ([ADR 0074](docs/adr/0074-the-sprt-shares-its-pairs-between-runners.md)); it can also be started by hand between two releases.
   - `sprt.yml`: smoke test and SPRT of each new release, then, for a game without a nightly league, its league, with a check that the results and the leaderboard are in the pull request ([ADR 0038](docs/adr/0038-incremental-league.md), [ADR 0049](docs/adr/0049-parallel-evaluations-and-nightly-league.md)).
@@ -46,7 +47,7 @@ Every bot change is judged by CI: unit tests, a check that the bot compiles on C
 - [Workflow](docs/WORKFLOW.md): how work is proposed, judged and approved
 - [New game playbook](docs/NEW_GAME.md): the stages a new game goes through
 - [CodinGame platform facts](docs/CODINGAME.md): compiler version, limits, how to re-check them
-- [Game analysis](docs/GAME_ANALYSIS.md): CodinGame games recorded, rebuilt and analysed (designed, not built)
+- [Game analysis](docs/GAME_ANALYSIS.md): CodinGame games recorded, rebuilt and analysed
 - [Decision records](docs/adr/)
 
 ## Development

@@ -4,12 +4,14 @@ date: 2026-12-19
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: Cells of one side pushed into the other's land (two neighbours or more owned by the other side) that no single capture of the other side cuts off from their HQ gain land in the next turns; scoring them in the evaluation until game turn 12 steers the search towards such safe incursions and away from the opponent's, and beats `ice-and-fire-v046`.
+short: "Scoring each side's safe salients (cells pushed into the other's land that no single capture cuts off) until game turn 12 beats `ice-and-fire-v046`"
 change: "`SALIENT_POINTS` per safe salient of the side not to act and `SALIENT_ACTING` per safe salient of the side to act (both 0 before E203, off by default), until game turn `SALIENT_UNTIL` (12): the side not to act at 2, 4, 6 or 8 points, and at 4 until turn 15; the side to act alone at 4, and both at 4."
 release: none
 sprt: none
 elo: none
 pairs: none
 full_time: none
+screening: "−3.0 to −13.9 (screening, 800 pairs)"
 decision: dropped
 cg_rank: none
 ---

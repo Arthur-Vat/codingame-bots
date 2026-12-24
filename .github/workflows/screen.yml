@@ -37,7 +37,7 @@ name: Screening
 # annotations on its check run (a notice per variant, a warning per variant
 # that lacks pairs): a session reads them with
 #   gh api repos/Arthur-Vat/codingame-bots/check-runs/<job id>/annotations
-# since it cannot download artifacts. Each runner's games and settings are kept
+# since artifacts expire. Each runner's games and settings are kept
 # as the artifact screen-results-<ATTEMPT>-<RUNNER> for 7 days. The workflow
 # writes nothing else to GitHub, so it has no dry-run mode.
 #

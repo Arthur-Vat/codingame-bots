@@ -4,12 +4,14 @@ date: 2026-10-22
 pull_request: "#186"
 parent: ice-and-fire-v004
 hypothesis: A side cut in the middle game with less than 20 gold left keeps losing cells while one with 20 or more holds, so a plan search that keeps 20 gold after its turn, except for attacks, beats v004.
+short: "In the middle game, a plan search that keeps 20 gold after its turn except for attacks, so that a cut can be answered, beats `ice-and-fire-v004` (candidate `ice-and-fire-v005`)"
 change: In the middle game, the plan search refuses an action that spends gold, leaves less than 20 and is not an attack (a cut or chain macro action, or a training on an enemy cell).
 release: none
 sprt: rejected
 elo: −15.9 [−32.7, +0.9]
 pairs: 504
 full_time: −15.9 [−32.7, +0.9] (the SPRT's own, at CodinGame's limits)
+screening: none
 decision: dropped
 cg_rank: none
 ---

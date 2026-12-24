@@ -4,13 +4,16 @@ date: 2026-12-20
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: The opponent's model gave the clearest leads around `ice-and-fire-v046` (E202: a larger memory of its replies, longer reply climbs); a second climb of the opponent's in each reply search, barred from the first one's first action, finds replies of another kind for the memory and beats `ice-and-fire-v046`, at the same tries or more.
+short: "A second climb of the opponent's in each reply search, from another first action, finds replies of another kind and beats `ice-and-fire-v046`"
 change: "`REPLY_CLIMBS` (1 before E207, 2 in v046): 2 climbs of 300 tries, 2 of 200, or 3 of 200."
 release: ice-and-fire-v046
+shipped_with: E199
 sprt: accepted
 elo: +52.5 [+28.2, +77.3]
 pairs: 320
 full_time: +52.5 [+28.2, +77.3]
-decision: promoted
+screening: "rc2 +19.7 and +21.3 against v046; v046 with it accepted against v045 at +15.0 [+4.2, +25.8] (1,440 pairs, #499 at `46f65e5`)"
+decision: promoted (#499)
 cg_rank: none
 ---
 ## Why

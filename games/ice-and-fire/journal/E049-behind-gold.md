@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#319"
 parent: ice-and-fire-v022
 hypothesis: From turn 7, v019 to v021's gold counts twice in the evaluation in 93% to 100% of its turns (the shared pressure term counts it toward the chain to the enemy HQ while that chain is within 200 gold, E042's standing threat beyond), and behind by 3 active cells or more it holds a median 61 gold at turns 13 to 20 and spends 18 a turn where the top 1 spends 33; E035 found counting less of that gold everywhere lost, as it values the threat on the HQ, so counting a half or three quarters of it only for a side that is behind by 3 or 8 cells, which is far from winning by a strike, makes the search spend when it must and beats v022.
+short: "Less of a side's gold counted in the pressure term when it is behind by 1, 3, 5 or 8 active cells, so that the search spends rather than keeps gold when behind, beats `ice-and-fire-v022`"
 change: None released. Screening and an SPRT only: the plan bot's evaluation counting only 1, 2 or 3 quarters of a side's gold in the shared pressure term when the side is behind by at least 1, 3, 5 or 8 active cells; the candidate counted 3 quarters from 5 cells behind.
 release: none
 sprt: inconclusive
 elo: +6.0 [+2.0, +9.9] at CodinGame's limits
 pairs: 8000
 full_time: +6.0 [+2.0, +9.9] (the SPRT's own, ADR 0042), no fault of either side in 16,000 games
+screening: none
 decision: dropped
 cg_rank: none
 ---

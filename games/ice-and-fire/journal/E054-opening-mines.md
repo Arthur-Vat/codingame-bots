@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#323"
 parent: ice-and-fire-v022
 hypothesis: The top 10 build a mine by turn 7 in 30% to 38% of their games as red, while v022's opening builds none (E034) and E046 found mines in the whole opening losing; letting the opening build a mine only from game turn 5, 6 or 7, on a spot 3 or 5 steps from the enemy, buys income when the land is taken and beats v022.
+short: "Mines in the opening from game turn 5, 6 or 7 on spots 3 or 5 steps from the enemy, as the top 10 build theirs by turn 7, beats `ice-and-fire-v022`"
 change: None released. Screening only: the opening allowed to build a mine from game turn 5, 6 or 7, on a spot more than 3 or 5 steps from the enemy's territory (none in v022).
 release: none
 sprt: not run: no gain in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening"
 decision: dropped
 cg_rank: none
 ---

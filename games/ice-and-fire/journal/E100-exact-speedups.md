@@ -4,12 +4,14 @@ date: 2026-11-27
 pull_request: "#399"
 parent: ice-and-fire-v033
 hypothesis: The same search made about 45% cheaper, with every answer unchanged, gets about 1.8 times the tries in each turn of CodinGame's time and beats ice-and-fire-v033.
+short: "The same search made about 45% cheaper, every answer unchanged (the lethal chain skipped when the gold cannot pay, the cells marked once, the shape term with bitwise operations), beats `ice-and-fire-v033` (candidate `ice-and-fire-v034`)"
 change: Four changes that leave every score and answer as they are; the lethal chain's search is skipped when the gold cannot pay for the shortest path to the target; the start of a turn no longer marks the cells again; a capture grows the seat's marked land from where it was; and the shape term finds its joints with bitwise operations.
 release: ice-and-fire-v034
 sprt: accepted
 elo: +32.7 [+15.7, +49.7]
 pairs: 480
 full_time: +32.7 [+15.7, +49.7]
+screening: none
 decision: promoted
 cg_rank: Legend, 2nd of 92 (2nd of 936 overall), score 32.55, ranking ended 2026-11-28: submitted through the API on the owner's approval, after three test games against the default bot (submission 41836441)
 ---
@@ -117,3 +119,7 @@ before, and proposed a test of how `State::read` sets `State::marked`
 (the new engine test sets the field by hand): left for a test-only pull
 request after this one, since a code commit here would run the SPRT
 again.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): When v034's ranking ended, zasmu's score was 37.10.

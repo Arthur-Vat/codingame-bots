@@ -4,12 +4,14 @@ date: 2026-10-07
 pull_request: "#10"
 parent: uttt-v001
 hypothesis: Keeping the search tree between turns adds strength, since part of the previous search (and the whole first-turn search) is about the positions that follow.
+short: "Keeping the search tree between turns adds strength (`uttt-v002`)"
 change: After each search, the subtree of the new position, found within two moves of the previous root, becomes the new tree with its visits; otherwise the search starts afresh.
 release: uttt-v002
 sprt: accepted
 elo: +49.6 [+25.5, +74.3] at 20 ms
 pairs: 303
 full_time: +73.3 [+55.8, +91.2] over 500 pairs, no fault
+screening: "+73.3 at full time"
 decision: promoted
 cg_rank: Legend, 162 (2026-10-07), up from 182 with v001
 ---

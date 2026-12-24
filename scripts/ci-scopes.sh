@@ -5,6 +5,7 @@
 # Usage:
 #   scripts/ci-scopes.sh ci [--all] [FILE...]
 #   scripts/ci-scopes.sh sprt [FILE...]
+#   scripts/ci-scopes.sh speed [FILE...]
 #   scripts/ci-scopes.sh results NAME=EXPECTED...
 #
 # ci: prints six lines to stdout, ready for $GITHUB_OUTPUT, and a one-line
@@ -65,6 +66,25 @@
 # In sprt, a game counts only when it is a directory directly under
 # GAMES_DIR with a name that matches [A-Za-z0-9_-]+, as in ci, and a FILE is
 # read as in ci (a leading ./ is dropped, -- ends the options).
+#
+# speed: the games whose speed the Speed workflow compares (speed.yml). Prints
+# one line to stdout and a one-line summary to stderr:
+#   speed=["id",...]      (compact JSON, sorted)
+# A game is listed when a FILE is one its timing programs
+# (scripts/speed-compare.sh) are built from:
+#   uttt          games/uttt/{engine,referee}/, the MCTS bot's
+#                 nnue_weights.rs (the example includes it), crates/cg-arena,
+#                 cg-core, cg-pack and cg-search
+#   ice-and-fire  games/ice-and-fire/{early,engine,opening,policy,referee,
+#                 tactics}/ and bots/plan/, crates/cg-arena, cg-core and cg-pack
+#   both          the root Cargo.toml and Cargo.lock, rust-toolchain(.toml),
+#                 .cargo/, scripts/speed-compare.sh and
+#                 .github/workflows/speed.yml
+# Those are the workspace crates the programs depend on, dev-dependencies of the
+# example's crate included; scripts/tests/ci-scopes-test.sh derives them from
+# the Cargo.toml files and fails when this list lacks one. Markdown, tests.rs
+# files and tests/ folders select nothing. A new game is added here (and to the
+# test) when speed-compare.sh learns it.
 #
 # results: the verdict of an aggregate job (`CI passed`, `SPRT passed`). The
 # environment variable NEEDS holds the JSON of `${{ toJSON(needs) }}`. Each
@@ -285,7 +305,7 @@ flag_game() { # flag_game <id>
 }
 
 # Prints games=<JSON array> for the games flagged, and the summary on stderr.
-print_games() { # print_games <mode> <file count>
+print_games() { # print_games <mode> <file count> [<output name>]
   local id json
   local -a selected=()
   for id in "${all_games[@]}"; do
@@ -300,7 +320,7 @@ print_games() { # print_games <mode> <file count>
   else
     json="[]"
   fi
-  printf 'games=%s\n' "$json"
+  printf '%s=%s\n' "${3:-games}" "$json"
   echo "ci-scopes: $1: games=${selected[*]:-} ($2 files)" >&2
 }
 
@@ -346,6 +366,42 @@ mode_sprt() {
     exit 1
   fi
   print_games sprt "$count"
+}
+
+# ---- speed -------------------------------------------------------------
+
+mode_speed() {
+  local file path count=0
+  local all files
+  parse_files false speed "$@"
+  load_games
+  for file in "${files[@]}"; do
+    count=$((count + 1))
+    path="$file"
+    while [[ $path == ./* ]]; do
+      path="${path#./}"
+    done
+    case $path in
+      *.md | */tests.rs | */tests/*) ;;
+      Cargo.toml | Cargo.lock | rust-toolchain | rust-toolchain.toml | .cargo/* | \
+        scripts/speed-compare.sh | .github/workflows/speed.yml | \
+        crates/cg-arena/* | crates/cg-core/* | crates/cg-pack/*)
+        flag_game ice-and-fire
+        flag_game uttt
+        ;;
+      crates/cg-search/* | games/uttt/engine/* | games/uttt/referee/* | \
+        games/uttt/bots/mcts/src/nnue_weights.rs)
+        flag_game uttt
+        ;;
+      games/ice-and-fire/early/* | games/ice-and-fire/engine/* | \
+        games/ice-and-fire/opening/* | games/ice-and-fire/policy/* | \
+        games/ice-and-fire/referee/* | games/ice-and-fire/tactics/* | \
+        games/ice-and-fire/bots/plan/*)
+        flag_game ice-and-fire
+        ;;
+    esac
+  done
+  print_games speed "$count" speed
 }
 
 # ---- results -----------------------------------------------------------
@@ -458,6 +514,7 @@ shift
 case $mode in
   ci) mode_ci "$@" ;;
   sprt) mode_sprt "$@" ;;
+  speed) mode_speed "$@" ;;
   results) mode_results "$@" ;;
   *)
     echo "ci-scopes: unknown mode $mode" >&2

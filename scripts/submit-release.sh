@@ -42,10 +42,12 @@
 # pasted on the website loses its last one. --pasted says that the owner pasted
 # it, rather than a session submitting it through the API. --write puts the
 # value in the front matter of the entry and changes no other line: a probe's
-# entry is in its name; a release's is the only one with "release: <name>", or
-# among several the only one that holds a rank; otherwise name it with --entry.
-# A rank already there is kept: --append adds the new one after it. The game's
-# README and the roadmap stay by hand.
+# entry is in its name; a release's is the only one with "release: <name>" and
+# no shipped_with, or among several the only one that holds a rank; otherwise
+# name it with --entry. A rank already there is kept: --append puts the new one
+# before it, so that the latest comes first (ADR 0072). It then regenerates the
+# tables of results (scripts/results-tables.sh --write). The roadmap stays by
+# hand, and a change of records only goes in the next experiment's pull request.
 #
 # The token is read from ${CODINGAME_TOKEN_FILE:-$HOME/.config/codingame/token}
 # and reaches curl through a header file, never an argument. Environment:
@@ -81,7 +83,7 @@ Usage: scripts/submit-release.sh submit GAME FILE.rs
   --pasted         follow, record: the owner pasted the file on CodinGame
   --write          follow, record: put the value in the entry's cg_rank
   --entry ENNN     with --write: that entry
-  --append         with --write: add the value after the rank already there
+  --append         with --write: put the value before the rank already there
 
 The header comment of the script says the rest.
 USAGE
@@ -606,6 +608,8 @@ find_entry() { # sets entry_file
     if [[ ! $release =~ ^$game-e[0-9]+- ]]; then
       f="$(header_value "$entry_file" release)"
       [[ $f == "$release" || $f == "\"$release\"" ]] || die 1 "$entry_file is not an entry of $release (release: $f)"
+      f="$(header_value "$entry_file" shipped_with)"
+      [[ -z $f ]] || die 1 "$entry_file shipped with $f: the rank of $release goes in that entry"
     fi
     return 0
   fi
@@ -613,6 +617,7 @@ find_entry() { # sets entry_file
     [[ -f $f ]] || continue
     n="$(header_value "$f" release)"
     [[ $n == "$release" || $n == "\"$release\"" ]] || continue
+    [[ -z "$(header_value "$f" shipped_with)" ]] || continue
     files+=("$f")
     if holds_rank "$(header_value "$f" cg_rank)"; then ranked+=("$f"); fi
   done
@@ -633,7 +638,7 @@ yaml_escape() { # yaml_escape <text>: for a double-quoted scalar
 }
 
 write_record() {
-  local numbered n old next new inner added how=""
+  local numbered n old next new inner
   find_entry
   numbered="$(front_matter "$entry_file" | grep -m 1 '^[0-9]*:cg_rank:' || true)"
   [[ -n $numbered ]] || die 1 "$entry_file has no cg_rank in its header"
@@ -650,7 +655,7 @@ write_record() {
     if [[ $append == false ]]; then
       echo "existing: $old" >&2
       echo "new: $value" >&2
-      die 1 "$entry_file already holds a rank (both above); --append keeps it and adds the new one"
+      die 1 "$entry_file already holds a rank (both above); --append keeps it and puts the new one first"
     fi
     # The old text as it is written, so that nothing of it is lost.
     case "$old" in
@@ -662,24 +667,27 @@ write_record() {
       \"* | \'*) die 1 "the cg_rank of $entry_file cannot be read: edit it by hand" ;;
       *) inner="$(yaml_escape "$old")" ;;
     esac
-    [[ $pasted == false ]] || how=", pasted by the owner"
-    added="; then submitted again (submission $submission, SHA-256 $sha$how): $rank_value; $games_value"
-    new="$inner$(yaml_escape "$added")"
+    new="$new; before that: $inner"
   fi
   {
     head -n "$((n - 1))" "$entry_file"
     printf 'cg_rank: "%s"\n' "$new"
     tail -n "+$((n + 1))" "$entry_file"
   } >"$scratch/entry"
-  cat "$scratch/entry" >"$entry_file"
+  # Beside the entry, then renamed: an interrupted write leaves it whole.
+  cp -p "$entry_file" "$entry_file.new"
+  cat "$scratch/entry" >"$entry_file.new"
+  mv "$entry_file.new" "$entry_file"
   echo "written: cg_rank of $entry_file"
+  scripts/results-tables.sh --write --game "$game" ||
+    die 1 "cg_rank is written, but the tables are not: fix what is named above and run scripts/results-tables.sh --write"
 }
 
 run_record() {
   make_record
   printf '%s\n' "$value"
   [[ $write == false ]] || write_record
-  echo "left to do by hand: the status line of games/$game/README.md, and the roadmap's \"Ongoing\" row if the league or a milestone changed"
+  echo "left to do by hand: the roadmap's \"Ongoing\" row if the league or a milestone changed; commit the record with the next experiment's pull request"
 }
 
 "run_$cmd"

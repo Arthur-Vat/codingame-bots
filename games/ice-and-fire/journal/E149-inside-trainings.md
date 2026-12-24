@@ -4,12 +4,14 @@ date: 2026-12-13
 pull_request: "#483"
 parent: ice-and-fire-v041
 hypothesis: Not training level-1 units inside our land, far from the front with little to take nearby, saves gold for the front and beats `ice-and-fire-v041`.
+short: "Not training level-1 units inside our land, far from the front with little to take nearby, saves gold for the front and beats `ice-and-fire-v041`"
 change: The action generator no longer offers a level-1 training on a cell inside our land (`actions::inside`), unless a mine spot that is not ours lies within 3 steps.
 release: none
 sprt: none
 elo: none
 pairs: none
 full_time: none
+screening: "level in screening (d3 +0.2, d4 +1.7, control −2.8; 1,600 pairs); such trainings are rare, about 0.5 a game"
 decision: dropped
 cg_rank: none
 ---

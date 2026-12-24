@@ -4,12 +4,14 @@ date: 2026-10-24
 pull_request: "#206"
 parent: ice-and-fire-v006
 hypothesis: Three quarters of the middle-game search's time goes to the shortest chain of trainings to the enemy HQ, computed three times per evaluation by a Dijkstra over arrays; the same cost found on bitboards lets the search score more plans in its time, which beats v006.
+short: "The cheapest chain to an HQ found on bitboards (the same costs, 10 to 20 times faster), so the search scores more plans in its time, beats `ice-and-fire-v006` (candidate `ice-and-fire-v007`)"
 change: The shared evaluation (`ice_and_fire_tactics::eval`) takes the cost of the cheapest chain to an HQ from `chain::cost_to`, which grows the reached cells one step of 10 gold at a time on bitboards and stops at the target, instead of `Reach::new`; the costs are the same on every cell. The search, its limits and the evaluation's terms are v006's.
 release: ice-and-fire-v007
 sprt: accepted
 elo: +57.7 [+31.5, +84.6] at CodinGame's limits
 pairs: 164
 full_time: +57.7 [+31.5, +84.6] (the SPRT's own, ADR 0042), no timeout in 328 games, slowest answer 613.5 ms (the first turn)
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

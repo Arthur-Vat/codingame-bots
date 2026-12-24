@@ -4,11 +4,13 @@ date: 2026-10-07
 pull_request: "#8"
 parent: greedy (no release yet)
 hypothesis: Monte Carlo tree search with random playouts plays far better than the one-move-lookahead greedy bot.
+short: "MCTS plays far better than greedy (first release, `uttt-v001`)"
 change: First release, the mcts bot - UCT with exploration constant 0.5, random playouts, a fresh tree every turn, 88 ms per move on CodinGame.
 release: uttt-v001
 sprt: accepted
 elo: no estimate from a sweep; 60 wins in 60 games put v001 at least about 500 Elo above greedy (95% lower bound)
 pairs: 30, the minimum
+screening: none
 decision: promoted
 cg_rank: Legend, 182 of 443 (2026-10-07)
 ---

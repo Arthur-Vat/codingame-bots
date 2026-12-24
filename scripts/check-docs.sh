@@ -31,6 +31,10 @@
 #    counts when it stands alone (`ci.yml` is not found in `pci.yml`), anywhere
 #    in the document, in prose as well as in a list.
 #
+# i. The generated tables (the journal's index, the game README's current
+#    release and releases) match the headers of the journal entries, as
+#    scripts/results-tables.sh --check says (ADR 0072).
+#
 # A link to a record or entry that does not exist is a broken link: check e
 # reports it, in the index like anywhere else.
 #
@@ -537,8 +541,25 @@ for file in scripts/*.sh scripts/lib/*.sh; do
   listed_in "$(basename "$file")" docs/ARCHITECTURE.md || fail docs/ARCHITECTURE.md "does not list the script $file"
 done
 
+# i. The tables generated from the journal entries' headers.
+if ! tables="$(scripts/results-tables.sh --check 2>&1)"; then
+  lines=0
+  while IFS= read -r line; do
+    if [[ $line == 'FAIL '* ]]; then
+      echo "$line"
+      lines=$((lines + 1))
+    else
+      echo "$line" >&2
+    fi
+  done <<<"$tables"
+  if ((lines == 0)); then
+    fail scripts/results-tables.sh "--check failed without naming a problem"
+  fi
+  problems=$((problems + lines))
+fi
+
 if ((problems > 0)); then
   echo "$problems problem(s) in the documentation" >&2
   exit 1
 fi
-echo "ok   documentation: $links relative links in $files Markdown files; indexes, scopes and status lines match; $agents agents declare model and tools; $workflows workflows and $scripts scripts are listed"
+echo "ok   documentation: $links relative links in $files Markdown files; indexes, scopes, status lines and generated tables match; $agents agents declare model and tools; $workflows workflows and $scripts scripts are listed"

@@ -4,12 +4,14 @@ date: 2026-11-12
 pull_request: "#293"
 parent: ice-and-fire-v014
 hypothesis: The top 10 of CodinGame build a mine in about a fifth of their games at every turn from turn 9, once their territory is large, and v014 almost never does, because its evaluation scores a mine below the gold it costs; counting a mine above its income, where the enemy cannot take it at once and the more so the larger its side's territory, makes the search build mines in the middle game and beats v014 (candidate `ice-and-fire-v015`).
+short: "A mine the enemy cannot take at once counted above its income, the more so the larger its side's territory, so that the search builds mines in the middle game as the top 10 of CodinGame do, beats `ice-and-fire-v014` (candidate `ice-and-fire-v015`)"
 change: The plan bot's evaluation adds, for each of a side's mines on an active cell that the enemy cannot take at its next turn, a quarter of that side's active cells.
 release: ice-and-fire-v015
 sprt: accepted
 elo: +11.4 [+2.3, +20.5] at CodinGame's limits
 pairs: 1680
 full_time: +11.4 [+2.3, +20.5] (the SPRT's own, ADR 0042), no timeout in 3,360 games, slowest answer 530.7 ms (the first turn)
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

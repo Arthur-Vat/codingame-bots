@@ -4,12 +4,14 @@ date: 2026-10-30
 pull_request: "#225"
 parent: ice-and-fire-v011
 hypothesis: v011 can play a plan whose own worst reply it no longer remembers (the memory keeps the 8 most damaging replies over all plans) or never searched (a plan found as the time ran out), and leaves 16 ms of its 40 ms idle; scoring each plan also against its own replies, searching them for the plan to play when they are missing, and climbing until 36 ms beats v011 (candidate `ice-and-fire-v012`).
+short: "Each plan scored also against its own replies, the plan to play checked against its replies when the time cut them, and climbs until 36 ms of the 40 ms turn rather than 24, beat `ice-and-fire-v011` (candidate `ice-and-fire-v012`)"
 change: Each plan keeps the opponent's replies found for it; the final choice scores a plan by the worst over the memory and its own replies; while the best plan has none, its replies are searched in the time left before the hard limit (40 ms) and the choice is made again; the middle game's climbs may start until 36 ms rather than 24 ms (the opening's deadline unchanged).
 release: ice-and-fire-v012
 sprt: accepted
 elo: +33.3 [+14.0, +52.8] at CodinGame's limits
 pairs: 335
 full_time: +33.3 [+14.0, +52.8] (the SPRT's own, ADR 0042), no timeout in 671 games, slowest answer 612.9 ms (the first turn)
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

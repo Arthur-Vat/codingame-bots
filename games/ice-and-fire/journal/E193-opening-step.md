@@ -4,12 +4,14 @@ date: 2026-12-19
 pull_request: "#498"
 parent: ice-and-fire-v045
 hypothesis: E188's opening factors, whose low corner E189's candidate `loi` takes, gain more one step further the same way, and its one factor that gained upward (`L1_FREE`) gains around `loi` too.
+short: "E188's opening factors, whose low corner E189's candidate `loi` takes, gain more one step further the same way, and its one factor that gained upward (`L1_FREE`) gains around `loi` too"
 change: None in the bot by itself; six variants of E189's candidate `loi` (`ice-and-fire-v045`), each a commit of the branch.
 release: none
 sprt: not run
 elo: none
 pairs: none
 full_time: none
+screening: "`s2` −37.1 over `ice-and-fire-v045`; `f5` +11.3 in 800 pairs, then +1.5 [−7.8, +10.9] in 1,600"
 decision: dropped
 cg_rank: none
 ---

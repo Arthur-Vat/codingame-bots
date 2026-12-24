@@ -4,13 +4,15 @@ date: 2026-12-19
 pull_request: "#499"
 parent: ice-and-fire-v045
 hypothesis: The leads of E196 (cut threat of the side to act), E197 (more climbs) and E198 (longer cuts at the root and in the replies) add up, and so may a threats term that counts the side not to act less, as E196's term gained by doing; together they beat `ice-and-fire-v045` by more than any alone.
+short: "The leads of E196, E197 and E198 add up, and so may a threats term that counts the side not to act less; together they beat `ice-and-fire-v045` by more than any alone"
 change: One branch with E196's, E197's and E198's switches, `THREAT_IDLE_PCT`, the share of the threats term (E023) counted for the side not to act (100 in v045), and `KILL_THREAT_PCT`, a share of the training cost of the strongest enemy unit the side to act can kill (0 in v045); E196's term also skips the search of a side whose share is 0. The candidate `ice-and-fire-v046` (`s2kt25`): `CUT_THREAT_QUARTERS` 4 with `CUT_THREAT_IDLE_PCT` 0, `MAX_CLIMBS` 56, `ROOT_CUTS` (7, 8) and `KILL_THREAT_PCT` 25; `THREAT_IDLE_PCT`, `CUT_STEPS` and `CUT_THREAT_UNIT_PCT` keep v045's values. The candidate then took E211's rko2: `REPLY_CLIMBS` 2 (E207), `REPLY_MACRO_CUTS` (7, 8) (E208), `KILLABLE_MOVER_PCT` 50 (E204), `MEMORY_CAP` 12 (E205), `RELATIVE_DAMAGE` (E206) and `REPLY_CUT_EXTRA` 2; then E215's `KILLER_FIRST`, with the exact speed-up of E213's base.
 release: ice-and-fire-v046
 sprt: accepted
 elo: +52.5 [+28.2, +77.3]
 pairs: 320
 full_time: +52.5 [+28.2, +77.3]
-decision: promoted
+screening: "SPRT on #499 at `932395b`; earlier freezes +25.0 (640 pairs), +15.0 (1,440 pairs) and +33.4 (480 pairs)"
+decision: promoted (#499)
 cg_rank: "Legend, 2nd of 104 (2nd of 955 overall), score 34.32 (leader 37.70), ranking ended 2026-12-20: submitted through the API on the owner's approval once its SPRT showed more than 40 Elo, before the merge, from #499's frozen file after 2 test games won against the default bot (the third refused by the test-game limit) (submission 42050282, SHA-256 6abaa677dede11b3afaa885410403bfc96b8b96efdb1966eab0d535c73c69540): 2nd of 104, score 33.55 (leader 38.14), 109 of its 160 ranking games won, 2 of 24 against zasmu; then submitted again unchanged after the merge on the owner's request (submission 42052065): 2nd of 104, score 34.32 (leader 37.70), 114 of 160 won, 8 of 25 against zasmu; none of either's ranking games lost to a timeout of ours"
 ---
 ## Why

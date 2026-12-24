@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#410"
 parent: ice-and-fire-v034
 hypothesis: A tower should stand where the enemy can strike; offering towers only within k steps of the enemy's land or where they cover a cell of the enemy's affordable cuts or chain to our HQ, and trying the nearest first, spends our gold better and beats ice-and-fire-v034.
+short: "Towers offered only near the enemy's land or on its affordable cuts and chain, and the nearest tried first, beat `ice-and-fire-v034`"
 change: Switches in our climbs (never the opponent's model): towers kept only within `TOWER_KEEP` steps of the enemy's land or covering a threat cell (the enemy's four best affordable cuts and its affordable chain to our HQ at its next turn, from our turn's start), and `TOWER_NEAR_FIRST`, towers nearest the enemy tried first among actions of equal last gain.
 release: none
 sprt: not run: no variant gained in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening (within 2 +2.2, within 3 −1.3, nearest first +2.2, both −1.3; control −2.4; 1,600 pairs each)"
 decision: dropped
 cg_rank: none
 ---

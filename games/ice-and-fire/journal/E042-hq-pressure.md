@@ -4,12 +4,14 @@ date: 2026-11-13
 pull_request: "#304"
 parent: ice-and-fire-v018
 hypothesis: In v014's CodinGame games the top 10, after 28% of their long chains (4 or more trainings), could pay at their next turn for a chain of trainings to our HQ (we after 4% of ours), and the cuts that would have killed three quarters of those chains mostly left our HQ open (122 of 296 lost by force in v018's search); v018's pressure term stops counting once a side can pay for that chain, so counting a standing threat on the enemy HQ makes the search keep one, which ties the enemy to its defence and protects our chains, and beats v018.
+short: "A standing threat on the enemy HQ (a chain of trainings the side can pay for at its next turn) counted, after the study of our replies to the top 10's long chains, beats `ice-and-fire-v018` (candidate `ice-and-fire-v019`)"
 change: The plan bot's evaluation counts a side that can pay, at its next turn, for its cheapest chain of trainings to the enemy HQ the gold it would have left after paying, up to 100 (flat bonuses and other shares screened).
 release: ice-and-fire-v019
 sprt: accepted
 elo: +20.3 [+6.6, +34.0] at CodinGame's limits
 pairs: 480
 full_time: +20.3 [+6.6, +34.0] (the SPRT's own, ADR 0042), 1 timeout of v019 in 960 games (v018 none), slowest answer 520.0 ms (the first turn)
+screening: none
 decision: promoted
 cg_rank: Legend, 15th of 87 (15th of 925 overall), 2026-11-13: submitted through the API on the owner's approval (submission 41709985)
 ---

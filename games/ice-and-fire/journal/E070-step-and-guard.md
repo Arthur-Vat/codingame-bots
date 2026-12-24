@@ -4,12 +4,14 @@ date: 2026-11-19
 pull_request: "#359"
 parent: ice-and-fire-v028
 hypothesis: At turns 8 to 10 against the top 6, v028 takes about 1.2 fewer neutral cells a ply than they do, partly because its units stay beside neutral cells they could take (0.40 a ply as red, against 0.18); its own search scores the step lower in 103 of 126 such positions, mostly because the cell left behind opens to the enemy's level-1 trainings, and its hill climb never tries the step together with a guard on that cell; offering that pair as one action lets the units advance and beats v028.
+short: "A macro action stepping a unit into a neutral cell and guarding the cell it leaves (a tower, or a level-1 unit), after the scan of why v028's units stay, beats `ice-and-fire-v028` (candidate `ice-and-fire-v029`)"
 change: The plan search is offered a macro action for each unit on a cell of ours the enemy can reach at its next turn and each neutral neighbour it may enter (STEP_GUARD): the step, then a tower on the cell it left (1, released) or a level-1 training there (2, screened weaker).
 release: ice-and-fire-v029
 sprt: accepted
 elo: +71.9 [+46.6, +98.0]
 pairs: 240
 full_time: +71.9 [+46.6, +98.0] (the SPRT's own, at CodinGame's limits)
+screening: none
 decision: promoted
 cg_rank: Legend, 4th of 90 (4th of 929 overall), 2026-11-19: submitted through the API on the owner's approval (submission 41759272)
 ---

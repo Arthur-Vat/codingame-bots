@@ -4,12 +4,14 @@ date: 2026-12-05
 pull_request: "#468"
 parent: ice-and-fire-v040
 hypothesis: v040's level-1 cap (E141) charges every level-1 unit beyond five, including the one that would claim a free mine spot near our HQ; letting each mine spot we hold free one more level-1 unit from the charge makes the bot claim these spots more often and beats ice-and-fire-v040.
+short: "Letting each mine spot held free one more level-1 unit from v040's level-1 cap, the spot nearest the HQ or every spot, claims more free spots and beats `ice-and-fire-v040`"
 change: "`eval::over`: the number of level-1 units free of the charge `L1_OVER` grows by the mine spots on the side's active cells, as `SPOT_FREE` says: 1 counts only the spot (or spots, on a tie) nearest the side's HQ, 2 counts every spot. Screened with a control at 0 (v040)."
 release: none
 sprt: "not run: level with v040 in screening"
 elo: none
 pairs: none
 full_time: none
+screening: "level in screening (the spot nearest the HQ +2.2, every spot +1.1, control −7.2; 1,600 pairs); without the cap's charge the search still leaves 95% of free spots"
 decision: dropped
 cg_rank: none
 ---

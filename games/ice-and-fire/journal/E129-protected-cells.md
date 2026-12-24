@@ -4,12 +4,14 @@ date: 2026-11-26
 pull_request: "#389"
 parent: ice-and-fire-v032
 hypothesis: Valuing the distinct cells our towers protect (each tower's cell and its neighbours, a cell protected twice counting once), near the enemy or everywhere, instead of or beside a flat value per tower, places towers where they guard the front and coordinates them, and beats ice-and-fire-v032.
+short: "Valuing the distinct cells our towers protect, alone (run as E095) or with a guard zone and an early step and guard (run as E096), places towers where they guard the front and beats `ice-and-fire-v032`"
 change: The shared evaluation (`tactics/src/eval.rs`) counts 2 for each distinct active cell a side's towers protect (`COVER_WEIGHT`, `covered`) in place of 10 for each of its active towers.
 release: none
 sprt: inconclusive
 elo: "+5.4 [+0.9, +9.9]"
 pairs: 8000
 full_time: none
+screening: "the change alone; the combination was rejected, −7.4 after 1,120 pairs (#389)"
 decision: dropped
 cg_rank: none
 ---

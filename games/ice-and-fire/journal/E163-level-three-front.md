@@ -4,13 +4,15 @@ date: 2026-12-17
 pull_request: "#495"
 parent: ice-and-fire-v043
 hypothesis: Counting each level-3 unit of a side at its front (on its active cells next to the enemy's active land) for it makes the bot kill an enemy level 3 at its front sooner and break the enemy's tower walls with its own, as zasmu does against us, and beats `ice-and-fire-v043`.
+short: "Counting each level-3 unit at a side's front for it makes the bot kill an enemy level 3 at its front sooner and break tower walls with its own, and beats `ice-and-fire-v043`"
 change: "`L3_FRONT`, `L3_OWN_FROM` and `L3_ENEMY_FROM` in `bots/plan/src/eval.rs`: `L3_FRONT` times our level-3 units at the front less the enemy's, each part once the free cells of the map are at most its gate; `L3_FRONT` 0 is v043."
 release: ice-and-fire-v044
 sprt: accepted
 elo: +23.9 [+10.5, +37.4]
 pairs: 640
 full_time: +23.9 [+10.5, +37.4]
-decision: promoted
+screening: "SPRT on #495 at `5e4fa7e`; `kN30`, both sides' level 3s once 30 free cells are left; screening: kN30 +28.7, kN30x15 +29.6, kN20 and kN40 +26.8, k20 +18.5, kN30x30 +15.9, kDN +8.5, the control +2.0, 1,600 pairs each"
+decision: promoted (#495)
 cg_rank: "Legend, 2nd of 104 (2nd of 954 overall), score 32.97 (leader 37.38), ranking ended 2026-12-18: submitted through the API on the owner's approval before the SPRT ended, after 3 test games won against the default bot (submission 42031551, SHA-256 01cf3323f16175f038794ceefca75fa4cfd30f4e13bb6c7ee49cd532c20002e5); no timeout in its 160 ranking games"
 ---
 

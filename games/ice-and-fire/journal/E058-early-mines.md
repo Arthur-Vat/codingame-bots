@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#331"
 parent: ice-and-fire-v024
 hypothesis: In v023's losses to the top 10 its first mine comes around game turns 16 to 20 and the top 10's around 10 to 12, and by turn 10 the top 10 have a mine in 42% to 48% of these games against our 13% to 24%; E033's bonus grows with the territory, which is still small then; a safe mine counting more until turn 12 or 15 builds the economy when it pays most, and beats v024.
+short: "A safe mine counting more in the first turns of the middle game (until game turn 12 or 15), after the study of v023's games, beats `ice-and-fire-v024` (candidate `ice-and-fire-v025`)"
 change: The plan bot's evaluation counts a safe mine 4, 6 or 8 more until game turn 12, 15 or 18, or one more per 3 active cells rather than 4 until turn 12.
 release: ice-and-fire-v025
 sprt: accepted
 elo: +15.6 [+4.0, +27.3] at CodinGame's limits
 pairs: 1200
 full_time: +15.6 [+4.0, +27.3] (the SPRT's own, ADR 0042), no fault of either side in 2,400 games
+screening: none
 decision: promoted
 cg_rank: Legend, 9th of 88 (9th of 926 overall), 2026-11-14: submitted through the API on the owner's approval (submission 41714048)
 ---
@@ -90,3 +92,7 @@ Checked 15 rounds of 8 blocks (120 blocks counted, 48 left out)
 SPRT elo0=0 elo1=10 alpha=0.05 beta=0.05: LLR 3.02 (bounds -2.94, 2.94) after 1200 pairs
 Verdict: ACCEPTED: ice-and-fire-v025 is stronger than ice-and-fire-v024
 ```
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): `ice-and-fire-v025` was submitted without test games.
