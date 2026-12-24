@@ -17,12 +17,12 @@ updates:
     directory: /studio/web
     schedule:
       interval: monthly
-    # Only versions at least two weeks old (studio/README.md).
+    # Only versions at least two weeks old (studio/guides/frontend.md).
     cooldown:
       default-days: 14
     ignore:
       # Major versions are done by hand, each in its own pull request
-      # (studio/README.md): they tend to break the toolchain or bring new
+      # (studio/guides/frontend.md): they tend to break the toolchain or bring new
       # dependencies whose licenses must be checked first. This also keeps
       # @types/node on 22, the Node version the studio runs on.
       - dependency-name: "*"

@@ -17,7 +17,7 @@ This document describes the target design. [ROADMAP.md](ROADMAP.md) says which p
 ```text
 codingame-bots/
 ├─ Cargo.toml               workspace: edition 2021, rust-version 1.90
-├─ README.md                overview, the games, where things are
+├─ README.md                one page for people: the games, how a bot gets better (ADR 0075)
 ├─ CLAUDE.md                rules for every Claude session; games/<game>/ and studio/ have their own
 ├─ .ignore                  what ripgrep skips: frozen bots and bulky data
 ├─ LICENSE-MIT, LICENSE-APACHE
@@ -71,7 +71,9 @@ codingame-bots/
 │  └─ cg-search/            bot side: game trait, MCTS, time budgets
 ├─ games/
 │  ├─ uttt/
-│  │  ├─ README.md          layout, bots, how to play matches
+│  │  ├─ README.md          one page for people (ADR 0075)
+│  │  ├─ guides/            the details, one topic a page
+│  │  ├─ RELEASES.md        every release, generated from the journal
 │  │  ├─ RULES.md           the rules in our own words, with sources
 │  │  ├─ MODEL.md           new games (ADR 0035): the problem modelled, the framework gaps; also ROADMAP.md, research/, RETROSPECTIVE.md
 │  │  ├─ evaluation.env     SPRT, league and arena settings
@@ -89,7 +91,7 @@ codingame-bots/
 │  │  ├─ journal/           one entry per experiment, with an index
 │  │  ├─ training/          reports of the training runs used, E011's class weights
 │  │  └─ studio/            the game's adapter for the studio
-│  └─ ice-and-fire/        A Code of Ice and Fire, laid out alike, its details in guides/ and its releases in RELEASES.md (ADR 0075)
+│  └─ ice-and-fire/        A Code of Ice and Fire, laid out alike
 ├─ studio/                  local app to play and analyse games (ADR 0025)
 │  ├─ core/                 the studio's logic that needs the rules, shared by the server and the browser (ADR 0030)
 │  ├─ game/                 the interface a game implements for the studio

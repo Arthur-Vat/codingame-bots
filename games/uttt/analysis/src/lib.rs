@@ -1,6 +1,6 @@
 //! Ultimate Tic-Tac-Toe's analysis program (ADR 0032): one JSON request in,
 //! JSON lines out, one report per step of the search. The protocol is
-//! written in `studio/README.md`, "The analysis program".
+//! written in `studio/guides/analysis.md`.
 //!
 //! It searches with the current code and the settings of the newest release
 //! in `games/uttt/releases/` (the bot `games/uttt/bots/mcts`): a test fails
@@ -65,8 +65,7 @@ fn network() -> &'static Network<256> {
     })
 }
 
-/// Answers one request of the analysis protocol (studio/README.md, "The
-/// analysis program"): calls `emit` with each line, without its newline,
+/// Answers one request of the analysis protocol (`studio/guides/analysis.md`): calls `emit` with each line, without its newline,
 /// and stops after the line for which `emit` returns false.
 pub fn analyse(request: &str, emit: &mut dyn FnMut(&str) -> bool) {
     analyse_with_stop(request, emit, &|| false);

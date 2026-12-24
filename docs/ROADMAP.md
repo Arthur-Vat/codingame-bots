@@ -44,7 +44,7 @@ Phases 0 to 3 built the framework and phase 4 the first real bot; phase 5 makes 
 - [x] `uttt-engine`: bitboard position, move generation without allocation, random playouts; std only, bundled into bots
 - [x] Property tests on 2,000 random games and scenario tests for every rule
 - [x] Parity with the reference referee on 10,000 random games (valid actions, small-board winners, points, results)
-- [x] Speed baseline: about 440,000 random playouts per second on one thread ([games/uttt/README.md](../games/uttt/README.md)); CI reports it on every push
+- [x] Speed baseline: about 440,000 random playouts per second on one thread ([games/uttt/guides/speed.md](../games/uttt/guides/speed.md)); CI reports it on every push
 - [x] `wood` bot: perfect 3×3 tic-tac-toe, to leave Wood league, where Ultimate is not played yet
 - [x] `rules-check` bot: compares CodinGame's valid actions with the engine's every turn
 - [x] CI green on the Phase 2 pull request

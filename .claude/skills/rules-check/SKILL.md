@@ -5,7 +5,7 @@ description: Builds a game's rules-check bot, which plays on CodinGame and compa
 
 # Check our engine against CodinGame
 
-The example is Ultimate Tic-Tac-Toe's [rules-check bot](../../../games/uttt/bots/rules-check/) and its README section "Checking the rules on CodinGame" ([games/uttt/README.md](../../../games/uttt/README.md)).
+The example is Ultimate Tic-Tac-Toe's [rules-check bot](../../../games/uttt/bots/rules-check/) and its guide, "Checking the rules on CodinGame" ([codingame.md](../../../games/uttt/guides/codingame.md#checking-the-rules-on-codingame)).
 
 ## The bot
 

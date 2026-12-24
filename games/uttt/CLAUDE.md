@@ -1,6 +1,6 @@
 # Ultimate Tic-Tac-Toe
 
-Start with [README.md](README.md). The root `CLAUDE.md` still applies.
+[README.md](README.md) is the one-page overview; the details are one topic a page in [guides/](guides/). The root `CLAUDE.md` still applies.
 
 ## Folders
 
@@ -17,10 +17,12 @@ Start with [README.md](README.md). The root `CLAUDE.md` still applies.
 | --- | --- |
 | Rules, protocol, time limits | [RULES.md](RULES.md) |
 | The game as a search problem | [MODEL.md](MODEL.md) |
-| Plan, current status | [ROADMAP.md](ROADMAP.md), [README.md](README.md) |
+| Plan, current status | [ROADMAP.md](ROADMAP.md), [RELEASES.md](RELEASES.md) |
 | What was tried | [journal/README.md](journal/README.md) |
 | What worked and what cost more | [RETROSPECTIVE.md](RETROSPECTIVE.md) |
-| Arena, training, analysis | [README.md](README.md) |
+| Arena; training; analysis | [guides/arena.md](guides/arena.md); [guides/training.md](guides/training.md); [guides/analysis.md](guides/analysis.md) |
+| Every file; every bot | [guides/files.md](guides/files.md); [guides/bots.md](guides/bots.md) |
+| Speed and determinism; bots on CodinGame | [guides/speed.md](guides/speed.md); [guides/codingame.md](guides/codingame.md) |
 | Running an experiment | [docs/WORKFLOW.md](../../docs/WORKFLOW.md) |
 
 ## Commands
@@ -36,7 +38,7 @@ echo '{"moves":["4 4"]}' | cargo run --release -p uttt-analysis
 
 ## Traps
 
-- Compare speeds only with Rust 1.90.0 and with the baseline in [README.md](README.md), "Engine speed". Compare a release's iterations per millisecond only at the same iteration count ("Determinism").
+- Compare speeds only with Rust 1.90.0 and with the baseline in [guides/speed.md](guides/speed.md). Compare a release's iterations per millisecond only at the same iteration count ("Determinism").
 - `analysis/` reuses the bot's network file and the latest release's settings; a test fails when they differ.
-- Weights reach a bot only through an experiment and its SPRT ([README.md](README.md), "Training").
+- Weights reach a bot only through an experiment and its SPRT ([guides/training.md](guides/training.md)).
 - The `timing` bot times out on purpose ([ci.sh](ci.sh)); the arena must report it lost on time, not crashed.

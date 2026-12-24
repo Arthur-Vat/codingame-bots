@@ -1,5 +1,5 @@
 /* The clocks of the human seats, as pure transitions. The server has no clock for humans
-   (studio/README.md, `/end`): the front end runs them and ends the game on a timeout. */
+   (studio/guides/server.md, `/end`): the front end runs them and ends the game on a timeout. */
 
 import type { ClockSettings } from './setup';
 

@@ -25,14 +25,14 @@
 #    (between `---` lines) with non-empty name:, description:, model: and
 #    tools: lines: without tools:, an agent gets every tool of the session,
 #    whose descriptions cost tokens on each of its steps.
-# h. Every workflow, .github/workflows/NAME.yml or .yaml, is named (as NAME.yml) in
-#    docs/ARCHITECTURE.md and in README.md, and every script,
-#    scripts/NAME.sh and scripts/lib/NAME.sh, in docs/ARCHITECTURE.md. A name
-#    counts when it stands alone (`ci.yml` is not found in `pci.yml`), anywhere
-#    in the document, in prose as well as in a list.
+# h. Every workflow, .github/workflows/NAME.yml or .yaml, is named (as NAME.yml)
+#    in docs/ARCHITECTURE.md, and so is every script, scripts/NAME.sh and
+#    scripts/lib/NAME.sh (ADR 0075). A name counts when it stands alone
+#    (`ci.yml` is not found in `pci.yml`), anywhere in the document, in prose as
+#    well as in a list.
 #
 # i. The generated tables (the journal's index, the game README's current
-#    release and releases) match the headers of the journal entries, as
+#    release, the releases of its RELEASES.md) match the headers of the journal entries, as
 #    scripts/results-tables.sh --check says (ADR 0072).
 #
 # j. No paragraph of a living document is longer than MAX_PARAGRAPH characters
@@ -556,8 +556,7 @@ for file in .claude/agents/*.md; do
   done
 done
 
-# h. Workflows and scripts are listed in the architecture (and workflows in
-# the README).
+# h. Workflows and scripts are listed in the architecture (ADR 0075).
 listed_in() {
   local pattern
   pattern="(^|[^A-Za-z0-9_.-])${1//./\\.}($|[^A-Za-z0-9_-])"
@@ -566,9 +565,8 @@ listed_in() {
 workflows=0
 for file in .github/workflows/*.yml .github/workflows/*.yaml; do
   workflows=$((workflows + 1))
-  for doc in docs/ARCHITECTURE.md README.md; do
-    listed_in "$(basename "$file")" "$doc" || fail "$doc" "does not list the workflow $(basename "$file")"
-  done
+  listed_in "$(basename "$file")" docs/ARCHITECTURE.md ||
+    fail docs/ARCHITECTURE.md "does not list the workflow $(basename "$file")"
 done
 scripts=0
 for file in scripts/*.sh scripts/lib/*.sh; do

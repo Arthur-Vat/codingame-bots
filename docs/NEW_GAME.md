@@ -94,7 +94,7 @@ Each gap is a decision for the owner (skill `ask-decision`) before the game's co
 
 ### 7. Studio
 
-- The adapter crate `games/<game>/studio` and the renderer in `studio/web/src/games/<game>/` ([studio/README.md](../studio/README.md), "How a game plugs in").
+- The adapter crate `games/<game>/studio` and the renderer in `studio/web/src/games/<game>/` ([how a game plugs in](../studio/guides/games.md)).
 - Replay and bot against bot first; human play when the turn format allows it.
 - The places that name Ultimate Tic-Tac-Toe's adapter and need the new game too: the studio jobs of `.github/workflows/ci.yml` (`-p uttt-studio`) and the site check of `.github/workflows/pages.yml` (`wasm/uttt/analysis.wasm`).
 - Any gap found at stage 4 for the studio is handled here.
