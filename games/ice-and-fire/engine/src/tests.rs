@@ -1155,3 +1155,65 @@ fn applying_and_ending_the_turn_is_each_command_then_the_end() {
     }
     assert!(checked > 1_000, "{checked} turns checked");
 }
+
+#[test]
+fn a_move_steps_to_the_first_enterable_neighbour_nearest_its_target() {
+    // `apply` goes to a neighbour aimed at without weighing the others: the
+    // step must still be the plain one, the first neighbour in the seat's
+    // order that is nearer to the target than any before it.
+    let mut rng = Rng::new(47);
+    let mut commands = Vec::new();
+    let mut moved = 0;
+    for league in LEAGUES {
+        for seed in 0..5 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                let seat = state.to_act();
+                for from in state.movable_units().iter() {
+                    let (id, level) = state.unit_at(from).unwrap();
+                    for &next in &state.map().neighbours[seat][from] {
+                        if usize::from(next) >= CELLS {
+                            continue;
+                        }
+                        for target in [usize::from(next), rng.below(CELLS as u64) as usize] {
+                            let mut best = state.map().distance(from, target);
+                            let mut destination = None;
+                            for &step in &state.map().neighbours[seat][from] {
+                                let step = usize::from(step);
+                                if step >= CELLS {
+                                    break;
+                                }
+                                let distance = state.map().distance(step, target);
+                                if distance < best && state.can_enter(seat, level, step) {
+                                    best = distance;
+                                    destination = Some(step);
+                                }
+                            }
+                            let (x, y) = ((target % SIZE) as u8, (target / SIZE) as u8);
+                            // The rules refuse a neighbour aimed at that
+                            // cannot be entered, whatever else is near it.
+                            if state.map().neighbours[seat][from].contains(&(target as u8))
+                                && !state.can_enter(seat, level, target)
+                            {
+                                destination = None;
+                            }
+                            let mut after = state.clone();
+                            let applied = after.apply(Command::Move { id, x, y });
+                            if state.map().void.test(target) {
+                                continue;
+                            }
+                            assert_eq!(applied, destination.is_some(), "{seed} {league:?}");
+                            if let Some(destination) = destination {
+                                assert_eq!(after.unit_id(destination), Some(id));
+                                moved += 1;
+                            }
+                        }
+                    }
+                }
+                state.random_turn(&mut rng, &mut commands);
+                state.play_turn(&commands);
+            }
+        }
+    }
+    assert!(moved > 1_000, "{moved} moves");
+}

@@ -837,22 +837,28 @@ impl State {
         }
         let level = self.level_at(from);
         let around = self.map.neighbours[seat][from];
-        if around.contains(&(target as u8)) && !self.can_enter(seat, level, target) {
-            return None;
-        }
-        // The first neighbour in the order wins a tie: only a strictly
-        // smaller distance replaces the best.
-        let mut best = self.map.distance(from, target);
-        let mut destination = None;
-        for &next in around.iter().take_while(|&&next| next != NONE) {
-            let next = usize::from(next);
-            let distance = self.map.distance(next, target);
-            if distance < best && self.can_enter(seat, level, next) {
-                best = distance;
-                destination = Some(next);
+        let destination = if around.contains(&(target as u8)) {
+            // A neighbour aimed at is the one at distance 0, nearer than any
+            // other: the step goes there or nowhere.
+            if !self.can_enter(seat, level, target) {
+                return None;
             }
-        }
-        let destination = destination?;
+            target
+        } else {
+            // The first neighbour in the order wins a tie: only a strictly
+            // smaller distance replaces the best.
+            let mut best = self.map.distance(from, target);
+            let mut destination = None;
+            for &next in around.iter().take_while(|&&next| next != NONE) {
+                let next = usize::from(next);
+                let distance = self.map.distance(next, target);
+                if distance < best && self.can_enter(seat, level, next) {
+                    best = distance;
+                    destination = Some(next);
+                }
+            }
+            destination?
+        };
         let capture = self.take_cell(seat, destination);
         self.units[seat].clear(from);
         self.level[usize::from(level) - 1].clear(from);
