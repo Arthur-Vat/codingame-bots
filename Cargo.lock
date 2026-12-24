@@ -303,6 +303,7 @@ version = "0.0.0"
 dependencies = [
  "cg-core",
  "cg-pack",
+ "cg-packer",
  "ice-and-fire-engine",
  "ice-and-fire-opening",
  "ice-and-fire-policy",

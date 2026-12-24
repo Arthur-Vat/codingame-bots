@@ -255,7 +255,7 @@ run() {
   net)
     (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-datagen)
     local gen="${CHECKED[3]}" seed="${CHECKED[5]}" data="$src/games/ice-and-fire/bots/datagen/nn/play.net"
-    if [[ -f $data ]]; then export CG_PLAY="$data,-"; fi
+    if [[ -f $data ]]; then export CG_PLAY="$data,$data,-" CG_LABEL="$data"; fi
     "$target_dir/release/ice-and-fire-datagen" "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" 150 450 250 | tee "$base.md"
     printf 'shard,positions\n%s,%s\n' "$shard" "$(($(stat -c %s "$work/out/data-$shard.bin") / 308))" >"$base.csv"
     ;;

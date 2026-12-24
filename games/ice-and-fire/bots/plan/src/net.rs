@@ -8,8 +8,8 @@ use ice_and_fire_engine::{Bits, State, CELLS, HQ};
 
 const GLOBALS: usize = 11;
 /// The hidden units and the dense layer's.
-pub const H: usize = 32;
-pub const D: usize = 16;
+pub const H: usize = 64;
+pub const D: usize = 32;
 pub const PLANES: usize = 51;
 /// 1 in the accumulator's fixed point.
 const ONE: f32 = 512.0;
@@ -237,7 +237,11 @@ impl Net {
         }
         let mut dense = [0f32; D];
         for (v, row) in hidden.iter().zip(&self.d0) {
-            let v = v.clamp(0.0, 1.0);
+            // A silent unit adds nothing.
+            if *v <= 0.0 {
+                continue;
+            }
+            let v = v.min(1.0);
             for (o, w) in dense.iter_mut().zip(row) {
                 *o += v * w;
             }
