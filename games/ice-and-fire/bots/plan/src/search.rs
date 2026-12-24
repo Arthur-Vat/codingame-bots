@@ -58,7 +58,8 @@ mod steer;
 /// FALL_BACK, 24 BLOCK_NEIGHBOURS, 25 BLOCK_LEVEL (0 none), 26 MINE_SPOT, 27
 /// the least gain of a step, 28 the lazy pass's stop in %, 29 DEAD_END, 30 the
 /// reply's root cuts, 31 REPLY_FRESH_HINTS, 32 one climb in this many mends the
-/// best plan, 33 the share of the reply's evaluations a second climb has in %.
+/// best plan, 33 the share of the reply's evaluations a second climb has in %, 34 the
+/// share of the mean over the replies in a plan's last score, in %.
 pub const KNOBS_IN_ALL: usize = 40;
 pub const DEFAULTS: [i64; KNOBS_IN_ALL] = [12, 56, 25, 15, -1, 3, 2, 300, 2, 7, 8, 4, 5, 2, 2, 1000, 6, 1, 1 << 40, 99,
     0, 2, 1, 2, 0, 0, 1, 0, 100, 0, 8, 0, 0, 100, 0, 0, 0, 0, 0, 0];
@@ -999,10 +1000,23 @@ impl Search {
     /// the plan's own replies (E027).
     fn final_score(&self, plan: &Plan, memory: &[Reply]) -> i64 {
         let score = self.rate(&plan.end, memory, i64::MIN);
-        match &plan.own {
+        let worst = match &plan.own {
             Some(own) if !own.is_empty() => score.min(self.rate(&plan.end, own, i64::MIN)),
             _ => score,
+        };
+        let share = knob(34);
+        if share == 0 || worst.abs() > 5000 || plan.end.outcome().is_some() {
+            return worst;
         }
+        // The mean over every reply known, none of them worth more than 300
+        // points above the worst.
+        let turn = after_turn(&plan.end);
+        let (mut sum, mut n) = (0, 0);
+        for reply in memory.iter().chain(plan.own.iter().flatten()) {
+            sum += (self.value(&then_reply(&turn, &reply.commands)) + self.credit(&plan.end)).clamp(worst, worst + 300);
+            n += 1;
+        }
+        if n == 0 { worst } else { worst + (sum / n - worst) * share / 100 }
     }
 }
 
