@@ -505,7 +505,11 @@ export function GamePage({
     Stats === undefined || frame === undefined ? undefined : (
       <Stats frame={frame} seat={seat} interactive={playable} />
     );
-  const counter = frame === undefined ? null : (ownEntry(turnCounters, gameId)?.(frame) ?? null);
+  // A frame's turn is the one about to be played. The playback of a finished game shows what was
+  // played: the turn of the frame before, the one its caption names.
+  const countedFrame = over ? frames[Math.max(0, frameOfPosition(timeline, shown) - 1)] : frame;
+  const counter =
+    countedFrame === undefined ? null : (ownEntry(turnCounters, gameId)?.(countedFrame) ?? null);
   const Avatar = ownEntry(seatAvatars, gameId);
   const strip = (seat: number) => (
     <PlayerStrip

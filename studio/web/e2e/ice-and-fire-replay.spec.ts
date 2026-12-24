@@ -171,6 +171,13 @@ test('the analysis board keeps the slider off the map at every size', async ({ p
 test('a finished game is stepped through action by action, at every size', async ({ page }) => {
   test.setTimeout(240_000);
   await finishedGame(page);
+  // The turn counter is the caption's turn, all along the first two turns.
+  for (let i = 0; i < 7; i++) {
+    await page.keyboard.press('ArrowRight');
+    const turn = /^Turn (\d+)/.exec(await caption(page).innerText())?.[1];
+    await expect(page.locator('.turn-line')).toHaveText(`Turn ${turn} of 100`);
+  }
+  await page.keyboard.press('Home');
   await expect(caption(page)).toHaveText('Start');
   await page.getByRole('button', { name: 'Next action' }).click();
   await expect(caption(page)).toHaveText(/^Turn 1 · Red · 1 of \d+ · Train level 1 at/);
