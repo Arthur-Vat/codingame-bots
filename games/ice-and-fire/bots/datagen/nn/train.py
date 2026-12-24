@@ -4,6 +4,8 @@ Usage: train.py DATA[,DATA...] NAME key=val ...
   arch=base|emb|cnn  h=HIDDEN  d=DENSE  l=LAYERS  steps=N  b=BATCH  lr=RATE
   pos=1 pat=1 exp=1  which embeddings of `emb`   ev=1  add the hand-made evaluation
   lam=0  share of the search's score in the target   minutes=M  stop after
+  ext=1  the files are `datagen extend`'s (560 bytes), for sets near (reach
+         within 10, 20, 30 gold), cutoff, bigcut, closer
 Writes OUT/NAME.npz and prints the held-out log loss by game turn.
 """
 import sys, time, threading, queue, os
@@ -14,6 +16,9 @@ DT = np.dtype([('p', 'u1', (15, 18)), ('g', '<i2', (2,)), ('inc', '<i2', (2,)), 
                ('ev', '<i4'), ('score', '<i4'), ('game', '<u4'), ('res', 'i1'), ('exp', 'u1'), ('left', '<u2'),
                ('fl', 'u1'), ('k', 'u1'), ('pad', 'V2')])
 assert DT.itemsize == 308, DT.itemsize
+# A record of `datagen extend`: 14 more planes
+EXT = np.dtype(DT.descr + [('x', 'u1', (14, 18))])
+assert EXT.itemsize == 560, EXT.itemsize
 TYPES = 19  # 0 void, 1 neutral, 2 neutral spot, 3-10 mine (active empty, spot, inactive, tower, mine, L1, L2, L3), 11-18 theirs
 
 def planes(r):
@@ -56,7 +61,7 @@ def joints(b):
     nw, ne, sw, se = z[:, :-2, :-2], z[:, :-2, 2:], z[:, 2:, :-2], z[:, 2:, 2:]
     return b & ((n + s + w + e - (n & ne & e) - (e & se & s) - (s & sw & w) - (w & nw & n)) >= 2).reshape(-1, 144)
 
-def bitplanes(p, sets):
+def bitplanes(p, sets, q=None):
     valid, spots, ox, ax, oy, ay, ux, uy, l1, l2, l3, tw, mi, rx, ry = [p[:, i] for i in range(15)]
     n = valid & ~(ox | oy) & 1
     x1, x2, x3 = ux & ax & l1, ux & ax & l2, ux & ax & l3
@@ -78,11 +83,16 @@ def bitplanes(p, sets):
         jx, jy = joints(ax), joints(ay)
         out['more'] = [jx, jy, ry & jx, rx & jy, x1 & (fy >= 1), y1 & (fx >= 1), sx & (fy >= 1), sy & (fx >= 1), ax & spots & ~mi & 1, ay & spots & ~mi & 1,
                        ax & (fy >= 1) & ~gx & ~ux & 1, ay & (fx >= 1) & ~gy & ~uy & 1]
+    if q is not None:
+        e = [q[:, i] for i in range(14)]
+        out.update(near=e[:6], cutoff=e[6:8], bigcut=e[8:12], closer=e[12:14])
     return np.stack([np.asarray(b, np.uint8) for k in sets.split('+') for b in out[k]], 1)
 
 def feats(r, cnn=False, sets=None):
     p = planes(r); t, rme, rth = types(p)
-    if sets: return finish(r, dict(b=bitplanes(p, sets)))
+    if sets:
+        q = np.unpackbits(r['x'], axis=-1, bitorder='little') if 'x' in r.dtype.names else None
+        return finish(r, dict(b=bitplanes(p, sets, q)))
     c = CLS[t].reshape(-1, 12, 12); z = np.zeros((len(t), 14, 14), np.int32); z[:, 1:13, 1:13] = c
     pat = LUT[z[:, :-2, 1:-1] + C * z[:, 2:, 1:-1] + C * C * z[:, 1:-1, :-2] + C ** 3 * z[:, 1:-1, 2:]].reshape(-1, 144)
     ipos = ORB[None] * TYPES + t
@@ -130,7 +140,7 @@ def init(key, o):
         if o['exp']: P['exp'] = n((TYPES * 4, H), .05)
         P['d0'] = n((H + G, D), 1.4 / (H + G) ** .5); P['d1'] = n((D,), .1 / D ** .5)
     if o['arch'] == 'bits':
-        P['gw'] = n((G, H), .1); P['hb'] = jnp.full(H, .5); R = o['r']; NP = bitplanes(np.zeros((1, 15, 144), np.uint8), o['sets']).shape[1]
+        P['gw'] = n((G, H), .1); P['hb'] = jnp.full(H, .5); R = o['r']; NP = bitplanes(np.zeros((1, 15, 144), np.uint8), o['sets'], np.zeros((1, 14, 144), np.uint8) if o['ext'] else None).shape[1]
         P['B'] = jnp.concatenate([jnp.ones((ORBITS, 1)), n((ORBITS, R - 1), .3)], 1); P['V'] = n((NP, R, H), .03)
         Q = (2 * H if o['act'] == 'both' else H) + G; K = o['bk']
         if o['act'] != 'crelu' or K > 1 or o['e2']:
@@ -180,13 +190,14 @@ def net(P, f, o):
     return out
 
 def main():
-    global rng
+    global rng, DT
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work', ext=0)
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
+    if o['ext']: DT = EXT
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
-    fs = [np.memmap(p, dtype=DT, mode='r', shape=(os.path.getsize(p) // 308,)) for p in paths]
+    fs = [np.memmap(p, dtype=DT, mode='r', shape=(os.path.getsize(p) // DT.itemsize,)) for p in paths]
     tr = []; te = []; trg = []; teg = []
     big = sum(len(a) for a in fs) > o['pool'] * 1.6e6
     for i, a in enumerate(fs):
@@ -269,7 +280,7 @@ def main():
     pool = [None] * C
     def chunk(r):
         i = r.choice(len(fs), p=np.array([len(a) for a in fs]) / total); at = int(r.integers(0, max(1, len(fs[i]) - L)))
-        with open(paths[i], 'rb') as h: h.seek(at * 308); a = np.fromfile(h, DT, L)
+        with open(paths[i], 'rb') as h: h.seek(at * DT.itemsize); a = np.fromfile(h, DT, L)
         ok = (a['game'] % 25 != 0); g = np.flatnonzero(ok & (a['k'] == 1)); g = g[g < len(a) - 2]
         return a, np.flatnonzero(ok & (a['turn'] >= o['lo']) & ((a['k'] == 0) | (not o['drop']))), g[:0] if o['drop'] else g
     def renew():

@@ -277,6 +277,16 @@ train() {
   python3 -m venv target/venv
   target/venv/bin/pip install -q numpy jax optax
   files="$(find target/data -name 'data-*.bin' | sort | paste -sd, -)"
+  # ext=1: the fit takes the records with the engine's planes added, written
+  # in place of the originals to save disk.
+  if [[ " $line " == *" ext=1 "* ]]; then
+    cargo build --release --locked -p ice-and-fire-datagen
+    local file
+    for file in ${files//,/ }; do
+      "${CARGO_TARGET_DIR:-target}/release/ice-and-fire-datagen" extend "$file" "$file.ext" "$(nproc)"
+      mv "$file.ext" "$file"
+    done
+  fi
   timeout 330m target/venv/bin/python "$nn/train.py" "$files" "fit-$k" out=target/fit "${settings[@]}" 2>&1 | tee "target/fit/fit-$k.md"
   echo "::notice title=fit $k::$(tail -n 1 "target/fit/fit-$k.md")"
 }

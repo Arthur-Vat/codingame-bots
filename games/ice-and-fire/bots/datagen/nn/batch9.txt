@@ -1,0 +1,4 @@
+runs=51477363796,51509338102 arch=bits ev=0 h=64 d=32 r=8 drop=1 steps=60000 b=4096 lr=0.003 ext=1
+runs=51477363796,51509338102 arch=bits ev=0 h=64 d=32 r=8 drop=1 steps=60000 b=4096 lr=0.003 ext=1 sets=own+units+build+reach+strong+guard+front+tips+work+near+cutoff
+runs=51477363796,51509338102 arch=bits ev=0 h=64 d=32 r=8 drop=1 steps=60000 b=4096 lr=0.003 ext=1 sets=own+units+build+reach+strong+guard+front+tips+work+bigcut+closer
+runs=51477363796,51509338102 arch=bits ev=0 h=64 d=32 r=8 drop=1 steps=60000 b=4096 lr=0.003 ext=1 sets=own+units+build+reach+strong+guard+front+tips+work+near+cutoff+bigcut+closer
