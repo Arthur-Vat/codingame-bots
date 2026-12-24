@@ -104,7 +104,8 @@ def finish(r, d):
     big = np.stack([r['fl'] & 1, (r['fl'] >> 1) & 1 & ~(r['fl'] & 1)], 1).astype(np.float32)
     y = (r['res'].astype(np.float32) + 1) / 2; side = (r['fl'] & 8) > 0
     sc = np.where(r['fl'] & 4, np.clip(r['score'], -900, 900) / 100., np.nan).astype(np.float32)
-    return dict(d, side=side, g=g, ev=ev, big=big, y=y, s=s, sc=sc)
+    w = np.where(r['left'] > 0, r['left'] / 65535., y).astype(np.float32)
+    return dict(d, w=w, side=side, g=g, ev=ev, big=big, y=y, s=s, sc=sc)
 
 G = 11
 # Of the positions played, by game turn 6 to 14 (then the last): the slope,
@@ -192,7 +193,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., rhi=10, rk=1., hi=999, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
@@ -228,7 +229,7 @@ def main():
             # Results of the positions played, up to the turn rhi: rt times their loss, rk times that of their score.
             if o['rt']:
                 played = ~f['side'] & (f['s'] <= o['rhi']) & (f['big'].sum(1) == 0) & (f['y'] != .5)
-                sq = jnp.where(played, o['rk'] * sq + o['rt'] * optax.sigmoid_binary_cross_entropy(odds(z, f['s'], f['g'][:, 5]), y), sq)
+                sq = jnp.where(played, o['rk'] * sq + o['rt'] * optax.sigmoid_binary_cross_entropy(odds(z, f['s'], f['g'][:, 5]), f['w'] if o['td'] else y), sq)
             if o['side']: sq = sq * jnp.where(f['side'], 1., 1. / o['side'])
             if grouped and o['grp'] > 0:
                 n = o['b'] // 6 * 3; e3 = err[:n].reshape(-1, 3); k3 = ok[:n].reshape(-1, 3).all(1)
