@@ -747,8 +747,7 @@ fn the_search_plays_a_guide_that_starts_its_first_climb() {
     // Blue has no gold and no unit: the guided cell stays ours. Blue's land
     // starts at row 8, so that its income (48) cannot pay a chain of
     // trainings to red's HQ (8 cells) and the turn is no race to defend it.
-    // Red cannot pay a training, so only the guided step takes the cell.
-    let state = position(FACING_FAR, [9, 0], &[(0, 1, 1, 6, 3)]);
+    let state = position(FACING_FAR, [40, 0], &[(0, 1, 1, 6, 3)]);
     let step = Command::Move { id: 1, x: 6, y: 4 };
     // The objectives' term makes the guided cell worth far more than
     // anything else, so the plan played holds the guided step.
@@ -760,12 +759,10 @@ fn the_search_plays_a_guide_that_starts_its_first_climb() {
         quarters: 4,
         ..Guide::default()
     };
-    // Few enough tries that the search does not end on its own: the deep step
-    // that would follow knows nothing of the objectives' term.
     let limit = Limit {
         soft: None,
         hard: None,
-        max_evals: 60,
+        max_evals: 200,
         deep: None,
     };
     let mut opening = crate::opening_of(2);

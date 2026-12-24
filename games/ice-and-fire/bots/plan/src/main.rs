@@ -5,8 +5,8 @@
 //!
 //! A turn is a list of commands, the plan. The bot first looks for a lethal
 //! move or chain of trainings and plays it. Until the middle game (it can pay
-//! a chain of trainings to an enemy cell), and at most to game turn 5 (E189;
-//! turn 6 since E067), it plays the opening
+//! a chain of trainings to an enemy cell), and at most to game turn 3 (E220;
+//! turn 5 since E189), it plays the opening
 //! (`ice_and_fire_opening::planned` with the solo planner, E010): v003's
 //! opening by rules, with weights for a compact shape and a pull toward the
 //! enemy HQ chosen turn by turn by a beam search over our next 8 turns as if
@@ -32,7 +32,7 @@
 //! best plan and goes on from there (E220). The plan that scores best against the whole memory and
 //! its own replies (E027) is played; a plan whose replies the time cut is
 //! checked against them first, before the hard limit. Cuts are chains of up
-//! to 5 trainings (E014). The evaluation is a small network fitted on the
+//! to 7 trainings (E220). The evaluation is a small network fitted on the
 //! scores of the search itself and on the results of games ([`net`], E218,
 //! E219), with a share of the hand-made one before it ([`eval`], E220).
 //!

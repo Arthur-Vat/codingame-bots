@@ -178,8 +178,8 @@ pub(crate) const MEND_EVERY: usize = 2;
 /// final score of the plans whose replies were searched, less this margin in
 /// points, has its own replies left unsearched, and its first action banned
 /// as after a climb that learns nothing; the plan played still has its
-/// replies searched (E027). `None`: every new plan's replies are searched
-/// (v046). E220: 30 points.
+/// replies searched (E027), the deep step's choice included since E221.
+/// `None`: every new plan's replies are searched (v046). E220: 30 points.
 pub(crate) const SKIP_WEAK: Option<i64> = Some(30);
 /// E197: the steps of a climb, from its first, whose actions include the
 /// macro cuts (the cut finder was 12% of the search's work in E197's
@@ -1205,8 +1205,12 @@ impl Search {
         } else {
             Leaf::Think
         };
+        // A plan whose own replies were not searched is not compared
+        // (`SKIP_WEAK`): its score is known against the memory alone.
         let mut order: Vec<usize> = (0..plans.len())
-            .filter(|&index| index != today && scores[index].is_some())
+            .filter(|&index| {
+                index != today && scores[index].is_some() && plans[index].own.is_some()
+            })
             .collect();
         order.sort_by_key(|&index| std::cmp::Reverse(scores[index]));
         let candidates: Vec<usize> = std::iter::once(today)
