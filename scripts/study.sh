@@ -257,7 +257,7 @@ run() {
     local gen="${CHECKED[3]}" seed="${CHECKED[5]}" data="$src/games/ice-and-fire/bots/datagen/nn/play.net"
     if [[ -f $data ]]; then export CG_PLAY="$data,$data,-"; fi
     if ((seed >= 500)); then # playouts of E220's bot, from starts of turns 1 to 16
-      CG_LATE=16 CG_KNOBS=20=40,32=2,3=7,4=30,12=7 "$target_dir/release/ice-and-fire-datagen" early "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" "$data" 150 | tee "$base.md"
+      CG_LATE=16 CG_KNOBS=20=40,32=2,3=7,4=30,12=7,13=3 "$target_dir/release/ice-and-fire-datagen" early "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" "$data" 150 | tee "$base.md"
     elif ((seed >= 400)); then # games that draw each setting of factors.txt
       "$target_dir/release/ice-and-fire-datagen" factors "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" 800 "$src/games/ice-and-fire/bots/datagen/nn/factors.txt" | tee "$base.md"
     elif ((seed >= 300)); then # playouts from starts of turns 6 to 16
