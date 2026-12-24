@@ -110,3 +110,24 @@ too. Two more terms gain less (`goal` at 200% +3.8, `stuck` at 200% +2.7,
 ± 2.6): with 79 levels measured, about 4 leave their interval by chance. The
 others change nothing or lose, and none of the three other networks beats v049's
 (-9.3, +0.9 and -4.2 ± 3.0).
+
+## Comparing two plans of the same turn
+
+The network learns who wins. What the search needs is which of two plans of the
+same turn is better, so three copies of v049's network were trained 3,000 steps
+more on the same positions (the first one of each game played out in run
+51606075449): on the results as before, on the results and on pairs of plans of
+which one won and one lost, and on the pairs in place of the results.
+
+Pairs put in the right order, on games kept aside:
+
+| Turns | v049 | Results | Both | Pairs |
+|---|---|---|---|---|
+| 4-5 | 79.5% | 81.0% | 81.0% | 80.9% |
+| 6-7 | 77.6% | 78.4% | 78.5% | 78.6% |
+| 8-9 | 77.5% | 78.0% | 78.2% | 78.1% |
+| 10-12 | 79.6% | 79.3% | 79.7% | 79.8% |
+
+Learning from pairs is worth 0.5 point at most, and no loss was better at every
+turn. Learning who wins already teaches the order of two plans, so the idea is
+dropped without games.
