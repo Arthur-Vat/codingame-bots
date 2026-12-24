@@ -182,7 +182,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
@@ -214,7 +214,8 @@ def main():
         if o['tgt'] == 'score':
             ok = (f['big'].sum(1) == 0) & ~jnp.isnan(f['sc'])
             err = tau(z) - tau(jnp.nan_to_num(f['sc']))
-            sq = jnp.where(ok, err ** 2, 0.) * 10
+            sq = jnp.where(ok, err ** 2 * jnp.where(err > 0, o['over'], 1.), 0.) * 10
+            if o['side']: sq = sq * jnp.where(f['side'], 1., 1. / o['side'])
             if grouped and o['grp'] > 0:
                 n = o['b'] // 6 * 3; e3 = err[:n].reshape(-1, 3); k3 = ok[:n].reshape(-1, 3).all(1)
                 w = jnp.where(k3, ((e3 - e3.mean(1, keepdims=True)) ** 2).sum(1), 0.) * 10

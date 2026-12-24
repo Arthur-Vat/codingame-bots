@@ -207,6 +207,7 @@ fn bench(args: &[String]) {
     let n = bank.len() as f64;
     println!("{}: {} positions, {:.3} ms each, {:.2} us a try, {:.2} scored leaves a try, {:.3} us a leaf in all, check {score:x}, {} fresh of {calls}, {} bits",
         args[0].rsplit('/').next().unwrap_or(""), bank.len(), 1000.0 * best / n, 1e6 * best / n / tries as f64, calls as f64 / n / tries as f64, 1e6 * best / calls as f64, net::FRESH.with(|c| c.get()), net::BITS.with(|c| c.get()));
+        println!("largest sum {}", net::TOP.with(|t| t.get()));
 }
 
 /// duel NETA NETB PAIRS SEED THREADS TRIESA TRIESB: plays NETA against NETB
@@ -305,8 +306,124 @@ fn duel(args: &[String]) {
     );
 }
 
+fn parse(part: &str) -> Option<Command> {
+    let words: Vec<&str> = part.split_whitespace().collect();
+    let num = |i: usize| words.get(i).and_then(|w| w.parse::<u32>().ok());
+    let small = |i: usize| num(i).and_then(|n| u8::try_from(n).ok());
+    match words.first().copied()? {
+        "MOVE" => Some(Command::Move { id: num(1)?, x: small(2)?, y: small(3)? }),
+        "TRAIN" => Some(Command::Train { level: small(1)?, x: small(2)?, y: small(3)? }),
+        "BUILD" => {
+            let (x, y) = (small(2)?, small(3)?);
+            match words.get(1).copied()? {
+                "MINE" => Some(Command::BuildMine { x, y }),
+                "TOWER" => Some(Command::BuildTower { x, y }),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// The games of FILE, a line each: name, seed, and the answers of every ply, separated by `|`.
+fn games(file: &str) -> Vec<(String, Vec<State>, Vec<Vec<Command>>)> {
+    let text = std::fs::read_to_string(file).expect("games");
+    text.lines()
+        .map(|line| {
+            let mut parts = line.split('|');
+            let name = parts.next().expect("name").to_string();
+            let seed: i64 = parts.next().expect("seed").parse().expect("seed");
+            let map = ice_and_fire_referee::map::generate(seed as u64, ice_and_fire_referee::League::Bronze);
+            let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+            let (mut states, mut plays) = (Vec::new(), Vec::new());
+            for answer in parts {
+                if state.outcome().is_some() {
+                    break;
+                }
+                states.push(state.clone());
+                let commands: Vec<Command> = answer.split(';').filter_map(|c| parse(c.trim())).collect();
+                for &command in &commands {
+                    state.apply(command);
+                }
+                plays.push(commands);
+                state.end_turn();
+            }
+            states.push(state);
+            (name, states, plays)
+        })
+        .collect()
+}
+
+/// Red's share of points when NET plays both sides from `state`.
+fn playout(state: &State, tries: f64, rng: &mut Rng) -> f64 {
+    let mut state = state.clone();
+    let mut openings = [opening(rng, false), opening(rng, false)];
+    while state.outcome().is_none() {
+        let me = state.to_act();
+        let n = (tries * (0.7 + 0.6 * rng.unit())) as u64;
+        let limit = search::Limit { soft: None, hard: None, deep: None, max_evals: n };
+        let thought = search::think(&state, limit, &mut openings[me]);
+        for command in thought.commands {
+            state.apply(command);
+        }
+        state.end_turn();
+    }
+    match state.outcome() {
+        Some(Outcome::Win(0)) => 1.0,
+        Some(Outcome::Win(_)) => 0.0,
+        _ => 0.5,
+    }
+}
+
+/// rollout NET FILE N TRIES THREADS FROM TO: red's share of points in N games
+/// of NET against itself from every ply of the games of FILE, game turns FROM to TO.
+fn rollout(args: &[String]) {
+    let net = net::open(&args[0]);
+    let games = Arc::new(games(&args[1]));
+    let count: usize = args[2].parse().expect("n");
+    let tries: f64 = args[3].parse().expect("tries");
+    let threads: usize = args[4].parse().expect("threads");
+    let (from, to): (u32, u32) = (args[5].parse().expect("from"), args[6].parse().expect("to"));
+    let mut jobs = Vec::new();
+    for (g, (_, states, _)) in games.iter().enumerate() {
+        for (p, state) in states.iter().enumerate() {
+            if state.outcome().is_none() && (from..=to).contains(&(state.game_turn() as u32)) {
+                jobs.push((g, p));
+            }
+        }
+    }
+    let jobs = Arc::new(jobs);
+    let next = Arc::new(AtomicU64::new(0));
+    println!("game,ply,turn,seat,red");
+    let handles: Vec<_> = (0..threads)
+        .map(|_| {
+            let (jobs, games, next) = (jobs.clone(), games.clone(), next.clone());
+            std::thread::Builder::new()
+                .stack_size(64 << 20)
+                .spawn(move || {
+                    net::set(net);
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed) as usize;
+                        let Some(&(g, p)) = jobs.get(i) else { return };
+                        let state = &games[g].1[p];
+                        let mut rng = Rng(i as u64 * 7919 + 1);
+                        let sum: f64 = (0..count).map(|_| playout(state, tries, &mut rng)).sum();
+                        println!("{},{},{},{},{:.4}", games[g].0, p, state.game_turn(), state.to_act(), sum / count as f64);
+                    }
+                })
+                .expect("thread")
+        })
+        .collect();
+    for h in handles {
+        h.join().expect("join");
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args[1] == "rollout" {
+        return rollout(&args[2..]);
+    }
     if args[1] == "bench" {
         return bench(&args[2..]);
     }

@@ -12,7 +12,7 @@ pub const H: usize = 64;
 pub const D: usize = 32;
 pub const PLANES: usize = 51;
 /// 1 in the accumulator's fixed point.
-const ONE: f32 = 512.0;
+const ONE: f32 = 128.0;
 
 pub struct Net {
     ev: bool,
@@ -120,6 +120,7 @@ const ORBITS: usize = 78;
 thread_local! {
     /// The slot of the next leaves, below 16.
     pub static AT: std::cell::Cell<usize> = const { std::cell::Cell::new(15) };
+    pub static TOP: std::cell::Cell<u16> = const { std::cell::Cell::new(0) };
     pub static BITS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     static LAST: RefCell<[Last; SLOTS]> = const {
         RefCell::new([const { Last { id: 0, planes: [Bits::EMPTY; PLANES], acc: [0; H] } }; SLOTS])
@@ -272,6 +273,8 @@ impl Net {
                 }
                 *old = *new;
             }
+            let m = last.acc.iter().map(|a| a.unsigned_abs()).max().unwrap_or(0);
+            TOP.with(|t| t.set(t.get().max(m)));
             last.acc
         });
         let mut hidden = self.hb;
