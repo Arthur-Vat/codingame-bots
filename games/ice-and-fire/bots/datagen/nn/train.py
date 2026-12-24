@@ -49,6 +49,13 @@ def nb(b):
     z = np.zeros((len(b), 14, 14), np.uint8); z[:, 1:13, 1:13] = b.reshape(-1, 12, 12)
     return (z[:, :-2, 1:-1] + z[:, 2:, 1:-1] + z[:, 1:-1, :-2] + z[:, 1:-1, 2:]).reshape(-1, 144)
 
+def joints(b):
+    """The cells of b whose removal might cut off others (eval.rs, possibly_cut)."""
+    z = np.zeros((len(b), 14, 14), np.int8); z[:, 1:13, 1:13] = b.reshape(-1, 12, 12)
+    n, s, w, e = z[:, :-2, 1:-1], z[:, 2:, 1:-1], z[:, 1:-1, :-2], z[:, 1:-1, 2:]
+    nw, ne, sw, se = z[:, :-2, :-2], z[:, :-2, 2:], z[:, 2:, :-2], z[:, 2:, 2:]
+    return b & ((n + s + w + e - (n & ne & e) - (e & se & s) - (s & sw & w) - (w & nw & n)) >= 2).reshape(-1, 144)
+
 def bitplanes(p, sets):
     valid, spots, ox, ax, oy, ay, ux, uy, l1, l2, l3, tw, mi, rx, ry = [p[:, i] for i in range(15)]
     n = valid & ~(ox | oy) & 1
@@ -66,6 +73,11 @@ def bitplanes(p, sets):
     out['tips'] = [ax & (axn <= 1), ax & (axn == 2), ax & (axn == 4), ay & (ayn <= 1), ay & (ayn == 2), ay & (ayn == 4)]
     free = nb(valid & ~ox & 1), nb(valid & ~oy & 1)
     out['work'] = [x1 & (free[0] == 0), y1 & (free[1] == 0), x1 & (nb(ux) >= 1), y1 & (nb(uy) >= 1), (x2 | x3) & (free[0] == 0), (y2 | y3) & (free[1] == 0)]
+    sx, sy = x2 | x3, y2 | y3
+    if 'more' in sets:
+        jx, jy = joints(ax), joints(ay)
+        out['more'] = [jx, jy, ry & jx, rx & jy, x1 & (fy >= 1), y1 & (fx >= 1), sx & (fy >= 1), sy & (fx >= 1), ax & spots & ~mi & 1, ay & spots & ~mi & 1,
+                       ax & (fy >= 1) & ~gx & ~ux & 1, ay & (fx >= 1) & ~gy & ~uy & 1]
     return np.stack([np.asarray(b, np.uint8) for k in sets.split('+') for b in out[k]], 1)
 
 def feats(r, cnn=False, sets=None):
@@ -111,7 +123,8 @@ def init(key, o):
     if o['arch'] == 'bits':
         P['gw'] = n((G, H), .1); P['hb'] = jnp.full(H, .5); R = o['r']; NP = bitplanes(np.zeros((1, 15, 144), np.uint8), o['sets']).shape[1]
         P['B'] = jnp.concatenate([jnp.ones((ORBITS, 1)), n((ORBITS, R - 1), .3)], 1); P['V'] = n((NP, R, H), .03)
-        P['d0'] = n((H + G, D), 1.4 / (H + G) ** .5); P['d1'] = n((D,), .1 / D ** .5)
+        if D: P['d0'] = n((H + G, D), 1.4 / (H + G) ** .5); P['d1'] = n((D,), .1 / D ** .5)
+        else: P['d1'] = n((H + G,), .1 / (H + G) ** .5)
     if o['arch'] == 'cnn':
         P['gw'] = n((G, H), .3); P['c0'] = n((3, 3, TYPES + 2, H), .3)
         for i in range(1, o['l']): P[f'c{i}'] = n((3, 3, H, H), 1. / (3 * H ** .5))
@@ -119,6 +132,7 @@ def init(key, o):
     return P
 
 def net(P, f, o):
+    f = dict(f, g=f['g'] * o['gm'])
     ph = jnp.clip((f['s'] - 4) / 2, 0, 6.999); i = ph.astype(int); fr = ph - i
     lerp = lambda t: t[i] * (1 - fr) + t[i + 1] * fr
     out = lerp(P['bias']) + f['big'] @ P['bigw']
@@ -134,7 +148,7 @@ def net(P, f, o):
         z = f['b'].astype(jnp.float32).reshape(-1, 144) @ P['B'][ORB]
         h = f['g'] @ P['gw'] + P['hb'] + z.reshape(N, -1) @ P['V'].reshape(-1, P['V'].shape[-1])
         q = jnp.concatenate([crelu(h), f['g']], 1)
-        out = out + jax.nn.relu(q @ P['d0']) @ P['d1']
+        out = out + (jax.nn.relu(q @ P['d0']) if o['d'] else q) @ P['d1']
     if o['arch'] == 'cnn':
         x = f['x']; v = 1 - x[..., :1]; h = x
         for l in range(o['l']):
@@ -149,10 +163,10 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, tgt='score', grp=1., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, tgt='score', tau=3., gmask='', grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
-    rng = np.random.default_rng(o['seed'])
+    rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
     fs = [np.memmap(p, dtype=DT, mode='r', shape=(os.path.getsize(p) // 308,)) for p in paths]
     tr = []; te = []; trg = []; teg = []
     for i, a in enumerate(fs):
@@ -172,7 +186,7 @@ def main():
         rows = np.concatenate(parts); back = np.empty(len(rows), DT); back[order] = rows
         return feats(back, cnn, o['sets'] if o['arch'] == 'bits' else None)
     P = init(jax.random.PRNGKey(o['seed']), o)
-    tau = lambda x: jnp.tanh(x / 3)
+    tau = lambda x: jnp.tanh(x / o['tau']) * o['tau'] / 3
     def loss(P, f):
         z = net(P, f, o); y = f['y']
         if o['tgt'] == 'score':
@@ -188,6 +202,10 @@ def main():
         if o['lam'] > 0:
             t = jax.nn.sigmoid(1.6 * jnp.nan_to_num(f['sc'])); y = jnp.where(jnp.isnan(f['sc']), y, (1 - o['lam']) * y + o['lam'] * t)
         return optax.sigmoid_binary_cross_entropy(z, y)
+    gm = np.ones(G, np.float32)
+    for k in o['gmask'].split('+'):
+        if k: gm[int(k)] = 0
+    o['gm'] = gm
     if o['tgt'] == 'score':
         P['kz'] = jnp.array(2.); P['e'] = P['e'] / 2
         base = lambda f, z: jnp.where((f['big'].sum(1) == 0) & ~jnp.isnan(f['sc']), (tau(z) - tau(jnp.nan_to_num(f['sc']))) ** 2, 0.) * 10
@@ -227,7 +245,7 @@ def main():
             if grouped: ix = np.concatenate([triple(trg[rng.integers(0, len(trg), o['b'] // 6)]), ix])
             q.put(get(ix))
     threading.Thread(target=feed, daemon=True).start()
-    print(name, {k: v for k, v in o.items()}, 'train', len(tr), 'test', len(te), 'params', sum(v.size for v in jax.tree.leaves(P)), flush=True)
+    print(name, {k: v for k, v in o.items() if k != 'gm'}, 'train', len(tr), 'test', len(te), 'params', sum(v.size for v in jax.tree.leaves(P)), flush=True)
     t = time.time(); av = None
     for i in range(o['steps']):
         P, st, l = step(P, st, q.get()); l = float(l); av = l if av is None else .995 * av + .005 * l

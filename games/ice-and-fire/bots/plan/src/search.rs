@@ -590,6 +590,7 @@ impl Search {
         }
         let credit = self.credit(end);
         if memory.is_empty() {
+            crate::net::AT.with(|a| a.set(15));
             crate::net::observe();
             let value = match crate::net::get() {
                 Some(net) => crate::net::after(net, end, self.me),
@@ -608,6 +609,7 @@ impl Search {
         let first = self.killer.get().min(memory.len() - 1);
         let order = std::iter::once(first).chain((0..memory.len()).filter(move |&i| i != first));
         for index in order {
+            crate::net::AT.with(|a| a.set(index.min(14)));
             let value = self.value(&then_reply(&turn, &memory[index].commands));
             if value < worst {
                 worst = value;

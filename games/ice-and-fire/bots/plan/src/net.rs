@@ -65,9 +65,16 @@ struct Last {
     acc: [i16; H],
 }
 
+/// Accumulators kept: for each side to act, one a reply of the memory (its
+/// leaves differ by our plan's changes alone) and one for the other leaves.
+const SLOTS: usize = 2 * 16;
+
 thread_local! {
-    static LAST: RefCell<[Last; 2]> = const {
-        RefCell::new([const { Last { id: 0, planes: [Bits::EMPTY; PLANES], acc: [0; H] } }; 2])
+    /// The slot of the next leaves, below 16.
+    pub static AT: std::cell::Cell<usize> = const { std::cell::Cell::new(15) };
+    pub static BITS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    static LAST: RefCell<[Last; SLOTS]> = const {
+        RefCell::new([const { Last { id: 0, planes: [Bits::EMPTY; PLANES], acc: [0; H] } }; SLOTS])
     };
 }
 
@@ -193,7 +200,7 @@ impl Net {
         let me = state.to_act();
         let turned = |cell: usize| if me == 0 { cell } else { CELLS - 1 - cell };
         let acc = LAST.with(|last| {
-            let last = &mut last.borrow_mut()[me];
+            let last = &mut last.borrow_mut()[AT.with(|a| a.get()) * 2 + me];
             if last.id != self.id {
                 *last = Last { id: self.id, planes: [Bits::EMPTY; PLANES], acc: [0; H] };
             }
@@ -201,6 +208,8 @@ impl Net {
                 if old == new {
                     continue;
                 }
+
+                BITS.with(|b| b.set(b.get() + u64::from((new.and_not(*old) | old.and_not(*new)).count())));
                 for cell in new.and_not(*old).iter() {
                     let row = &self.w[p * CELLS + turned(cell)];
                     for (a, w) in last.acc.iter_mut().zip(row) {
@@ -264,6 +273,38 @@ fn with(net: &Net, state: &State) -> i64 {
 
 /// The score for `seat` of `state`, the start of a turn.
 pub fn leaf(net: &Net, state: &State, seat: usize) -> i64 {
+    use crate::eval::{eval_key, EVAL_SLOTS};
+    let (mut key, hash) = eval_key(state, seat);
+    key[44] |= (net.id as u64) << 8;
+    let slot = (hash as usize) & (EVAL_SLOTS - 1);
+    let hit = CACHE.with(|cache| {
+        let (k, v) = &cache.borrow()[slot];
+        (*k == key).then_some(*v)
+    });
+    if let Some(value) = hit {
+        return value;
+    }
+    let value = fresh(net, state, seat);
+    CACHE.with(|cache| cache.borrow_mut()[slot] = (key, value));
+    value
+}
+
+type Slot = ([u64; crate::eval::KEY_WORDS], i64);
+
+thread_local! {
+    static CACHE: RefCell<Vec<Slot>> =
+        RefCell::new(vec![([u64::MAX; crate::eval::KEY_WORDS], 0); crate::eval::EVAL_SLOTS]);
+    pub static KEEP: RefCell<Option<Vec<State>>> = const { RefCell::new(None) };
+    pub static FRESH: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+fn fresh(net: &Net, state: &State, seat: usize) -> i64 {
+    FRESH.with(|c| c.set(c.get() + 1));
+    KEEP.with(|k| {
+        if let Some(kept) = k.borrow_mut().as_mut() {
+            kept.push(state.clone());
+        }
+    });
     use ice_and_fire_tactics::eval::{can_take_hq_now, WIN};
     if net.ev || state.outcome().is_some() {
         let hand = crate::eval::eval(state, seat);
@@ -365,4 +406,54 @@ thread_local! {
 
 pub fn observe() {
     CALLS.with(|c| c.set(c.get() + 1));
+}
+
+/// Times the parts of a leaf's score on `leaves`, in a search's order.
+#[allow(dead_code)]
+pub fn micro(net: &Net, leaves: &[State]) {
+    use std::hint::black_box;
+    use std::time::Instant;
+    let time = |name: &str, f: &dyn Fn(&State)| {
+        let mut best = f64::MAX;
+        for _ in 0..5 {
+            let now = Instant::now();
+            for s in leaves {
+                f(black_box(s));
+            }
+            best = best.min(now.elapsed().as_secs_f64());
+        }
+        println!("{name}: {:.3} us", 1e6 * best / leaves.len() as f64);
+    };
+    time("clone", &|s| {
+        black_box(s.clone());
+    });
+    time("clone and end the turn", &|s| {
+        let mut t = s.clone();
+        t.end_turn();
+        black_box(t);
+    });
+    time("both reaches", &|s| {
+        black_box(both(s));
+    });
+    time("can win now", &|s| {
+        black_box(ice_and_fire_tactics::eval::can_take_hq_now(s, s.to_act()));
+    });
+    time("points", &|s| {
+        let (m, r) = both(s);
+        black_box(net.points(s, m, r));
+    });
+    time("planes and reaches", &|s| {
+        let (_, r) = both(s);
+        black_box(planes(s, r));
+    });
+    time("globals and reaches", &|s| {
+        let (m, r) = both(s);
+        black_box(globals(s, m, r));
+    });
+    time("key", &|s| {
+        black_box(crate::eval::eval_key(s, 0));
+    });
+    time("fresh", &|s| {
+        black_box(fresh(net, s, s.to_act()));
+    });
 }

@@ -175,8 +175,7 @@ fn bench(args: &[String]) {
         while state.outcome().is_none() {
             let me = state.to_act();
             let turn = state.game_turn();
-            let deadline = (turn < 6).then(|| Instant::now() + Duration::from_secs_f64(0.002));
-            let limit = search::Limit { soft: deadline, hard: deadline, deep: None, max_evals: 150 };
+            let limit = search::Limit { soft: None, hard: None, deep: None, max_evals: 150 };
             if turn >= 6 {
                 bank.push(state.clone());
             }
@@ -194,6 +193,7 @@ fn bench(args: &[String]) {
     for _ in 0..3 {
         net::set(net);
         net::CALLS.with(|c| c.set(0));
+        net::FRESH.with(|c| c.set(0));
         score = 0;
         let now = Instant::now();
         for state in &bank {
@@ -205,8 +205,8 @@ fn bench(args: &[String]) {
         calls = net::CALLS.with(|c| c.get());
     }
     let n = bank.len() as f64;
-    println!("{}: {} positions, {:.3} ms each, {:.2} us a try, {:.2} scored leaves a try, {:.3} us a leaf in all, check {score:x}",
-        args[0].rsplit('/').next().unwrap_or(""), bank.len(), 1000.0 * best / n, 1e6 * best / n / tries as f64, calls as f64 / n / tries as f64, 1e6 * best / calls as f64);
+    println!("{}: {} positions, {:.3} ms each, {:.2} us a try, {:.2} scored leaves a try, {:.3} us a leaf in all, check {score:x}, {} fresh of {calls}, {} bits",
+        args[0].rsplit('/').next().unwrap_or(""), bank.len(), 1000.0 * best / n, 1e6 * best / n / tries as f64, calls as f64 / n / tries as f64, 1e6 * best / calls as f64, net::FRESH.with(|c| c.get()), net::BITS.with(|c| c.get()));
 }
 
 /// duel NETA NETB PAIRS SEED THREADS TRIESA TRIESB: plays NETA against NETB
@@ -299,6 +299,28 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args[1] == "bench" {
         return bench(&args[2..]);
+    }
+    if args[1] == "micro" {
+        let net = net::open(&args[2]);
+        net::set(net);
+        let mut leaves = Vec::new();
+        let map = ice_and_fire_referee::map::generate(9001, ice_and_fire_referee::League::Bronze);
+        let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+        let mut openings = [opening(&mut Rng(0), false), opening(&mut Rng(0), false)];
+        while state.outcome().is_none() {
+            let me = state.to_act();
+            let limit = search::Limit { soft: None, hard: None, deep: None, max_evals: 150 };
+            net::KEEP.with(|k| *k.borrow_mut() = (state.game_turn() >= 8).then(Vec::new));
+            let commands = search::think(&state, limit, &mut openings[me]).commands;
+            leaves.extend(net::KEEP.with(|k| k.borrow_mut().take()).unwrap_or_default());
+            for command in commands {
+                state.apply(command);
+            }
+            state.end_turn();
+        }
+        println!("{} leaves", leaves.len());
+        net::micro(net.expect("a net"), &leaves);
+        return;
     }
     if args[1] == "duel" {
         return duel(&args[2..]);
