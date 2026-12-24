@@ -259,11 +259,12 @@ speed_is "$uttt" games/uttt/engine/src/lib.rs
 speed_is "$uttt" games/uttt/engine/examples/speed.rs
 speed_is "$uttt" games/uttt/bots/mcts/src/nnue_weights.rs
 speed_is "$uttt" crates/cg-search/src/lib.rs
-for dir in engine tactics opening policy referee bots/plan; do
+for dir in early engine tactics opening policy referee bots/plan; do
   speed_is "$ice" "games/ice-and-fire/$dir/src/lib.rs"
 done
 speed_is "$ice" games/ice-and-fire/bots/plan/speed-bank.txt
-speed_is "$ice" crates/cg-arena/src/lib.rs
+speed_is "$both" crates/cg-arena/src/lib.rs
+speed_is "$uttt" games/uttt/referee/src/lib.rs
 for file in crates/cg-core/src/lib.rs crates/cg-pack/src/lib.rs Cargo.toml Cargo.lock rust-toolchain.toml \
   scripts/speed-compare.sh .github/workflows/speed.yml; do
   speed_is "$both" "$file"
@@ -277,6 +278,77 @@ speed_is '[]' games/ice-and-fire/bots/plan/src/net/tests.rs games/uttt/engine/te
 speed_is '[]' games/uttt/bots/mcts/src/main.rs games/ice-and-fire/bots/bronze/src/main.rs
 speed_is '[]' .github/workflows/ci.yml scripts/ci-scopes.sh scripts/tests/speed-compare-test.sh crates/cg-bundler/src/lib.rs
 status_is 2 speed --all
+
+# The speed mode's list cannot go stale: every workspace crate that a timing
+# program is built from, as the Cargo.toml files say, must select its game.
+
+# The folders of the crate's path dependencies, one a line; with `dev`, its
+# dev-dependencies too.
+path_deps() { # path_deps <crate folder> [dev]
+  local name path
+  awk -v dev="${2:-}" '
+    /^\[/ {
+      wanted = $0 ~ /^\[(target\..*\.)?(build-)?dependencies[].]/ ||
+        (dev != "" && $0 ~ /^\[(target\..*\.)?dev-dependencies[].]/)
+      # [dependencies.name]: the section itself names the dependency.
+      if (wanted && $0 ~ /dependencies\./) {
+        name = $0; sub(/.*dependencies\./, "", name); sub(/\].*/, "", name); print name
+        wanted = 0
+      }
+      next
+    }
+    wanted && /^[A-Za-z0-9_-]+/ { name = $0; sub(/[ .=].*/, "", name); print name }
+  ' "$1/Cargo.toml" | while read -r name; do
+    # A workspace crate has its path in the root Cargo.toml, or inline.
+    path="$(sed -n "s/^$name *=.*path *= *\"\([^\"]*\)\".*/\1/p" Cargo.toml)"
+    if [[ -z $path ]]; then
+      path="$(sed -n "s/^$name *=.*path *= *\"\([^\"]*\)\".*/\1/p" "$1/Cargo.toml")"
+      [[ -z $path ]] || path="$(realpath -m --relative-to=. "$1/$path")"
+    fi
+    [[ -z $path ]] || echo "$path"
+  done
+}
+
+# The crate and every workspace crate it depends on, transitively; `dev` adds
+# the dev-dependencies of the crate itself only, as cargo builds an example.
+closure() { # closure <crate folder> [dev]
+  local -a queue
+  local -A seen=(["$1"]=1)
+  local dir next
+  mapfile -t queue < <(path_deps "$1" "${2:-}")
+  echo "$1"
+  while ((${#queue[@]} > 0)); do
+    dir=${queue[0]}
+    queue=("${queue[@]:1}")
+    [[ -z ${seen[$dir]:-} ]] || continue
+    seen["$dir"]=1
+    echo "$dir"
+    while read -r next; do queue+=("$next"); done < <(path_deps "$dir")
+  done
+}
+
+speed_selects() { # speed_selects <game> <file>
+  local actual
+  checks=$((checks + 1))
+  actual="$(GAMES_DIR="$tmp_dir/speed-games" "$script" speed "$2" 2>/dev/null)" || actual=failed
+  if [[ $actual != *"\"$1\""* ]]; then fail "speed $2: it is built into $1's timing programs, got '$actual'"; fi
+}
+
+# The programs of speed-compare.sh: the engine's speed example of each game
+# (with its dev-dependencies) and Ice and Fire's plan bot.
+mapfile -t uttt_crates < <(closure games/uttt/engine dev)
+mapfile -t ice_crates < <({
+  closure games/ice-and-fire/engine dev
+  closure games/ice-and-fire/bots/plan
+} | sort -u)
+for dir in "${uttt_crates[@]}"; do speed_selects uttt "$dir/src/lib.rs"; done
+for dir in "${ice_crates[@]}"; do speed_selects ice-and-fire "$dir/src/lib.rs"; done
+# The derivation reads something: crates reached only through others are there.
+checks=$((checks + 1))
+if [[ " ${ice_crates[*]} " != *" games/ice-and-fire/early "* || " ${ice_crates[*]} " != *" crates/cg-arena "* ||
+  " ${uttt_crates[*]} " != *" crates/cg-search "* || " ${uttt_crates[*]} " != *" games/uttt/referee "* ]]; then
+  fail "the derived crates lack some: ice-and-fire ${ice_crates[*]}; uttt ${uttt_crates[*]}"
+fi
 
 # ---- results ----
 

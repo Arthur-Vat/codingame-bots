@@ -72,16 +72,19 @@
 #   speed=["id",...]      (compact JSON, sorted)
 # A game is listed when a FILE is one its timing programs
 # (scripts/speed-compare.sh) are built from:
-#   uttt          games/uttt/engine/, the MCTS bot's nnue_weights.rs (the
-#                 example includes it), crates/cg-core, cg-search and cg-pack
-#   ice-and-fire  games/ice-and-fire/{engine,tactics,opening,policy,referee}/
-#                 and bots/plan/, crates/cg-core, cg-pack and cg-arena (the
-#                 referee, which the engine's example links, uses it)
+#   uttt          games/uttt/{engine,referee}/, the MCTS bot's
+#                 nnue_weights.rs (the example includes it), crates/cg-arena,
+#                 cg-core, cg-pack and cg-search
+#   ice-and-fire  games/ice-and-fire/{early,engine,opening,policy,referee,
+#                 tactics}/ and bots/plan/, crates/cg-arena, cg-core and cg-pack
 #   both          the root Cargo.toml and Cargo.lock, rust-toolchain(.toml),
 #                 .cargo/, scripts/speed-compare.sh and
 #                 .github/workflows/speed.yml
-# Markdown, tests.rs files and tests/ folders select nothing. A new game is
-# added here when speed-compare.sh learns it.
+# Those are the workspace crates the programs depend on, dev-dependencies of the
+# example's crate included; scripts/tests/ci-scopes-test.sh derives them from
+# the Cargo.toml files and fails when this list lacks one. Markdown, tests.rs
+# files and tests/ folders select nothing. A new game is added here (and to the
+# test) when speed-compare.sh learns it.
 #
 # results: the verdict of an aggregate job (`CI passed`, `SPRT passed`). The
 # environment variable NEEDS holds the JSON of `${{ toJSON(needs) }}`. Each
@@ -382,17 +385,18 @@ mode_speed() {
       *.md | */tests.rs | */tests/*) ;;
       Cargo.toml | Cargo.lock | rust-toolchain | rust-toolchain.toml | .cargo/* | \
         scripts/speed-compare.sh | .github/workflows/speed.yml | \
-        crates/cg-core/* | crates/cg-pack/*)
+        crates/cg-arena/* | crates/cg-core/* | crates/cg-pack/*)
         flag_game ice-and-fire
         flag_game uttt
         ;;
-      crates/cg-search/* | games/uttt/engine/* | games/uttt/bots/mcts/src/nnue_weights.rs)
+      crates/cg-search/* | games/uttt/engine/* | games/uttt/referee/* | \
+        games/uttt/bots/mcts/src/nnue_weights.rs)
         flag_game uttt
         ;;
-      crates/cg-arena/*) flag_game ice-and-fire ;;
-      games/ice-and-fire/engine/* | games/ice-and-fire/tactics/* | \
+      games/ice-and-fire/early/* | games/ice-and-fire/engine/* | \
         games/ice-and-fire/opening/* | games/ice-and-fire/policy/* | \
-        games/ice-and-fire/referee/* | games/ice-and-fire/bots/plan/*)
+        games/ice-and-fire/referee/* | games/ice-and-fire/tactics/* | \
+        games/ice-and-fire/bots/plan/*)
         flag_game ice-and-fire
         ;;
     esac
