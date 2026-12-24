@@ -46,7 +46,8 @@ use ice_and_fire_tactics::cut::FxHasher;
 use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, generate_with, xy, Action, CUT_LENGTH, MACRO_CUTS};
-use crate::eval::{eval, eval_with, TERMS};
+use crate::eval::{eval_with, TERMS};
+use crate::net;
 use crate::strategy::Guide;
 
 #[cfg(feature = "analysis")]
@@ -590,7 +591,8 @@ impl Search {
         }
         let credit = self.credit(end);
         if memory.is_empty() {
-            return self.value(end).saturating_add(credit);
+            net::follow(usize::MAX);
+            return self.value(&after_turn(end)).saturating_add(credit);
         }
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
@@ -600,6 +602,7 @@ impl Search {
             let order =
                 std::iter::once(first).chain((0..memory.len()).filter(move |&i| i != first));
             for index in order {
+                net::follow(index);
                 worst = worst.min(self.value(&then_reply(&turn, &memory[index].commands)));
                 if worst <= bound {
                     self.killer.set(index);
@@ -607,7 +610,8 @@ impl Search {
                 }
             }
         } else {
-            for reply in memory {
+            for (index, reply) in memory.iter().enumerate() {
+                net::follow(index);
                 worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
                 if worst <= bound {
                     break;
@@ -631,7 +635,7 @@ impl Search {
     fn value(&self, state: &State) -> i64 {
         let base = match &self.style {
             Some(weights) => eval_with(state, self.me, weights),
-            None => eval(state, self.me),
+            None => net::score(state, self.me),
         };
         match &self.guide {
             Some(guide) if state.outcome().is_none() => base + guide.term(state, self.me),

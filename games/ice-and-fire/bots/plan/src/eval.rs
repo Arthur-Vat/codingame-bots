@@ -1,4 +1,8 @@
-//! The bot's evaluation of a state, from the point of view of `seat`.
+//! The bot's hand-made evaluation of a state, from the point of view of
+//! `seat`. The network of [`crate::net`] scores the search's leaves in its
+//! place since E218; it still scores finished games, and the analysis modes
+//! read its terms. The searches, the actions and the network use the counts
+//! made here ([`reach`], [`threatened`], [`exposed_cut`]).
 //!
 //! It starts as the shared static evaluation
 //! (`ice_and_fire_tactics::eval::evaluate`: what each side has, the threat to
@@ -1579,9 +1583,9 @@ pub fn eval(state: &State, seat: usize) -> i64 {
 }
 
 /// Slots of the cache of [`eval`], a power of two.
-const EVAL_SLOTS: usize = 1 << 12;
+pub(crate) const EVAL_SLOTS: usize = 1 << 12;
 /// Words of an [`eval`] key.
-const KEY_WORDS: usize = 45;
+pub(crate) const KEY_WORDS: usize = 45;
 
 thread_local! {
     /// [`eval`] by everything it reads of the position (an exact key, so a
@@ -1591,7 +1595,7 @@ thread_local! {
 }
 
 /// The exact key of `state` seen from `seat`, and its hash.
-fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
+pub(crate) fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
     let mut k = [0u64; KEY_WORDS];
     let mut i = 0;
     let mut put = |b: Bits| {
