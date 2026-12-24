@@ -591,7 +591,7 @@ impl Search {
         let credit = self.credit(end);
         if memory.is_empty() {
             crate::net::AT.with(|a| a.set(15));
-            crate::net::observe();
+            crate::net::observe(&after_turn(end));
             let value = match crate::net::get() {
                 Some(net) => crate::net::after(net, end, self.me),
                 None => eval(end, self.me),
@@ -639,7 +639,7 @@ impl Search {
     /// The evaluation of `state` for us, with the objectives' term of the
     /// guide (E077).
     fn value(&self, state: &State) -> i64 {
-        crate::net::observe();
+        crate::net::observe(state);
         if let Some(net) = crate::net::get() {
             return crate::net::leaf(net, state, self.me);
         }

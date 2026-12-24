@@ -386,28 +386,25 @@ fn main() {
                             };
                             if turn >= 6 {
                                 net::sample(rng.next());
+                                net::evenly(rng.next());
                             }
                             net::set(nets[plays[me]]);
                             let thought = search::think(&state, limit, &mut openings[me]);
                             net::set(label);
                             let score = thought.score.filter(|_| same[plays[me]]);
-                            let mut leaves: Vec<(usize, State)> = net::sampled()
+                            // One near-best leaf of our plans, three drawn evenly.
+                            let near = net::sampled().into_iter().take(1);
+                            let leaves: Vec<State> = net::drawn()
                                 .into_iter()
-                                .enumerate()
-                                .filter_map(|(k, l)| l.filter(|l| l.outcome().is_none()).map(|l| (k, l)))
+                                .chain(near)
+                                .flatten()
+                                .filter(|l| l.outcome().is_none())
                                 .collect();
-                            // Our plans' leaves are kept as a whole group of
-                            // three or not at all.
-                            if leaves.iter().filter(|(k, _)| *k < 3).count() < 3 {
-                                leaves.retain(|(k, _)| *k == 3);
-                            }
-                            for (k, leaf) in leaves {
+                            for leaf in leaves {
                                 let limit = search::Limit { soft: None, hard: None, deep: None, max_evals: side_tries };
                                 let seat = leaf.to_act();
                                 let found = search::think(&leaf, limit, &mut openings[seat]);
-                                let mut row = record(&leaf, game as u32, true, found.score, true);
-                                row[305] = if k < 3 { k as u8 + 1 } else { 0 };
-                                rows.push((seat, row));
+                                rows.push((seat, record(&leaf, game as u32, true, found.score, true)));
                             }
                             if turn >= 4 {
                                 rows.push((me, record(&state, game as u32, weak || cut, score, false)));

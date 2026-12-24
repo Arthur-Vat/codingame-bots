@@ -408,8 +408,38 @@ thread_local! {
     pub static CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
-pub fn observe() {
+pub fn observe(state: &State) {
     CALLS.with(|c| c.set(c.get() + 1));
+    EVEN.with(|s| {
+        if let Some((seen, rng, kept)) = s.borrow_mut().as_mut() {
+            if state.outcome().is_some() {
+                return;
+            }
+            *seen += 1;
+            for slot in kept.iter_mut() {
+                *rng ^= *rng << 13;
+                *rng ^= *rng >> 7;
+                *rng ^= *rng << 17;
+                if (*rng >> 11) % *seen == 0 {
+                    *slot = Some(state.clone());
+                }
+            }
+        }
+    });
+}
+
+type Even = (u64, u64, [Option<State>; 3]);
+thread_local! {
+    static EVEN: RefCell<Option<Even>> = const { RefCell::new(None) };
+}
+
+/// Starts to draw three leaves evenly among all those scored.
+pub fn evenly(seed: u64) {
+    EVEN.with(|s| *s.borrow_mut() = Some((0, seed | 1, [const { None }; 3])));
+}
+
+pub fn drawn() -> [Option<State>; 3] {
+    EVEN.with(|s| s.borrow_mut().take().map_or([const { None }; 3], |x| x.2))
 }
 
 /// Times the parts of a leaf's score on `leaves`, in a search's order.
