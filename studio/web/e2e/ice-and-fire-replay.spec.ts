@@ -215,8 +215,12 @@ test.describe('the drawings', () => {
   // routes below: it is blocked, and the document gets its headers here.
   test.use({ serviceWorkers: 'block' });
 
-  /** Serves every drawing `delay` ms late, but those `broken`, which fail; gives the list asked for. */
-  async function lateDrawings(page: Page, delay: number, broken = /^$/): Promise<string[]> {
+  /** Serves every drawing once `until` is done, but those `broken`, which fail; gives the list asked for. */
+  async function lateDrawings(
+    page: Page,
+    until: Promise<unknown>,
+    broken = /^$/,
+  ): Promise<string[]> {
     const asked: string[] = [];
     await page.route('**/*', async (route) => {
       const url = route.request().url();
@@ -235,14 +239,20 @@ test.describe('the drawings', () => {
       if (!url.endsWith('.svg')) return route.continue();
       asked.push(url);
       if (broken.test(url)) return route.abort();
-      await new Promise((resolve) => setTimeout(resolve, delay));
+      await until;
       await route.continue();
     });
     return asked;
   }
 
   test('a cell never changes before the unit that takes it is drawn', async ({ page }) => {
-    const asked = await lateDrawings(page, 400);
+    let send = () => {};
+    const asked = await lateDrawings(page, new Promise<void>((resolve) => (send = resolve)));
+    // The board's limit (DRAWING_LIMIT_MS) is another test's: here a slow machine must not reach it.
+    await page.addInitScript(`(() => {
+      const wait = window.setTimeout;
+      window.setTimeout = (run, ms, ...rest) => wait(run, ms === 1000 ? 60000 : ms, ...rest);
+    })()`);
     await openRecord(page);
     await expect(caption(page)).toHaveText('Start');
     // Every frame painted from here on: the ground of the cell (1, 0), and its unit's drawing.
@@ -259,8 +269,11 @@ test.describe('the drawings', () => {
       };
       look();
     })()`);
-    // At once: the drawings are still on their way.
+    // The drawings are still on their way, and come once the key has been pressed and frames painted.
     await page.keyboard.press('ArrowRight');
+    const painted = await page.evaluate<number>('window.seen.length');
+    await page.waitForFunction(`window.seen.length > ${painted + 5}`);
+    send();
     await expect(caption(page)).toHaveText(/Train level 1 at \(1, 0\)$/);
     await expect(units(page)).toHaveCount(1);
     const seen = await page.evaluate<[boolean, boolean][]>('window.seen');
@@ -269,15 +282,15 @@ test.describe('the drawings', () => {
     expect(seen.filter(([taken, drawn]) => taken !== drawn)).toEqual([]);
 
     // Every drawing of the themes has been asked for: the rest of the game asks for none.
-    const count = asked.length;
+    const before = asked.length;
     await page.keyboard.press('End');
     await expect(view(page).locator('.iaf-turn .to-move')).toHaveText('Game over');
     for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowLeft');
-    expect(asked.length).toBe(count);
+    expect(asked.slice(before)).toEqual([]);
   });
 
   test('a drawing that fails, or never comes, does not hold the board', async ({ page }) => {
-    await lateDrawings(page, 60_000, /unit-fire-1/);
+    await lateDrawings(page, new Promise(() => {}), /unit-fire-1/);
     await openRecord(page);
     await expect(caption(page)).toHaveText('Start');
     await page.keyboard.press('ArrowRight');
