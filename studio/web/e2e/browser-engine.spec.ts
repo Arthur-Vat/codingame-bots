@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { arenaRow, serveArena } from './arena';
 import { chooseMode, pageHeights, setupMenu, type SetupMode } from './fixtures';
+import { releasesOf } from './releases';
 import { gameFile } from './uttt-game';
 
 // The browser engine as GitHub Pages serves it: static files from `npm run preview`, which has
@@ -64,7 +65,7 @@ test('the page becomes cross-origin isolated after one reload, and says which en
   // The games and their releases come from the WebAssembly files, newest first.
   const card = page.getByRole('link', { name: /Ultimate Tic-Tac-Toe/ });
   await expect(card).toBeVisible();
-  await expect(card).toContainText('18 releases');
+  await expect(card).toContainText(`${releasesOf('uttt').length} releases`);
 });
 
 test('a friend game is played in the browser, by the Rust rules', async ({ page }) => {
@@ -476,7 +477,8 @@ test.describe('the engine on the analysis board (the real analysis program, in a
     await openGame(page, 8);
     const panel = page.getByTestId('engine-panel');
     const lines = panel.getByTestId('engine-line');
-    await expect(panel.getByText('uttt-v018 engine')).toBeVisible();
+    const engine = `${releasesOf('uttt')[0]} engine`;
+    await expect(panel.getByText(engine)).toBeVisible();
 
     // The engine is on by default: a line with its chip, the bar and the stat line appear.
     await expect(lines).toHaveCount(1, { timeout: 60_000 });
@@ -528,7 +530,7 @@ test.describe('the engine on the analysis board (the real analysis program, in a
     expect(await panel.getByTestId('engine-stat').textContent()).not.toBe(stopped);
 
     // The switch turns it off, and it stays off after a reload.
-    await panel.getByRole('checkbox', { name: 'uttt-v018 engine' }).uncheck();
+    await panel.getByRole('checkbox', { name: engine }).uncheck();
     await expect(lines).toHaveCount(0);
     await expect(page.getByTestId('evalbar')).toHaveCount(0);
     await expect(page.getByTestId('eval-chart')).toHaveCount(0);

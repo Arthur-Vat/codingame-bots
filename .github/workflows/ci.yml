@@ -453,6 +453,7 @@ jobs:
         run: |
           "$GITHUB_WORKSPACE/scripts/annotate.sh" run "Unit tests" npm test
       - name: Build
+        id: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           "$GITHUB_WORKSPACE/scripts/annotate.sh" run "Build" npm run build
@@ -473,7 +474,12 @@ jobs:
         run: |
           "$GITHUB_WORKSPACE/scripts/annotate.sh" run "Install Chromium" npx playwright install chromium
       - name: Browser tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        # On the build of the steps above, not made a second time
+        # (playwright.config.ts). A build that failed leaves nothing to serve
+        # and is reported by its own step.
+        if: ${{ !cancelled() && steps.wasm.outcome == 'success' && steps.build.outcome == 'success' }}
+        env:
+          E2E_PREBUILT: "1"
         run: npm run e2e
 
   studio-windows:
