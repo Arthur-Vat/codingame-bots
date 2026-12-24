@@ -6,7 +6,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
-- **Merging #516** (Ice and Fire's README, after #514), and #515 (speed compared in CI) and the architecture and workflow documents (`claude/shorter-framework-docs`, after #515) once ready. #511 to #514 were approved on 2026-12-24 ("Merge 511, 512, 513, 514 once they check green", heads af7fced00, 47dc8ca05, 6831df961, 866edfe49).
+- Merges approved on 2026-12-24, each at the head named once its checks are green: "Merge 511, 512, 513, 514 once they check green" (af7fced00, 47dc8ca05, 6831df961, 866edfe49), then "Merge 515, 516 and 517 once they check green" (f3d8c8586, 3c4455407, ffee167ff). Order: #514 after #511, #516 after #514, #517 last.
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
@@ -22,9 +22,9 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 **Workflow and documentation plan (owner, 2026-12-23; go-ahead for the rest 2026-12-24, beside the bot).** One pull request per step. Done: #501 to #507 (ADR 0072 to 0074).
 
 1. Release tables generated from the journal entries (ADR 0072), with the records-only rule: #514.
-2. Wave 2, smaller documents: #512, #513, #516, `claude/shorter-framework-docs`. Then the long lines of `games/uttt/README.md` (13) and `docs/CODINGAME.md` (2), and a maximum line length (700) in `scripts/check-docs.sh`.
+2. Wave 2, smaller documents: #512, #513, #516, #517. Then `claude/readable-paragraphs` (an agent is on it): no line over 700 characters, checked by `scripts/check-docs.sh`.
 3. Instructions audit: #511.
-4. Speed compared with `main` in CI, a report that never blocks: #515, the review's findings being fixed.
+4. Speed compared with `main` in CI, a report that never blocks: #515, findings fixed.
 
 **Runners.** The SPRT stays on 8 (the owner). v046 against v045, 8,000 pairs: +39.0 [+34.4, +43.7] on ordinary machines (run 51449609147), the default. Not tried: two games' SPRTs in one run, a re-run after a very long test (both may reach GitHub's 1,000 artifacts, and then end with an error that says so).
 
