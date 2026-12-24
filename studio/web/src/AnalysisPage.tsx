@@ -39,7 +39,11 @@ import {
 import { EnginePanel } from './EnginePanel';
 import { EvalBar } from './EvalBar';
 import { EvalChart } from './EvalChart';
-import { EndBlock, Row, useKeepInView } from './GameTable';
+import { EndBlock, Result, Row, useKeepInView } from './GameTable';
+import { boardName } from './labels';
+import { lookedAt } from './lookedAt';
+import { MoveText, moveTitle } from './MoveText';
+import { PlayerName } from './PlayerName';
 import { SeatMark } from './Marks';
 import { recallFile } from './loadedFiles';
 import { frameAfterTurn, timeUsed, turnOfFrame } from './play';
@@ -75,7 +79,7 @@ function AnalysisStrip({ model, seat }: { model: AnalysisModel; seat: number }) 
     <div className="player" data-testid={`player-${seat}`}>
       <div className="who">
         <SeatMark seat={seat} className="chip" game={model.game} />
-        <b>{player?.name ?? `Player ${seat + 1}`}</b>
+        <PlayerName name={player?.name ?? `Player ${seat + 1}`} />
         <small>{seatMark(seat, names)}</small>
       </div>
       {player?.kind === 'bot' && (
@@ -91,11 +95,19 @@ function playerLine(player: AnalysisPlayer): string {
   return player.settings === null ? player.name : `${player.name}, ${player.settings}`;
 }
 
-function InfoCard({ model, resultLine }: { model: AnalysisModel; resultLine: string }) {
+function InfoCard({
+  model,
+  title,
+  resultLine,
+}: {
+  model: AnalysisModel;
+  title: string;
+  resultLine: string;
+}) {
   const names = seatNamesFor(model.game);
   return (
     <section className="panel info">
-      <h3>Analysis board</h3>
+      <h3>{title}</h3>
       <dl>
         <Row term="Source" value={model.source} />
         <Row term="Date" value={formatDate(model.unixTime)} />
@@ -129,9 +141,10 @@ function AnalysisMoves({
       type="button"
       className={move.turn === shownTurn ? 'cur' : undefined}
       aria-current={move.turn === shownTurn ? 'true' : undefined}
+      title={moveTitle(model.game, move.text)}
       onClick={() => onPick(move.turn)}
     >
-      {move.text}
+      <MoveText gameId={model.game} text={move.text} />
     </button>
   );
   return (
@@ -142,10 +155,7 @@ function AnalysisMoves({
           {row.moves[1] === null ? <span /> : cell(row.moves[1])}
         </MoveRow>
       ))}
-      <div className="result" data-testid="result">
-        <b>{headline}</b>
-        {detail !== '' && <span>{detail}</span>}
-      </div>
+      <Result headline={headline} detail={detail} />
     </div>
   );
 }
@@ -271,9 +281,10 @@ function AnalysisScreen({
   // move list count the frames.
   const timeline = useMemo(() => timelineOf(model.game, model.frames), [model]);
   const last = lastPosition(timeline);
-  // The analysis board opens on the first position. In a side line, or while one is asked for, the
-  // keys are the page's own.
-  const playback = usePlayback(last, 0, `${model.kind}/${model.id}`, {
+  // The board opens on the first position, or, after a game of this page, on the one looked at. In
+  // a side line, or while one is asked for, the keys are the page's own.
+  const start = model.kind === 'session' ? Math.min(lookedAt(model.id), last) : 0;
+  const playback = usePlayback(last, start, `${model.kind}/${model.id}`, {
     active: true,
     keys: variation === null && !pending,
   });
@@ -447,7 +458,7 @@ function AnalysisScreen({
       <main className="wrap game">
         <aside className="side side-left">
           <Back back={back} />
-          <InfoCard model={model} resultLine={resultLine} />
+          <InfoCard model={model} title={boardName(game)} resultLine={resultLine} />
           <section className="panel toggles" aria-label="Board settings">
             <span className="label">Board</span>
             <label className="switch">
@@ -523,6 +534,7 @@ function AnalysisScreen({
             <div className="chart-row">
               <EvalChart
                 values={engine.chart.values}
+                side={seatNamesFor(model.game)[0]}
                 cursor={variation === null ? cursorFrame : variation.from}
                 onGoto={showFrame}
               />

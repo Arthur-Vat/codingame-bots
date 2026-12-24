@@ -7,12 +7,14 @@ Every screen, for a person who plays or reviews games.
 Ultimate Tic-Tac-Toe and A Code of Ice and Fire are playable, in three modes: **Human vs human** (same screen), **Human vs bot** and **Bot vs bot**.
 
 - **Setup menu** (**Game setup**). It opens with the choices the last game was started with. Clocks, the bot (the latest release by default, else the first baseline bot), your side, the think time. Two bots: X defaults to the latest release, O to the second latest (else the second baseline bot). **Advanced mode** adds the seed and a think time per bot. It warns that Start ends a game in progress.
-- **Clocks** of human seats (minutes plus increment) run in the front end, which ends the game on a timeout. Resign asks for a second click.
+- **Clocks** of human seats (minutes plus increment) run in the front end, which ends the game on a timeout. Resign asks for a second click, in the same place.
 - **A game in progress** is never hidden. The home page's card leads back to it, and the Play page without a session offers **Continue** or **New game**. Where the browser has `CloseWatcher`, a phone's back gesture closes the menu rather than leaving the page.
 - **Failures.** A bot that did not load leaves **Try again** and **New game**; so does a list of games that did not load. A session that no longer exists is said, with New game and the history.
 - **Looking back.** The move list and ← → Home End show earlier positions; input is accepted on the latest one only. A Code of Ice and Fire goes action by action ([The replay](#the-replay)), and a turn of the move list shows its last position.
 - **Bot vs bot** is not shown while it is played: the board stays empty, with "Playing…", and no move, result or time appears. It is seen once over, opening paused on its first move.
-- **After a game**, it stays in the Play tab with a playback bar ([The replay](#the-replay)), Save, Export file, and **Rematch** (same settings, new seed), **New game** and **Analysis board**.
+- **After a game**, it stays in the Play tab with a playback bar ([The replay](#the-replay)), Save, Export file, and **Rematch** (same settings, new seed), **New game** and **Analysis board**, called **Replay** for a game without an analysis engine. The board opens on the position that was looked at.
+- **Reading.** The result stays under the move list; against a bot it says "You won" or "You lost". Off phones the panel shows the turn ("Turn 12 of 100"). A Code of Ice and Fire's list says each action in words, one a line; the raw text is the cell's title. A finished game on a phone has a one-line result and one row of buttons.
+- **Screen readers and keys.** A live region says each Ultimate Tic-Tac-Toe move and every result, once. After Start and after a move the board takes the focus if it would be lost. Each page has its own title.
 - **Tabs.** Each game has one page: **Play** (`#/game/<game>[/<session>]`) and **History** (`#/game/<game>/history[/arena]`). The Play tab stays alive while hidden, so the game goes on (bots, clocks, timeouts).
 - **Themes.** The palette in the top bar of a game's page opens a gallery of its pieces and boards, each shown by its own drawings. A choice changes the board at once and is remembered in the browser. A game without themes has no palette. A board loads all its themes' drawings at once and changes only when they are there (it waits a second at most), so a cell and the unit that takes it change together.
 - **Phones** (800 px wide or less, or held sideways): the Play tab is one screen that never scrolls. The page installs on the home screen as a full-screen app.
@@ -38,7 +40,7 @@ A finished game has the same playback bar in the Play tab and on the analysis bo
 
 ### History tab
 
-"My games" lists the game's saved games with filters (release, result, source, dates) and, per game, Analysis board, Export and Delete. Arena games are a second set ([Arena games](records.md#arena-games)). "Load game files" adds several `.json` files and reports how many were imported, already there, or refused, with the reasons (unzip a workflow artifact first). "Open a file" shows one file on the analysis board without saving it.
+"My games" lists the game's saved games with filters (release, result, source, dates) and, per game, Analysis board (or Replay), Export and Delete. A click on a row opens the game; on a phone each game is a card. Arena games are a second set ([Arena games](records.md#arena-games)). "Load game files" adds several `.json` files and reports how many were imported, already there, or refused, with the reasons (unzip a workflow artifact first). Games of another game are named, with a link to that history. "Open a file" shows one file on the analysis board without saving it.
 
 **Trap: seeds.** A record's seed is an unsigned 64-bit number, and JavaScript rounds past 2^53. So the front end never parses a record to write it again:
 
@@ -61,7 +63,7 @@ The **turn editor** (code in `web/src/games/ice-and-fire/`):
 
 ## The analysis board
 
-A separate view of a game, `#/game/<game>/analysis/<kind>/<id>`, where `<kind>` is `session` (a game played in this page, only once over: a hand-typed address of a running game shows no move), `saved`, `file` (loaded in the browser) or `arena`. Any other address under `analysis` is the home page. It is read-only except for side lines. **Rematch** and **New game** appear only for a game just played that the Play tab still holds.
+A separate view of a game, `#/game/<game>/analysis/<kind>/<id>`, where `<kind>` is `session` (a game played in this page, only once over: a hand-typed address of a running game shows no move; it opens where the game was looked at, the others at the start), `saved`, `file` (loaded in the browser) or `arena`. Any other address under `analysis` is the home page. It is read-only except for side lines. **Rematch** and **New game** appear only for a game just played that the Play tab still holds.
 
 ### Side lines
 

@@ -13,6 +13,10 @@ import {
   type SessionRequest,
 } from './api';
 import type { AfterRequest } from './afterRequest';
+import { Announcer } from './Announcer';
+import { boardName } from './labels';
+import { noteLookedAt } from './lookedAt';
+import { useBoardFocus } from './useBoardFocus';
 import { BoardOverlay } from './BoardOverlay';
 import { botsPlaying, unplayedView } from './botGame';
 import { PlayingOverlay } from './PlayingOverlay';
@@ -485,6 +489,13 @@ export function GamePage({
   }, [requested]);
 
   const free = game?.free_turns === true ? ownEntry(freeTurns, gameId) : undefined;
+  // A game whose turns are written in a panel looks after its own focus, but for the start.
+  const boardColumn = useBoardFocus(
+    session === null
+      ? null
+      : `${session.id}|${free === undefined ? `${session.turns.length}|${pending}` : ''}`,
+    active && dialogMode === null,
+  );
   const humanSeat = shownSession?.to_act[0];
   const turnPanel = free === undefined ? null : <free.Panel />;
   // A game whose turns are written in a panel has End turn in the phone's bar while it runs.
@@ -519,7 +530,7 @@ export function GamePage({
         hidden={!active}
         data-testid="play-tab"
       >
-        <section className="board-col">
+        <section className="board-col" ref={boardColumn}>
           {strip(1 - bottom)}
           <div className="board-row">
             <BoardSlot
@@ -578,6 +589,12 @@ export function GamePage({
                 {tab === 'play' ? 'Play' : 'Options'}
               </button>
             ))}
+            {/* Its room is kept, so nothing moves when the game comes. */}
+            {ownEntry(turnCounters, gameId) !== undefined && (
+              <span className="turn-line" role="presentation">
+                {counter !== null && `Turn ${counter.replace('/', ' of ')}`}
+              </span>
+            )}
           </div>
           <div className="side side-left" id="play-menu">
             {/* The phone's menu holds the table's buttons too: there, the table shows none. */}
@@ -684,6 +701,8 @@ export function GamePage({
                 disabled={pending || starting}
                 onRematch={() => void rematch()}
                 onNewGame={() => openMenu(mode)}
+                boardName={boardName(game)}
+                onOpenBoard={() => noteLookedAt(shownSession.id, playback.cursor)}
                 analysisHash={routeHash({
                   page: 'game',
                   gameId,
@@ -778,6 +797,7 @@ export function GamePage({
           <div className="menu-backdrop" aria-hidden="true" onClick={() => setMenuAt(null)} />
         )}
       </main>
+      {active && <Announcer gameId={gameId} session={shownSession} detail={detail} />}
       <Toast text={active ? toast.text : null} />
       {active && dialogMode !== null && game !== null && (
         <SetupDialog

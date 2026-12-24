@@ -27,4 +27,4 @@ A game adds an adapter crate, `games/<game>/studio`, implementing `studio_game::
 **The renderer** lives in `web/src/games/<game>/` and is registered in `web/src/games/registry.ts`:
 
 - a React component that draws one frame and reports a chosen `onAction` (the `action` of a `human_moves` entry);
-- optional: `turnSteps` (the positions inside a turn, for a game whose turns have several actions; without it, one position per turn), `resultDetails` (how a finished game ended), `emptyFrames` (the board before a game), `thumbs` (the home card's picture, else Ultimate Tic-Tac-Toe's), `seatNames` (else X and O), `themes` (board and piece choices, read with `themesFor`).
+- optional: `turnSteps` (the positions inside a turn, for a game whose turns have several actions; without it, one position per turn), `resultDetails` (how a finished game ended), `moveLines` (a turn in the move list, one line per action), `moveSays` (what a screen reader hears of a move), `emptyFrames` (the board before a game), `thumbs` (the home card's picture, else Ultimate Tic-Tac-Toe's), `seatNames` (else X and O), `themes` (board and piece choices, read with `themesFor`).

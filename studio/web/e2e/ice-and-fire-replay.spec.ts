@@ -103,7 +103,7 @@ test('the slider goes through the actions by mouse and by keys, one position at 
   await expect(units(page)).toHaveCount(1);
   // The turn is marked in the move list from its first action on.
   const current = page.locator('.moves [aria-current="true"]').filter({ visible: true });
-  await expect(current).toHaveText('TRAIN 1 1 0;TRAIN 1 2 0');
+  await expect(current).toHaveAttribute('title', 'TRAIN 1 1 0;TRAIN 1 2 0');
 
   // The track is drawn, filled up to the thumb.
   expect(
@@ -137,7 +137,7 @@ test('the slider goes through the actions by mouse and by keys, one position at 
   await expect(page.getByRole('button', { name: 'Next action' })).toBeDisabled();
 
   // A click on a turn of the move list shows its last action.
-  await page.getByRole('button', { name: 'MOVE 2 2 1;MOVE 1 1 1' }).click();
+  await page.getByTitle('MOVE 2 2 1;MOVE 1 1 1').click();
   await expect(caption(page)).toHaveText('Turn 2 · Red · 2 of 2 · Unit 1 → (1, 1)');
 });
 
@@ -145,7 +145,7 @@ test('inside a turn the earlier marks fade, and the last position shows the whol
   page,
 }) => {
   await openRecord(page);
-  await page.getByRole('button', { name: 'MOVE 2 3 3;MOVE 1 2 3;BUILD MINE 1 0' }).click();
+  await page.getByTitle('MOVE 2 3 3;MOVE 1 2 3;BUILD MINE 1 0').click();
   const marks = view(page).locator('.last:not(.earlier)');
   const earlier = view(page).locator('.last.earlier');
   await expect(marks.locator('.built')).toHaveCount(1);

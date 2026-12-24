@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { requestIsLive, type AfterRequest } from './afterRequest';
 import { AnalysisTab } from './AnalysisPage';
 import { DevNotice } from './DevNotice';
@@ -10,6 +10,7 @@ import { HomePage } from './HomePage';
 import { keptClocks } from './kept';
 import { goToHash, useGames, useRoute } from './hooks';
 import { routeHash } from './route';
+import { pageTitle } from './labels';
 import { StatusPanel } from './Panels';
 import type { ClockSettings } from './setup';
 import { TopBar } from './TopBar';
@@ -39,6 +40,13 @@ export default function App() {
 
   const tabs = route.page === 'game' ? tabHashes(memory, route.gameId) : null;
   const games = gamesState.games;
+  const title = pageTitle(
+    route,
+    route.page === 'game' ? (games?.find((game) => game.id === route.gameId) ?? null) : null,
+  );
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
   // The Play tab shows its route's session, or the one it last had when another tab is shown.
   const playSession =
     route.page !== 'game'

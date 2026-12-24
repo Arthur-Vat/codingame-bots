@@ -39,7 +39,7 @@ export async function openRecord(page: Page): Promise<void> {
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('bronze');
   await expect(rows.first()).toContainText('random');
-  await rows.first().getByRole('link', { name: 'Analysis board' }).click();
+  await rows.first().getByRole('link', { name: 'Replay' }).click();
   await expect(page).toHaveURL(
     /#\/game\/ice-and-fire\/analysis\/saved\/ice-and-fire-\d+-[0-9a-f]{12}$/,
   );

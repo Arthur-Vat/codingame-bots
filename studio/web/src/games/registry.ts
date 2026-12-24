@@ -1,6 +1,7 @@
 import { createElement, type ComponentType } from 'react';
 import IceAndFireBoard from './ice-and-fire/Board';
 import { uncheckedTurnPositions } from './ice-and-fire/steps';
+import { listLines as iceAndFireLines } from './ice-and-fire/turn';
 import { FreeTurn, TurnPanel, useEditProps } from './ice-and-fire/Editor';
 import {
   asIceAndFireFrame,
@@ -182,6 +183,25 @@ export const moveCells: Record<string, (text: string) => MoveCell | null> = byId
     const row = Number(match[1]);
     const col = Number(match[2]);
     return { key: utttCellKey(row, col), at: [row, col] };
+  },
+});
+
+/**
+ * A turn's answer text as the move list writes it, one short line per action. Optional: a game
+ * without an entry has its text shown as it is.
+ */
+export const moveLines: Record<string, (text: string) => string[]> = byId({
+  'ice-and-fire': iceAndFireLines,
+});
+
+/**
+ * What a screen reader is told of a turn's answer text, such as "played 3 4" after the seat's
+ * name; null for a text it cannot say. Optional: a game without an entry says its moves itself.
+ */
+export const moveSays: Record<string, (text: string) => string | null> = byId({
+  uttt: (text: string) => {
+    const match = /^([0-8]) ([0-8])$/.exec(text.trim());
+    return match === null ? null : `played ${match[1]} ${match[2]}`;
   },
 });
 
