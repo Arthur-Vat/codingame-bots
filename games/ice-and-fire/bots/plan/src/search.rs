@@ -149,7 +149,7 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// best mean of its worst replies, as many as the second number, among the
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
-pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
+pub const NEAR_TIE: Option<(i64, usize)> = Some((0, 99));
 
 /// E206: whether a reply's damage, by which the memory keeps the
 /// [`MEMORY_CAP`] most damaging, is the evaluation after it less the
@@ -165,7 +165,7 @@ const RELATIVE_DAMAGE: bool = true;
 const KILLER_FIRST: bool = true;
 
 /// Replies kept in the memory: 8 before E211.
-pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
+pub(crate) const MEMORY_CAP: usize = 8 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
