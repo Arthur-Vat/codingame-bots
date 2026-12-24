@@ -51,7 +51,7 @@ const WIN_NOW: i64 = 1000;
 const POINTS: f32 = 80.0;
 /// E220: the share of the hand-made evaluation, in percent, added to the
 /// network's score ([`eval_beside`]); 0 for none (v047, v048).
-const HAND: i64 = 40;
+const HAND: i64 = 70;
 
 /// The weights of a cell of a bitboard for the first layer's units, aligned
 /// so that SSE2 adds them straight from memory.
