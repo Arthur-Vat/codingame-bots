@@ -14,7 +14,9 @@ import {
   listReducer,
   movableUnits,
   pickerFor,
+  pieceOf,
   reasonsByCell,
+  shortLabelOf,
   targetOf,
   trainOptions,
   verdictAt,
@@ -76,6 +78,27 @@ describe('labels and targets', () => {
     expect(labelOf('BUILD MINE 3 3')).toBe('Mine at (3, 3)');
     expect(labelOf('BUILD TOWER 1 2')).toBe('Tower at (1, 2)');
     expect(labelOf(' WAIT ')).toBe('WAIT');
+  });
+
+  it('names the piece of each command, and its cell in short', () => {
+    const start = sample();
+    const unit = start.units[0]!;
+    const { id, level, x, y } = unit;
+    expect(pieceOf(`MOVE ${id} ${x} ${y}`, start)).toBe(`unit-${level}`);
+    expect(pieceOf('MOVE 9999 1 1', start)).toBeNull();
+    expect(pieceOf('TRAIN 3 0 1', start)).toBe('unit-3');
+    expect(pieceOf('TRAIN 4 0 1', start)).toBeNull();
+    expect(pieceOf('BUILD MINE 3 3', start)).toBe('mine');
+    expect(pieceOf('BUILD TOWER 3 3', start)).toBe('tower');
+    expect(pieceOf('WAIT', start)).toBeNull();
+    // A move's arrow is its step's direction; a unit the frame does not hold keeps the plain one.
+    expect(shortLabelOf(`MOVE ${id} ${x} ${y + 1}`, start)).toBe(`↓ ${x},${y + 1}`);
+    expect(shortLabelOf(`MOVE ${id} ${x} ${y - 1}`, start)).toBe(`↑ ${x},${y - 1}`);
+    expect(shortLabelOf(`MOVE ${id} ${x - 1} ${y}`, start)).toBe(`← ${x - 1},${y}`);
+    expect(shortLabelOf(`MOVE ${id} ${x + 1} ${y}`, start)).toBe(`→ ${x + 1},${y}`);
+    expect(shortLabelOf('MOVE 9999 1 1', start)).toBe('→ 1,1');
+    expect(shortLabelOf('TRAIN 2 0 1', start)).toBe('0,1');
+    expect(shortLabelOf(' WAIT ', start)).toBe('WAIT');
   });
 
   it('reads the cell a command aims at', () => {
