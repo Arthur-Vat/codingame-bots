@@ -61,6 +61,9 @@ interface Session {
   /** Raised by every change of the state: what `settled` was computed for. */
   version: number;
   settled: { version: number; value: Settled } | null;
+  /** The frames known so far. They do not change as turns are added, so the rules make only the
+      new ones; a takeback empties the list. */
+  frames: unknown[];
 }
 
 export interface SessionDeps {
@@ -116,6 +119,7 @@ export class Sessions {
       touched: this.deps.now(),
       version: 0,
       settled: null,
+      frames: [],
     };
     this.sessions.set(session.id, session);
     if (anyBot) {
@@ -203,6 +207,7 @@ export class Sessions {
     }
     this.stop(session);
     state.turns = state.turns.slice(0, turns);
+    session.frames = [];
     state.result = null;
     session.version += 1;
     session.error = null;
@@ -325,8 +330,13 @@ export class Sessions {
   /** What the rules say of the position, kept until the state changes. */
   private settledOf(session: Session): Settled {
     if (session.settled?.version !== session.version) {
-      const value = this.deps.rules.call<Settled>({ op: 'settle', state: session.state });
-      session.settled = { version: session.version, value };
+      const value = this.deps.rules.call<Settled>({
+        op: 'settle',
+        state: session.state,
+        frames_from: session.frames.length,
+      });
+      if (value.frames.length > 0) session.frames = [...session.frames, ...value.frames];
+      session.settled = { version: session.version, value: { ...value, frames: session.frames } };
     }
     return session.settled.value;
   }

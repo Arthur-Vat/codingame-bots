@@ -436,7 +436,14 @@ fn a_game_played_through_the_protocol_matches_the_core() {
         }
     }
     let (_, valid) = core.position(game);
-    assert_eq!(settled["frames"], json!(core.frames(game, valid)));
+    let frames = core.frames(game, valid);
+    assert_eq!(settled["frames"], json!(frames));
+    // A caller that holds the first frames asks for the others only.
+    for from in [1, frames.len() - 1, frames.len(), frames.len() + 5] {
+        let rest = ok(json!({"op": "settle", "state": state, "frames_from": from}));
+        assert_eq!(rest["frames"], json!(frames[from.min(frames.len())..]));
+        assert_eq!(rest["result"], settled["result"]);
+    }
     assert_eq!(settled["result"], core.result_json());
     assert_eq!(state["turns"], json!(core.turns_json()));
 

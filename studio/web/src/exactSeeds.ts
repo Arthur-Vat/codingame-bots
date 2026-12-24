@@ -6,6 +6,9 @@
 /** The names of a record's seeds: the game's, and each player's bot seed. */
 const SEED_KEYS: ReadonlySet<string> = new Set(['seed', 'bot_seed']);
 
+/** A seed too long to be held exactly for sure: 2^53 has 16 digits. */
+const LONG_SEED = /"(?:bot_)?seed"\s*:\s*-?\d{16}/;
+
 /** What a `JSON.parse` reviver is given as its third argument, where the engine supports it. */
 interface ReviverContext {
   source?: string;
@@ -16,8 +19,12 @@ interface ReviverContext {
  * JavaScript number holds exactly is kept as the string of its digits. The result is for showing,
  * never for sending back: a seed that became a string is not a number to the server. Where the
  * engine does not give the source text of a number (`context`), the seed stays a rounded number.
+ *
+ * A reviver is called for every value, which takes tens of milliseconds on a long game, polled
+ * five times a second: a text with no long seed is parsed without one.
  */
 export function parseKeepingSeeds(text: string): unknown {
+  if (!LONG_SEED.test(text)) return JSON.parse(text) as unknown;
   return JSON.parse(text, (key: string, value: unknown, context?: ReviverContext) => {
     if (
       SEED_KEYS.has(key) &&

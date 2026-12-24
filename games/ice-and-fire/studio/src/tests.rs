@@ -444,6 +444,24 @@ fn a_turn_the_referee_rejects_is_an_error_with_its_index() {
 }
 
 #[test]
+fn the_frames_from_one_on_are_the_end_of_all_the_frames() {
+    let turns = policy_game(3, [true, true], 60);
+    let all = frames_of(3, &turns);
+    for from in 0..=all.len() + 1 {
+        assert_eq!(
+            IceAndFire.frames_from(&setup(3), &turns, from).unwrap(),
+            all[from.min(all.len())..],
+            "from {from}"
+        );
+    }
+    // The turns before the first frame asked for are judged all the same.
+    let mut broken = turns;
+    broken[1] = turn(0, "WAIT");
+    let error = IceAndFire.frames_from(&setup(3), &broken, 50).unwrap_err();
+    assert_eq!(error.turn, 1);
+}
+
+#[test]
 fn turns_from_the_wrong_seats_are_errors() {
     let frames = |turns: &[Vec<RecordedAnswer>]| IceAndFire.frames(&setup(1), turns);
     // Blue cannot start.

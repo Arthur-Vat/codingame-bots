@@ -512,18 +512,41 @@ impl StudioGame for IceAndFire {
         setup: &GameSetup,
         turns: &[Vec<RecordedAnswer>],
     ) -> Result<Vec<Value>, ReplayError> {
+        self.frames_from(setup, turns, 0)
+    }
+
+    /// Reading a position and its steps costs far more than playing the turn:
+    /// the turns before `from` are only played.
+    fn frames_from(
+        &self,
+        setup: &GameSetup,
+        turns: &[Vec<RecordedAnswer>],
+        from: usize,
+    ) -> Result<Vec<Value>, ReplayError> {
         // `checked` judges the turns (seats, number of answers, rules); the
         // concrete referee follows it to read the position.
         let mut checked = LiveGame::new(self.new_referee(setup), *setup);
         let mut game = IceAndFireReferee::new(setup);
         let spots = mine_spots(&game);
         let mut position = Position::read(&game);
-        let mut frames = vec![frame(&game, &position, &spots, Value::Null, Vec::new())];
+        let mut frames = Vec::new();
+        if from == 0 {
+            frames.push(frame(&game, &position, &spots, Value::Null, Vec::new()));
+        }
         for (index, turn) in turns.iter().enumerate() {
             checked.play(turn.clone()).map_err(|invalid| ReplayError {
                 turn: index,
                 invalid,
             })?;
+            // The turn at `index` leads to frame `index + 1`.
+            if index + 1 < from {
+                game.play(&answers_of(turn))
+                    .expect("the live game accepted the turn");
+                if index + 2 == from {
+                    position = Position::read(&game);
+                }
+                continue;
+            }
             let first = turn.first().expect("the live game accepted a turn");
             let answer = first.lines.first().map_or("", String::as_str);
             let steps = steps_json(&game, &position, first.seat, answer);
