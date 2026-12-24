@@ -170,10 +170,6 @@ pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
 pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
-
-/// E220: from the third climb on, one climb in this many mends the best plan
-/// so far ([`Search::mended`]); 0 for none (v048).
-pub(crate) const MEND_EVERY: usize = 2;
 /// E200: a new plan whose score against the memory is no more than the best
 /// final score of the plans whose replies were searched, less this margin in
 /// points, has its own replies left unsearched, and its first action banned
@@ -218,7 +214,7 @@ const CLIMB_SHARE: f64 = 0.75;
 /// (E067): `None` for never (v026, where the opening plays until we can
 /// pay a chain of trainings to an enemy cell); 7 before E189. E189: 6, with
 /// the rest of E188's low corner.
-pub const HANDOVER_TURN: Option<u32> = Some(5);
+pub const HANDOVER_TURN: Option<u32> = Some(6);
 /// Whether the search also takes over, for good, at the first turn the
 /// opening would buy nothing while we hold [`HANDOVER_GOLD`] or more, from
 /// game turn [`HANDOVER_IDLE_FROM`] (E067).
@@ -916,56 +912,6 @@ impl Search {
             .collect()
     }
 
-    /// E220: the best of `plans` against `memory` without one of its commands,
-    /// climbed on from there; the climb may not add that command first. `place`
-    /// is the plan mended last (its index plus 1) and its next command to take
-    /// out: each climb takes out the next one, from the first again when the
-    /// best plan changes. `None` once every command was, or when the rest
-    /// wins, loses or breaks the reserve.
-    fn mended(
-        &mut self,
-        root: &State,
-        plans: &[Plan],
-        memory: &[Reply],
-        place: &mut (usize, usize),
-    ) -> Option<Plan> {
-        let mut best: Option<(i64, usize)> = None;
-        for (index, plan) in plans.iter().enumerate() {
-            let score = self.rate(&plan.end, memory, best.map_or(i64::MIN, |b| b.0));
-            if best.is_none_or(|(top, _)| score > top) {
-                best = Some((score, index));
-            }
-        }
-        let index = best?.1;
-        if place.0 != index + 1 {
-            *place = (index + 1, 0);
-        }
-        let old = &plans[index].commands;
-        let at = place.1;
-        let &gone = old.get(at)?;
-        place.1 += 1;
-        let mut after = root.clone();
-        let mut commands = Vec::new();
-        for (i, &command) in old.iter().enumerate() {
-            // A command that needed the one taken out goes with it.
-            if i != at && after.apply(command) {
-                commands.push(command);
-            }
-        }
-        if after.outcome().is_some() || self.breaks_reserve(&after) {
-            return None;
-        }
-        self.evals += 1;
-        let rest = self.climb(&after, memory, &[key(&[gone])], false);
-        commands.extend_from_slice(&rest.commands);
-        Some(Plan {
-            commands,
-            end: rest.end,
-            first: None,
-            own: None,
-        })
-    }
-
     /// A climb from `root` forced to start with `action` (E029), or `None`
     /// when the rules refuse it.
     fn forced(&mut self, root: &State, action: &Action, memory: &[Reply]) -> Option<Plan> {
@@ -1519,8 +1465,6 @@ fn think_in(
     let mut forced: Vec<Action> = Vec::new();
     // E200: the best final score of the plans whose replies were searched.
     let mut incumbent: Option<i64> = None;
-    // E220: the plan mended last and its next command to take out.
-    let mut place = (0, 0);
     // The first climb starts with the strategic turn (E077).
     let mut start = search
         .guide
@@ -1532,16 +1476,7 @@ fn think_in(
             Some(action) => search.forced(state, &action, &memory),
             None => None,
         };
-        let mend = if MEND_EVERY > 0
-            && thought.climbs >= 2
-            && thought.climbs % MEND_EVERY == MEND_EVERY - 1
-        {
-            search.mended(state, &plans, &memory, &mut place)
-        } else {
-            None
-        };
-        let mending = mend.is_some();
-        let plan = if let Some(plan) = started.or(mend) {
+        let plan = if let Some(plan) = started {
             plan
         } else if exhausted {
             let Some(action) = forced.pop() else {
@@ -1591,8 +1526,7 @@ fn think_in(
         // the next one starts elsewhere (E014). When the plan was empty, no
         // first action left improves it: the next climbs are forced to start
         // with each of the others, the best gain so far first (E029).
-        // A mended plan says nothing of the first actions.
-        if !more && !exhausted && !mending {
+        if !more && !exhausted {
             match first {
                 Some(first) => banned.push(first),
                 None => {
