@@ -271,6 +271,10 @@ export function FreeTurn(props: FreeTurnProps) {
     toPicker.current = false;
     focusOption();
   }, [picker]);
+  // A late preview closes a picker that offers nothing: the map has the focus of its buttons back.
+  useEffect(() => {
+    if (nothingThere !== null && document.activeElement === document.body) focusMap();
+  }, [nothingThere]);
 
   const onCell = (cell: Point, keyboard = false) => {
     if (!editable) return;
@@ -293,7 +297,9 @@ export function FreeTurn(props: FreeTurnProps) {
     if (unit !== null && unit.owner === seat) {
       setPickerAt(null);
       if (movable.has(unit.id)) setSelected(unit.id);
-      else setNote(`Nothing to do at (${x}, ${y}): this unit has no move left this turn.`);
+      // Not while the list is checked: a move refused gives the unit its own back.
+      else if (asked === '')
+        setNote(`Nothing to do at (${x}, ${y}): this unit has no move left this turn.`);
       return;
     }
     const nothing = noActionNote(shown, seat, cell, choices);
