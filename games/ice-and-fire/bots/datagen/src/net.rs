@@ -399,7 +399,7 @@ fn with(net: &Net, state: &State) -> i64 {
 pub fn leaf(net: &Net, state: &State, seat: usize) -> i64 {
     use crate::eval::{eval_key, EVAL_SLOTS};
     let (key, _) = eval_key(state, seat);
-    let mut seed = net.id as u64 ^ (crate::search::knob(35) as u64) << 20;
+    let mut seed = net.id as u64 ^ crate::search::knobs_mark();
     let key = key.chunks(2).fold(0u64, |h, pair| {
         seed = seed.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let (a, b) = (pair[0] ^ seed, pair.get(1).unwrap_or(&0) ^ seed.rotate_left(32));
@@ -447,7 +447,12 @@ fn fresh(net: &Net, state: &State, seat: usize) -> i64 {
         return hand + if state.to_act() == seat { points } else { -points };
     }
     let me = state.to_act();
-    let mut score = with(net, state);
+    let (margins, reaches) = both(state);
+    let mut score = net.points(state, margins, reaches);
+    let share = crate::search::knob(20);
+    if share != 0 {
+        score += crate::eval::eval_beside(state, me, margins, reaches) * share * crate::search::knob(35) / 100;
+    }
     if can_take_hq_now(state, me) {
         score += crate::search::knob(15) * crate::search::knob(35);
     } else {

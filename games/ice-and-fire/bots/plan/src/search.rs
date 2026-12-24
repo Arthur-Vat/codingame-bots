@@ -63,15 +63,27 @@ mod steer;
 /// points of the net's scores are worth 1 / this (the other knobs in points of 1), 36 what a
 /// mended plan loses: 0 one command, the first to the last, 1 the last to the
 /// first, 2 the last ones, one more each time.
-pub const KNOBS_IN_ALL: usize = 40;
-pub const DEFAULTS: [i64; KNOBS_IN_ALL] = [12, 56, 25, 15, -1, 3, 2, 300, 2, 7, 8, 4, 5, 2, 2, 1000, 6, 1, 1 << 40, 99,
-    0, 2, 1, 2, 0, 0, 1, 0, 100, 0, 8, 0, 0, 100, 0, 1, 0, 0, 0, 0];
+/// 40 to 58 the shares in % of the hand-made evaluation's terms ([`crate::eval::eval_beside`]):
+/// gold, income, cells, units, towers, pressure, standing, debt, shape, strong units, idle,
+/// threat, mines, wall, level-3 front, cut threat, kill threat, stuck, over; 59 whether the deep
+/// step leaves out the plans whose own replies were not searched; 60 the share of the middle band.
+pub const KNOBS_IN_ALL: usize = 61;
+pub const DEFAULTS: [i64; KNOBS_IN_ALL] = [12, 56, 25, 7, 30, 3, 2, 300, 2, 7, 8, 4, 7, 3, 2, 1000, 4, 1, 1 << 40, 99,
+    40, 2, 1, 2, 0, 0, 1, 0, 100, 0, 8, 0, 2, 100, 0, 1, 0, 0, 0, 0,
+    100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 100];
 thread_local! {
     static KNOBS: Cell<[i64; KNOBS_IN_ALL]> = const { Cell::new(DEFAULTS) };
+    static MARK: Cell<u64> = const { Cell::new(0) };
 }
 #[allow(dead_code)]
 pub fn set_knobs(knobs: [i64; KNOBS_IN_ALL]) {
     KNOBS.with(|k| k.set(knobs));
+    let mark = [15, 20, 35].into_iter().chain(40..61).fold(7u64, |h, i| (h ^ knobs[i] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15).rotate_left(23));
+    MARK.with(|m| m.set(mark));
+}
+/// The settings that a score kept in a cache depends on.
+pub fn knobs_mark() -> u64 {
+    MARK.with(Cell::get)
 }
 pub fn knob(i: usize) -> i64 {
     KNOBS.with(|k| k.get()[i])
@@ -610,11 +622,7 @@ impl Search {
             crate::net::AT.with(|a| a.set(15));
             crate::net::observe(&after_turn(end));
             let value = match crate::net::get() {
-                Some(net) => {
-                    let share = knob(20);
-                    let hand = if share != 0 { eval(&after_turn(end), self.me) * share * knob(35) / 100 } else { 0 };
-                    crate::net::after(net, end, self.me) + hand
-                }
+                Some(net) => crate::net::after(net, end, self.me),
                 None => eval(end, self.me),
             };
             if self.opponent {
@@ -662,9 +670,7 @@ impl Search {
     fn value(&self, state: &State) -> i64 {
         crate::net::observe(state);
         if let Some(net) = crate::net::get() {
-            let share = knob(20);
-            let hand = if share != 0 { eval(state, self.me) * share * knob(35) / 100 } else { 0 };
-            return crate::net::leaf(net, state, self.me) + hand;
+            return crate::net::leaf(net, state, self.me);
         }
         let base = match &self.style {
             Some(weights) => eval_with(state, self.me, weights),
@@ -1237,7 +1243,7 @@ impl Search {
             Leaf::Think
         };
         let mut order: Vec<usize> = (0..plans.len())
-            .filter(|&index| index != today && scores[index].is_some())
+            .filter(|&index| index != today && scores[index].is_some() && (knob(59) == 0 || plans[index].own.is_some()))
             .collect();
         order.sort_by_key(|&index| std::cmp::Reverse(scores[index]));
         let candidates: Vec<usize> = std::iter::once(today)

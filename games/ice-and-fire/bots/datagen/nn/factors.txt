@@ -1,22 +1,24 @@
-# name, what it sets, its levels (round 2; round 1 is factors1.txt)
-net net k4.net k5.net
-tries tries 100 70 140
-handover 16 5 4 2
-hand 20 0 15 25 40 60 100
-mend 32 2 0 1 3
-mendway 36 0 1 2
-scale 35 1 4 16
-mean 34 0 10 25 50
-near 3 15 0 7 23
-weak 4 -1 30 60 100
-replyclimbs 8 2 1 3 4
-memory 0 12 8
-owncells 21 2 3 4
-cuts 11 4 8 12
-cutlen 12 5 4 7
-prey 2 25 12 35
-fallback 23 2 3 4
-leancand 13 2 1 3
-leanreply 14 2 1 3
-crowd crowd 1 2
-cap cap 6 8 10
+# name, what it sets, its levels (round 3, E221: around v049; the shares of the hand-made evaluation's terms in %; rounds 1 and 2 are factors1.txt and factors2.txt)
+net net k4.net n13_2.net n13_5.net n13_6.net
+hand 20 40 60
+leanown 59 0 1
+gold 40 100 0 200
+income 41 100 0 200
+cells 42 100 0 200
+units 43 100 0 200
+towers 44 100 0 200
+pressure 45 100 0 200
+standing 46 100 0 200
+debt 47 100 0 200
+shape 48 100 0 200
+strong 49 100 0 200
+idle 50 100 0 200
+threat 51 100 0 200
+mines 52 100 0 200
+wall 53 100 0 200
+l3front 54 100 0 200
+cutthreat 55 100 0 200
+killthreat 56 100 0 200
+stuck 57 100 0 200
+over 58 100 0 200
+goal 60 100 0 200

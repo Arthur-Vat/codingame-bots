@@ -1721,6 +1721,92 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         }
         _ => score,
     };
+    let seen = Seen {
+        margins,
+        reaches,
+        movers,
+        counts,
+        parts,
+    };
+    terms(state, seat, w, score, &seen)
+}
+
+/// What the evaluation finds once for each side, `seat`'s first.
+struct Seen {
+    margins: [i64; 2],
+    reaches: [Bits; 2],
+    movers: [Bits; 2],
+    counts: [[i64; 3]; 2],
+    parts: [[i64; 5]; 2],
+}
+
+/// E220: [`eval`] of a game that goes on, without its two threats on the HQs,
+/// from the margins and the reaches of both sides, `seat`'s first, found by
+/// the network ([`crate::net::score`], which adds the threats itself).
+pub(crate) fn eval_beside(
+    state: &State,
+    seat: usize,
+    margins: [i64; 2],
+    reaches: [Bits; 2],
+) -> i64 {
+    let sides = [seat, 1 - seat];
+    let counts = sides.map(|side| on_active(state, side));
+    let parts = [0, 1].map(|i| side_parts_with(state, sides[i], counts[i]));
+    let seen = Seen {
+        margins,
+        reaches,
+        movers: sides.map(|side| movers_from(state, side, MARGIN_MOVER_LEVEL)),
+        counts,
+        parts,
+    };
+    beside_terms(state, seat, &seen)
+}
+
+/// [`terms`] with each term's share in percent, knobs 40 to 58 (scratch).
+fn beside_terms(state: &State, seat: usize, seen: &Seen) -> i64 {
+    let &Seen { margins, reaches, movers, counts, parts } = seen;
+    let w = &WEIGHTS;
+    let k = |i: usize| crate::search::knob(40 + i);
+    let mut score = 0;
+    for i in 0..5 {
+        score += (parts[0][i] - parts[1][i]) * w[i] * k(i) / 10_000;
+    }
+    score += (pressure(margins[0]) - pressure(margins[1])) * w[5] * k(5) / 10_000;
+    score += (standing(margins[0]) - standing(margins[1])) * w[6] * k(6) / 10_000;
+    let (ours, theirs) = (reaches[1] & state.active(seat), reaches[0] & state.active(1 - seat));
+    let mut add = |i: usize, weight: i64, term: &dyn Fn() -> i64| {
+        let share = k(i);
+        if share != 0 {
+            score += term() * weight * share / 10_000;
+        }
+    };
+    add(7, w[7], &|| -2 * debt(state, seat) + 2 * debt(state, 1 - seat));
+    add(8, w[8], &|| shape(state, seat));
+    add(9, w[9], &|| strong_units_of(counts[0]) - strong_units_of(counts[1]));
+    add(10, w[10], &|| idle(state, 1 - seat) - idle(state, seat));
+    add(11, w[11], &|| threat_points(state, seat, ours, theirs) + killable_relief(state, seat, &movers, &reaches));
+    add(12, w[12], &|| mines(state, seat, ours) - mines(state, 1 - seat, theirs));
+    add(13, w[13], &|| wall(state, seat) - wall(state, 1 - seat));
+    add(14, 100, &|| l3_front(state, seat));
+    add(15, 100, &|| cut_threat(state, seat, ours, theirs));
+    add(16, 100, &|| kill_threat(state, seat, ours, theirs));
+    add(17, 100, &|| stuck(state, 1 - seat) - stuck(state, seat));
+    add(18, 100, &|| over_if_late(state, counts[1]) - over_if_late(state, counts[0]));
+    add(20, w[14], &|| goal(state, seat));
+    score
+}
+
+/// `score` with the bot's own terms, weighted by `w`.
+fn terms(state: &State, seat: usize, w: &[i64; TERMS], score: i64, seen: &Seen) -> i64 {
+    let fused = MOVER_LEVEL == MARGIN_MOVER_LEVEL;
+    let &Seen {
+        margins,
+        reaches,
+        movers,
+        counts,
+        parts,
+    } = seen;
+    let standing_diff = standing(margins[0]) - standing(margins[1]);
     let mut score = score + scaled(standing_diff, w[6]);
     if w[..6].iter().any(|&x| x != 100) {
         for (i, &weight) in w.iter().enumerate().take(5) {
