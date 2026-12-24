@@ -111,6 +111,38 @@ too. Two more terms gain less (`goal` at 200% +3.8, `stuck` at 200% +2.7,
 others change nothing or lose, and none of the three other networks beats v049's
 (-9.3, +0.9 and -4.2 ± 3.0).
 
+## The four together, and a better network
+
+Screening 51636057337, 1,600 pairs each over v049: the four gains do not add up.
+
+| Variant | Elo over ice-and-fire-v049 [95%] |
+|---|---|
+| search: 20 replies remembered, 6 deep candidates | +8.3 [-3.0, +19.5] |
+| terms: `cells` at 200%, no `shape` | +1.1 [-10.2, +12.4] |
+| all four | +1.1 [-10.3, +12.5] |
+
+Run 51619396748, 115,525 games (its last job failed, the games are all there):
+
+| Setting | v049 | Tried | Elo |
+|---|---|---|---|
+| Network | k4 | n14_2 | +17.2 ± 4.5 |
+| | | n14_3, n15_1, n15_3 | -1.4, -7.9, -0.8 ± 4.5 |
+| Share of the hand-made evaluation | 40% | 60% | +10.1 ± 2.8 |
+| Whole turns played out after a deep leaf | none | one | -2.1 ± 3.4 |
+| | | two | -5.7 ± 3.4 |
+| Deep step: candidates | 3 | 2, 5, 8 | -4.3, +1.3, -5.3 ± 4.0 |
+| Deep step: replies | 2 | 1, 3 | -3.9, +4.8 ± 3.5 |
+
+- **Playing turns out finds nothing**, though theory put it first: one more turn
+  by both sides costs 5% of the time and tells the search no more.
+- **n14_2 differs by its averaged weights:** the network kept is the running
+  mean of the last steps of its training, not the last step. n14_3, on the same
+  games without the mean and for half the steps, gains nothing. Which of the two
+  counts is not tested apart; the mean is the likely one.
+- **The two gains are one.** With n14_2 a share of 40% or 60% gives +19.5 and
+  +19.6 ± 6.3: the larger share helps only the networks fitted beside it.
+- Three replies gained here and lost 2.6 in the run before: not kept.
+
 ## Comparing two plans of the same turn
 
 The network learns who wins. What the search needs is which of two plans of the
