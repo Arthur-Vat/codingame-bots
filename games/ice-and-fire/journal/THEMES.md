@@ -1,6 +1,6 @@
 # What the experiments taught, by theme
 
-E001 to E218. Read a theme before proposing an idea, then open the entries it links. The index of every experiment is [README.md](README.md). This page is updated when a campaign ends.
+E001 to E218. Read a theme before proposing an idea. The index is [README.md](README.md). Updated when a campaign ends.
 
 How to read the numbers:
 
@@ -10,7 +10,7 @@ How to read the numbers:
 - Controls (no change) have come out at +11.3 and −7.8 with intervals that left out 0 ([E101](E101-full-turn.md)).
 - From late November to E157, evaluations played at only part of CodinGame's time ([E157](E157-exact-speed.md), [ADR 0070](../../../docs/adr/0070-ice-and-fire-frozen-calibration-workload.md)).
 - Since `ice-and-fire-v047` a network scores the search's leaves ([E218](E218-learned-evaluation.md)). Every evaluation term below was measured on the hand-made evaluation.
-- "Handoff" marks notes that are not in the journal (see the end).
+- "Handoff" marks notes that are not in the journal: `HANDOFF.md` at `ecde27b32` (branch `claude/handoff`), measured on 2026-12-14/15 on `v042`, local, on unmerged code, with no SPRT or review.
 
 ## The releases that moved strength most
 
@@ -53,13 +53,13 @@ Held:
 Failed:
 
 - Ending the opening earlier, or holding it past first contact ([E013](E013-opening-length.md)). Later, [E067](E067-turn-seven.md) handed turn 7 to the search and gained.
-- Spending sooner by weighing gold less, or mines in the opening ([E046](E046-opening-spend.md), [E054](E054-opening-mines.md), [E056](E056-opening-spend-v023.md), [E108](E108-opening-economy.md)). The entries' reason: a mine or early spending costs land or the first contact's trainings.
-- A racing opening reached the centre no sooner: it already goes as fast as its gold allows ([E086](E086-racing-opening.md)).
-- Matching units to goals (−21 to −121 in cut duels): the objective misled, not the search ([E072](E072-frontier-assignment.md)).
+- Spending sooner by weighing gold less, or mines in the opening ([E046](E046-opening-spend.md), [E054](E054-opening-mines.md), [E056](E056-opening-spend-v023.md)). E046's reason: the gold kept pays for the first contact's trainings and towers; E054's: a mine costs land the opening cannot make up. In [E108](E108-opening-economy.md), forced trainings at turns 5 and 6 gave −12.6 [−21.4, −3.8]; no mine before turn 7 was not established, +1.7 [−4.3, +7.7].
+- A racing opening reached the centre no sooner: it already goes as fast as its gold allows ([E086](E086-racing-opening.md), [early fights](../research/2026-11-26-early-fights-lessons.md)).
+- Matching units to goals: up to −121.1 [−159.5, −85.3] in cut duels, the best variant not established, −20.9 [−53.8, +11.7]. The entry's reason: the objective misled, not the search ([E072](E072-frontier-assignment.md)).
 - Fewer backyard gaps cost reach toward the front: `by2` −54.3 [−88.8, −20.8] ([E161](E161-backyard-opening.md)).
 - Time on the first turn: the weight search saturates by 100 ms ([E005](E005-first-turn.md)).
 
-Open: the turn-1 planner of front goals is not on `main`; only parts were tried ([E083](E083-race-and-hold.md), [E094](E094-sealed-land.md)).
+Open: the turn-1 planner of front goals is not on `main`; only parts were tried ([E083](E083-race-and-hold.md)).
 
 ## Economy: mines, gold, unit levels
 
@@ -73,11 +73,11 @@ Held:
 Failed:
 
 - Counting two or three turns of income: k2 −41.9, k3 −81.4 ([E135](E135-income-horizon.md)). The search then keeps less strike gold.
-- A higher gold weight: +10.4 and +12.2 first, level on fresh maps ([E180](E180-gold-value.md)). Keeping gold among near ties did not help either ([E181](E181-gold-tie.md)).
+- A higher gold weight: not established at first, +10.4 [−4.3, +25.1] and +12.2 [−3.0, +27.4], level on fresh maps ([E180](E180-gold-value.md)). Keeping gold among near ties did not help either ([E181](E181-gold-tie.md)).
 - Claiming mine spots by a value or a rule: level or lower across [E143](E143-spot-claim.md), [E146](E146-spot-exception.md), [E147](E147-spot-value.md), [E148](E148-home-spot.md). The search already builds a mine on about three spots in four that it takes.
 - A bonus did not make the search build more mines, because spent gold lost both its material and its pressure value ([E111](E111-mid-game-mines.md)).
 
-Small and unshipped: less gold counted when behind, +6.0 [+2.0, +9.9] over 8,000 pairs on `v022` ([E049](E049-behind-gold.md)).
+Small and unshipped: less gold counted when behind (see the last table).
 
 ## Territory, shape and units
 
@@ -91,10 +91,10 @@ Held:
 
 Failed:
 
-- Terms for land one could take make the search stop taking land: secure territory −100 to −235 ([E085](E085-secure-territory.md)), sealed land −25.2 to −60.5 ([E094](E094-sealed-land.md)), far land ([E123](E123-far-land.md)).
-- Safety terms lose, the more the heavier: guarding necks ([E006](E006-necks.md)), a gold reserve ([E007](E007-reserve.md): rejected at −15.9 [−32.7, +0.9], difference not established), units at risk ([E039](E039-units-at-risk.md)), keeping units alive ([E144](E144-unit-losses.md), [E173](E173-reply-kills.md): k100 −20.9, k200 −95.3). The E173 entry's reading: lost units are mostly the price of the land taken.
+- Terms for land not yet held lost: secure territory −100 to −235, the search stopping taking land ([E085](E085-secure-territory.md), [early fights](../research/2026-11-26-early-fights-lessons.md)); sealed land −25.2 to −60.5, the search closing safe pockets instead of fighting ([E094](E094-sealed-land.md)); far land, probably by pulling away from contact, not measured ([E123](E123-far-land.md)).
+- Safety terms did not gain. Guarding necks lost growth ([E006](E006-necks.md)). A gold reserve was rejected at −15.9 [−32.7, +0.9], difference not established; the turns not spent growing let the enemy cut more often ([E007](E007-reserve.md)). Units at risk counted a danger the replies already weigh ([E039](E039-units-at-risk.md)). Charging for units cut off was at best −6.1 ([E144](E144-unit-losses.md)). Charging for units the worst reply kills: k100 −20.9 [−36.0, −5.8], k200 −95.3 [−111.0, −79.9]; lost units seem mostly the price of land ([E173](E173-reply-kills.md)).
 - Imitating a top player by a rule: unit kinds keep 2 −175.5 ([E106](E106-type-climb.md)), purchases keep 4 −29.4 ([E109](E109-spending-table.md)).
-- Moving rear units toward far land, by terms or by a layer before the search, won nothing ([E096](E096-centre-approach.md), [E097](E097-sweeper.md)).
+- Moving rear units toward far land (terms, or a layer before the search) won nothing ([E096](E096-centre-approach.md), [E097](E097-sweeper.md)).
 - Many small terms around first contact stayed in the noise ([E162](E162-front-holes.md), [E164](E164-level-three-walls.md), [E166](E166-units-at-risk.md), [E168](E168-capture-ready.md), [E169](E169-free-land.md), [E170](E170-turn-six.md), [E174](E174-cell-credit.md)).
 
 ## Cuts
@@ -108,9 +108,9 @@ Held:
 
 Failed:
 
-- Earlier cut terms lost in screening: cut-off threats, `cuts` (−35.7, 37% slower), best cut (−20.0, 20% slower) ([E038](E038-cut-off-threats.md), [E090](E090-cut-threats.md), [E092](E092-best-cut.md)). [E090](E090-cut-threats.md) said the idea was not refuted, only its cost.
-- Heavier threat weights ([E091](E091-threat-margin.md), [E093](E093-cell-importance.md), [E059](E059-early-exposure.md)); safe salients −3.0 to −13.9 ([E203](E203-safe-salients.md)).
-- A cut threat of 3 or 6 quarters rather than 4 ([E217](E217-cut-threat-weight.md)).
+- Earlier cut terms lost in screening: cut-off threats, `cuts` (−35.7, 37% slower), best cut (−20.0, 20% slower) ([E038](E038-cut-off-threats.md), [E090](E090-cut-threats.md), [E092](E092-best-cut.md)). [E090](E090-cut-threats.md) said the idea was not refuted, its cost being in the way; [E092](E092-best-cut.md) found speed only part of the loss, and the threat family "exhausted at this weight".
+- Heavier threat weights did not gain ([E091](E091-threat-margin.md), [E093](E093-cell-importance.md), [E059](E059-early-exposure.md)). Safe salients: every variant scored below `v046`, four clearly, from −13.9 [−26.8, −1.0] to −3.0 [−16.0, +10.0], on top of terms that already see them ([E203](E203-safe-salients.md)).
+- A cut threat of 3 or 6 quarters rather than 4: no difference established (+30.6 [+20.3, +40.9] and +34.3 [+24.2, +44.4] against `km25`'s +38.3 on the same maps), so 4 stays ([E217](E217-cut-threat-weight.md)).
 
 ## Lethal chains and HQ defence
 
@@ -141,7 +141,7 @@ Failed: changing what a tower is worth or where it may go, on the same evaluatio
 - A weaker wall: `tw1` −45.4 [−77.4, −14.2] ([E163](E163-level-three-front.md)).
 - Tower weight 40 to 81: no visible difference ([E171](E171-early-towers.md)).
 
-Left unsettled: protected cells, +5.4 [+0.9, +9.9] after 8,000 pairs, inconclusive for the SPRT; with a guard zone, rejected at −7.4 ([E129](E129-protected-cells.md)).
+Protected cells: inconclusive alone, rejected with a guard zone at −7.4 [−19.8, +4.9] ([E129](E129-protected-cells.md)).
 
 ## The opponent's model and replies
 
@@ -154,7 +154,8 @@ Held:
 
 Failed:
 
-- Harder or wider replies: [E040](E040-long-chain-replies.md), [E064](E064-wider-cuts.md), [E087](E087-move-cuts.md), [E104](E104-stronger-reply.md), [E125](E125-all-in-walls.md), [E131](E131-level-three-cuts.md) (−12.8 to −21.3), [E167](E167-reply-cuts.md). The entries' reason: an added threat makes play cautious and costs time, unless it is both likely and rare.
+- Harder or wider replies did not gain: [E040](E040-long-chain-replies.md), [E064](E064-wider-cuts.md), [E087](E087-move-cuts.md), [E104](E104-stronger-reply.md), [E125](E125-all-in-walls.md), [E131](E131-level-three-cuts.md), [E167](E167-reply-cuts.md). E131's −12.8 to −21.3 are differences from its screening's control, without intervals; against `v037` its variants scored +3.3 to −5.2, all intervals including 0.
+- The reasons differ. [E064](E064-wider-cuts.md), [E125](E125-all-in-walls.md) and [E131](E131-level-three-cuts.md): an added threat makes play cautious, and pays only if likely and rare. [E040](E040-long-chain-replies.md): the optimism does not come from too few tries. [E104](E104-stronger-reply.md): climbing harder on our own measure does not come closer to a real opponent. [E167](E167-reply-cuts.md): the replies modelled are not what holds the bot back.
 - A restricted opponent hides real attacks ([E105](E105-frugal-opponent.md)).
 - Gains of opponent-model changes did not carry from a bot of the same kind to another: the second climb led by about +20 against `v046`, and gained nothing against `v045` ([E207](E207-reply-climbs.md), [E209](E209-transfer.md)). Screen such changes against a different bot.
 
@@ -178,7 +179,7 @@ Note: `MAX_CLIMBS` was level on `v034` ([E101](E101-full-turn.md)) and gained on
 
 Held:
 
-- Depth buys far more than width at the same evaluation: against `v034`, a whole turn of ours after each reply +92.9, 44 times wider search +16.5, too slow to play ([E118](E118-deep-teacher.md)).
+- Depth buys far more than width at the same evaluation: against `v034`, a whole turn of ours after each reply +92.9 [+77.0, +109.2], 44 times wider search +16.5 [+0.8, +32.3], too slow to play ([E118](E118-deep-teacher.md)).
 - A lean version in the time left unused: +29.4 [+13.2, +45.7], shipped with new weights ([E120](E120-free-depth.md)).
 
 Failed:
@@ -187,23 +188,23 @@ Failed:
 - Paying for depth with the climbs' time: [E119](E119-lean-depth.md), [E150](E150-guaranteed-depth.md) (−11.5, −17.6), [E151](E151-close-calls.md), [E178](E178-phase-lean.md).
 - Other depth at contact turns ([E159](E159-contact-depth.md)).
 
-Headroom: the deep step in every turn +53.0 [+37.9, +68.2] against `v044`; in turns 5 to 15 alone about +41 ([E175](E175-phase-headroom.md)). `v047`'s network aims at this ([E218](E218-learned-evaluation.md)).
+Headroom: the deep step in every turn +53.0 [+37.9, +68.2] against `v044`; in turns 5 to 15 alone +41.0 [+26.4, +55.8] ([E175](E175-phase-headroom.md)). `v047`'s network aims at this ([E218](E218-learned-evaluation.md)).
 
-Handoff, not in the journal (2026-12-14/15, local, `v042`, 200 pairs, time not bounded): a rollout of both sides' searches at game turns 7 to 10 scored +92.5 [+61.6, +124.8] (6 plans, 5 plies, 400 tries, ~300 ms) and +161.9 [+127.4, +199.7] (10 plans, 1,500 tries, ~1,200 ms); its control −15.6 [−40.0, +8.6]. One ply only +1.7. Cheap rollouts lost (opening rules −63.2, greedy −43.7, climbs −27.9). Gain over `v042` against other opponents: against v036 +86, v033 +55, v030 +5 and +71. It needs about 10x the turn's time.
+Handoff (200 pairs, time not bounded): a rollout of both sides' searches at game turns 7 to 10 scored +92.5 [+61.6, +124.8] (6 plans, 5 plies, 400 tries, ~300 ms) and +161.9 [+127.4, +199.7] (10 plans, 1,500 tries, ~1,200 ms); its control −15.6 [−40.0, +8.6]. One ply only +1.7. Cheap rollouts scored below, without intervals (opening rules −63.2, greedy −43.7, climbs −27.9). Gain over `v042` against other opponents, without intervals: against v036 +86, v033 +55, v030 +5 and +71. It needs about 10x the turn's time.
 
 ## Time and speed
 
 Held:
 
 - Speed with the same answers: [E015](E015-path-cost.md); [E028](E028-faster-search.md) +12.2 [+2.5, +21.9]; [E100](E100-exact-speedups.md) +32.7 [+15.7, +49.7]; [E124](E124-faster-search.md) +8.2 [+2.1, +14.3] and [E126](E126-faster-again.md) +10.9 [+2.2, +19.5]; [E157](E157-exact-speed.md) +8.4 [+1.8, +15.0].
-- Value of time on `v042`: twice the time and caps +37.9, four times +55.6, half −62.3 ([E156](E156-time-value.md)). On `v034`, three times gave +17.6 and ten times +23.3 ([E117](E117-teacher-time.md)). E156 gives E120's deep step as the likely reason for the change.
-- A 4 ms margin before the limit, for CodinGame timeouts ([E122](E122-budget.md), shipped with E124).
+- Value of time (the entries differ by version). On `v042`: twice the time and caps +37.9 [+26.9, +49.0], four times +55.6 [+44.2, +67.1], half −62.3 [−73.4, −51.4] ([E156](E156-time-value.md)). On `v034`, three times gave +17.6 [+7.3, +27.9] and ten times +23.3 [+12.4, +34.1] ([E117](E117-teacher-time.md)). E156 gives E120's deep step as the likely reason, which its games do not show.
+- A 4 ms margin before the limit shipped with E124 ([E122](E122-budget.md)). That it cuts CodinGame timeouts is not shown: `v037` timed out 11 times to `v036`'s 3 in SPRT games ([E124](E124-faster-search.md)).
 
 Failed or small:
 
 - More of the turn (no climb cap, 48 ms): not established, −0.4 [−8.8, +8.0] in the SPRT at runner speed, +17.4 [+3.6, +31.2] screened at CodinGame's ([E031](E031-full-budget.md)).
 - [E182](E182-faster-eval.md) +3.5 [−3.8, +10.7], not established, shipped in a bundle. [E191](E191-faster-core.md): the profile is flat; more speed needs a change of method.
-- Handoff, not in the journal (`v042`, 200 pairs): exact caches −17.4 [−43.9, +8.9]; lazy passes only −101.8 [−133.0, −72.2] for our climbs and +8.7 [−18.3, +35.8] for the opponent's; scoring far tries without the replies −12.2 [−41.0, +16.5]; far units in a second pass −31.4 [−63.2, +0.0]. Patching unchanged evaluation parts has a ceiling of 1.64x, about 1.3x expected; not built.
+- Handoff (200 pairs): exact caches not established, −17.4 [−43.9, +8.9]; lazy passes only −101.8 [−133.0, −72.2] for our climbs and not established for the opponent's, +8.7 [−18.3, +35.8]; scoring far tries without the replies not established, −12.2 [−41.0, +16.5]; far units in a second pass not established, −31.4 [−63.2, +0.0]. Patching unchanged evaluation parts has a ceiling of 1.64x, about 1.3x expected; not built.
 
 ## The learned evaluation and fitted weights
 
@@ -217,7 +218,7 @@ Failed or small:
 | Small network on the 13 terms, offline | 0.623 of pairs ranked as the teacher against 0.605; not built | [E183](E183-eval-network.md) |
 | Network on the board, fitted on search scores | +57.0 [+32.0, +82.6] | [E218](E218-learned-evaluation.md) |
 
-What the entries draw from it:
+From the entries:
 
 - A better predictor of who wins is not a better guide for moves ([E017](E017-fitted-weights.md), [E132](E132-early-weights.md)).
 - The hand terms do not hold what the teacher knows ([E183](E183-eval-network.md)).
@@ -225,7 +226,7 @@ What the entries draw from it:
 
 ## Tuning methods
 
-Screening designs (many constants moved at once):
+Screening designs:
 
 - Worked: around `v044`, ten factors moved ([E190](E190-internals-design.md)) and the opening's low corner ([E188](E188-opening-design.md)); stacked in [E189](E189-stack.md): +28.5 [+11.7, +45.5].
 - Did not carry: weights ([E186](E186-weight-design.md)), search limits ([E187](E187-knob-design.md)), [E192](E192-loi-design.md), [E210](E210-weight-design.md) then [E212](E212-material-step.md) (every step below its control). Factors interact.
@@ -243,63 +244,52 @@ Noise and method:
 ## Findings from CodinGame games
 
 - In `v004`'s games the decision came later than the opening, by a cut through a neck in the early middle game; a score at the opening's end cannot see it ([E005](E005-first-turn.md)).
-- Against `zasmu`, `v032` was behind from the opening, in won and lost games alike; its search foresaw the losses and more time did not change its plans ([E084](E084-cut-threat.md), [E085](E085-secure-territory.md)).
-- What won came as a value, not a rule: mines ([E033](E033-middle-game-mines.md)), idle units ([E060](E060-idle-units.md)), turn 7 ([E067](E067-turn-seven.md)), the wall ([E068](E068-tower-wall.md)).
+- `v032` against `zasmu` was behind from the opening, in won and lost games alike ([E085](E085-secure-territory.md)). Over all its opponents, its search foresaw the large removals of turns 9 to 12, and more time played the same plan in 84% of the plies of turns 7 to 12 ([E084](E084-cut-threat.md)).
+- The [meta-analysis](../research/codingame/2026-11-28-meta-analysis.md): copying a top player works better as a value than as a rule. Mines ([E033](E033-middle-game-mines.md)), idle units ([E060](E060-idle-units.md)) and the wall ([E068](E068-tower-wall.md)) won as values; one copied rule won too, no trainings on our own cells ([E045](E045-own-cell-units.md)).
 - By kind of action our units already play much as zasmu's: its three likeliest kinds hold 87.7% of ours ([E106](E106-type-climb.md)).
-- `v037`'s losses: the material lead turns a median 4 turns before the decisive cut; neither a model change nor a setup signal fixes it ([lost games](../research/codingame/2026-11-30-lost-games.md), [first contact](../research/codingame/2026-11-30-first-contact-and-collapses.md)).
-- Other studies: [research/README.md](../research/README.md) and `../research/codingame/`.
+- `v037`'s 52 ranking losses: the material lead had turned for good a median 4 turns before the decisive moment (a large cut or an HQ threat) ([lost games](../research/codingame/2026-11-30-lost-games.md)). For the losses at first contact and the collapses, no single change of the model or weights fixes the cause, and no setup signal was both rare and likely ([first contact](../research/codingame/2026-11-30-first-contact-and-collapses.md)).
 - Ranks: `v046` 2nd of 104, score 34.32 (leader 37.70) ([E199](E199-stack.md)); `v047` 3rd of 105 ([E218](E218-learned-evaluation.md)).
 
 ## Never tried or left open
 
 ### Named as a next step, not taken up
 
-Checked against the journal up to E218; "no entry" means none was found.
+Up to E218; "no entry" means none was found.
 
 1. A coarser fixed point for the network's 16-bit sums; one reached −29,008 of −32,768 ([E218](E218-learned-evaluation.md)).
 2. No entry yet measures the older levers (time, search limits, replies, depth) around the network ([E218](E218-learned-evaluation.md) is the last).
 3. The ranking fit to the teacher: never screened ([E155](E155-teacher-fit.md)).
-4. Speed by another method: an evaluation that floods less, or fewer positions searched ([E191](E191-faster-core.md)).
-5. A better guess of which cut the opponent will choose ([E064](E064-wider-cuts.md)). Weights of replies by kind were fitted offline and judged not stable enough ([veto study](../research/codingame/2026-12-14-veto-and-reply-weights.md)).
-6. Model what a tower protects, and whether it stands when the enemy can pay a level 3 in two or three turns ([E137](E137-front-towers.md)). [E138](E138-wall-own-cell.md) and [E139](E139-structural-towers.md) tried only narrower changes.
-7. Towers away from the front, the largest group of top players' commands the search never considers ([E102](E102-action-groups.md)).
-8. From the [dynamic depth study](../research/codingame/2026-12-13-dynamic-depth.md), written before E150: cutoffs in the deep step; a last check of the best plans against every reply found; seeding the memory with the replies to passing; an offline regret yardstick. No entry tests them.
+4. Speed by another method: an evaluation that floods less, or fewer positions searched ([E191](E191-faster-core.md)). The second half is partly taken up: fewer macro cuts in a climb lost ([E197](E197-approx-speed.md)), skipping replies did not gain ([E200](E200-weak-plans.md)), a better order of replies shipped, 7.0% fewer instructions ([E215](E215-killer-first.md)). No entry for flooding less in the hand-made evaluation.
+5. A better guess of which cut the opponent will choose ([E064](E064-wider-cuts.md)). Tried since as tie-breaks: a soft worst case and the climb's weight ([E154](E154-soft-worst.md): +3.2 [−5.0, +11.4] and +0.4 [−7.6, +8.5]), and another opponent style ([E208](E208-reply-breadth.md), level with its base in [E209](E209-transfer.md)). Weights for every kind of reply, fitted offline, were judged not stable enough and not screened ([veto study](../research/codingame/2026-12-14-veto-and-reply-weights.md)).
+6. Whether a tower stands when the enemy can pay a level 3 two or three turns ahead ([E137](E137-front-towers.md)). The next-turn form was tried and lost: the wall counted only out of the enemy's reach, −45.4 [−77.4, −14.2]; in reach at half, not established, −27.9 [−58.2, +2.0] ([E163](E163-level-three-front.md)). What a tower protects was tried as a term before ([E129](E129-protected-cells.md)).
+7. Towers away from the front were tried broadly ([E102](E102-action-groups.md)): on every border cell lost, −28.9 [−38.7, −19.3]; wall towers were not established, +7.6 [−0.5, +15.7] then −4.8 [−10.7, +1.2]. Only narrower ways of offering the top players' towers remain open.
+8. From the [dynamic depth study](../research/codingame/2026-12-13-dynamic-depth.md): cutoffs in the deep step; a last check of the best plans against every reply found; seeding the memory with the replies to passing. No entry tests them. Its offline yardstick (a teacher scoring choices) was built as [E155](E155-teacher-fit.md)'s gate, which missed losses that games showed.
 9. The strategic turn `t2bs`: screen on two new seeds, then SPRT ([E077](E077-strategic-turn.md), parked).
 10. A 56 ms hard limit by the bot's clock, planned as E032 and never run ([E031](E031-full-budget.md)).
-11. A smaller-step design (5 to 10%) on the weights of turns 5 to 15 ([E195](E195-phase-design.md)).
-12. Goal cells that move with the front ([E083](E083-race-and-hold.md)); a cell's opening value in the opening's choice, not in the search ([E094](E094-sealed-land.md)).
+11. A smaller-step design (5 to 10%) on the weights of turns 5 to 15 ([E195](E195-phase-design.md)); its gain would probably be small.
+12. A cell's opening value used in the opening's choice of where units go, not in the search: "if it helps at all" ([E094](E094-sealed-land.md)).
 13. Do not force a first action again when its plan already taught the memory: "a behaviour change to screen" ([E029](E029-forced-starts.md)).
 14. The threat's decay over later incomes (0.6 a turn) ([E023](E023-safe-territory.md)); NRPA for the opening ([E004](E004-planned-opening.md)).
 
 ### Dropped on weak evidence
 
-Weak means: the interval includes more than +10, few pairs, or a base that has changed much.
+Weak: the interval includes more than +10, few pairs, or a much changed base.
 
 | Idea | Numbers | Base | Entry |
 | --- | --- | --- | --- |
 | Search rollout at turns 7 to 10 (handoff) | +92.5 [+61.6, +124.8], 200 pairs, time unbounded | v042 | handoff |
 | More of the turn | +17.4 [+3.6, +31.2] screened; SPRT −0.4 [−8.8, +8.0] | v014 | [E031](E031-full-budget.md) |
 | Strategic turn `t2bs` | +14.8 [+1.0, +28.6], one seed; −3.9 cut at turn 12 | v031 | [E077](E077-strategic-turn.md) |
+| Goal cells that move with the front | +4.3 [−17.3, +26.0] alone; with the centre pull −42.8 [−66.1, −19.8], 400 pairs | v032 | [E083](E083-race-and-hold.md) |
 | Centre pull and kept gold | +10.4 [−2.0, +22.9], 1,200 pairs | v032 | [E088](E088-leaners.md) |
-| Front holes, `h3` | +10.4 [−20.8, +41.8] and +12.2 [−17.3, +41.8], 200 pairs; `h4` +6.3 on GitHub | v043 | [E162](E162-front-holes.md) |
+| Front holes, `h3` | +10.4 [−20.8, +41.8] and +12.2 [−17.3, +41.8], 200 pairs; `h4` +6.3 [−3.9, +16.5] on GitHub | v043 | [E162](E162-front-holes.md) |
 | Level 3s through walls, `w2b` | +8.7 [−15.6, +33.1] and −15.6 [−36.4, +5.0], 200 pairs | v044 | [E164](E164-level-three-walls.md) |
-| 12 reply cuts | +8.7 [−3.8, +21.2], 800 pairs; 6 cuts lost | v044 | [E167](E167-reply-cuts.md) |
+| 12 reply cuts | +8.7 [−3.8, +21.2], 800 pairs; 6 cuts below, not established | v044 | [E167](E167-reply-cuts.md) |
 | Unit weight 75 | +9.6 [−1.0, +20.1], 1,600 pairs; lost in the stack | v044 | [E172](E172-unit-value.md) |
-| Later early mine, `r10` | about +7 over 4,000 pairs | v026 | [E062](E062-later-mine.md) |
+| Later early mine, `r10` | about +7 over 4,000 pairs; each round not established | v026 | [E062](E062-later-mine.md) |
 | Soft worst case for ties | +3.2 [−5.0, +11.4] | v042 | [E154](E154-soft-worst.md) |
 | Nearest mine spot valued, `n10` | +5.2 [−3.7, +14.1], control −0.9 | v041 | [E147](E147-spot-value.md) |
 | Less gold when behind (below +10, never shipped) | +6.0 [+2.0, +9.9], 8,000 pairs | v022 | [E049](E049-behind-gold.md) |
 | Protected cells (below +10, never shipped) | +5.4 [+0.9, +9.9], 8,000 pairs | v032 | [E129](E129-protected-cells.md) |
 
-Some ideas lost or were level once and shipped later inside a bundle: a cut term ([E090](E090-cut-threats.md), then [E196](E196-cut-threat.md)); longer cuts ([E016](E016-deeper-cuts.md), then [E198](E198-long-cuts.md)); more climbs ([E101](E101-full-turn.md), then [E197](E197-approx-speed.md)); a second reply climb ([E104](E104-stronger-reply.md), then [E207](E207-reply-climbs.md)). The base had changed since. Each one's own share of the later gain is not established.
-
-## Where the sources disagree
-
-- At commit `372d19966`, the index row of [E100](E100-exact-speedups.md) says "Pending"; the entry says promoted.
-- Time's value: [E117](E117-teacher-time.md) on `v034` against [E156](E156-time-value.md) on `v042` (see Time and speed).
-- Screening noise: the entries give ±10 to ±15 (see Tuning methods). The [meta-analysis](../research/codingame/2026-11-28-meta-analysis.md) says about ±10.
-- Unit weight 75: [E172](E172-unit-value.md) alone against [E189](E189-stack.md)'s stack.
-
-## Handoff notes
-
-"Handoff" numbers come from `HANDOFF.md` at commit `ecde27b32` on the branch `claude/handoff` (`git show ecde27b32:HANDOFF.md`). They were measured on 2026-12-14 and 2026-12-15 on `v042`, in local games or profiles, on unmerged scratch code. No SPRT or review stands behind them.
+Some ideas lost or were level once, then shipped inside a bundle: a cut term ([E090](E090-cut-threats.md), then [E196](E196-cut-threat.md)); longer cuts ([E016](E016-deeper-cuts.md), then [E198](E198-long-cuts.md)); more climbs ([E101](E101-full-turn.md), then [E197](E197-approx-speed.md)); a second reply climb ([E104](E104-stronger-reply.md), then [E207](E207-reply-climbs.md)). Their own share of the later gain is not established.
