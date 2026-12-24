@@ -138,7 +138,7 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 /// stopped on its own. E220: 3 candidates.
 pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     share: 100,
-    candidates: 3,
+    candidates: 6,
     replies: 2,
     leaf: Leaf::Think,
     free: true,
@@ -165,7 +165,7 @@ const RELATIVE_DAMAGE: bool = true;
 const KILLER_FIRST: bool = true;
 
 /// Replies kept in the memory: 8 before E211.
-pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
+pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
@@ -218,7 +218,7 @@ const CLIMB_SHARE: f64 = 0.75;
 /// (E067): `None` for never (v026, where the opening plays until we can
 /// pay a chain of trainings to an enemy cell); 7 before E189. E189: 6, with
 /// the rest of E188's low corner. E220: 4, with the network.
-pub const HANDOVER_TURN: Option<u32> = Some(4);
+pub const HANDOVER_TURN: Option<u32> = Some(2);
 /// Whether the search also takes over, for good, at the first turn the
 /// opening would buy nothing while we hold [`HANDOVER_GOLD`] or more, from
 /// game turn [`HANDOVER_IDLE_FROM`] (E067).
