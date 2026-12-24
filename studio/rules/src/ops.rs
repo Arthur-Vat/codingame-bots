@@ -97,11 +97,6 @@ fn new(args: NewArgs) -> Result<Value, String> {
     Ok(state_json(&state))
 }
 
-#[derive(Deserialize)]
-struct StateArgs {
-    state: StateWire,
-}
-
 /// Who acts next, with what a bot needs to be asked.
 fn next_json(state: &GameState, live: &LiveGame, next: Next) -> Value {
     match next {
@@ -119,11 +114,19 @@ fn next_json(state: &GameState, live: &LiveGame, next: Next) -> Value {
     }
 }
 
-fn settle(args: StateArgs) -> Result<Value, String> {
+#[derive(Deserialize)]
+struct SettleArgs {
+    state: StateWire,
+    /// The first frame wanted: the caller holds those before it.
+    #[serde(default)]
+    frames_from: usize,
+}
+
+fn settle(args: SettleArgs) -> Result<Value, String> {
     let games = games::registered();
     let (mut state, game) = state_of(args.state, &games)?;
     let (live, valid) = state.position(game);
-    let next = state.settle(game);
+    let next = state.settle_at(&live);
     let over = state.result.is_some() || next == Next::Unsupported;
     let to_act = if over { Vec::new() } else { live.to_act() };
     let human_moves = match next {
@@ -134,7 +137,7 @@ fn settle(args: StateArgs) -> Result<Value, String> {
         "opening_turns": state.opening_turns,
         "valid_turns": valid,
         "to_act": to_act,
-        "frames": state.frames(game, valid),
+        "frames": state.frames_from(game, valid, args.frames_from),
         "human_moves": human_moves,
         "result": state.result_json(),
         "next": next_json(&state, &live, next),
@@ -173,7 +176,7 @@ fn play(args: PlayArgs) -> Result<Value, String> {
     if live.to_act() != [seat] {
         return Err(format!("it is not seat {seat}'s turn"));
     }
-    state.apply_answer(game, args.answer);
+    state.apply_answer_at(live, args.answer);
     Ok(json!({
         "turns": state.turns_json(),
         "result": state.result_json(),

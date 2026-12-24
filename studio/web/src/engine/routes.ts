@@ -291,7 +291,10 @@ export function createEngine(deps: EngineDeps): Engine {
         } catch (error) {
           throw new HttpError(
             500,
-            `cannot load the rules program: ${messageOf(error)} (${MISSING_FILES})`,
+            // How to build the files is for whoever develops the page, not for its visitors.
+            `cannot load the rules program: ${messageOf(error)}${
+              import.meta.env.DEV ? ` (${MISSING_FILES})` : ''
+            }`,
           );
         }
         return await route(

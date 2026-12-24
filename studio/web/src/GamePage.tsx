@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   createSession,
   deleteSession,
@@ -13,6 +13,10 @@ import {
   type SessionRequest,
 } from './api';
 import type { AfterRequest } from './afterRequest';
+import { Announcer } from './Announcer';
+import { boardName } from './labels';
+import { noteLookedAt } from './lookedAt';
+import { useBoardFocus } from './useBoardFocus';
 import { BoardOverlay } from './BoardOverlay';
 import { botsPlaying, unplayedView } from './botGame';
 import { PlayingOverlay } from './PlayingOverlay';
@@ -30,7 +34,14 @@ import {
   seatStats,
   turnCounters,
 } from './games/registry';
-import { BackIcon, ForwardIcon, OptionsIcon, TakebackIcon } from './Icons';
+import { forgetSession, runningGame } from './kept';
+import { StatusPanel } from './Panels';
+import { RunningPanel } from './RunningPanel';
+import { loadSetup } from './setupMemory';
+import { useCloseWatcher } from './useCloseWatcher';
+import { useRunningNote } from './useRunningNote';
+import { BackIcon, ForwardIcon, OptionsIcon } from './Icons';
+import { TakebackButton } from './TakebackButton';
 import { Controls, EndBlock, MoveList, PlayerStrip, Row } from './GameTable';
 import type { GamesState } from './hooks';
 import { ServerNotice } from './HomePage';
@@ -68,6 +79,7 @@ import {
   type ClockSettings,
   type Mode,
 } from './setup';
+import { captionOf, frameOfPosition, lastPosition, positionOfFrame, timelineOf } from './timeline';
 import { Toast, useToast } from './Toast';
 import { useClocks } from './useClocks';
 import { usePlayback } from './usePlayback';
@@ -146,6 +158,24 @@ function InfoCard({
   );
 }
 
+/** Over the board while the list of games loads, or after it failed to. */
+function LoadingGame({ state }: { state: GamesState }) {
+  return state.error === null ? (
+    <div className="rewind" role="status">
+      <strong>Loading the game…</strong>
+    </div>
+  ) : (
+    <div className="rewind running">
+      <p role="alert">The game could not be loaded: {state.error.message}</p>
+      <button type="button" className="btn primary" onClick={state.retry}>
+        Try again
+      </button>
+    </div>
+  );
+}
+
+const NO_FRAMES: unknown[] = [];
+
 /** How long to wait before reporting a timeout again after a failure. */
 const TIMEOUT_RETRY_MS = 1000;
 
@@ -163,7 +193,7 @@ export function GamePage({
   // The setup menu: null while it is closed, else the mode it opened with.
   const [dialogMode, setDialogMode] = useState<Mode | null>(null);
   // The mode last chosen in the menu, which the menu opens with next.
-  const [lastMode, setLastMode] = useState<Mode>(DEFAULT_MODE);
+  const [lastMode, setLastMode] = useState<Mode>(() => loadSetup(gameId).mode ?? DEFAULT_MODE);
   // The menu has opened by itself since the Play tab was last shown without a game.
   const [autoOpened, setAutoOpened] = useState(false);
   const [coordinates, setCoordinates] = useState(false);
@@ -181,10 +211,10 @@ export function GamePage({
   const [starting, setStarting] = useState(false);
   // After a failed timeout report, the next try waits a moment.
   const [backingOff, setBackingOff] = useState(false);
-  // The frame the user looks at while looking back; null follows the latest frame.
   // The session whose finished game was saved from this page (it reads "In your history").
   const [savedSession, setSavedSession] = useState<string | null>(null);
-  const [pinned, setPinned] = useState<{ sessionId: string | null; frame: number } | null>(null);
+  // The position the user looks at while looking back; null follows the latest one.
+  const [pinned, setPinned] = useState<{ sessionId: string | null; position: number } | null>(null);
   const toast = useToast();
 
   const game = gamesState.games?.find((candidate) => candidate.id === gameId) ?? null;
@@ -195,6 +225,18 @@ export function GamePage({
     setLastMode(mode);
     setDialogMode(mode);
   };
+  // Another session in the address (Back, then Forward) closes the menus over the last one.
+  const [addressed, setAddressed] = useState(sessionId);
+  if (addressed !== sessionId) {
+    setAddressed(sessionId);
+    setMenuAt(null);
+    setDialogMode(null);
+  }
+  // With no session in the address, the game in progress that Continue leads to, if any.
+  const running = sessionId === null ? runningGame(gameId) : null;
+  // A session the engine does not have any more.
+  const gone = sessionId !== null && error?.status === 404 ? sessionId : null;
+  useRunningNote(session, gone);
   // A page that is not shown opens no menu.
   if (!active && dialogMode !== null) setDialogMode(null);
   // The Play tab shown with no game opens the menu by itself, once: not again after it was closed,
@@ -203,7 +245,7 @@ export function GamePage({
   // once also in strict mode.)
   if (!active || sessionId !== null) {
     if (autoOpened) setAutoOpened(false);
-  } else if (game !== null && !autoOpened) {
+  } else if (game !== null && !autoOpened && running === null) {
     setAutoOpened(true);
     setDialogMode(lastMode);
   }
@@ -214,23 +256,29 @@ export function GamePage({
   const playing = session !== null && botsPlaying(session);
 
   const clocks = useClocks(shownSession, clock);
-  const running = clock === null ? null : runningSeat(shownSession);
+  const clockSeat = clock === null ? null : runningSeat(shownSession);
 
-  const frames = shownSession?.frames ?? [];
-  const latest = frames.length - 1;
-  const pinnedFrame = pinned !== null && pinned.sessionId === sessionId ? pinned.frame : null;
-  const looked = pinnedFrame === null ? latest : Math.min(pinnedFrame, latest);
-  // A game that is over stays here with its playback: it starts on the frame that was looked at,
-  // and a game between two bots on its first frame, paused.
+  // The board steps over the timeline's positions; the turns and the rules count the frames.
+  const frames = shownSession?.frames ?? NO_FRAMES;
+  const latestFrame = frames[frames.length - 1];
+  const timeline = useMemo(() => timelineOf(gameId, frames), [gameId, frames]);
+  const latest = lastPosition(timeline);
+  const pinnedAt = pinned !== null && pinned.sessionId === sessionId ? pinned.position : null;
+  const looked = pinnedAt === null ? latest : Math.min(pinnedAt, latest);
+  // A game that is over stays here with its playback: it starts on the position that was looked at,
+  // and a game between two bots on its first one, paused.
   const over = shownSession?.status === 'over';
-  const startFrame = over && sessionMode(shownSession) === 'bots' ? 0 : looked;
-  const playback = usePlayback(latest, startFrame, over ? shownSession.id : null, {
+  const startAt = over && sessionMode(shownSession) === 'bots' ? 0 : looked;
+  const playback = usePlayback(latest, startAt, over ? shownSession.id : null, {
     active,
     keys: active && dialogMode === null,
   });
   const shown = over ? playback.cursor : looked;
   const atLatest = shown === latest;
-  const shownTurn = shownSession === null ? -1 : turnOfFrame(shown, shownSession.opening_turns);
+  const shownTurn =
+    shownSession === null
+      ? -1
+      : turnOfFrame(frameOfPosition(timeline, shown), shownSession.opening_turns);
 
   const launch = async (request: SessionRequest, newClock: ClockSettings | null) => {
     if (launching.current) return;
@@ -238,9 +286,11 @@ export function GamePage({
     setStarting(true);
     try {
       const id = await createSession(request);
-      if (sessionId !== null) {
+      const old = sessionId ?? running?.id;
+      if (old !== undefined) {
         // The old game is forgotten; if the server cannot do it, it drops the session itself.
-        deleteSession(sessionId).catch(() => undefined);
+        deleteSession(old).catch(() => undefined);
+        forgetSession(old);
       }
       onStarted(id, newClock);
       setDialogMode(null);
@@ -347,7 +397,7 @@ export function GamePage({
 
   // ← → Home End look back and forward, as on Lichess. Escape closes the phone's menu.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === 'Escape' && menuAt !== null) {
+    if (event.key === 'Escape' && menuOpen) {
       setMenuAt(null);
       return;
     }
@@ -356,7 +406,7 @@ export function GamePage({
     const next = cursorAfterKey(event.key, shown, latest);
     if (next === undefined) return;
     event.preventDefault();
-    setPinned(next === null ? null : { sessionId, frame: next });
+    setPinned(next === null ? null : { sessionId, position: next });
   });
   useEffect(() => {
     const handler = (event: KeyboardEvent) => onKey(event);
@@ -368,17 +418,17 @@ export function GamePage({
   const step = (key: 'ArrowLeft' | 'ArrowRight') => {
     if (over || latest < 0) return;
     const next = cursorAfterKey(key, shown, latest);
-    if (next !== undefined) setPinned(next === null ? null : { sessionId, frame: next });
+    if (next !== undefined) setPinned(next === null ? null : { sessionId, position: next });
   };
 
   const pickTurn = (turn: number) => {
     if (shownSession === null) return;
-    const frame = frameAfterTurn(turn, shownSession.opening_turns);
+    const position = positionOfFrame(timeline, frameAfterTurn(turn, shownSession.opening_turns));
     if (over) {
-      playback.goto(frame);
+      playback.goto(position);
       return;
     }
-    setPinned(frame >= latest ? null : { sessionId, frame });
+    setPinned(position >= latest ? null : { sessionId, position });
   };
 
   const bottom = bottomSeat(shownSession);
@@ -389,20 +439,28 @@ export function GamePage({
       : null;
 
   const Renderer = renderers[gameId];
-  const frame = frames[shown];
+  const frame = timeline.positions[shown]?.frame;
   // With no frame yet (no game, or a session still compiling) the game's empty board is drawn.
   const shownFrame = frame ?? emptyFrameFor(gameId);
-  const finalFrame = frames[latest];
   const detail =
-    shownSession?.result?.end.kind === 'finished' && finalFrame !== undefined
-      ? resultDetailFor(gameId, finalFrame)
+    shownSession?.result?.end.kind === 'finished' && latestFrame !== undefined
+      ? resultDetailFor(gameId, latestFrame)
       : null;
   const mode = shownSession === null ? null : sessionMode(shownSession);
-  const gameInProgress = hasGameInProgress(session);
-  const menuMoment = `${sessionId}|${shownSession?.turns.length ?? -1}|${shownSession?.status}`;
-  // A hidden tab or the setup menu closes it, as a new moment does.
+  const gameInProgress = hasGameInProgress(session) || running !== null;
+  useCloseWatcher(active && dialogMode !== null && !starting, closeDialog);
+  const loadingMoment = `${sessionId}|loading`;
+  const starts =
+    shownSession === null || ['compiling', 'measuring', 'rewinding'].includes(shownSession.status);
+  const menuMoment = starts
+    ? loadingMoment
+    : `${sessionId}|${shownSession.turns.length}|${shownSession.status}`;
+  // A hidden tab or the setup menu closes it, as a new moment does; a game that has just loaded
+  // (after a reload, with its bots) does not.
   if (menuAt !== null && (!active || dialogMode !== null)) setMenuAt(null);
+  else if (menuAt === loadingMoment && menuMoment !== loadingMoment) setMenuAt(menuMoment);
   const menuOpen = menuAt === menuMoment;
+  useCloseWatcher(active && menuOpen, () => setMenuAt(null));
   // A new game, or the end of one, shows the Play tab: the turn, or the result.
   const tabMoment = `${sessionId}|${over}`;
   const [tabAt, setTabAt] = useState(tabMoment);
@@ -440,6 +498,14 @@ export function GamePage({
   }, [requested]);
 
   const free = game?.free_turns === true ? ownEntry(freeTurns, gameId) : undefined;
+  // A game whose turns are written in a panel looks after its own focus, but for the start and the
+  // end.
+  const boardColumn = useBoardFocus(
+    session === null
+      ? null
+      : `${session.id}|${free === undefined ? `${session.turns.length}|${pending}` : over}`,
+    active && dialogMode === null,
+  );
   const humanSeat = shownSession?.to_act[0];
   const turnPanel = free === undefined ? null : <free.Panel />;
   // A game whose turns are written in a panel has End turn in the phone's bar while it runs.
@@ -449,7 +515,11 @@ export function GamePage({
     Stats === undefined || frame === undefined ? undefined : (
       <Stats frame={frame} seat={seat} interactive={playable} />
     );
-  const counter = frame === undefined ? null : (ownEntry(turnCounters, gameId)?.(frame) ?? null);
+  // A frame's turn is the one about to be played. The playback of a finished game shows what was
+  // played: the turn of the frame before, the one its caption names.
+  const countedFrame = over ? frames[Math.max(0, frameOfPosition(timeline, shown) - 1)] : frame;
+  const counter =
+    countedFrame === undefined ? null : (ownEntry(turnCounters, gameId)?.(countedFrame) ?? null);
   const Avatar = ownEntry(seatAvatars, gameId);
   const strip = (seat: number) => (
     <PlayerStrip
@@ -457,7 +527,7 @@ export function GamePage({
       session={shownSession}
       seat={seat}
       clocks={clocks}
-      running={running}
+      running={clockSeat}
       stats={statsOf(seat)}
       avatar={Avatar === undefined ? undefined : <Avatar seat={seat} />}
     />
@@ -474,7 +544,7 @@ export function GamePage({
         hidden={!active}
         data-testid="play-tab"
       >
-        <section className="board-col">
+        <section className="board-col" ref={boardColumn}>
           {strip(1 - bottom)}
           <div className="board-row">
             <BoardSlot
@@ -482,7 +552,23 @@ export function GamePage({
               label={`${game?.name ?? gameId} board`}
               bare={Renderer !== undefined}
               overlay={
-                shownSession === null ? null : (
+                // Nothing of a game can be played before the list of games is there.
+                gamesState.games === null && !gamesState.error?.unreachable ? (
+                  <LoadingGame state={gamesState} />
+                ) : shownSession === null ? (
+                  running !== null && (
+                    <RunningPanel
+                      running={running.state}
+                      href={routeHash({
+                        page: 'game',
+                        gameId,
+                        tab: 'play',
+                        sessionId: running.id,
+                      })}
+                      onNewGame={() => openMenu(lastMode)}
+                    />
+                  )
+                ) : (
                   <>
                     <BoardOverlay overlay={overlayFor(shownSession)} />
                     {playing && <PlayingOverlay />}
@@ -517,6 +603,12 @@ export function GamePage({
                 {tab === 'play' ? 'Play' : 'Options'}
               </button>
             ))}
+            {/* Its room is kept, so nothing moves when the game comes. */}
+            {ownEntry(turnCounters, gameId) !== undefined && (
+              <span className="turn-line" role="presentation">
+                {counter !== null && `Turn ${counter.replace('/', ' of ')}`}
+              </span>
+            )}
           </div>
           <div className="side side-left" id="play-menu">
             {/* The phone's menu holds the table's buttons too: there, the table shows none. */}
@@ -587,6 +679,23 @@ export function GamePage({
               active={active}
               onPick={pickTurn}
             />
+            {session?.status === 'failed' && (
+              <div className="failed-actions">
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={pending}
+                  onClick={() =>
+                    void run((current) => postTakeback(current.id, current.turns.length))
+                  }
+                >
+                  Try again
+                </button>
+                <button type="button" className="btn" onClick={() => openMenu(mode ?? lastMode)}>
+                  New game
+                </button>
+              </div>
+            )}
             {session !== null && (
               <Controls
                 sessionId={session.id}
@@ -606,6 +715,8 @@ export function GamePage({
                 disabled={pending || starting}
                 onRematch={() => void rematch()}
                 onNewGame={() => openMenu(mode)}
+                boardName={boardName(game)}
+                onOpenBoard={() => noteLookedAt(shownSession.id, playback.cursor)}
                 analysisHash={routeHash({
                   page: 'game',
                   gameId,
@@ -619,6 +730,12 @@ export function GamePage({
             <PlaybackBar
               cursor={playback.cursor}
               last={latest}
+              caption={captionOf(timeline, playback.cursor, {
+                gameId,
+                turns: shownSession.turns,
+                openingTurns: shownSession.opening_turns,
+              })}
+              byAction={timeline.byAction}
               playing={playback.playing}
               speed={playback.speed}
               onGoto={playback.goto}
@@ -673,16 +790,11 @@ export function GamePage({
                 <small>Forward</small>
               </button>
               {mode !== null && mode !== 'bots' && (
-                <button
-                  type="button"
-                  className="btn takeback"
-                  aria-label="Take back the last turn"
+                <TakebackButton
+                  variant="bar"
                   disabled={controls.takebackTo === null}
-                  onClick={takeback}
-                >
-                  <TakebackIcon />
-                  <small>Take back</small>
-                </button>
+                  onTakeback={takeback}
+                />
               )}
             </>
           )}
@@ -694,6 +806,7 @@ export function GamePage({
           <div className="menu-backdrop" aria-hidden="true" onClick={() => setMenuAt(null)} />
         )}
       </main>
+      {active && <Announcer gameId={gameId} session={shownSession} detail={detail} />}
       <Toast text={active ? toast.text : null} />
       {active && dialogMode !== null && game !== null && (
         <SetupDialog
@@ -711,12 +824,30 @@ export function GamePage({
       )}
     </>
   );
+  if (active && gone !== null) {
+    return (
+      <StatusPanel text={error?.message ?? ''} alert>
+        <a
+          className="btn primary"
+          href={routeHash({ page: 'game', gameId, tab: 'play', sessionId: null })}
+        >
+          New game
+        </a>
+        <a
+          className="back-link"
+          href={routeHash({ page: 'game', gameId, tab: 'history', set: 'mine' })}
+        >
+          History
+        </a>
+      </StatusPanel>
+    );
+  }
   if (free === undefined) return page;
   return (
     <free.Provider
       sessionId={shownSession?.id ?? null}
       seat={shownSession?.status === 'waiting_human' && humanSeat !== undefined ? humanSeat : null}
-      frame={frames[latest]}
+      frame={latestFrame}
       turnKey={String(shownSession?.turns.length ?? 0)}
       editable={playable && frame !== undefined}
       keys={active && dialogMode === null}

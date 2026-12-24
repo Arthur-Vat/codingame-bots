@@ -19,6 +19,12 @@ describe('parseKeepingSeeds', () => {
     expect(parseKeepingSeeds('{"seed":9007199254740991}')).toEqual({ seed: 9007199254740991 });
   });
 
+  it('finds a long seed written with spaces', () => {
+    expect(parseKeepingSeeds('{ "bot_seed" : 18446744073709551615 }')).toEqual({
+      bot_seed: '18446744073709551615',
+    });
+  });
+
   it('leaves every other number as JSON.parse reads it', () => {
     const text = '{"a":9007199254740993,"ms":-1.5,"turns":[[12345678901234567890]],"seed":-2.5e3}';
     expect(parseKeepingSeeds(text)).toEqual(JSON.parse(text));

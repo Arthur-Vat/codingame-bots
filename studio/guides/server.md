@@ -37,11 +37,11 @@ JSON in and out; errors are `{"error": "..."}`. Ids are short random hex strings
 - `GET /api/sessions/{id}`: the session to poll: `status` (`waiting_human`, `bot_thinking`, `measuring`, `compiling`, `rewinding`, `over`, `failed`), `error`, `to_act`, `opening_turns`, `turns`, `frames`, `human_moves`, `result`, `progress` (`{done, total}` while rewinding; `total` is null while measuring).
 - `POST /api/sessions/{id}/move`: `{"seat", "index"}` plays `human_moves[index]`; with `free_turns`, `{"seat", "answer"}` plays the line as typed (empty is `WAIT`; one line only). 409 if not that human's turn or a wrong index; 400 for an unreadable answer (not played), the wrong field for the game, or neither.
 - `POST /api/sessions/{id}/preview`: `{"seat", "answer"}`, free turns only: the preview, nothing recorded. 409 if the game has none, or it is not that human's turn; 400 for an unreadable answer.
-- `POST /api/sessions/{id}/takeback`: `{"turns": k}` keeps the first `k` turns by replaying the game and each bot's answers. 409 against a "realtime" bot, for `k` out of range, or while busy. A release that does not replay identically fails the session.
+- `POST /api/sessions/{id}/takeback`: `{"turns": k}` keeps the first `k` turns by replaying the game and each bot's answers. 409 against a "realtime" bot, for `k` out of range, or while busy. A failed session accepts `k` = all its turns, which tries it again (also with a "realtime" bot). A release that does not replay identically fails the session.
 - `POST /api/sessions/{id}/end`: `{"seat", "reason": "resign" | "timeout"}`: the other seat wins (`Resigned {seat}`, or `Timeout {seat, limit_ms: 0}`, since the front end runs human clocks). Human seats only (409 for a bot).
 - `GET /api/sessions/{id}/record`: the game so far as a record, format 2 (1 and 2 are accepted), source `studio` ([ADR 0027](../../docs/adr/0027-game-records.md)). A bot's `command` is its release or baseline name. A game not over ends with `Aborted {reason: "unfinished"}`.
 - `POST /api/sessions/{id}/save`: saves that record in the history; returns `{"id", "duplicate"}`.
-- `DELETE /api/sessions/{id}`: stops the bots and forgets the session. Sessions untouched for two hours are dropped.
+- `DELETE /api/sessions/{id}`: stops the bots and forgets the session. Sessions untouched for two hours are dropped. A route with an unknown session answers 404 `The server no longer has this game.`
 
 #### History
 

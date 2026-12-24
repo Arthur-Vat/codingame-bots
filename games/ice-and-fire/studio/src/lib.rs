@@ -50,11 +50,30 @@
 //!   `x`;
 //! - `result`: `null`, or `{"winner": 0 | 1 | null, "end": "hq" | "turns"}`:
 //!   `"hq"` when the loser's HQ cell is owned by the winner, else `"turns"`
-//!   (100 game turns played; `winner` is `null` for a draw).
+//!   (100 game turns played; `winner` is `null` for a draw);
+//! - `steps`: the commands of the turn that changed the position, in order,
+//!   each as what it changed from the position before it (the first one from
+//!   the previous frame). A command that leaves the position as it was
+//!   (refused, `WAIT`, `MSG`) gives no step; frame 0 and a preview's frame
+//!   have none. A step is an object:
+//!   - `text`: the command, trimmed;
+//!   - `cells`: `[[x, y, owner, active], ...]`, the cells whose owner (`null`,
+//!     `0` or `1`) or activity changed, by `y` then `x`;
+//!   - `gone`: `[id, ...]`, the units no longer there;
+//!   - `units`: the units added or changed, as in the frame's `units`;
+//!   - `razed`: `[[x, y], ...]`, the cells whose building is no longer there
+//!     (or no longer the same: `built` then has the new one);
+//!   - `built`: the buildings added, as in the frame's `buildings`;
+//!   - `gold`, `income`, `military`: as the frame's, after the command.
+//!
+//!   The last step comes before the turn's end, so the frame itself may still
+//!   differ from it: the next seat's start of turn pays its income and kills
+//!   its cut-off units.
 //!
 //! # Preview
 //!
-//! `preview` answers `{"frame": ..., "commands": [...]}`:
+//! `preview` answers `{"frame": ..., "commands": [...], "legal": [...],
+//! "short": [...], "far": [...]}`:
 //!
 //! - `frame`: a frame as above, for the position after the commands of the
 //!   answer, carried out in order by
@@ -69,11 +88,23 @@
 //!   carried out so far (`answer` is the line as sent). Cells taken and lost
 //!   are not listed: they are the cells whose `owner` differs from the
 //!   previous frame, and land cut off is a cell whose `owner` is set and
-//!   `active` false;
+//!   `active` false. `steps` is empty: the commands are listed apart;
 //! - `commands`: one `{"text", "ok", "reason"}` per command, in order: the
 //!   command trimmed, `ok` true when it was carried out (`WAIT` and `MSG`
 //!   do nothing and are ok), else `ok` false with the referee's own `reason`
-//!   (its `Refusal`), and no `reason` key when ok.
+//!   (its `Refusal`), and no `reason` key when ok;
+//! - `legal`: the single commands that the referee accepts from the position
+//!   of `frame`, each written as a command of an answer: for each unit of the
+//!   seat that can still move, its `MOVE`s to a neighbouring cell, and every
+//!   `TRAIN` and `BUILD`. Each is found by trying it on a clone of the
+//!   referee; no rule is written here. Empty when the game is over;
+//! - `short`: the `TRAIN`s and `BUILD`s refused for their first failed check
+//!   only being the gold (the referee's `NotEnoughGold`);
+//! - `far`: `[[x, y], ...]`, the cells where the referee refuses a training as
+//!   not next to the seat's own land (`NotNextToOwnLand`).
+//!
+//! An empty answer is previewed as `WAIT` (by the shell), so the page reads
+//! the three lists before the turn's first command.
 //!
 //! It fails when the turns break the rules, when it is not the seat's turn,
 //! when the game is over, and when a part of the answer is not a command (the
@@ -87,7 +118,7 @@
 use cg_arena::live::{LiveGame, ReplayError};
 use cg_arena::record::RecordedAnswer;
 use cg_arena::referee::{Answer, GameSetup, Outcome, Referee};
-use ice_and_fire_referee::{IceAndFireReferee, SIZE};
+use ice_and_fire_referee::{IceAndFireReferee, Refusal, SIZE};
 use serde_json::{json, Value};
 use studio_game::{live_game, GameInfo, HumanMove, PreviewError, StudioGame};
 
@@ -115,7 +146,7 @@ struct Unit {
 }
 
 /// A position, read from the referee's text for seat 0.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct Position {
     void: [[bool; SIZE]; SIZE],
     owner: [[Option<usize>; SIZE]; SIZE],
@@ -281,6 +312,180 @@ fn last_json(seat: usize, answer: &str, before: &Position, after: &Position) -> 
     })
 }
 
+/// A unit, as the frames list it.
+fn unit_json(unit: &Unit) -> Value {
+    json!({ "id": unit.id, "owner": unit.owner, "level": unit.level, "x": unit.x, "y": unit.y })
+}
+
+/// A building, as the frames list it.
+fn building_json(building: &Building) -> Value {
+    json!({
+        "owner": building.owner,
+        "kind": building.kind,
+        "x": building.x,
+        "y": building.y,
+    })
+}
+
+/// The seats' military power.
+fn military(game: &IceAndFireReferee) -> [i64; 2] {
+    [game.military_power(0), game.military_power(1)]
+}
+
+/// What the command `text` changed from `before` to `after`, the position
+/// `game` is in (see "Frames", `steps`), or `None` when it changed nothing.
+fn step_json(
+    text: &str,
+    before: &Position,
+    after: &Position,
+    game: &IceAndFireReferee,
+) -> Option<Value> {
+    if before == after {
+        return None;
+    }
+    let mut cells = Vec::new();
+    for y in 0..SIZE {
+        for x in 0..SIZE {
+            let (owner, active) = (after.owner[y][x], after.active[y][x]);
+            if (owner, active) != (before.owner[y][x], before.active[y][x]) {
+                cells.push(json!([x, y, owner, active]));
+            }
+        }
+    }
+    let changed_units = after.units.iter().filter(|u| !before.units.contains(u));
+    let gone = before
+        .units
+        .iter()
+        .filter(|old| !after.units.iter().any(|unit| unit.id == old.id));
+    let built = after
+        .buildings
+        .iter()
+        .filter(|b| !before.buildings.contains(b));
+    let razed = before
+        .buildings
+        .iter()
+        .filter(|b| !after.buildings.contains(b));
+    Some(json!({
+        "text": text,
+        "cells": cells,
+        "gone": gone.map(|unit| unit.id).collect::<Vec<_>>(),
+        "units": changed_units.map(unit_json).collect::<Vec<_>>(),
+        "razed": razed.map(|b| json!([b.x, b.y])).collect::<Vec<_>>(),
+        "built": built.map(building_json).collect::<Vec<_>>(),
+        "gold": after.gold,
+        "income": after.income,
+        "military": military(game),
+    }))
+}
+
+/// Whether a command that the referee read does nothing (`WAIT`, `MSG`).
+fn is_idle(text: &str) -> bool {
+    text.starts_with("WAIT") || text.starts_with("MSG")
+}
+
+/// The steps of the turn `seat` plays with `answer` (see "Frames"). `start` is
+/// the game at the start of the turn and `position` its position.
+///
+/// The position after a command is the one [`IceAndFireReferee::run_answer`]
+/// leaves for the answer cut after it. It may run once per turn on a referee,
+/// so each cut answer runs on a clone of `start`. Refused and idle commands
+/// change nothing: their positions are not computed.
+fn steps_json(
+    start: &IceAndFireReferee,
+    position: &Position,
+    seat: usize,
+    answer: &str,
+) -> Vec<Value> {
+    let verdicts = start
+        .clone()
+        .run_answer(seat, answer)
+        .expect("the live game accepted the turn");
+    let mut before = position.clone();
+    let mut prefix = String::new();
+    let mut steps = Vec::new();
+    for verdict in &verdicts {
+        prefix.push_str(&verdict.text);
+        if verdict.result.is_ok() && !is_idle(&verdict.text) {
+            let mut game = start.clone();
+            game.run_answer(seat, &prefix)
+                .expect("the commands of a line that was read can be read");
+            let after = Position::read(&game);
+            steps.extend(step_json(&verdict.text, &before, &after, &game));
+            before = after;
+        }
+        prefix.push(';');
+    }
+    steps
+}
+
+/// What can be done from a position (see "Preview").
+#[derive(Default)]
+struct Choices {
+    legal: Vec<String>,
+    short: Vec<String>,
+    far: Vec<(usize, usize)>,
+}
+
+/// Every command of one of the forms `legal` lists that could be accepted:
+/// the moves of the seat's units to their neighbours, then a training of each
+/// level and each building on every cell of the map.
+fn candidates(position: &Position, seat: usize) -> Vec<String> {
+    let cells = || {
+        (0..SIZE)
+            .flat_map(|y| (0..SIZE).map(move |x| (x, y)))
+            .filter(|&(x, y)| !position.void[y][x])
+    };
+    let mut commands = Vec::new();
+    for unit in position.units.iter().filter(|unit| unit.owner == seat) {
+        for (x, y) in cells().filter(|&(x, y)| x.abs_diff(unit.x) + y.abs_diff(unit.y) == 1) {
+            commands.push(format!("MOVE {} {x} {y}", unit.id));
+        }
+    }
+    for (x, y) in cells() {
+        for level in 1..=3 {
+            commands.push(format!("TRAIN {level} {x} {y}"));
+        }
+        for building in ["MINE", "TOWER"] {
+            commands.push(format!("BUILD {building} {x} {y}"));
+        }
+    }
+    commands
+}
+
+/// Tries every candidate on a clone of `game`, whose position is `position`.
+///
+/// `game` may have run its turn's answer already: a unit that answer trained
+/// still cannot move, so a second run on a clone judges a command as the same
+/// command added to the answer. A refused command changes nothing, so the
+/// clone is made again only after an accepted one.
+fn choices(game: &IceAndFireReferee, position: &Position, seat: usize) -> Choices {
+    let mut choices = Choices::default();
+    if game.outcome().is_some() {
+        return choices;
+    }
+    let mut trial = game.clone();
+    for command in candidates(position, seat) {
+        let verdicts = trial
+            .run_answer(seat, &command)
+            .expect("the seat is to act and the command can be read");
+        match verdicts.first().map(|verdict| verdict.result) {
+            Some(Ok(())) => {
+                choices.legal.push(command);
+                trial = game.clone();
+            }
+            Some(Err(Refusal::NotEnoughGold { .. })) => choices.short.push(command),
+            Some(Err(Refusal::NotNextToOwnLand)) => {
+                if let Some(cell) = command.strip_prefix("TRAIN 1 ") {
+                    let mut fields = cell.split_whitespace();
+                    choices.far.push((number(&mut fields), number(&mut fields)));
+                }
+            }
+            _ => {}
+        }
+    }
+    choices
+}
+
 /// A grid of `SIZE` rows of `SIZE` cells, as JSON, each cell turned by `value`.
 fn grid<T: Copy>(cells: &[[T; SIZE]; SIZE], value: impl Fn(T) -> Value) -> Value {
     Value::Array(
@@ -318,24 +523,17 @@ fn result_json(outcome: Outcome, position: &Position) -> Value {
 }
 
 /// The frame of the position `game` is in, read as `position`; `last` is the
-/// frame's `last` field.
+/// frame's `last` field and `steps` its `steps`.
 fn frame(
     game: &IceAndFireReferee,
     position: &Position,
     mine_spots: &[(usize, usize)],
     last: Value,
+    steps: Vec<Value>,
 ) -> Value {
     let outcome = game.outcome();
-    let buildings: Vec<Value> = position
-        .buildings
-        .iter()
-        .map(|b| json!({ "owner": b.owner, "kind": b.kind, "x": b.x, "y": b.y }))
-        .collect();
-    let units: Vec<Value> = position
-        .units
-        .iter()
-        .map(|u| json!({ "id": u.id, "owner": u.owner, "level": u.level, "x": u.x, "y": u.y }))
-        .collect();
+    let buildings: Vec<Value> = position.buildings.iter().map(building_json).collect();
+    let units: Vec<Value> = position.units.iter().map(unit_json).collect();
     json!({
         "void": grid(&position.void, |void| json!(void)),
         "owner": grid(&position.owner, |owner| owner.map_or(Value::Null, |seat| json!(seat))),
@@ -345,7 +543,7 @@ fn frame(
         "units": units,
         "gold": position.gold,
         "income": position.income,
-        "military": [game.military_power(0), game.military_power(1)],
+        "military": military(game),
         "turn": game.game_turn(),
         "to_move": if outcome.is_some() {
             Value::Null
@@ -353,6 +551,7 @@ fn frame(
             game.players_to_act().first().map_or(Value::Null, |&seat| json!(seat))
         },
         "last": last,
+        "steps": steps,
         "result": outcome.map(|outcome| result_json(outcome, position)),
     })
 }
@@ -394,25 +593,49 @@ impl StudioGame for IceAndFire {
         setup: &GameSetup,
         turns: &[Vec<RecordedAnswer>],
     ) -> Result<Vec<Value>, ReplayError> {
+        self.frames_from(setup, turns, 0)
+    }
+
+    /// Reading a position and its steps costs far more than playing the turn:
+    /// the turns before `from` are only played.
+    fn frames_from(
+        &self,
+        setup: &GameSetup,
+        turns: &[Vec<RecordedAnswer>],
+        from: usize,
+    ) -> Result<Vec<Value>, ReplayError> {
         // `checked` judges the turns (seats, number of answers, rules); the
         // concrete referee follows it to read the position.
         let mut checked = LiveGame::new(self.new_referee(setup), *setup);
         let mut game = IceAndFireReferee::new(setup);
         let spots = mine_spots(&game);
         let mut position = Position::read(&game);
-        let mut frames = vec![frame(&game, &position, &spots, Value::Null)];
+        let mut frames = Vec::new();
+        if from == 0 {
+            frames.push(frame(&game, &position, &spots, Value::Null, Vec::new()));
+        }
         for (index, turn) in turns.iter().enumerate() {
             checked.play(turn.clone()).map_err(|invalid| ReplayError {
                 turn: index,
                 invalid,
             })?;
-            game.play(&answers_of(turn))
-                .expect("the live game accepted the turn");
+            // The turn at `index` leads to frame `index + 1`.
+            if index + 1 < from {
+                game.play(&answers_of(turn))
+                    .expect("the live game accepted the turn");
+                if index + 2 == from {
+                    position = Position::read(&game);
+                }
+                continue;
+            }
             let first = turn.first().expect("the live game accepted a turn");
             let answer = first.lines.first().map_or("", String::as_str);
+            let steps = steps_json(&game, &position, first.seat, answer);
+            game.play(&answers_of(turn))
+                .expect("the live game accepted the turn");
             let after = Position::read(&game);
             let last = last_json(first.seat, answer, &position, &after);
-            frames.push(frame(&game, &after, &spots, last));
+            frames.push(frame(&game, &after, &spots, last, steps));
             position = after;
         }
         Ok(frames)
@@ -478,9 +701,13 @@ impl StudioGame for IceAndFire {
                 }),
             })
             .collect();
+        let choices = choices(&game, &after, seat);
         Ok(json!({
-            "frame": frame(&game, &after, &spots, last),
+            "frame": frame(&game, &after, &spots, last, Vec::new()),
             "commands": commands,
+            "legal": choices.legal,
+            "short": choices.short,
+            "far": choices.far,
         }))
     }
 }

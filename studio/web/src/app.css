@@ -387,6 +387,15 @@
   font-weight: 700;
 }
 
+.card-running {
+  margin: -6px 0;
+  font-size: 13px;
+}
+
+.card-running strong {
+  color: var(--accent-text);
+}
+
 .card .meta {
   color: var(--muted);
   font-size: 13px;
@@ -600,13 +609,32 @@
 }
 
 .chart {
-  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  padding: 6px 12px;
+}
+
+.chart-title {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.chart-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--muted);
+  font: 10px var(--mono);
+  line-height: 1;
+  text-align: right;
 }
 
 .chart svg {
   display: block;
   width: 100%;
-  height: 100px;
+  height: 64px;
   overflow: visible;
   cursor: pointer;
   touch-action: none;
@@ -792,6 +820,100 @@
   color: var(--fg-strong);
 }
 
+/* The slider over the positions, and the line that says where the board is: a line of a fixed
+   height over the buttons, so that nothing moves when its text changes. */
+.timeline {
+  flex: 1 1 100%;
+  min-width: 0;
+  height: 46px;
+}
+
+.timeline-caption {
+  height: 18px;
+  line-height: 18px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-strong);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline input {
+  /* Here and not on the row: the filled share is set on the input. */
+  --thumb: 24px;
+  --track: linear-gradient(
+    to right,
+    var(--accent-text) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--filled)),
+    var(--line) 0
+  );
+
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.timeline input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.timeline input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.timeline input::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.timeline input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -9px;
+  border: 3px solid var(--fg-strong);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.timeline input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 3px solid var(--fg-strong);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* The keyboard's focus is a ring round the thumb. */
+.timeline input:focus-visible {
+  outline: none;
+}
+
+.timeline input:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.timeline input:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
 /* Right panel */
 .table {
   display: flex;
@@ -914,21 +1036,25 @@
   text-align: center;
 }
 
-.moves .result {
+.table > .result,
+.moves > .result {
   grid-column: 1 / -1;
+  flex: none;
   text-align: center;
   padding: 12px;
   font-family: var(--font);
-  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
-.moves .result b {
+.table > .result b,
+.moves > .result b {
   display: block;
   color: var(--fg-strong);
   font-size: 15px;
 }
 
-.moves .result span {
+.table > .result span,
+.moves > .result span {
   color: var(--muted);
   font-size: 12px;
 }
@@ -1036,7 +1162,10 @@
   width: min(560px, 100%);
   box-sizing: border-box;
   max-height: calc(100% - 32px);
-  overflow-y: auto;
+  /* The content scrolls between the title and Start, which stay in view. */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 
@@ -1074,6 +1203,8 @@
 
 .dialog .body {
   padding: 16px 18px;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1102,6 +1233,7 @@
 
 .field select,
 .field input[type='text'] {
+  min-width: 0;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1169,7 +1301,8 @@
 
 .pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* A long name in a list does not widen its column. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -1208,7 +1341,8 @@
 
 /* On a phone the bot's list and the three sides each take the width. */
 @media (max-width: 480px) {
-  .pair:has(.sides) {
+  .pair:has(.sides),
+  .pair:has(select) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -1231,8 +1365,23 @@
   font-size: 13px;
 }
 
+.hint.older {
+  margin-top: -10px;
+}
+
+/* A short window: less room around the title and Start, more for what scrolls. */
+@media (max-height: 520px) {
+  .dialog header {
+    padding-block: 8px;
+  }
+
+  .dialog footer {
+    padding-block: 8px 10px;
+  }
+}
+
 .dialog footer {
-  padding: 0 18px 18px;
+  padding: 8px 18px 18px;
   display: flex;
 }
 
@@ -1268,8 +1417,64 @@
 }
 
 .filebtn:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
+}
+
+/* A name in a strip: its start gives way, its end (the release) stays. */
+.player .who b.pname {
+  display: flex;
+  min-width: 0;
+  text-overflow: clip;
+}
+
+.pname .head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.pname .tail {
+  flex: none;
+  white-space: pre;
+}
+
+/* A turn written action by action: one line each, none broken. */
+.moves button .actions {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font);
+  font-size: 12.5px;
+}
+
+.moves button .action {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.moves button:has(.actions) {
+  min-width: 0;
+  padding-inline: 8px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+/* With Resign among them the buttons have fixed places, two to a row: the question "Confirm
+   resign" is longer than "Resign" and must move none of them. */
+.controls:has(> :nth-child(4)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Fixed: at the end of the page it must not make it a pixel taller. */
+.visually-hidden.announce {
+  position: fixed;
+  top: 0;
+  left: 0;
 }
 
 .visually-hidden {
@@ -1426,9 +1631,132 @@ td .res + .tag {
   text-align: center;
 }
 
+.ctrl.asking {
+  white-space: normal;
+  line-height: 1.15;
+  color: var(--fg-strong);
+  background: var(--panel-2);
+}
+
 .ctrl.danger {
   background: var(--bad);
   color: #fff;
+}
+
+tr[data-testid='history-row'] {
+  cursor: pointer;
+}
+
+.imported {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  border-left: 3px solid var(--good);
+}
+
+.imported a {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+/* On a phone a saved game is a card: no sideways scroll, its actions in view. */
+@media (max-width: 800px), (max-width: 1000px) and (max-height: 520px) {
+  .tbl-wrap table {
+    display: block;
+    min-width: 0;
+  }
+
+  .tbl-wrap thead {
+    display: none;
+  }
+
+  .tbl-wrap tbody {
+    display: block;
+  }
+
+  .tbl-wrap tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tbl-wrap tr:hover {
+    background: var(--panel-2);
+  }
+
+  .tbl-wrap td {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tbl-wrap td.date {
+    flex: 1;
+    color: var(--muted);
+  }
+
+  .tbl-wrap td.src {
+    order: 0;
+  }
+
+  /* Who against whom, on a line of its own. */
+  .tbl-wrap td.p0 {
+    order: 1;
+    margin-left: 0;
+  }
+
+  .tbl-wrap td.p1 {
+    order: 1;
+    flex: 1;
+  }
+
+  .tbl-wrap td.p1::before {
+    content: 'vs ';
+    color: var(--muted);
+  }
+
+  .tbl-wrap td.outcome,
+  .tbl-wrap td.count {
+    order: 2;
+  }
+
+  .tbl-wrap td.count::after {
+    content: ' moves';
+  }
+
+  .tbl-wrap td.acts {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  /* The source's cell ends the first line, after the date: the players start the next one. */
+  .tbl-wrap tr::after {
+    content: '';
+    order: 0;
+    flex-basis: 100%;
+    height: 0;
+    margin-top: -6px;
+  }
+
+  .row-actions {
+    justify-content: stretch;
+    flex-wrap: wrap;
+  }
+
+  .row-actions .ctrl {
+    flex: 1;
+    min-height: 40px;
+    box-sizing: border-box;
+    background: var(--panel-2);
+  }
+
+  .row-actions .ctrl.danger {
+    background: var(--bad);
+  }
 }
 
 .empty-page {
@@ -1487,6 +1815,20 @@ td .res + .tag {
   font-size: 13px;
 }
 
+/* The game in progress, over the empty board of a Play page with no session. */
+.rewind.running {
+  gap: 8px;
+  padding: 12px;
+  overflow: auto;
+}
+
+.rewind.running .btn {
+  flex: none;
+  min-width: 10em;
+  text-align: center;
+  text-decoration: none;
+}
+
 .bar {
   width: min(260px, 80%);
   height: 4px;
@@ -1538,7 +1880,7 @@ td .res + .tag {
   align-items: center;
   gap: 8px;
   padding: 14px 20px;
-  background: rgba(22, 21, 18, 0.72);
+  background: var(--panel-2);
   border-radius: 8px;
 }
 
@@ -1620,6 +1962,13 @@ td .res + .tag {
   overflow-wrap: anywhere;
 }
 
+.failed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
 .after .wide {
   flex: 1 1 100%;
 }
@@ -1644,6 +1993,7 @@ td .res + .tag {
   font-weight: 600;
   font-size: 13px;
   z-index: 60;
+  pointer-events: none;
   max-width: calc(100% - 32px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
@@ -1656,9 +2006,9 @@ td .res + .tag {
    In the wide layout the panels at its sides are exactly as tall as the squares; below 1181 px
    they stack under or beside the board and the page may scroll for them, never for the board. */
 .game {
-  /* The playback bar's room (40 px and the 12 px above it) is kept on the game page too, so the
-     board stays where it is when a finished game opens the analysis board. */
-  --bar: 52px;
+  /* The playback bar's room: the slider and its caption (46 px), the buttons (40 px), the 6 px
+     between them and the 12 px above. */
+  --bar: 104px;
   /* The widest the board's row gets: 900 px for the board, and no wider than the window's height
      leaves (the board is square), plus the eval bar and its gap. */
   --row-max: min(930px, max(280px, 100dvh - 85px - var(--bar) - var(--notice, 0px)) + 30px);
@@ -1684,18 +2034,28 @@ td .res + .tag {
   .playback {
     grid-column: 2;
     grid-row: 2;
+    justify-self: center;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--row-max);
     margin-top: 12px;
-    height: 40px;
-    flex-wrap: nowrap;
+    height: 92px;
   }
 
-  /* The chart is under the playback bar, where the page may scroll to it. The gap keeps it out of
-     the window: the page's bottom padding (16 px) is below the bar, and the chart starts past it. */
+  /* The chart is under the playback bar, in view: the board gives it its height (--chart). */
+  .game:has(.chart-row) {
+    --chart: 96px;
+    --row-max: min(
+      930px,
+      max(280px, 100dvh - 85px - var(--bar) - var(--chart) - var(--notice, 0px)) + 30px
+    );
+  }
+
   .chart-row {
     grid-column: 2;
     grid-row: 3;
     justify-self: center;
-    margin-top: 24px;
+    margin-top: 8px;
   }
 
   /* The side panels take the board's height and no more (their content does not size the row),
@@ -1860,9 +2220,16 @@ html {
     touch-action: manipulation;
   }
 
-  /* A toast shows above the bar. */
+  /* The warning of debt, two lines, takes its room from the board, which is still whole. */
+  .game.play:has(.turn-panel .debt) {
+    --mid: 152px;
+  }
+
+  /* On the Play tab a toast lies over the top of the board: no clock and no button is there. */
   html:has(.game.play:not([hidden])) .toast {
-    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    top: calc(var(--top) + 58px);
+    bottom: auto;
+    width: max-content;
   }
 
   .game.play .side,
@@ -1925,6 +2292,7 @@ html {
   /* The room left: the turn, or the result and what to do after the game. */
   .game.play .turn-panel,
   .game.play .table > .moves,
+  .game.play .table > .failed-actions,
   .game.play .table > .after {
     order: 4;
   }
@@ -1938,6 +2306,19 @@ html {
     border: 0;
     background: none;
     box-shadow: none;
+  }
+
+  /* Where its room is short (a low screen, large letters) the panel slides under the choices of a
+     cell, which stay whole at its end. */
+  .game.play .turn-panel:has(.picker-row) {
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .game.play .turn-panel .picker-row {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
   }
 
   .game.play .turn-panel h3 {
@@ -2017,6 +2398,13 @@ html {
     color: #ff8a7f;
   }
 
+  .game.play .turn-panel .debt {
+    flex: none;
+    margin-right: 46px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
   /* The line of help, or the reason (three lines at most). */
   .game.play .turn-panel .guide {
     flex: none;
@@ -2034,19 +2422,32 @@ html {
     border: 0;
   }
 
-  .game.play .table > .moves > :not(.result, .failed, .lost) {
+  .game.play .table > .moves > :not(.failed, .lost) {
     display: none;
   }
 
-  .game.play .table > .moves:not(:has(> .result, > .failed, > .lost)) {
+  .game.play .table > .moves:not(:has(> .failed, > .lost)) {
     display: none;
   }
 
-  .game.play .table > .moves > .result {
+  /* One line, so that the board of a finished game keeps its room. */
+  .game.play .table > .result {
+    order: 4;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--panel);
-    padding: 8px;
+    box-sizing: border-box;
+    height: 28px;
+    padding: 3px 8px;
+    line-height: 20px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .game.play .table > .result b {
+    display: inline;
+    font-size: 13px;
   }
 
   .game.play .table > .after {
@@ -2174,10 +2575,11 @@ html {
   }
 
   .picker-row .btn {
+    position: relative;
     flex: 1 1 0;
     min-width: 0;
-    height: 58px;
-    padding: 3px 2px 2px;
+    height: 66px;
+    padding: 2px 2px 1px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2186,8 +2588,16 @@ html {
   }
 
   .picker-row .btn img {
-    width: 32px;
-    height: 32px;
+    width: 26px;
+    height: 26px;
+  }
+
+  .picker-row .level {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    font-size: 11px;
+    font-weight: 700;
   }
 
   .picker-row .cost {
@@ -2196,6 +2606,15 @@ html {
     gap: 3px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* The upkeep, or why the choice cannot be taken: two lines at most. */
+  .picker-row .upkeep {
+    min-height: 20px;
+    font-size: 10px;
+    line-height: 10px;
+    font-weight: 500;
+    color: var(--muted);
   }
 
   .picker-row .close {
@@ -2249,6 +2668,18 @@ html {
     font-size: 10.5px;
     font-weight: 600;
     white-space: nowrap;
+  }
+
+  .phone-bar .btn.takeback.asking small {
+    display: block;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.1;
+  }
+
+  /* The question takes the icon's room. */
+  .phone-bar .btn.takeback.asking svg {
+    display: none;
   }
 
   .phone-bar .btn:disabled {
@@ -2323,13 +2754,54 @@ html {
     clip-path: inset(50%);
   }
 
-  /* The playback of a finished game, right of the menu. */
+  /* The playback of a finished game: the slider over the whole bar, which is taller by its row,
+     then the buttons, right of the menu. */
+  .game.play.over {
+    --bar: calc(108px + env(safe-area-inset-bottom, 0px));
+    /* The result's line and the row of buttons. */
+    --mid: 70px;
+  }
+
+  .game.play .table > .after .btn {
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0 2px;
+    font-size: 12.5px;
+    display: grid;
+    place-items: center;
+  }
+
+  .game.play .table > .after a.btn {
+    display: grid;
+  }
+
   .game.play.over .phone-bar {
     justify-content: flex-start;
+    align-items: flex-end;
   }
 
   .game.play.over .phone-bar .btn {
     flex: 0 0 64px;
+    height: 48px;
+  }
+
+  .game.play .side-right > .playback .timeline {
+    position: absolute;
+    left: -64px;
+    right: 4px;
+    bottom: 100%;
+    height: 50px;
+  }
+
+  /* A finger's height: the slider reaches under its caption, which takes no touch. */
+  .timeline input {
+    height: 40px;
+    margin-top: -8px;
+  }
+
+  .timeline-caption {
+    position: relative;
+    pointer-events: none;
   }
 
   .game.play .side-right > .playback {
@@ -2407,6 +2879,7 @@ html {
   .game.play .player,
   .game.play .turn-panel,
   .game.play .table > .moves,
+  .game.play .table > .result,
   .game.play .table > .after,
   .game.play.no-game:not(.menu-open) .new-game {
     grid-column: 2;
@@ -2416,7 +2889,8 @@ html {
     grid-row: 1;
   }
 
-  .game.play .table > .moves {
+  .game.play .table > .moves,
+  .game.play .table > .result {
     grid-row: 2;
   }
 
@@ -2434,6 +2908,12 @@ html {
   .game.play .board-row + .player {
     grid-row: 5;
     align-self: end;
+  }
+
+  /* Over the board, at the left. */
+  html:has(.game.play:not([hidden])) .toast {
+    top: 56px;
+    left: 25%;
   }
 
   .phone-bar {
@@ -2460,6 +2940,34 @@ html {
     left: calc(var(--left) + var(--map) + 6px);
     border-left: 1px solid var(--line);
     border-radius: 20px 0 0;
+  }
+}
+
+/* The lowest screens: the strips, the result's line, the buttons and the slider with its caption,
+   each a little lower, so that nothing covers anything. */
+@media (max-width: 1000px) and (max-height: 350px) and (orientation: landscape) {
+  .game.play.over {
+    --bar: calc(96px + env(safe-area-inset-bottom, 0px));
+
+    row-gap: 4px;
+    padding-top: 4px;
+  }
+
+  .game.play.over .board-col > .player {
+    height: 40px;
+  }
+
+  .game.play.over .table > .after .btn {
+    height: 40px;
+  }
+
+  .game.play.over .side-right > .playback .timeline {
+    height: 40px;
+  }
+
+  .game.play.over .timeline input {
+    height: 30px;
+    margin-top: -4px;
   }
 }
 
@@ -2577,6 +3085,18 @@ html {
   .menu-backdrop,
   .menu-controls {
     display: none;
+  }
+}
+
+/* Off phones, a toast of the Play tab shows in the free right end of the top bar: at the bottom it
+   would cover our clock. */
+@media (min-width: 1001px), (min-width: 801px) and (min-height: 521px) {
+  html:has(.game.play:not([hidden])) .toast {
+    top: 9px;
+    right: 64px;
+    bottom: auto;
+    left: auto;
+    transform: none;
   }
 }
 
@@ -2720,6 +3240,15 @@ html {
 
   .panel-tabs button:hover {
     color: var(--fg-strong);
+  }
+
+  .panel-tabs .turn-line {
+    flex: none;
+    align-self: center;
+    min-width: 108px;
+    color: var(--muted);
+    font: 600 13px var(--mono);
+    text-align: center;
   }
 
   .panel-tabs button[aria-selected='true'] {
@@ -2950,7 +3479,6 @@ html {
 
   .game.play .turn-panel .row {
     flex-wrap: nowrap;
-    margin-top: auto;
   }
 
   .game.play .turn-panel .row .btn.primary {
@@ -2964,11 +3492,25 @@ html {
     grid-template-rows: auto 1fr;
   }
 
+  .game.play .side-right > .table:has(> .after) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
   .game.play .table:has(> .after) > .moves {
-    grid-row: 1 / 3;
+    grid-area: 1 / 1;
+  }
+
+  .game.play .table:has(> .after) > .result {
+    grid-area: 2 / 1;
+  }
+
+  .game.play .table:has(> .after) > .controls {
+    grid-area: 1 / 2;
+    align-self: start;
   }
 
   .game.play .table:has(> .after) > .after {
+    grid-area: 2 / 2;
     align-content: start;
   }
 
@@ -3056,6 +3598,12 @@ html {
   margin: 0;
 }
 
+.empty-page .btn {
+  display: inline-block;
+  margin: 12px 16px 0 0;
+  text-decoration: none;
+}
+
 .empty-page .back-link {
   display: inline-block;
   margin-top: 12px;
@@ -3130,7 +3678,7 @@ html {
   margin: 0;
   padding: 8px 12px;
   border-top: 1px solid var(--line);
-  color: var(--bad);
+  color: #f0a497;
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -3254,7 +3802,7 @@ button.engine-pick:disabled {
   margin: 0;
   padding: 6px 12px;
   border-top: 1px solid var(--line);
-  color: var(--bad);
+  color: #f0a497;
   font-size: 11.5px;
   overflow-wrap: anywhere;
 }

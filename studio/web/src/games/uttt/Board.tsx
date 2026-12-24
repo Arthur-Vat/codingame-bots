@@ -126,10 +126,16 @@ export default function Board({
             const small = smallBoardState(frame, boardRow, boardCol);
             const kind =
               small.won === 0 ? ' won-x' : small.won === 1 ? ' won-o' : small.drawn ? ' drawn' : '';
+            // The small board the next move must be in is outlined; on a free move none is.
+            const next =
+              !allCellsPlayable(frame) &&
+              frame.playable.some(
+                ([r, c]) => Math.floor(r / 3) === boardRow && Math.floor(c / 3) === boardCol,
+              );
             return (
               <div
                 key={`${boardRow}${boardCol}`}
-                className={`uttt-sb${kind}`}
+                className={`uttt-sb${kind}${next ? ' open' : ''}`}
                 role="group"
                 aria-label={`small board ${boardRow} ${boardCol}`}
               >

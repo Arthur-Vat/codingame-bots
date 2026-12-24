@@ -859,3 +859,32 @@ fn a_game_with_listed_moves_has_no_preview_and_takes_no_answer() {
     );
     assert_eq!(get(&state, &id)["turns"], json!([]));
 }
+
+#[test]
+fn a_failed_session_is_tried_again_from_all_its_turns_and_an_unknown_one_says_so() {
+    let dir = TempDir::new("retry");
+    let state = plain_state(&dir);
+    let id = friends(&state);
+    let lines = get(&state, &id)["human_moves"][0]["lines"].clone();
+    assert!(lines.is_array());
+    let (status, _) = call(
+        &state,
+        "POST",
+        &format!("/api/sessions/{id}/move"),
+        &json!({"seat": 0, "index": 0}),
+    );
+    assert_eq!(status, 200);
+    crate::state::lock(&state.session(&id).unwrap()).fail("a bot did not load".to_string());
+    let takeback = format!("/api/sessions/{id}/takeback");
+    let (status, refused) = call(&state, "POST", &takeback, &json!({"turns": 0}));
+    assert_eq!(status, 409, "{refused}");
+    let (status, again) = call(&state, "POST", &takeback, &json!({"turns": 1}));
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(again["status"], "waiting_human");
+    assert_eq!(again["error"], Value::Null);
+    assert_eq!(again["turns"].as_array().unwrap().len(), 1);
+
+    let (status, unknown) = call(&state, "GET", "/api/sessions/none", &Value::Null);
+    assert_eq!(status, 404);
+    assert_eq!(unknown["error"], "The server no longer has this game.");
+}
