@@ -522,10 +522,7 @@ fn after_turn(end: &State) -> State {
 /// [`after_reply`]`(end, reply)` for `turn` = [`after_turn`]`(end)`.
 fn then_reply(turn: &State, reply: &[Command]) -> State {
     let mut next = turn.clone();
-    for &command in reply {
-        next.apply(command);
-    }
-    next.end_turn();
+    next.apply_and_end_turn(reply);
     next
 }
 
