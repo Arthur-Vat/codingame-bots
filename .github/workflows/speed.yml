@@ -2,9 +2,13 @@
 # on one runner, with scripts/speed-compare.sh. A report, not a gate (ADR 0029,
 # decision 7): no aggregate or ruleset requires it, and a slower bot is a
 # warning, never a failed job; only what cannot be built or run fails it.
-# uttt runs 9 rounds rather than the script's 15, to fit in about 5 minutes
-# (its speed example takes about 10 s a run); its interval is then ranks 2 and
-# 8 of the round ratios (96.1%).
+# uttt runs 9 rounds rather than the script's 15 (its speed example takes about
+# 10 s a run); its interval is then ranks 2 and 8 of the round ratios (96.1%).
+# Job times are not yet measured on a runner: in a session, on a shared 4-CPU
+# machine building with 2 jobs, 15 rounds with their builds took 195 s for
+# ice-and-fire and 345 s for uttt; 9 rounds of uttt were not timed.
+# No Rust cache: the workflow never runs on main, so every pull request would
+# start cold, and its entries would take room from ci.yml's.
 name: Speed
 
 on:
@@ -94,14 +98,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1, master on 2026-11-06
         with:
           toolchain: ${{ env.CG_RUST }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.game }}
-          # The script's two build folders: left under target/ alone, the
-          # action's cleaning would remove them.
-          workspaces: |
-            . -> target/speed-compare/head
-            . -> target/speed-compare/base
       - name: Time this commit against the base
         env:
           EVENT: ${{ github.event_name }}
