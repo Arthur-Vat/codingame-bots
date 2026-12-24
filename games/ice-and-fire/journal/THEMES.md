@@ -254,10 +254,10 @@ Noise and method:
 
 ### Named as a next step, not taken up
 
-Up to E218; "no entry" means none was found.
+Up to E219; "no entry" means none was found.
 
-1. A coarser fixed point for the network's 16-bit sums; one reached −29,008 of −32,768 ([E218](E218-learned-evaluation.md)).
-2. No entry yet measures the older levers (time, search limits, replies, depth) around the network ([E218](E218-learned-evaluation.md) is the last).
+1. Results of games in the network's fit, beyond turn 12 and from more games: they gave v048 its gain up to turn 12 ([E219](E219-results-and-speed.md)).
+2. Of the older levers around the network, 20 search settings were measured, nothing clear ([E219](E219-results-and-speed.md)); depth was not.
 3. The ranking fit to the teacher: never screened ([E155](E155-teacher-fit.md)).
 4. Speed by another method: an evaluation that floods less, or fewer positions searched ([E191](E191-faster-core.md)). The second half is partly taken up: fewer macro cuts in a climb lost ([E197](E197-approx-speed.md)), skipping replies did not gain ([E200](E200-weak-plans.md)), a better order of replies shipped, 7.0% fewer instructions ([E215](E215-killer-first.md)). No entry for flooding less in the hand-made evaluation.
 5. A better guess of which cut the opponent will choose ([E064](E064-wider-cuts.md)). Tried since as tie-breaks: a soft worst case and the climb's weight ([E154](E154-soft-worst.md): +3.2 [−5.0, +11.4] and +0.4 [−7.6, +8.5]), and another opponent style ([E208](E208-reply-breadth.md), level with its base in [E209](E209-transfer.md)). Weights for every kind of reply, fitted offline, were judged not stable enough and not screened ([veto study](../research/codingame/2026-12-14-veto-and-reply-weights.md)).

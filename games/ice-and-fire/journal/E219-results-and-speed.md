@@ -5,7 +5,7 @@ pull_request: "none yet"
 parent: ice-and-fire-v047
 hypothesis: "A network that learns which side won, not only what a short search scores, judges the first turns better; and a search that does the same work in less time, and does not try again what just lost, looks at more plans in its turn: together they beat `ice-and-fire-v047`."
 short: "A network that also learns who won, in a search that wastes less time, beats `ice-and-fire-v047`"
-change: "The network's weights: on the positions played up to turn 12, the fit weighs the game's result 3 and the search's score 0.2; elsewhere it learns the score alone, as before. The network, the engine and the cut search do the same work in 23% fewer instructions."
+change: "The network's weights: on the positions played up to turn 12, the fit weighs the game's result 3 and the search's score 0.2; elsewhere it learns the score alone, as before. The network, the engine and the cut search do the same work in 23% fewer instructions, the network's sums in a fixed point half as fine."
 release: ice-and-fire-v048
 sprt: pending
 elo: none
@@ -51,15 +51,17 @@ games, and the search's scores kept for the search's own leaves and the later tu
 
 ## The search in less time
 
-The same choices on 966 positions, at 600 and at 2,000 tries, for each step:
-
-- the network's tables take a quarter of the memory: +9.8 [-1.3, +20.9] over
-  1,600 pairs;
+- the network's tables take a quarter of the memory, and its sums a fixed point
+  half as fine (1 is 256, not 512), which gives back the room that E218 found
+  short and moves some scores by up to 10 points: +9.8 [-1.3, +20.9] over
+  1,600 pairs (`tab`, run 51524173492);
 - first round, in the network (its loops by vectors, the first layer's updates in
   registers): 773.55 to 646.99 million instructions (-16.4%); with the tables,
   +5.0 [-6.2, +16.2] over 1,600 pairs (run 51539642150);
 - second round, outside it (the cut search, the incomes, the flood): to
   597.94 million (-7.6%).
+
+Both rounds keep the choices on 966 positions, at 600 and at 2,000 tries.
 
 ## Screening and judgement
 
@@ -77,7 +79,7 @@ Then g2 alone, chosen before the run, on maps of its own (run 51554156222, ADR
 
 ## What lost or gained nothing clear
 
-- Twenty of the search's settings, each over 800 to 1,600 pairs: the best was
+- Twenty of the search's settings, each over 1,000 to 1,600 pairs: the best was
   +12.8 [+1.6, +24.1] on a base at +9.8 (runs 51501722564, 51524173492,
   51534629530). The best of twenty is expected to look good by chance.
 - Other forms of the network (wider, deeper, buckets by turn, a second
