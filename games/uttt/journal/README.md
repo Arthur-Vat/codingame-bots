@@ -4,8 +4,9 @@ One entry per experiment, failures included, so that ideas are not retried blind
 
 - **Entry:** `ENNN-short-name.md`, numbered in order, started from [template.md](template.md).
 - **Before the test:** the hypothesis, the change, and the candidate release the pull request adds.
-- **After the test:** the SPRT result from the pull request's comment, and the decision. A promoted experiment keeps the line naming its release, which CI requires; a dropped one says `none` there; an accepted gain below +15 Elo has `decision: waiting` until a combined release ships it ([ADR 0062](../../../docs/adr/0062-small-gains-wait-for-the-next-release.md)).
+- **After the test:** the SPRT result from the pull request's comment, and the decision. A promoted experiment keeps the line naming its release, which CI requires; a dropped one says `none` there; an accepted gain below +15 Elo has `decision: waiting` until a combined release ships it ([ADR 0062](../../../docs/adr/0062-small-gains-wait-for-the-next-release.md)). Once a gain that waited ships, its entry has `shipped_with: ENNN` in place of `release` and `decision`, and copies nothing from the release's entry ([ADR 0072](../../../docs/adr/0072-results-once-tables-generated.md)).
 - **After pasting:** the rank on CodinGame, only when the owner reports one ([ADR 0036](../../../docs/adr/0036-ranks-optional.md)).
+- **The index below** and the game README's release table are generated from the entries' headers: edit the header, then run `scripts/results-tables.sh --write`, never the table (ADR 0072). A change of records only (a rank, a promotion) gets no pull request of its own: the next experiment's pull request carries it (the owner, 2026-12-23).
 
 ## Entries
 
