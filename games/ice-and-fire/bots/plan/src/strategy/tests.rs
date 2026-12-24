@@ -760,10 +760,12 @@ fn the_search_plays_a_guide_that_starts_its_first_climb() {
         quarters: 4,
         ..Guide::default()
     };
+    // Few enough tries that the search does not end on its own: the deep step
+    // that would follow knows nothing of the objectives' term.
     let limit = Limit {
         soft: None,
         hard: None,
-        max_evals: 200,
+        max_evals: 60,
         deep: None,
     };
     let mut opening = crate::opening_of(2);

@@ -169,6 +169,9 @@ pub fn dead_end(state: &State, me: usize, level1: Bits, cell: usize) -> bool {
 pub const MACRO_CUTS: usize = 4;
 /// Longest cut, in trainings: 5 since E014 (4 before).
 pub const CUT_LENGTH: usize = 5;
+/// Longest cut offered as a macro action, in trainings: [`CUT_LENGTH`] before
+/// E220, but at a turn search's first step.
+pub const MACRO_LENGTH: usize = 7;
 
 /// One step of a plan: a command, or a short chain of commands that go
 /// together.
@@ -195,7 +198,7 @@ pub fn xy(cell: usize) -> (u8, u8) {
 /// The actions for the player to act in `state`, in `out` (cleared first), in
 /// a fixed order.
 pub fn generate(state: &State, out: &mut Vec<Action>) {
-    generate_with(state, out, Some((CUT_LENGTH, MACRO_CUTS)));
+    generate_with(state, out, Some((MACRO_LENGTH, MACRO_CUTS)));
 }
 
 /// [`generate`], with the macro cuts of the cut finder's `(length, limit)`
