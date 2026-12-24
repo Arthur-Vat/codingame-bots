@@ -157,6 +157,18 @@ fn record(state: &State, game: u32, explored: bool, score: Option<i64>, side: bo
         let logit = net::get().map_or(0.0, |n| n.logit(state, [both[0].0, both[1].0], [both[0].1, both[1].1]));
         out[292..296].copy_from_slice(&logit.to_le_bytes());
     }
+    // CG_FAR: the far planes on the side, to compare with train.py's.
+    static FAR: std::sync::OnceLock<Option<Mutex<std::fs::File>>> = std::sync::OnceLock::new();
+    let far = FAR.get_or_init(|| std::env::var("CG_FAR").ok().map(|p| Mutex::new(std::fs::File::create(p).expect("CG_FAR"))));
+    if let Some(file) = far {
+        let mut planes = Vec::new();
+        for bits in net::far(state) {
+            put_bits(&mut planes, bits, t);
+        }
+        let mut both = out[..270].to_vec();
+        both.extend(planes);
+        file.lock().expect("lock").write_all(&both).expect("write");
+    }
     out
 }
 

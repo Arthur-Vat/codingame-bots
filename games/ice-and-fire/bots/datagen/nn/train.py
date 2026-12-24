@@ -78,6 +78,18 @@ def bitplanes(p, sets):
         jx, jy = joints(ax), joints(ay)
         out['more'] = [jx, jy, ry & jx, rx & jy, x1 & (fy >= 1), y1 & (fx >= 1), sx & (fy >= 1), sy & (fx >= 1), ax & spots & ~mi & 1, ay & spots & ~mi & 1,
                        ax & (fy >= 1) & ~gx & ~ux & 1, ay & (fx >= 1) & ~gy & ~uy & 1]
+    if 'closer' in sets or 'ring' in sets:
+        # Steps over the map from each side's active land: the cells a side does
+        # not own and is closer to (closer), those 2, 3 and 4 or 5 steps away (ring).
+        grow = lambda r: (r | (nb(r) > 0)) & valid
+        rx, ry = [ax], [ay]
+        while len(rx) < 6 or 'closer' in sets and len(rx) < 30 and (valid & ~(rx[-1] | ry[-1]) & 1).any():
+            rx.append(grow(rx[-1])); ry.append(grow(ry[-1]))
+        cx = cy = np.zeros_like(ax)
+        for a, b in zip(rx, ry): cx, cy = cx | (a & ~b & 1), cy | (b & ~a & 1)
+        out['closer'] = [cx & ~ox & 1, cy & ~oy & 1]
+        far = lambda r, i, j: r[j] & ~r[i] & 1
+        out['ring'] = [far(rx, 1, 2), far(rx, 2, 3), far(rx, 3, 5), far(ry, 1, 2), far(ry, 2, 3), far(ry, 3, 5)]
     return np.stack([np.asarray(b, np.uint8) for k in sets.split('+') for b in out[k]], 1)
 
 def feats(r, cnn=False, sets=None):

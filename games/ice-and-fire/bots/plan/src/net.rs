@@ -10,7 +10,9 @@ const GLOBALS: usize = 11;
 /// The hidden units and the dense layer's.
 pub const H: usize = 64;
 pub const D: usize = 32;
-pub const PLANES: usize = 51;
+/// The last 8, `closer` and `ring`, are of some nets only.
+pub const PLANES: usize = 59;
+const PLAIN: usize = 51;
 /// 1 in the accumulator's fixed point.
 const ONE: f32 = 128.0;
 
@@ -48,7 +50,12 @@ fn load(path: &str) -> Net {
     let bias = take(8);
     let gw = take(GLOBALS * H);
     let hb = take(H);
-    let w = take(PLANES * CELLS * H);
+    // What is left after the weights of the planes gives their number.
+    let dense = buckets * ((width + 1) * D + if second > 0 { (D + 1) * second + second } else { D });
+    let planes = (bytes.len() / 4 - 7 - 16 - GLOBALS * H - H - dense) / (CELLS * H);
+    assert!(planes == PLAIN || planes == PLAIN + 2 || planes == PLANES, "{planes} planes");
+    let mut w = take(planes * CELLS * H);
+    w.resize(PLANES * CELLS * H, 0.0);
     let mut row = |n: usize| -> [f32; D] {
         let v = take(n);
         std::array::from_fn(|i| v.get(i).copied().unwrap_or(0.0))
@@ -65,6 +72,7 @@ fn load(path: &str) -> Net {
     let d1 = (0..buckets).map(|_| row(if second > 0 { second } else { D })).collect();
     static ID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
     Net {
+        far: planes > PLAIN,
         ev: head[2] != 0.0,
         e: std::array::from_fn(|i| if head[2] != 0.0 { e[i] } else { head[3] }),
         bias: std::array::from_fn(|i| bias[i]),
@@ -137,7 +145,35 @@ fn counts(set: Bits) -> [Bits; 4] {
 }
 
 /// The planes, in the order of train.py's `bitplanes`.
-fn planes(state: &State, reaches: [Bits; 2]) -> [Bits; PLANES] {
+/// Steps over the map from each side's active land: the cells a side does not
+/// own and is closer to, then those 2, 3 and 4 or 5 steps from it.
+fn far(state: &State) -> [Bits; 8] {
+    let x = state.to_act();
+    let valid = state.map().valid;
+    let grow = |r: Bits| (r | r.neighbours()) & valid;
+    let mut reached = [state.active(x), state.active(1 - x)];
+    let mut closer = [reached[0], reached[1]];
+    let mut rings = [[Bits::EMPTY; 3]; 2];
+    for step in 1.. {
+        if step > 5 && valid.and_not(reached[0] | reached[1]).is_empty() || step > 30 {
+            break;
+        }
+        let next = [grow(reached[0]), grow(reached[1])];
+        for side in 0..2 {
+            closer[side] = closer[side] | next[side].and_not(next[1 - side]);
+            if (2..=5).contains(&step) {
+                let ring = &mut rings[side][(step - 2).min(2)];
+                *ring = *ring | next[side].and_not(reached[side]);
+            }
+        }
+        reached = next;
+    }
+    let [a, b] = [closer[0].and_not(state.owned(x)), closer[1].and_not(state.owned(1 - x))];
+    let [[c, d, e], [f, g, h]] = rings;
+    [a, b, c, d, e, f, g, h]
+}
+
+fn planes(state: &State, reaches: [Bits; 2], with_far: bool) -> [Bits; PLANES] {
     let x = state.to_act();
     let y = 1 - x;
     let (valid, spots) = (state.map().valid, state.map().spots);
@@ -155,6 +191,7 @@ fn planes(state: &State, reaches: [Bits; 2]) -> [Bits; PLANES] {
     let (axn, ayn) = (counts(ax), counts(ay));
     let (freex, freey) = (valid.and_not(ox).neighbours(), valid.and_not(oy).neighbours());
     let (sx, sy) = (x2 | x3, y2 | y3);
+    let [f0, f1, f2, f3, f4, f5, f6, f7] = if with_far { far(state) } else { [Bits::EMPTY; 8] };
     [
         n, ax, ox.and_not(ax), ay, oy.and_not(ay),
         x1, x2, x3, y1, y2, y3,
@@ -169,6 +206,7 @@ fn planes(state: &State, reaches: [Bits; 2]) -> [Bits; PLANES] {
         x1.and_not(freex), y1.and_not(freey),
         x1 & state.units(x).neighbours(), y1 & state.units(y).neighbours(),
         sx.and_not(freex), sy.and_not(freey),
+        f0, f1, f2, f3, f4, f5, f6, f7,
     ]
 }
 
