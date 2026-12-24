@@ -1112,3 +1112,46 @@ fn the_table_of_the_cells_around_agrees_with_walking_round_them() {
         }
     }
 }
+
+#[test]
+fn applying_and_ending_the_turn_is_each_command_then_the_end() {
+    let mut rng = Rng::new(31);
+    let mut commands = Vec::new();
+    let mut checked = 0;
+    for league in LEAGUES {
+        for seed in 0..15 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                state.random_turn(&mut rng, &mut commands);
+                // Random commands too, most of them refused, among them.
+                for _ in 0..4 {
+                    let at = rng.below(commands.len() as u64 + 1) as usize;
+                    let (x, y) = (rng.below(12) as u8, rng.below(12) as u8);
+                    let command = match rng.below(3) {
+                        0 => Command::Move {
+                            id: rng.below(u64::from(state.next_unit_id()) + 2) as u32,
+                            x,
+                            y,
+                        },
+                        1 => Command::Train {
+                            level: 1 + rng.below(3) as u8,
+                            x,
+                            y,
+                        },
+                        _ => Command::BuildMine { x, y },
+                    };
+                    commands.insert(at, command);
+                }
+                let mut one_by_one = state.clone();
+                for &command in &commands {
+                    one_by_one.apply(command);
+                }
+                one_by_one.end_turn();
+                state.apply_and_end_turn(&commands);
+                assert!(state.same_position(&one_by_one), "{seed} {league:?}");
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 1_000, "{checked} turns checked");
+}

@@ -682,6 +682,31 @@ impl State {
     /// nothing, and nothing is carried out once the game is over. Cells off the
     /// map or void, and levels out of range, fail like any other check.
     pub fn apply(&mut self, command: Command) -> bool {
+        self.carry_out(command, true)
+    }
+
+    /// Applies each of `commands` in turn (a refused one changes nothing) and
+    /// ends the turn: the same position as [`State::apply`] on each and then
+    /// [`State::end_turn`], with the incomes, which no command reads, found
+    /// at the end alone.
+    pub fn apply_and_end_turn(&mut self, commands: &[Command]) {
+        let mut changed = false;
+        for &command in commands {
+            changed |= self.carry_out(command, false);
+        }
+        if changed {
+            // The next start of turn finds the incomes, unless there is none.
+            if self.outcome.is_some() || (self.to_act == 1 && self.game_turn >= MAX_TURNS) {
+                self.compute_incomes();
+            } else {
+                self.income_exact[self.to_act] = false;
+            }
+        }
+        self.end_turn();
+    }
+
+    /// [`State::apply`], leaving the incomes as they were unless `incomes`.
+    fn carry_out(&mut self, command: Command, incomes: bool) -> bool {
         if self.outcome.is_some() {
             return false;
         }
@@ -729,10 +754,12 @@ impl State {
         // any other command leaves the opponent's income as it was. A
         // position read from text keeps the opponent's income it was given
         // until then, which is the rules' for every input CodinGame sends.
-        if matches!(capture, Capture::Opponent(_)) {
-            self.compute_incomes();
-        } else {
-            self.compute_income(seat);
+        if incomes {
+            if matches!(capture, Capture::Opponent(_)) {
+                self.compute_incomes();
+            } else {
+                self.compute_income(seat);
+            }
         }
         if !self.own[0].test(HQ[0]) {
             self.outcome = Some(Outcome::Win(1));
