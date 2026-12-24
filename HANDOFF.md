@@ -6,7 +6,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
-- **#520, v048 (E219):** its merge. On 2026-12-24 the owner agreed to remove the comparison of the test `the_search_scores_its_own_plan_as_a_played_one` ("You may remove the comparison from the red test indeed"); done at 6b0802f09 with `main` merged, so its SPRT runs again (51609184678). Once it is green, ask for the merge.
+- **#520, v048 (E219): approved** by the owner on 2026-12-24 at head 6b0802f09 ("Merge 520 once it checks green"): merge it (a merge commit) once its SPRT (51609184678) accepts and the checks are green, comment the approval, check `main`'s CI, then push #527's records.
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
