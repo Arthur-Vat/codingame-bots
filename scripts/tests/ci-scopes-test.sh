@@ -236,6 +236,48 @@ status_is 2 sprt --all
 status_is 2 sprt --all games/uttt/releases/uttt-v011.rs
 status_is 2 sprt --nonsense
 
+# ---- speed ----
+
+# Its own stand-in folder: the mode names the games it compares.
+mkdir -p "$tmp_dir/speed-games/uttt" "$tmp_dir/speed-games/ice-and-fire" "$tmp_dir/speed-games/other"
+speed_is() { # speed_is <expected> <file>...
+  local expected="$1" actual
+  shift
+  checks=$((checks + 1))
+  if ! actual="$(GAMES_DIR="$tmp_dir/speed-games" "$script" speed "$@" 2>/dev/null)"; then
+    fail "speed $*: the script failed"
+    return
+  fi
+  if [[ $actual != "speed=$expected" ]]; then fail "speed $*: expected 'speed=$expected', got '$actual'"; fi
+}
+both='["ice-and-fire","uttt"]'
+uttt='["uttt"]'
+ice='["ice-and-fire"]'
+
+speed_is '[]'
+speed_is "$uttt" games/uttt/engine/src/lib.rs
+speed_is "$uttt" games/uttt/engine/examples/speed.rs
+speed_is "$uttt" games/uttt/bots/mcts/src/nnue_weights.rs
+speed_is "$uttt" crates/cg-search/src/lib.rs
+for dir in engine tactics opening policy referee bots/plan; do
+  speed_is "$ice" "games/ice-and-fire/$dir/src/lib.rs"
+done
+speed_is "$ice" games/ice-and-fire/bots/plan/speed-bank.txt
+speed_is "$ice" crates/cg-arena/src/lib.rs
+for file in crates/cg-core/src/lib.rs crates/cg-pack/src/lib.rs Cargo.toml Cargo.lock rust-toolchain.toml \
+  scripts/speed-compare.sh .github/workflows/speed.yml; do
+  speed_is "$both" "$file"
+done
+speed_is "$both" games/uttt/engine/src/lib.rs games/ice-and-fire/engine/src/lib.rs
+speed_is "$uttt" ./games/uttt/engine/src/lib.rs
+speed_is '[]' README.md games/uttt/engine/README.md games/ice-and-fire/bots/plan/NOTES.md
+speed_is '[]' games/uttt/releases/uttt-v011.rs games/ice-and-fire/releases/ice-and-fire-v001.rs
+speed_is '[]' games/uttt/journal/E001-x.md games/ice-and-fire/journal/E002-x.md
+speed_is '[]' games/ice-and-fire/bots/plan/src/net/tests.rs games/uttt/engine/tests/parity.rs crates/cg-core/src/tests.rs
+speed_is '[]' games/uttt/bots/mcts/src/main.rs games/ice-and-fire/bots/bronze/src/main.rs
+speed_is '[]' .github/workflows/ci.yml scripts/ci-scopes.sh scripts/tests/speed-compare-test.sh crates/cg-bundler/src/lib.rs
+status_is 2 speed --all
+
 # ---- results ----
 
 ok_needs='{
