@@ -4,6 +4,14 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4173;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 
+// Serves the production build, as `npm run build` makes it, with the WebAssembly files the browser
+// engine loads (`npm run wasm`; `npm run build` itself does not need Rust). Both are made first,
+// so that the tests never run on an old build; only the CI job, whose earlier steps have just made
+// them (strictly: a release that does not compile fails there), sets E2E_PREBUILT=1 to serve
+// `dist/` as it is.
+const serve = `npm run preview -- --host 127.0.0.1 --port ${PORT} --strictPort`;
+const prebuilt = process.env.E2E_PREBUILT === '1';
+
 export default defineConfig({
   testDir: 'e2e',
   // No retries: a flaky test must fail, not hide.
@@ -40,12 +48,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // Serves the production build, as `npm run build` makes it, with the WebAssembly files the
-    // browser engine loads (`npm run wasm`; `npm run build` itself does not need Rust).
-    command: `npm run wasm && npm run build && npm run preview -- --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: prebuilt ? serve : `npm run wasm && npm run build && ${serve}`,
     url: ORIGIN,
     reuseExistingServer: false,
     // Compiling the rules and every release to WebAssembly comes first.
-    timeout: 300_000,
+    timeout: prebuilt ? 30_000 : 300_000,
   },
 });
