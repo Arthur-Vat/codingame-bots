@@ -4,14 +4,14 @@ date: 2026-12-24
 pull_request: "none yet"
 parent: ice-and-fire-v049
 hypothesis: "`ice-and-fire-v049` leaves much of its turn unused, most of all at turns 4 to 7, just before its games against the best players are decided: spending that time on more plans, or on deeper checks of the best ones, beats it."
-short: "The time `ice-and-fire-v049` leaves unused, spent on more plans or deeper checks, beats it"
-change: "The deep step chooses among plans whose replies were searched; the rest is to be chosen from the measures below."
+short: "Fresh games of the newest bot for the network, and the search from the first turn, beat `ice-and-fire-v049`; the time it leaves unused gave little"
+change: "The network's weights (n16_2: v049's own games alone), packed in steps half as large; the search from the first turn, in place of the planned opening, which leaves the bot; 20 replies remembered, not 12; 6 candidates in the deep step, not 3, only among plans whose replies were searched."
 release: none
 sprt: pending
 elo: none
 pairs: none
 full_time: none
-screening: none
+screening: "+83.2 [+73.2, +93.4] over 2,400 pairs (n16-t1)"
 decision: pending
 cg_rank: not reported
 ---
@@ -189,6 +189,16 @@ Screening 51671952161, 2,400 pairs each over v049, no faults, all with n16_2,
 | **n16-t1: the search from turn 1, on its 800 ms** | **+83.2 [+73.2, +93.4]** |
 | n16-t1-h70: the same, 70% of the hand-made evaluation | +79.7 [+69.7, +89.8] |
 
+**The bot to judge is n16-t1 without its planned opening,** which no longer
+played: 82,753 characters in place of 95,216. Against itself from 4 seeds, at 500
+tries a turn, it gives the same answers as n16-t1 in all 8 games.
+
+**Open: the share of the hand-made evaluation.** On one machine, 11,340 games
+from turn 1 on (seed 60602): 65% is +14.5 ± 11.0 over 40%, and 90% +19.0 ± 11.0,
+where the screening above shows nothing at 70%. A larger round is to settle it.
+There too, 4 deep candidates (+6.5 ± 9.0), a near tie of 13 points (+7.4 ± 9.1),
+cuts of 7 trainings (+1.4 ± 8.9) and 28 replies (-1.8 ± 8.9) show nothing.
+
 **A measure without games.** 40,000 playouts from positions the search nearly
 chose, in place of any it looked at. There a network picks the better of two
 plans 71% of the time, against 81%, and its error on the results ranks the
@@ -206,6 +216,9 @@ networks as the games do:
 
 A second set, 30,000 playouts, gives nearly the same order. The mean of two to
 five networks gains only 0.0005 to 0.001 there, so averaging them is not tried.
+
+Two more networks (run 51662951778), on six runs of games with n16_2's among
+them, rank below it there: 0.4635 from scratch, 0.4617 from n14_2.
 
 ## Comparing two plans of the same turn
 
