@@ -1,6 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { memoryStorage } from './engine/testSupport';
-import { KEPT_AGE_MS, KEPT_MAX, keptStore } from './kept';
+import {
+  KEPT_AGE_MS,
+  KEPT_MAX,
+  forgetSession,
+  keptClocks,
+  keptStore,
+  loadDraft,
+  runningGame,
+  runningNotes,
+  saveDraft,
+} from './kept';
+import { loadSetup, saveSetup } from './setupMemory';
 
 const text = (value: unknown) => (typeof value === 'string' ? value : null);
 
@@ -78,5 +89,58 @@ describe('what the page keeps', () => {
     expect(kept.all().map((entry) => entry.id)).toEqual(['new', 's0', 's4', 's3', 's2']);
     expect(storage.getItem('studio.test.s1')).toBeNull();
     expect(storage.getItem('studio.other')).toBe('left alone');
+  });
+});
+
+describe('what is kept of a game beside its session', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const stub = () => vi.stubGlobal('localStorage', memoryStorage());
+  const clock = {
+    settings: { minutes: 10, incrementSeconds: 2 },
+    state: { remaining: [1000, null], turns: [0, 1], expired: null, incrementMs: 2000 },
+  };
+
+  it('the clocks as they stood, and not a broken one', () => {
+    stub();
+    keptClocks.save('a', clock);
+    expect(keptClocks.load('a')).toEqual(clock);
+    keptClocks.save('b', { ...clock, state: { ...clock.state, remaining: [-1, null] } });
+    expect(keptClocks.load('b')).toBeNull();
+  });
+
+  it('the unfinished turn, for that turn only', () => {
+    stub();
+    saveDraft('a', '3', ['MOVE 1 2 3']);
+    expect(loadDraft('a', '3')).toEqual(['MOVE 1 2 3']);
+    expect(loadDraft('a', '4')).toEqual([]);
+    saveDraft('a', '4', []);
+    expect(loadDraft('a', '3')).toEqual([]);
+  });
+
+  it('the game in progress of each game, until the session is forgotten', () => {
+    stub();
+    runningNotes.save('a', { gameId: 'uttt', names: ['You', 'uttt-v001'], move: 3 });
+    saveDraft('a', '2', ['x']);
+    keptClocks.save('a', clock);
+    expect(runningGame('uttt')?.id).toBe('a');
+    expect(runningGame('ice-and-fire')).toBeNull();
+    forgetSession('a');
+    expect(runningGame('uttt')).toBeNull();
+    expect(keptClocks.load('a')).toBeNull();
+    expect(loadDraft('a', '2')).toEqual([]);
+  });
+
+  it('the choices of the setup menu, without a release that is gone', () => {
+    stub();
+    saveSetup('uttt', { mode: 'bots', release: 'uttt-v001', thinkIndex: 4, side: 'o' });
+    expect(loadSetup('uttt', ['uttt-v001'])).toMatchObject({
+      mode: 'bots',
+      release: 'uttt-v001',
+      thinkIndex: 4,
+      side: 'o',
+    });
+    expect(loadSetup('uttt', ['uttt-v002']).release).toBeUndefined();
+    localStorage.setItem('studio.setup.uttt', '{');
+    expect(loadSetup('uttt')).toEqual({});
   });
 });

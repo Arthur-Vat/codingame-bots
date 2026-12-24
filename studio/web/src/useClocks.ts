@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Session } from './api';
 import { initClocks, reconcile, tick, type ClockState } from './clock';
+import { keptClocks } from './kept';
 import { runningSeat, turnSeats } from './play';
 import type { ClockSettings } from './setup';
 
@@ -12,10 +13,18 @@ interface Held {
   state: ClockState;
 }
 
+function keep({ held, settings }: { held: Held; settings: ClockSettings }) {
+  keptClocks.save(held.id, { settings, state: held.state });
+}
+
+/** The least time between two writes of a running clock. */
+const KEEP_EVERY_MS = 1000;
+
 /**
  * The clocks of the human seats of a session, run by the front end. They need the clock chosen
- * in the setup dialog (`settings`; without it there are none, after a reload for example). A
- * clock runs while the server waits for that human, also while their move is on its way.
+ * in the setup dialog (`settings`; without it there are none). A clock runs while the server
+ * waits for that human, also while their move is on its way, and only while this is mounted: its
+ * state is kept (`studio.clock.<session>`) and taken up again where it stopped.
  */
 export function useClocks(
   session: Session | null,
@@ -29,17 +38,19 @@ export function useClocks(
   // is a state adjusted while rendering (it only changes when the turns changed).
   if (session !== null && settings !== null) {
     const turns = turnSeats(session.turns);
-    const next: Held =
-      held === null || held.id !== session.id
-        ? {
-            id: session.id,
-            state: initClocks(
+    const before =
+      held?.id === session.id ? held.state : (keptClocks.load(session.id)?.state ?? null);
+    const next: Held = {
+      id: session.id,
+      state:
+        before === null
+          ? initClocks(
               settings,
               session.seats.map((seat) => seat.kind === 'human'),
               turns,
-            ),
-          }
-        : { id: session.id, state: reconcile(held.state, turns) };
+            )
+          : reconcile(before, turns),
+    };
     if (held === null || next.id !== held.id || next.state !== held.state) {
       setHeld(next);
     }
@@ -66,6 +77,32 @@ export function useClocks(
       count();
     };
   }, [id, running]);
+
+  // Kept at each played turn, at most once a second while running, and when the page is hidden,
+  // left, or this unmounts.
+  const current = useRef<{ held: Held; settings: ClockSettings } | null>(null);
+  const written = useRef<{ at: number; turns: unknown }>({ at: 0, turns: null });
+  useEffect(() => {
+    current.current =
+      held !== null && held.id === id && settings !== null ? { held, settings } : null;
+    if (current.current === null || held === null) return;
+    const due = performance.now() - written.current.at >= KEEP_EVERY_MS;
+    if (!due && written.current.turns === held.state.turns) return;
+    written.current = { at: performance.now(), turns: held.state.turns };
+    keep(current.current);
+  });
+  useEffect(() => {
+    const flush = () => {
+      if (current.current !== null) keep(current.current);
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', flush);
+      flush();
+    };
+  }, []);
 
   return held !== null && held.id === id && settings !== null ? held.state : null;
 }

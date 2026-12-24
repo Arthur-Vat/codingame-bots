@@ -387,6 +387,15 @@
   font-weight: 700;
 }
 
+.card-running {
+  margin: -6px 0;
+  font-size: 13px;
+}
+
+.card-running strong {
+  color: var(--accent-text);
+}
+
 .card .meta {
   color: var(--muted);
   font-size: 13px;
@@ -1130,7 +1139,10 @@
   width: min(560px, 100%);
   box-sizing: border-box;
   max-height: calc(100% - 32px);
-  overflow-y: auto;
+  /* The content scrolls between the title and Start, which stay in view. */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 
@@ -1168,6 +1180,8 @@
 
 .dialog .body {
   padding: 16px 18px;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1196,6 +1210,7 @@
 
 .field select,
 .field input[type='text'] {
+  min-width: 0;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1263,7 +1278,8 @@
 
 .pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* A long name in a list does not widen its column. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -1302,7 +1318,8 @@
 
 /* On a phone the bot's list and the three sides each take the width. */
 @media (max-width: 480px) {
-  .pair:has(.sides) {
+  .pair:has(.sides),
+  .pair:has(select) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -1325,8 +1342,23 @@
   font-size: 13px;
 }
 
+.hint.older {
+  margin-top: -10px;
+}
+
+/* A short window: less room around the title and Start, more for what scrolls. */
+@media (max-height: 520px) {
+  .dialog header {
+    padding-block: 8px;
+  }
+
+  .dialog footer {
+    padding-block: 8px 10px;
+  }
+}
+
 .dialog footer {
-  padding: 0 18px 18px;
+  padding: 8px 18px 18px;
   display: flex;
 }
 
@@ -1581,6 +1613,20 @@ td .res + .tag {
   font-size: 13px;
 }
 
+/* The game in progress, over the empty board of a Play page with no session. */
+.rewind.running {
+  gap: 8px;
+  padding: 12px;
+  overflow: auto;
+}
+
+.rewind.running .btn {
+  flex: none;
+  min-width: 10em;
+  text-align: center;
+  text-decoration: none;
+}
+
 .bar {
   width: min(260px, 80%);
   height: 4px;
@@ -1712,6 +1758,13 @@ td .res + .tag {
   font-family: var(--font);
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+
+.failed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
 }
 
 .after .wide {
@@ -2022,6 +2075,7 @@ html {
   /* The room left: the turn, or the result and what to do after the game. */
   .game.play .turn-panel,
   .game.play .table > .moves,
+  .game.play .table > .failed-actions,
   .game.play .table > .after {
     order: 4;
   }
@@ -3202,6 +3256,12 @@ html {
 
 .empty-page p {
   margin: 0;
+}
+
+.empty-page .btn {
+  display: inline-block;
+  margin: 12px 16px 0 0;
+  text-decoration: none;
 }
 
 .empty-page .back-link {
