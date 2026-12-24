@@ -469,9 +469,14 @@ fn early(args: &[String]) {
                         let vary = [rng.unit() < 0.5, rng.unit() < 0.5];
                         let mut openings = [opening(&mut rng, vary[0]), opening(&mut rng, vary[1])];
                         // One opening gives several starts, from the same line of play. With
-                        // CG_LATE the starts begin at turn 3, and the search plays from there.
+                        // CG_LATE the starts begin at turn 1, half of them up to turn 6, and the
+                        // search plays from there.
                         let branch = match late {
-                            Some(last) => 3 + (rng.next() % (last - 2)) as u32,
+                            Some(last) => {
+                                let early = rng.unit() < 0.5;
+                                let at = rng.next();
+                                (if early { 1 + at % 6 } else { 7 + at % (last - 6) }) as u32
+                            }
                             None => 6 + (rng.next() % 4) as u32,
                         };
                         let hand = branch.min(6);
