@@ -1721,60 +1721,6 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
         }
         _ => score,
     };
-    let seen = Seen {
-        margins,
-        reaches,
-        movers,
-        counts,
-        parts,
-    };
-    terms(state, seat, w, score, &seen)
-}
-
-/// What the evaluation finds once for each side, `seat`'s first.
-struct Seen {
-    margins: [i64; 2],
-    reaches: [Bits; 2],
-    movers: [Bits; 2],
-    counts: [[i64; 3]; 2],
-    parts: [[i64; 5]; 2],
-}
-
-/// E220: [`eval`] of a game that goes on, without its two threats on the HQs,
-/// from the margins and the reaches of both sides, `seat`'s first, found by
-/// the network ([`crate::net::score`], which adds the threats itself).
-pub(crate) fn eval_beside(
-    state: &State,
-    seat: usize,
-    margins: [i64; 2],
-    reaches: [Bits; 2],
-) -> i64 {
-    let sides = [seat, 1 - seat];
-    let counts = sides.map(|side| on_active(state, side));
-    let parts = [0, 1].map(|i| side_parts_with(state, sides[i], counts[i]));
-    let seen = Seen {
-        margins,
-        reaches,
-        movers: sides.map(|side| movers_from(state, side, MARGIN_MOVER_LEVEL)),
-        counts,
-        parts,
-    };
-    let score = parts[0].iter().sum::<i64>() - parts[1].iter().sum::<i64>() + pressure(margins[0])
-        - pressure(margins[1]);
-    terms(state, seat, &WEIGHTS, score, &seen)
-}
-
-/// `score` with the bot's own terms, weighted by `w`.
-fn terms(state: &State, seat: usize, w: &[i64; TERMS], score: i64, seen: &Seen) -> i64 {
-    let fused = MOVER_LEVEL == MARGIN_MOVER_LEVEL;
-    let &Seen {
-        margins,
-        reaches,
-        movers,
-        counts,
-        parts,
-    } = seen;
-    let standing_diff = standing(margins[0]) - standing(margins[1]);
     let mut score = score + scaled(standing_diff, w[6]);
     if w[..6].iter().any(|&x| x != 100) {
         for (i, &weight) in w.iter().enumerate().take(5) {

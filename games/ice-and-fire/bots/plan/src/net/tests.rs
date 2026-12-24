@@ -187,21 +187,3 @@ fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
         }
     }
 }
-
-#[test]
-fn the_hand_made_share_is_the_evaluation_without_its_threats() {
-    let mut compared = 0;
-    for state in games() {
-        let me = state.to_act();
-        let (_, margins, reaches) = NET.with(|net| net.points(&state));
-        if state.outcome().is_some()
-            || takes_hq_now(&state, margins[0])
-            || threatens_hq(&state, margins[1])
-        {
-            continue;
-        }
-        assert_eq!(eval_beside(&state, me, margins, reaches), eval(&state, me));
-        compared += 1;
-    }
-    assert!(compared > 50, "{compared} positions compared");
-}
