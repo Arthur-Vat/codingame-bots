@@ -107,6 +107,16 @@ def finish(r, d):
     return dict(d, side=side, g=g, ev=ev, big=big, y=y, s=s, sc=sc)
 
 G = 11
+# Of the positions played, by game turn 6 to 14 (then the last): the slope,
+# the offset and blue's offset of the result's log odds in the search's score
+# over 100 (logistic fits on run 51477363796, calib.py)
+KT = np.array([2.78, 2.45, 2.25, 1.99, 1.79, 1.62, 1.45, 1.33, 1.25], np.float32)
+BT = np.array([.44, .24, .04, -.03, -.09, -.10, -.09, -.06, -.14], np.float32)
+CT = np.array([-.23, -.20, -.22, -.22, -.21, -.18, -.16, -.12, -.03], np.float32)
+
+def odds(z, s, seat):
+    """The log odds of a win of a position played, from its score over 100."""
+    i = jnp.clip(s.astype(int) - 6, 0, 8); return jnp.array(KT)[i] * z + jnp.array(BT)[i] + jnp.array(CT)[i] * jnp.where(seat == 1, 1., -1.)
 
 def crelu(x): return jnp.clip(x, 0, 1)
 
@@ -182,7 +192,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., rhi=10, rk=1., hi=999, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
@@ -191,7 +201,7 @@ def main():
     big = sum(len(a) for a in fs) > o['pool'] * 1.6e6
     for i, a in enumerate(fs):
         if big: a = np.array(a[:200_000])
-        g = np.array(a['game']); keep = (np.array(a['turn']) >= o['lo'])
+        g = np.array(a['game']); keep = (np.array(a['turn']) >= o['lo']) & (np.array(a['turn']) <= o['hi'])
         if o['drop']: keep &= np.array(a['k']) == 0
         hold = (g % 25 == 0)
         tr.append(np.stack([np.full((~hold & keep).sum(), i), np.flatnonzero(~hold & keep)], 1)); te.append(np.stack([np.full((hold & keep).sum(), i), np.flatnonzero(hold & keep)], 1))
@@ -215,6 +225,10 @@ def main():
             ok = (f['big'].sum(1) == 0) & ~jnp.isnan(f['sc'])
             err = tau(z) - tau(jnp.nan_to_num(f['sc']))
             sq = jnp.where(ok, err ** 2 * jnp.where(err > 0, o['over'], 1.), 0.) * 10
+            # Results of the positions played, up to the turn rhi: rt times their loss, rk times that of their score.
+            if o['rt']:
+                played = ~f['side'] & (f['s'] <= o['rhi']) & (f['big'].sum(1) == 0) & (f['y'] != .5)
+                sq = jnp.where(played, o['rk'] * sq + o['rt'] * optax.sigmoid_binary_cross_entropy(odds(z, f['s'], f['g'][:, 5]), y), sq)
             if o['side']: sq = sq * jnp.where(f['side'], 1., 1. / o['side'])
             if grouped and o['grp'] > 0:
                 n = o['b'] // 6 * 3; e3 = err[:n].reshape(-1, 3); k3 = ok[:n].reshape(-1, 3).all(1)
@@ -249,6 +263,16 @@ def main():
             a += (d(z - t) ** 2).sum(); b += (d(h - t) ** 2).sum(); c += (d(t) ** 2).sum()
         return f' within r2 {1 - a / b:.3f} (hand {1 - b / c:.3f} net {1 - a / c:.3f})'
     jnet = jax.jit(lambda P, f: net(P, f, o))
+    tr_ = jax.jit(lambda P, f: jnp.stack([optax.sigmoid_binary_cross_entropy(odds(net(P, f, o), f['s'], f['g'][:, 5]), f['y']), optax.sigmoid_binary_cross_entropy(odds(jnp.nan_to_num(f['sc']), f['s'], f['g'][:, 5]), f['y'])]))
+    def results():
+        """The loss of the results of the positions played, by turn: the net's, the score's."""
+        rows = np.concatenate([np.array(a[:600_000]) for a in fs]) if not big else np.concatenate([np.array(a[:200_000]) for a in fs])
+        rows = rows[(rows['game'] % 25 == 0) & (rows['fl'] & 15 == 4) & (rows['res'] != 0) & (rows['turn'] >= 6) & (rows['turn'] <= 12)]
+        ls = []; ss = []
+        for i in range(0, len(rows) - 999, 1000):
+            f = feats(rows[i:i + 1000], cnn, o['sets'] if o['arch'] == 'bits' else None); ls.append(np.array(tr_(P, f))); ss.append(f['s'])
+        l = np.concatenate(ls, 1); s = np.concatenate(ss)
+        return ' results ' + ' '.join(f'{t}:{l[0][s == t].mean():.4f}/{l[1][s == t].mean():.4f}' for t in range(6, 13) if (s == t).sum() > 100) + f' n {len(s)}'
     def test():
         ls = []; ss = []
         for i in range(0, len(te) - 1999, 2000):
@@ -271,7 +295,7 @@ def main():
         i = r.choice(len(fs), p=np.array([len(a) for a in fs]) / total); at = int(r.integers(0, max(1, len(fs[i]) - L)))
         with open(paths[i], 'rb') as h: h.seek(at * 308); a = np.fromfile(h, DT, L)
         ok = (a['game'] % 25 != 0); g = np.flatnonzero(ok & (a['k'] == 1)); g = g[g < len(a) - 2]
-        return a, np.flatnonzero(ok & (a['turn'] >= o['lo']) & ((a['k'] == 0) | (not o['drop']))), g[:0] if o['drop'] else g
+        return a, np.flatnonzero(ok & (a['turn'] >= o['lo']) & (a['turn'] <= o['hi']) & ((a['k'] == 0) | (not o['drop']))), g[:0] if o['drop'] else g
     def renew():
         r = np.random.default_rng(o['seed'] + 99)
         while True:
@@ -304,7 +328,7 @@ def main():
     for i in range(o['steps']):
         P, st, l = step(P, st, q.get()); l = float(l); av = l if av is None else .995 * av + .005 * l
         late = time.time() - t > o['minutes'] * 60
-        if (i + 1) % max(1, o['steps'] // 5) == 0 or late: print(name, i + 1, f'{time.time() - t:.0f}s train {av:.4f} test', test() + (within() if grouped else ''), flush=True)
+        if (i + 1) % max(1, o['steps'] // 5) == 0 or late: print(name, i + 1, f'{time.time() - t:.0f}s train {av:.4f} test', test() + (within() if grouped else '') + (results() if o['rt'] or o['rhi'] != 10 else ''), flush=True)
         if late: break
     np.savez(os.path.join(o['out'], name + '.npz'), **{k: np.array(v).astype(np.float16) for k, v in P.items()})
 
