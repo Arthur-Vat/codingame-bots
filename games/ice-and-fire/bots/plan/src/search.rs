@@ -217,7 +217,7 @@ const STALE_LOSS: Option<i64> = None;
 const RETRY_FLOOR: (i64, i64) = (i64::MIN, i64::MIN);
 /// E219: whether the full pass takes the first action that pays rather than
 /// the best.
-const RETRY_FIRST: bool = false;
+const RETRY_FIRST: bool = true;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
