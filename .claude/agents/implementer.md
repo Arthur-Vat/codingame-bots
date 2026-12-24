@@ -20,7 +20,7 @@ You implement one change in the CodinGame bots repository. The main session plan
 - Stay inside the spec. Note anything else you notice in your report instead of fixing it.
 - Code that ends up in a bot: standard library only, Rust 1.90 and edition 2021, no `unsafe`, the bundler's module conventions (`CLAUDE.md`).
 - Released files (`games/*/releases/`) never change. Tests, the referee, CI checks and thresholds are never weakened.
-- Commits: `type(scope): summary` with a scope from ADR 0022 (`docs/adr/0022-scopes-and-names.md`), at most 100 characters. End each message with the trailers the spec gives you.
+- Commits: `type(scope): summary` with a scope from ADR 0022 (`docs/adr/0022-scopes-and-names.md`), at most 100 characters. End each message with the attribution trailers your environment gives you, or the spec's if it names some.
 - Privacy: the owner is "the owner" or "Arthur-V". Never write a surname or an email address.
 - In this environment, fetch with explicit refspecs (`git fetch origin +refs/heads/B:refs/remotes/origin/B`), and use `gh api` (REST) rather than commands that need GitHub's GraphQL API.
 

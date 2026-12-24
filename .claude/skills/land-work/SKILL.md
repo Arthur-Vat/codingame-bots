@@ -5,11 +5,11 @@ description: Plans and lands a piece of work as one or more pull requests - sett
 
 # Land a piece of work
 
-The main session plans, splits, checks and merges; `implementer` agents code; `pr-reviewer` reviews. Lessons of phase 5's step A and of the 2026-10-11 retrospective (phase 6) are built in.
+The main session plans, splits, checks and merges; `implementer` agents code; `pr-reviewer` reviews.
 
 ## 0. Ask first when the work is heavy
 
-The owner wants to be asked before any heavy implementation starts (2026-10-09): new crates or large code changes, bot experiments, training or league runs, anything that uses much of the owner's usage. Propose the plan, its pull requests and a rough cost, and wait for the go.
+The owner wants to be asked before any heavy implementation starts (2026-10-09): new crates or large code changes, bot experiments, training or league runs, anything that uses much of the owner's usage. Propose the plan, its pull requests and a rough cost, and wait for the go. Work the owner has asked for in the conversation, or a campaign the owner has started, needs no second go.
 
 ## 1. Settle what others will build on
 
@@ -32,7 +32,7 @@ An implementer gets, in its prompt:
   - timing races: asynchronous interfaces, servers, tests that wait;
   - Windows: paths, line endings, starting processes, shell scripts;
   - writes to GitHub (comments, labels, branch deletions, workflow dispatches): a dry-run mode, on by default, whose output is checked once before the first real run;
-- the checks to run and the commit subject and trailers to use (`Co-Authored-By: Claude Sonnet <noreply@anthropic.com>` and the session's `Claude-Session:` line).
+- the checks to run and the commit subject to use. The agent's own environment gives its trailers.
 
 Dispatch independent specs in parallel with `isolation: "worktree"`. To fix findings, resume the same agent with `SendMessage` rather than starting a new one: it keeps its context.
 
