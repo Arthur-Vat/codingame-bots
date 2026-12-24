@@ -1,0 +1,12 @@
+# name, what it sets, its levels (round 5, E221: real time, around net-search = n14_2, 20 replies remembered, 6 deep candidates: networks n14_0 (n14_2's recipe, another seed, last step) and batch 16 (with v049's games), the search from turns 3 and 2; rounds 1 to 4: factors1.txt to factors4.txt)
+net net n14_2.net n14_0.net n16_0.net n16_1.net n16_2.net n16_3.net
+handover 16 4 3 2
+memory 0 20 12 32
+leancand 13 6 3 10
+leanreply 14 2 3
+hand 20 40 25 60
+replyclimbs 8 2 3
+cuts 11 4 8
+cells 42 100 200
+goal 60 100 200
+stuck 57 100 200
