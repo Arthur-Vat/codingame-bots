@@ -44,13 +44,45 @@ for y in range(12):
         ORB[y * 12 + x] = ORB[x * 12 + y] = k; k += 1
 ORBITS = k
 
-def feats(r, cnn=False):
+def nb(b):
+    """The number of set neighbours of each cell, b (N,144) of 0/1."""
+    z = np.zeros((len(b), 14, 14), np.uint8); z[:, 1:13, 1:13] = b.reshape(-1, 12, 12)
+    return (z[:, :-2, 1:-1] + z[:, 2:, 1:-1] + z[:, 1:-1, :-2] + z[:, 1:-1, 2:]).reshape(-1, 144)
+
+def bitplanes(p, sets):
+    valid, spots, ox, ax, oy, ay, ux, uy, l1, l2, l3, tw, mi, rx, ry = [p[:, i] for i in range(15)]
+    n = valid & ~(ox | oy) & 1
+    x1, x2, x3 = ux & ax & l1, ux & ax & l2, ux & ax & l3
+    y1, y2, y3 = uy & ay & l1, uy & ay & l2, uy & ay & l3
+    tx, ty, mx, my = tw & ax, tw & ay, mi & ox, mi & oy
+    out = dict(own=[n, ax, ox & ~ax & 1, ay, oy & ~ay & 1], units=[x1, x2, x3, y1, y2, y3], build=[tx, ty, mx, my, spots & ~mi & 1])
+    out['reach'] = [ry & ax, rx & ay, rx & n, ry & n]
+    out['strong'] = [ry & (x2 | x3), rx & (y2 | y3), ry & x1, rx & y1, ry & tx, rx & ty, ry & mx, rx & my]
+    gx, gy = ax & (tx | (nb(tx) > 0)), ay & (ty | (nb(ty) > 0))
+    out['guard'] = [gx, gy, gx & (nb(oy) > 0), gy & (nb(ox) > 0)]
+    fx, fy = nb(ox), nb(oy)
+    out['front'] = [ax & (fy >= 1), ax & (fy >= 2), ay & (fx >= 1), ay & (fx >= 2), n & (fx >= 1) & (fy >= 1), n & (fx >= 1) & (fy == 0), n & (fy >= 1) & (fx == 0)]
+    axn, ayn = nb(ax), nb(ay)
+    out['tips'] = [ax & (axn <= 1), ax & (axn == 2), ax & (axn == 4), ay & (ayn <= 1), ay & (ayn == 2), ay & (ayn == 4)]
+    free = nb(valid & ~ox & 1), nb(valid & ~oy & 1)
+    out['work'] = [x1 & (free[0] == 0), y1 & (free[1] == 0), x1 & (nb(ux) >= 1), y1 & (nb(uy) >= 1), (x2 | x3) & (free[0] == 0), (y2 | y3) & (free[1] == 0)]
+    return np.stack([np.asarray(b, np.uint8) for k in sets.split('+') for b in out[k]], 1)
+
+def feats(r, cnn=False, sets=None):
     p = planes(r); t, rme, rth = types(p)
+    if sets: return finish(r, dict(b=bitplanes(p, sets)))
     c = CLS[t].reshape(-1, 12, 12); z = np.zeros((len(t), 14, 14), np.int32); z[:, 1:13, 1:13] = c
     pat = LUT[z[:, :-2, 1:-1] + C * z[:, 2:, 1:-1] + C * C * z[:, 1:-1, :-2] + C ** 3 * z[:, 1:-1, 2:]].reshape(-1, 144)
     ipos = ORB[None] * TYPES + t
     ipat = t * PATS + pat
     iexp = t * 4 + rme.astype(np.int32) + 2 * rth
+    x = np.zeros((1, 1), np.float32)
+    if cnn:
+        x = np.concatenate([(t[..., None] == np.arange(TYPES)), rme[..., None], rth[..., None]], -1).astype(np.float32).reshape(-1, 12, 12, TYPES + 2)
+        x = np.where((rng.random(len(r)) < .5)[:, None, None, None], x.transpose(0, 2, 1, 3), x)
+    return finish(r, dict(ipos=ipos, ipat=ipat, iexp=iexp, x=x))
+
+def finish(r, d):
     s = r['turn'].astype(np.float32)
     g = np.stack([np.clip(r['g'][:, 0], 0, 120) / 20, np.clip(r['g'][:, 1], 0, 120) / 20, r['inc'][:, 0] / 10, r['inc'][:, 1] / 10,
                   np.minimum(s, 30) / 10, r['seat'], np.ones(len(r)),
@@ -60,11 +92,7 @@ def feats(r, cnn=False):
     big = np.stack([r['fl'] & 1, (r['fl'] >> 1) & 1 & ~(r['fl'] & 1)], 1).astype(np.float32)
     y = (r['res'].astype(np.float32) + 1) / 2; side = (r['fl'] & 8) > 0
     sc = np.where(r['fl'] & 4, np.clip(r['score'], -900, 900) / 100., np.nan).astype(np.float32)
-    x = np.zeros((1, 1), np.float32)
-    if cnn:
-        x = np.concatenate([(t[..., None] == np.arange(TYPES)), rme[..., None], rth[..., None]], -1).astype(np.float32).reshape(-1, 12, 12, TYPES + 2)
-        x = np.where((rng.random(len(r)) < .5)[:, None, None, None], x.transpose(0, 2, 1, 3), x)
-    return dict(side=side, ipos=ipos, ipat=ipat, iexp=iexp, g=g, ev=ev, big=big, y=y, s=s, sc=sc, x=x)
+    return dict(d, side=side, g=g, ev=ev, big=big, y=y, s=s, sc=sc)
 
 G = 11
 
@@ -79,6 +107,10 @@ def init(key, o):
         if o['pos']: P['pos'] = n((ORBITS * TYPES, H), .05)
         if o['pat']: P['pat'] = n((TYPES * PATS, H), .05)
         if o['exp']: P['exp'] = n((TYPES * 4, H), .05)
+        P['d0'] = n((H + G, D), 1.4 / (H + G) ** .5); P['d1'] = n((D,), .1 / D ** .5)
+    if o['arch'] == 'bits':
+        P['gw'] = n((G, H), .1); P['hb'] = jnp.full(H, .5); R = o['r']; NP = bitplanes(np.zeros((1, 15, 144), np.uint8), o['sets']).shape[1]
+        P['B'] = jnp.concatenate([jnp.ones((ORBITS, 1)), n((ORBITS, R - 1), .3)], 1); P['V'] = n((NP, R, H), .03)
         P['d0'] = n((H + G, D), 1.4 / (H + G) ** .5); P['d1'] = n((D,), .1 / D ** .5)
     if o['arch'] == 'cnn':
         P['gw'] = n((G, H), .3); P['c0'] = n((3, 3, TYPES + 2, H), .3)
@@ -97,6 +129,12 @@ def net(P, f, o):
             if o[k]: h = h + P[k][f['i' + k]].sum(1)
         q = jnp.concatenate([crelu(h), f['g']], 1)
         out = out + jax.nn.relu(q @ P['d0']) @ P['d1']
+    if o['arch'] == 'bits':
+        N, NP, _ = f['b'].shape
+        z = f['b'].astype(jnp.float32).reshape(-1, 144) @ P['B'][ORB]
+        h = f['g'] @ P['gw'] + P['hb'] + z.reshape(N, -1) @ P['V'].reshape(-1, P['V'].shape[-1])
+        q = jnp.concatenate([crelu(h), f['g']], 1)
+        out = out + jax.nn.relu(q @ P['d0']) @ P['d1']
     if o['arch'] == 'cnn':
         x = f['x']; v = 1 - x[..., :1]; h = x
         for l in range(o['l']):
@@ -111,7 +149,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, tgt='score')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, tgt='score', r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed'])
@@ -126,7 +164,7 @@ def main():
     cnn = o['arch'] == 'cnn'
     def get(ix):
         parts = [np.array(fs[i][np.sort(ix[ix[:, 0] == i, 1])]) for i in range(len(fs)) if (ix[:, 0] == i).any()]
-        return feats(np.concatenate(parts), cnn)
+        return feats(np.concatenate(parts), cnn, o['sets'] if o['arch'] == 'bits' else None)
     P = init(jax.random.PRNGKey(o['seed']), o)
     tau = lambda x: jnp.tanh(x / 3)
     def loss(P, f):

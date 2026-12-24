@@ -153,10 +153,59 @@ fn record(state: &State, game: u32, explored: bool, score: Option<i64>, side: bo
     out.push(u8::from(win) | u8::from(threat) << 1 | u8::from(score.is_some()) << 2 | u8::from(side) << 3); // 304
     out.resize(308, 0);
     if std::env::var("CG_CHECK").is_ok() {
-        let logit = net::get().map_or(0.0, |n| n.logit(state, [both[0].1, both[1].1]));
+        let logit = net::get().map_or(0.0, |n| n.logit(state, [both[0].0, both[1].0], [both[0].1, both[1].1]));
         out[292..296].copy_from_slice(&logit.to_le_bytes());
     }
     out
+}
+
+/// bench NET TRIES GAMES: the time of the search on the positions of a few
+/// games of the hand-made evaluation, with NET.
+fn bench(args: &[String]) {
+    let net = net::open(&args[0]);
+    let tries: u64 = args[1].parse().expect("tries");
+    let games: u64 = args[2].parse().expect("games");
+    let mut bank = Vec::new();
+    for game in 0..games {
+        let map = ice_and_fire_referee::map::generate(9000 + game, ice_and_fire_referee::League::Bronze);
+        let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+        let mut rng = Rng(game);
+        let mut openings = [opening(&mut rng, false), opening(&mut rng, false)];
+        while state.outcome().is_none() {
+            let me = state.to_act();
+            let turn = state.game_turn();
+            let deadline = (turn < 6).then(|| Instant::now() + Duration::from_secs_f64(0.002));
+            let limit = search::Limit { soft: deadline, hard: deadline, deep: None, max_evals: 150 };
+            if turn >= 6 {
+                bank.push(state.clone());
+            }
+            net::set(None);
+            for command in search::think(&state, limit, &mut openings[me]).commands {
+                state.apply(command);
+            }
+            state.end_turn();
+        }
+    }
+    let mut over = [opening(&mut Rng(0), false), opening(&mut Rng(0), false)];
+    let mut best = f64::MAX;
+    let mut calls = 0;
+    let mut score = 0i64;
+    for _ in 0..3 {
+        net::set(net);
+        net::CALLS.with(|c| c.set(0));
+        score = 0;
+        let now = Instant::now();
+        for state in &bank {
+            let limit = search::Limit { soft: None, hard: None, deep: None, max_evals: tries };
+            let t = search::think(state, limit, &mut over[state.to_act()]);
+            score = score.wrapping_mul(31).wrapping_add(t.score.unwrap_or(0));
+        }
+        best = best.min(now.elapsed().as_secs_f64());
+        calls = net::CALLS.with(|c| c.get());
+    }
+    let n = bank.len() as f64;
+    println!("{}: {} positions, {:.3} ms each, {:.2} us a try, {:.2} scored leaves a try, {:.3} us a leaf in all, check {score:x}",
+        args[0].rsplit('/').next().unwrap_or(""), bank.len(), 1000.0 * best / n, 1e6 * best / n / tries as f64, calls as f64 / n / tries as f64, 1e6 * best / calls as f64);
 }
 
 /// duel NETA NETB PAIRS SEED THREADS TRIESA TRIESB: plays NETA against NETB
@@ -247,6 +296,9 @@ fn duel(args: &[String]) {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args[1] == "bench" {
+        return bench(&args[2..]);
+    }
     if args[1] == "duel" {
         return duel(&args[2..]);
     }

@@ -1,33 +1,30 @@
-//! A learned evaluation (prototype: weights read from the file CG_NET).
+//! A learned evaluation (prototype: weights read from the file CG_NET): a
+//! small network over bitboards of the position seen from the side to act.
 
+use std::cell::RefCell;
 use std::sync::OnceLock;
 
 use ice_and_fire_engine::{Bits, State, CELLS, HQ};
 
-pub const TYPES: usize = 19;
-const CLASSES: usize = 6;
-const PATS: usize = 126;
-const ORBITS: usize = 78;
-const GLOBALS: usize = 7;
-
-/// Coarse class of a cell type, as a neighbour.
-const CLASS: [u8; TYPES] = [0, 1, 1, 2, 2, 1, 3, 2, 2, 3, 3, 4, 4, 1, 5, 4, 4, 5, 5];
+const GLOBALS: usize = 11;
+/// The hidden units and the dense layer's.
+pub const H: usize = 32;
+pub const D: usize = 16;
+pub const PLANES: usize = 51;
+/// 1 in the accumulator's fixed point.
+const ONE: f32 = 512.0;
 
 pub struct Net {
-    h: usize,
-    d: usize,
     ev: bool,
     e: [f32; 8],
     bias: [f32; 8],
-    gw: Vec<f32>,
-    hb: Vec<f32>,
-    pos: Vec<f32>,
-    pat: Vec<f32>,
-    exp: Vec<f32>,
-    d0: Vec<f32>,
-    d1: Vec<f32>,
-    lut: Vec<u16>,
-    orbit: [[usize; CELLS]; 2],
+    gw: [[f32; H]; GLOBALS],
+    hb: [f32; H],
+    /// The weights of each plane's cells, for red to act.
+    w: Vec<[i16; H]>,
+    d0: [[f32; D]; H + GLOBALS],
+    d1: [f32; D],
+    id: usize,
 }
 
 fn load(path: &str) -> Net {
@@ -36,49 +33,115 @@ fn load(path: &str) -> Net {
         .chunks_exact(4)
         .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]));
     let mut take = |n: usize| -> Vec<f32> { (0..n).map(|_| f.next().expect("short net")).collect() };
-    let head = take(3);
-    let (h, d, ev) = (head[0] as usize, head[1] as usize, head[2] != 0.0);
+    let head = take(4);
+    assert_eq!((head[0] as usize, head[1] as usize), (H, D), "the net's shape");
     let e = take(8);
     let bias = take(8);
-    let gw = take(GLOBALS * h);
-    let hb = take(h);
-    let pos = take(ORBITS * TYPES * h);
-    let pat = take(TYPES * PATS * h);
-    let exp = take(TYPES * 4 * h);
-    let d0 = take((h + GLOBALS) * d);
-    let d1 = take(d);
-    // Multisets of 4 classes in lexicographic order.
-    let mut lut = vec![0u16; CLASSES.pow(4)];
-    let mut index = 0u16;
-    let mut sets = std::collections::HashMap::new();
-    for a in 0..CLASSES {
-        for b in a..CLASSES {
-            for c in b..CLASSES {
-                for d in c..CLASSES {
-                    sets.insert([a, b, c, d], index);
-                    index += 1;
-                }
-            }
-        }
+    let gw = take(GLOBALS * H);
+    let hb = take(H);
+    let w = take(PLANES * CELLS * H);
+    let d0 = take((H + GLOBALS) * D);
+    let d1 = take(D);
+    static ID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+    Net {
+        ev: head[2] != 0.0,
+        e: std::array::from_fn(|i| if head[2] != 0.0 { e[i] } else { head[3] }),
+        bias: std::array::from_fn(|i| bias[i]),
+        gw: std::array::from_fn(|k| std::array::from_fn(|i| gw[k * H + i])),
+        hb: std::array::from_fn(|i| hb[i]),
+        w: w.chunks_exact(H)
+            .map(|r| std::array::from_fn(|i| (r[i] * ONE).round().clamp(-30000.0, 30000.0) as i16))
+            .collect(),
+        d0: std::array::from_fn(|k| std::array::from_fn(|i| d0[k * D + i])),
+        d1: std::array::from_fn(|i| d1[i]),
+        id: ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
     }
-    for (i, slot) in lut.iter_mut().enumerate() {
-        let mut t = [i % 6, i / 6 % 6, i / 36 % 6, i / 216];
-        t.sort_unstable();
-        *slot = sets[&t];
-    }
-    let mut orbit = [[0; CELLS]; 2];
-    let mut k = 0;
-    for y in 0..12 {
-        for x in y..12 {
-            for (a, b) in [(x, y), (y, x)] {
-                let cell = b * 12 + a;
-                orbit[0][cell] = k;
-                orbit[1][CELLS - 1 - cell] = k;
-            }
-            k += 1;
-        }
-    }
-    Net { h, d, ev, e: e.try_into().unwrap(), bias: bias.try_into().unwrap(), gw, hb, pos, pat, exp, d0, d1, lut, orbit }
+}
+
+/// The accumulator of the last position seen, for each side to act.
+struct Last {
+    id: usize,
+    planes: [Bits; PLANES],
+    acc: [i16; H],
+}
+
+thread_local! {
+    static LAST: RefCell<[Last; 2]> = const {
+        RefCell::new([const { Last { id: 0, planes: [Bits::EMPTY; PLANES], acc: [0; H] } }; 2])
+    };
+}
+
+/// The cells with at least 1, 2, 3 and 4 neighbours in `set`.
+fn counts(set: Bits) -> [Bits; 4] {
+    let (n, s) = (set.shift_up(), set.shift_down());
+    let (e, w) = (set.shift_left(), set.shift_right());
+    let (a, b) = (n | s, n & s);
+    let (c, d) = (e | w, e & w);
+    [a | c, b | d | (a & c), (b & c) | (a & d), b & d]
+}
+
+/// The planes, in the order of train.py's `bitplanes`.
+fn planes(state: &State, reaches: [Bits; 2]) -> [Bits; PLANES] {
+    let x = state.to_act();
+    let y = 1 - x;
+    let (valid, spots) = (state.map().valid, state.map().spots);
+    let (ox, oy, ax, ay) = (state.owned(x), state.owned(y), state.active(x), state.active(y));
+    let n = valid.and_not(ox | oy);
+    let levels = [state.units_of_level(1), state.units_of_level(2), state.units_of_level(3)];
+    let (ux, uy) = (state.units(x) & ax, state.units(y) & ay);
+    let [x1, x2, x3] = [ux & levels[0], ux & levels[1], ux & levels[2]];
+    let [y1, y2, y3] = [uy & levels[0], uy & levels[1], uy & levels[2]];
+    let (tw, mi) = (state.towers(), state.mines());
+    let (tx, ty, mx, my) = (tw & ax, tw & ay, mi & ox, mi & oy);
+    let [rx, ry] = reaches;
+    let (gx, gy) = (ax & (tx | tx.neighbours()), ay & (ty | ty.neighbours()));
+    let (fx, fy) = (counts(ox), counts(oy));
+    let (axn, ayn) = (counts(ax), counts(ay));
+    let (freex, freey) = (valid.and_not(ox).neighbours(), valid.and_not(oy).neighbours());
+    let (sx, sy) = (x2 | x3, y2 | y3);
+    [
+        n, ax, ox.and_not(ax), ay, oy.and_not(ay),
+        x1, x2, x3, y1, y2, y3,
+        tx, ty, mx, my, spots.and_not(mi),
+        ry & ax, rx & ay, rx & n, ry & n,
+        ry & sx, rx & sy, ry & x1, rx & y1, ry & tx, rx & ty, ry & mx, rx & my,
+        gx, gy, gx & fy[0], gy & fx[0],
+        ax & fy[0], ax & fy[1], ay & fx[0], ay & fx[1],
+        n & fx[0] & fy[0], (n & fx[0]).and_not(fy[0]), (n & fy[0]).and_not(fx[0]),
+        ax.and_not(axn[1]), (ax & axn[1]).and_not(axn[2]), ax & axn[3],
+        ay.and_not(ayn[1]), (ay & ayn[1]).and_not(ayn[2]), ay & ayn[3],
+        x1.and_not(freex), y1.and_not(freey),
+        x1 & state.units(x).neighbours(), y1 & state.units(y).neighbours(),
+        sx.and_not(freex), sy.and_not(freey),
+    ]
+}
+
+/// What the net reads besides the bitboards, in train.py's order.
+fn globals(state: &State, margins: [i64; 2], reaches: [Bits; 2]) -> [f32; GLOBALS] {
+    let x = state.to_act();
+    let cut = |side: usize, reach: Bits| {
+        crate::eval::exposed_cut(
+            state.active(side),
+            HQ[side],
+            reach & state.active(side),
+            crate::eval::CutUnits::of(state, side),
+        )
+        .min(80) as f32
+            / 20.0
+    };
+    [
+        state.gold(x).clamp(0, 120) as f32 / 20.0,
+        state.gold(1 - x).clamp(0, 120) as f32 / 20.0,
+        state.income(x) as f32 / 10.0,
+        state.income(1 - x) as f32 / 10.0,
+        state.game_turn().min(30) as f32 / 10.0,
+        x as f32,
+        1.0,
+        margins[0].clamp(-200, 100) as f32 / 50.0,
+        margins[1].clamp(-200, 100) as f32 / 50.0,
+        cut(x, reaches[1]),
+        cut(1 - x, reaches[0]),
+    ]
 }
 
 thread_local! {
@@ -115,110 +178,72 @@ fn lerp(t: &[f32; 8], turn: u32) -> f32 {
 }
 
 impl Net {
-    pub fn with_hand(&self) -> bool {
-        self.ev
-    }
-
     /// The net's part, in the hand-made evaluation's points, for the side to
-    /// act of `state`, the start of its turn. `reaches`: the cells the side
-    /// to act, then the other, can take.
-    pub fn points(&self, state: &State, reaches: [Bits; 2]) -> i64 {
+    /// act of `state`, the start of its turn, from both sides' margins and
+    /// reaches (the side to act first).
+    pub fn points(&self, state: &State, margins: [i64; 2], reaches: [Bits; 2]) -> i64 {
         let turn = state.game_turn();
-        let logit = self.logit(state, reaches) + lerp(&self.bias, turn);
-        let scale = if self.ev { lerp(&self.e, turn) } else { 1.8 };
-        (logit * 100.0 / scale.max(0.5)) as i64
+        let logit = self.logit(state, margins, reaches) + lerp(&self.bias, turn);
+        (logit * 100.0 / lerp(&self.e, turn).max(0.5)) as i64
     }
 
-    pub fn logit(&self, state: &State, reaches: [Bits; 2]) -> f32 {
-        const W: usize = 14;
+    pub fn logit(&self, state: &State, margins: [i64; 2], reaches: [Bits; 2]) -> f32 {
+        let g = globals(state, margins, reaches);
+        let new = planes(state, reaches);
         let me = state.to_act();
-        let h = self.h;
-        let mut types = [0u8; W * W];
-        let at = |cell: usize| (cell / 12 + 1) * W + cell % 12 + 1;
-        let valid = state.map().valid;
-        let spots = state.map().spots;
-        for cell in valid.iter() {
-            types[at(cell)] = 1 + u8::from(spots.test(cell));
-        }
-        for (side, base) in [(me, 3u8), (1 - me, 11u8)] {
-            let own = state.owned(side);
-            let act = state.active(side);
-            let units = state.units(side);
-            for cell in own.iter() {
-                types[at(cell)] = base + u8::from(spots.test(cell));
+        let turned = |cell: usize| if me == 0 { cell } else { CELLS - 1 - cell };
+        let acc = LAST.with(|last| {
+            let last = &mut last.borrow_mut()[me];
+            if last.id != self.id {
+                *last = Last { id: self.id, planes: [Bits::EMPTY; PLANES], acc: [0; H] };
             }
-            for (cells, kind) in [
-                (state.towers(), 3u8),
-                (state.mines(), 4),
-                (units & state.units_of_level(1), 5),
-                (units & state.units_of_level(2), 6),
-                (units & state.units_of_level(3), 7),
-            ] {
-                for cell in (cells & act).iter() {
-                    types[at(cell)] = base + kind;
+            for (p, (old, new)) in last.planes.iter_mut().zip(&new).enumerate() {
+                if old == new {
+                    continue;
                 }
+                for cell in new.and_not(*old).iter() {
+                    let row = &self.w[p * CELLS + turned(cell)];
+                    for (a, w) in last.acc.iter_mut().zip(row) {
+                        *a = a.wrapping_add(*w);
+                    }
+                }
+                for cell in old.and_not(*new).iter() {
+                    let row = &self.w[p * CELLS + turned(cell)];
+                    for (a, w) in last.acc.iter_mut().zip(row) {
+                        *a = a.wrapping_sub(*w);
+                    }
+                }
+                *old = *new;
             }
-            for cell in own.and_not(act).iter() {
-                types[at(cell)] = base + 2;
+            last.acc
+        });
+        let mut hidden = self.hb;
+        for (h, a) in hidden.iter_mut().zip(&acc) {
+            *h += f32::from(*a) * (1.0 / ONE);
+        }
+        for (v, row) in g.iter().zip(&self.gw) {
+            for (h, w) in hidden.iter_mut().zip(row) {
+                *h += v * w;
             }
         }
-        let mut acc = self.hb.clone();
-        let g = [
-            state.gold(me).clamp(0, 120) as f32 / 20.0,
-            state.gold(1 - me).clamp(0, 120) as f32 / 20.0,
-            state.income(me) as f32 / 10.0,
-            state.income(1 - me) as f32 / 10.0,
-            state.game_turn().min(30) as f32 / 10.0,
-            me as f32,
-            1.0,
-        ];
-        for (k, &v) in g.iter().enumerate() {
-            for (a, w) in acc.iter_mut().zip(&self.gw[k * h..(k + 1) * h]) {
-                *a += v * w;
-            }
-        }
-        let orbit = &self.orbit[me];
-        for cell in valid.iter() {
-            let p = at(cell);
-            let t = usize::from(types[p]);
-            let c = |q: usize| usize::from(CLASS[usize::from(types[q])]);
-            let pat = usize::from(self.lut[c(p - W) + 6 * c(p + W) + 36 * c(p - 1) + 216 * c(p + 1)]);
-            let ex = usize::from(reaches[0].test(cell)) + 2 * usize::from(reaches[1].test(cell));
-            let i = (orbit[cell] * TYPES + t) * h;
-            let j = (t * PATS + pat) * h;
-            let k = (t * 4 + ex) * h;
-            let (a, b, c) = (&self.pos[i..i + h], &self.pat[j..j + h], &self.exp[k..k + h]);
-            for (((acc, a), b), c) in acc.iter_mut().zip(a).zip(b).zip(c) {
-                *acc += a + b + c;
-            }
-        }
-        // Void cells: their types' rows, with no neighbours' pattern skipped.
-        for cell in Bits::ALL.and_not(valid).iter() {
-            let p = at(cell);
-            let c = |q: usize| usize::from(CLASS[usize::from(types[q])]);
-            let pat = usize::from(self.lut[c(p - W) + 6 * c(p + W) + 36 * c(p - 1) + 216 * c(p + 1)]);
-            let i = (orbit[cell] * TYPES) * h;
-            let j = pat * h;
-            for (((acc, a), b), c) in acc.iter_mut().zip(&self.pos[i..i + h]).zip(&self.pat[j..j + h]).zip(&self.exp[..h]) {
-                *acc += a + b + c;
-            }
-        }
-        let mut out = 0.0;
-        let mut dense = vec![0f32; self.d];
-        for (k, v) in acc.iter().map(|x| x.clamp(0.0, 1.0)).chain(g).enumerate() {
-            for (o, w) in dense.iter_mut().zip(&self.d0[k * self.d..(k + 1) * self.d]) {
+        let mut dense = [0f32; D];
+        for (v, row) in hidden.iter().zip(&self.d0) {
+            let v = v.clamp(0.0, 1.0);
+            for (o, w) in dense.iter_mut().zip(row) {
                 *o += v * w;
             }
         }
-        for (o, w) in dense.iter().zip(&self.d1) {
-            out += o.max(0.0) * w;
+        for (v, row) in g.iter().zip(&self.d0[H..]) {
+            for (o, w) in dense.iter_mut().zip(row) {
+                *o += v * w;
+            }
         }
-        out
+        dense.iter().zip(&self.d1).map(|(o, w)| o.max(0.0) * w).sum()
     }
 }
 
-/// The cells the side to act, then the other, can take at their next turns.
-fn reaches(state: &State) -> [Bits; 2] {
+/// The margins and the reaches of the side to act, then of the other.
+fn both(state: &State) -> ([i64; 2], [Bits; 2]) {
     use crate::eval::{movers_from, MARGIN_MOVER_LEVEL};
     let of = |seat: usize| {
         ice_and_fire_tactics::eval::margin_and_reach(
@@ -226,10 +251,15 @@ fn reaches(state: &State) -> [Bits; 2] {
             seat,
             movers_from(state, seat, MARGIN_MOVER_LEVEL),
         )
-        .1
     };
     let me = state.to_act();
-    [of(me), of(1 - me)]
+    let (a, b) = (of(me), of(1 - me));
+    ([a.0, b.0], [a.1, b.1])
+}
+
+fn with(net: &Net, state: &State) -> i64 {
+    let (margins, reaches) = both(state);
+    net.points(state, margins, reaches)
 }
 
 /// The score for `seat` of `state`, the start of a turn.
@@ -240,11 +270,11 @@ pub fn leaf(net: &Net, state: &State, seat: usize) -> i64 {
         if state.outcome().is_some() {
             return hand;
         }
-        let points = net.points(state, reaches(state));
+        let points = with(net, state);
         return hand + if state.to_act() == seat { points } else { -points };
     }
     let me = state.to_act();
-    let mut score = net.points(state, reaches(state));
+    let mut score = with(net, state);
     if can_take_hq_now(state, me) {
         score += 1000;
     } else {
@@ -275,7 +305,7 @@ pub fn after(net: &Net, end: &State, seat: usize) -> i64 {
         return crate::eval::eval(&next, seat);
     }
     if net.ev {
-        return crate::eval::eval(end, seat) - net.points(&next, reaches(&next));
+        return crate::eval::eval(end, seat) - with(net, &next);
     }
     leaf(net, &next, seat)
 }
@@ -298,7 +328,13 @@ pub fn sampled() -> Option<State> {
     SAMPLE.with(|s| s.borrow_mut().take().and_then(|x| x.2))
 }
 
+thread_local! {
+    /// The leaves scored (bench).
+    pub static CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
 pub fn observe(state: &State) {
+    CALLS.with(|c| c.set(c.get() + 1));
     SAMPLE.with(|s| {
         if let Some((seen, rng, kept)) = s.borrow_mut().as_mut() {
             if state.outcome().is_some() {

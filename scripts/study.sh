@@ -176,6 +176,7 @@ net_args() {
       [[ ${words[i + 1]} =~ ^[a-z0-9]{1,20}\.txt$ ]] || die "net: bad batch"
       git cat-file -e "$sha:games/ice-and-fire/bots/datagen/nn/${words[i + 1]}" 2>/dev/null || die "net: no such batch"
       ;;
+    --data) [[ ${words[i + 1]} =~ ^[1-9][0-9]{0,14}$ ]] || die "net: bad run" ;;
     --gen) [[ ${words[i + 1]} =~ ^[1-9][0-9]{0,2}$ ]] || die "net: bad minutes" ;;
     --seed) [[ ${words[i + 1]} =~ ^[1-9][0-9]{0,5}$ ]] || die "net: bad seed" ;;
     *) die "net: unknown argument" ;;

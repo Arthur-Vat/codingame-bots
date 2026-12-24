@@ -1,0 +1,17 @@
+arch=bits ev=0 h=32 r=6 steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=16 r=6 steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=64 d=32 r=8 steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=32 r=3 steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=32 r=12 steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=32 r=6 sets=own+units+build+reach steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=32 r=6 sets=own+units+build+reach+strong steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=32 r=6 sets=own+units+build+reach+strong+guard+front steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=32 r=6 sets=own+units+build+reach+strong+front+tips+work steps=60000 b=4096 lr=0.003
+arch=bits ev=1 h=32 r=6 steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=32 r=6 lam=0.2 steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=32 r=6 lam=0.5 steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=8 r=6 steps=60000 b=4096 lr=0.003
+arch=bits ev=0 h=128 d=32 r=12 steps=40000 b=4096 lr=0.003
+arch=emb h=64 d=32 ev=0 steps=40000 b=2048 minutes=150
+arch=cnn h=32 l=4 ev=0 steps=60000 b=512 minutes=150
+arch=cnn h=48 l=6 ev=1 steps=30000 b=512 minutes=150

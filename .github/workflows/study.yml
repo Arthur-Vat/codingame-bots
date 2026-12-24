@@ -57,6 +57,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 defaults:
   run:
@@ -80,7 +81,15 @@ jobs:
       sha: ${{ steps.plan.outputs.sha }}
       args: ${{ steps.plan.outputs.args }}
       shards: ${{ steps.plan.outputs.shards }}
+      data: ${{ steps.data.outputs.data }}
+      fits: ${{ steps.fits.outputs.fits }}
     steps:
+      - name: The run whose positions to fit
+        id: data
+        env:
+          ARGS: ${{ inputs.args }}
+        run: |
+          if [[ $ARGS =~ --data\ ([0-9]+) ]]; then echo "data=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"; else echo "data=" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v7
         with:
           # Every branch and tag, to resolve the ref.
@@ -95,10 +104,19 @@ jobs:
           ARGS: ${{ inputs.args }}
           SHARDS: ${{ inputs.shards }}
         run: scripts/study.sh plan
+      - name: One fit a line of the batch
+        id: fits
+        env:
+          ARGS: ${{ steps.plan.outputs.args }}
+        run: |
+          read -r -a words <<<"$ARGS"
+          n="$(wc -l <"games/ice-and-fire/bots/datagen/nn/${words[1]}")"
+          echo "fits=$(seq 0 $((n - 1)) | jq -sc .)" >> "$GITHUB_OUTPUT"
 
   run:
     name: "Run (${{ matrix.shard }})"
     needs: plan
+    if: ${{ needs.plan.outputs.data == '' }}
     runs-on: ubuntu-latest
     # GitHub's limit is 360 minutes.
     timeout-minutes: 330
@@ -139,13 +157,13 @@ jobs:
   train:
     name: "Train (${{ matrix.k }})"
     needs: [plan, run]
-    if: ${{ !cancelled() && needs.plan.outputs.study == 'net' }}
+    if: ${{ !cancelled() && needs.plan.outputs.study == 'net' && !contains(inputs.args, '--only') }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
-        k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        k: ${{ fromJSON(needs.plan.outputs.fits) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -153,6 +171,8 @@ jobs:
           pattern: study-*
           path: target/data
           merge-multiple: true
+          run-id: ${{ needs.plan.outputs.data || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Train
         env:
           ARGS: ${{ needs.plan.outputs.args }}
