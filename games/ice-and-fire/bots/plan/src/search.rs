@@ -138,7 +138,7 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 /// stopped on its own. E220: 3 candidates.
 pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     share: 100,
-    candidates: 6,
+    candidates: 3,
     replies: 2,
     leaf: Leaf::Think,
     free: true,
@@ -165,7 +165,7 @@ const RELATIVE_DAMAGE: bool = true;
 const KILLER_FIRST: bool = true;
 
 /// Replies kept in the memory: 8 before E211.
-pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
+pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
