@@ -163,7 +163,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
@@ -214,6 +214,7 @@ def main():
         tl = jax.jit(lambda P, f: jnp.stack([base(f, net(P, f, o)), base(f, 1.35 * f['ev']), jnp.where((f['big'].sum(1) == 0) & ~f['side'], optax.sigmoid_binary_cross_entropy(P['kz'] * net(P, f, o), f['y']), 0.)]))
     else:
         tl = jax.jit(lambda P, f: optax.sigmoid_binary_cross_entropy(net(P, f, o), f['y']))
+    if o['init']: P = {k: jnp.array(v, jnp.float32) for k, v in np.load(o['init']).items()}
     tx = optax.adamw(optax.cosine_decay_schedule(o['lr'], o['steps']), weight_decay=o['wd']); st = tx.init(P)
     @jax.jit
     def step(P, st, f):
