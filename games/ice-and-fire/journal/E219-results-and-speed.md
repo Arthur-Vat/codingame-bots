@@ -1,18 +1,18 @@
 ---
 id: E219
 date: 2026-12-24
-pull_request: "none yet"
+pull_request: "#520"
 parent: ice-and-fire-v047
 hypothesis: "A network that learns which side won, not only what a short search scores, judges the first turns better; and a search that does the same work in less time, and does not try again what just lost, looks at more plans in its turn: together they beat `ice-and-fire-v047`."
 short: "A network that also learns who won, in a search that wastes less time, beats `ice-and-fire-v047`"
 change: "The network's weights: on the positions played up to turn 12, the fit weighs the game's result 3 and the search's score 0.2; elsewhere it learns the score alone, as before. The network, the engine and the cut search do the same work in 23% fewer instructions, the network's sums in a fixed point half as fine."
 release: ice-and-fire-v048
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +51.6 [+29.1, +74.6]
+pairs: 400
+full_time: +51.6 [+29.1, +74.6]
 screening: "+47.6 [+36.2, +59.1] over 1,600 pairs, then +52.9 [+47.8, +58.0] over 8,000"
-decision: pending
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -76,6 +76,31 @@ At CodinGame's limits over `ice-and-fire-v047`, 1,600 pairs each (run 5154669725
 
 Then g2 alone, chosen before the run, on maps of its own (run 51554156222, ADR
 0073): **+52.9 [+47.8, +58.0]** over 8,000 pairs, no fault on either side.
+
+## SPRT
+
+On #520 at `a8cfaf5`, run 51570027721: accepted.
+
+```
+Candidate: ice-and-fire-v048. Baseline: ice-and-fire-v047.
+Smoke test: 200 wins of 200 games against ice-and-fire-random, no fault.
+SPRT against ice-and-fire-v047, in blocks of 20 pairs shared between 8 runners:
+ice-and-fire-v048 vs ice-and-fire-v047: 800 games, 400 complete pairs
+  ice-and-fire-v048: 459 wins, 0 draws, 341 losses (score 57.4%)
+  Elo of ice-and-fire-v048 over ice-and-fire-v047: +51.6 [+29.1, +74.6] (95%, from pairs)
+  pairs by ice-and-fire-v048's points (0, 1/2, 1, 3/2, 2): [60, 0, 221, 0, 119]
+  ice-and-fire-v048 faults: 0 timeouts, 0 crashes, 0 invalid answers
+  ice-and-fire-v047 faults: 0 timeouts, 0 crashes, 0 invalid answers
+  slowest answer: ice-and-fire-v048 994.6 ms, ice-and-fire-v047 1013.4 ms
+SPRT elo0=0 elo1=10 alpha=0.05 beta=0.05: LLR 3.60 (bounds -2.94, 2.94) after 400 pairs
+Verdict: ACCEPTED: ice-and-fire-v048 is stronger than ice-and-fire-v047
+```
+
+## On CodinGame
+
+Two test games before the submission: it compiled, without a timeout; it won
+against the default bot and lost to zasmu. Submitted on 2026-12-24 as 42092663,
+in the place of v046 (3rd in Legend, 35.09 when it was replaced).
 
 ## What lost or gained nothing clear
 
