@@ -72,12 +72,15 @@ mod steer;
 /// worst reply of the plan chosen; 63 the time of each leaf of the deep step in µs, its candidates
 /// taken in order until the time is over (0: the time shared evenly); 64 the share of the turn,
 /// in %, at which the main search stops (93: as v049); 65 the mended climbs of each plan's reply;
-/// 66 the time of a turn, in %.
-pub const KNOBS_IN_ALL: usize = 67;
+/// 66 the time of a turn, in %; 67 the whole turns both sides play out after each leaf of the deep
+/// step, where the time left allows it, 68 up to this game turn.
+pub const KNOBS_IN_ALL: usize = 69;
 pub const DEFAULTS: [i64; KNOBS_IN_ALL] = [12, 56, 25, 7, 30, 3, 2, 300, 2, 7, 8, 4, 7, 3, 2, 1000, 4, 1, 1 << 40, 99,
     40, 2, 1, 2, 0, 0, 1, 0, 100, 0, 8, 0, 2, 100, 0, 1, 0, 0, 0, 0,
-    100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 100, 0, 0, 0, 93, 0, 100];
+    100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 100, 0, 0, 0, 93, 0, 100, 0, 99];
 thread_local! {
+    /// The deep steps played with 0, 1, 2... turns played out after their leaves.
+    pub static LINES: Cell<[u64; 8]> = const { Cell::new([0; 8]) };
     static KNOBS: Cell<[i64; KNOBS_IN_ALL]> = const { Cell::new(DEFAULTS) };
     static MARK: Cell<u64> = const { Cell::new(0) };
 }
@@ -1366,6 +1369,29 @@ impl Search {
         let min_think =
             Duration::from_secs_f64(MIN_THINK_US / 1e6 * cg_core::time::time_scale().min(100.0));
         let each = (tries / total.max(1) as u128).max(1) as u64;
+        // The turns played out after each leaf: the same for all, the most that leaves each search
+        // its least time.
+        let least = if knob(63) > 0 {
+            Duration::from_secs_f64(knob(63) as f64 / 1e6 * cg_core::time::time_scale().min(100.0))
+        } else {
+            min_think
+        };
+        let now = Instant::now();
+        let until = plans.first().is_some_and(|p| i64::from(p.end.game_turn()) <= knob(68));
+        let line = (0..=if until && kind == Leaf::Think { knob(67) as u32 } else { 0 })
+            .rev()
+            .find(|&line| {
+                line == 0
+                    || full.hard.is_none_or(|hard| {
+                        hard.saturating_duration_since(now) >= least * (2 * line + 1) * total as u32
+                    })
+            })
+            .unwrap_or(0);
+        LINES.with(|l| {
+            let mut n = l.get();
+            n[line as usize] += 1;
+            l.set(n);
+        });
         let mut left = total;
         let mut best: Option<(i64, bool, usize)> = None;
         for (rank, &index) in candidates.iter().enumerate() {
@@ -1421,7 +1447,7 @@ impl Search {
                         .saturating_duration_since(now)
                         .div_f64(left.max(1) as f64);
                     if knob(63) > 0 {
-                        let whole = Duration::from_secs_f64(knob(63) as f64 / 1e6 * cg_core::time::time_scale().min(100.0));
+                        let whole = least * (2 * line + 1);
                         if whole > hard.saturating_duration_since(now) {
                             // No time for this leaf: its candidate is not compared.
                             return best.map(|(_, _, rank)| candidates[rank]);
@@ -1433,7 +1459,11 @@ impl Search {
                     leaf_limit.hard = Some(now + room);
                     leaf_limit.max_evals = u64::MAX;
                 }
-                let value = self.lean_leaf(leaf, kind, leaf_limit, opening);
+                let value = if line > 0 {
+                    self.lean_line(leaf, line, leaf_limit, opening)
+                } else {
+                    self.lean_leaf(leaf, kind, leaf_limit, opening)
+                };
                 left -= 1;
                 deep = deep.min(value);
             }
@@ -1451,6 +1481,33 @@ impl Search {
             }
         }
         best.map(|(_, _, rank)| candidates[rank])
+    }
+
+    /// The value of the leaf `state`, the start of our next turn, once both sides have played
+    /// `line` whole turns more, each by a turn search in an even share of `limit`: the score of
+    /// our turn at the end.
+    fn lean_line(&self, state: &State, line: u32, limit: Limit, opening: &mut Planned) -> i64 {
+        let searches = 2 * line + 1;
+        let mut state = state.clone();
+        for step in 0..searches {
+            if state.outcome().is_some() {
+                break;
+            }
+            let now = Instant::now();
+            let share = |t: Instant| now + t.saturating_duration_since(now) / (searches - step);
+            let limit = Limit {
+                soft: limit.hard.map(|t| now + (share(t) - now).mul_f64(0.6)),
+                hard: limit.hard.map(share),
+                deep: None,
+                max_evals: if limit.hard.is_some() { u64::MAX } else { (limit.max_evals / u64::from(searches)).max(1) },
+            };
+            let thought = think_in(&state, limit, opening, None, (None, None));
+            if step + 1 == searches {
+                return thought.score.unwrap_or_else(|| self.value(&state));
+            }
+            state.apply_and_end_turn(&thought.commands);
+        }
+        self.value(&state)
     }
 
     /// The value of the leaf `state`, the start of our next turn, within

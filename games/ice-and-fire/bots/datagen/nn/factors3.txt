@@ -1,0 +1,39 @@
+# name, what it sets, its levels (round 3, E221: real time, around v049: the networks, what the bot does with the time left over, the shares in % of the hand-made evaluation's terms; rounds 1 and 2: factors1.txt, factors2.txt)
+net net k4.net n13_2.net n13_5.net n13_6.net
+time 66 100 70 140
+more 61 0 1 2
+mainstop 64 93 80 65 50
+verify 62 0 1 2 4
+leaf 63 0 1500 3000 6000
+leancand 13 3 2 6 12
+leanreply 14 2 1 3 5
+climbs 1 56 30 112
+replyclimbs 8 2 3 4
+replymend 65 0 1 3
+replyevals 7 300 150 600
+weak 4 30 -1 60
+mend 32 2 1 3
+near 3 7 0 15
+memory 0 12 20
+hand 20 40 60
+leanown 59 0 1
+gold 40 100 0 200
+income 41 100 0 200
+cells 42 100 0 200
+units 43 100 0 200
+towers 44 100 0 200
+pressure 45 100 0 200
+standing 46 100 0 200
+debt 47 100 0 200
+shape 48 100 0 200
+strong 49 100 0 200
+idle 50 100 0 200
+threat 51 100 0 200
+mines 52 100 0 200
+wall 53 100 0 200
+l3front 54 100 0 200
+cutthreat 55 100 0 200
+killthreat 56 100 0 200
+stuck 57 100 0 200
+over 58 100 0 200
+goal 60 100 0 200

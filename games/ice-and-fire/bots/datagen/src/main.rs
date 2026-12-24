@@ -694,6 +694,7 @@ fn factors(args: &[String]) {
                         let red = winner.map_or(0, |w| if w == 0 { 1 } else { -1 });
                         writeln!(out.lock().expect("lock"), "{game},{red},{},{},{},{},{}", state.game_turn(), us(0), us(1), levels[0], levels[1]).expect("write");
                     }
+                    println!("deep steps by turns played out {:?}", search::LINES.with(|l| l.get()));
                     stats
                 })
                 .expect("thread")
