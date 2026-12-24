@@ -218,7 +218,7 @@ const CLIMB_SHARE: f64 = 0.75;
 /// (E067): `None` for never (v026, where the opening plays until we can
 /// pay a chain of trainings to an enemy cell); 7 before E189. E189: 6, with
 /// the rest of E188's low corner. E220: 4, with the network.
-pub const HANDOVER_TURN: Option<u32> = Some(2);
+pub const HANDOVER_TURN: Option<u32> = Some(1);
 /// Whether the search also takes over, for good, at the first turn the
 /// opening would buy nothing while we hold [`HANDOVER_GOLD`] or more, from
 /// game turn [`HANDOVER_IDLE_FROM`] (E067).
