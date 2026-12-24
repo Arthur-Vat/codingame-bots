@@ -30,6 +30,12 @@ import {
   seatStats,
   turnCounters,
 } from './games/registry';
+import { forgetSession, runningGame } from './kept';
+import { StatusPanel } from './Panels';
+import { RunningPanel } from './RunningPanel';
+import { loadSetup } from './setupMemory';
+import { useCloseWatcher } from './useCloseWatcher';
+import { useRunningNote } from './useRunningNote';
 import { BackIcon, ForwardIcon, OptionsIcon, TakebackIcon } from './Icons';
 import { Controls, EndBlock, MoveList, PlayerStrip, Row } from './GameTable';
 import type { GamesState } from './hooks';
@@ -147,6 +153,22 @@ function InfoCard({
   );
 }
 
+/** Over the board while the list of games loads, or after it failed to. */
+function LoadingGame({ state }: { state: GamesState }) {
+  return state.error === null ? (
+    <div className="rewind" role="status">
+      <strong>Loading the game…</strong>
+    </div>
+  ) : (
+    <div className="rewind running">
+      <p role="alert">The game could not be loaded: {state.error.message}</p>
+      <button type="button" className="btn primary" onClick={state.retry}>
+        Try again
+      </button>
+    </div>
+  );
+}
+
 const NO_FRAMES: unknown[] = [];
 
 /** How long to wait before reporting a timeout again after a failure. */
@@ -166,7 +188,7 @@ export function GamePage({
   // The setup menu: null while it is closed, else the mode it opened with.
   const [dialogMode, setDialogMode] = useState<Mode | null>(null);
   // The mode last chosen in the menu, which the menu opens with next.
-  const [lastMode, setLastMode] = useState<Mode>(DEFAULT_MODE);
+  const [lastMode, setLastMode] = useState<Mode>(() => loadSetup(gameId).mode ?? DEFAULT_MODE);
   // The menu has opened by itself since the Play tab was last shown without a game.
   const [autoOpened, setAutoOpened] = useState(false);
   const [coordinates, setCoordinates] = useState(false);
@@ -198,6 +220,17 @@ export function GamePage({
     setLastMode(mode);
     setDialogMode(mode);
   };
+  // Another session in the address (Back, then Forward) closes the menu over the last one.
+  const [addressed, setAddressed] = useState(sessionId);
+  if (addressed !== sessionId) {
+    setAddressed(sessionId);
+    setDialogMode(null);
+  }
+  // With no session in the address, the game in progress that Continue leads to, if any.
+  const running = sessionId === null ? runningGame(gameId) : null;
+  // A session the engine does not have any more.
+  const gone = sessionId !== null && error?.status === 404 ? sessionId : null;
+  useRunningNote(session, gone);
   // A page that is not shown opens no menu.
   if (!active && dialogMode !== null) setDialogMode(null);
   // The Play tab shown with no game opens the menu by itself, once: not again after it was closed,
@@ -206,7 +239,7 @@ export function GamePage({
   // once also in strict mode.)
   if (!active || sessionId !== null) {
     if (autoOpened) setAutoOpened(false);
-  } else if (game !== null && !autoOpened) {
+  } else if (game !== null && !autoOpened && running === null) {
     setAutoOpened(true);
     setDialogMode(lastMode);
   }
@@ -217,7 +250,7 @@ export function GamePage({
   const playing = session !== null && botsPlaying(session);
 
   const clocks = useClocks(shownSession, clock);
-  const running = clock === null ? null : runningSeat(shownSession);
+  const clockSeat = clock === null ? null : runningSeat(shownSession);
 
   // The board steps over the timeline's positions; the turns and the rules count the frames.
   const frames = shownSession?.frames ?? NO_FRAMES;
@@ -247,9 +280,11 @@ export function GamePage({
     setStarting(true);
     try {
       const id = await createSession(request);
-      if (sessionId !== null) {
+      const old = sessionId ?? running?.id;
+      if (old !== undefined) {
         // The old game is forgotten; if the server cannot do it, it drops the session itself.
-        deleteSession(sessionId).catch(() => undefined);
+        deleteSession(old).catch(() => undefined);
+        forgetSession(old);
       }
       onStarted(id, newClock);
       setDialogMode(null);
@@ -406,7 +441,9 @@ export function GamePage({
       ? resultDetailFor(gameId, latestFrame)
       : null;
   const mode = shownSession === null ? null : sessionMode(shownSession);
-  const gameInProgress = hasGameInProgress(session);
+  const gameInProgress = hasGameInProgress(session) || running !== null;
+  useCloseWatcher(active && menuAt !== null, () => setMenuAt(null));
+  useCloseWatcher(active && dialogMode !== null && !starting, closeDialog);
   const menuMoment = `${sessionId}|${shownSession?.turns.length ?? -1}|${shownSession?.status}`;
   // A hidden tab or the setup menu closes it, as a new moment does.
   if (menuAt !== null && (!active || dialogMode !== null)) setMenuAt(null);
@@ -465,7 +502,7 @@ export function GamePage({
       session={shownSession}
       seat={seat}
       clocks={clocks}
-      running={running}
+      running={clockSeat}
       stats={statsOf(seat)}
       avatar={Avatar === undefined ? undefined : <Avatar seat={seat} />}
     />
@@ -490,7 +527,23 @@ export function GamePage({
               label={`${game?.name ?? gameId} board`}
               bare={Renderer !== undefined}
               overlay={
-                shownSession === null ? null : (
+                // Nothing of a game can be played before the list of games is there.
+                gamesState.games === null && !gamesState.error?.unreachable ? (
+                  <LoadingGame state={gamesState} />
+                ) : shownSession === null ? (
+                  running !== null && (
+                    <RunningPanel
+                      running={running.state}
+                      href={routeHash({
+                        page: 'game',
+                        gameId,
+                        tab: 'play',
+                        sessionId: running.id,
+                      })}
+                      onNewGame={() => openMenu(lastMode)}
+                    />
+                  )
+                ) : (
                   <>
                     <BoardOverlay overlay={overlayFor(shownSession)} />
                     {playing && <PlayingOverlay />}
@@ -595,6 +648,23 @@ export function GamePage({
               active={active}
               onPick={pickTurn}
             />
+            {session?.status === 'failed' && (
+              <div className="failed-actions">
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={pending}
+                  onClick={() =>
+                    void run((current) => postTakeback(current.id, current.turns.length))
+                  }
+                >
+                  Try again
+                </button>
+                <button type="button" className="btn" onClick={() => openMenu(mode ?? lastMode)}>
+                  New game
+                </button>
+              </div>
+            )}
             {session !== null && (
               <Controls
                 sessionId={session.id}
@@ -725,6 +795,24 @@ export function GamePage({
       )}
     </>
   );
+  if (active && gone !== null) {
+    return (
+      <StatusPanel text={error?.message ?? ''} alert>
+        <a
+          className="btn primary"
+          href={routeHash({ page: 'game', gameId, tab: 'play', sessionId: null })}
+        >
+          New game
+        </a>
+        <a
+          className="back-link"
+          href={routeHash({ page: 'game', gameId, tab: 'history', set: 'mine' })}
+        >
+          History
+        </a>
+      </StatusPanel>
+    );
+  }
   if (free === undefined) return page;
   return (
     <free.Provider

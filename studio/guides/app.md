@@ -6,8 +6,10 @@ Every screen, for a person who plays or reviews games.
 
 Ultimate Tic-Tac-Toe and A Code of Ice and Fire are playable, in three modes: **Human vs human** (same screen), **Human vs bot** and **Bot vs bot**.
 
-- **Setup menu** (**Game setup**). Clocks, the bot (the latest release by default, else the first baseline bot), your side, the think time. Two bots: X defaults to the latest release, O to the second latest (else the second baseline bot). **Advanced mode** adds the seed and a think time per bot. It warns that Start ends a game in progress.
+- **Setup menu** (**Game setup**). It opens with the choices the last game was started with. Clocks, the bot (the latest release by default, else the first baseline bot), your side, the think time. Two bots: X defaults to the latest release, O to the second latest (else the second baseline bot). **Advanced mode** adds the seed and a think time per bot. It warns that Start ends a game in progress.
 - **Clocks** of human seats (minutes plus increment) run in the front end, which ends the game on a timeout. Resign asks for a second click.
+- **A game in progress** is never hidden. The home page's card leads back to it, and the Play page without a session offers **Continue** or **New game**. Where the browser has `CloseWatcher`, a phone's back gesture closes the menu rather than leaving the page.
+- **Failures.** A bot that did not load leaves **Try again** and **New game**; so does a list of games that did not load. A session that no longer exists is said, with New game and the history.
 - **Looking back.** The move list and ← → Home End show earlier positions; input is accepted on the latest one only. A Code of Ice and Fire goes action by action ([The replay](#the-replay)), and a turn of the move list shows its last position.
 - **Bot vs bot** is not shown while it is played: the board stays empty, with "Playing…", and no move, result or time appears. It is seen once over, opening paused on its first move.
 - **After a game**, it stays in the Play tab with a playback bar ([The replay](#the-replay)), Save, Export file, and **Rematch** (same settings, new seed), **New game** and **Analysis board**.
@@ -17,6 +19,13 @@ Ultimate Tic-Tac-Toe and A Code of Ice and Fire are playable, in three modes: **
   - Upright: the board between the players' strips, then the turn, then one bar with Options, the steps, Take back and End turn.
   - Sideways: the board takes the height at the left, and the rest is right of it.
 - **Tablets held upright** (801 to 1180 px wide): the panel is under the board, which takes the width.
+
+### Reloading and leaving
+
+- The browser engine keeps each game in `localStorage`; a reload finds it again, finished or not. A bot is restarted and answers its recorded turns. One playing in real time may answer differently then; the recorded answers stand, and it may play weaker for the rest of that game.
+- The last 5 games touched are kept, for 7 days. If the browser refuses to store a running game, the page asks before being left.
+- The clocks and the unfinished turn of A Code of Ice and Fire are kept too. A clock does not run while its game is not open (History and the analysis board keep it open).
+- Two tabs on the same game each play their own copy; the last to write is the one kept.
 
 ### The replay
 

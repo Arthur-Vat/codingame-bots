@@ -7,6 +7,7 @@ import { GamePage } from './GamePage';
 import { memoryOf, NO_MEMORY, remember, tabHashes, type GameMemory } from './gameTabs';
 import { HistoryPage } from './HistoryPage';
 import { HomePage } from './HomePage';
+import { keptClocks } from './kept';
 import { goToHash, useGames, useRoute } from './hooks';
 import { routeHash } from './route';
 import { StatusPanel } from './Panels';
@@ -76,7 +77,10 @@ export default function App() {
             clock={
               sessionClock !== null && sessionClock.sessionId === playSession
                 ? sessionClock.clock
-                : null
+                : // After a reload, the clock kept for the session.
+                  playSession === null
+                  ? null
+                  : (keptClocks.load(playSession)?.settings ?? null)
             }
             onStarted={(sessionId, clock) => setSessionClock({ sessionId, clock })}
             request={request}

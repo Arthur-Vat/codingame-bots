@@ -100,11 +100,14 @@ export interface Session {
 /** A failed call. `unreachable` is true when there was no usable answer from the server. */
 export class ApiError extends Error {
   unreachable: boolean;
+  /** The status the engine answered with, when it did. */
+  status: number | undefined;
 
-  constructor(message: string, unreachable: boolean) {
+  constructor(message: string, unreachable: boolean, status?: number) {
     super(message);
     this.name = 'ApiError';
     this.unreachable = unreachable;
+    this.status = status;
   }
 }
 
@@ -192,7 +195,7 @@ async function exchange<T>(
     throw new ApiError(`${who} sent something that is not JSON (HTTP ${answer.status}).`, true);
   }
   if (answer.status < 200 || answer.status >= 300) {
-    throw new ApiError(errorText(json) ?? `HTTP ${answer.status}`, false);
+    throw new ApiError(errorText(json) ?? `HTTP ${answer.status}`, false, answer.status);
   }
   return { text: answer.text, value: json as T };
 }

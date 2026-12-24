@@ -10,11 +10,16 @@
    invalidates the driver that is waiting for a bot. A driver checks that it still holds the
    generation it started with before it stores anything after waiting.
 
+   Keeping: each session's state is written to `deps.kept` after it changes (at most twice a second;
+   at once when a human acted, when the game ends, and on `flush`, which the page calls as it is
+   hidden or left). A session that is not in memory is restored from there.
+
    Consistency: the rules run synchronously, and a driver changes a session only in steps with no
    wait in them, so a request, which also runs without waiting, sees a session between two steps. */
 
 import { BOTS_UNAVAILABLE, BotError, type Bot, type BotFactory } from './bot';
 import { HttpError, messageOf } from './http';
+import type { SessionKeeper } from './kept';
 import {
   RulesError,
   botSeeds,
@@ -49,6 +54,11 @@ function fixedLimitMs(thinkMs: number): number {
 /** Sessions untouched for this long are dropped. */
 export const IDLE_MS = 2 * 60 * 60 * 1000;
 
+/** The least time between two writes of a session that nothing makes urgent. */
+export const KEEP_EVERY_MS = 500;
+
+export const GONE = 'This game is no longer in this browser.';
+
 interface Session {
   id: string;
   state: RulesState;
@@ -64,6 +74,11 @@ interface Session {
   /** The frames known so far. They do not change as turns are added, so the rules make only the
       new ones; a takeback empties the list. */
   frames: unknown[];
+  /** When it was last written (`performance.now`), and the write waiting for its moment. */
+  keptAt: number;
+  keeping: ReturnType<typeof setTimeout> | null;
+  /** The last write was refused. */
+  unkept: boolean;
 }
 
 export interface SessionDeps {
@@ -76,6 +91,10 @@ export interface SessionDeps {
   now: () => number;
   /** A fresh id. */
   newId: () => string;
+  /** Where sessions are kept across a reload, or null. */
+  kept: SessionKeeper | null;
+  /** Told whether a game in progress could not be kept, so that leaving the page would lose it. */
+  onUnkept?: (unkept: boolean) => void;
 }
 
 function sameLines(a: readonly string[], b: readonly string[]): boolean {
@@ -108,20 +127,8 @@ export class Sessions {
     const anyBot = state.seats.some((seat) => seat.kind === 'bot');
     if (anyBot && this.deps.makeBot === null) throw new HttpError(409, BOTS_UNAVAILABLE);
     this.sweep();
-    const session: Session = {
-      id: this.freshId(),
-      state,
-      status: 'waiting_human',
-      error: null,
-      progress: null,
-      generation: 0,
-      bots: [null, null],
-      touched: this.deps.now(),
-      version: 0,
-      settled: null,
-      frames: [],
-    };
-    this.sessions.set(session.id, session);
+    const session = this.newSession(this.freshId(), state);
+    this.changed(session, true);
     if (anyBot) {
       session.status = 'compiling';
       void this.launch(session, session.generation);
@@ -137,9 +144,22 @@ export class Sessions {
   }
 
   remove(id: string): void {
-    const session = this.get(id);
-    this.stop(session);
-    this.sessions.delete(id);
+    const session = this.sessions.get(id);
+    if (session === undefined) {
+      if ((this.deps.kept?.load(id) ?? null) === null) throw new HttpError(404, GONE);
+    } else {
+      this.stop(session);
+      this.drop(session);
+    }
+    this.deps.kept?.remove(id);
+    this.report();
+  }
+
+  /** Writes now whatever is waiting to be written: the page is hidden or left. */
+  flush(): void {
+    for (const session of this.sessions.values()) {
+      if (session.keeping !== null) this.write(session);
+    }
   }
 
   /**
@@ -175,6 +195,7 @@ export class Sessions {
       lines = chosen.lines;
     }
     this.apply(session, { seat, lines, ms: 0 });
+    this.changed(session, true);
     if (this.settle(session) !== null) void this.drive(session, session.generation);
     return this.viewOf(session);
   }
@@ -190,11 +211,13 @@ export class Sessions {
   takeback(id: string, turns: number): unknown {
     const session = this.get(id);
     const { state } = session;
-    if (!['waiting_human', 'bot_thinking', 'over'].includes(session.status)) {
+    // A failed session may be tried again: all its turns, none taken back.
+    const retry = session.status === 'failed' && turns === state.turns.length;
+    if (!retry && !['waiting_human', 'bot_thinking', 'over'].includes(session.status)) {
       throw new HttpError(409, `no takeback now (status ${session.status})`);
     }
     const realtime = state.seats.some((seat) => seat.kind === 'bot' && seat.mode === 'realtime');
-    if (realtime) {
+    if (realtime && !retry) {
       throw new HttpError(409, 'takebacks are unavailable against a bot playing in real time');
     }
     const settled = this.settledOf(session);
@@ -212,6 +235,7 @@ export class Sessions {
     session.version += 1;
     session.error = null;
     session.progress = null;
+    this.changed(session, true);
     if (state.seats.some((seat) => seat.kind === 'bot')) {
       session.status = 'rewinding';
       session.progress = { done: 0, total: this.botAnswers(session) };
@@ -289,16 +313,98 @@ export class Sessions {
   }
 
   private get(id: string): Session {
-    const session = this.sessions.get(id);
-    if (session === undefined) throw new HttpError(404, 'unknown session');
+    const session = this.sessions.get(id) ?? this.restore(id);
+    if (session === null) throw new HttpError(404, GONE);
     session.touched = this.deps.now();
     return session;
+  }
+
+  private newSession(id: string, state: RulesState): Session {
+    const session: Session = {
+      id,
+      state,
+      status: 'waiting_human',
+      error: null,
+      progress: null,
+      generation: 0,
+      bots: [null, null],
+      touched: this.deps.now(),
+      version: 0,
+      settled: null,
+      frames: [],
+      keptAt: -KEEP_EVERY_MS,
+      keeping: null,
+      unkept: false,
+    };
+    this.sessions.set(id, session);
+    return session;
+  }
+
+  /** The kept session of this id, brought back, or null when there is none the rules accept. */
+  private restore(id: string): Session | null {
+    const state = this.deps.kept?.load(id) ?? null;
+    if (state === null) return null;
+    let settled: Settled;
+    try {
+      settled = this.deps.rules.call<Settled>({ op: 'settle', state });
+    } catch {
+      return null;
+    }
+    // Only the answer that lost the game for its seat may break the rules.
+    const rejected = state.result?.end.kind === 'invalid' ? 1 : 0;
+    if (settled.valid_turns < state.turns.length - rejected) return null;
+    const session = this.newSession(id, state);
+    this.changed(session, true);
+    if (state.result !== null) {
+      session.status = 'over';
+    } else if (
+      state.seats.every((seat) => seat.kind === 'human') ||
+      (settled.next.kind !== 'bot' && settled.next.kind !== 'human')
+    ) {
+      // Two people, or a game the rules end: no bot is needed.
+      this.settle(session);
+    } else {
+      // As after a takeback: the bots start and answer the recorded turns again.
+      const total = this.botAnswers(session);
+      session.status = total > 0 ? 'rewinding' : 'compiling';
+      session.progress = total > 0 ? { done: 0, total } : null;
+      void this.launch(session, session.generation);
+    }
+    return session;
+  }
+
+  /** The state changed: written now if `urgent` or long enough after the last write, else soon. */
+  private changed(session: Session, urgent = false): void {
+    if (this.deps.kept === null) return;
+    const wait = session.keptAt + KEEP_EVERY_MS - performance.now();
+    if (urgent || wait <= 0) this.write(session);
+    else session.keeping ??= setTimeout(() => this.write(session), wait);
+  }
+
+  private write(session: Session): void {
+    if (session.keeping !== null) clearTimeout(session.keeping);
+    session.keeping = null;
+    session.keptAt = performance.now();
+    session.unkept = this.deps.kept?.save(session.id, session.state) === false;
+    this.report();
+  }
+
+  private report(): void {
+    this.deps.onUnkept?.(
+      [...this.sessions.values()].some((session) => session.unkept && session.status !== 'over'),
+    );
+  }
+
+  /** Forgets a session in memory, with its write. */
+  private drop(session: Session): void {
+    if (session.keeping !== null) clearTimeout(session.keeping);
+    this.sessions.delete(session.id);
   }
 
   private freshId(): string {
     for (;;) {
       const id = this.deps.newId();
-      if (!this.sessions.has(id)) return id;
+      if (!this.sessions.has(id) && (this.deps.kept?.load(id) ?? null) === null) return id;
     }
   }
 
@@ -307,6 +413,7 @@ export class Sessions {
     const now = this.deps.now();
     for (const [id, session] of this.sessions) {
       if (now - session.touched > IDLE_MS) {
+        if (session.keeping !== null) this.write(session);
         this.stop(session);
         this.sessions.delete(id);
       }
@@ -382,6 +489,7 @@ export class Sessions {
     session.status = 'over';
     session.progress = null;
     session.error = null;
+    this.changed(session, true);
   }
 
   private fail(session: Session, message: string): void {
@@ -432,6 +540,7 @@ export class Sessions {
     session.state.result = played.result;
     session.version += 1;
     if (played.result !== null) this.finish(session, played.result);
+    else this.changed(session);
   }
 
   /** Changes the session unless a newer generation replaced the caller. */
@@ -473,6 +582,8 @@ export class Sessions {
       module: WebAssembly.Module;
       env: Record<string, string>;
       limitMs: number;
+      /** A "fixed" bot answers its recorded turns the same way again, and is held to it. */
+      exact: boolean;
     }
     const plans: Plan[] = [];
     for (const [seat, config] of state.seats.entries()) {
@@ -488,28 +599,35 @@ export class Sessions {
       const env: Record<string, string> = {};
       let limitMs: number;
       if (config.mode === 'fixed') {
-        if (speed.cached(release, file.hash) === null) {
-          if (!this.update(session, generation, () => (session.status = 'measuring'))) return false;
+        // A seat measured already keeps its number: the replay must be identical.
+        let fixedIters = config.fixed_iters ?? null;
+        if (fixedIters === null) {
+          if (speed.cached(release, file.hash) === null) {
+            if (!this.update(session, generation, () => (session.status = 'measuring')))
+              return false;
+          }
+          const rate = await speed.rate(release, file.hash, {
+            rules,
+            makeBot,
+            module: file.module,
+            game: state.game,
+            release,
+            progress: (done) =>
+              void this.update(session, generation, () => {
+                session.progress = { done, total: null };
+              }),
+          });
+          const measured = iterations(thinkMs, rate);
+          fixedIters = measured;
+          const stored = this.update(session, generation, () => {
+            const target = state.seats[seat];
+            if (target?.kind === 'bot') target.fixed_iters = measured;
+            session.version += 1;
+            session.progress = null;
+            this.changed(session);
+          });
+          if (!stored) return false;
         }
-        const rate = await speed.rate(release, file.hash, {
-          rules,
-          makeBot,
-          module: file.module,
-          game: state.game,
-          release,
-          progress: (done) =>
-            void this.update(session, generation, () => {
-              session.progress = { done, total: null };
-            }),
-        });
-        const fixedIters = iterations(thinkMs, rate);
-        const stored = this.update(session, generation, () => {
-          const target = state.seats[seat];
-          if (target?.kind === 'bot') target.fixed_iters = fixedIters;
-          session.version += 1;
-          session.progress = null;
-        });
-        if (!stored) return false;
         env.CG_FIXED_ITERS = String(fixedIters);
         limitMs = fixedLimitMs(thinkMs);
       } else {
@@ -518,7 +636,8 @@ export class Sessions {
         if (scale !== 1) env.CG_TIME_SCALE = String(scale);
         limitMs = REPLAY_LIMIT_MS;
       }
-      plans.push({ seat, release, module: file.module, env, limitMs });
+      const exact = config.mode === 'fixed';
+      plans.push({ seat, release, module: file.module, env, limitMs, exact });
     }
 
     // Each bot answers its recorded turns again: that is the replay.
@@ -559,7 +678,8 @@ export class Sessions {
             });
           }
           if (session.generation !== generation) return false;
-          if (!sameLines(lines, step.lines)) {
+          // A bot in real time does not answer the same twice: what was recorded stands.
+          if (plan.exact && !sameLines(lines, step.lines)) {
             throw new Error(
               `${plan.release} did not replay identically; takebacks are unavailable against it`,
             );

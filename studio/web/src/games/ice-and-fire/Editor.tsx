@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { postPreview } from '../../api';
 import { useGameTheme } from '../../gameThemes';
+import { loadDraft, saveDraft } from '../../kept';
 import { CheckIcon, CloseIcon, TakebackIcon, TrashIcon } from '../../Icons';
 import { isTextEntry } from '../../play';
 import type { EditProps } from './Board';
@@ -112,7 +113,13 @@ export function FreeTurn(props: FreeTurnProps) {
   const start = parsed ?? emptyFrame();
   const turnId = `${sessionId ?? ''}:${props.turnKey}:${seat}`;
 
-  const [list, setList] = useState<TurnList>(emptyList);
+  // The turn starts with what was written of it before the page was left.
+  const drafted = () =>
+    loadDraft(sessionId ?? '', props.turnKey).reduce(
+      (all, text) => listReducer(all, { type: 'add', text }),
+      emptyList(),
+    );
+  const [list, setList] = useState<TurnList>(drafted);
   const [selected, setSelected] = useState<number | null>(null);
   const [picker, setPicker] = useState<Picker | null>(null);
   const [cursor, setCursor] = useState<Point>([0, 0]);
@@ -126,7 +133,7 @@ export function FreeTurn(props: FreeTurnProps) {
   const [seenTurn, setSeenTurn] = useState(turnId);
   if (seenTurn !== turnId) {
     setSeenTurn(turnId);
-    setList(emptyList());
+    setList(drafted());
     setSelected(null);
     setPicker(null);
     setCursor(seat === 0 ? [0, 0] : [SIZE - 1, SIZE - 1]);
@@ -163,6 +170,17 @@ export function FreeTurn(props: FreeTurnProps) {
   );
   // A new turn drops what is in flight.
   useEffect(() => () => sequencer.cancel(), [sequencer, turnId]);
+  useEffect(() => {
+    if (sessionId === null) return;
+    const texts = list.entries.map((entry) => entry.text);
+    saveDraft(sessionId, props.turnKey, texts);
+  }, [sessionId, props.turnKey, list]);
+  // A list taken up again is previewed as soon as the turn takes input.
+  useEffect(() => {
+    const unchecked = answerOf(list.entries);
+    if (editable && unchecked !== '' && preview === null) sequencer.ask(unchecked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the turn opens
+  }, [sequencer, turnId, editable]);
 
   const act = (action: ListAction) => {
     const next = listReducer(list, action);
