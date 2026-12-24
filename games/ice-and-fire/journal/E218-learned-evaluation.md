@@ -11,7 +11,7 @@ elo: +57.0 [+32.0, +82.6]
 pairs: 320
 full_time: +57.0 [+32.0, +82.6]
 decision: pending
-cg_rank: not reported
+cg_rank: "Legend, 3rd of 105 (3rd of 957 overall), score 33.39 (leader 38.20), ranking ended 2026-12-24: submitted through the API on the owner's approval (submission 42089819, SHA-256 6843a28cf5b528269f3897e306cf3bdbfd6024e57717d5fd293f71fa9e87a4f0); 101 of its 160 ranking games won, 5 of 20 against zasmu"
 ---
 ## Why
 
