@@ -1,0 +1,115 @@
+# Times a game's speed at a pull request (merged into main) against main, both
+# on one runner, with scripts/speed-compare.sh. A report, not a gate (ADR 0029,
+# decision 7): no aggregate or ruleset requires it, and a slower bot is a
+# warning, never a failed job; only what cannot be built or run fails it.
+# uttt runs 9 rounds rather than the script's 15 (its speed example takes about
+# 10 s a run); its interval is then ranks 2 and 8 of the round ratios (96.1%).
+# Job times are not yet measured on a runner: in a session, on a shared 4-CPU
+# machine building with 2 jobs, 15 rounds with their builds took 195 s for
+# ice-and-fire and 345 s for uttt; 9 rounds of uttt were not timed.
+# No Rust cache: the workflow never runs on main, so every pull request would
+# start cold, and its entries would take room from ci.yml's.
+name: Speed
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      game:
+        description: Game to time
+        type: choice
+        required: true
+        options:
+          - ice-and-fire
+          - uttt
+      base:
+        description: "Commit to compare with (empty: the merge base with main)"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speed-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # CodinGame's Rust compiler (docs/CODINGAME.md, ADR 0010).
+  CG_RUST: "1.90.0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      speed: ${{ steps.games.outputs.speed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The parent commit, to see which files a pull request changes.
+          fetch-depth: 2
+      - name: Choose the games to time
+        id: games
+        env:
+          EVENT: ${{ github.event_name }}
+          GAME: ${{ inputs.game }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            # In a pull request, HEAD is the merge commit and HEAD^1 the base.
+            # Written to a file first: a process substitution would hide a
+            # failure of git.
+            if ! git diff -z --name-only --no-renames HEAD^1 HEAD >"$RUNNER_TEMP/changed-files"; then
+              echo "::error title=Speed::git diff failed; the changed files are unknown"
+              exit 1
+            fi
+            mapfile -d '' -t files <"$RUNNER_TEMP/changed-files"
+            games="$(scripts/ci-scopes.sh speed -- "${files[@]}")"
+          else
+            games="speed=[\"$GAME\"]"
+          fi
+          echo "$games" | tee -a "$GITHUB_OUTPUT"
+
+  speed:
+    name: "Speed (${{ matrix.game }})"
+    needs: plan
+    # An empty matrix is an error: skip the job instead.
+    if: needs.plan.outputs.speed != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ${{ fromJSON(needs.plan.outputs.speed) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history: a run by hand takes the merge base with main,
+          # or any commit given.
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1, master on 2026-11-06
+        with:
+          toolchain: ${{ env.CG_RUST }}
+      - name: Time this commit against the base
+        env:
+          EVENT: ${{ github.event_name }}
+          GAME: ${{ matrix.game }}
+          BASE: ${{ inputs.base }}
+        run: |
+          rounds=15
+          if [ "$GAME" = uttt ]; then rounds=9; fi
+          args=(--rounds "$rounds" "$GAME")
+          if [ "$EVENT" = pull_request ]; then
+            args+=(HEAD^1)
+          elif [ -n "$BASE" ]; then
+            args+=("$BASE")
+          fi
+          scripts/annotate.sh run "Speed of $GAME" scripts/speed-compare.sh "${args[@]}"
