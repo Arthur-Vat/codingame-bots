@@ -22,7 +22,7 @@ use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
 
 use crate::eval::{
-    eval, eval_key, exposed_cut, movers_from, CutUnits, KEY_WORDS, MARGIN_MOVER_LEVEL,
+    eval, eval_words, exposed_cut, movers_from, CutUnits, KEY_WORDS, MARGIN_MOVER_LEVEL,
 };
 
 /// The bitboards read.
@@ -175,19 +175,28 @@ pub fn follow(index: usize) {
     PLACE.with(|place| place.set(index.min(PLACES - 1)));
 }
 
-/// 64 bits that stand for everything a score reads of a position ([`eval_key`]):
+/// 64 bits that stand for everything a score reads of a position ([`eval_words`]):
 /// two positions share them by accident about once in 10^19. They take the
 /// place of the key itself, whose 360 bytes an entry the caches cannot hold.
 fn mark(key: &[u64; KEY_WORDS]) -> u64 {
     const STEP: u64 = 0x9e37_79b9_7f4a_7c15;
     let mut salt = 0u64;
-    let sum = key.chunks(2).fold(0u64, |sum, pair| {
+    let mut sum = 0u64;
+    let mut add = |first: u64, second: u64| {
         salt = salt.wrapping_add(STEP);
-        let a = u128::from(pair[0] ^ salt);
-        let b = u128::from(pair.get(1).unwrap_or(&0) ^ salt.rotate_left(32));
+        let a = u128::from(first ^ salt);
+        let b = u128::from(second ^ salt.rotate_left(32));
         let product = a * b;
-        sum.wrapping_add(product as u64 ^ (product >> 64) as u64)
-    });
+        sum = sum.wrapping_add(product as u64 ^ (product >> 64) as u64);
+    };
+    let pairs = key.chunks_exact(2);
+    let odd = pairs.remainder();
+    for pair in pairs {
+        add(pair[0], pair[1]);
+    }
+    for &last in odd {
+        add(last, 0);
+    }
     let sum = (sum ^ (sum >> 31)).wrapping_mul(STEP);
     sum ^ (sum >> 29)
 }
@@ -433,7 +442,7 @@ pub fn score(state: &State, seat: usize) -> i64 {
     if state.outcome().is_some() {
         return eval(state, seat);
     }
-    let key = mark(&eval_key(state, seat).0);
+    let key = mark(&eval_words(state, seat));
     let slot = (key as usize) & (SLOTS - 1);
     let known = SCORES.with(|scores| {
         let (k, value) = scores.borrow()[slot];

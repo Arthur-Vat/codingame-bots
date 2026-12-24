@@ -1608,8 +1608,10 @@ thread_local! {
         std::cell::RefCell::new(vec![([u64::MAX; KEY_WORDS], 0); EVAL_SLOTS]);
 }
 
-/// The exact key of `state` seen from `seat`, and its hash.
-pub(crate) fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
+/// The exact key of `state` seen from `seat`, everything [`eval`] reads of
+/// the position.
+#[inline(always)]
+pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
     let mut k = [0u64; KEY_WORDS];
     let mut i = 0;
     let mut put = |b: Bits| {
@@ -1645,6 +1647,12 @@ pub(crate) fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
     #[cfg(feature = "analysis")]
     let outcome = outcome | crate::analysis::variant_code() << 8;
     k[44] = outcome;
+    k
+}
+
+/// [`eval_words`] and its hash, for the slot of [`eval`]'s cache.
+pub(crate) fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
+    let k = eval_words(state, seat);
     // The slot comes from the words that tell positions apart most (both
     // sides' land and units, the buildings, gold and the rest): the sum of
     // each times a constant of its own, which needs no word to wait for

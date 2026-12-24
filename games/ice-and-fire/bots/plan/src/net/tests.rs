@@ -3,6 +3,7 @@ use ice_and_fire_engine::{Command, League, State};
 use ice_and_fire_referee::League as RefereeLeague;
 
 use super::*;
+use crate::eval::eval_key;
 use crate::tests::position;
 
 /// Forgets the positions seen, so that the next sums are made from nothing.
