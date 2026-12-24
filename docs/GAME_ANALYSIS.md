@@ -1,6 +1,6 @@
 # Game analysis: CodinGame games recorded and analysed
 
-The tool that records games played on CodinGame, rebuilds them with our engines, and reports how the top players play and where our bots lose to them ([ADR 0056](adr/0056-codingame-game-analysis.md)). It is a framework for any two-player game of the repository, applied first to A Code of Ice and Fire. Built: fetching and collection, conversion and check, profiles and weaknesses, the economy-or-fighting tables, versions of players, decisive moments and the judge comparison. The studio does not yet show CodinGame games as their own kind; that is not part of this plan.
+The tool that records games played on CodinGame, rebuilds them with our engines, and reports how the top players play and where our bots lose to them ([ADR 0056](adr/0056-codingame-game-analysis.md)). It is a framework for any two-player game of the repository, applied first to A Code of Ice and Fire. Built: fetching and collection, conversion and check, profiles and weaknesses, the economy-or-fighting tables, versions of players, decisive moments and the judge comparison. The studio opens such a game's record like any other; showing CodinGame games apart is outside this plan.
 
 **Contents**
 
@@ -141,6 +141,7 @@ A shell script with `curl` and `jq`. The token is read from `~/.config/codingame
 - Options: `--top N` (10) or `--opponents NAME,...` (top-100 nicknames), `--games-per-opponent K` (10), `--seeds FILE`, `--fresh-maps`, `--name NAME`.
 - Maps come from `games/<game>/codingame-seeds.txt` (cycled if it has fewer than K): 10 seeds drawn once, so every release and opponent play the same maps. Games are interleaved: every opponent on the first map, then the second.
 - A batch of the same name is resumed, not made again. Without `--name`, the newest unfinished batch of the same release, number of maps and opponents is resumed, else one is named date-release-topN. A resume plays planned games, and failed ones except refusals of the request (such as `INVALID_OPPONENT`).
+- `batch`, `replay` and `fetch-ids` exit 1 when a game failed.
 - Three failed games in a row (3 attempts each, or one for a 422 or a 409 other than a running test game) stop the run with exit 1; they stay planned, so an outage burns about 9 starts.
 - `--keep N` stops cleanly (exit 0) before a game that would leave fewer than N of the 600 of the last 24 hours (read with `GET /limits` before each start; an unreadable limit stops with exit 1). `--max-hours H` stops cleanly after H hours, also before any wait that would cross it. `--max-games N` stops after N games. `--until-newer-release` stops when `main` has a newer release. TERM or INT publishes what is stored.
 
