@@ -4,20 +4,24 @@
 //!
 //! Usage: datagen OUT SEED SECONDS THREADS [TRIES_LO TRIES_HI]
 //!
-//! Record, little-endian, 304 bytes: 15 planes of 18 bytes (valid, spots,
+//! Record, little-endian, 308 bytes: 15 planes of 18 bytes (valid, spots,
 //! own me, active me, own them, active them, units me, units them, level 1,
 //! 2, 3, towers, mines, the cells each side can take next turn, me first),
-//! then gold me, gold them, income me, income them (i16), game turn (u8),
-//! seat (u8), the evaluation without its two threats on the HQs (i32), the
-//! search's score (i32), the game's number (u32), its result for the side to
-//! act (i8: 1, 0, -1), whether the turn played was an exploration (u8), plies
-//! left (u16), flags (1 can win now, 2 is threatened, 4 has a score), padding.
+//! then, as i16, gold me, them, income me, them, the margin of each side's
+//! chain to the other's HQ (me, them), the quarters of points each side can
+//! lose to one cut (me, them); game turn (u8), seat (u8), the evaluation
+//! without its two threats on the HQs (i32), the search's score (i32), the
+//! game's number (u32), its result for the side to act (i8: 1, 0, -1),
+//! whether the turn played was an exploration (u8), plies left (u16), flags
+//! (1 can win now, 2 is threatened, 4 has a score, 8 a leaf of the search,
+//! not a position of the game), padding.
 #![allow(dead_code, unexpected_cfgs, clippy::all)]
 
 mod actions;
 mod cuts;
 mod eval;
 mod mines;
+mod net;
 mod search;
 mod strategy;
 mod types;
@@ -49,8 +53,7 @@ impl Rng {
     }
 }
 
-fn opening(rng: &mut Rng) -> Planned {
-    let vary = rng.unit() < 0.5;
+fn opening(rng: &mut Rng, vary: bool) -> Planned {
     let mut pick = |usual: i64, lo: i64, hi: i64| if vary { rng.range(lo, hi) } else { usual };
     let objective = Objective {
         cells: pick(2, 1, 4),
@@ -84,13 +87,17 @@ fn put_bits(out: &mut Vec<u8>, bits: Bits, turned: bool) {
     out.extend_from_slice(&bytes);
 }
 
-fn record(state: &State, game: u32, explored: bool, score: Option<i64>) -> Vec<u8> {
+fn record(state: &State, game: u32, explored: bool, score: Option<i64>, side: bool) -> Vec<u8> {
     let me = state.to_act();
     let t = me == 1;
-    let mut out = Vec::with_capacity(304);
-    let reach = |seat: usize| {
+    let mut out = Vec::with_capacity(308);
+    let found = |seat: usize| {
         let movers = eval::movers_from(state, seat, eval::MARGIN_MOVER_LEVEL);
-        ice_and_fire_tactics::eval::margin_and_reach(state, seat, movers).1
+        ice_and_fire_tactics::eval::margin_and_reach(state, seat, movers)
+    };
+    let both = [found(me), found(1 - me)];
+    let cut = |side: usize, reach: Bits| {
+        eval::exposed_cut(state.active(side), HQ[side], reach & state.active(side), eval::CutUnits::of(state, side))
     };
     for bits in [
         state.map().valid,
@@ -106,12 +113,21 @@ fn record(state: &State, game: u32, explored: bool, score: Option<i64>) -> Vec<u
         state.units_of_level(3),
         state.towers(),
         state.mines(),
-        reach(me),
-        reach(1 - me),
+        both[0].1,
+        both[1].1,
     ] {
         put_bits(&mut out, bits, t);
     }
-    for v in [state.gold(me), state.gold(1 - me), state.income(me), state.income(1 - me)] {
+    for v in [
+        state.gold(me),
+        state.gold(1 - me),
+        state.income(me),
+        state.income(1 - me),
+        both[0].0,
+        both[1].0,
+        cut(me, both[1].1),
+        cut(1 - me, both[0].1),
+    ] {
         out.extend_from_slice(&(v.clamp(-30000, 30000) as i16).to_le_bytes());
     }
     out.push(state.game_turn() as u8);
@@ -130,17 +146,110 @@ fn record(state: &State, game: u32, explored: bool, score: Option<i64>) -> Vec<u
     }
     out.extend_from_slice(&(e.clamp(-2_000_000, 2_000_000) as i32).to_le_bytes());
     out.extend_from_slice(&(score.unwrap_or(0).clamp(-2_000_000, 2_000_000) as i32).to_le_bytes());
-    out.extend_from_slice(&game.to_le_bytes()); // 288
-    out.push(0); // 292: result
+    out.extend_from_slice(&game.to_le_bytes()); // 296
+    out.push(0); // 300: result
     out.push(u8::from(explored));
-    out.extend_from_slice(&[0, 0]); // 294: plies left
-    out.push(u8::from(win) | u8::from(threat) << 1 | u8::from(score.is_some()) << 2); // 296
-    out.resize(304, 0);
+    out.extend_from_slice(&[0, 0]); // 302: plies left
+    out.push(u8::from(win) | u8::from(threat) << 1 | u8::from(score.is_some()) << 2 | u8::from(side) << 3); // 304
+    out.resize(308, 0);
+    if std::env::var("CG_CHECK").is_ok() {
+        let logit = net::get().map_or(0.0, |n| n.logit(state, [both[0].1, both[1].1]));
+        out[292..296].copy_from_slice(&logit.to_le_bytes());
+    }
     out
+}
+
+/// duel NETA NETB PAIRS SEED THREADS TRIESA TRIESB: plays NETA against NETB
+/// (files, or - for the hand-made evaluation) at fixed tries a turn, each map
+/// twice with the seats swapped.
+fn duel(args: &[String]) {
+    let nets = [net::open(&args[0]), net::open(&args[1])];
+    let pairs: u64 = args[2].parse().expect("pairs");
+    let seed: u64 = args[3].parse().expect("seed");
+    let threads: usize = args[4].parse().expect("threads");
+    let tries: [u64; 2] = [args[5].parse().expect("tries"), args[6].parse().expect("tries")];
+    let next = Arc::new(AtomicU64::new(0));
+    let handles: Vec<_> = (0..threads)
+        .map(|_| {
+            let next = next.clone();
+            std::thread::Builder::new()
+                .stack_size(64 << 20)
+                .spawn(move || {
+                    let mut pairs_of = [0u64; 5];
+                    let mut time = [0f64; 2];
+                    let mut turns = [0u64; 2];
+                    loop {
+                        let pair = next.fetch_add(1, Ordering::Relaxed);
+                        if pair >= pairs {
+                            return (pairs_of, time, turns);
+                        }
+                        let mut rng = Rng(seed.wrapping_mul(0x1_0000_0001).wrapping_add(pair << 20));
+                        let map_seed = rng.next();
+                        let map = ice_and_fire_referee::map::generate(map_seed, ice_and_fire_referee::League::Bronze);
+                        let mut points = 0;
+                        for swap in 0..2usize {
+                            let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+                            let mut openings = [opening(&mut rng, false), opening(&mut rng, false)];
+                            while state.outcome().is_none() {
+                                let me = state.to_act();
+                                let player = me ^ swap;
+                                net::set(nets[player]);
+                                let turn = state.game_turn();
+                                let now = Instant::now();
+                                let deadline = (turn < 6).then(|| now + Duration::from_secs_f64(if turn == 1 { 0.008 } else { 0.0015 }));
+                                let limit = search::Limit { soft: deadline, hard: deadline, deep: None, max_evals: tries[player] };
+                                let thought = search::think(&state, limit, &mut openings[me]);
+                                if turn >= 6 {
+                                    time[player] += now.elapsed().as_secs_f64();
+                                    turns[player] += 1;
+                                }
+                                for command in thought.commands {
+                                    state.apply(command);
+                                }
+                                state.end_turn();
+                            }
+                            points += match state.outcome() {
+                                Some(Outcome::Win(w)) => if w ^ swap == 0 { 2 } else { 0 },
+                                _ => 1,
+                            };
+                        }
+                        pairs_of[points] += 1;
+                    }
+                })
+                .expect("thread")
+        })
+        .collect();
+    let mut n = [0f64; 5];
+    let mut time = [0f64; 2];
+    let mut turns = [0u64; 2];
+    for h in handles {
+        let (p, t, u) = h.join().expect("join");
+        for i in 0..5 {
+            n[i] += p[i] as f64;
+        }
+        for i in 0..2 {
+            time[i] += t[i];
+            turns[i] += u[i];
+        }
+    }
+    let total: f64 = n.iter().sum();
+    let mean = n.iter().enumerate().map(|(i, c)| i as f64 / 4.0 * c).sum::<f64>() / total;
+    let var = n.iter().enumerate().map(|(i, c)| (i as f64 / 4.0 - mean).powi(2) * c).sum::<f64>() / total;
+    let half = 1.96 * (var / total).sqrt();
+    let elo = |p: f64| -400.0 * (1.0 / p.clamp(1e-6, 1.0 - 1e-6) - 1.0).log10();
+    println!(
+        "{} vs {}: {:+.1} [{:+.1}, {:+.1}] over {} pairs {:?}, ms a turn {:.2} {:.2}",
+        args[0].rsplit('/').next().unwrap_or(""), args[1].rsplit('/').next().unwrap_or(""),
+        elo(mean), elo(mean - half), elo(mean + half), total, n,
+        1000.0 * time[0] / turns[0] as f64, 1000.0 * time[1] / turns[1] as f64
+    );
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args[1] == "duel" {
+        return duel(&args[2..]);
+    }
     let out = Arc::new(Mutex::new(std::io::BufWriter::new(
         std::fs::File::create(&args[1]).expect("out"),
     )));
@@ -148,6 +257,7 @@ fn main() {
     let seconds: f64 = args[3].parse().expect("seconds");
     let threads: usize = args[4].parse().expect("threads");
     let lo: f64 = args.get(5).map_or(60.0, |a| a.parse().expect("lo"));
+    let side_tries: u64 = args.get(7).map_or(250, |a| a.parse().expect("side"));
     let hi: f64 = args.get(6).map_or(500.0, |a| a.parse().expect("hi"));
     let next = Arc::new(AtomicU64::new(0));
     let end = Instant::now() + Duration::from_secs_f64(seconds);
@@ -167,7 +277,8 @@ fn main() {
                             ice_and_fire_referee::League::Bronze,
                         );
                         let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
-                        let mut openings = [opening(&mut rng), opening(&mut rng)];
+                        let vary = [rng.unit() < 0.5, rng.unit() < 0.5];
+                        let mut openings = [opening(&mut rng, vary[0]), opening(&mut rng, vary[1])];
                         let base: [f64; 2] =
                             std::array::from_fn(|_| lo * (hi / lo).powf(rng.unit()));
                         let mut rows: Vec<(usize, Vec<u8>)> = Vec::new();
@@ -189,9 +300,18 @@ fn main() {
                             } else {
                                 search::Limit { soft: None, hard: None, deep: None, max_evals: tries as u64 }
                             };
+                            if turn >= 6 {
+                                net::sample(rng.next());
+                            }
                             let thought = search::think(&state, limit, &mut openings[me]);
+                            if let Some(leaf) = net::sampled().filter(|l| l.outcome().is_none()) {
+                                let limit = search::Limit { soft: None, hard: None, deep: None, max_evals: side_tries };
+                                let seat = leaf.to_act();
+                                let found = search::think(&leaf, limit, &mut openings[seat]);
+                                rows.push((seat, record(&leaf, game as u32, true, found.score, true)));
+                            }
                             if turn >= 4 {
-                                rows.push((me, record(&state, game as u32, weak || cut, thought.score)));
+                                rows.push((me, record(&state, game as u32, weak || cut, thought.score, false)));
                             }
                             let commands: Vec<Command> = if cut {
                                 thought.commands.iter().copied().filter(|_| rng.unit() < 0.6).collect()
@@ -213,10 +333,10 @@ fn main() {
                         stats[2] += u64::from(result(0) == 1);
                         let mut file = out.lock().expect("lock");
                         for (i, (seat, mut row)) in rows.into_iter().enumerate() {
-                            row[292] = result(seat) as u8;
+                            row[300] = result(seat) as u8;
                             let left = ((n - i) as u16).to_le_bytes();
-                            row[294] = left[0];
-                            row[295] = left[1];
+                            row[302] = left[0];
+                            row[303] = left[1];
                             file.write_all(&row).expect("write");
                         }
                     }

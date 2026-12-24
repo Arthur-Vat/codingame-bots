@@ -590,7 +590,11 @@ impl Search {
         }
         let credit = self.credit(end);
         if memory.is_empty() {
-            return self.value(end).saturating_add(credit);
+            if let Some(net) = crate::net::get() {
+                return crate::net::after(net, end, self.me).saturating_add(credit);
+            }
+            crate::net::observe(&after_turn(end));
+            return eval(end, self.me).saturating_add(credit);
         }
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
@@ -629,6 +633,10 @@ impl Search {
     /// The evaluation of `state` for us, with the objectives' term of the
     /// guide (E077).
     fn value(&self, state: &State) -> i64 {
+        crate::net::observe(state);
+        if let Some(net) = crate::net::get() {
+            return crate::net::leaf(net, state, self.me);
+        }
         let base = match &self.style {
             Some(weights) => eval_with(state, self.me, weights),
             None => eval(state, self.me),

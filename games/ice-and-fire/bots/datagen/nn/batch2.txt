@@ -1,0 +1,16 @@
+h=32 ev=0 steps=60000 b=2048
+h=32 ev=1 steps=60000 b=2048
+h=16 ev=0 steps=60000 b=2048
+h=16 ev=1 steps=60000 b=2048
+h=64 d=32 ev=0 steps=60000 b=2048
+h=128 d=32 ev=0 steps=60000 b=2048
+h=128 d=32 ev=1 steps=60000 b=2048
+h=32 ev=0 lam=0.2 steps=60000 b=2048
+h=32 ev=0 pos=0 steps=60000 b=2048
+h=32 ev=0 pat=0 steps=60000 b=2048
+h=32 ev=0 exp=0 steps=60000 b=2048
+arch=cnn h=32 l=4 ev=0 steps=60000 b=512 minutes=240
+arch=cnn h=48 l=6 ev=1 steps=30000 b=512 minutes=240
+h=8 ev=0 steps=60000 b=2048
+h=32 d=8 ev=0 steps=60000 b=2048
+h=32 d=32 ev=0 steps=60000 b=2048

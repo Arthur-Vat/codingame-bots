@@ -253,19 +253,10 @@ run() {
     ;;
   net)
     (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-datagen)
-    python3 -m venv "$work/venv"
-    "$work/venv/bin/pip" install -q numpy jax optax
-    local batch gen seed line settings
-    batch="${CHECKED[1]}" gen="${CHECKED[3]}" seed="${CHECKED[5]}"
-    line="$(sed -n "$((shard + 1))p" "$src/games/ice-and-fire/bots/datagen/nn/$batch")"
-    read -r -a settings <<<"$line"
-    "$target_dir/release/ice-and-fire-datagen" "$work/data.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" >"$base.log"
-    {
-      cat "$base.log"
-      "$work/venv/bin/python" "$src/games/ice-and-fire/bots/datagen/nn/train.py" "$work/data.bin" base arch=base ev=1 steps=1500 b=4096 lr=0.02 out="$work"
-      timeout "$((STUDY_MINUTES - gen))"m "$work/venv/bin/python" "$src/games/ice-and-fire/bots/datagen/nn/train.py" "$work/data.bin" "$study-$shard" out="$work/out" "${settings[@]}"
-    } >"$base.md" 2>&1 || { tail -n 20 "$base.md"; die "net failed"; }
-    { echo "shard,line"; grep "^$study-$shard .*test\|^base .*test" "$base.md" | tr ',' ';' | sed "s/^/$shard,/"; } >"$base.csv"
+    local gen="${CHECKED[3]}" seed="${CHECKED[5]}" data="$src/games/ice-and-fire/bots/datagen/nn/play.net"
+    if [[ -f $data ]]; then export CG_NET="$data"; fi
+    "$target_dir/release/ice-and-fire-datagen" "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" 150 450 250 | tee "$base.md"
+    printf 'shard,positions\n%s,%s\n' "$shard" "$(($(stat -c %s "$work/out/data-$shard.bin") / 308))" >"$base.csv"
     ;;
   esac
   # The mark of a whole shard: `collect` reports a shard without it as
@@ -274,11 +265,27 @@ run() {
   echo "shard $shard of $shards: $(($(wc -l <"$base.csv") - 1)) rows in $base.csv"
 }
 
+# train K BATCH: fits line K (from 0) of BATCH on every target/data/data-*.bin.
+train() {
+  local k="$1" batch="$2" nn=games/ice-and-fire/bots/datagen/nn line settings files
+  line="$(sed -n "$((k + 1))p" "$nn/$batch")"
+  mkdir -p target/fit
+  [[ -n $line ]] || return 0
+  read -r -a settings <<<"$line"
+  python3 -m venv target/venv
+  target/venv/bin/pip install -q numpy jax optax
+  files="$(find target/data -name 'data-*.bin' | sort | paste -sd, -)"
+  timeout 330m target/venv/bin/python "$nn/train.py" "$files" "fit-$k" out=target/fit "${settings[@]}" 2>&1 | tee "target/fit/fit-$k.md"
+  echo "::notice title=fit $k::$(tail -n 1 "target/fit/fit-$k.md")"
+}
+
 collect() {
   [[ $# -eq 3 ]] || usage
   local study="$1" dir="$2" dest="$3"
   [[ " $STUDIES " == *" $study "* ]] || die "bad study"
   [[ -d $dir ]] || die "no directory $dir"
+  mkdir -p "$dest"
+  find "$dir" -name 'fit-*' -exec cp {} "$dest" \;
   local shards="${SHARDS:-0}" csv="$dest/$study.csv" header="" rows=0 found=() partial=() missing=() k file
   if ! [[ $shards =~ ^[1-9][0-9]?$ ]] || ((shards > MAX_SHARDS)); then
     die "SHARDS must be a number from 1 to $MAX_SHARDS"
@@ -359,6 +366,10 @@ run)
 collect)
   shift
   collect "$@"
+  ;;
+train)
+  shift
+  train "$@"
   ;;
 *) usage ;;
 esac

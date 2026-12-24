@@ -10,10 +10,10 @@ import sys, time, threading, queue, os
 import numpy as np
 import jax, jax.numpy as jnp, optax
 
-DT = np.dtype([('p', 'u1', (15, 18)), ('g', '<i2', (2,)), ('inc', '<i2', (2,)), ('turn', 'u1'), ('seat', 'u1'),
+DT = np.dtype([('p', 'u1', (15, 18)), ('g', '<i2', (2,)), ('inc', '<i2', (2,)), ('mar', '<i2', (2,)), ('cut', '<i2', (2,)), ('turn', 'u1'), ('seat', 'u1'),
                ('ev', '<i4'), ('score', '<i4'), ('game', '<u4'), ('res', 'i1'), ('exp', 'u1'), ('left', '<u2'),
-               ('fl', 'u1'), ('pad', 'V7')])
-assert DT.itemsize == 304, DT.itemsize
+               ('fl', 'u1'), ('pad', 'V3')])
+assert DT.itemsize == 308, DT.itemsize
 TYPES = 19  # 0 void, 1 neutral, 2 neutral spot, 3-10 mine (active empty, spot, inactive, tower, mine, L1, L2, L3), 11-18 theirs
 
 def planes(r):
@@ -53,16 +53,20 @@ def feats(r, cnn=False):
     iexp = t * 4 + rme.astype(np.int32) + 2 * rth
     s = r['turn'].astype(np.float32)
     g = np.stack([np.clip(r['g'][:, 0], 0, 120) / 20, np.clip(r['g'][:, 1], 0, 120) / 20, r['inc'][:, 0] / 10, r['inc'][:, 1] / 10,
-                  np.minimum(s, 30) / 10, r['seat'], np.ones(len(r))], 1).astype(np.float32)
+                  np.minimum(s, 30) / 10, r['seat'], np.ones(len(r)),
+                  np.clip(r['mar'][:, 0].astype(np.float32), -200, 100) / 50, np.clip(r['mar'][:, 1].astype(np.float32), -200, 100) / 50,
+                  np.minimum(r['cut'][:, 0], 80) / 20, np.minimum(r['cut'][:, 1], 80) / 20], 1).astype(np.float32)
     ev = np.clip(r['ev'], -600, 600).astype(np.float32) / 100
     big = np.stack([r['fl'] & 1, (r['fl'] >> 1) & 1 & ~(r['fl'] & 1)], 1).astype(np.float32)
-    y = (r['res'].astype(np.float32) + 1) / 2
+    y = (r['res'].astype(np.float32) + 1) / 2; side = (r['fl'] & 8) > 0
     sc = np.where(r['fl'] & 4, np.clip(r['score'], -900, 900) / 100., np.nan).astype(np.float32)
     x = np.zeros((1, 1), np.float32)
     if cnn:
         x = np.concatenate([(t[..., None] == np.arange(TYPES)), rme[..., None], rth[..., None]], -1).astype(np.float32).reshape(-1, 12, 12, TYPES + 2)
         x = np.where((rng.random(len(r)) < .5)[:, None, None, None], x.transpose(0, 2, 1, 3), x)
-    return dict(ipos=ipos, ipat=ipat, iexp=iexp, g=g, ev=ev, big=big, y=y, s=s, sc=sc, x=x)
+    return dict(side=side, ipos=ipos, ipat=ipat, iexp=iexp, g=g, ev=ev, big=big, y=y, s=s, sc=sc, x=x)
+
+G = 11
 
 def crelu(x): return jnp.clip(x, 0, 1)
 
@@ -71,15 +75,15 @@ def init(key, o):
     n = lambda shape, s: s * jax.random.normal(next(ks), shape)
     P = dict(e=jnp.full(8, 2. * o['ev']), bias=jnp.zeros(8), bigw=jnp.array([4., -4.]))
     if o['arch'] == 'emb':
-        P['gw'] = n((7, H), .1); P['hb'] = jnp.full(H, .5)
+        P['gw'] = n((G, H), .1); P['hb'] = jnp.full(H, .5)
         if o['pos']: P['pos'] = n((ORBITS * TYPES, H), .05)
         if o['pat']: P['pat'] = n((TYPES * PATS, H), .05)
         if o['exp']: P['exp'] = n((TYPES * 4, H), .05)
-        P['d0'] = n((H + 7, D), 1.4 / (H + 7) ** .5); P['d1'] = n((D,), .1 / D ** .5)
+        P['d0'] = n((H + G, D), 1.4 / (H + G) ** .5); P['d1'] = n((D,), .1 / D ** .5)
     if o['arch'] == 'cnn':
-        P['gw'] = n((7, H), .3); P['c0'] = n((3, 3, TYPES + 2, H), .3)
+        P['gw'] = n((G, H), .3); P['c0'] = n((3, 3, TYPES + 2, H), .3)
         for i in range(1, o['l']): P[f'c{i}'] = n((3, 3, H, H), 1. / (3 * H ** .5))
-        P['d0'] = n((3 * H + 7, 64), 1.4 / (3 * H + 7) ** .5); P['d1'] = n((64,), .1 / 8)
+        P['d0'] = n((3 * H + G, 64), 1.4 / (3 * H + G) ** .5); P['d1'] = n((64,), .1 / 8)
     return P
 
 def net(P, f, o):
@@ -107,11 +111,11 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=5, minutes=100., seed=0, out='.', wd=1e-4, test=60000)
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, tgt='score')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed'])
-    fs = [np.memmap(p, dtype=DT, mode='r', shape=(os.path.getsize(p) // 304,)) for p in paths]
+    fs = [np.memmap(p, dtype=DT, mode='r', shape=(os.path.getsize(p) // 308,)) for p in paths]
     tr = []; te = []
     for i, a in enumerate(fs):
         g = np.array(a['game']); keep = (np.array(a['turn']) >= o['lo'])
@@ -124,12 +128,23 @@ def main():
         parts = [np.array(fs[i][np.sort(ix[ix[:, 0] == i, 1])]) for i in range(len(fs)) if (ix[:, 0] == i).any()]
         return feats(np.concatenate(parts), cnn)
     P = init(jax.random.PRNGKey(o['seed']), o)
+    tau = lambda x: jnp.tanh(x / 3)
     def loss(P, f):
         z = net(P, f, o); y = f['y']
+        if o['tgt'] == 'score':
+            ok = (f['big'].sum(1) == 0) & ~jnp.isnan(f['sc'])
+            sq = jnp.where(ok, (tau(z) - tau(jnp.nan_to_num(f['sc']))) ** 2, 0.) * 10
+            if o['lam'] < 0: return sq
+            return (1 - o['lam']) * sq + o['lam'] * jnp.where(f['side'], 0., optax.sigmoid_binary_cross_entropy(P['kz'] * z, y))
         if o['lam'] > 0:
             t = jax.nn.sigmoid(1.6 * jnp.nan_to_num(f['sc'])); y = jnp.where(jnp.isnan(f['sc']), y, (1 - o['lam']) * y + o['lam'] * t)
         return optax.sigmoid_binary_cross_entropy(z, y)
-    tl = jax.jit(lambda P, f: optax.sigmoid_binary_cross_entropy(net(P, f, o), f['y']))
+    if o['tgt'] == 'score':
+        P['kz'] = jnp.array(2.); P['e'] = P['e'] / 2
+        base = lambda f, z: jnp.where((f['big'].sum(1) == 0) & ~jnp.isnan(f['sc']), (tau(z) - tau(jnp.nan_to_num(f['sc']))) ** 2, 0.) * 10
+        tl = jax.jit(lambda P, f: jnp.stack([base(f, net(P, f, o)), base(f, 1.35 * f['ev']), jnp.where((f['big'].sum(1) == 0) & ~f['side'], optax.sigmoid_binary_cross_entropy(P['kz'] * net(P, f, o), f['y']), 0.)]))
+    else:
+        tl = jax.jit(lambda P, f: optax.sigmoid_binary_cross_entropy(net(P, f, o), f['y']))
     tx = optax.adamw(optax.cosine_decay_schedule(o['lr'], o['steps']), weight_decay=o['wd']); st = tx.init(P)
     @jax.jit
     def step(P, st, f):
@@ -138,7 +153,12 @@ def main():
         ls = []; ss = []
         for i in range(0, len(te) - 1999, 2000):
             f = get(te[i:i + 2000]); ls.append(np.array(tl(P, f))); ss.append(f['s'])
-        l = np.concatenate(ls); s = np.concatenate(ss); out = [f'{l.mean():.4f}']
+        l = np.concatenate(ls, -1); s = np.concatenate(ss); out = [f'{l.mean():.4f}']
+        if l.ndim == 2:
+            out = [f'{l[0].mean():.4f} r2 {1 - l[0].mean() / l[1].mean():.3f} bce {l[2].mean():.4f}']
+            for a, b in [(5, 6), (7, 8), (9, 10), (11, 13), (14, 18), (19, 99)]:
+                m = (s >= a) & (s <= b); out.append(f'{a}-{b}:{l[0][m].mean():.4f}/{l[1][m].mean():.4f}')
+            return ' '.join(out)
         for a, b in [(5, 6), (7, 8), (9, 10), (11, 13), (14, 18), (19, 99)]:
             m = (s >= a) & (s <= b); out.append(f'{a}-{b}:{l[m].mean():.4f}')
         return ' '.join(out)
