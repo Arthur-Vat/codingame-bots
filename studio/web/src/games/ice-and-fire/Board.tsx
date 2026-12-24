@@ -274,7 +274,7 @@ function EditLayer({ frame, edit }: { frame: IceAndFireFrame; edit: EditProps })
         )}
         {edit.marked != null && (
           <rect
-            className="selected"
+            className="selected marked"
             x={edit.marked[0] + 0.04}
             y={edit.marked[1] + 0.04}
             width={0.92}

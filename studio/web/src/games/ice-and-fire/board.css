@@ -447,6 +447,16 @@
   color: #7fd17f;
 }
 
+/* With nothing to say it takes no room, not even the gap. */
+.turn-panel .guide:empty {
+  position: absolute;
+}
+
+/* The list says its refusals itself where it has the room (a phone's has not: app.css). */
+.turn-panel .refusal {
+  display: none;
+}
+
 .turn-panel .guide {
   margin: 0;
   color: var(--muted, #8b8885);

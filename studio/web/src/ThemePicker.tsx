@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { setGameTheme, useGameTheme, type ThemeKind } from './gameThemes';
 import { themesFor } from './games/themeChoices';
@@ -44,6 +44,18 @@ export function ThemePicker({ gameId }: { gameId: string }) {
   );
 }
 
+/** Tab goes round the dialog's buttons: past the last comes the first, and the other way round. */
+function keepInside(event: KeyboardEvent<HTMLElement>) {
+  const buttons = event.currentTarget.querySelectorAll('button');
+  const first = buttons[0];
+  const last = buttons[buttons.length - 1];
+  const at = document.activeElement;
+  const past = event.shiftKey ? at === first || at === event.currentTarget : at === last;
+  if (!past) return;
+  event.preventDefault();
+  (event.shiftKey ? last : first)?.focus();
+}
+
 function Gallery({ id, gameId, onClose }: { id: string; gameId: string; onClose: () => void }) {
   const chosen = useGameTheme(gameId);
   const offered = themesFor(gameId);
@@ -62,12 +74,14 @@ function Gallery({ id, gameId, onClose }: { id: string; gameId: string; onClose:
         id={id}
         className="theme-panel"
         role="dialog"
+        aria-modal="true"
         aria-label="Theme"
         tabIndex={-1}
         onKeyDown={(event) => {
           // The page's keys (End turn, undo, the steps) do not act from here.
           event.stopPropagation();
           if (event.key === 'Escape') onClose();
+          if (event.key === 'Tab') keepInside(event);
         }}
       >
         <header>

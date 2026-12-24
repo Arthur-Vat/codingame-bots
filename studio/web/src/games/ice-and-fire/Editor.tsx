@@ -81,9 +81,11 @@ interface Editor {
   verdicts: PreviewReply | null;
   checking: boolean;
   error: string | null;
-  /** The action whose cell is marked on the map, by its key in the list. */
-  marked: number | null;
-  mark: (key: number | null) => void;
+  /** The action pressed in the list, by its key: its cell stays marked on the map. */
+  pinned: number | null;
+  pin: (key: number | null) => void;
+  /** Marks the cell of the action under the mouse, while it is there. */
+  point: (key: number | null) => void;
   edit: EditProps;
   act: (action: ListAction) => void;
   end: () => void;
@@ -118,7 +120,8 @@ export function FreeTurn(props: FreeTurnProps) {
   const [preview, setPreview] = useState<{ answer: string; reply: PreviewReply } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState('');
-  const [marked, setMarked] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<number | null>(null);
+  const [pointed, setPointed] = useState<number | null>(null);
   // A new turn starts with an empty list (adjusted while rendering, once per turn).
   const [seenTurn, setSeenTurn] = useState(turnId);
   if (seenTurn !== turnId) {
@@ -131,7 +134,8 @@ export function FreeTurn(props: FreeTurnProps) {
     setPreview(null);
     setError(null);
     setAsked('');
-    setMarked(null);
+    setPinned(null);
+    setPointed(null);
   }
 
   const sequencer = useMemo(
@@ -164,7 +168,8 @@ export function FreeTurn(props: FreeTurnProps) {
     const next = listReducer(list, action);
     setList(next);
     setPicker(null);
-    setMarked(null);
+    setPinned(null);
+    setPointed(null);
     const answer = answerOf(next.entries);
     if (answer === '') {
       sequencer.cancel();
@@ -276,6 +281,7 @@ export function FreeTurn(props: FreeTurnProps) {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
+  const marked = pointed ?? pinned;
   const markedText = list.entries.find((entry) => entry.key === marked)?.text;
   const edit: EditProps = {
     start,
@@ -307,8 +313,9 @@ export function FreeTurn(props: FreeTurnProps) {
     verdicts: current,
     checking: asked !== '',
     error,
-    marked,
-    mark: setMarked,
+    pinned,
+    pin: setPinned,
+    point: setPointed,
     edit,
     act,
     end,
@@ -316,20 +323,30 @@ export function FreeTurn(props: FreeTurnProps) {
   return <Ctx.Provider value={ready ? editor : null}>{children}</Ctx.Provider>;
 }
 
-/** One line of help under the turn's actions: why the last refused one was, else what to do next. */
+/** One line of help under the turn's actions: what to do next. */
 function guideOf(editor: Editor): string {
-  const { list, verdicts, shown, edit } = editor;
-  if (edit.selected !== null) return 'Pick the cell to move it to.';
-  for (let index = list.entries.length - 1; index >= 0; index--) {
-    const entry = list.entries[index];
-    const verdict = verdictAt(list.entries, verdicts, index);
-    if (entry !== undefined && verdict !== null && !verdict.ok) {
-      return `${labelOf(entry.text)} is refused and left out: ${explainReason(shown, entry.text, verdict.reason)}`;
-    }
-  }
-  return list.entries.length === 0
+  if (editor.edit.picker !== null) return '';
+  if (editor.edit.selected !== null) return 'Pick the cell to move it to.';
+  return editor.list.entries.length === 0
     ? 'Pick one of your units to move it, or a cell to train or build there.'
     : '';
+}
+
+/**
+ * Why an action was refused, for a phone, whose chips have no room for it: the action pressed, else
+ * the last refused one. Empty when there is none, or while a cell's choices take the room.
+ */
+function refusalOf(editor: Editor): string {
+  const { list, verdicts, shown, edit, pinned } = editor;
+  if (edit.picker !== null || edit.selected !== null) return '';
+  const refused = list.entries.flatMap((entry, index) => {
+    const verdict = verdictAt(list.entries, verdicts, index);
+    return verdict === null || verdict.ok ? [] : [{ entry, reason: verdict.reason }];
+  });
+  const said = refused.find(({ entry }) => entry.key === pinned) ?? refused.at(-1);
+  return said === undefined
+    ? ''
+    : `${labelOf(said.entry.text)} is left out: ${explainReason(shown, said.entry.text, said.reason)}`;
 }
 
 /**
@@ -342,7 +359,6 @@ export function TurnPanel() {
   if (editor === null || !editor.editable) return null;
   const { list, verdicts, shown, seat, start, edit } = editor;
   const accepted = acceptedAnswer(list.entries, verdicts);
-  const guide = guideOf(editor);
   return (
     <section className="panel turn-panel" aria-label="Your turn">
       <h3>Your turn as {seatName(seat)}</h3>
@@ -362,15 +378,14 @@ export function TurnPanel() {
           {editor.error}
         </p>
       )}
-      {edit.picker !== null ? (
-        <PickerRow picker={edit.picker} seat={seat} edit={edit} />
-      ) : (
-        guide !== '' && (
-          <p className="guide" aria-live="polite">
-            {guide}
-          </p>
-        )
-      )}
+      {edit.picker !== null && <PickerRow picker={edit.picker} seat={seat} edit={edit} />}
+      {/* Always there, so that a screen reader hears its text change. */}
+      <p className="guide" aria-live="polite">
+        {guideOf(editor)}
+      </p>
+      <p className="guide refusal" aria-hidden="true">
+        {refusalOf(editor)}
+      </p>
       <div className="row">
         <button
           type="button"
@@ -405,7 +420,7 @@ export function TurnPanel() {
 
 /** The turn's actions in order: each with its piece, its cell, its verdict and a button to remove it. Pointing at one, or pressing it, marks its cell on the map. */
 function ActionList({ editor }: { editor: Editor }) {
-  const { list, verdicts, shown, seat, start, marked, mark } = editor;
+  const { list, verdicts, shown, seat, start, pinned, pin, point } = editor;
   const pieces = pieceThemeOf(useGameTheme('ice-and-fire').pieces).id;
   const box = useRef<HTMLOListElement>(null);
   const count = list.entries.length;
@@ -428,10 +443,10 @@ function ActionList({ editor }: { editor: Editor }) {
               type="button"
               className="what"
               title={entry.text}
-              aria-pressed={marked === entry.key}
-              onClick={() => mark(marked === entry.key ? null : entry.key)}
-              onPointerEnter={(event) => event.pointerType === 'mouse' && mark(entry.key)}
-              onPointerLeave={(event) => event.pointerType === 'mouse' && mark(null)}
+              aria-pressed={pinned === entry.key}
+              onClick={() => pin(pinned === entry.key ? null : entry.key)}
+              onPointerEnter={(event) => event.pointerType === 'mouse' && point(entry.key)}
+              onPointerLeave={(event) => event.pointerType === 'mouse' && point(null)}
             >
               {piece !== null && <img src={pieceUrl(pieces, pieceName(piece, seat))} alt="" />}
               <span className="long">{labelOf(entry.text)}</span>

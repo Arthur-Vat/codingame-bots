@@ -1999,12 +1999,25 @@ html {
     display: inline;
   }
 
-  .game.play .turn-list .ok,
-  .game.play .turn-list .reason {
+  .game.play .turn-list .ok {
     display: none;
   }
 
-  /* One line of help, or the reason of a refusal (two lines at most). */
+  /* A chip has no room for the reason of a refusal: the line under the chips says it. */
+  .game.play .turn-list .reason {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .game.play .turn-panel .refusal {
+    color: #ff8a7f;
+  }
+
+  /* The line of help, or the reason (three lines at most). */
   .game.play .turn-panel .guide {
     padding: 2px 4px;
     display: -webkit-box;
@@ -2341,6 +2354,13 @@ html {
   }
 }
 
+/* A small phone held sideways: End turn leaves no room for the names under the bar's icons. */
+@media (max-width: 739px) and (max-height: 520px) and (orientation: landscape) {
+  .takes-turns .phone-bar .btn small {
+    display: none;
+  }
+}
+
 /* A phone held sideways: the board takes the height at the left; the strips, the turn and the bar
    are stacked right of it. */
 @media (max-width: 1000px) and (max-height: 520px) and (orientation: landscape) {
@@ -2444,6 +2464,7 @@ html {
 /* The players' strips: an avatar, the name, the game's figures as chips with icons, the clock, on
    a card with an edge in the side's colour. */
 .game.play .player {
+  container: strip / inline-size;
   position: relative;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -2782,6 +2803,84 @@ html {
   .game.play {
     grid-template-columns: minmax(0, var(--row-max)) 372px;
     gap: 0 24px;
+  }
+}
+
+/* A narrow strip (a small or low window) has a phone's sizes, so that the name keeps its room. */
+@media (min-width: 1001px), (min-width: 801px) and (min-height: 521px) {
+  @container strip (max-width: 520px) {
+    .game.play .player .avatar,
+    .game.play .player .chip {
+      width: 44px;
+      height: 44px;
+    }
+
+    .game.play .player .who {
+      gap: 8px;
+    }
+
+    .game.play .player .stats {
+      gap: 4px;
+    }
+
+    .game.play .player .stat {
+      padding: 2px 4px;
+      background: none;
+      font-size: 15px;
+    }
+
+    .game.play .player .clock {
+      min-width: 0;
+      padding: 3px 8px;
+      font-size: 19px;
+    }
+  }
+
+  @container strip (max-width: 350px) {
+    .game.play .player .avatar,
+    .game.play .player .chip {
+      width: 36px;
+      height: 36px;
+    }
+
+    .game.play .player .stats {
+      gap: 0;
+    }
+
+    .game.play .player .stat {
+      padding-inline: 3px;
+      font-size: 14px;
+    }
+
+    .game.play .player .clock {
+      padding-inline: 6px;
+      font-size: 16px;
+    }
+  }
+
+  @container strip (max-width: 310px) {
+    .game.play .player .avatar,
+    .game.play .player .chip {
+      width: 26px;
+      height: 26px;
+    }
+
+    .game.play .player .who {
+      gap: 5px;
+    }
+
+    .game.play .player .stats {
+      margin-inline: -4px;
+    }
+
+    .game.play .player .stat {
+      padding-inline: 1px;
+      font-size: 13px;
+    }
+
+    .game.play .player .clock {
+      padding-inline: 3px;
+    }
   }
 }
 

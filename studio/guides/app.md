@@ -36,7 +36,7 @@ The **turn editor** (code in `web/src/games/ice-and-fire/`):
 
 - Click a unit that can move, then a cell, to add `MOVE id x y`. Click elsewhere for training or building; a button is disabled when the previewed gold is short.
 - After every change the whole list goes to `POST /api/sessions/{id}/preview` (one request at a time, older answers dropped). The board shows the previewed position, and each row shows a tick or a cross with the referee's reason.
-- Pointing at a listed action, or pressing it, marks its cell on the map. On a phone the actions are chips (piece, cell, a cross to remove it) above the choices of the cell tapped; the reason of a refusal is on the line under them.
+- Pointing at a listed action marks its cell on the map; pressing it keeps the mark. On a phone the actions are chips (piece, cell, a cross to remove it) above the choices of the cell tapped. Between two choices, the line under them says why an action was refused: the one pressed, else the last refused.
 - A refused action stays until deleted. End turn (or Enter) sends only the accepted commands; an empty list sends the wait after a confirmation.
 - Keys: arrows move a cell cursor, Enter clicks, 1 2 3 pick the training level, Escape unselects, Ctrl+Z or Backspace undoes.
 - The costs shown before a click come from `games/ice-and-fire/RULES.md`; everything else comes from the preview.
