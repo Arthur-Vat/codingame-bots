@@ -39,7 +39,12 @@ fn the_weights_are_read_to_the_last_byte() {
     assert_eq!(bytes.next(), None);
     assert!(net.out.iter().any(|w| *w != 0.0));
     // No weight of a cell is at the end of its range: none was cut there.
-    let largest = net.cells.iter().flatten().map(|w| w.unsigned_abs()).max();
+    let largest = net
+        .cells
+        .iter()
+        .flat_map(|row| &row.0)
+        .map(|w| w.unsigned_abs())
+        .max();
     assert!(
         largest.is_some_and(|w| w < i16::MAX as u16 / 2),
         "{largest:?}"

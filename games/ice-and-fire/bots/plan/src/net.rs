@@ -46,13 +46,20 @@ const WIN_NOW: i64 = 1000;
 /// Points a unit of the network's output is worth.
 const POINTS: f32 = 80.0;
 
+/// The weights of a cell of a bitboard for the first layer's units, aligned
+/// so that SSE2 adds them straight from memory.
+#[derive(Clone, Copy)]
+#[repr(align(16))]
+struct Row([i16; HIDDEN]);
+
 /// The weights, decoded.
 struct Net {
     /// The first layer's, for each bitboard and orbit of cells: a table of
     /// half a megabyte, whose reads are a good part of a score's time.
-    cells: Vec<[i16; HIDDEN]>,
-    /// The orbit of each cell.
-    orbit: [u8; CELLS],
+    cells: Vec<Row>,
+    /// The orbit of each cell as each seat sees it, seat 1 from the other
+    /// corner.
+    orbit: [[u8; CELLS]; 2],
     globals: [[f32; HIDDEN]; GLOBALS],
     base: [f32; HIDDEN],
     /// The second layer's, for the first's units then the numbers.
@@ -102,19 +109,19 @@ impl Net {
         let cells = (0..PLANES * ORBITS)
             .map(|i| {
                 let (plane, at) = (i / ORBITS, i % ORBITS);
-                std::array::from_fn(|unit| {
+                Row(std::array::from_fn(|unit| {
                     let sum: f32 = (0..RANKS)
                         .map(|r| {
                             of_cell[r * ORBITS + at] * of_plane[(plane * RANKS + r) * HIDDEN + unit]
                         })
                         .sum();
                     (sum * ONE).round() as i16
-                })
+                }))
             })
             .collect();
         Net {
             cells,
-            orbit,
+            orbit: [orbit, std::array::from_fn(|cell| orbit[CELLS - 1 - cell])],
             globals: std::array::from_fn(|k| std::array::from_fn(|i| globals[k * HIDDEN + i])),
             base: std::array::from_fn(|i| base[i]),
             dense: std::array::from_fn(|k| std::array::from_fn(|i| dense[k * DENSE + i])),
@@ -261,6 +268,18 @@ fn globals(state: &State, margins: [i64; 2], [rx, ry]: [Bits; 2]) -> [f32; GLOBA
     ]
 }
 
+/// Calls `visit` with each cell of `cells`: [`Bits::iter`] without an
+/// iterator's state, which stays in memory here.
+#[inline(always)]
+fn for_each(cells: Bits, mut visit: impl FnMut(usize)) {
+    for (limb, mut word) in cells.words().into_iter().enumerate() {
+        while word != 0 {
+            visit(limb * 48 + word.trailing_zeros() as usize);
+            word &= word - 1;
+        }
+    }
+}
+
 impl Net {
     /// The network's score, in points, of `state`, the start of the turn of
     /// the side to act, for it, and the margins of that side and of the
@@ -274,33 +293,34 @@ impl Net {
         let numbers = globals(state, [ours, theirs], [rx, ry]);
         let new = planes(state, [rx, ry]);
         let mut hidden = self.base;
+        let orbit = &self.orbit[me];
         LASTS.with(|lasts| {
             let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
+            // A copy that the compiler keeps in registers.
+            let mut sums = last.sums;
             for ((old, new), rows) in last
                 .planes
                 .iter_mut()
                 .zip(&new)
-                .zip(self.cells.chunks(ORBITS))
+                .zip(self.cells.chunks_exact(ORBITS))
             {
-                if old == new {
+                let (come, gone) = (new.and_not(*old), old.and_not(*new));
+                if (come | gone).is_empty() {
                     continue;
                 }
-                let row = |cell: usize| {
-                    let cell = if me == 0 { cell } else { CELLS - 1 - cell };
-                    &rows[usize::from(self.orbit[cell])]
-                };
-                for cell in new.and_not(*old).iter() {
-                    for (sum, weight) in last.sums.iter_mut().zip(row(cell)) {
+                for_each(come, |cell| {
+                    for (sum, weight) in sums.iter_mut().zip(&rows[usize::from(orbit[cell])].0) {
                         *sum = sum.wrapping_add(*weight);
                     }
-                }
-                for cell in old.and_not(*new).iter() {
-                    for (sum, weight) in last.sums.iter_mut().zip(row(cell)) {
+                });
+                for_each(gone, |cell| {
+                    for (sum, weight) in sums.iter_mut().zip(&rows[usize::from(orbit[cell])].0) {
                         *sum = sum.wrapping_sub(*weight);
                     }
-                }
+                });
                 *old = *new;
             }
+            last.sums = sums;
             for (unit, sum) in hidden.iter_mut().zip(&last.sums) {
                 *unit += f32::from(*sum) / ONE;
             }
