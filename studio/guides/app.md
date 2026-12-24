@@ -24,7 +24,7 @@ A finished game has the same playback bar in the Play tab and on the analysis bo
 
 - **Positions.** Ultimate Tic-Tac-Toe has one per move. A Code of Ice and Fire has one per action that changed the board, then "End of turn" when the next side's start of turn changes it too (a cut-off unit dies).
 - **Marks.** The marks of the action shown (arrow, circle, dashed square, cross) are at full strength; those of the turn's earlier actions are faded, so the turn's last position shows it whole.
-- **Keys.** ← → step, Home End jump, Space plays or pauses, also with the slider focused.
+- **Keys.** ← → step, Home End jump, Space plays or pauses, also with the slider focused. Taking hold of the slider pauses.
 - **Speed.** The whole game lasts 120 s at 1×, but a position never less than 400 ms, so a game of more than 300 actions lasts longer.
 
 ### History tab

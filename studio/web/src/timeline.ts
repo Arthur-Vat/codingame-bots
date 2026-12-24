@@ -68,10 +68,14 @@ export interface CaptionGame {
 
 /**
  * The line that says where the board is: "Turn 12 · Red · 2 of 6 · Train level 1 at (3, 4)" for a
- * game seen action by action, else "Move 12 of 57". The turns are numbered as the move list's rows.
+ * game seen action by action, else "Move 12 of 57". The turns are numbered as the move list's rows,
+ * and the moves of an opening are counted as the list counts them.
  */
 export function captionOf(timeline: Timeline, position: number, game: CaptionGame): string {
-  if (!timeline.byAction) return `Move ${position} of ${Math.max(0, lastPosition(timeline))}`;
+  if (!timeline.byAction) {
+    const { openingTurns } = game;
+    return `Move ${openingTurns + position} of ${openingTurns + Math.max(0, lastPosition(timeline))}`;
+  }
   const shown = timeline.positions[position];
   if (shown === undefined || shown.turnFrame === 0) return 'Start';
   const turn = turnOfFrame(shown.turnFrame, game.openingTurns);

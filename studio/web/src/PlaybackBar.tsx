@@ -46,7 +46,7 @@ export function PlaybackBar({
         <div className="timeline-caption" title={caption}>
           {caption}
         </div>
-        {/* The page's keys move it (usePlayback.ts). */}
+        {/* The page's keys move it (usePlayback.ts). Taking hold of it pauses the playback. */}
         <input
           type="range"
           aria-label="Position in the game"
@@ -57,6 +57,9 @@ export function PlaybackBar({
           value={cursor}
           disabled={most === 0}
           style={{ '--filled': filled } as CSSProperties}
+          onPointerDown={() => {
+            if (playing) onToggle();
+          }}
           onChange={(event) => onGoto(event.target.valueAsNumber)}
         />
       </div>

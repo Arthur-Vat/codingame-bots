@@ -70,6 +70,13 @@ describe('captionOf', () => {
     expect(captionOf(timeline, 0, game)).toBe('Move 0 of 2');
     expect(captionOf(timeline, 2, game)).toBe('Move 2 of 2');
     expect(captionOf(timelineOf('uttt', []), 0, game)).toBe('Move 0 of 0');
+    // With an opening of two moves, frame 0 is the position after them.
+    const opened = { gameId: 'uttt', turns: turns(4), openingTurns: 2 };
+    expect([0, 1, 2].map((at) => captionOf(timeline, at, opened))).toEqual([
+      'Move 2 of 4',
+      'Move 3 of 4',
+      'Move 4 of 4',
+    ]);
   });
 
   it('names the turn, the side, the action and its place in the turn', () => {

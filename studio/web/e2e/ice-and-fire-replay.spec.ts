@@ -118,11 +118,15 @@ test('the slider goes through the actions by mouse and by keys, one position at 
   await page.keyboard.press('Space');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 
-  // Dragging moves the board live, before the button is released.
+  // Taking hold of the slider pauses, and dragging it moves the board live, before the button is
+  // released.
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
   const box = (await slider(page).boundingBox())!;
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + 12, y);
   await page.mouse.down();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   await page.mouse.move(box.x + box.width / 2, y, { steps: 5 });
   const middle = await at(page);
   expect(Math.abs(middle - last / 2)).toBeLessThanOrEqual(2);
