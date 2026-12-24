@@ -174,7 +174,7 @@ const REPLAN_FROM: u32 = 0;
 /// distance capped at 8, so that the opening heads for the whole frontier,
 /// both flanks, rather than one (caps 4 and 12 did as well). E189: cap 6,
 /// with the rest of E188's low corner.
-const ORDER: Order = Order::Frontier { cap: 6 };
+const ORDER: Order = Order::Frontier { cap: 9 };
 
 /// The opening uses a mine spot only when the enemy's territory is more than
 /// this many steps from it: `u8::MAX`, so it builds no mine (E034; v003's
@@ -184,7 +184,7 @@ const OPENING_SAFE_SPOT: u8 = u8::MAX;
 /// How much less a cell is worth to the opening's moves and trainings for
 /// each of our units next to it (E051): 0 in v022; 2 won the screening (4
 /// did less, 8 and 16 lost). E189: 1, with the rest of E188's low corner.
-const OPENING_CROWD: i64 = 1;
+const OPENING_CROWD: i64 = 2;
 
 /// E133: whom the opening picks the tie order for, raw or mirrored, by a
 /// playout of both sides' greedy openings up to the handover (the order with
