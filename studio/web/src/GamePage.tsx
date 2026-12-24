@@ -18,7 +18,6 @@ import { botsPlaying, unplayedView } from './botGame';
 import { PlayingOverlay } from './PlayingOverlay';
 import { downloadText, errorMessage, typesText } from './browser';
 import { BoardSlot } from './BoardSlot';
-import ThemeSettings from './ThemeSettings';
 import { clockSeed } from './setup';
 import {
   emptyFrameFor,
@@ -31,6 +30,7 @@ import {
   seatStats,
   turnCounters,
 } from './games/registry';
+import { BackIcon, ForwardIcon, OptionsIcon, TakebackIcon } from './Icons';
 import { Controls, EndBlock, MoveList, PlayerStrip, Row } from './GameTable';
 import type { GamesState } from './hooks';
 import { ServerNotice } from './HomePage';
@@ -442,6 +442,8 @@ export function GamePage({
   const free = game?.free_turns === true ? ownEntry(freeTurns, gameId) : undefined;
   const humanSeat = shownSession?.to_act[0];
   const turnPanel = free === undefined ? null : <free.Panel />;
+  // A game whose turns are written in a panel has End turn in the phone's bar while it runs.
+  const takesTurns = free !== undefined && !over && mode !== null && mode !== 'bots';
   const Stats = ownEntry(seatStats, gameId);
   const statsOf = (seat: number) =>
     Stats === undefined || frame === undefined ? undefined : (
@@ -468,7 +470,7 @@ export function GamePage({
         </div>
       )}
       <main
-        className={`wrap game play tab-${panelTab}${menuOpen ? ' menu-open' : ''}${session === null ? ' no-game' : ''}`}
+        className={`wrap game play tab-${panelTab}${menuOpen ? ' menu-open' : ''}${session === null ? ' no-game' : ''}${over ? ' over' : ''}${takesTurns ? ' takes-turns' : ''}`}
         hidden={!active}
         data-testid="play-tab"
       >
@@ -499,19 +501,6 @@ export function GamePage({
             </BoardSlot>
           </div>
           {strip(bottom)}
-          {over ? (
-            <PlaybackBar
-              cursor={playback.cursor}
-              last={latest}
-              playing={playback.playing}
-              speed={playback.speed}
-              onGoto={playback.goto}
-              onToggle={playback.toggle}
-              onSpeed={playback.setSpeed}
-            />
-          ) : (
-            <div className="playback" data-testid="playback-slot" hidden />
-          )}
         </section>
 
         <aside className="side side-right">
@@ -578,7 +567,6 @@ export function GamePage({
                   onChange={(event) => setCoordinates(event.target.checked)}
                 />
               </label>
-              <ThemeSettings gameId={gameId} />
               <p className="hint">
                 {over
                   ? 'Keys: ← → step, Home/End jump, Space plays.'
@@ -627,6 +615,19 @@ export function GamePage({
               />
             )}
           </section>
+          {over ? (
+            <PlaybackBar
+              cursor={playback.cursor}
+              last={latest}
+              playing={playback.playing}
+              speed={playback.speed}
+              onGoto={playback.goto}
+              onToggle={playback.toggle}
+              onSpeed={playback.setSpeed}
+            />
+          ) : (
+            <div className="playback" data-testid="playback-slot" hidden />
+          )}
         </aside>
         {/* On a phone the game's turn counter sits at the right end of the top bar. */}
         {counter !== null && (
@@ -635,9 +636,9 @@ export function GamePage({
             {counter}
           </span>
         )}
-        {/* On a phone: the tab bar along the bottom of the screen, with the menu (Options), the steps
-            back and forward and Takeback, each an icon over its name. The turn's buttons, or the
-            playback, are just above it. */}
+        {/* On a phone: the bar along the bottom of the screen, with the menu (Options), the steps back
+            and forward and Takeback, each an icon over its name. End turn, or the playback of a
+            finished game, is in the same bar, right of them. */}
         <div className="phone-bar">
           <button
             type="button"
@@ -646,7 +647,7 @@ export function GamePage({
             aria-controls="play-menu"
             onClick={toggleMenu}
           >
-            <span aria-hidden="true">☰</span>
+            <OptionsIcon />
             <small>Options</small>
           </button>
           {!over && (
@@ -658,7 +659,7 @@ export function GamePage({
                 disabled={latest < 1 || shown <= 0}
                 onClick={() => step('ArrowLeft')}
               >
-                <span aria-hidden="true">◀</span>
+                <BackIcon />
                 <small>Back</small>
               </button>
               <button
@@ -668,7 +669,7 @@ export function GamePage({
                 disabled={atLatest}
                 onClick={() => step('ArrowRight')}
               >
-                <span aria-hidden="true">▶</span>
+                <ForwardIcon />
                 <small>Forward</small>
               </button>
               {mode !== null && mode !== 'bots' && (
@@ -679,11 +680,14 @@ export function GamePage({
                   disabled={controls.takebackTo === null}
                   onClick={takeback}
                 >
-                  <span aria-hidden="true">↶</span>
+                  <TakebackIcon />
                   <small>Take back</small>
                 </button>
               )}
             </>
+          )}
+          {takesTurns && shownSession?.status === 'bot_thinking' && (
+            <span className="phone-status">Thinking…</span>
           )}
         </div>
         {menuOpen && (

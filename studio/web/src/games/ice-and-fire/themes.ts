@@ -66,6 +66,30 @@ export function groundUrl(theme: string, name: string): string {
   return ASSETS[`./themes/boards/${theme}/${name}.svg`] ?? '';
 }
 
+/** The drawings that show a pieces' theme in the gallery: an HQ and a unit, one of each side. */
+export const piecesPreview = (theme: string): string[] => [
+  pieceUrl(theme, 'hq-fire'),
+  pieceUrl(theme, 'unit-ice-2'),
+];
+
+/** The drawings that show a board's theme in the gallery: a corner of a map, four cells by three. */
+export const boardPreview = (theme: string): string[] => {
+  const ground: Record<string, string> = {
+    f: 'ground-fire',
+    i: 'ground-ice',
+    n: 'ground-neutral',
+    m: 'ground-mine-spot',
+    v: 'ground-void',
+  };
+  return [...'ffnvfnmivnii'].map((cell) => groundUrl(theme, ground[cell] ?? 'ground-neutral'));
+};
+
+/** The file name of a side's piece, from its name without the side (`unit-2`, `mine`). */
+export const pieceName = (piece: string, side: 0 | 1): string =>
+  piece.startsWith('unit-')
+    ? `unit-${sideName(side)}-${piece.slice(5)}`
+    : `${piece}-${sideName(side)}`;
+
 /** What decides a cell's ground. */
 export interface GroundCell {
   void: boolean;

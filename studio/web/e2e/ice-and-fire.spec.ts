@@ -145,18 +145,23 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   expect(top!.y + top!.height).toBeLessThanOrEqual(map!.y);
   expect(bottom!.y).toBeGreaterThanOrEqual(map!.y + map!.height);
   await expect(page.getByLabel('Moves', { exact: true })).toBeHidden();
-  // End turn is large, across the screen just above the tab bar at the bottom.
+  // One bar at the bottom: its buttons, with their names under their icons, then End turn, large,
+  // at its right.
   const end = await panel.getByRole('button', { name: 'End turn' }).boundingBox();
   const bar = await page.locator('.phone-bar').boundingBox();
-  expect(end!.y + end!.height).toBeLessThanOrEqual(bar!.y);
-  expect(end!.y).toBeGreaterThan(bottom!.y + bottom!.height);
-  expect(end!.width).toBeGreaterThan(390 / 2);
+  const last = await page.getByRole('button', { name: 'Take back the last turn' }).boundingBox();
+  expect(bar!.y).toBeGreaterThan(bottom!.y + bottom!.height);
   expect(bar!.y + bar!.height).toBeLessThanOrEqual(844);
-  // The tab bar's buttons have their names under their icons.
+  expect(end!.y).toBeGreaterThanOrEqual(bar!.y);
+  expect(end!.x).toBeGreaterThanOrEqual(last!.x + last!.width);
+  expect(end!.x + end!.width).toBeLessThanOrEqual(390);
+  expect(end!.y + end!.height).toBeLessThanOrEqual(844);
+  expect(end!.width).toBeGreaterThan(390 / 3);
+  expect(end!.height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('.phone-bar')).toContainText('Options');
-  // Nothing of the turn reaches under End turn, and the bar's steps are not covered.
+  // Nothing of the turn reaches under the bar, and the bar's steps are not covered.
   const turn = await panel.boundingBox();
-  expect(turn!.y + turn!.height).toBeLessThanOrEqual(end!.y);
+  expect(turn!.y + turn!.height).toBeLessThanOrEqual(bar!.y);
   const onTop = (label: string) =>
     page.evaluate<boolean>(`(() => {
       const button = document.querySelector('[aria-label="${label}"]');
@@ -186,13 +191,46 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   await expect(page.locator('.iaf-picker')).toBeHidden();
   const row = await actions.boundingBox();
   expect(row!.y).toBeGreaterThanOrEqual(bottom!.y + bottom!.height);
-  expect(row!.y + row!.height).toBeLessThanOrEqual(end!.y);
+  expect(row!.y + row!.height).toBeLessThanOrEqual(bar!.y);
   expect(await fits()).toBe(true);
   await actions.getByRole('button', { name: /^Level 1 at 1, 0/ }).click();
   await expect(actions).toBeHidden();
-  await expect(panel.getByRole('list', { name: 'Actions of this turn' })).toBeVisible();
+  const listed = panel.getByRole('list', { name: 'Actions of this turn' });
+  await expect(listed).toBeVisible();
   // Our gold counts the training.
   await expect(ours.getByRole('img', { name: /gold/ })).not.toHaveAttribute('aria-label', gold!);
+
+  // The listed actions and a cell's choices are in view together, whole, also when the browser's
+  // own bars leave a short screen.
+  for (const height of [844, 664, 640]) {
+    await page.setViewportSize({ width: 390, height });
+    const board = await page.getByRole('application', { name: /^Turn editor map/ }).boundingBox();
+    const step = board!.width / 12;
+    await page.mouse.click(board!.x + 0.5 * step, board!.y + 1.5 * step);
+    const choices = page.getByRole('group', { name: 'Actions at 0, 1' });
+    await expect(choices).toBeVisible();
+    // The chip and the row slide in: their places count once they are still.
+    await expect
+      .poll(
+        async () => {
+          const chip = await listed.getByRole('listitem').first().boundingBox();
+          const pieces = await choices.boundingBox();
+          const strip = await ours.boundingBox();
+          const foot = await page.locator('.phone-bar').boundingBox();
+          return (
+            chip!.y >= strip!.y + strip!.height &&
+            chip!.height >= 40 &&
+            chip!.y + chip!.height <= pieces!.y &&
+            pieces!.y + pieces!.height <= foot!.y
+          );
+        },
+        { message: `at ${height} px` },
+      )
+      .toBe(true);
+    expect(await fits()).toBe(true);
+    await choices.getByRole('button', { name: 'Close the actions' }).click();
+    await expect(choices).toBeHidden();
+  }
 
   // On the narrowest phones nothing is clipped: each part of the top bar and of the strips ends
   // inside its box (both hide what overflows, so the page itself would not scroll).
@@ -240,7 +278,7 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   const options = page.getByRole('button', { name: 'Options' });
   await options.click();
   await expect(options).toHaveAttribute('aria-expanded', 'true');
-  await page.getByRole('button', { name: '⚑ Resign' }).click();
+  await page.getByRole('button', { name: 'Resign', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm resign' }).click();
   await expect(page.getByTestId('result')).toBeVisible();
   await expect(page.getByTestId('result')).toContainText('wins');
@@ -252,7 +290,7 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   expect(after!.y + after!.height).toBeLessThanOrEqual(playback!.y);
 });
 
-test('the board is drawn with the default themes, and the choice is made in Board settings and remembered', async ({
+test('the board is drawn with the default themes, and the choice is made in the theme gallery and remembered', async ({
   page,
 }) => {
   await openRecord(page);
@@ -268,12 +306,14 @@ test('the board is drawn with the default themes, and the choice is made in Boar
     ),
   ).toBe(true);
 
-  const settings = page.getByRole('region', { name: 'Board settings' }).filter({ visible: true });
-  const pieces = settings.getByLabel('Pieces');
-  const ground = settings.getByLabel('Board', { exact: true });
-  await expect(pieces).toHaveValue('lava');
-  await expect(ground).toHaveValue('scandinavian');
-  await expect(pieces.locator('option')).toHaveText([
+  await page.getByRole('button', { name: 'Theme', exact: true }).click();
+  const gallery = page.getByRole('dialog', { name: 'Theme' });
+  const pieces = gallery.getByRole('group', { name: 'Pieces' });
+  const ground = gallery.getByRole('group', { name: 'Board' });
+  const pressed = { pressed: true } as const;
+  await expect(pieces.getByRole('button', pressed)).toHaveText('Lava and glacier');
+  await expect(ground.getByRole('button', pressed)).toHaveText('Scandinavian');
+  await expect(pieces.getByRole('button')).toHaveText([
     'Lava and glacier',
     'Storybook',
     'Ink and watercolour',
@@ -283,21 +323,213 @@ test('the board is drawn with the default themes, and the choice is made in Boar
     'Art deco',
   ]);
 
-  await pieces.selectOption('storybook');
-  await ground.selectOption('japanese');
+  // The board changes at once, behind the gallery, which stays open to try several.
+  await pieces.getByRole('button', { name: 'Storybook' }).click();
+  await ground.getByRole('button', { name: 'Japanese' }).click();
   await expect(board).toHaveAttribute('data-pieces', 'storybook');
   await expect(board).toHaveAttribute('data-board', 'japanese');
+  // The page's keys do not act while the gallery has the focus: the board stays on its frame.
+  const label = await board.getAttribute('aria-label');
+  await page.keyboard.press('ArrowRight');
+  expect(await board.getAttribute('aria-label')).toBe(label);
+  // Tab stays in the gallery.
+  for (let i = 0; i < 20; i++) await page.keyboard.press('Tab');
+  await expect(gallery.locator(':focus')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(gallery).toBeHidden();
 
   await page.reload();
   await expect.poll(() => isolated(page), { timeout: 30_000 }).toBe(true);
   await expect(view(page)).toHaveAttribute('data-pieces', 'storybook');
   await expect(view(page)).toHaveAttribute('data-board', 'japanese');
-  await expect(
-    page
-      .getByRole('region', { name: 'Board settings' })
+  await page.getByRole('button', { name: 'Theme', exact: true }).click();
+  await expect(pieces.getByRole('button', pressed)).toHaveText('Storybook');
+});
+
+/** Whether an element shows all of its text. */
+const whole = (element: {
+  scrollWidth: number;
+  scrollHeight: number;
+  clientWidth: number;
+  clientHeight: number;
+}) => element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight;
+
+/** Starts a human against human game and waits for the first turn's panel. */
+async function twoHumans(page: Page) {
+  await open(page, '/#/game/ice-and-fire');
+  const dialog = page.getByRole('dialog', { name: 'Game setup' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole('button', { name: 'Human vs human' }).click();
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  const panel = page.getByRole('region', { name: 'Your turn' });
+  await expect(panel).toBeVisible({ timeout: 60_000 });
+  return panel;
+}
+
+test('the listed actions: a press marks the cell, and a phone says why one was refused', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const panel = await twoHumans(page);
+  const map = page.getByRole('application', { name: /^Turn editor map/ });
+  const list = panel.getByRole('list', { name: 'Actions of this turn' });
+  /** Trains a unit at a cell, which the opponent's HQ and its neighbours refuse. */
+  const train = async (x: number, y: number) => {
+    await map.locator(`[data-cell="${x},${y}"]`).click();
+    await page
+      .getByRole('group', { name: `Actions at ${x}, ${y}` })
       .filter({ visible: true })
-      .getByLabel('Pieces'),
-  ).toHaveValue('storybook');
+      .getByRole('button', { name: /^Level 1/ })
+      .click();
+  };
+  await train(1, 0);
+  await train(11, 10);
+  await train(10, 11);
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  await expect(list.getByRole('img', { name: 'refused' })).toHaveCount(2);
+
+  // The mouse marks a cell while it is on the action; a press keeps the mark.
+  const first = list.getByRole('button', { name: /^Train level 1 at \(1, 0\)/ });
+  const marked = map.locator('.edit-marks .marked');
+  await first.click();
+  await expect(marked).toHaveCount(1);
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.move(0, 0);
+  await expect(marked).toHaveCount(1);
+  await first.click();
+  await page.mouse.move(0, 0);
+  await expect(marked).toHaveCount(0);
+
+  // Here each refused action has its reason under it, once; on a phone, one line says the last
+  // one's, or that of the action pressed.
+  const refusal = panel.locator('.refusal');
+  await expect(refusal).toBeHidden();
+  await expect(list.locator('.reason').first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 664 });
+  await expect(refusal).toContainText('Train level 1 at (10, 11) is left out');
+  await list.getByRole('button', { name: /^Train level 1 at \(11, 10\)/ }).click();
+  await expect(refusal).toContainText('Train level 1 at (11, 10) is left out');
+  for (const viewport of [
+    { width: 390, height: 664 },
+    { width: 360, height: 640 },
+    { width: 320, height: 568 },
+  ]) {
+    const name = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize(viewport);
+    const line = await refusal.boundingBox();
+    const bar = await page.locator('.phone-bar').boundingBox();
+    expect(line!.y + line!.height, name).toBeLessThanOrEqual(bar!.y);
+    expect(await refusal.evaluate(whole), name).toBe(true);
+  }
+});
+
+test('a phone held sideways shows the whole map beside the turn, and an upright tablet a wide one', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const panel = await twoHumans(page);
+  const map = page.getByRole('application', { name: /^Turn editor map/ });
+
+  for (const viewport of [
+    { width: 844, height: 390 },
+    { width: 667, height: 375 },
+  ]) {
+    const name = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize(viewport);
+    const board = await map.boundingBox();
+    expect(board!.y + board!.height, name).toBeLessThanOrEqual(viewport.height);
+    expect(board!.height, name).toBeGreaterThan(viewport.height * 0.8);
+    for (const part of [
+      page.getByTestId('player-1'),
+      panel,
+      page.getByTestId('player-0'),
+      page.locator('.phone-bar'),
+      panel.getByRole('button', { name: 'End turn' }),
+    ]) {
+      const box = await part.boundingBox();
+      expect(box!.x, name).toBeGreaterThanOrEqual(board!.x + board!.width);
+      expect(box!.x + box!.width, name).toBeLessThanOrEqual(viewport.width);
+      expect(box!.y + box!.height, name).toBeLessThanOrEqual(viewport.height);
+    }
+    // The names under the bar's icons never run into each other.
+    const names = await page.locator('.phone-bar small').filter({ visible: true }).all();
+    const boxes = await Promise.all(names.map((each) => each.boundingBox()));
+    for (let i = 1; i < boxes.length; i++) {
+      expect(boxes[i]!.x, name).toBeGreaterThanOrEqual(boxes[i - 1]!.x + boxes[i - 1]!.width);
+    }
+  }
+
+  // In a small or low window the players' names keep their room, and nothing covers them.
+  const figures = async (viewport: { width: number; height: number }) => {
+    const name = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize(viewport);
+    for (const seat of [0, 1]) {
+      const strip = page.getByTestId(`player-${seat}`);
+      const [card, id, stats, clock] = await Promise.all(
+        [strip, strip.locator('.id'), strip.locator('.stats'), strip.locator('.clock')].map(
+          (each) => each.boundingBox(),
+        ),
+      );
+      expect(stats!.x, name).toBeGreaterThanOrEqual(id!.x + id!.width);
+      expect(clock!.x, name).toBeGreaterThanOrEqual(stats!.x + stats!.width);
+      expect(clock!.x + clock!.width, name).toBeLessThanOrEqual(card!.x + card!.width);
+      expect(await strip.locator('.clock').evaluate(whole), `${name}, the clock`).toBe(true);
+    }
+  };
+  const windows = [
+    { width: 1280, height: 600 },
+    { width: 1024, height: 600 },
+    { width: 1001, height: 500 },
+    { width: 850, height: 900 },
+    { width: 1366, height: 650 },
+  ];
+  for (const viewport of windows) {
+    await figures(viewport);
+    for (const seat of [0, 1]) {
+      const name = page.getByTestId(`player-${seat}`).locator('.id b');
+      expect(await name.evaluate(whole), `${viewport.width}x${viewport.height}`).toBe(true);
+    }
+  }
+
+  await page.setViewportSize({ width: 820, height: 1180 });
+  const board = await map.boundingBox();
+  const turn = await panel.boundingBox();
+  expect(board!.width).toBeGreaterThan(820 * 0.7);
+  expect(turn!.y).toBeGreaterThanOrEqual(board!.y + board!.height);
+  expect(turn!.y + turn!.height).toBeLessThanOrEqual(1180);
+
+  // Under a narrow window's small map, the turn's buttons stay in their half of the panel.
+  for (const viewport of [
+    { width: 850, height: 900 },
+    { width: 801, height: 1000 },
+    { width: 900, height: 1000 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const room = await panel.boundingBox();
+    for (const button of await panel.locator('.row .btn').all()) {
+      const box = await button.boundingBox();
+      expect(box!.x + box!.width, `${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(
+        room!.x + room!.width,
+      );
+    }
+  }
+
+  // A long name is cut, never the figures nor the clock.
+  for (const seat of [0, 1]) {
+    await page
+      .getByTestId(`player-${seat}`)
+      .locator('.id b')
+      .evaluate((element) => (element.textContent = 'ice-and-fire-v100'));
+  }
+  for (const viewport of [
+    ...windows,
+    { width: 390, height: 664 },
+    { width: 320, height: 568 },
+    { width: 667, height: 375 },
+    { width: 568, height: 320 },
+  ]) {
+    await figures(viewport);
+  }
 });
 
 test('the board still fits 360 px wide with other themes chosen', async ({ page }) => {

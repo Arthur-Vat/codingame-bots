@@ -1,4 +1,5 @@
 import { SPEEDS, speedLabel } from './analysis';
+import { BackIcon, FirstIcon, ForwardIcon, LastIcon, PauseIcon, PlayIcon } from './Icons';
 
 interface Props {
   cursor: number;
@@ -28,7 +29,7 @@ export function PlaybackBar({
   return (
     <div className="playback" data-testid="playback">
       <button type="button" aria-label="First move" disabled={atStart} onClick={() => onGoto(0)}>
-        ⏮
+        <FirstIcon />
       </button>
       <button
         type="button"
@@ -36,7 +37,7 @@ export function PlaybackBar({
         disabled={atStart}
         onClick={() => onGoto(cursor - 1)}
       >
-        ◀
+        <BackIcon />
       </button>
       <button
         type="button"
@@ -45,7 +46,7 @@ export function PlaybackBar({
         disabled={last < 1 || !canPlay}
         onClick={onToggle}
       >
-        {playing ? '❚❚' : '▶'}
+        {playing ? <PauseIcon /> : <PlayIcon />}
       </button>
       <button
         type="button"
@@ -53,10 +54,10 @@ export function PlaybackBar({
         disabled={atEnd}
         onClick={() => onGoto(cursor + 1)}
       >
-        ▶▶
+        <ForwardIcon />
       </button>
       <button type="button" aria-label="Last move" disabled={atEnd} onClick={() => onGoto(last)}>
-        ⏭
+        <LastIcon />
       </button>
       <div className="speed" role="group" aria-label="Speed">
         {SPEEDS.map((value) => (
