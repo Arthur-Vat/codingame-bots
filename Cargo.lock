@@ -298,6 +298,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ice-and-fire-datagen"
+version = "0.0.0"
+dependencies = [
+ "cg-core",
+ "cg-pack",
+ "ice-and-fire-engine",
+ "ice-and-fire-opening",
+ "ice-and-fire-policy",
+ "ice-and-fire-referee",
+ "ice-and-fire-tactics",
+]
+
+[[package]]
 name = "ice-and-fire-early"
 version = "0.0.0"
 dependencies = [

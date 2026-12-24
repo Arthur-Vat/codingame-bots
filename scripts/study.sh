@@ -55,7 +55,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-readonly STUDIES="oracle"
+readonly STUDIES="oracle net"
 readonly MAX_SHARDS=20
 readonly WORD_RE='^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$'
 # The most minutes a shard's study runs: the workflow's job allows 330, and
@@ -163,6 +163,27 @@ oracle_args() {
   CHECKED=(--suite "$suite" "${kept[@]}")
 }
 
+# The net study's ARGS: --batch FILE (a .txt of the datagen's nn directory,
+# one line of settings a shard), --gen MINUTES of self-play and --seed N.
+net_args() {
+  local sha="$1" i
+  shift
+  local words=("$@")
+  ((${#words[@]} == 6)) || die "net: --batch FILE --gen MINUTES --seed N"
+  for ((i = 0; i < 6; i += 2)); do
+    case "${words[i]}" in
+    --batch)
+      [[ ${words[i + 1]} =~ ^[a-z0-9]{1,20}\.txt$ ]] || die "net: bad batch"
+      git cat-file -e "$sha:games/ice-and-fire/bots/datagen/nn/${words[i + 1]}" 2>/dev/null || die "net: no such batch"
+      ;;
+    --gen) [[ ${words[i + 1]} =~ ^[1-9][0-9]{0,2}$ ]] || die "net: bad minutes" ;;
+    --seed) [[ ${words[i + 1]} =~ ^[1-9][0-9]{0,5}$ ]] || die "net: bad seed" ;;
+    *) die "net: unknown argument" ;;
+    esac
+  done
+  CHECKED=("${words[@]}")
+}
+
 plan() {
   local study="${STUDY:-}" ref="${REF:-}" args="${ARGS:-}" shards="${SHARDS:-}" sha words=()
   [[ " $STUDIES " == *" $study "* ]] || die "study must be one of: $STUDIES"
@@ -230,6 +251,22 @@ run() {
       die "the oracle failed or ran out of time on shard $shard; its rows so far are kept"
     fi
     ;;
+  net)
+    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-datagen)
+    python3 -m venv "$work/venv"
+    "$work/venv/bin/pip" install -q numpy jax optax
+    local batch gen seed line settings
+    batch="${CHECKED[1]}" gen="${CHECKED[3]}" seed="${CHECKED[5]}"
+    line="$(sed -n "$((shard + 1))p" "$src/games/ice-and-fire/bots/datagen/nn/$batch")"
+    read -r -a settings <<<"$line"
+    "$target_dir/release/ice-and-fire-datagen" "$work/data.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" >"$base.log"
+    {
+      cat "$base.log"
+      "$work/venv/bin/python" "$src/games/ice-and-fire/bots/datagen/nn/train.py" "$work/data.bin" base arch=base ev=1 steps=1500 b=4096 lr=0.02 out="$work"
+      timeout "$((STUDY_MINUTES - gen))"m "$work/venv/bin/python" "$src/games/ice-and-fire/bots/datagen/nn/train.py" "$work/data.bin" "$study-$shard" out="$work/out" "${settings[@]}"
+    } >"$base.md" 2>&1 || { tail -n 20 "$base.md"; die "net failed"; }
+    { echo "shard,line"; grep "^$study-$shard .*test\|^base .*test" "$base.md" | tr ',' ';' | sed "s/^/$shard,/"; } >"$base.csv"
+    ;;
   esac
   # The mark of a whole shard: `collect` reports a shard without it as
   # partial.
@@ -282,6 +319,9 @@ collect() {
     fi
     if [[ -f $dir/$study-$k.md ]]; then
       cp "$dir/$study-$k.md" "$dest/$study-$k.md"
+    fi
+    if [[ -f $dir/$study-$k.npz ]]; then
+      cp "$dir/$study-$k.npz" "$dest/$study-$k.npz"
     fi
   done
   {

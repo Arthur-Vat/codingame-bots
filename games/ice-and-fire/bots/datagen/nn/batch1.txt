@@ -1,0 +1,20 @@
+arch=cnn h=32 l=4 ev=1 b=512 steps=30000
+arch=emb h=32 ev=1 steps=40000
+arch=emb h=32 ev=0 steps=40000
+arch=emb h=32 ev=1 pat=0 exp=0 steps=40000
+arch=emb h=32 ev=1 pos=0 exp=0 steps=40000
+arch=emb h=32 ev=1 pos=0 pat=0 steps=40000
+arch=emb h=64 d=32 ev=1 steps=40000
+arch=emb h=128 d=32 ev=0 steps=40000
+arch=emb h=16 ev=1 steps=40000
+arch=emb h=16 ev=0 steps=40000
+arch=emb h=8 ev=1 steps=40000
+arch=cnn h=32 l=6 ev=0 b=512 steps=25000
+arch=cnn h=48 l=6 ev=1 b=512 steps=20000
+arch=emb h=32 ev=1 lam=0.5 steps=40000
+arch=emb h=32 ev=0 lam=0.5 steps=40000
+arch=emb h=32 ev=1 pos=0 steps=40000
+arch=emb h=32 ev=1 pat=0 steps=40000
+arch=cnn h=16 l=4 ev=1 b=512 steps=40000
+arch=emb h=32 ev=1 wd=0.01 steps=40000
+arch=emb h=32 ev=1 lo=7 steps=40000
