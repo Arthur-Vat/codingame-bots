@@ -2,8 +2,8 @@
 //! `reply` line, how the search scored the plan played, against what the
 //! opponent's real reply did to it.
 //!
-//! The search runs as `judge` runs it (`--tries` tries, no deadline, the
-//! opening over). The played plan's score is the worst evaluation, from the
+//! The search runs as `judge` runs it (`--tries` tries, no
+//! deadline). The played plan's score is the worst evaluation, from the
 //! side that played it, at its next start of turn, over the replies the
 //! search models: its final memory of replies and the plan's own replies
 //! (a chain to the HQ, the best cuts, a greedy turn and the opponent's own
@@ -31,7 +31,7 @@ use std::fmt::Write as _;
 use ice_and_fire_engine::{Command, State};
 
 use super::judge::{commands_of, TRIES};
-use super::{read_bank, ready, Position};
+use super::{read_bank, Position};
 use crate::net::score;
 use crate::search::judge::{set_played, take};
 use crate::search::{think, Limit};
@@ -83,7 +83,7 @@ pub fn surprise(position: &Position, tries: u64) -> Result<Surprise, String> {
         .reply
         .as_deref()
         .ok_or_else(|| format!("{} {}: no `reply` line", position.name, position.ply))?;
-    let (state, mut opening) = ready(position)?;
+    let state = position.state()?;
     let me = state.to_act();
     set_played(Some(commands_of(played)));
     let limit = Limit {
@@ -92,7 +92,7 @@ pub fn surprise(position: &Position, tries: u64) -> Result<Surprise, String> {
         max_evals: tries,
         deep: None,
     };
-    think(&state, limit, &mut opening);
+    think(&state, limit);
     let judged = take().ok_or_else(|| {
         format!(
             "{} {}: the search stopped before its final choice (a lethal plan)",

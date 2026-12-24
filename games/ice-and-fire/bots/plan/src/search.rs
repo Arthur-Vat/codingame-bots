@@ -1,5 +1,4 @@
-//! The plan search (see the crate's docs): lethal first, then the opening
-//! until the middle game, then hill climbing over actions against a memory
+//! The plan search (see the crate's docs): lethal first, then hill climbing over actions against a memory
 //! of the opponent's replies.
 //!
 //! A climb starts from the state at the start of the turn and adds, one at a
@@ -39,7 +38,6 @@ use std::time::{Duration, Instant};
 use crate::cuts::cuts;
 use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, Outcome, State, HQ, SIZE};
-use ice_and_fire_opening::planned::Planned;
 use ice_and_fire_policy::greedy_turn;
 use ice_and_fire_tactics::chain::{chain_to, cost_to, cost_to_moving, UNREACHABLE};
 use ice_and_fire_tactics::cut::FxHasher;
@@ -135,10 +133,10 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 /// `None`: today's search alone, as in every release before v035. v035
 /// (E120) runs it in free time only: 2 candidates, their 2 worst replies,
 /// a whole turn search of ours at each leaf, after today's search has
-/// stopped on its own. E220: 3 candidates.
+/// stopped on its own. E220: 3 candidates; E221: 6.
 pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     share: 100,
-    candidates: 3,
+    candidates: 6,
     replies: 2,
     leaf: Leaf::Think,
     free: true,
@@ -164,8 +162,8 @@ const RELATIVE_DAMAGE: bool = true;
 /// climbs keep as gains); false before E215, true since v046.
 const KILLER_FIRST: bool = true;
 
-/// Replies kept in the memory: 8 before E211.
-pub(crate) const MEMORY_CAP: usize = 12 * CAP_SCALE;
+/// Replies kept in the memory: 8 before E211, 12 before E221.
+pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
@@ -213,19 +211,6 @@ const REPLY_STYLE: Option<[i64; TERMS]> = None;
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
 const CLIMB_SHARE: f64 = 0.75;
-
-/// The game turn from which the search plays whatever the opening would do
-/// (E067): `None` for never (v026, where the opening plays until we can
-/// pay a chain of trainings to an enemy cell); 7 before E189. E189: 6, with
-/// the rest of E188's low corner. E220: 4, with the network.
-pub const HANDOVER_TURN: Option<u32> = Some(4);
-/// Whether the search also takes over, for good, at the first turn the
-/// opening would buy nothing while we hold [`HANDOVER_GOLD`] or more, from
-/// game turn [`HANDOVER_IDLE_FROM`] (E067).
-pub const HANDOVER_IDLE: bool = false;
-/// The gold of a level-1 training.
-pub const HANDOVER_GOLD: i64 = 10;
-pub const HANDOVER_IDLE_FROM: u32 = 6;
 
 /// The number of the likeliest kinds of action (`types::Kind`, by the
 /// table of zasmu's games for the unit's key) whose moves our own climbs
@@ -279,8 +264,6 @@ pub struct Thought {
     /// The final score of the plan played, when the search chose among plans
     /// (E118: a leaf's value); `WIN` for a lethal turn.
     pub score: Option<i64>,
-    /// Whether the opening played the turn.
-    pub opening: bool,
     /// Whether the plan played starts with the strategic turn (E077).
     pub strategic: bool,
     /// The strategic turn's pieces the plan played holds (E077).
@@ -1012,7 +995,6 @@ impl Search {
         memory: &[Reply],
         (today, width): (Option<usize>, usize),
         limit: Limit,
-        opening: &mut Planned,
     ) -> Option<usize> {
         let today = today?;
         let score_of = |index: usize| scores[index].unwrap_or(i64::MIN);
@@ -1052,7 +1034,7 @@ impl Search {
                 i64::MAX
             };
             for leaf in &leaves[rank] {
-                let value = self.leaf_value(leaf, limit, left, opening);
+                let value = self.leaf_value(leaf, limit, left);
                 left -= 1;
                 deep = deep.min(value);
             }
@@ -1069,7 +1051,7 @@ impl Search {
     /// score of the plan a turn search of ours plays from it, within an even
     /// share of the deep time (or tries) left for the `left` leaves not yet
     /// searched.
-    fn leaf_value(&self, state: &State, limit: Limit, left: usize, opening: &mut Planned) -> i64 {
+    fn leaf_value(&self, state: &State, limit: Limit, left: usize) -> i64 {
         if state.outcome().is_some() {
             return self.value(state);
         }
@@ -1092,7 +1074,7 @@ impl Search {
                 max_evals: (limit.max_evals / share as u64).max(1),
             },
         };
-        let thought = think_in(state, leaf_limit, opening, None, (None, None));
+        let thought = think_in(state, leaf_limit, None, (None, None));
         thought.score.unwrap_or_else(|| self.value(state))
     }
 }
@@ -1187,7 +1169,7 @@ impl Search {
         scores: &[Option<i64>],
         memory: &[Reply],
         (today, lean): (Option<usize>, Lean),
-        (full, opening): (Limit, &mut Planned),
+        full: Limit,
     ) -> Option<usize> {
         let today = today?;
         // E122: the deep step's own hard limit, LEAN_MARGIN_US before the turn's.
@@ -1303,7 +1285,7 @@ impl Search {
                     leaf_limit.hard = Some(now + room);
                     leaf_limit.max_evals = u64::MAX;
                 }
-                let value = self.lean_leaf(leaf, kind, leaf_limit, opening);
+                let value = self.lean_leaf(leaf, kind, leaf_limit);
                 left -= 1;
                 deep = deep.min(value);
             }
@@ -1325,13 +1307,13 @@ impl Search {
 
     /// The value of the leaf `state`, the start of our next turn, within
     /// `limit`.
-    fn lean_leaf(&self, state: &State, kind: Leaf, limit: Limit, opening: &mut Planned) -> i64 {
+    fn lean_leaf(&self, state: &State, kind: Leaf, limit: Limit) -> i64 {
         if state.outcome().is_some() {
             return self.value(state);
         }
         match kind {
             Leaf::Think => {
-                let thought = think_in(state, limit, opening, None, (None, None));
+                let thought = think_in(state, limit, None, (None, None));
                 thought.score.unwrap_or_else(|| self.value(state))
             }
             Leaf::Climb | Leaf::Fit => {
@@ -1385,21 +1367,15 @@ fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
     memory.iter().map(|r| &r.commands).ne(&before)
 }
 
-/// The commands to play in `state` for the player to act, within `limit`;
-/// `opening` plays until the middle game (`ice_and_fire_opening::middle`).
-pub fn think(state: &State, limit: Limit, opening: &mut Planned) -> Thought {
-    think_with(state, limit, opening, None)
+/// The commands to play in `state` for the player to act, within `limit`.
+pub fn think(state: &State, limit: Limit) -> Thought {
+    think_with(state, limit, None)
 }
 
 /// [`think`] with the strategic layer's guide for the turn (E077): its plan
 /// offered as a macro action or as the first climb's start, and the
 /// objectives' term added to the score.
-pub fn think_with(
-    state: &State,
-    limit: Limit,
-    opening: &mut Planned,
-    guide: Option<Guide>,
-) -> Thought {
+pub fn think_with(state: &State, limit: Limit, guide: Option<Guide>) -> Thought {
     // E141: the turn the bot plays only (the deep step's and the replies'
     // searches call `think_in`), the lethal chain first.
     let window = crate::mines::in_window(state.game_turn());
@@ -1419,7 +1395,7 @@ pub fn think_with(
         .then(|| crate::mines::invest(start))
         .filter(|(_, mines)| !mines.is_empty());
     let base = invested.as_ref().map_or(start, |(after, _)| after);
-    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH));
+    let mut thought = think_in(base, limit, guide, (DEEP, LEAN_DEPTH));
     if let Some((_, mines)) = invested {
         thought.commands.splice(0..0, mines);
     }
@@ -1429,7 +1405,7 @@ pub fn think_with(
     if let Some((_, mines)) = spent {
         thought.commands.splice(0..0, mines);
     }
-    if window && crate::mines::TOWER_TO_MINE && !thought.opening {
+    if window && crate::mines::TOWER_TO_MINE {
         thought.commands = crate::mines::tower_to_mine(state, &thought.commands);
     }
     thought
@@ -1440,7 +1416,6 @@ pub fn think_with(
 fn think_in(
     state: &State,
     limit: Limit,
-    opening: &mut Planned,
     guide: Option<Guide>,
     (deep, lean): (Option<usize>, Option<Lean>),
 ) -> Thought {
@@ -1453,36 +1428,6 @@ fn think_in(
         thought.commands = commands;
         thought.score = Some(WIN);
         return thought;
-    }
-    // A time between the soft and the hard limit.
-    let at = |share: f64| match (limit.soft, limit.hard) {
-        (Some(soft), Some(hard)) => Some(soft + (hard - soft).mul_f64(share)),
-        _ => None,
-    };
-    if HANDOVER_TURN.is_some_and(|turn| state.game_turn() >= turn) {
-        opening.end();
-    }
-    if opening.playing(state) {
-        // The opening's choice stops at 76% of the turn: the hard limit is
-        // the whole budget.
-        let commands = opening.turn(state, at(0.4));
-        let buys = commands.iter().any(|command| {
-            matches!(
-                command,
-                Command::Train { .. } | Command::BuildMine { .. } | Command::BuildTower { .. }
-            )
-        });
-        let idle = HANDOVER_IDLE
-            && !buys
-            && state.game_turn() >= HANDOVER_IDLE_FROM
-            && state.gold(me) >= HANDOVER_GOLD;
-        if !idle {
-            thought.opening = true;
-            thought.commands = commands;
-            return thought;
-        }
-        // The opening would keep its gold: the search plays from here on.
-        opening.end();
     }
     // A lean deep turn (E119) gives today's search a share of the turn.
     let full = limit;
@@ -1689,7 +1634,7 @@ fn think_in(
     }
     if let Some(lean) = lean.filter(|lean| !lean.free || ended_early) {
         let today = best.map(|(_, index)| index);
-        let chosen = search.lean_step(&plans, &scores, &memory, (today, lean), (full, opening));
+        let chosen = search.lean_step(&plans, &scores, &memory, (today, lean), full);
         if let Some(index) = chosen {
             best = Some((scores[index].unwrap_or(i64::MIN), index));
         }
@@ -1700,7 +1645,7 @@ fn think_in(
         }
         best = pick(&scores);
         let today = best.map(|(_, index)| index);
-        let deep_best = search.deepen(&plans, &scores, &memory, (today, width), limit, opening);
+        let deep_best = search.deepen(&plans, &scores, &memory, (today, width), limit);
         if let Some(index) = deep_best {
             best = Some((scores[index].unwrap_or(i64::MIN), index));
         }

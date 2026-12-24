@@ -48,7 +48,7 @@ pub fn set_played(commands: Option<Vec<Command>>) {
 }
 
 /// What the last search on this thread scored, `None` if it did not get to
-/// the final choice (a lethal plan, or an opening).
+/// the final choice (a lethal plan).
 pub fn take() -> Option<Judged> {
     JUDGED.with(|j| j.borrow_mut().take())
 }

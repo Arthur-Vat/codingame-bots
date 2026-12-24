@@ -4,7 +4,7 @@
 //! `strategy::FROM_TURN` to `UNTIL_TURN`, with a fresh role memory.
 //!
 //! For each position, the two plans are each played, then the opponent's
-//! answer (the search from its seat, `--tries` tries, its opening over),
+//! answer (the search from its seat, `--tries` tries),
 //! and the state after is read from our side. One tab-separated line per
 //! position and plan: name, ply, game turn, seat, plan (`search`,
 //! `strategic`, or `completed`: the strategic turn then the search's plan
@@ -18,24 +18,22 @@ use std::fmt::Write as _;
 
 use ice_and_fire_engine::{answer_line, Command, State};
 
-use super::{read_bank, ready};
+use super::read_bank;
 use crate::eval::eval;
 use crate::search::{think, Limit};
 use crate::strategy::objectives::{counted, objectives};
 use crate::strategy::{guide_with, Memory, Settings, FROM_TURN, UNTIL_TURN};
 
 /// The opponent's answer to the state `after` (our turn played and ended):
-/// its search with `tries` tries, its opening over.
+/// its search with `tries` tries.
 fn answer(after: &State, tries: u64) -> Vec<Command> {
-    let mut opening = crate::opening();
-    opening.end();
     let limit = Limit {
         soft: None,
         hard: None,
         max_evals: tries,
         deep: None,
     };
-    think(after, limit, &mut opening).commands
+    think(after, limit).commands
 }
 
 /// Runs `guide` with its arguments (after the word `guide`).
@@ -79,8 +77,8 @@ pub fn run(args: &[String]) -> Result<String, String> {
         if !(FROM_TURN..=UNTIL_TURN).contains(&position.game_turn) {
             continue;
         }
-        let (state, mut opening) = match ready(&position) {
-            Ok(ready) => ready,
+        let state = match position.state() {
+            Ok(state) => state,
             Err(err) => {
                 eprintln!("left out: {err}");
                 continue;
@@ -101,7 +99,7 @@ pub fn run(args: &[String]) -> Result<String, String> {
             max_evals: tries,
             deep: None,
         };
-        let search = think(&state, limit, &mut opening).commands;
+        let search = think(&state, limit).commands;
         let goals = counted(&objectives(&state, seat));
         // The strategic turn, then the search's plan for the rest of the
         // turn from there (as E077's forced first climb).
@@ -110,9 +108,7 @@ pub fn run(args: &[String]) -> Result<String, String> {
             mid.apply(command);
         }
         let mut completed = guide.plan.clone();
-        let mut rest_opening = crate::opening();
-        rest_opening.end();
-        completed.extend(think(&mid, limit, &mut rest_opening).commands);
+        completed.extend(think(&mid, limit).commands);
         for (name, plan) in [
             ("search", &search),
             ("strategic", &guide.plan),
