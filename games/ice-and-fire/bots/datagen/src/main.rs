@@ -300,6 +300,59 @@ fn main() {
     if args[1] == "bench" {
         return bench(&args[2..]);
     }
+    if args[1] == "noise" {
+        // noise NET LEAVES SEED: how far apart searches of several sizes score the same leaves.
+        let net = net::open(&args[2]);
+        let (count, seed): (usize, u64) = (args[3].parse().unwrap(), args[4].parse().unwrap());
+        let mut rng = Rng(seed);
+        let mut rows: Vec<Vec<f64>> = Vec::new();
+        while rows.len() < count {
+            let map = ice_and_fire_referee::map::generate(rng.next(), ice_and_fire_referee::League::Bronze);
+            let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+            let mut openings = [opening(&mut rng, true), opening(&mut rng, true)];
+            while state.outcome().is_none() && rows.len() < count {
+                let me = state.to_act();
+                let limit = |n| search::Limit { soft: None, hard: None, deep: None, max_evals: n };
+                net::set(None);
+                if state.game_turn() >= 6 {
+                    net::evenly(rng.next());
+                }
+                let commands = search::think(&state, limit(200), &mut openings[me]).commands;
+                for leaf in net::drawn().into_iter().take(1).flatten() {
+                    let seat = leaf.to_act();
+                    let mut row = vec![eval::eval(&leaf, seat) as f64 * 1.35, net::leaf(net.expect("net"), &leaf, seat) as f64];
+                    for (who, tries) in [(None, 100), (None, 250), (None, 1000), (None, 3000), (net, 250), (net, 1000), (net, 3000)] {
+                        net::set(who);
+                        let found = search::think(&leaf, limit(tries), &mut openings[seat]);
+                        row.push(found.score.unwrap_or(9999) as f64);
+                    }
+                    if row.iter().all(|x| x.abs() < 900.0) {
+                        rows.push(row);
+                    }
+                }
+                net::set(None);
+                for command in commands {
+                    state.apply(command);
+                }
+                state.end_turn();
+            }
+        }
+        let names = ["hand", "net", "h100", "h250", "h1000", "h3000", "n250", "n1000", "n3000"];
+        println!("mean squared difference of 10 tanh(score/300)^2 over {} leaves; last row: mean score", rows.len());
+        println!("{:>6} {}", "", names.map(|n| format!("{n:>6}")).join(" "));
+        for i in 0..names.len() {
+            let line: Vec<String> = (0..names.len())
+                .map(|j| {
+                    let sum: f64 = rows.iter().map(|r| ((r[i] / 300.0).tanh() - (r[j] / 300.0).tanh()).powi(2)).sum();
+                    format!("{:6.3}", 10.0 * sum / rows.len() as f64)
+                })
+                .collect();
+            println!("{:>6} {}", names[i], line.join(" "));
+        }
+        let means: Vec<String> = (0..names.len()).map(|i| format!("{:6.1}", rows.iter().map(|r| r[i]).sum::<f64>() / rows.len() as f64)).collect();
+        println!("{:>6} {}", "mean", means.join(" "));
+        return;
+    }
     if args[1] == "micro" {
         let net = net::open(&args[2]);
         net::set(net);

@@ -49,7 +49,11 @@ fn load(path: &str) -> Net {
         bias: std::array::from_fn(|i| bias[i]),
         gw: std::array::from_fn(|k| std::array::from_fn(|i| gw[k * H + i])),
         hb: std::array::from_fn(|i| hb[i]),
-        w: w.chunks_exact(H)
+        w: (0..PLANES * ORBITS)
+            .map(|i| {
+                let cell = (0..CELLS).find(|&c| ORBIT[c] as usize == i % ORBITS).unwrap();
+                &w[(i / ORBITS * CELLS + cell) * H..][..H]
+            })
             .map(|r| std::array::from_fn(|i| (r[i] * ONE).round().clamp(-30000.0, 30000.0) as i16))
             .collect(),
         d0: std::array::from_fn(|k| std::array::from_fn(|i| d0[k * D + i])),
@@ -68,6 +72,24 @@ struct Last {
 /// Accumulators kept: for each side to act, one a reply of the memory (its
 /// leaves differ by our plan's changes alone) and one for the other leaves.
 const SLOTS: usize = 2 * 16;
+
+/// The orbit of each cell under the transposition.
+const ORBIT: [u8; CELLS] = {
+    let mut orbit = [0; CELLS];
+    let (mut y, mut next) = (0, 0);
+    while y < 12 {
+        let mut x = y;
+        while x < 12 {
+            orbit[y * 12 + x] = next;
+            orbit[x * 12 + y] = next;
+            next += 1;
+            x += 1;
+        }
+        y += 1;
+    }
+    orbit
+};
+const ORBITS: usize = 78;
 
 thread_local! {
     /// The slot of the next leaves, below 16.
@@ -198,7 +220,7 @@ impl Net {
         let g = globals(state, margins, reaches);
         let new = planes(state, reaches);
         let me = state.to_act();
-        let turned = |cell: usize| if me == 0 { cell } else { CELLS - 1 - cell };
+        let turned = |cell: usize| ORBIT[if me == 0 { cell } else { CELLS - 1 - cell }] as usize;
         let acc = LAST.with(|last| {
             let last = &mut last.borrow_mut()[AT.with(|a| a.get()) * 2 + me];
             if last.id != self.id {
@@ -211,13 +233,13 @@ impl Net {
 
                 BITS.with(|b| b.set(b.get() + u64::from((new.and_not(*old) | old.and_not(*new)).count())));
                 for cell in new.and_not(*old).iter() {
-                    let row = &self.w[p * CELLS + turned(cell)];
+                    let row = &self.w[p * ORBITS + turned(cell)];
                     for (a, w) in last.acc.iter_mut().zip(row) {
                         *a = a.wrapping_add(*w);
                     }
                 }
                 for cell in old.and_not(*new).iter() {
-                    let row = &self.w[p * CELLS + turned(cell)];
+                    let row = &self.w[p * ORBITS + turned(cell)];
                     for (a, w) in last.acc.iter_mut().zip(row) {
                         *a = a.wrapping_sub(*w);
                     }
@@ -278,9 +300,17 @@ fn with(net: &Net, state: &State) -> i64 {
 /// The score for `seat` of `state`, the start of a turn.
 pub fn leaf(net: &Net, state: &State, seat: usize) -> i64 {
     use crate::eval::{eval_key, EVAL_SLOTS};
-    let (mut key, hash) = eval_key(state, seat);
-    key[44] |= (net.id as u64) << 8;
-    let slot = (hash as usize) & (EVAL_SLOTS - 1);
+    let (key, _) = eval_key(state, seat);
+    let mut seed = net.id as u64;
+    let key = key.chunks(2).fold(0u64, |h, pair| {
+        seed = seed.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let (a, b) = (pair[0] ^ seed, pair.get(1).unwrap_or(&0) ^ seed.rotate_left(32));
+        let product = u128::from(a) * u128::from(b);
+        h.wrapping_add((product as u64) ^ (product >> 64) as u64)
+    });
+    let key = (key ^ (key >> 31)).wrapping_mul(0x517c_c1b7_2722_0a95);
+    let key = key ^ (key >> 29);
+    let slot = (key as usize) & (EVAL_SLOTS * 16 - 1);
     let hit = CACHE.with(|cache| {
         let (k, v) = &cache.borrow()[slot];
         (*k == key).then_some(*v)
@@ -293,11 +323,11 @@ pub fn leaf(net: &Net, state: &State, seat: usize) -> i64 {
     value
 }
 
-type Slot = ([u64; crate::eval::KEY_WORDS], i64);
+type Slot = (u64, i64);
 
 thread_local! {
     static CACHE: RefCell<Vec<Slot>> =
-        RefCell::new(vec![([u64::MAX; crate::eval::KEY_WORDS], 0); crate::eval::EVAL_SLOTS]);
+        RefCell::new(vec![(u64::MAX, 0); crate::eval::EVAL_SLOTS * 16]);
     pub static KEEP: RefCell<Option<Vec<State>>> = const { RefCell::new(None) };
     pub static FRESH: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }

@@ -110,6 +110,15 @@ G = 11
 
 def crelu(x): return jnp.clip(x, 0, 1)
 
+def units(h, act):
+    if act == 'sq': return crelu(h) ** 2
+    if act == 'pair': a = crelu(h); n = a.shape[1] // 2; return jnp.concatenate([a[:, :n] * a[:, n:], a[:, :n]], 1)
+    if act == 'both': a = crelu(h); return jnp.concatenate([a, a ** 2], 1)
+    return crelu(h)
+
+# The dense layers' bucket of a game turn, for 1, 2, 3, 4 and 6 buckets
+EDGES = {1: [], 2: [12], 3: [10, 15], 4: [9, 12, 17], 6: [8, 10, 12, 15, 20]}
+
 def init(key, o):
     ks = iter(jax.random.split(key, 64)); H = o['h']; D = o['d']
     n = lambda shape, s: s * jax.random.normal(next(ks), shape)
@@ -123,7 +132,12 @@ def init(key, o):
     if o['arch'] == 'bits':
         P['gw'] = n((G, H), .1); P['hb'] = jnp.full(H, .5); R = o['r']; NP = bitplanes(np.zeros((1, 15, 144), np.uint8), o['sets']).shape[1]
         P['B'] = jnp.concatenate([jnp.ones((ORBITS, 1)), n((ORBITS, R - 1), .3)], 1); P['V'] = n((NP, R, H), .03)
-        if D: P['d0'] = n((H + G, D), 1.4 / (H + G) ** .5); P['d1'] = n((D,), .1 / D ** .5)
+        Q = (2 * H if o['act'] == 'both' else H) + G; K = o['bk']
+        if o['act'] != 'crelu' or K > 1 or o['e2']:
+            P['d0'] = jnp.repeat(n((1, Q, D), 1.4 / Q ** .5), K, 0); E = o['e2'] or D
+            if E != D or o['e2']: P['d2'] = jnp.repeat(n((1, D, E), 1.4 / D ** .5), K, 0); P['b2'] = jnp.zeros((K, E))
+            P['b0'] = jnp.zeros((K, D)); P['d1'] = jnp.repeat(n((1, E), .1 / E ** .5), K, 0)
+        elif D: P['d0'] = n((H + G, D), 1.4 / (H + G) ** .5); P['d1'] = n((D,), .1 / D ** .5)
         else: P['d1'] = n((H + G,), .1 / (H + G) ** .5)
     if o['arch'] == 'cnn':
         P['gw'] = n((G, H), .3); P['c0'] = n((3, 3, TYPES + 2, H), .3)
@@ -147,8 +161,13 @@ def net(P, f, o):
         N, NP, _ = f['b'].shape
         z = f['b'].astype(jnp.float32).reshape(-1, 144) @ P['B'][ORB]
         h = f['g'] @ P['gw'] + P['hb'] + z.reshape(N, -1) @ P['V'].reshape(-1, P['V'].shape[-1])
-        q = jnp.concatenate([crelu(h), f['g']], 1)
-        out = out + (jax.nn.relu(q @ P['d0']) if o['d'] else q) @ P['d1']
+        q = jnp.concatenate([units(h, o['act']), f['g']], 1)
+        if P['d1'].ndim == 2:
+            k = jnp.searchsorted(jnp.array(EDGES[o['bk']] + [1000]), f['s'], side='right')
+            a = jax.nn.relu(jnp.einsum('nq,nqd->nd', q, P['d0'][k]) + P['b0'][k]) if o['bk'] > 1 else jax.nn.relu(q @ P['d0'][0] + P['b0'][0])
+            if 'd2' in P: a = jax.nn.relu(jnp.einsum('nd,nde->ne', a, P['d2'][k]) + P['b2'][k])
+            out = out + (a * P['d1'][k]).sum(1)
+        else: out = out + (jax.nn.relu(q @ P['d0']) if o['d'] else q) @ P['d1']
     if o['arch'] == 'cnn':
         x = f['x']; v = 1 - x[..., :1]; h = x
         for l in range(o['l']):
@@ -163,7 +182,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
