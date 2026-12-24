@@ -1038,3 +1038,286 @@ fn a_cell_splits_nothing_when_its_neighbours_stay_joined_around_it() {
         at(5, 5)
     ));
 }
+
+/// [`crate::state::joined_around`] the plain way: the runs of `land` among
+/// the eight cells walked round `cell`.
+fn plain_joined_around(land: Bits, cell: usize) -> bool {
+    const RING: [(i32, i32); 8] = [
+        (0, -1),
+        (1, -1),
+        (1, 0),
+        (1, 1),
+        (0, 1),
+        (-1, 1),
+        (-1, 0),
+        (-1, -1),
+    ];
+    let size = SIZE as i32;
+    let (x, y) = ((cell % SIZE) as i32, (cell / SIZE) as i32);
+    let held = RING.map(|(dx, dy)| {
+        let (nx, ny) = (x + dx, y + dy);
+        (0..size).contains(&nx) && (0..size).contains(&ny) && land.test((ny * size + nx) as usize)
+    });
+    let Some(start) = held.iter().position(|&on| !on) else {
+        return true;
+    };
+    let mut sides = Vec::new();
+    let mut in_run = false;
+    for step in 1..=8 {
+        let at = (start + step) % 8;
+        if held[at] {
+            if !in_run {
+                sides.push(false);
+            }
+            if at % 2 == 0 {
+                *sides.last_mut().unwrap() = true;
+            }
+        }
+        in_run = held[at];
+    }
+    sides.iter().filter(|&&side| side).count() <= 1
+}
+
+#[test]
+fn the_table_of_the_cells_around_agrees_with_walking_round_them() {
+    use crate::state::joined_around;
+    let size = SIZE as i32;
+    for cell in 0..CELLS {
+        let (x, y) = ((cell % SIZE) as i32, (cell / SIZE) as i32);
+        let ring: Vec<usize> = (-1..=1)
+            .flat_map(|dy| (-1..=1).map(move |dx| (x + dx, y + dy)))
+            .filter(|&(nx, ny)| {
+                (nx, ny) != (x, y) && (0..size).contains(&nx) && (0..size).contains(&ny)
+            })
+            .map(|(nx, ny)| (ny * size + nx) as usize)
+            .collect();
+        for held in 0..1u32 << ring.len() {
+            // Also with every other cell of the map held, which counts for
+            // nothing.
+            for mut land in [Bits::EMPTY, Bits::ALL] {
+                for (i, &next) in ring.iter().enumerate() {
+                    if held >> i & 1 != 0 {
+                        land.set(next);
+                    } else {
+                        land.clear(next);
+                    }
+                }
+                land.set(cell);
+                assert_eq!(
+                    joined_around(land, cell),
+                    plain_joined_around(land, cell),
+                    "cell {cell}, around {held:b}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn applying_and_ending_the_turn_is_each_command_then_the_end() {
+    let mut rng = Rng::new(31);
+    let mut commands = Vec::new();
+    let mut checked = 0;
+    for league in LEAGUES {
+        for seed in 0..15 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                state.random_turn(&mut rng, &mut commands);
+                // Random commands too, most of them refused, among them.
+                for _ in 0..4 {
+                    let at = rng.below(commands.len() as u64 + 1) as usize;
+                    let (x, y) = (rng.below(12) as u8, rng.below(12) as u8);
+                    let command = match rng.below(3) {
+                        0 => Command::Move {
+                            id: rng.below(u64::from(state.next_unit_id()) + 2) as u32,
+                            x,
+                            y,
+                        },
+                        1 => Command::Train {
+                            level: 1 + rng.below(3) as u8,
+                            x,
+                            y,
+                        },
+                        _ => Command::BuildMine { x, y },
+                    };
+                    commands.insert(at, command);
+                }
+                let mut one_by_one = state.clone();
+                for &command in &commands {
+                    one_by_one.apply(command);
+                }
+                one_by_one.end_turn();
+                state.apply_and_end_turn(&commands);
+                assert!(state.same_position(&one_by_one), "{seed} {league:?}");
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 1_000, "{checked} turns checked");
+}
+
+#[test]
+fn a_move_steps_to_the_first_enterable_neighbour_nearest_its_target() {
+    // `apply` goes to a neighbour aimed at without weighing the others: the
+    // step must still be the plain one, the first neighbour in the seat's
+    // order that is nearer to the target than any before it.
+    let mut rng = Rng::new(47);
+    let mut commands = Vec::new();
+    let mut moved = 0;
+    for league in LEAGUES {
+        for seed in 0..5 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                let seat = state.to_act();
+                for from in state.movable_units().iter() {
+                    let (id, level) = state.unit_at(from).unwrap();
+                    for &next in &state.map().neighbours[seat][from] {
+                        if usize::from(next) >= CELLS {
+                            continue;
+                        }
+                        for target in [usize::from(next), rng.below(CELLS as u64) as usize] {
+                            let mut best = state.map().distance(from, target);
+                            let mut destination = None;
+                            for &step in &state.map().neighbours[seat][from] {
+                                let step = usize::from(step);
+                                if step >= CELLS {
+                                    break;
+                                }
+                                let distance = state.map().distance(step, target);
+                                if distance < best && state.can_enter(seat, level, step) {
+                                    best = distance;
+                                    destination = Some(step);
+                                }
+                            }
+                            let (x, y) = ((target % SIZE) as u8, (target / SIZE) as u8);
+                            // The rules refuse a neighbour aimed at that
+                            // cannot be entered, whatever else is near it.
+                            if state.map().neighbours[seat][from].contains(&(target as u8))
+                                && !state.can_enter(seat, level, target)
+                            {
+                                destination = None;
+                            }
+                            let mut after = state.clone();
+                            let applied = after.apply(Command::Move { id, x, y });
+                            if state.map().void.test(target) {
+                                continue;
+                            }
+                            assert_eq!(applied, destination.is_some(), "{seed} {league:?}");
+                            if let Some(destination) = destination {
+                                assert_eq!(after.unit_id(destination), Some(id));
+                                moved += 1;
+                            }
+                        }
+                    }
+                }
+                state.random_turn(&mut rng, &mut commands);
+                state.play_turn(&commands);
+            }
+        }
+    }
+    assert!(moved > 1_000, "{moved} moves");
+}
+
+#[test]
+fn a_flood_holds_what_one_step_at_a_time_reaches() {
+    use crate::state::flood;
+    let mut rng = Rng::new(5);
+    for case in 0..20_000 {
+        // Land from sparse to dense, so that paths wind.
+        let share = 1 + case % 9;
+        let mut own = Bits::EMPTY;
+        for cell in 0..CELLS {
+            if rng.below(10) < share {
+                own.set(cell);
+            }
+        }
+        let hq = rng.below(CELLS as u64) as usize;
+        let mut plain = own & Bits::cell(hq);
+        loop {
+            let next = (plain | plain.neighbours()) & own;
+            if next == plain {
+                break;
+            }
+            plain = next;
+        }
+        assert_eq!(flood(own, hq), plain, "case {case}");
+    }
+}
+
+#[test]
+fn applying_and_ending_the_turn_is_playing_the_turn() {
+    // `play_turn` stops at the command that takes an HQ, and drops what the
+    // rules drop on reading: the commands after a win must change nothing.
+    let mut rng = Rng::new(31);
+    let mut commands = Vec::new();
+    let mut won_early = 0;
+    for league in LEAGUES {
+        for seed in 0..15 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                state.random_turn(&mut rng, &mut commands);
+                // Trainings all over the map, tried after the others.
+                for cell in (0..CELLS).step_by(7) {
+                    let (x, y) = ((cell % SIZE) as u8, (cell / SIZE) as u8);
+                    commands.push(Command::Train { level: 1, x, y });
+                }
+                let mut played = state.clone();
+                played.play_turn(&commands);
+                state.apply_and_end_turn(&commands);
+                assert!(state.same_position(&played), "{seed} {league:?}");
+                won_early += u32::from((0..2).any(|seat| !state.owned(seat).test(HQ[seat])));
+            }
+        }
+    }
+    assert!(won_early > 10, "{won_early} games won by an HQ");
+}
+
+#[test]
+fn a_start_that_keeps_only_pays_the_income() {
+    let mut rng = Rng::new(31);
+    let mut commands = Vec::new();
+    let (mut kept, mut changed) = (0, 0);
+    for league in LEAGUES {
+        for seed in 0..15 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                state.random_turn(&mut rng, &mut commands);
+                let mut now = state.clone();
+                for &command in &commands {
+                    now.apply(command);
+                    let other = 1 - now.to_act();
+                    let last = other == 0 && now.game_turn() >= 100;
+                    let paid = now.gold(other) + now.income(other);
+                    // No start follows the end of the game, and a debt wipes
+                    // the units whatever `start_keeps` says.
+                    if now.outcome().is_some() || last || paid < 0 {
+                        continue;
+                    }
+                    let mut next = now.clone();
+                    next.end_turn();
+                    let same = next.own == now.own
+                        && next.active == now.active
+                        && next.units == now.units
+                        && next.income(other) == now.income(other)
+                        && next.gold(other) == paid;
+                    assert_eq!(now.start_keeps(other), same, "{seed} {league:?}");
+                    kept += u32::from(same);
+                    changed += u32::from(!same);
+                }
+                state.play_turn(&commands);
+            }
+        }
+    }
+    assert!(kept > 1_000 && changed > 100, "{kept} kept, {changed} not");
+}
+
+#[test]
+fn a_start_does_not_keep_marks_or_an_income_read_otherwise() {
+    let mut state = Pair::new(1, League::Bronze).state;
+    assert!(state.start_keeps(1));
+    state.income_exact[1] = false;
+    assert!(!state.start_keeps(1));
+    state.income_exact[1] = true;
+    state.marked = false;
+    assert!(!state.start_keeps(1));
+}

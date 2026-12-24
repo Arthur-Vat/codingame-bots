@@ -160,8 +160,8 @@ const RELATIVE_DAMAGE: bool = true;
 /// E215: whether a plan's rating tries first the remembered reply that
 /// refuted the plan rated before it (a score at or below the bound), then the
 /// others in the memory's order: the same plans pass, in fewer evaluations,
-/// and only the scores of the plans refuted change; false before E215, true
-/// in v046.
+/// and only the scores of the plans refuted change (upper bounds, which the
+/// climbs keep as gains); false before E215, true since v046.
 const KILLER_FIRST: bool = true;
 
 /// Replies kept in the memory: 8 before E211.
@@ -503,10 +503,7 @@ fn after_turn(end: &State) -> State {
 /// [`after_reply`]`(end, reply)` for `turn` = [`after_turn`]`(end)`.
 fn then_reply(turn: &State, reply: &[Command]) -> State {
     let mut next = turn.clone();
-    for &command in reply {
-        next.apply(command);
-    }
-    next.end_turn();
+    next.apply_and_end_turn(reply);
     next
 }
 
@@ -576,10 +573,13 @@ impl Search {
     }
 
     /// The score of the plan whose state is `end` against `memory`: the worst
-    /// evaluation after a reply, or the evaluation of `end` itself with an
-    /// empty memory, plus the credit for the prey it removed (E145). The replies are tried most damaging first and the
-    /// scoring stops once the score is no more than `bound`, so a result
-    /// above `bound` is exact and any other is an upper bound.
+    /// evaluation after a reply, or with an empty memory the evaluation once
+    /// our turn has ended and before the opponent plays, plus the credit for
+    /// the prey it removed (E145). The replies are tried in the memory's
+    /// order, after the one that refuted the plan rated before
+    /// ([`KILLER_FIRST`]), and the scoring stops once the score is no more
+    /// than `bound`, so a result above `bound` is exact and any other is an
+    /// upper bound.
     fn score(&mut self, end: &State, memory: &[Reply], bound: i64) -> i64 {
         self.evals += 1;
         self.rate(end, memory, bound)

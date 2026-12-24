@@ -15,7 +15,7 @@ use std::cell::RefCell;
 use ice_and_fire_engine::{Command, State};
 
 use super::{Plan, Reply, Search};
-use crate::eval::eval;
+use crate::net::score;
 
 thread_local! {
     /// The plan to score on this thread's next search, if any.
@@ -66,16 +66,16 @@ pub(super) fn observe(search: &Search, root: &State, memory: &[Reply], best: Opt
         let accepted: Vec<Command> = commands.into_iter().filter(|&c| end.apply(c)).collect();
         let own = search.answers(&end);
         // What `final_score` takes the minimum of: with an empty memory,
-        // `rate` scores the end of our turn itself (no reply); then each
-        // reply of the memory and of the plan's own, counted once.
+        // `rate` scores the end of our turn with no reply; then each reply
+        // of the memory and of the plan's own, counted once.
         if memory.is_empty() {
-            modeled.push((Vec::new(), eval(&end, search.me)));
+            modeled.push((Vec::new(), score(&super::after_turn(&end), search.me)));
         }
         for reply in memory.iter().chain(own.iter()) {
             if modeled.iter().any(|(c, _)| *c == reply.commands) {
                 continue;
             }
-            let damage = eval(&super::after_reply(&end, &reply.commands), search.me);
+            let damage = score(&super::after_reply(&end, &reply.commands), search.me);
             modeled.push((reply.commands.clone(), damage));
         }
         played_end = Some(end.clone());

@@ -703,7 +703,17 @@ pub fn exposed_cut(active: Bits, root: usize, exposed: Bits, units: CutUnits) ->
     if !active.test(root) {
         return 0;
     }
-    let left = (possibly_cut(active) & exposed).and_not(Bits::cell(root));
+    let [a, b, c] = active.words();
+    let at = (a ^ b.rotate_left(16) ^ c.rotate_left(32)).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 56;
+    let joints = JOINTS_OF.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let entry = &mut cache[at as usize];
+        if entry.0 != active {
+            *entry = (active, possibly_cut(active));
+        }
+        entry.1
+    });
+    let left = (joints & exposed).and_not(Bits::cell(root));
     if left.is_empty() {
         return 0;
     }
@@ -736,6 +746,10 @@ const NO_CUT: (Bits, Bits, CutUnits, i64) = (
 );
 
 thread_local! {
+    /// [`possibly_cut`] by territory: a side's is often the one of the
+    /// position scored before. No cell of an empty one is a joint.
+    static JOINTS_OF: std::cell::RefCell<[(Bits, Bits); 256]> =
+        const { std::cell::RefCell::new([(Bits::EMPTY, Bits::EMPTY); 256]) };
     /// [`exposed_cut`] by territory, joints looked at and units (the HQ is
     /// the one the territory holds).
     static CUTS: std::cell::RefCell<Vec<(Bits, Bits, CutUnits, i64)>> =
@@ -1594,8 +1608,10 @@ thread_local! {
         std::cell::RefCell::new(vec![([u64::MAX; KEY_WORDS], 0); EVAL_SLOTS]);
 }
 
-/// The exact key of `state` seen from `seat`, and its hash.
-pub(crate) fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
+/// The exact key of `state` seen from `seat`, everything [`eval`] reads of
+/// the position.
+#[inline(always)]
+pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
     let mut k = [0u64; KEY_WORDS];
     let mut i = 0;
     let mut put = |b: Bits| {
@@ -1631,6 +1647,12 @@ pub(crate) fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
     #[cfg(feature = "analysis")]
     let outcome = outcome | crate::analysis::variant_code() << 8;
     k[44] = outcome;
+    k
+}
+
+/// [`eval_words`] and its hash, for the slot of [`eval`]'s cache.
+pub(crate) fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
+    let k = eval_words(state, seat);
     // The slot comes from the words that tell positions apart most (both
     // sides' land and units, the buildings, gold and the rest): the sum of
     // each times a constant of its own, which needs no word to wait for
