@@ -63,7 +63,7 @@ struct Net {
     globals: [[f32; HIDDEN]; GLOBALS],
     base: [f32; HIDDEN],
     /// The second layer's, for the first's units then the numbers.
-    dense: [[f32; DENSE]; HIDDEN + GLOBALS],
+    dense: [Sums; HIDDEN + GLOBALS],
     out: [f32; DENSE],
     /// Added to the output, by game turn.
     bias: [f32; 8],
@@ -124,7 +124,9 @@ impl Net {
             orbit: [orbit, std::array::from_fn(|cell| orbit[CELLS - 1 - cell])],
             globals: std::array::from_fn(|k| std::array::from_fn(|i| globals[k * HIDDEN + i])),
             base: std::array::from_fn(|i| base[i]),
-            dense: std::array::from_fn(|k| std::array::from_fn(|i| dense[k * DENSE + i])),
+            dense: std::array::from_fn(|k| {
+                std::array::from_fn(|i| std::array::from_fn(|j| dense[k * DENSE + 4 * i + j]))
+            }),
             out: std::array::from_fn(|i| out[i]),
             bias: std::array::from_fn(|i| bias[i]),
         }
@@ -280,6 +282,23 @@ fn for_each(cells: Bits, mut visit: impl FnMut(usize)) {
     }
 }
 
+/// The second layer's sums, four to a vector of SSE2.
+type Sums = [[f32; 4]; DENSE / 4];
+
+/// `sums` and `input` times its weights.
+#[inline(always)]
+fn add_input(mut sums: Sums, input: f32, row: &Sums) -> Sums {
+    // A silent unit adds nothing.
+    if input != 0.0 {
+        for (four, weights) in sums.iter_mut().zip(row) {
+            for (sum, weight) in four.iter_mut().zip(weights) {
+                *sum += input * weight;
+            }
+        }
+    }
+    sums
+}
+
 impl Net {
     /// The network's score, in points, of `state`, the start of the turn of
     /// the side to act, for it, and the margins of that side and of the
@@ -330,18 +349,17 @@ impl Net {
                 *unit += number * weight;
             }
         }
-        let mut dense = [0f32; DENSE];
-        let inputs = hidden.iter().map(|unit| unit.clamp(0.0, 1.0));
-        for (input, row) in inputs.chain(numbers).zip(&self.dense) {
-            // A silent unit adds nothing.
-            if input != 0.0 {
-                for (unit, weight) in dense.iter_mut().zip(row) {
-                    *unit += input * weight;
-                }
-            }
+        let mut dense: Sums = [[0.0; 4]; DENSE / 4];
+        let (of_hidden, of_numbers) = self.dense.split_at(HIDDEN);
+        for (unit, row) in hidden.iter().zip(of_hidden) {
+            dense = add_input(dense, unit.clamp(0.0, 1.0), row);
+        }
+        for (number, row) in numbers.iter().zip(of_numbers) {
+            dense = add_input(dense, *number, row);
         }
         let output: f32 = dense
             .iter()
+            .flatten()
             .zip(&self.out)
             .map(|(unit, w)| unit.max(0.0) * w)
             .sum();
