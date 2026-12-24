@@ -1,5 +1,5 @@
 /* What the engine panel, the win/draw/loss bar, the heat map and the evaluation chart show, as pure
-   functions of the analysis program's reports (studio/README.md, "The analysis program"). Reports
+   functions of the analysis program's reports (studio/guides/analysis.md). Reports
    come from our program, but every field is still read with a guard: a missing `wdl` or `moves`
    shows nothing rather than breaking the page. */
 

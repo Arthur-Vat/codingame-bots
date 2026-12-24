@@ -1,7 +1,7 @@
 // A service worker that makes the page cross-origin isolated on a host that cannot set headers
 // (GitHub Pages): it answers each same-origin request with the two headers that isolation needs.
 // The browser engine needs isolation for SharedArrayBuffer, which lets a bot wait for its input
-// (studio/README.md, "Isolation"; ADR 0030). Nothing is cached and nothing leaves the page.
+// (studio/guides/pages.md, "Isolation"; ADR 0030). Nothing is cached and nothing leaves the page.
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));

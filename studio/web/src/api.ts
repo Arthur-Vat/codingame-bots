@@ -1,4 +1,4 @@
-/** A typed client of the studio API, see studio/README.md: the local server (`studio/server`) or
+/** A typed client of the studio API, see studio/guides/server.md: the local server (`studio/server`) or
     the browser engine (`src/engine/`), which answer the same routes. */
 
 import { engineKind } from './engine/detect';
@@ -404,7 +404,7 @@ export function postHistoryText(recordText: string): Promise<{ id: string; dupli
 }
 
 /**
- * A request of the analysis program (studio/README.md, "The analysis program"): the moves played
+ * A request of the analysis program (studio/guides/analysis.md): the moves played
  * from the start, each the answer the player printed in that turn (lines joined by "\n"), and the
  * program's limits. A field left out has the program's default.
  */

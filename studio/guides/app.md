@@ -1,0 +1,61 @@
+# The app
+
+Every screen, for a person who plays or reviews games.
+
+## What the app does
+
+Ultimate Tic-Tac-Toe and A Code of Ice and Fire are playable, in three modes: **Human vs human** (same screen), **Human vs bot** and **Bot vs bot**.
+
+- **Setup menu** (**Game setup**). Clocks, the bot (the latest release by default, else the first baseline bot), your side, the think time. Two bots: X defaults to the latest release, O to the second latest (else the second baseline bot). **Advanced mode** adds the seed and a think time per bot. It warns that Start ends a game in progress.
+- **Clocks** of human seats (minutes plus increment) run in the front end, which ends the game on a timeout. Resign asks for a second click.
+- **Looking back.** The move list and ← → Home End show earlier positions; input is accepted on the latest one only.
+- **Bot vs bot** is not shown while it is played: the board stays empty, with "Playing…", and no move, result or time appears. It is seen once over, opening paused on its first move.
+- **After a game**, it stays in the Play tab with a playback bar (speeds 0.25× to 4×; the whole game lasts 120 s at 1×), Save, Export file, and **Rematch** (same settings, new seed), **New game** and **Analysis board**.
+- **Tabs.** Each game has one page: **Play** (`#/game/<game>[/<session>]`) and **History** (`#/game/<game>/history[/arena]`). The Play tab stays alive while hidden, so the game goes on (bots, clocks, timeouts).
+- **Phones** (800 px wide or less): the Play tab is one screen that never scrolls. The page installs on the home screen as a full-screen app.
+
+### History tab
+
+"My games" lists the game's saved games with filters (release, result, source, dates) and, per game, Analysis board, Export and Delete. Arena games are a second set ([Arena games](records.md#arena-games)). "Load game files" adds several `.json` files and reports how many were imported, already there, or refused, with the reasons (unzip a workflow artifact first). "Open a file" shows one file on the analysis board without saving it.
+
+**Trap: seeds.** A record's seed is an unsigned 64-bit number, and JavaScript rounds past 2^53. So the front end never parses a record to write it again:
+
+- Export saves the record's text byte for byte.
+- "Load game files" checks the file is JSON and sends its text unchanged, so the engine judges the file as written (a seed written `7.0`, or a key given twice, is refused).
+- The seed shown in the info card is read from the source text (an older browser without that shows the rounded number).
+
+### A Code of Ice and Fire
+
+Its adapter is `games/ice-and-fire/studio` ([ADR 0039](../../docs/adr/0039-ice-and-fire-maps-and-studio.md), decision 4; [ADR 0069](../../docs/adr/0069-ice-and-fire-human-play-free-turns.md)). A turn is any combination of commands, which cannot be listed, so a human's turn is a free answer line checked by a preview (see [How a game plugs in](games.md)). Its sides are named Red and Blue. It has no analysis program. Releases and the plan bot honour the think time; baseline bots play at their own speed.
+
+The **turn editor** (code in `web/src/games/ice-and-fire/`):
+
+- Click a unit that can move, then a cell, to add `MOVE id x y`. Click elsewhere for training or building; a button is disabled when the previewed gold is short.
+- After every change the whole list goes to `POST /api/sessions/{id}/preview` (one request at a time, older answers dropped). The board shows the previewed position, and each row shows ✓ or ✗ with the referee's reason.
+- A refused action stays until deleted. End turn (or Enter) sends only the accepted commands; an empty list sends the wait after a confirmation.
+- Keys: arrows move a cell cursor, Enter clicks, 1 2 3 pick the training level, Escape unselects, Ctrl+Z or Backspace undoes.
+- The costs shown before a click come from `games/ice-and-fire/RULES.md`; everything else comes from the preview.
+
+## The analysis board
+
+A separate view of a game, `#/game/<game>/analysis/<kind>/<id>`, where `<kind>` is `session` (a game played in this page, only once over: a hand-typed address of a running game shows no move), `saved`, `file` (loaded in the browser) or `arena`. Any other address under `analysis` is the home page. It is read-only except for side lines. **Rematch** and **New game** appear only for a game just played that the Play tab still holds.
+
+### Side lines
+
+- The board shows one side line at a time, for a game with a renderer and `actionTexts` / `moveCells` in the registry and one acting seat per turn. The engine is not needed.
+- A move other than the game's next one, or a clicked engine line, starts or extends a side line. Playing inside it drops the moves after the cursor.
+- Frames come from the rules (`POST /api/view` with a record of the game up to the frame plus the side line's moves), one request at a time.
+- A side line stops at 200 moves in all, the game's turns included. It is not saved, exported or put in the address.
+
+### The engine
+
+Both engines behave the same, through the routes in [API](server.md#api). The engine works only on the analysis board, never on the Play tab or during a game ([ADR 0032](../../docs/adr/0032-analysis-engine.md), decision 6), and only for a game whose `analysis` flag in `GET /api/games` is true. It is on by default.
+
+- It thinks about 2 seconds per position (counted from when the request was accepted), then stops. **Keep thinking** removes the limit until pressed again (**Stop**), the node limit or a proven position; it is forgotten when the position changes.
+- The panel shows the best line (or 3), each with the side ahead and its win chance; clicking a line explores it as a side line. A win, draw and loss bar, a **Heatmap of best moves** (off by default) and an **evaluation chart** go with it.
+- The chart is X's win chance after each frame: one analysis at a time, 50,000 iterations each with seed "1" ([ADR 0032](../../docs/adr/0032-analysis-engine.md), decision 5), cached per game. A failed position is retried once, then the chart stops and the panel says why.
+- At most 2 analyses run at once (the live one and the chart's), under the routes' limit of 4.
+
+Settings are kept in `localStorage`: `studio.analysis.on`, `studio.analysis.heat`, `studio.analysis.lines` (`1` or `3`), and board themes under `studio.theme.<game>.pieces` and `.board`.
+
+The page knows no game: `web/src/games/registry.ts` turns a move's answer text into the renderer's cell (`moveCells`; `uttt`: "r c"). A request for the position on frame `i` holds the turns up to `opening_turns + i`, each as its answer's lines joined by a newline.

@@ -5,14 +5,14 @@ description: Brings the repository's docs back in line with what the repository 
 
 # Refresh the docs
 
-`scripts/check-docs.sh` catches drift in indexes, current-release lines, decision records' scopes, relative links, agents' headers, and the architecture's and README's lists of workflows and scripts. Everything else is checked by reading.
+`scripts/check-docs.sh` catches drift in indexes, current-release lines, decision records' scopes, relative links, agents' headers, and the architecture's lists of workflows and scripts. Everything else is checked by reading.
 
 ## Check
 
 1. Run `scripts/check-docs.sh` on an up-to-date `main`.
 2. Compare each list in the docs with the repository:
-   - workflows in `docs/ARCHITECTURE.md` (tree and CI table) and `README.md` against `.github/workflows/`, with their triggers;
-   - scripts in the architecture's tree and `README.md` against `scripts/`;
+   - workflows in `docs/ARCHITECTURE.md` (tree and CI table) against `.github/workflows/`, with their triggers;
+   - scripts in the architecture's tree against `scripts/`;
    - crates, game folders and bots against the tree;
    - releases, ranks and dates in `README.md` and the roadmap against the journal (a game's README and `RELEASES.md` are generated);
    - each README against ADR 0075: one page for people, details in `guides/`, every guide linked;

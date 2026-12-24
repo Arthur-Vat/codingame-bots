@@ -1,6 +1,6 @@
 /* The analyses of the browser engine (ADR 0032): a game's analysis program, WebAssembly in a Web
-   Worker, one worker for each analysis, and the state the routes give (studio/README.md, "The
-   analysis program" and "API"). The local server keeps the same rules natively
+   Worker, one worker for each analysis, and the state the routes give (studio/guides/analysis.md
+   and server.md, "API"). The local server keeps the same rules natively
    (studio/server/src/analysis.rs): the same limits, the same states, the same stop.
 
    - At most MAX_ANALYSES exist at once; starting one more stops and removes the oldest.

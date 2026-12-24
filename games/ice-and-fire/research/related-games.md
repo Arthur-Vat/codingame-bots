@@ -75,7 +75,7 @@ Seen through search summaries only, not read; listed as leads for the bet that n
 | State-aware saving rather than a turn number: we tried gold weights by turn and lost (E113, E115, E007 below) | Our journal | Banking gold for one decisive chain ([2020 #2][wt-2]) | C |
 | Learn the evaluation, then keep a shallow search on top; train it with a ranking loss between sibling turns | reCurse, [W24][w24-1]; [Go study][a-distil] | A small network within 38,500 characters | A |
 | Use a learned policy to order or prune candidate actions | reCurse, [W24][w24-1] | Same | A |
-| Spend the 1,000 ms first turn on a long plan | MSmits, [2019 #21][ice-21]; blasterpoard, [W24 #66][w24-66]; reCurse, [W24][w24-1] | Our opening already plans 9 turns in about 610 ms ([bots.md](../guides/bots.md)) | — |
+| Spend the 1,000 ms first turn on a long plan | MSmits, [2019 #21][ice-21]; blasterpoard, [W24 #66][w24-66]; reCurse, [W24][w24-1] | Our opening already plans 8 turns in about 610 ms ([bots.md](../guides/bots.md)) | — |
 | Sparring partners with fixed styles (economy only, aggressive, older versions) to catch regressions outside the targeted behaviour | laconic_pixel, [TF #23][tf-23]; Agade checking older versions, [GitC][gitc-1] | None | Evaluation |
 | Count the cells the opponent can take next turn as lost in the evaluation | frictionless, [W24 #80][w24-80]; ValGrowth, [2019 #34][ice-34] | — | Already in our bot ([E023](../journal/E023-safe-territory.md)) |
 

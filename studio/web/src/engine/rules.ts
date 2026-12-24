@@ -1,4 +1,4 @@
-/* The rules, from `wasm/rules.wasm`: the Rust program of `studio/rules` (see studio/README.md,
+/* The rules, from `wasm/rules.wasm`: the Rust program of `studio/rules` (see studio/guides/engines.md,
    "The rules in WebAssembly"). Each call instantiates the compiled module afresh, gives the
    request as the whole standard input, runs it, and reads the one line it printed. The program
    keeps nothing between calls: a game in progress travels in each request as a `State`.

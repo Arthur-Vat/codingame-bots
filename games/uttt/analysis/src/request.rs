@@ -1,5 +1,5 @@
 //! Reading and checking a request of the analysis protocol
-//! (`studio/README.md`, "The analysis program"). Every malformed request
+//! (`studio/guides/analysis.md`). Every malformed request
 //! gives an error message; nothing here panics.
 
 use serde_json::{Map, Value};

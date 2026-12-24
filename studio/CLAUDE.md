@@ -1,6 +1,6 @@
 # studio
 
-A local app to play and watch games, also published on GitHub Pages. Start with [README.md](README.md). The root `CLAUDE.md` still applies.
+A local app to play and watch games, also published on GitHub Pages. [README.md](README.md) is the one-page overview; the details are one topic a page in [guides/](guides/). The root `CLAUDE.md` still applies.
 
 ## Where things are
 
@@ -18,7 +18,9 @@ The studio reads releases from `games/<game>/releases/`, which `.ignore` hides f
 
 | Question | Document |
 | --- | --- |
-| Front end, two engines, API, how a game plugs in | [README.md](README.md) |
+| Front end; two engines; the server and its API | [guides/frontend.md](guides/frontend.md); [guides/engines.md](guides/engines.md); [guides/server.md](guides/server.md) |
+| How a game plugs in; the analysis program | [guides/games.md](guides/games.md); [guides/analysis.md](guides/analysis.md) |
+| Screens; saved and arena games; the published site | [guides/app.md](guides/app.md); [guides/records.md](guides/records.md); [guides/pages.md](guides/pages.md) |
 | Decisions | ADRs [0025](../docs/adr/0025-studio.md), [0030](../docs/adr/0030-studio-on-github-pages.md), [0032](../docs/adr/0032-analysis-engine.md) |
 
 ## Commands and tests
@@ -37,6 +39,6 @@ npm run e2e
 
 ## Traps
 
-- The server's engine and the browser's engine behave the same: change both in one pull request ([README.md](README.md), "Two engines").
-- Make the lockfile with npm 11, not npm 10 ([README.md](README.md), "Dependencies").
-- A baseline bot's code change is played only after the server restarts (same, "Running the server").
+- The server's engine and the browser's engine behave the same: change both in one pull request ([guides/engines.md](guides/engines.md)).
+- Make the lockfile with npm 11, not npm 10 ([guides/frontend.md](guides/frontend.md#dependencies)).
+- A baseline bot's code change is played only after the server restarts ([guides/server.md](guides/server.md#running-the-server)).
