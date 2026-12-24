@@ -1,17 +1,15 @@
 import './board.css';
 import { useState, type KeyboardEvent } from 'react';
-import { useGameTheme } from '../../gameThemes';
 import { CloseIcon } from '../../Icons';
-import { useDrawings } from './drawings';
+import { focusOption, onPickerKey, optionName } from './focus';
+import { useShownTheme } from './shownTheme';
 import { splitMarks } from './steps';
 import {
   boardThemeOf,
-  drawingsOf,
   groundName,
   groundUrl,
   mirrored,
   pieceName,
-  pieceThemeOf,
   pieceUrl,
   sideName,
 } from './themes';
@@ -54,12 +52,14 @@ export interface EditProps {
   cursor: Point;
   /** The cell the pointer is on. */
   hover: Point | null;
+  /** The cells the selected unit can move to. */
+  targets?: readonly Point[];
   picker: Picker | null;
   /** The cell of the action pointed at in the turn's list. */
   marked?: Point | null;
   /** The reasons of rejected commands by cell key `x,y`. */
   reasons: ReadonlyMap<string, string>;
-  onCell: (cell: Point) => void;
+  onCell: (cell: Point, keyboard?: boolean) => void;
   onHover: (cell: Point | null) => void;
   onCursor: (cell: Point) => void;
   onPick: (option: PickerOption) => void;
@@ -194,6 +194,7 @@ function PickerView({
       style={{ left: `${left}%`, top: `${top}%` }}
       role="group"
       aria-label={`Actions at ${x}, ${y}`}
+      onKeyDown={(event) => onPickerKey(event, edit.onClosePicker)}
     >
       {picker.options.map((option) => (
         <button
@@ -201,8 +202,8 @@ function PickerView({
           type="button"
           className="pick"
           disabled={option.disabled}
-          aria-label={`${option.label} at ${x}, ${y}: ${option.detail}`}
-          title={option.disabled ? `${option.detail}: not enough gold` : option.command}
+          aria-label={optionName(option, x, y)}
+          title={option.why === undefined ? option.command : `${option.detail}: ${option.why}`}
           onClick={() => edit.onPick(option)}
         >
           <img src={pieceUrl(theme, pieceName(option.piece, edit.seat))} alt="" />
@@ -210,7 +211,10 @@ function PickerView({
             {option.label}
             {option.key !== null && <kbd>{option.key}</kbd>}
           </span>
-          <span className="pick-detail">{option.detail}</span>
+          <span className="pick-detail">
+            {option.detail}
+            {option.why !== undefined && <em>{option.why}</em>}
+          </span>
         </button>
       ))}
       <button
@@ -259,6 +263,9 @@ function EditLayer({ frame, edit }: { frame: IceAndFireFrame; edit: EditProps })
             height={0.92}
           />
         )}
+        {edit.targets?.map(([x, y]) => (
+          <circle key={`t${x},${y}`} className="target" cx={x + 0.5} cy={y + 0.5} r={0.16} />
+        ))}
         {aim !== null && (
           <g className="aim">
             <line className="casing" x1={aim.x1} y1={aim.y1} x2={aim.x2} y2={aim.y2} />
@@ -373,16 +380,25 @@ function RemovedUnits({
  * the position and the themes it shows, so that no cell changes before the unit that takes it.
  */
 export default function Board({ frame, ...rest }: BoardProps) {
-  const chosen = useGameTheme('ice-and-fire');
-  // The stored ids are looked up in the lists: an unknown one gives the default.
-  const pieces = pieceThemeOf(chosen.pieces).id;
-  const board = boardThemeOf(chosen.board).id;
-  const ready = useDrawings(drawingsOf(pieces, board));
+  const theme = useShownTheme();
+  const { pieces, board } = theme;
   const [drawn, setDrawn] = useState({ frame, pieces, board });
-  if (ready && (drawn.frame !== frame || drawn.pieces !== pieces || drawn.board !== board)) {
+  if (
+    theme.state !== 'loading' &&
+    (drawn.frame !== frame || drawn.pieces !== pieces || drawn.board !== board)
+  ) {
     setDrawn({ frame, pieces, board });
   }
-  return <BoardView {...rest} {...drawn} />;
+  return (
+    <>
+      <BoardView {...rest} {...drawn} />
+      {theme.state === 'broken' && (
+        <p className="iaf-theme-lost" role="status">
+          This theme could not be loaded. The old one stays until it loads.
+        </p>
+      )}
+    </>
+  );
 }
 
 function BoardView({
@@ -464,7 +480,7 @@ function BoardView({
       >
         {edit !== undefined && (
           <div id="iaf-cell-note" className="visually-hidden" aria-live="polite">
-            {describeCell(frame, edit.cursor, edit.seat, edit.movable, edit.reasons)}
+            {describeCell(frame, edit.cursor, edit.seat, edit.movable, edit.reasons, edit.targets)}
           </div>
         )}
         <svg
@@ -555,7 +571,12 @@ function BoardView({
 function onMapKey(event: KeyboardEvent, edit: EditProps) {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   const step = ARROW_KEYS[event.key];
-  if (step !== undefined) {
+  if (step !== undefined && edit.picker !== null) {
+    // The arrows are the open picker's.
+    event.preventDefault();
+    event.stopPropagation();
+    focusOption();
+  } else if (step !== undefined) {
     event.preventDefault();
     event.stopPropagation();
     const x = Math.min(SIZE - 1, Math.max(0, edit.cursor[0] + step[0]));
@@ -564,7 +585,7 @@ function onMapKey(event: KeyboardEvent, edit: EditProps) {
   } else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
     event.stopPropagation();
-    if (edit.picker === null) edit.onCell(edit.cursor);
+    if (edit.picker === null) edit.onCell(edit.cursor, true);
   }
 }
 

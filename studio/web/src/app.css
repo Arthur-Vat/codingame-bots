@@ -1520,6 +1520,13 @@ td .res + .tag {
   text-align: center;
 }
 
+.ctrl.asking {
+  white-space: normal;
+  line-height: 1.15;
+  color: var(--fg-strong);
+  background: var(--panel-2);
+}
+
 .ctrl.danger {
   background: var(--bad);
   color: #fff;
@@ -1957,6 +1964,11 @@ html {
     touch-action: manipulation;
   }
 
+  /* The warning of debt takes its room from the board, which is still whole. */
+  .game.play:has(.turn-panel .debt) {
+    --mid: 156px;
+  }
+
   /* A toast shows above the bar. */
   html:has(.game.play:not([hidden])) .toast {
     bottom: calc(72px + env(safe-area-inset-bottom, 0px));
@@ -2112,6 +2124,13 @@ html {
 
   .game.play .turn-panel .refusal {
     color: #ff8a7f;
+  }
+
+  .game.play .turn-panel .debt {
+    flex: none;
+    margin-right: 46px;
+    font-size: 12px;
+    line-height: 1.25;
   }
 
   /* The line of help, or the reason (three lines at most). */
@@ -2271,10 +2290,11 @@ html {
   }
 
   .picker-row .btn {
+    position: relative;
     flex: 1 1 0;
     min-width: 0;
-    height: 58px;
-    padding: 3px 2px 2px;
+    height: 66px;
+    padding: 2px 2px 1px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2283,8 +2303,16 @@ html {
   }
 
   .picker-row .btn img {
-    width: 32px;
-    height: 32px;
+    width: 26px;
+    height: 26px;
+  }
+
+  .picker-row .level {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    font-size: 11px;
+    font-weight: 700;
   }
 
   .picker-row .cost {
@@ -2293,6 +2321,15 @@ html {
     gap: 3px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* The upkeep, or why the choice cannot be taken: two lines at most. */
+  .picker-row .upkeep {
+    min-height: 20px;
+    font-size: 10px;
+    line-height: 10px;
+    font-weight: 500;
+    color: var(--muted);
   }
 
   .picker-row .close {
@@ -2346,6 +2383,18 @@ html {
     font-size: 10.5px;
     font-weight: 600;
     white-space: nowrap;
+  }
+
+  .phone-bar .btn.takeback.asking small {
+    display: block;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.1;
+  }
+
+  /* The question takes the icon's room. */
+  .phone-bar .btn.takeback.asking svg {
+    display: none;
   }
 
   .phone-bar .btn:disabled {
@@ -3098,7 +3147,6 @@ html {
 
   .game.play .turn-panel .row {
     flex-wrap: nowrap;
-    margin-top: auto;
   }
 
   .game.play .turn-panel .row .btn.primary {

@@ -4,7 +4,19 @@
    (`POST /api/sessions/{id}/preview`). The costs shown before a click are the ones of
    games/ice-and-fire/RULES.md ("TRAIN", "BUILD", "Upkeep"). */
 
-import { SIZE, doomNote, isDoomed, type IceAndFireFrame, type Level, type Point } from './view';
+import {
+  SIZE,
+  doomNote,
+  isDoomed,
+  seatName,
+  signed,
+  TURNS,
+  type IceAndFireFrame,
+  type Level,
+  type Point,
+  type Seat,
+} from './view';
+import { isPoint } from './shape';
 
 /** What the preview says of one command: the referee's own verdict. */
 export interface Verdict {
@@ -17,6 +29,12 @@ export interface Verdict {
 export interface PreviewReply {
   frame: unknown;
   commands: Verdict[];
+  /** The single commands the referee accepts from `frame` (absent from an older server). */
+  legal?: string[];
+  /** The trainings and buildings refused for the gold alone. */
+  short?: string[];
+  /** The cells the referee refuses a training on as not next to the seat's land. */
+  far?: Point[];
 }
 
 /** One action of the turn: a command text, and a number that tells it from the others. */
@@ -29,6 +47,8 @@ export interface Entry {
 export interface TurnList {
   entries: Entry[];
   next: number;
+  /** The list that Clear emptied, which Undo brings back until another action is listed. */
+  cleared?: Entry[];
 }
 
 export const emptyList = (): TurnList => ({ entries: [], next: 1 });
@@ -40,26 +60,54 @@ export const UPKEEP: Record<Level, number> = { 1: 1, 2: 4, 3: 20 };
 export const BUILD_COST = 15;
 
 export type ListAction =
-  | { type: 'add'; text: string }
+  | { type: 'add'; text: string; refused?: readonly number[] }
   | { type: 'delete'; key: number }
   | { type: 'undo' }
   | { type: 'clear' };
 
-/** The list after an action: add at the end, delete one, undo the last, clear. */
+/** The list after an action: add at the end (in place of the refused actions named), delete one, undo the last or a clear, clear. */
 export function listReducer(list: TurnList, action: ListAction): TurnList {
   switch (action.type) {
     case 'add':
       return {
-        entries: [...list.entries, { key: list.next, text: action.text }],
+        entries: [
+          ...list.entries.filter((entry) => !action.refused?.includes(entry.key)),
+          { key: list.next, text: action.text },
+        ],
         next: list.next + 1,
       };
     case 'delete':
-      return { ...list, entries: list.entries.filter((entry) => entry.key !== action.key) };
+      return { entries: list.entries.filter((entry) => entry.key !== action.key), next: list.next };
     case 'undo':
-      return { ...list, entries: list.entries.slice(0, -1) };
+      return list.entries.length === 0 && list.cleared !== undefined
+        ? { entries: list.cleared, next: list.next }
+        : { entries: list.entries.slice(0, -1), next: list.next };
     case 'clear':
-      return { ...list, entries: [] };
+      return list.entries.length === 0
+        ? list
+        : { entries: [], next: list.next, cleared: list.entries };
   }
+}
+
+/**
+ * The refused entries that a new command takes the place of: for a move, those of the same unit;
+ * for a training or a building, those on the same cell.
+ */
+export function replacedBy(
+  text: string,
+  entries: readonly Entry[],
+  reply: PreviewReply | null,
+): number[] {
+  const [word, id] = text.split(' ');
+  const cell = targetOf(text)?.join(',');
+  return entries
+    .filter((entry, index) => {
+      if (verdictAt(entries, reply, index)?.ok !== false) return false;
+      const [other, otherId] = entry.text.split(' ');
+      if (word === 'MOVE') return other === 'MOVE' && otherId === id;
+      return other !== 'MOVE' && targetOf(entry.text)?.join(',') === cell;
+    })
+    .map((entry) => entry.key);
 }
 
 export const moveCommand = (id: number, [x, y]: Point): string => `MOVE ${id} ${x} ${y}`;
@@ -155,10 +203,112 @@ export interface PickerOption {
   detail: string;
   cost: number;
   disabled: boolean;
+  /** Why it is disabled. */
+  why?: string;
   /** The key that picks it while the picker is open. */
   key: string | null;
   /** The piece it adds, without its side: `unit-1` to `unit-3`, `mine` or `tower`. */
   piece: string;
+}
+
+/** What the preview says can be done, ready to be asked; null until it has said. */
+export interface Choices {
+  legal: ReadonlySet<string>;
+  short: ReadonlySet<string>;
+  far: ReadonlySet<string>;
+}
+
+export function choicesOf(reply: PreviewReply | null): Choices | null {
+  if (reply?.legal === undefined) return null;
+  return {
+    legal: new Set(reply.legal),
+    short: new Set(reply.short),
+    far: new Set(reply.far?.map(([x, y]) => `${x},${y}`)),
+  };
+}
+
+export const NO_GOLD = 'not enough gold';
+export const NOT_HERE = 'not possible here';
+
+/** The option as the referee judges it, when it has: else by the gold alone, as built. */
+function judged(option: PickerOption, choices: Choices | null): PickerOption {
+  if (choices === null) return option.disabled ? { ...option, why: NO_GOLD } : option;
+  if (choices.legal.has(option.command)) return { ...option, disabled: false };
+  const why = choices.short.has(option.command) ? NO_GOLD : NOT_HERE;
+  return { ...option, disabled: true, why };
+}
+
+/** The cells the unit `id` can move to. */
+export function destinationsOf(choices: Choices | null, id: number | null): Point[] {
+  if (choices === null || id === null) return [];
+  return [...choices.legal]
+    .filter((command) => command.startsWith(`MOVE ${id} `))
+    .flatMap((command) => {
+      const cell = targetOf(command);
+      return cell === null ? [] : [cell];
+    });
+}
+
+/** The line shown instead of a picker on a cell where nothing can be done; null if a picker is. */
+export function noActionNote(
+  frame: IceAndFireFrame,
+  seat: 0 | 1,
+  at: Point,
+  choices: Choices | null,
+): string | null {
+  const [x, y] = at;
+  if (frame.void[y]?.[x] !== false) return null;
+  const here = `(${x}, ${y})`;
+  const picker = pickerFor(frame, seat, at, frame.gold[seat], choices);
+  if (picker === null) {
+    return frame.buildings.some((b) => b.x === x && b.y === y && b.owner === seat)
+      ? `Nothing to do at ${here}: your building stands there.`
+      : null;
+  }
+  if (choices === null || picker.options.some((option) => !option.disabled)) return null;
+  if (picker.options.some((option) => option.why === NO_GOLD)) {
+    return `Not enough gold to train or build at ${here}.`;
+  }
+  return choices.far.has(`${x},${y}`)
+    ? `Nothing to do at ${here}: train on your land or next to it.`
+    : `Nothing to do at ${here}: it cannot be taken.`;
+}
+
+/**
+ * The warning that the seat's gold runs out at its next turn: the income is added to the gold at
+ * the start of a turn, and below 0 all the units die (RULES.md, "Start of a player's turn"). The
+ * opponent's turn in between can change the income. There is no next turn after the last.
+ */
+export function debtWarning(frame: IceAndFireFrame, seat: Seat): string | null {
+  const gold = frame.gold[seat];
+  const income = frame.income[seat];
+  // With no unit left there is no army to lose: after debt the frame still shows the old income.
+  const army = frame.units.some((unit) => unit.owner === seat);
+  if (frame.turn >= TURNS || frame.result !== null || !army || gold + income >= 0) return null;
+  return `Next turn your gold runs out (gold ${gold}, income ${signed(income)}): all your units will die, unless the opponent's turn changes your income.`;
+}
+
+/**
+ * Said when the seat's army has just died of debt. Only this leaves a seat with no unit, no gold
+ * and the negative income of units it had when its turn began.
+ */
+export function debtDeaths(frame: IceAndFireFrame, seat: Seat): string | null {
+  const lost = frame.last?.removed.some((unit) => unit.owner === seat) === true;
+  const none = !frame.units.some((unit) => unit.owner === seat);
+  return lost && none && frame.gold[seat] === 0 && frame.income[seat] < 0
+    ? 'Your gold ran out: all your units died.'
+    : null;
+}
+
+/** What the opponent did, said when it is the seat's turn again; empty when it has not played. */
+export function opponentNews(frame: IceAndFireFrame, seat: Seat): string {
+  const last = frame.last;
+  if (last === null || last.seat === seat || frame.result !== null) return '';
+  const count =
+    frame.steps?.length ??
+    last.answer.split(';').filter((part) => !/^\s*(WAIT|MSG|$)/.test(part)).length;
+  const actions = count === 0 ? 'no action' : count === 1 ? '1 action' : `${count} actions`;
+  return `${seatName(last.seat)}: ${actions}. Turn ${frame.turn}, your turn.`;
 }
 
 /** The three training choices, disabled when `gold` (the previewed gold) is short. */
@@ -204,16 +354,21 @@ export function pickerFor(
   seat: 0 | 1,
   at: Point,
   gold: number,
+  choices: Choices | null = null,
 ): Picker | null {
   const [x, y] = at;
   if (frame.void[y]?.[x] !== false) return null;
   const owner = frame.owner[y]?.[x] ?? null;
-  if (owner !== seat) return { at, options: trainOptions(at, gold) };
+  const judge = (options: PickerOption[]): Picker => ({
+    at,
+    options: options.map((option) => judged(option, choices)),
+  });
+  if (owner !== seat) return judge(trainOptions(at, gold));
   const holdsBuilding = frame.buildings.some((b) => b.x === x && b.y === y);
   const holdsUnit = frame.units.some((u) => u.x === x && u.y === y);
   if (holdsBuilding || holdsUnit) return null;
   const spot = frame.mine_spots.some(([sx, sy]) => sx === x && sy === y);
-  return { at, options: [buildOption(at, spot, gold), ...trainOptions(at, gold)] };
+  return judge([buildOption(at, spot, gold), ...trainOptions(at, gold)]);
 }
 
 /**
@@ -344,7 +499,7 @@ export function createSequencer<T>(
 /** Reads the preview route's answer, or null when it has not the shape. */
 export function asPreviewReply(value: unknown): PreviewReply | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { frame, commands } = value as { frame?: unknown; commands?: unknown };
+  const { frame, commands, legal, short, far } = value as Record<string, unknown>;
   if (!Array.isArray(commands)) return null;
   const verdicts: Verdict[] = [];
   for (const command of commands as unknown[]) {
@@ -353,7 +508,13 @@ export function asPreviewReply(value: unknown): PreviewReply | null {
     if (typeof text !== 'string' || typeof ok !== 'boolean') return null;
     verdicts.push(typeof reason === 'string' ? { text, ok, reason } : { text, ok });
   }
-  return { frame, commands: verdicts };
+  const reply: PreviewReply = { frame, commands: verdicts };
+  const texts = (list: unknown): list is string[] =>
+    Array.isArray(list) && list.every((item) => typeof item === 'string');
+  if (texts(legal) && texts(short) && Array.isArray(far) && far.every(isPoint)) {
+    Object.assign(reply, { legal, short, far });
+  }
+  return reply;
 }
 
 /** What a cell holds, in words, for the cursor's announcement and the hover. */
@@ -363,6 +524,7 @@ export function describeCell(
   seat: 0 | 1,
   movable: ReadonlySet<number>,
   reasons: ReadonlyMap<string, string>,
+  targets: readonly Point[] = [],
 ): string {
   const parts = [`Cell ${x}, ${y}`];
   if (frame.void[y]?.[x] !== false) {
@@ -379,6 +541,7 @@ export function describeCell(
     }
     if (frame.mine_spots.some(([sx, sy]) => sx === x && sy === y)) parts.push('mine spot');
   }
+  if (targets.some(([tx, ty]) => tx === x && ty === y)) parts.push('the unit can move here');
   const reason = reasons.get(`${x},${y}`);
   if (reason !== undefined) parts.push(`refused: ${reason}`);
   return parts.join(', ');
