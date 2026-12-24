@@ -4,21 +4,13 @@ Rust framework for two-player CodinGame bots. Claude writes the code; CI judges;
 
 ## Commands
 
-Run `scripts/check.sh` before saying work is done, and paste its summary lines in the pull request. It runs the local checks that CI would run for the files changed since `origin/main` ([ADR 0054](docs/adr/0054-local-checks-follow-ci-scopes.md)): the docs check, shellcheck and the script tests always; for Rust, `cargo fmt --check` and `cargo clippy` on the workspace; the tests and bundles of the areas changed, one `cargo test` per CI job (a game: the shared crates', its own and the studio's, and its bots; the framework, a workflow or the workspace's configuration: `cargo test --workspace` and every bot); for A Code of Ice and Fire or the framework, also the plan bot's analysis tests (`--features analysis`); for the studio, also the Ultimate Tic-Tac-Toe adapter's tests alone and the WebAssembly build. CI alone runs the games' `ci.sh` (but for the plan bot's analysis tests), the release checks and the front end's checks. `--dry-run` lists the steps; `--all` runs everything, and includes the former list:
-
-```sh
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-scripts/bundle-bots.sh && scripts/cg-check.sh target/cg/*.rs
-scripts/check-docs.sh
-```
+Run `scripts/check.sh` before saying work is done, and paste its summary lines in the pull request. It runs the local checks that CI would run for the files changed since `origin/main` ([ADR 0054](docs/adr/0054-local-checks-follow-ci-scopes.md)); its header lists them. `--dry-run` lists the steps for the change at hand; `--all` runs every one. CI alone runs the games' `ci.sh` (but for the plan bot's analysis tests), the release checks and the front end's checks.
 
 For bot or engine changes, also play the bundled bots against each other with the game's arena (for example `target/release/uttt-arena --help`) and report the summary. For engine changes, also report `cargo +1.90.0 run --release -p uttt-engine --example speed` against the baseline in `games/uttt/README.md`.
 
 For a bot strength experiment, follow "An experiment, step by step" in `docs/WORKFLOW.md`: `scripts/new-release.sh` makes the candidate (the minified release and its readable copy, which `scripts/check-minified.sh` shows to play the same), `scripts/sprt.sh` runs the test locally, and the SPRT workflow judges it.
 
-Procedures that repeat are project skills in `.claude/skills/`, and the agents they use are in `.claude/agents/`: start with `land-work` for work that needs pull requests or implementers, `review-pr` before asking the owner to approve, `ask-decision` for choices that are his (in the conversation only), `handoff` to pick up and pass on work between conversations, `new-game` for a new game's lifecycle ([docs/NEW_GAME.md](docs/NEW_GAME.md)), `review-games` for reviews of recorded games by Haiku agents ([ADR 0043](docs/adr/0043-game-reviews-by-haiku.md)), `collect-games` for the collection of CodinGame games, which runs as a scheduled GitHub workflow ([ADR 0057](docs/adr/0057-daily-collection-of-codingame-games.md), [ADR 0058](docs/adr/0058-codingame-collection-on-github-actions.md)), and `github-api` before any GitHub operation.
+Procedures that repeat are project skills in `.claude/skills/`, each with a description that says when to use it. Never skip these: `handoff` at the start of a conversation, `github-api` before any GitHub operation, `land-work` for work that needs pull requests or implementers, `review-pr` before asking the owner to approve, `ask-decision` for choices that are his (in the conversation only). The agents they use are in `.claude/agents/`; a hook (`scripts/agent-guard.sh`) refuses any other but the read-only built-in ones (Explore, Plan, claude-code-guide).
 
 ## Hard rules
 
