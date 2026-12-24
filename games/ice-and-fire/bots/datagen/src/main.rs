@@ -452,10 +452,12 @@ fn early(args: &[String]) {
     let tries: f64 = args[5].parse().expect("tries");
     let next = Arc::new(AtomicU64::new(0));
     // CG_LATE: starts of turns 6 to that one, and the rows of 12 turns more.
-    let near: Option<(u64, Option<i64>)> = std::env::var("CG_NEAR").ok().map(|a| {
-        let mut w = a.split(':');
-        (w.next().expect("tries").parse().expect("CG_NEAR"), w.next().map(|h| h.parse().expect("CG_NEAR")))
+    let near: Option<(u64, i64, f64)> = std::env::var("CG_NEAR").ok().map(|a| {
+        let w: Vec<u64> = a.split(':').map(|x| x.parse().expect("CG_NEAR")).collect();
+        (w[0], w[1] as i64, w[2] as f64 / 100.0)
     });
+    // CG_HANDOVER: the turn from which the search plays, 4 by default.
+    let handover: u32 = std::env::var("CG_HANDOVER").map_or(4, |a| a.parse().expect("CG_HANDOVER"));
     let late: Option<u64> = std::env::var("CG_LATE").ok().map(|a| a.parse().expect("CG_LATE"));
     // CG_KNOBS: K=V,...: the search's settings of both sides.
     let set: Vec<(usize, i64)> = std::env::var("CG_KNOBS").map_or(Vec::new(), |a| {
@@ -487,7 +489,7 @@ fn early(args: &[String]) {
                             }
                             None => 6 + (rng.next() % 4) as u32,
                         };
-                        let hand = branch.min(4);
+                        let hand = branch.min(handover);
                         let mut knobs = search::DEFAULTS;
                         knobs[16] = i64::from(hand);
                         for &(k, v) in &set {
@@ -511,12 +513,13 @@ fn early(args: &[String]) {
                         if state.outcome().is_some() {
                             continue;
                         }
-                        // CG_NEAR=TRIES[:HAND]: the starts are the worst leaves of plans whose
-                        // score is close to the best, of a search of that many tries (with
-                        // that share of the hand-made evaluation), not any leaves.
-                        let starts: Vec<State> = if let Some((n, share)) = near {
+                        // CG_NEAR=TRIES:HAND:PERCENT: in that share of the games the starts are the
+                        // worst leaves of plans whose score is close to the best, of a search of
+                        // that many tries (with that share of the hand-made evaluation), not any leaves.
+                        let close = near.filter(|n| rng.unit() < n.2);
+                        let starts: Vec<State> = if let Some((n, share, _)) = close {
                             net::sample(rng.next());
-                            search::set_knobs({ let mut k = knobs; k[20] = share.unwrap_or(k[20]); k });
+                            search::set_knobs({ let mut k = knobs; k[20] = share; k });
                             search::think(&state, search::Limit { soft: None, hard: None, deep: None, max_evals: n }, &mut openings[state.to_act()]);
                             search::set_knobs(knobs);
                             net::sampled().into_iter().take(3).flatten().filter(|l| l.outcome().is_none()).collect()
