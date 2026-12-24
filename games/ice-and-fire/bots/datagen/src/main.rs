@@ -468,15 +468,23 @@ fn early(args: &[String]) {
                         let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
                         let vary = [rng.unit() < 0.5, rng.unit() < 0.5];
                         let mut openings = [opening(&mut rng, vary[0]), opening(&mut rng, vary[1])];
+                        // One opening gives several starts, from the same line of play. With
+                        // CG_LATE the starts begin at turn 3, and the search plays from there.
+                        let branch = match late {
+                            Some(last) => 3 + (rng.next() % (last - 2)) as u32,
+                            None => 6 + (rng.next() % 4) as u32,
+                        };
+                        let hand = branch.min(6);
+                        let mut knobs = search::DEFAULTS;
+                        knobs[16] = i64::from(hand);
+                        search::set_knobs(knobs);
                         let think = |state: &State, rng: &mut Rng, openings: &mut [Planned; 2]| {
                             let turn = state.game_turn();
                             let now = Instant::now();
-                            let deadline = (turn < 6).then(|| now + Duration::from_secs_f64(if turn == 1 { 0.008 } else { 0.0015 }));
+                            let deadline = ((turn as u32) < hand).then(|| now + Duration::from_secs_f64(if turn == 1 { 0.008 } else { 0.0015 }));
                             let max_evals = (tries * (0.6 + 0.8 * rng.unit())) as u64;
                             search::think(state, search::Limit { soft: deadline, hard: deadline, deep: None, max_evals }, &mut openings[state.to_act()])
                         };
-                        // One opening gives several starts, from the same line of play.
-                        let branch = 6 + (rng.next() % late.map_or(4, |last| last - 5)) as u32;
                         let first = (rng.next() % 2) as usize;
                         while state.outcome().is_none() && !(state.game_turn() as u32 >= branch && state.to_act() == first) {
                             for command in think(&state, &mut rng, &mut openings).commands {
