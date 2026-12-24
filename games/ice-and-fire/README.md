@@ -9,7 +9,7 @@ A [CodinGame game](https://www.codingame.com/multiplayer/bot-programming/a-code-
 ## How the bot plays
 
 1. **Win now.** If it can reach the enemy headquarters this turn, it does.
-2. **Opening.** On the first turn it plans how to take land fast, and follows that plan until the two sides meet, at most to turn 6.
+2. **Opening.** On the first turn it plans how to take land fast, and follows that plan until the two sides meet, at most to turn 5.
 3. **Search.** Then it builds each turn action by action (move, train, build, cut), keeping what helps most, and starts again with other ideas until its time runs out (50 ms a turn).
 4. **Expect an answer.** A plan is worth what is left after the best replies it finds for the opponent.
 5. **Judge.** A small neural network, trained on positions from the bot's own games, scores each position.

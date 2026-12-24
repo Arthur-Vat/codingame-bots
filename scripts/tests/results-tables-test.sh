@@ -118,6 +118,25 @@ contains "header on its page" "$(cat "$toy/RELEASES.md")" $'scripts/results-tabl
 sed -i 's/^cg_rank: not reported$/cg_rank: "Legend, 1st of 9, 2026-12-25: a note"/' "$journal/E005-stack.md"
 run --write
 contains "rank in the README" "$(cat "$toy/README.md")" 'SPRT pending. On CodinGame: Legend, 1st of 9, 2026-12-25.'
+sed -i 's/^cg_rank: "Legend, 1st of 9.*/cg_rank: "not reported: a note"/' "$journal/E005-stack.md"
+run --write
+contains "no rank, with a note" "$(cat "$toy/README.md")" 'SPRT pending.'$'\n'
+cp "$toy/README.md" "$tmp_dir/one"
+markers releases >>"$toy/README.md"
+run --check
+expect "table's markers left in the README: exit" "$rc" 1
+contains "table's markers left in the README" "$out" "FAIL games/toy/README.md: holds the generated releases"
+printf '# Toy\n' >"$toy/README.md"
+run --check
+contains "no markers in the README" "$out" "FAIL games/toy/README.md: no single pair of marker lines for the generated current"
+cp "$tmp_dir/one" "$toy/README.md"
+cp "$toy/RELEASES.md" "$tmp_dir/two"
+printf '# Releases\n' >"$toy/RELEASES.md"
+run --check
+contains "no markers in RELEASES.md" "$out" "FAIL games/toy/RELEASES.md: no single pair of marker lines for the generated releases"
+cp "$tmp_dir/two" "$toy/RELEASES.md"
+run --check
+expect "both pages right again" "$rc" 0
 good
 rm "$toy/RELEASES.md"
 cp "$tmp_dir/readme" "$toy/README.md"

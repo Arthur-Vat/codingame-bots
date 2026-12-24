@@ -74,7 +74,7 @@ The rules are in [ADR 0012](adr/0012-evaluation.md).
    - Give every rate with its count and its denominator, and run again with fewer tries or on another sample of positions to see whether it holds.
 
    The screening and the SPRT still judge strength: a check never replaces or vetoes them.
-2. Complete the journal entry `games/<game>/journal/ENNN-<short-name>.md` from the template: hypothesis, `short`, `screening`, change, and the line `release: <game>-vNNN`. Run `scripts/results-tables.sh --write` for the index and the game README, and open the pull request.
+2. Complete the journal entry `games/<game>/journal/ENNN-<short-name>.md` from the template: hypothesis, `short`, `screening`, change, and the line `release: <game>-vNNN`. Run `scripts/results-tables.sh --write` for the index, the game's README and its `RELEASES.md`, and open the pull request.
 3. CI checks the release and its readable copy (both frozen once merged, true to the sources, playing the same games). The SPRT workflow runs the smoke test and the SPRT against the previous release, then posts the result on the pull request.
 
    - **Time limits:** both play at CodinGame's speed and real limit, calibrated on the runner at the start of the job ([ADR 0048](adr/0048-ice-and-fire-codingame-speed.md), [ADR 0049](adr/0049-parallel-evaluations-and-nightly-league.md), decision 8), so an accepted candidate needs no confirmation at full time.

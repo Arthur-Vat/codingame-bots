@@ -315,11 +315,9 @@ generate() {
         if (state[f] == "Pending") line = line ", SPRT pending"
       }
       print line "." >>releases_out
-      if ((latest in owner) && field[f, "cg_rank"] !~ /^(not reported|none)?$/) {
-        rank = field[f, "cg_rank"]
-        sub(/:.*/, "", rank)
-        line = line ". On CodinGame: " rank
-      }
+      rank = (latest in owner) ? field[f, "cg_rank"] : ""
+      sub(/:.*/, "", rank)
+      if (rank !~ /^(not reported|none)?$/) line = line ". On CodinGame: " rank
       print line "." >>current_out
       print "" >>releases_out
       print "| Release | Entry | SPRT | CodinGame rank |" >>releases_out
@@ -413,6 +411,9 @@ for dir in games/*/journal; do
   fi
   part "games/$game/journal/README.md" index "$mode" "$tmp/index"
   if [[ -s $tmp/releases && -f games/$game/RELEASES.md ]]; then
+    if grep -qF 'results-tables: releases' "games/$game/README.md" 2>/dev/null; then
+      fail "games/$game/README.md" "holds the generated releases, which belong in RELEASES.md"
+    fi
     part "games/$game/README.md" current "$mode" "$tmp/current"
     # The table alone: without the line on the current release and the blank.
     tail -n +3 "$tmp/releases" >"$tmp/table"

@@ -1,6 +1,6 @@
 # CodinGame platform facts
 
-Facts the code depends on, and where each one comes from. Re-check them when CodinGame announces a language update. Game-specific facts live in each game's `RULES.md` (rules, protocol and time limits) and README (for example [games/uttt/README.md](../games/uttt/README.md)).
+Facts the code depends on, and where each one comes from. Re-check them when CodinGame announces a language update. Game-specific facts live in each game's `RULES.md` (rules, protocol and time limits) and guides (for example [facts.md](../games/ice-and-fire/guides/facts.md) of A Code of Ice and Fire).
 
 ## Compilers
 
