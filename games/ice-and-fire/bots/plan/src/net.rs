@@ -351,7 +351,7 @@ fn fresh(net: &Net, state: &State, seat: usize) -> i64 {
     let me = state.to_act();
     let mut score = with(net, state);
     if can_take_hq_now(state, me) {
-        score += 1000;
+        score += crate::search::knob(15);
     } else {
         let mut next = state.clone();
         next.end_turn();

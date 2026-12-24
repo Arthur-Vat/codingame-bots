@@ -53,6 +53,18 @@ use crate::strategy::Guide;
 pub mod judge;
 mod steer;
 
+/// The knobs of the duels, by index (scratch).
+pub const DEFAULTS: [i64; 24] = [12, 56, 25, 15, -1, 3, 2, 300, 2, 7, 8, 4, 5, 2, 2, 1000, 6, 1, 1 << 40, 99, 0, 0, 0, 0];
+thread_local! {
+    static KNOBS: Cell<[i64; 24]> = const { Cell::new(DEFAULTS) };
+}
+#[allow(dead_code)]
+pub fn set_knobs(knobs: [i64; 24]) {
+    KNOBS.with(|k| k.set(knobs));
+}
+pub fn knob(i: usize) -> i64 {
+    KNOBS.with(|k| k.get()[i])
+}
 use steer::Steer;
 
 /// How many times the caps below are multiplied: 1 at CodinGame's limits.
@@ -633,7 +645,7 @@ impl Search {
         if self.prey.is_empty() {
             return 0;
         }
-        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
+        removed_cost(&self.prey, end, self.me) * knob(2) / 100
     }
 
     /// The evaluation of `state` for us, with the objectives' term of the
@@ -744,7 +756,7 @@ impl Search {
                         let macro_cuts = if self.opponent {
                             REPLY_MACRO_CUTS
                         } else {
-                            ROOT_CUTS
+                            (knob(9) as usize, knob(10) as usize)
                         };
                         generate_with(&cur, &mut actions, Some(macro_cuts));
                         // The strategic turn as one macro action (E077).
@@ -756,7 +768,7 @@ impl Search {
                     }
                 }
             } else {
-                if steps < CUT_STEPS {
+                if (steps as i64) < knob(18) {
                     generate(&cur, &mut actions);
                 } else {
                     generate_with(&cur, &mut actions, None);
@@ -848,7 +860,7 @@ impl Search {
         if let Some(chain) = chain_to(next, HQ[self.me], gold) {
             out.push(chain.commands);
         }
-        for cut in cuts(next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
+        for cut in cuts(next, CUT_LENGTH + knob(6) as usize, gold, knob(5) as usize) {
             out.push(cut.commands);
         }
         let mut greedy = Vec::new();
@@ -860,7 +872,7 @@ impl Search {
             me: opponent,
             opponent: true,
             limit: Limit {
-                max_evals: REPLY_EVALS,
+                max_evals: knob(7) as u64,
                 ..self.limit
             },
             evals: 0,
@@ -880,7 +892,7 @@ impl Search {
         // E207: more climbs of the opponent's, each barred from the first
         // actions of the ones before, for replies of other kinds.
         let mut climbs = 1;
-        while climbs < REPLY_CLIMBS && !banned.is_empty() {
+        while climbs < knob(8) as usize && !banned.is_empty() {
             climbs += 1;
             theirs.evals = 0;
             if REPLY_FRESH_HINTS {
@@ -908,7 +920,7 @@ impl Search {
         let turn = after_turn(end);
         // E206: measured from the opponent's pass, so that the replies to
         // weak plans do not fill the memory by their plan's weakness alone.
-        let base = if RELATIVE_DAMAGE {
+        let base = if knob(17) != 0 {
             self.value(&then_reply(&turn, &[]))
         } else {
             0
@@ -1333,7 +1345,7 @@ fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
     }
     // Stable: the older reply stays first on a tie.
     memory.sort_by_key(|reply| reply.damage);
-    memory.truncate(MEMORY_CAP);
+    memory.truncate(knob(0) as usize);
     memory.iter().map(|r| &r.commands).ne(&before)
 }
 
@@ -1371,7 +1383,7 @@ pub fn think_with(
         .then(|| crate::mines::invest(start))
         .filter(|(_, mines)| !mines.is_empty());
     let base = invested.as_ref().map_or(start, |(after, _)| after);
-    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH));
+    let mut thought = think_in(base, limit, opening, guide, (DEEP, LEAN_DEPTH.map(|l| Lean { candidates: knob(13) as usize, replies: knob(14) as usize, ..l })));
     if let Some((_, mines)) = invested {
         thought.commands.splice(0..0, mines);
     }
@@ -1411,7 +1423,7 @@ fn think_in(
         (Some(soft), Some(hard)) => Some(soft + (hard - soft).mul_f64(share)),
         _ => None,
     };
-    if HANDOVER_TURN.is_some_and(|turn| state.game_turn() >= turn) {
+    if i64::from(state.game_turn()) >= knob(16) {
         opening.end();
     }
     if opening.playing(state) {
@@ -1459,7 +1471,7 @@ fn think_in(
         strike: strike_reserve(state),
         guide,
         deep_stats: (0, 0),
-        prey: if PREY_SHARE > 0 {
+        prey: if knob(2) > 0 {
             prey(state, me)
         } else {
             Vec::new()
@@ -1481,7 +1493,7 @@ fn think_in(
         .as_ref()
         .filter(|g| g.start)
         .map(|g| Action::Many(g.plan.clone()));
-    while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
+    while thought.climbs < knob(1) as usize && (plans.is_empty() || !search.spent()) {
         let started = match start.take() {
             Some(action) => search.forced(state, &action, &memory),
             None => None,
@@ -1509,7 +1521,7 @@ fn think_in(
         let mut more = false;
         // E200: a plan already below the best searched one by the margin
         // keeps its replies unsearched.
-        let weak = match (SKIP_WEAK, incumbent) {
+        let weak = match ((knob(4) >= 0).then(|| knob(4)), incumbent) {
             (Some(margin), Some(top)) => {
                 let bound = top.saturating_sub(margin);
                 !stop && !same && search.rate(&plan.end, &memory, bound) <= bound
@@ -1521,7 +1533,7 @@ fn think_in(
                 known_answers(&plans, &plan.end).unwrap_or_else(|| search.answers(&plan.end));
             more = remember(&found, &mut memory);
             plan.own = Some(found);
-            if SKIP_WEAK.is_some() {
+            if knob(4) >= 0 {
                 let score = search.final_score(&plan, &memory);
                 incumbent = Some(incumbent.map_or(score, |top| top.max(score)));
             }
@@ -1618,7 +1630,7 @@ fn think_in(
         best = pick(&scores);
     }
     // E152: a near tie is broken by the mean of the plans' worst replies.
-    if let (Some((near, worst)), Some((top, index))) = (NEAR_TIE, best) {
+    if let (Some((near, worst)), Some((top, index))) = (Some((knob(3), knob(19) as usize)), best) {
         if !late() {
             if let Some(other) =
                 search.near_tie(&plans, &scores, &memory, (top, index), (near, worst))

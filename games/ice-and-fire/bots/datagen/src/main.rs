@@ -218,6 +218,15 @@ fn duel(args: &[String]) {
     let seed: u64 = args[3].parse().expect("seed");
     let threads: usize = args[4].parse().expect("threads");
     let tries: [u64; 2] = [args[5].parse().expect("tries"), args[6].parse().expect("tries")];
+    // Each side's knobs, as INDEX=VALUE,...
+    let knobs: [[i64; 24]; 2] = std::array::from_fn(|i| {
+        let mut knobs = search::DEFAULTS;
+        for part in args.get(7 + i).map_or("", |s| s.as_str()).split(',').filter(|p| p.contains('=')) {
+            let (k, v) = part.split_once('=').expect("INDEX=VALUE");
+            knobs[k.parse::<usize>().expect("index")] = v.parse().expect("value");
+        }
+        knobs
+    });
     let next = Arc::new(AtomicU64::new(0));
     let handles: Vec<_> = (0..threads)
         .map(|_| {
@@ -244,6 +253,7 @@ fn duel(args: &[String]) {
                                 let me = state.to_act();
                                 let player = me ^ swap;
                                 net::set(nets[player]);
+                                search::set_knobs(knobs[player]);
                                 let turn = state.game_turn();
                                 let now = Instant::now();
                                 let deadline = (turn < 6).then(|| now + Duration::from_secs_f64(if turn == 1 { 0.008 } else { 0.0015 }));
@@ -288,8 +298,8 @@ fn duel(args: &[String]) {
     let half = 1.96 * (var / total).sqrt();
     let elo = |p: f64| -400.0 * (1.0 / p.clamp(1e-6, 1.0 - 1e-6) - 1.0).log10();
     println!(
-        "{} vs {}: {:+.1} [{:+.1}, {:+.1}] over {} pairs {:?}, ms a turn {:.2} {:.2}",
-        args[0].rsplit('/').next().unwrap_or(""), args[1].rsplit('/').next().unwrap_or(""),
+        "{}{} vs {}: {:+.1} [{:+.1}, {:+.1}] over {} pairs {:?}, ms a turn {:.2} {:.2}",
+        args.get(7).map_or(String::new(), |a| format!("[{a}] ")), args[0].rsplit('/').next().unwrap_or(""), args[1].rsplit('/').next().unwrap_or(""),
         elo(mean), elo(mean - half), elo(mean + half), total, n,
         1000.0 * time[0] / turns[0] as f64, 1000.0 * time[1] / turns[1] as f64
     );
