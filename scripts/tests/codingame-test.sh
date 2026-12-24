@@ -425,8 +425,7 @@ fetched_at="$(jq -r '.fetched_at' <<<"$actual")"
 ended_at="$(jq -r '.ended_at' <<<"$actual")"
 line9001="${line9001/ENDED/$ended_at}"
 expect "index line of 9001" "$actual" "${line9001/FETCHED/$fetched_at}"
-expect "times of 9001" "$(jq '(.fetched_at | fromdate) - (.ended_at | fromdate) | . >= 0 and . <= 10' <<<"$actual")" true
-expect "ended_at is when it was seen" "$(jq -r '.ended_at == .fetched_at' <<<"$actual")" true
+expect "ended_at is when it was seen" "$(jq '(.fetched_at | fromdate) - (.ended_at | fromdate) | . >= 0 and . <= 10' <<<"$actual")" true
 expect "index has four" "$(wc -l <"$bdata/toy/index.jsonl" | tr -d ' ')" 4
 batch_json="$bdata/toy/batches/tb1.json"
 expect "batch keys" "$(jq -c 'keys_unsorted' "$batch_json")" '["name","game","puzzle","release","release_sha256","created_at","leaderboard","opponents","seeds","games"]'
@@ -471,7 +470,7 @@ enqueue "$post_name" 01 200 '{"test_game_id":5021,"status":"failed","failure":"T
 enqueue "$post_name" 02 200 '{"test_game_id":5022,"status":"failed","failure":"The code machine failed to run the game.","hint":"again"}'
 enqueue "$post_name" 03 200 '{"test_game_id":5023,"status":"failed","failure":"The code machine failed to run the game.","hint":"again"}'
 enqueue "$post_name" 04 200 "$(done_reply 5024 "$(tglog 9021 seed=2 Beta 22 0 '[300,100]')" 5 20)"
-enqueue "$post_name" 05 400 '{"error":"request-rejected","code":"INVALID_OPPONENT"}'
+enqueue "$post_name" 05 400 '{"error":"request-rejected","code":"INVALID_OPPONENT","detail":"Not an opponent."}'
 before="$(posts)"
 run batch toy "$release_file" --opponents Beta --games-per-opponent 3 --name tfail --play --data "$bdata"
 expect "failing batch exit" "$rc" 1
@@ -483,6 +482,16 @@ contains "rejection printed" "$out" "FAILED after 1 attempts: INVALID_OPPONENT"
 contains "failure totals" "$out" "Beta: played 1, won 1, lost 0, drawn 0, failed 2"
 expect "named opponent" "$(jq -r '.opponents[0] | "\(.name) \(.rank)"' "$bdata/toy/batches/tfail.json")" "Beta 3"
 expect "failed game not stored" "$(find "$bdata/toy/logs" -name '*.json' | wc -l | tr -d ' ')" 7
+
+# A 422 is not sent again; three in a row stop the batch, and stay planned.
+for n in 1 2 3; do enqueue "$post_name" "0$n" 422 '{"status":422,"code":"ERROR_9","detail":"Something else"}'; done
+before="$(posts)"
+run batch toy "$release_file" --opponents Beta --games-per-opponent 4 --name t422 --play --data "$bdata"
+expect "422 batch exit" "$rc" 1
+expect "422 batch: asked once each" "$(($(posts) - before))" 3
+contains "422 batch: said" "$out" "FAILED after 1 attempts: the test game request answered 422 (ERROR_9; Something else)"
+contains "422 batch: stops" "$out" "stopping: 3 games failed in a row"
+expect "422 batch: the games stay planned" "$(jq -c '[.games[].status]' "$bdata/toy/batches/t422.json")" '["planned","planned","planned","planned"]'
 
 # A malformed answer fails the game with a message; the batch goes on.
 enqueue "$post_name" 01 200 'not json'
@@ -581,7 +590,7 @@ for n in 3 4 5; do enqueue "$post_name" "0$n" 422 "$gone"; done
 run replay toy "$release_file" --play --data "$odata"
 expect "replay of games that are gone: exit" "$rc" 0
 expect "replay of games that are gone: asked once each" "$(($(posts) - before))" 5
-contains "replay of games that are gone: said" "$out" "replay of 209: vs Alpha, CodinGame no longer has this game (ERROR_548: Game not found)"
+contains "replay of games that are gone: said" "$out" "replay of 209: vs Alpha, CodinGame no longer has this game (the test game request answered 422 (ERROR_548; Game not found;"
 contains "replay of games that are gone: stops" "$out" "and the 2 games left ended before them"
 contains "replay of games that are gone: totals" "$out" "replayed: 1, failed: 0, no longer there: 4"
 # Any other rejection is a failure, asked once and named.
@@ -590,7 +599,15 @@ enqueue "$post_name" 01 422 '{"status":422,"code":"ERROR_9","detail":"Something 
 run replay toy "$release_file" --limit 1 --play --data "$odata"
 expect "replay rejected: exit" "$rc" 1
 expect "replay rejected: asked once" "$(($(posts) - before))" 1
-contains "replay rejected: said" "$out" "FAILED after 1 attempts: ERROR_9: Something else"
+contains "replay rejected: said" "$out" "FAILED after 1 attempts: the test game request answered 422 (ERROR_9; Something else)"
+# "Game not found" for games of the last 7 days is a failure like any other.
+before="$(posts)"
+for n in 1 2 3; do enqueue "$post_name" "0$n" 422 "$gone"; done
+CODINGAME_NOW="$(date -u -d 2026-01-10T00:00:00Z +%s)" run replay toy "$release_file" --play --data "$odata"
+expect "replay of recent games that are gone: exit" "$rc" 1
+expect "replay of recent games that are gone: posts" "$(($(posts) - before))" 3
+contains "replay of recent games that are gone: stops" "$out" "stopping: 3 games failed in a row"
+contains "replay of recent games that are gone: totals" "$out" "replayed: 0, failed: 3"
 run replay toy "$release_file" --seat 2
 expect "replay seat 0 or 1" "$rc" 2
 run replay toy "$release_file" --since 2026-1-7

@@ -46,8 +46,8 @@
 #
 # prune: deletes every arena-games-GAME artifact but KEEP_ID, the one just
 # uploaded. Refuses an empty or non-numeric KEEP_ID, and a KEEP_ID that is
-# not listed after 5 tries, ARCHIVE_LIST_WAIT (10) seconds apart. With DRY_RUN=true (the default) it only prints what it would
-# delete.
+# not listed after 5 tries, ARCHIVE_LIST_WAIT (10) seconds apart. With
+# DRY_RUN=true (the default) it only prints what it would delete.
 #
 # site: collects the archives for the site (ADR 0031, decision 5), read-only:
 # it deletes and uploads nothing. For each game of the repository (as for

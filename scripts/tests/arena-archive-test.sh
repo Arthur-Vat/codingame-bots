@@ -54,6 +54,8 @@ key="$(printf '%s' "$path" | tr '/?&=' '____')"
 file="$STUB/api/$key.json"
 [[ -f $file ]] || { echo "stub gh: no answer for $path" >&2; exit 1; }
 cat "$file"
+# A canned answer for the next request only, then on.
+if [[ -f $file.next ]]; then mv "$file.next" "$file"; fi
 EOF
 
 # studio-archive [--game G] --out DIR INPUT...: one row and one record file per
@@ -515,17 +517,11 @@ expect "prune: DRY_RUN=true deletes nothing" "$(lacks "$stub/gh.log" DELETE && e
 # GitHub's list can miss the artifact just uploaded for a moment: it is read
 # again, and nothing is deleted before the artifact shows.
 listed="$stub/api/$(printf '%s' 'repos/owner/repo/actions/artifacts?name=arena-games-uttt&per_page=100' | tr '/?&=' '____').json"
-cp "$listed" "$tmp_dir/listed.json"
-jq 'walk(if type == "array" then map(select((type != "object") or .id != 2)) else . end)' "$tmp_dir/listed.json" >"$listed"
+cp "$listed" "$listed.next"
+jq 'walk(if type == "array" then map(select((type != "object") or .id != 2)) else . end)' "$listed.next" >"$listed"
 expect "prune: the late list lacks the kept one" "$(lacks "$listed" '"id": 2,' && has "$listed" '"id": 1,' && echo 0 || echo 1)"
 : >"$stub/gh.log"
-(
-  sleep 1
-  cp "$tmp_dir/listed.json" "$listed.new"
-  mv "$listed.new" "$listed"
-) &
-prune uttt 2 DRY_RUN=false ARCHIVE_LIST_WAIT=1
-wait
+prune uttt 2 DRY_RUN=false ARCHIVE_LIST_WAIT=0
 status_is "prune: a list that is behind" false
 expect "prune: a list that is behind is read again" "$(has "$tmp_dir/stdout" 'artifact 2 is not listed yet (try 1 of 5)' && echo 0 || echo 1)"
 expect "prune: a list that is behind: the others are deleted" "$(has "$stub/gh.log" 'api -X DELETE repos/owner/repo/actions/artifacts/1' && echo 0 || echo 1)"

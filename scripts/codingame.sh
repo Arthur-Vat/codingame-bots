@@ -822,15 +822,19 @@ play_once() { # play_once <body file>
           return 0
         fi
         ;;
-      400 | 422)
-        # A rule rejected the request, and would again: no other attempt. A 400
-        # is about this game alone; a 422 still counts among the failures in a
-        # row that stop a batch.
+      400)
         tg_outcome=rejected
-        [[ $status == 400 ]] || tg_outcome=refused
-        tg_code="$(jq -r '.code // empty' "$scratch/tg.json" 2>/dev/null || true)"
-        tg_message="$(jq -r '(.code // .error // "request-rejected") + (if (.detail // "") == "" then "" else ": " + (.detail | split("\n")[0]) end)' "$scratch/tg.json" 2>/dev/null || true)"
+        tg_message="$(jq -r '.code // .error // "request-rejected"' "$scratch/tg.json" 2>/dev/null || true)"
         [[ -n $tg_message ]] || tg_message="request-rejected"
+        return 0
+        ;;
+      422)
+        # A rule rejected the request, and would again at once: no other
+        # attempt. It counts among the failures in a row that stop a run, and a
+        # later resume plays the game again.
+        tg_outcome=refused
+        tg_code="$(jq -r '.code // empty' "$scratch/tg.json" 2>/dev/null || true)"
+        tg_message="the test game request answered 422$(detail "$scratch/tg.json")"
         return 0
         ;;
       *)
@@ -1308,8 +1312,17 @@ run_batch() {
 # --- replay ---
 
 # CodinGame drops our old games (docs/CODINGAME.md): asked to replay one, it
-# answers with this code, "Game not found". That is no failure.
-readonly GAME_GONE=ERROR_548
+# answers with this code, "Game not found". That is no failure. For a game that
+# ended less than GONE_DAYS days ago it is one: CodinGame still has those.
+readonly GAME_GONE=ERROR_548 GONE_DAYS=7
+
+# is_old <i>: whether candidate i ended more than GONE_DAYS days ago.
+is_old() {
+  local ended
+  ended="$(jq -r --argjson i "$1" '.[$i].ended_at // empty' "$scratch/candidates.json")"
+  [[ -n $ended ]] && ended="$(date -u -d "$ended" +%s 2>/dev/null)" &&
+    (($(now_epoch) - ended > GONE_DAYS * 86400))
+}
 
 run_replay() {
   local names_json="[]" names_arr=() count i gid opp result stored=0 failed_games=0 streak=0 gone=0 gone_streak=0
@@ -1365,7 +1378,7 @@ run_replay() {
       publish_what="replay $release, $(plural "$stored" game)"
       result="$(result_of "$out/logs/$rec_id.json")"
       echo "replay of $gid: vs $opp, $result, ${tg_seconds} s, quota left ${quota_remaining:-?}"
-    elif [[ $pg_outcome == failed && $tg_code == "$GAME_GONE" ]]; then
+    elif [[ $pg_outcome == failed && $tg_code == "$GAME_GONE" ]] && is_old "$i"; then
       gone=$((gone + 1))
       gone_streak=$((gone_streak + 1))
       echo "replay of $gid: vs $opp, CodinGame no longer has this game ($pg_message)"
