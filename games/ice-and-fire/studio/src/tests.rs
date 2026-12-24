@@ -876,3 +876,103 @@ fn the_step_that_takes_the_hq_is_the_turn_s_last() {
         .iter()
         .any(|cell| cell[0] == json!(11) && cell[1] == json!(11) && cell[2] == json!(0)));
 }
+
+/// The strings of a preview's list, sorted.
+fn sorted_commands(preview: &Value, key: &str) -> Vec<String> {
+    let mut commands: Vec<String> = preview[key]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|command| command.as_str().unwrap().to_string())
+        .collect();
+    commands.sort_unstable();
+    commands
+}
+
+/// Every command tried on its own after `answer`, each on a fresh clone: the
+/// ones accepted and the ones refused for the gold, sorted. Moves are those
+/// of every unit id to every cell next to it.
+fn tried_one_by_one(
+    seed: u64,
+    turns: &[Vec<RecordedAnswer>],
+    seat: usize,
+    answer: &str,
+) -> (Vec<String>, Vec<String>) {
+    let mut game = IceAndFireReferee::new(&setup(seed));
+    for turn in turns {
+        game.play(&answers_of(turn)).unwrap();
+    }
+    game.run_answer(seat, answer).unwrap();
+    let position = Position::read(&game);
+    let mut commands = Vec::new();
+    for y in 0..SIZE {
+        for x in 0..SIZE {
+            for unit in &position.units {
+                if x.abs_diff(unit.x) + y.abs_diff(unit.y) == 1 {
+                    commands.push(format!("MOVE {} {x} {y}", unit.id));
+                }
+            }
+            for level in 1..=3 {
+                commands.push(format!("TRAIN {level} {x} {y}"));
+            }
+            commands.push(format!("BUILD MINE {x} {y}"));
+            commands.push(format!("BUILD TOWER {x} {y}"));
+        }
+    }
+    let (mut legal, mut short) = (Vec::new(), Vec::new());
+    for command in commands {
+        let verdicts = game.clone().run_answer(seat, &command);
+        let Ok(verdicts) = verdicts else {
+            continue;
+        };
+        match verdicts[0].result {
+            Ok(()) => legal.push(command),
+            Err(Refusal::NotEnoughGold { .. }) => short.push(command),
+            Err(_) => {}
+        }
+    }
+    legal.sort_unstable();
+    short.sort_unstable();
+    (legal, short)
+}
+
+#[test]
+fn a_preview_lists_what_the_referee_accepts_and_refuses_for_gold() {
+    let seed = 1;
+    let turns = policy_game(seed, [true, true], 200);
+    let mut kinds = [false; 3];
+    for upto in (0..turns.len()).step_by(7) {
+        let next = &turns[upto];
+        let seat = next[0].seat;
+        // The turn's start, and the middle of the turn that was played.
+        let played: Vec<&str> = next[0].lines[0].split(';').take(2).collect();
+        for answer in ["WAIT".to_string(), played.join(";")] {
+            let preview = IceAndFire
+                .preview(&setup(seed), &turns[..upto], seat, &answer)
+                .unwrap();
+            let (legal, short) = tried_one_by_one(seed, &turns[..upto], seat, &answer);
+            let at = format!("turn {upto}, after {answer}");
+            assert_eq!(sorted_commands(&preview, "legal"), legal, "{at}");
+            assert_eq!(sorted_commands(&preview, "short"), short, "{at}");
+            for (kind, word) in ["MOVE", "TRAIN", "BUILD"].iter().enumerate() {
+                kinds[kind] |= legal.iter().any(|command| command.starts_with(word));
+            }
+        }
+    }
+    assert_eq!(kinds, [true; 3], "the game offers every kind of command");
+}
+
+#[test]
+fn a_preview_marks_far_cells_and_gives_a_trained_unit_no_move() {
+    let preview = IceAndFire
+        .preview(&setup(1), &[], 0, "TRAIN 1 1 0")
+        .unwrap();
+    let legal = sorted_commands(&preview, "legal");
+    assert!(
+        !legal.iter().any(|command| command.starts_with("MOVE")),
+        "{legal:?}"
+    );
+    let far = preview["far"].as_array().unwrap();
+    assert!(far.contains(&json!([11, 11])), "{far:?}");
+    assert!(!far.contains(&json!([0, 1])), "{far:?}");
+}

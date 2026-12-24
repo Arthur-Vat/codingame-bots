@@ -12,10 +12,12 @@ export const DRAWING_LIMIT_MS = 1000;
 /** Loads one drawing; settles when it can be drawn, or cannot be. */
 export type LoadDrawing = (url: string) => Promise<unknown>;
 
-/** The drawings asked for, and those a board need not wait for: loaded, failed, or too slow. */
+/** The drawings asked for, those a board need not wait for (loaded, failed, or too slow), and
+    those that could not be loaded, which are asked for again. */
 export class Drawings {
   private readonly asked = new Set<string>();
   private readonly settled = new Set<string>();
+  private readonly failed = new Set<string>();
   private readonly listeners = new Set<() => void>();
   private readonly load: LoadDrawing;
   private readonly limit: number;
@@ -25,20 +27,45 @@ export class Drawings {
     this.limit = limit;
   }
 
-  /** Asks for the drawings not asked for yet. */
+  /** Asks for the drawings not asked for yet, and again for those that could not be loaded. */
   request(urls: readonly string[]): void {
     for (const url of urls) {
       if (this.asked.has(url)) continue;
       this.asked.add(url);
-      const settle = () => {
-        clearTimeout(timer);
-        if (this.settled.has(url)) return;
-        this.settled.add(url);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const tell = () => {
         for (const listener of [...this.listeners]) listener();
       };
-      const timer = setTimeout(settle, this.limit);
-      this.load(url).then(settle, settle);
+      const settle = () => {
+        clearTimeout(timer);
+        if (this.settled.has(url)) return false;
+        this.settled.add(url);
+        return true;
+      };
+      if (!this.settled.has(url)) {
+        timer = setTimeout(() => {
+          if (settle()) tell();
+        }, this.limit);
+      }
+      this.load(url).then(
+        () => {
+          const mended = this.failed.delete(url);
+          if (settle() || mended) tell();
+        },
+        () => {
+          // Forgotten, so that the next request tries it again.
+          this.asked.delete(url);
+          const broken = !this.failed.has(url);
+          this.failed.add(url);
+          if (settle() || broken) tell();
+        },
+      );
     }
+  }
+
+  /** Whether one of these drawings could not be loaded. */
+  broken(urls: readonly string[]): boolean {
+    return urls.some((url) => this.failed.has(url));
   }
 
   /** Whether a board that uses these drawings may change. */
@@ -70,11 +97,33 @@ async function loadImage(url: string): Promise<void> {
 const drawings = new Drawings(loadImage);
 const subscribe = (listener: () => void) => drawings.subscribe(listener);
 
-/** Loads these drawings, and tells whether a board that uses them may change. */
-export function useDrawings(urls: readonly string[]): boolean {
+/** Whether drawings are still coming, are there, or could not all be loaded. */
+export type DrawingsState = 'loading' | 'ready' | 'broken';
+
+/** How often drawings that could not be loaded are asked for again. */
+const RETRY_MS = 5000;
+
+/** Loads these drawings, and tells where they are. */
+export function useDrawings(urls: readonly string[]): DrawingsState {
   // The list is a new one at each call; its text is the same for the same themes.
   const key = urls.join('\n');
   useEffect(() => drawings.request(key.split('\n')), [key]);
-  const ready = useCallback(() => drawings.ready(key.split('\n')), [key]);
-  return useSyncExternalStore(subscribe, ready, () => true);
+  const state = useCallback((): DrawingsState => {
+    const list = key.split('\n');
+    if (drawings.broken(list)) return 'broken';
+    return drawings.ready(list) ? 'ready' : 'loading';
+  }, [key]);
+  const current = useSyncExternalStore(subscribe, state, () => 'ready' as const);
+  const broken = current === 'broken';
+  useEffect(() => {
+    if (!broken) return;
+    const again = () => drawings.request(key.split('\n'));
+    const timer = setInterval(again, RETRY_MS);
+    window.addEventListener('online', again);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('online', again);
+    };
+  }, [broken, key]);
+  return current;
 }

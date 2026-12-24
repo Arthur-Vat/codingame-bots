@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Session } from './api';
 import { clockClass, formatClock, formatSpent, type ClockState } from './clock';
-import { ExportIcon, FlagIcon, SaveIcon, TakebackIcon } from './Icons';
+import { ExportIcon, FlagIcon, SaveIcon } from './Icons';
 import { SeatMark } from './Marks';
 import { timeUsed } from './play';
 import { moveRows, resultText, seatMark, statusText } from './sessionView';
@@ -10,6 +10,7 @@ import { seatNamesFor } from './games/registry';
 import { ownResult } from './announce';
 import { MoveText, moveTitle } from './MoveText';
 import { PlayerName } from './PlayerName';
+import { TakebackButton } from './TakebackButton';
 
 /** One player's strip: name, mark, and the clock (humans) or the time used (bots). */
 export function PlayerStrip({
@@ -322,15 +323,7 @@ export function Controls({
     <div className="controls">
       {showPlayControls && (
         <>
-          <button
-            className="ctrl"
-            type="button"
-            disabled={takebackTo === null}
-            onClick={onTakeback}
-          >
-            <TakebackIcon />
-            <span>Takeback</span>
-          </button>
+          <TakebackButton variant="panel" disabled={takebackTo === null} onTakeback={onTakeback} />
           <ResignButton key={sessionId} disabled={resignSeat === null} onResign={onResign} />
         </>
       )}

@@ -40,7 +40,8 @@ import { RunningPanel } from './RunningPanel';
 import { loadSetup } from './setupMemory';
 import { useCloseWatcher } from './useCloseWatcher';
 import { useRunningNote } from './useRunningNote';
-import { BackIcon, ForwardIcon, OptionsIcon, TakebackIcon } from './Icons';
+import { BackIcon, ForwardIcon, OptionsIcon } from './Icons';
+import { TakebackButton } from './TakebackButton';
 import { Controls, EndBlock, MoveList, PlayerStrip, Row } from './GameTable';
 import type { GamesState } from './hooks';
 import { ServerNotice } from './HomePage';
@@ -780,16 +781,11 @@ export function GamePage({
                 <small>Forward</small>
               </button>
               {mode !== null && mode !== 'bots' && (
-                <button
-                  type="button"
-                  className="btn takeback"
-                  aria-label="Take back the last turn"
+                <TakebackButton
+                  variant="bar"
                   disabled={controls.takebackTo === null}
-                  onClick={takeback}
-                >
-                  <TakebackIcon />
-                  <small>Take back</small>
-                </button>
+                  onTakeback={takeback}
+                />
               )}
             </>
           )}

@@ -72,7 +72,8 @@
 //!
 //! # Preview
 //!
-//! `preview` answers `{"frame": ..., "commands": [...]}`:
+//! `preview` answers `{"frame": ..., "commands": [...], "legal": [...],
+//! "short": [...], "far": [...]}`:
 //!
 //! - `frame`: a frame as above, for the position after the commands of the
 //!   answer, carried out in order by
@@ -91,7 +92,19 @@
 //! - `commands`: one `{"text", "ok", "reason"}` per command, in order: the
 //!   command trimmed, `ok` true when it was carried out (`WAIT` and `MSG`
 //!   do nothing and are ok), else `ok` false with the referee's own `reason`
-//!   (its `Refusal`), and no `reason` key when ok.
+//!   (its `Refusal`), and no `reason` key when ok;
+//! - `legal`: the single commands that the referee accepts from the position
+//!   of `frame`, each written as a command of an answer: for each unit of the
+//!   seat that can still move, its `MOVE`s to a neighbouring cell, and every
+//!   `TRAIN` and `BUILD`. Each is found by trying it on a clone of the
+//!   referee; no rule is written here. Empty when the game is over;
+//! - `short`: the `TRAIN`s and `BUILD`s refused for their first failed check
+//!   only being the gold (the referee's `NotEnoughGold`);
+//! - `far`: `[[x, y], ...]`, the cells where the referee refuses a training as
+//!   not next to the seat's own land (`NotNextToOwnLand`).
+//!
+//! An empty answer is previewed as `WAIT` (by the shell), so the page reads
+//! the three lists before the turn's first command.
 //!
 //! It fails when the turns break the rules, when it is not the seat's turn,
 //! when the game is over, and when a part of the answer is not a command (the
@@ -105,7 +118,7 @@
 use cg_arena::live::{LiveGame, ReplayError};
 use cg_arena::record::RecordedAnswer;
 use cg_arena::referee::{Answer, GameSetup, Outcome, Referee};
-use ice_and_fire_referee::{IceAndFireReferee, SIZE};
+use ice_and_fire_referee::{IceAndFireReferee, Refusal, SIZE};
 use serde_json::{json, Value};
 use studio_game::{live_game, GameInfo, HumanMove, PreviewError, StudioGame};
 
@@ -405,6 +418,74 @@ fn steps_json(
     steps
 }
 
+/// What can be done from a position (see "Preview").
+#[derive(Default)]
+struct Choices {
+    legal: Vec<String>,
+    short: Vec<String>,
+    far: Vec<(usize, usize)>,
+}
+
+/// Every command of one of the forms `legal` lists that could be accepted:
+/// the moves of the seat's units to their neighbours, then a training of each
+/// level and each building on every cell of the map.
+fn candidates(position: &Position, seat: usize) -> Vec<String> {
+    let cells = || {
+        (0..SIZE)
+            .flat_map(|y| (0..SIZE).map(move |x| (x, y)))
+            .filter(|&(x, y)| !position.void[y][x])
+    };
+    let mut commands = Vec::new();
+    for unit in position.units.iter().filter(|unit| unit.owner == seat) {
+        for (x, y) in cells().filter(|&(x, y)| x.abs_diff(unit.x) + y.abs_diff(unit.y) == 1) {
+            commands.push(format!("MOVE {} {x} {y}", unit.id));
+        }
+    }
+    for (x, y) in cells() {
+        for level in 1..=3 {
+            commands.push(format!("TRAIN {level} {x} {y}"));
+        }
+        for building in ["MINE", "TOWER"] {
+            commands.push(format!("BUILD {building} {x} {y}"));
+        }
+    }
+    commands
+}
+
+/// Tries every candidate on a clone of `game`, whose position is `position`.
+///
+/// `game` may have run its turn's answer already: a unit that answer trained
+/// still cannot move, so a second run on a clone judges a command as the same
+/// command added to the answer. A refused command changes nothing, so the
+/// clone is made again only after an accepted one.
+fn choices(game: &IceAndFireReferee, position: &Position, seat: usize) -> Choices {
+    let mut choices = Choices::default();
+    if game.outcome().is_some() {
+        return choices;
+    }
+    let mut trial = game.clone();
+    for command in candidates(position, seat) {
+        let verdicts = trial
+            .run_answer(seat, &command)
+            .expect("the seat is to act and the command can be read");
+        match verdicts.first().map(|verdict| verdict.result) {
+            Some(Ok(())) => {
+                choices.legal.push(command);
+                trial = game.clone();
+            }
+            Some(Err(Refusal::NotEnoughGold { .. })) => choices.short.push(command),
+            Some(Err(Refusal::NotNextToOwnLand)) => {
+                if let Some(cell) = command.strip_prefix("TRAIN 1 ") {
+                    let mut fields = cell.split_whitespace();
+                    choices.far.push((number(&mut fields), number(&mut fields)));
+                }
+            }
+            _ => {}
+        }
+    }
+    choices
+}
+
 /// A grid of `SIZE` rows of `SIZE` cells, as JSON, each cell turned by `value`.
 fn grid<T: Copy>(cells: &[[T; SIZE]; SIZE], value: impl Fn(T) -> Value) -> Value {
     Value::Array(
@@ -620,9 +701,13 @@ impl StudioGame for IceAndFire {
                 }),
             })
             .collect();
+        let choices = choices(&game, &after, seat);
         Ok(json!({
             "frame": frame(&game, &after, &spots, last, Vec::new()),
             "commands": commands,
+            "legal": choices.legal,
+            "short": choices.short,
+            "far": choices.far,
         }))
     }
 }

@@ -127,7 +127,7 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   expect(turn!.y + turn!.height).toBeLessThanOrEqual(bar!.y);
   const onTop = (label: string) =>
     page.evaluate<boolean>(`(() => {
-      const button = document.querySelector('[aria-label="${label}"]');
+      const button = document.querySelector('.phone-bar [aria-label="${label}"]');
       const box = button.getBoundingClientRect();
       return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
     })()`);
@@ -220,7 +220,8 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
       return out;
     })()`);
   expect(await clipped()).toEqual([]);
-  expect(await onTop('Take back the last turn')).toBe(true);
+  // With actions listed, Take back undoes the last one.
+  expect(await onTop('Undo the last action')).toBe(true);
   expect(await onTop('Step back')).toBe(true);
   expect(await fits()).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -231,6 +232,8 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   await expect(takeback).toBeEnabled();
   expect(await onTop('Take back the last turn')).toBe(true);
   await takeback.click();
+  // A played turn is removed only when asked again.
+  await page.getByRole('button', { name: 'Take back turn?' }).click();
   await expect(page.locator('.phone-turn')).toHaveText('Turn 1/100');
   // The bot replays its turns first; then the turn is ours again, with no action listed.
   await expect(panel.getByRole('button', { name: 'End turn' })).toBeVisible({ timeout: 60_000 });
@@ -336,23 +339,33 @@ test('the listed actions: a press marks the cell, and a phone says why one was r
   const panel = await twoHumans(page);
   const map = page.getByRole('application', { name: /^Turn editor map/ });
   const list = panel.getByRole('list', { name: 'Actions of this turn' });
-  /** Trains a unit at a cell, which the opponent's HQ and its neighbours refuse. */
-  const train = async (x: number, y: number) => {
+  // Red trains two units and blue waits; then red sends both onto its own HQ, which refuses them.
+  for (const [x, y] of [
+    [1, 0],
+    [0, 1],
+  ]) {
     await map.locator(`[data-cell="${x},${y}"]`).click();
     await page
       .getByRole('group', { name: `Actions at ${x}, ${y}` })
       .filter({ visible: true })
       .getByRole('button', { name: /^Level 1/ })
       .click();
-  };
-  await train(1, 0);
-  await train(11, 10);
-  await train(10, 11);
-  await expect(list.getByRole('listitem')).toHaveCount(3);
+  }
+  const end = panel.getByRole('button', { name: 'End turn' });
+  await end.click();
+  await expect(panel.getByRole('heading', { name: 'Your turn as Blue' })).toBeVisible();
+  page.once('dialog', (dialog) => void dialog.accept());
+  await end.click();
+  await expect(panel.getByRole('heading', { name: 'Your turn as Red' })).toBeVisible();
+  for (const cell of ['1,0', '0,1']) {
+    await map.locator(`[data-cell="${cell}"]`).click();
+    await map.locator('[data-cell="0,0"]').click();
+  }
+  await expect(list.getByRole('listitem')).toHaveCount(2);
   await expect(list.getByRole('img', { name: 'refused' })).toHaveCount(2);
 
   // The mouse marks a cell while it is on the action; a press keeps the mark.
-  const first = list.getByRole('button', { name: /^Train level 1 at \(1, 0\)/ });
+  const first = list.getByRole('button', { name: /^Unit 1 → \(0, 0\)/ });
   const marked = map.locator('.edit-marks .marked');
   await first.click();
   await expect(marked).toHaveCount(1);
@@ -369,9 +382,9 @@ test('the listed actions: a press marks the cell, and a phone says why one was r
   await expect(refusal).toBeHidden();
   await expect(list.locator('.reason').first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 664 });
-  await expect(refusal).toContainText('Train level 1 at (10, 11) is left out');
-  await list.getByRole('button', { name: /^Train level 1 at \(11, 10\)/ }).click();
-  await expect(refusal).toContainText('Train level 1 at (11, 10) is left out');
+  await expect(refusal).toContainText('Unit 2 → (0, 0) is left out');
+  await list.getByRole('button', { name: /^Unit 1 → \(0, 0\)/ }).click();
+  await expect(refusal).toContainText('Unit 1 → (0, 0) is left out');
   for (const viewport of [
     { width: 390, height: 664 },
     { width: 360, height: 640 },

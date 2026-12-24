@@ -74,3 +74,27 @@ describe('drawingsOf', () => {
     expect(urls).not.toContain(groundUrl('lava', 'ground-fire'));
   });
 });
+
+describe('Drawings that fail', () => {
+  it('are marked broken, asked for again, and mended once they come', async () => {
+    let online = false;
+    const load = vi.fn(async () => {
+      if (!online) throw new Error('offline');
+    });
+    const drawings = new Drawings(load);
+    const heard = vi.fn();
+    drawings.subscribe(heard);
+    drawings.request(['a']);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(drawings.broken(['a'])).toBe(true);
+    drawings.request(['a']);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(load).toHaveBeenCalledTimes(2);
+    online = true;
+    drawings.request(['a']);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(drawings.broken(['a'])).toBe(false);
+    expect(drawings.ready(['a'])).toBe(true);
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+});
