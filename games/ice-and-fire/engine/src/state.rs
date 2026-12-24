@@ -118,7 +118,10 @@ impl State {
 /// step or two when `own` only grew by a cell.
 fn grow(mut region: Bits, own: Bits) -> Bits {
     loop {
-        let next = (region | region.neighbours()) & own;
+        // Up and down first, then left and right from there: a turn of the
+        // loop goes further than one step, so fewer turns are needed.
+        let tall = (region | region.shift_up() | region.shift_down()) & own;
+        let next = (tall | tall.shift_left() | tall.shift_right()) & own;
         if next == region {
             return region;
         }
@@ -208,14 +211,7 @@ pub(crate) fn flood(own: Bits, hq: usize) -> Bits {
     if !own.test(hq) {
         return Bits::EMPTY;
     }
-    let mut region = Bits::cell(hq);
-    loop {
-        let next = (region | region.neighbours()) & own;
-        if next == region {
-            return region;
-        }
-        region = next;
-    }
+    grow(Bits::cell(hq), own)
 }
 
 impl State {

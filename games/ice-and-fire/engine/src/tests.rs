@@ -1217,3 +1217,29 @@ fn a_move_steps_to_the_first_enterable_neighbour_nearest_its_target() {
     }
     assert!(moved > 1_000, "{moved} moves");
 }
+
+#[test]
+fn a_flood_holds_what_one_step_at_a_time_reaches() {
+    use crate::state::flood;
+    let mut rng = Rng::new(5);
+    for case in 0..20_000 {
+        // Land from sparse to dense, so that paths wind.
+        let share = 1 + case % 9;
+        let mut own = Bits::EMPTY;
+        for cell in 0..CELLS {
+            if rng.below(10) < share {
+                own.set(cell);
+            }
+        }
+        let hq = rng.below(CELLS as u64) as usize;
+        let mut plain = own & Bits::cell(hq);
+        loop {
+            let next = (plain | plain.neighbours()) & own;
+            if next == plain {
+                break;
+            }
+            plain = next;
+        }
+        assert_eq!(flood(own, hq), plain, "case {case}");
+    }
+}
