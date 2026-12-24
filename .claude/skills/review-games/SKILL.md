@@ -5,7 +5,7 @@ description: Runs a batch of game reviews - plays two bots against each other, t
 
 # Review a batch of games
 
-The design is in [ADR 0043](../../../docs/adr/0043-game-reviews-by-haiku.md) (full games) and [ADR 0044](../../../docs/adr/0044-metrics-reports.md) (metrics reports of large batches; see "Metrics reports" below); the tool and the files are described in the game's README ("Game reviews"). A game needs a review binary first (`<game>-review`, over the crate `cg-review`); A Code of Ice and Fire has `ice-and-fire-review`.
+The design is in [ADR 0043](../../../docs/adr/0043-game-reviews-by-haiku.md) (full games) and [ADR 0044](../../../docs/adr/0044-metrics-reports.md) (metrics reports of large batches; see "Metrics reports" below); the tool and the files are described in the game's guide (`games/<game>/guides/reviews.md`). A game needs a review binary first (`<game>-review`, over the crate `cg-review`); A Code of Ice and Fire has `ice-and-fire-review`.
 
 The main session runs the tools and starts the agents. It does not read the game files or the reviews: only the agents' short replies and the batch's summary.
 

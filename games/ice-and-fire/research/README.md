@@ -47,7 +47,7 @@ No top player's code for this game was found published.
 
 ## Candidate approaches
 
-Given our engine: about 137,000 random turns, generated and played, per second on one thread, a state clone of about 1 KB, and single commands applied with `State::apply` ([README.md](../README.md#engine-speed)); 50 ms a turn, 1,000 ms for the first. Ranks 1 to 4 share the pieces above: the cheapest-chain search, a cut finder with a flood fill from each HQ, and an evaluation of a state.
+Given our engine: about 137,000 random turns, generated and played, per second on one thread, a state clone of about 1 KB, and single commands applied with `State::apply` ([README.md](../guides/speed.md)); 50 ms a turn, 1,000 ms for the first. Ranks 1 to 4 share the pieces above: the cheapest-chain search, a cut finder with a flood fill from each HQ, and an evaluation of a state.
 
 | Rank | Approach | Expected strength | Cost to build | Why |
 | --- | --- | --- | --- | --- |

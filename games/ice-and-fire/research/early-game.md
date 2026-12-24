@@ -88,7 +88,7 @@ On top of the best opening, the safety rules:
 
 ## Benchmark
 
-Measured in E003 ([journal entry](../journal/E003-opening.md), all the tables): each opening inside the `plan` bot, at CodinGame's limits, against v002 and in a round robin of 200 pairs per pairing, with the opening benchmark (`cargo run --release -p ice-and-fire-arena --example opening`, [README](../README.md#arena)) reading the games. Ratings of the round robin, v002 at 0:
+Measured in E003 ([journal entry](../journal/E003-opening.md), all the tables): each opening inside the `plan` bot, at CodinGame's limits, against v002 and in a round robin of 200 pairs per pairing, with the opening benchmark (`cargo run --release -p ice-and-fire-arena --example opening`, [README](../guides/arena.md)) reading the games. Ratings of the round robin, v002 at 0:
 
 | Opening | Elo | At contact: cells, income, gold, mines | The opponent's best cut after it: cells, unit value |
 | --- | ---: | --- | --- |

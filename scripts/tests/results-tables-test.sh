@@ -102,6 +102,28 @@ expect "newest first" "$(grep -o '^| \[`toy-v[0-9]*' "$toy/README.md" | tr -d '|
 contains "release row" "$readme" '| [E001](journal/E001-first.md) | Accepted, +9.0 [+1.0, +17.0] at 20 ms, 30 pairs, against greedy (no release yet) | Legend, 2nd of 9, 2026-01-02 |'
 contains "parent release" "$readme" 'against `toy-v001` | not reported |'
 
+# A game with a RELEASES.md: the table there, the line alone in the README.
+cp "$toy/README.md" "$tmp_dir/readme"
+{ printf '# Toy\n\n'; markers current; } >"$toy/README.md"
+{ printf '# Releases\n\n'; markers releases; } >"$toy/RELEASES.md"
+run --check
+expect "both pages differ" "$(grep -c 'the generated current\|the generated releases' <<<"$out")" 2
+run --write
+expect "both pages written" "$rc" 0
+readme="$(cat "$toy/README.md")"
+contains "line in the README" "$readme" '**Current release:** [`toy-v002`](releases/toy-v002.rs), of [E005](journal/E005-stack.md), SPRT pending.'
+expect "no table in the README" "$(grep -c '^|' "$toy/README.md")" 0
+expect "table on its page" "$(grep -c '^| \[`toy-v' "$toy/RELEASES.md")" 2
+contains "header on its page" "$(cat "$toy/RELEASES.md")" $'scripts/results-tables.sh -->\n| Release | Entry |'
+sed -i 's/^cg_rank: not reported$/cg_rank: "Legend, 1st of 9, 2026-12-25: a note"/' "$journal/E005-stack.md"
+run --write
+contains "rank in the README" "$(cat "$toy/README.md")" 'SPRT pending. On CodinGame: Legend, 1st of 9, 2026-12-25.'
+good
+rm "$toy/RELEASES.md"
+cp "$tmp_dir/readme" "$toy/README.md"
+run --check
+expect "back to one page" "$rc" 0
+
 # The same output in another locale, and a second write changes nothing.
 cp "$journal/README.md" "$tmp_dir/index"
 run --write

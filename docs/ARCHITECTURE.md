@@ -89,7 +89,7 @@ codingame-bots/
 │  │  ├─ journal/           one entry per experiment, with an index
 │  │  ├─ training/          reports of the training runs used, E011's class weights
 │  │  └─ studio/            the game's adapter for the studio
-│  └─ ice-and-fire/        A Code of Ice and Fire, laid out alike; see its README
+│  └─ ice-and-fire/        A Code of Ice and Fire, laid out alike, with its details in guides/
 ├─ studio/                  local app to play and analyse games (ADR 0025)
 │  ├─ core/                 the studio's logic that needs the rules, shared by the server and the browser (ADR 0030)
 │  ├─ game/                 the interface a game implements for the studio

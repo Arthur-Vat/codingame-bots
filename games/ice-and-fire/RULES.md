@@ -1,6 +1,6 @@
 # A Code of Ice and Fire rules on CodinGame
 
-These are the rules our referee and engine will implement, written in our own words. They come from two sources, and a third confirms part of them (see [README.md](README.md)):
+These are the rules our referee and engine will implement, written in our own words. They come from two sources, and a third confirms part of them (see [guides/facts.md](guides/facts.md#sources)):
 
 - **Statement:** the statement template of the game's source, `config/statement_en.html.tpl`, which the owner chose on 2026-10-17 over pasting CodinGame's page;
 - **Source:** the referee, [Azkellas/a-code-of-ice-and-fire](https://github.com/Azkellas/a-code-of-ice-and-fire), branch `develop`, commit `efe9e78`. Paths are relative to `src/main/java/com/codingame/`: `game/Referee.java` (the turn loop and the parsing of answers) and, under `antiyoy/`, `GameState.java` (map, turn start, income, actions), `Cell.java` (capture and protection), `Pathfinding.java` (where a move goes), `Unit.java` and `Constants.java`;
