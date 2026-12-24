@@ -1,7 +1,7 @@
 //! `explain --positions FILE [--tries N] [--cell X,Y]`: for each position,
 //! the search's plan (at `--tries` tries, its opening over), and for each
 //! level-1 training of the plan (or only the one on `--cell`), what the
-//! evaluation gains by it: the plan's end state against the same plan
+//! hand-made evaluation (not the network that plays since E218) gains by it: the plan's end state against the same plan
 //! without that training, each term of the evaluation (`eval::terms`), at
 //! the end of our turn (no reply) and after the opponent's answer (the
 //! search from its seat). One tab-separated line per training: name, ply,
@@ -138,7 +138,9 @@ pub fn run(args: &[String]) -> Result<String, String> {
 }
 
 /// The parts of [`eval`] for `seat` in `state`, by name, for the analysis
-/// mode `explain` (their sum is [`eval`] when the game is not over).
+/// mode `explain`; `other` is what the named ones leave out (units stuck or
+/// crowded, threats of cuts, level 3s at the front...), so their sum is
+/// [`eval`].
 pub fn terms(state: &State, seat: usize) -> Vec<(&'static str, i64)> {
     let movers = [
         movers_from(state, seat, MARGIN_MOVER_LEVEL),
@@ -148,7 +150,7 @@ pub fn terms(state: &State, seat: usize) -> Vec<(&'static str, i64)> {
     let ours = exposed(state, seat);
     let theirs = exposed(state, 1 - seat);
     let threats = i64::from(theirs.count()) - i64::from(ours.count());
-    vec![
+    let mut terms = vec![
         ("shared", score),
         ("standing", standing(margins[0]) - standing(margins[1])),
         ("removed", -crate::analysis::removed(state, seat)),
@@ -167,5 +169,8 @@ pub fn terms(state: &State, seat: usize) -> Vec<(&'static str, i64)> {
         ("wall", wall(state, seat) - wall(state, 1 - seat)),
         ("goal", goal(state, seat)),
         ("voronoi", voronoi(state, seat)),
-    ]
+    ];
+    let named: i64 = terms.iter().map(|&(_, value)| value).sum();
+    terms.push(("other", eval(state, seat) - named));
+    terms
 }
