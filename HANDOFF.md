@@ -16,10 +16,11 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 **Ice and Fire bot campaign (owner, 2026-12-24).** The owner's words: "iterate on the bot during the whole session. Make sure you don't ask me for any validation. Your goal is to iterate on the bot to achieve +40 elo via an judgement. When the SPRT is validated you can directly submit. [...] try various approaches in parallel. You can then stack many variants. You can also use games which were already played [...]. Go on and do not wait for any instruction from me." Then, the same day, after v047: "someone released a very strong bot: Yizhi1026. Could you analyze why games were lost and keep iterating on our bot? Try to have +40 elo again on judgment then SPRT". Read as: +40 over v047 on the judgement (ADR 0073, 8,000 pairs), then the SPRT, then the submission, with no question. Nothing was said of merges: they still wait for an approval.
 
 - Done: **v047** (#510, entry E218), a small network scores the search's leaves, fitted on the scores of the search itself. CodinGame: 3rd of 105, 33.39 (v046 that morning 33.28), 5 of 20 against zasmu.
-- Next, E219, branch `claude/ice-and-fire-e219-net-search` (stacked on #510, local until its pull request). Smaller tables for the network: +9.8 [-1.3, +20.9]. The 12 search settings screened gain nothing (runs 51501722564, 51524173492; commits on `claude/ice-and-fire-e219-variants`), nor do more positions or other forms of network; being tried: new inputs.
-- Scratch, never to be merged: `claude/ice-and-fire-e218-net` holds the generator, the trainer (`games/ice-and-fire/bots/datagen/`) and the study `net` that runs both on GitHub (`study.yml`; artifacts kept 7 days). Data runs: 51477363796 (37M positions), 51490638060 (from the first network's games), 51497154235 (played and labelled by v047's network), 51509338102 (played by it, evenly drawn leaves). Cleaned, they should come to `main` in a pull request of their own.
+- E219, branch `claude/ice-and-fire-e219-net-search` (stacked on #510, local until its pull request). Smaller tables for the network: +9.8 [-1.3, +20.9]; 12 search settings gain nothing (runs 51501722564, 51524173492), nor other forms of network. The owner wants 4-5 tasks at once. Running: 8 more settings (51534629530); fits on game results (51534800632) and early positions each played out once (51535323364), both on `claude/ice-and-fire-e219-early`; implementers on `-e219-inputs` (new inputs) and `-e219-speed` (same choices, less time).
+- Yizhi1026 (v047 won 7 of 24): level at turn 5; in v047's playouts from the real positions our chances go from 41% at turn 6 to 26% at turn 8. More tries there do not help.
+- Scratch, never to be merged: `claude/ice-and-fire-e218-net` holds the generator, the trainer (`games/ice-and-fire/bots/datagen/`) and the study `net` that runs both on GitHub (`study.yml`; artifacts kept 7 days). Data runs: 51477363796 (37M positions), 51490638060, 51497154235, 51509338102. To clean and bring to `main` in their own pull request.
 
-**Workflow and documentation plan (owner, 2026-12-23).** One pull request per step, each on the owner's go-ahead. Done: #501 to #507 (rules, hooks, finding things, `scripts/submit-release.sh`, ADR 0072, campaigns judged by one fixed-size run (ADR 0073), SPRT runners sharing pairs (ADR 0074)). Left, in this order:
+**Workflow and documentation plan (owner, 2026-12-23).** One pull request per step, each on the owner's go-ahead. Done: #501 to #507 (ADR 0072 to 0074). Left, in this order:
 
 1. The release tables generated from the journal entries (ADR 0072, decided, to build), with the records-only rule below in the docs.
 2. Wave 2, smaller documents, one implementer per file: Ice and Fire's README (103 KB, a line of 20,000 characters) and journal index; past experiments by theme, with the findings below that are not in the journal; the long lines of `studio/README.md`, `docs/GAME_ANALYSIS.md`, `docs/ARCHITECTURE.md`, `docs/WORKFLOW.md`; then a maximum line length in `scripts/check-docs.sh`.
@@ -30,7 +31,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 **Records-only pull requests (owner, 2026-12-23, "Agreed"):** carried by the next experiment's pull request. `docs/WORKFLOW.md` and the skill `deliver-release` must say so.
 
-`ice-and-fire-v046` is current on `main` (v047 is live on CodinGame): 2nd of 104 in Legend twice (33.55, then 34.32; v045 34.02; zasmu 37.70 to 38.14). Two submissions of 2026-12-20 after those were recorded with #503: v030 (42053513), then v046 pasted (42053577): 2nd of 105, 35.30 on 2026-12-23, 3rd, 33.28 the day after. Details: E199 and the entries it lists.
+`ice-and-fire-v046` is current on `main`: 2nd of 104 in Legend twice (33.55, 34.32; zasmu 37.70 to 38.14). v047: 33.39, 3rd. On 2026-12-24 at 06:54 UTC v046 was submitted again (42090977, not by a session): it is the one live on CodinGame.
 
 ## Open questions
 
@@ -39,7 +40,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 ## Follow-ups
 
 - **Merge commits, never squashed** (owner, 2026-12-23; ADR 0023). For the owner on GitHub: turn off squash and rebase merges in the settings.
-- **Machine of session_014KgfM3mqiq8PPjH6iFaj1D,** cleaned on 2026-12-23 with the owner's go-ahead: 110 finished worktrees and 32 build folders deleted. Left alone: about 60 worktrees with changes or commits only there, and one stash.
+- **Machine of session_014KgfM3mqiq8PPjH6iFaj1D,** cleaned on 2026-12-23: about 60 worktrees with changes or commits only there, and one stash left.
 - **v046's surprise check** (skill `deliver-release`). Its first 160 games were stored before its submission lines reached `main`: they may need `scripts/codingame.sh fetch --backfill-releases`. The table stops at v039: v040 to v045 are missing too.
 - **The nightly league is off** since 2026-12-17 (`disabled_manually`). Before it is enabled again, Ice and Fire's file on `league-results` must restart from `main`'s fresh replay (#494); that push needs the owner's permission.
 - **The collection and the archive are often red without a cause to repair** (17 and 9 of their last 30 runs on 2026-12-23): CodinGame answers `ERROR_548`, "Game not found", for replays of games about 11 days old, and GitHub's artifact list is late. Fixed by #509 once merged, with a flaky check of `codingame-test.sh`.
