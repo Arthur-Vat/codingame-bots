@@ -231,7 +231,7 @@ The second player starts with one more cell, and test games always make us the f
 
 ## Studio
 
-The studio replays and plays this game, with a human seat (a free answer line, checked by a preview) and the releases and baseline bots: see [the studio's README](../../studio/README.md#a-code-of-ice-and-fire) and the adapter [studio/](studio/), whose crate docs give the frame format. Records from `ice-and-fire-arena match --records DIR` replay in its History. The board has its own SVG drawings in [themes/](../../studio/web/src/games/ice-and-fire/themes/): pieces (default `lava`) and ground tiles (default `scandinavian`), chosen in Board settings.
+The studio replays and plays this game, with a human seat (a free answer line, checked by a preview) and the releases and baseline bots: see [the studio's README](../../studio/README.md) and the adapter [studio/](studio/), whose crate docs give the frame format. Records from `ice-and-fire-arena match --records DIR` replay in its History. The board has its own SVG drawings in [themes/](../../studio/web/src/games/ice-and-fire/themes/): pieces (default `lava`) and ground tiles (default `scandinavian`), chosen in Board settings.
 
 ## Numbers
 
