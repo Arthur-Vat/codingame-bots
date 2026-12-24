@@ -1,0 +1,141 @@
+use cg_core::rng::Rng;
+use ice_and_fire_engine::{Command, League, State};
+use ice_and_fire_referee::League as RefereeLeague;
+
+use super::*;
+use crate::tests::position;
+
+/// Forgets the positions seen, so that the next sums are made from nothing.
+fn forget() {
+    LASTS.with(|lasts| {
+        for last in lasts.borrow_mut().iter_mut() {
+            last.planes = [Bits::EMPTY; PLANES];
+            last.sums = [0; HIDDEN];
+        }
+    });
+    SCORES.with(|scores| scores.borrow_mut().fill(([u64::MAX; KEY_WORDS], 0)));
+}
+
+fn points(state: &State) -> i64 {
+    NET.with(|net| net.points(state))
+}
+
+/// Red holds the two top rows with a unit at the front, blue the two bottom
+/// ones with a tower guarding its front.
+fn board() -> State {
+    let mut rows = ["............"; 12];
+    rows[0] = "OOOOOOOOOOOO";
+    rows[1] = "OOOOO.......";
+    rows[2] = "xxx.........";
+    rows[10] = ".......XXXXX";
+    rows[11] = "XXXXXXXXXXXX";
+    position(rows, [25, 12], &[(0, 1, 1, 4, 1), (1, 2, 2, 7, 10)])
+}
+
+#[test]
+fn the_weights_are_read_to_the_last_byte() {
+    let mut bytes = packed();
+    let net = Net::new(&mut bytes);
+    assert_eq!(bytes.next(), None);
+    assert!(net.out.iter().any(|w| *w != 0.0));
+    // No weight of a cell is at the end of its range: none was cut there.
+    let largest = net.cells.iter().flatten().map(|w| w.unsigned_abs()).max();
+    assert!(
+        largest.is_some_and(|w| w < i16::MAX as u16 / 2),
+        "{largest:?}"
+    );
+}
+
+#[test]
+fn a_score_does_not_depend_on_the_positions_seen_before() {
+    let mut rng = Rng::new(218);
+    let mut states = Vec::new();
+    for seed in 0..4 {
+        let map = ice_and_fire_referee::map::generate(seed, RefereeLeague::Bronze);
+        let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+        while state.outcome().is_none() && states.len() < 200 {
+            let mut commands = Vec::new();
+            ice_and_fire_policy::greedy_turn(&state, &mut commands);
+            for command in commands {
+                // One in four left out, so that the games vary; those that
+                // needed it are refused.
+                if rng.below(4) > 0 {
+                    state.apply(command);
+                }
+            }
+            state.end_turn();
+            states.push(state.clone());
+        }
+    }
+    assert!(states.len() > 30);
+    forget();
+    // In the order of the game, in one place then in several.
+    let follow_all = |places: usize| -> Vec<i64> {
+        let all = states.iter().enumerate();
+        all.map(|(i, state)| {
+            follow(i % places);
+            points(state)
+        })
+        .collect()
+    };
+    let one = follow_all(1);
+    let several = follow_all(20);
+    let fresh: Vec<i64> = states
+        .iter()
+        .map(|state| {
+            forget();
+            points(state)
+        })
+        .collect();
+    assert_eq!(one, fresh);
+    assert_eq!(several, fresh);
+}
+
+#[test]
+fn a_score_is_the_opposite_for_the_other_seat() {
+    let state = board();
+    assert_ne!(score(&state, 0), 0);
+    assert_eq!(score(&state, 0), -score(&state, 1));
+    // Again, from the scores kept.
+    assert_eq!(score(&state, 0), -score(&state, 1));
+}
+
+#[test]
+fn the_planes_of_a_position() {
+    let state = board();
+    let reach = [Bits::EMPTY; 2];
+    let planes = planes(&state, reach);
+    let count = |i: usize| planes[i].iter().count();
+    // Free, ours active, ours inactive, theirs active, theirs inactive.
+    assert_eq!([count(1), count(2), count(3), count(4)], [17, 0, 17, 3]);
+    assert_eq!(count(0), 144 - 37);
+    // Our level-1 unit, their level-2 one.
+    assert_eq!([count(5), count(6), count(8), count(9)], [1, 0, 0, 1]);
+    // Our front: the cells above the three of theirs, each with one.
+    assert_eq!([count(32), count(33)], [3, 0]);
+}
+
+#[test]
+fn a_finished_game_and_a_threat_outweigh_the_network() {
+    // Blue's HQ is next to red's level-1 unit: red, to act, can take it.
+    let mut rows = ["............"; 12];
+    rows[0] = "O...........";
+    for row in &mut rows[1..11] {
+        *row = "O...........";
+    }
+    rows[11] = "OOOOOOOOOOOX";
+    let near = position(rows, [0, 0], &[(0, 1, 1, 10, 11)]);
+    let mut far = rows;
+    far[11] = "OOOOOOOOOO.X";
+    let far = position(far, [0, 0], &[(0, 1, 1, 0, 0)]);
+    assert!(can_take_hq_now(&near, 0) && !can_take_hq_now(&far, 0));
+    assert!(score(&near, 0) >= points(&near) + WIN_NOW);
+    let mut won = near.clone();
+    assert!(won.apply(Command::Move {
+        id: 1,
+        x: 11,
+        y: 11
+    }));
+    assert_eq!(score(&won, 0), eval(&won, 0));
+    assert!(score(&won, 0) >= WIN / 2);
+}

@@ -610,7 +610,8 @@ impl Search {
                 }
             }
         } else {
-            for reply in memory {
+            for (index, reply) in memory.iter().enumerate() {
+                net::follow(index);
                 worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
                 if worst <= bound {
                     break;

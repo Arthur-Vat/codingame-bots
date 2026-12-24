@@ -20,7 +20,9 @@ use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
 
-use crate::eval::{eval, eval_key, exposed_cut, movers_from, CutUnits, EVAL_SLOTS, KEY_WORDS, MARGIN_MOVER_LEVEL};
+use crate::eval::{
+    eval, eval_key, exposed_cut, movers_from, CutUnits, EVAL_SLOTS, KEY_WORDS, MARGIN_MOVER_LEVEL,
+};
 
 /// The bitboards read.
 const PLANES: usize = 51;
@@ -74,16 +76,15 @@ fn read(bytes: &mut impl Iterator<Item = u8>, rows: usize, width: usize) -> Vec<
 }
 
 impl Net {
-    fn new() -> Net {
-        let data = cg_pack::unpack_compressed(weights::WEIGHTS).unwrap_or_default();
-        let mut bytes = data.into_iter();
-        let of_plane = read(&mut bytes, PLANES * RANKS, HIDDEN);
-        let of_cell = read(&mut bytes, RANKS, ORBITS);
-        let dense = read(&mut bytes, HIDDEN + GLOBALS, DENSE);
-        let globals = read(&mut bytes, GLOBALS, HIDDEN);
-        let base = read(&mut bytes, 1, HIDDEN);
-        let out = read(&mut bytes, 1, DENSE);
-        let bias = read(&mut bytes, 1, 8);
+    /// The network of [`weights`], in the order they were packed in.
+    fn new(bytes: &mut impl Iterator<Item = u8>) -> Net {
+        let of_plane = read(bytes, PLANES * RANKS, HIDDEN);
+        let of_cell = read(bytes, RANKS, ORBITS);
+        let dense = read(bytes, HIDDEN + GLOBALS, DENSE);
+        let globals = read(bytes, GLOBALS, HIDDEN);
+        let base = read(bytes, 1, HIDDEN);
+        let out = read(bytes, 1, DENSE);
+        let bias = read(bytes, 1, 8);
         let mut orbit = [0; CELLS];
         let mut next = 0;
         for y in 0..SIZE {
@@ -118,6 +119,13 @@ impl Net {
     }
 }
 
+/// The packed weights, as bytes.
+fn packed() -> impl Iterator<Item = u8> {
+    cg_pack::unpack_compressed(weights::WEIGHTS)
+        .unwrap_or_default()
+        .into_iter()
+}
+
 /// The first layer's sums of a position seen before.
 #[derive(Clone)]
 struct Last {
@@ -132,7 +140,7 @@ const PLACES: usize = 16;
 type Entry = ([u64; KEY_WORDS], i64);
 
 thread_local! {
-    static NET: Net = Net::new();
+    static NET: Net = Net::new(&mut packed());
     static LASTS: RefCell<Vec<Last>> = RefCell::new(vec![
         Last { planes: [Bits::EMPTY; PLANES], sums: [0; HIDDEN] };
         2 * PLACES
@@ -141,6 +149,11 @@ thread_local! {
     /// Scores by everything they read of the position (exact keys).
     static SCORES: RefCell<Vec<Entry>> =
         RefCell::new(vec![([u64::MAX; KEY_WORDS], 0); EVAL_SLOTS]);
+}
+
+/// Decodes the weights (a few milliseconds), for the first turn's time.
+pub fn load() {
+    NET.with(|_| ());
 }
 
 /// Says that the next positions scored follow the memory's reply `index`.
@@ -231,14 +244,19 @@ impl Net {
     /// the side to act, for it.
     fn points(&self, state: &State) -> i64 {
         let me = state.to_act();
-        let [(ours, rx), (theirs, ry)] = [me, 1 - me]
-            .map(|side| margin_and_reach(state, side, movers_from(state, side, MARGIN_MOVER_LEVEL)));
+        let [(ours, rx), (theirs, ry)] = [me, 1 - me].map(|side| {
+            margin_and_reach(state, side, movers_from(state, side, MARGIN_MOVER_LEVEL))
+        });
         let numbers = globals(state, [ours, theirs], [rx, ry]);
         let new = planes(state, [rx, ry]);
         let mut hidden = self.base;
         LASTS.with(|lasts| {
             let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
-            for ((old, new), rows) in last.planes.iter_mut().zip(&new).zip(self.cells.chunks(CELLS))
+            for ((old, new), rows) in last
+                .planes
+                .iter_mut()
+                .zip(&new)
+                .zip(self.cells.chunks(CELLS))
             {
                 if old == new {
                     continue;
@@ -275,7 +293,11 @@ impl Net {
                 }
             }
         }
-        let output: f32 = dense.iter().zip(&self.out).map(|(unit, w)| unit.max(0.0) * w).sum();
+        let output: f32 = dense
+            .iter()
+            .zip(&self.out)
+            .map(|(unit, w)| unit.max(0.0) * w)
+            .sum();
         // The bias goes from one entry to the next every two turns from 4 on.
         let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
         let (first, share) = (at as usize, at.fract());
@@ -321,3 +343,6 @@ pub fn score(state: &State, seat: usize) -> i64 {
     SCORES.with(|scores| scores.borrow_mut()[slot] = (key, value));
     value
 }
+
+#[cfg(test)]
+mod tests;
