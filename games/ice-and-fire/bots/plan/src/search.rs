@@ -208,7 +208,7 @@ const REPLY_STYLE: Option<[i64; TERMS]> = None;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
-const CLIMB_SHARE: f64 = 0.75;
+const CLIMB_SHARE: f64 = 0.9;
 
 /// The game turn from which the search plays whatever the opening would do
 /// (E067): `None` for never (v026, where the opening plays until we can
