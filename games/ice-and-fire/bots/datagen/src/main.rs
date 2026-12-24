@@ -214,7 +214,13 @@ fn bench(args: &[String]) {
 /// (files, or - for the hand-made evaluation) at fixed tries a turn, each map
 /// twice with the seats swapped.
 fn duel(args: &[String]) {
-    let nets = [net::open(&args[0]), net::open(&args[1])];
+    // NET, or NET:EARLY:LAST for another net up to the game turn LAST.
+    let nets: [(Option<&'static net::Net>, Option<&'static net::Net>, u32); 2] = std::array::from_fn(|i| {
+        let mut t = args[i].split(':');
+        let all = net::open(t.next().expect("net"));
+        let early = t.next().map_or(all, net::open);
+        (all, early, t.next().map_or(0, |x| x.parse().expect("turn")))
+    });
     let pairs: u64 = args[2].parse().expect("pairs");
     let seed: u64 = args[3].parse().expect("seed");
     let threads: usize = args[4].parse().expect("threads");
@@ -253,9 +259,10 @@ fn duel(args: &[String]) {
                             while state.outcome().is_none() {
                                 let me = state.to_act();
                                 let player = me ^ swap;
-                                net::set(nets[player]);
-                                search::set_knobs(knobs[player]);
                                 let turn = state.game_turn();
+                                let (all, early, last) = nets[player];
+                                net::set(if turn as u32 <= last { early } else { all });
+                                search::set_knobs(knobs[player]);
                                 let now = Instant::now();
                                 let deadline = (turn < 6).then(|| now + Duration::from_secs_f64(if turn == 1 { 0.008 } else { 0.0015 }));
                                 let limit = search::Limit { soft: deadline, hard: deadline, deep: None, max_evals: tries[player] };
