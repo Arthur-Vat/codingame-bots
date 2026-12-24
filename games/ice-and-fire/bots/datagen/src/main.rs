@@ -489,7 +489,8 @@ fn early(args: &[String]) {
                             }
                             None => 6 + (rng.next() % 4) as u32,
                         };
-                        let hand = branch.min(handover);
+                        // Three games in ten keep the planned openings up to turn 3, for other lines of play.
+                        let hand = branch.min(if rng.unit() < 0.3 { 4 } else { handover });
                         let mut knobs = search::DEFAULTS;
                         knobs[16] = i64::from(hand);
                         for &(k, v) in &set {
