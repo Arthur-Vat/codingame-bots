@@ -3,6 +3,9 @@
 //! from the side to act, its HQ on cell 0).
 //!
 //! Usage: datagen OUT SEED SECONDS THREADS [TRIES_LO TRIES_HI]
+//! or: datagen extend IN OUT THREADS, which writes each record of IN followed
+//! by 14 planes of the engine's analysis (560 bytes, see `extended`); with
+//! CG_CHECK it compares the rebuilt positions' planes with the records'.
 //!
 //! Record, little-endian, 308 bytes: 15 planes of 18 bytes (valid, spots,
 //! own me, active me, own them, active them, units me, units them, level 1,
@@ -158,6 +161,212 @@ fn record(state: &State, game: u32, explored: bool, score: Option<i64>, side: bo
         out[292..296].copy_from_slice(&logit.to_le_bytes());
     }
     out
+}
+
+const RECORD: usize = 308;
+const EXTENDED: usize = RECORD + 14 * 18;
+
+fn plane(record: &[u8], index: usize) -> Bits {
+    let bytes = &record[18 * index..18 * (index + 1)];
+    let mut bits = Bits::EMPTY;
+    for c in (0..144).filter(|c| bytes[c / 8] >> (c % 8) & 1 == 1) {
+        bits.set(c);
+    }
+    bits
+}
+
+/// The position of a record, the side to act as seat 0 and to act, all its
+/// units free to move, read back through the engine's reader.
+fn rebuild(record: &[u8]) -> Result<State, String> {
+    use std::fmt::Write as _;
+    let p: [Bits; 13] = std::array::from_fn(|i| plane(record, i));
+    let money = |i: usize| i16::from_le_bytes([record[270 + 2 * i], record[271 + 2 * i]]);
+    let (valid, spots) = (p[0], p[1]);
+    let (own, active, units) = ([p[2], p[4]], [p[3], p[5]], [p[6], p[7]]);
+    let mut initial = format!("{}\n", spots.count());
+    for c in spots.iter() {
+        let _ = writeln!(initial, "{} {}", c % 12, c / 12);
+    }
+    let mut turn = format!("{}\n{}\n{}\n{}\n", money(0), money(2), money(1), money(3));
+    for y in 0..12 {
+        for x in 0..12 {
+            let c = 12 * y + x;
+            turn.push(if !valid.test(c) {
+                '#'
+            } else if own[0].test(c) {
+                if active[0].test(c) { 'O' } else { 'o' }
+            } else if own[1].test(c) {
+                if active[1].test(c) { 'X' } else { 'x' }
+            } else {
+                '.'
+            });
+        }
+        turn.push('\n');
+    }
+    let mut buildings = String::new();
+    let mut count = 0;
+    for side in 0..2 {
+        let hq = Bits::cell(HQ[side]) & own[side];
+        for (kind, cells) in [(0, hq), (1, p[12] & own[side]), (2, p[11] & own[side])] {
+            for c in cells.iter() {
+                let _ = writeln!(buildings, "{side} {kind} {} {}", c % 12, c / 12);
+                count += 1;
+            }
+        }
+    }
+    let _ = write!(turn, "{count}\n{buildings}{}\n", (units[0] | units[1]).count());
+    let mut id = 0;
+    for side in 0..2 {
+        for c in units[side].iter() {
+            let level = (1..=3).find(|&l| p[7 + l].test(c)).ok_or("a unit with no level")?;
+            id += 1;
+            let _ = writeln!(turn, "{side} {id} {level} {} {}", c % 12, c / 12);
+        }
+    }
+    State::read(&initial, &turn, League::Bronze, u32::from(record[286]))
+}
+
+/// The exposed cells of `active` whose capture cuts off at least 4, and at
+/// least 12, other cells from `root` (the loop of `eval::cut_union`).
+fn big_cuts(active: Bits, root: usize, exposed: Bits) -> [Bits; 2] {
+    let mut out = [Bits::EMPTY; 2];
+    if !active.test(root) {
+        return out;
+    }
+    for v in (eval::possibly_cut(active) & exposed).and_not(Bits::cell(root)).iter() {
+        let rest = active.and_not(Bits::cell(v));
+        let mut region = Bits::cell(root);
+        loop {
+            let next = (region | region.neighbours()) & rest;
+            if next == region {
+                break;
+            }
+            region = next;
+        }
+        let lost = rest.and_not(region).count();
+        for (cells, least) in out.iter_mut().zip([4, 12]) {
+            if lost >= least {
+                cells.set(v);
+            }
+        }
+    }
+    out
+}
+
+/// A record followed by its 14 extra planes, the side to act (`me`) first:
+/// reach within 10, 20 and 30 gold of `me` (0-2) and `them` (3-5), the cells
+/// of `me` and `them` cut off by one capture (6, 7), the exposed cells that
+/// cut off 4 and 12 cells, `me` (8, 9) and `them` (10, 11), and the cells not
+/// owned by a side that are closer to its active land (12, 13). With `check`,
+/// also the planes in which the rebuilt position differs from the record.
+fn extended(record: &[u8], check: bool) -> (Vec<u8>, u16) {
+    let state = rebuild(record).expect("record");
+    let mut out = Vec::with_capacity(EXTENDED);
+    out.extend_from_slice(record);
+    for seat in 0..2 {
+        let movers = eval::movers_from(&state, seat, eval::MARGIN_MOVER_LEVEL);
+        for budget in [10, 20, 30] {
+            let reach = ice_and_fire_tactics::chain::reach_within_moving(&state, seat, movers, budget);
+            put_bits(&mut out, reach.and_not(state.owned(seat) & state.active(seat)), false);
+        }
+    }
+    // The other side's reach, from the record, on the side's active cells.
+    let exposed = [plane(record, 14) & state.active(0), plane(record, 13) & state.active(1)];
+    for side in 0..2 {
+        put_bits(&mut out, eval::cut_union(state.active(side), HQ[side], exposed[side]), false);
+    }
+    for side in 0..2 {
+        for cells in big_cuts(state.active(side), HQ[side], exposed[side]) {
+            put_bits(&mut out, cells, false);
+        }
+    }
+    let dist = [0, 1].map(|s| ice_and_fire_opening::econ::distances(&state, state.active(s)));
+    for side in 0..2 {
+        let mut closer = Bits::EMPTY;
+        for c in state.map().valid.and_not(state.owned(side)).iter() {
+            if dist[side][c] < dist[1 - side][c] {
+                closer.set(c);
+            }
+        }
+        put_bits(&mut out, closer, false);
+    }
+    debug_assert_eq!(out.len(), EXTENDED);
+    let mut differ = 0;
+    if check {
+        let mut again = Vec::new();
+        for bits in [
+            state.map().valid,
+            state.map().spots,
+            state.owned(0),
+            state.active(0),
+            state.owned(1),
+            state.active(1),
+            state.units(0),
+            state.units(1),
+            state.units_of_level(1),
+            state.units_of_level(2),
+            state.units_of_level(3),
+            state.towers(),
+            state.mines(),
+        ] {
+            put_bits(&mut again, bits, false);
+        }
+        for seat in 0..2 {
+            let movers = eval::movers_from(&state, seat, eval::MARGIN_MOVER_LEVEL);
+            put_bits(&mut again, ice_and_fire_tactics::eval::margin_and_reach(&state, seat, movers).1, false);
+        }
+        for i in 0..15 {
+            if again[18 * i..18 * (i + 1)] != record[18 * i..18 * (i + 1)] {
+                differ |= 1 << i;
+            }
+        }
+    }
+    (out, differ)
+}
+
+/// extend IN OUT THREADS
+fn extend(args: &[String]) {
+    use std::io::Read;
+    let mut input = std::fs::File::open(&args[0]).expect("in");
+    let length = input.metadata().expect("in").len();
+    assert_eq!(length % RECORD as u64, 0, "not a file of records");
+    let mut out = std::io::BufWriter::new(std::fs::File::create(&args[1]).expect("out"));
+    let threads: usize = args[2].parse::<usize>().expect("threads").max(1);
+    let check = std::env::var("CG_CHECK").is_ok();
+    let start = Instant::now();
+    let (mut records, mut bad, mut planes) = (0u64, 0u64, [0u64; 15]);
+    let mut chunk = Vec::with_capacity(RECORD << 16);
+    loop {
+        chunk.clear();
+        (&mut input).take((RECORD << 16) as u64).read_to_end(&mut chunk).expect("read");
+        if chunk.is_empty() {
+            break;
+        }
+        let part = (chunk.len() / RECORD).div_ceil(threads) * RECORD;
+        let done: Vec<Vec<(Vec<u8>, u16)>> = std::thread::scope(|scope| {
+            let handles: Vec<_> = chunk
+                .chunks(part)
+                .map(|part| scope.spawn(move || part.chunks(RECORD).map(|r| extended(r, check)).collect()))
+                .collect();
+            handles.into_iter().map(|h| h.join().expect("join")).collect()
+        });
+        for (row, differ) in done.into_iter().flatten() {
+            out.write_all(&row).expect("write");
+            records += 1;
+            bad += u64::from(differ != 0);
+            for (i, n) in planes.iter_mut().enumerate() {
+                *n += u64::from(differ >> i & 1);
+            }
+        }
+    }
+    out.flush().expect("flush");
+    println!("extended {records} records in {:.1} s", start.elapsed().as_secs_f64());
+    if check {
+        println!(
+            "rebuilt positions that differ from their record: {bad} of {records} ({:.4}%), by plane 0-14: {planes:?}",
+            100.0 * bad as f64 / records.max(1) as f64
+        );
+    }
 }
 
 /// bench NET TRIES GAMES: the time of the search on the positions of a few
@@ -423,6 +632,9 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args[1] == "rollout" {
         return rollout(&args[2..]);
+    }
+    if args[1] == "extend" {
+        return extend(&args[2..]);
     }
     if args[1] == "bench" {
         return bench(&args[2..]);

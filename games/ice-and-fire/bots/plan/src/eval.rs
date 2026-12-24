@@ -436,7 +436,7 @@ thread_local! {
 /// joined pairs is at most 1 (a ring held all round: 4 less 4). Both
 /// numbers are added on bit planes, three bits each, and subtracted the
 /// same way; the cells left are those where the difference is 2 or more.
-fn possibly_cut(active: Bits) -> Bits {
+pub(crate) fn possibly_cut(active: Bits) -> Bits {
     // The planes: `n` holds the cells whose northern neighbour is held.
     let n = active.shift_down();
     let s = active.shift_up();
@@ -867,7 +867,7 @@ fn two_or_more(cells: Bits, around: Bits) -> Bits {
 
 /// The cells of `active` that a capture of one cell of `exposed` cuts off
 /// from `root`, the captured cell left out.
-fn cut_union(active: Bits, root: usize, exposed: Bits) -> Bits {
+pub(crate) fn cut_union(active: Bits, root: usize, exposed: Bits) -> Bits {
     if !active.test(root) {
         return Bits::EMPTY;
     }
