@@ -174,6 +174,7 @@ def net(P, f, o):
     lerp = lambda t: t[i] * (1 - fr) + t[i + 1] * fr
     out = lerp(P['bias']) + f['big'] @ P['bigw']
     if o['ev']: out = out + lerp(P['e']) * f['ev']
+    if o['he']: out = out + o['he'] * f['ev']  # he: the share of the hand-made evaluation the bot adds, times 100/80
     if o['arch'] == 'emb':
         h = f['g'] @ P['gw'] + P['hb']
         for k in ('pos', 'pat', 'exp'):
@@ -205,7 +206,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., up=1., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, ema=0., sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., up=1., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, ema=0., he=0., sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
