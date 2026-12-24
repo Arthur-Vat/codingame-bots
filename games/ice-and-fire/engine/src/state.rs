@@ -367,6 +367,16 @@ impl State {
 
     // --- Turn structure ---
 
+    /// Whether the next start of turn of `seat` only pays its income and
+    /// lets its units move: its cells are marked, its income is the rules'
+    /// and it has no unit off its active cells, so that no land, unit or
+    /// income changes (a debt aside, which wipes its units).
+    pub fn start_keeps(&self, seat: usize) -> bool {
+        self.marked
+            && self.income_exact[seat]
+            && self.units[seat].and_not(self.active[seat]).is_empty()
+    }
+
     /// A player's start of turn (RULES.md, "Start of a player's turn").
     fn start_turn(&mut self, seat: usize) {
         // 1. Mark the cells: `apply` keeps them marked after every capture,

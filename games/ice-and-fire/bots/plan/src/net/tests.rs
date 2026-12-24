@@ -17,7 +17,7 @@ fn forget() {
 }
 
 fn points(state: &State) -> i64 {
-    NET.with(|net| net.points(state))
+    NET.with(|net| net.points(state)).0
 }
 
 /// Red holds the two top rows with a unit at the front, blue the two bottom

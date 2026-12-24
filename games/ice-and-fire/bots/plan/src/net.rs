@@ -16,6 +16,7 @@ mod weights;
 
 use std::cell::{Cell, RefCell};
 
+use ice_and_fire_engine::state::MAX_TURNS;
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
@@ -262,8 +263,10 @@ fn globals(state: &State, margins: [i64; 2], [rx, ry]: [Bits; 2]) -> [f32; GLOBA
 
 impl Net {
     /// The network's score, in points, of `state`, the start of the turn of
-    /// the side to act, for it.
-    fn points(&self, state: &State) -> i64 {
+    /// the side to act, for it, and the margins of that side and of the
+    /// other that it read ([`margin_and_reach`], with the movers of
+    /// [`MARGIN_MOVER_LEVEL`]).
+    fn points(&self, state: &State) -> (i64, [i64; 2]) {
         let me = state.to_act();
         let [(ours, rx), (theirs, ry)] = [me, 1 - me].map(|side| {
             margin_and_reach(state, side, movers_from(state, side, MARGIN_MOVER_LEVEL))
@@ -326,8 +329,62 @@ impl Net {
         let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
         let (first, share) = (at as usize, at.fract());
         let bias = self.bias[first] * (1.0 - share) + self.bias[first + 1] * share;
-        ((output + bias) * POINTS) as i64
+        (((output + bias) * POINTS) as i64, [ours, theirs])
     }
+}
+
+// The two threats are answered from the margins of [`Net::points`] where
+// these settle them. A margin is the side's gold and income less its cheapest
+// chain to the other HQ, its movers of level 2 or 3 stepping first. Letting
+// its level-1 units on active cells step too takes at most 10 gold off that
+// chain: a cell such a unit may step onto is next to the active land and a
+// level-1 training takes it, for 10, so every cell is at most 10 nearer. A
+// margin of `i64::MIN` is a chain of more than the gold, the income and 200.
+
+/// [`can_take_hq_now`] for the side to act, whose margin is `margin`: its
+/// units that may move are among those on its active cells, so that the chain
+/// that takes the HQ costs no less than the margin's less 10, and is not
+/// searched when that is more than the gold.
+fn takes_hq_now(state: &State, margin: i64) -> bool {
+    let me = state.to_act();
+    let income = state.income(me);
+    let short = if margin == i64::MIN {
+        income >= -190
+    } else {
+        margin < income - 10
+    };
+    let answer = if short && state.units(me).and_not(state.active(me)).is_empty() {
+        false
+    } else {
+        can_take_hq_now(state, me)
+    };
+    debug_assert_eq!(answer, can_take_hq_now(state, me));
+    answer
+}
+
+/// Whether the other side, whose margin is `margin`, could pay for a chain
+/// that takes the HQ of the side to act if that side passed. When its start
+/// of turn changes nothing but its gold ([`State::start_keeps`]), its gold
+/// is then the margin's gold and income and its units all step, so that a
+/// margin of 0 or more is such a chain and one below -10 rules it out; else
+/// the chain is searched after the turn.
+fn threatens_hq(state: &State, margin: i64) -> bool {
+    let me = state.to_act();
+    let other = 1 - me;
+    let full = || {
+        let mut next = state.clone();
+        next.end_turn();
+        let gold = next.gold(other);
+        next.outcome().is_none() && cost_to_within(&next, other, true, HQ[me], gold) != UNREACHABLE
+    };
+    let ends_game = me == 1 && state.game_turn() >= MAX_TURNS;
+    let answer = if !ends_game && state.start_keeps(other) && !(-10..0).contains(&margin) {
+        margin >= 0
+    } else {
+        full()
+    };
+    debug_assert_eq!(answer, full());
+    answer
 }
 
 /// The score for `seat` of `state`, the start of a turn: the network's, and
@@ -348,18 +405,11 @@ pub fn score(state: &State, seat: usize) -> i64 {
         return value;
     }
     let me = state.to_act();
-    let mut value = NET.with(|net| net.points(state));
-    if can_take_hq_now(state, me) {
+    let (mut value, [ours, theirs]) = NET.with(|net| net.points(state));
+    if takes_hq_now(state, ours) {
         value += WIN_NOW;
-    } else {
-        let mut next = state.clone();
-        next.end_turn();
-        let gold = next.gold(1 - me);
-        if next.outcome().is_none()
-            && cost_to_within(&next, 1 - me, true, HQ[me], gold) != UNREACHABLE
-        {
-            value -= WIN / 2;
-        }
+    } else if threatens_hq(state, theirs) {
+        value -= WIN / 2;
     }
     if me != seat {
         value = -value;
