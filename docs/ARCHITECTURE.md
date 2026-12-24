@@ -45,7 +45,8 @@ codingame-bots/
 │  ├─ prune-branches.sh     deletes finished claude/ branches, archiving some into `claude/archive` first (ADR 0021, ADR 0065)
 │  ├─ arena-archive.sh      keeps each game's arena games in one artifact: plan, gather, prune (ADR 0031)
 │  ├─ check.sh              the local checks CI would run for a branch's changes, chosen by ci-scopes.sh (ADR 0054)
-│  ├─ check-docs.sh         indexes, status lines and links match the repository; agents declare model and tools; workflows and scripts are listed
+│  ├─ check-docs.sh         indexes, status lines, generated tables and links match the repository; agents declare model and tools; workflows and scripts are listed
+│  ├─ results-tables.sh     the journal index and each game README's release table, generated from the journal entries' headers (ADR 0072)
 │  ├─ codingame.sh          downloads our CodinGame ranking games and a leaderboard snapshot of a game into a data directory (ADR 0056), and plays test-game batches (ADR 0057)
 │  ├─ submit-release.sh     submits a frozen release or probe to CodinGame on the owner's approval (a dry run without --submit), follows its ranking and records its rank in the journal (ADR 0047, ADR 0060)
 │  ├─ codingame-token.sh    for the owner's computer: makes the collection's CodinGame token and stores it as the secret of the environment `codingame` (ADR 0058)
