@@ -31,7 +31,7 @@
 //! before the hard limit, and if it then scores lower, the next best is
 //! checked in turn.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 use std::time::{Duration, Instant};
@@ -205,19 +205,6 @@ const REPLY_FRESH_HINTS: bool = false;
 ///
 /// [`WEIGHTS`]: crate::eval::WEIGHTS
 const REPLY_STYLE: Option<[i64; TERMS]> = None;
-/// E219: the opponent's actions whose best gain in this turn's last reply
-/// search that tried them was no more than this start the next one with that
-/// gain: tried after the others, if no other pays. Its good gains are not
-/// kept (E103: they stopped the lazy passes too early). `None` before E219.
-const STALE_LOSS: Option<i64> = None;
-/// E219: a climb's full pass, which tries again what the lazy pass left,
-/// leaves out the actions whose last gain was no more than this: ours, the
-/// opponent's. Actions the rules refused are always tried again. `i64::MIN`
-/// for none (before E219).
-const RETRY_FLOOR: (i64, i64) = (i64::MIN, i64::MIN);
-/// E219: whether the full pass takes the first action that pays rather than
-/// the best.
-const RETRY_FIRST: bool = false;
 /// Where between the soft and the hard limit the middle game's climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
@@ -318,9 +305,6 @@ struct Plan {
     own: Option<Vec<Reply>>,
 }
 
-/// The gain of an action the rules refused.
-const REFUSED: i64 = i64::MIN / 4;
-
 /// The gain an action had when last tried, by [`key`].
 type Gains = HashMap<u64, i64, BuildHasherDefault<FxHasher>>;
 
@@ -357,9 +341,6 @@ struct Search {
     style: Option<[i64; TERMS]>,
     /// The memory's reply that refuted the plan rated last ([`KILLER_FIRST`]).
     killer: Cell<usize>,
-    /// The losses kept between the turn's reply searches ([`STALE_LOSS`]):
-    /// in our search between two of them, in the opponent's model during one.
-    losses: RefCell<Gains>,
 }
 
 /// The strike reserve (E069, stage B of the curriculum in
@@ -706,17 +687,12 @@ impl Search {
     ) -> (Option<(usize, State, i64)>, bool) {
         let mut best = None;
         let mut best_score = cur_score;
-        let (ours, theirs) = RETRY_FLOOR;
-        let floor = if self.opponent { theirs } else { ours };
         for &(old, index) in order {
             if done[index] {
                 continue;
             }
             if lazy && old != i64::MAX && old <= best_score - cur_score {
                 return (best, true);
-            }
-            if !lazy && old <= floor && old > REFUSED {
-                continue;
             }
             if self.spent() {
                 return (best, false);
@@ -725,7 +701,7 @@ impl Search {
             let commands = actions[index].commands();
             let mut next = cur.clone();
             if !apply_all(&mut next, commands) || self.breaks_reserve(&next) {
-                gains.insert(key(commands), REFUSED);
+                gains.insert(key(commands), i64::MIN / 4);
                 continue;
             }
             let score = self.score(&next, memory, best_score);
@@ -733,9 +709,6 @@ impl Search {
             if score > best_score {
                 best_score = score;
                 best = Some((index, next, score));
-                if RETRY_FIRST && !lazy {
-                    break;
-                }
             }
         }
         (best, false)
@@ -790,10 +763,7 @@ impl Search {
             order.clear();
             for (index, action) in actions.iter().enumerate() {
                 let k = key(action.commands());
-                let mut old = gains.get(&k).or(self.hints.get(&k)).copied();
-                if STALE_LOSS.is_some() && self.opponent && old.is_none() {
-                    old = self.losses.borrow().get(&k).copied();
-                }
+                let old = gains.get(&k).or(self.hints.get(&k)).copied();
                 order.push((old.unwrap_or(i64::MAX), index));
             }
             // Highest last gain first, new actions before all, then in the
@@ -893,7 +863,6 @@ impl Search {
             prey: Vec::new(),
             style: None,
             killer: Cell::new(0),
-            losses: RefCell::new(self.losses.take()),
         };
         let plan = theirs.climb(next, &[], &[], true);
         let mut banned: Vec<u64> = plan.first.into_iter().collect();
@@ -919,17 +888,6 @@ impl Search {
             theirs.style = Some(weights);
             let plan = theirs.climb(next, &[], &[], true);
             out.push(plan.commands);
-        }
-        if let Some(floor) = STALE_LOSS {
-            let mut losses = theirs.losses.take();
-            for (&action, &gain) in &theirs.hints {
-                if gain <= floor && gain > REFUSED {
-                    losses.insert(action, gain);
-                } else {
-                    losses.remove(&action);
-                }
-            }
-            self.losses.replace(losses);
         }
         out.retain(|commands| !commands.is_empty());
         out
@@ -1335,7 +1293,6 @@ impl Search {
                     prey: Vec::new(),
                     style: None,
                     killer: Cell::new(0),
-                    losses: RefCell::default(),
                 };
                 let plan = search.climb(state, &[], &[], true);
                 search.rate(&plan.end, &[], i64::MIN)
@@ -1499,7 +1456,6 @@ fn think_in(
         },
         style: None,
         killer: Cell::new(0),
-        losses: RefCell::default(),
     };
     let mut memory = Vec::new();
     let mut plans: Vec<Plan> = Vec::new();
