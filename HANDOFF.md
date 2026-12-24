@@ -22,7 +22,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 - Yizhi1026 (v047 won 7 of 24): level at turn 5; in v047's playouts from the real positions our chances go from 41% at turn 6 to 26% at turn 8, yet no move of either side at turns 6 to 8 is measurably better than our own choice (48 games).
 - Scratch, never to be merged: `claude/ice-and-fire-e220-factors` holds the generator, the trainer and the settings' games (`games/ice-and-fire/bots/datagen/`, mode `factors`) and the study `net` that runs them on GitHub (`study.yml`; artifacts kept 7 days). To clean and bring to `main` in their own pull request.
 
-**Studio's front end:** #525 and #526 merged on 2026-12-24 (102ffadac). Left for later: a long name almost gone on the tiniest phones, a second row of chips half hidden on short ones. #528 (head 5089a7ceb): the replay action by action with a slider, asked by the owner on 2026-12-24; in review, then his approval.
+**Studio's front end:** #525 and #526 merged on 2026-12-24 (102ffadac). Left for later: a long name almost gone on the tiniest phones, a second row of chips half hidden on short ones. #528 (head 960ab4b36): the replay action by action with a slider, asked by the owner on 2026-12-24; reviewed (its nits fixed); its CI, then his approval.
 
 **Runners.** The SPRT stays on 8 (the owner). v046 against v045, 8,000 pairs: +39.0 [+34.4, +43.7] on ordinary machines (run 51449609147), the default. Not tried: two games' SPRTs in one run, a re-run after a very long test (both may reach GitHub's 1,000 artifacts, and then end with an error that says so).
 
