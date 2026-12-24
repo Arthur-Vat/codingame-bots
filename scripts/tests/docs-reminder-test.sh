@@ -93,14 +93,18 @@ check "another worktree" '- docs/P0.md: scripts/other.sh' "$(bash_input 'cd else
 git worktree remove --force "$tmp_dir/side"
 git branch -qD side
 
-# A merge.
+# A merge, whose own changes would be named without the rule for merges: here
+# a change of the script that neither side made.
 git switch -qc topic
-change scripts/other.sh
+change docs/NOT.md
 git switch -q -
 echo c >docs/M.md
 git add -A
 git commit -qm more
-git merge -q --no-ff -m merge topic
+git merge -q --no-ff --no-commit topic
+echo d >>scripts/other.sh
+git add -A
+git commit -qm merge
 check "a merge" "" "$(bash_input 'git commit --no-edit')"
 
 # After an edit of a document.
@@ -109,12 +113,14 @@ cat >scripts/check-docs.sh <<'E2'
 echo "FAIL docs/HOW.md: too long"
 echo "FAIL docs/HOW.md:3: a paragraph"
 echo "FAIL docs/NAME.md: another"
+echo "FAIL docs/P0.md: line 1: broken link LINKED.md#x (no such section in docs/LINKED.md)"
 exit 1
 E2
 chmod +x scripts/check-docs.sh
 check "the edited document's problems" $'FAIL docs/HOW.md: too long\nFAIL docs/HOW.md:3: a paragraph' "$(edit_input "$repo/docs/HOW.md")"
 check "a relative path" 'FAIL docs/NAME.md: another' "$(edit_input docs/NAME.md)"
 check "a document without a problem" "" "$(edit_input "$repo/docs/NOT.md")"
+check "another page's link to it" 'FAIL docs/P0.md: line 1: broken link LINKED.md#x (no such section in docs/LINKED.md)' "$(edit_input docs/LINKED.md)"
 check "not a document" "" "$(edit_input "$repo/scripts/other.sh")"
 check "outside a repository" "" "$(edit_input "$tmp_dir/x.md")"
 

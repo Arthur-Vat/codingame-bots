@@ -48,7 +48,8 @@
 #
 # l. A link of a living document to a section, page.md#anchor or #anchor, names
 #    a heading of that page, as GitHub makes anchors of headings. Characters
-#    outside ASCII are left out of the comparison.
+#    outside ASCII are left out of the comparison. Only headings with # signs
+#    are known: not underlined ones, nor anchors written in HTML.
 #
 # A link to a record or entry that does not exist is a broken link: check e
 # reports it, in the index like anywhere else.
@@ -525,7 +526,7 @@ for dir in games/*/; do
   fi
 done
 
-# Whether check j covers Markdown file $1.
+# Whether checks j and l cover Markdown file $1.
 is_living() {
   case $1 in
     games/*/journal/* | docs/adr/* | research/* | */research/* | \
@@ -662,4 +663,4 @@ if ((problems > 0)); then
   echo "$problems problem(s) in the documentation" >&2
   exit 1
 fi
-echo "ok   documentation: $links relative links in $files Markdown files; indexes, scopes, status lines and generated tables match; no paragraph over $MAX_PARAGRAPH characters; $agents agents declare model and tools; $workflows workflows and $scripts scripts are listed"
+echo "ok   documentation: $links relative links in $files Markdown files; READMEs of one page; indexes, scopes, status lines and generated tables match; no paragraph over $MAX_PARAGRAPH characters; $agents agents declare model and tools; $workflows workflows and $scripts scripts are listed"

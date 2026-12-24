@@ -3,7 +3,7 @@
 # documents in mind (ADR 0075). It never refuses anything: CI's docs check
 # decides. It tells the session, and says nothing when there is nothing to say:
 # - after an edit of a Markdown file (Edit, Write): the problems that
-#   scripts/check-docs.sh finds in that file;
+#   scripts/check-docs.sh finds in that file, or in another's links to it;
 # - after a `git commit` (Bash): the documents that mention a file the commit
 #   changed and that the commit leaves as they were, at most MAX_DOCUMENTS.
 #   Guides, READMEs and the like count, not records of the past (the journal,
@@ -43,8 +43,8 @@ if [[ $tool == Edit || $tool == Write ]]; then
   root="$(git -C "${path%/*}" rev-parse --show-toplevel 2>/dev/null)" || exit 0
   [[ -x $root/scripts/check-docs.sh ]] || exit 0
   file="${path#"$root"/}"
-  found="$("$root/scripts/check-docs.sh" 2>/dev/null | awk -v a="FAIL $file:" 'index($0, a) == 1')"
-  [[ -z $found ]] || say "The docs check finds in $file:"$'\n'"$found"
+  found="$("$root/scripts/check-docs.sh" 2>/dev/null | awk -v a="FAIL $file:" -v b=" $file)" 'index($0, a) == 1 || index($0, b) > 0')"
+  [[ -z $found ]] || say "The docs check finds about $file:"$'\n'"$found"
   exit 0
 fi
 
@@ -58,7 +58,8 @@ tree=""
 while IFS= read -r line; do
   case $line in
     'worktree '*) tree="${line#worktree }" ;;
-    'HEAD '*) trees["${line#HEAD }"]="$tree" ;;
+    # A branch without a commit has a HEAD of zeros.
+    'HEAD '*) [[ $line =~ ^HEAD\ 0+$ ]] || trees["${line#HEAD }"]="$tree" ;;
   esac
 done < <(git -C "$cwd" worktree list --porcelain 2>/dev/null)
 ((${#trees[@]} > 0)) || exit 0
@@ -102,7 +103,8 @@ for file in "${files[@]}"; do
   )
 done
 ((${#mentions[@]} > 0)) || exit 0
-text="Documents that mention files of this commit, and that it does not change. Correct in the same pull request what is no longer true; else nothing to do."
+commit="$(git log -1 --format='%h (%s)')"
+text="Documents that mention files of commit $commit, and that it does not change. Correct in the same pull request what is no longer true; else nothing to do."
 count=0
 while IFS= read -r document; do
   count=$((count + 1))

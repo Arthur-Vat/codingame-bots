@@ -58,8 +58,8 @@ pages
 check "all right" ""
 
 # READMEs of one page.
-words 560 >>README.md
-check "a README within the limit" ""
+words 589 >>README.md
+check "a README of 600 words" ""
 words 600 >>README.md
 check "a long root README" "README.md: 611 words (limit 600)"
 words 600 >>studio/README.md
@@ -101,7 +101,7 @@ check "a line of a source file" ""
 printf '\n```md\n[there](#gone)\n```\n' >>docs/ARCHITECTURE.md
 check "a link in code" ""
 mkdir -p docs/research games/toy/research
-printf '[old](../ARCHITECTURE.md#gone)\n' >docs/adr/template.md
+printf '[old](../ARCHITECTURE.md#gone) [here](#gone)\n' >docs/adr/template.md
 check "a decision record keeps its links" ""
 rm docs/adr/template.md
 
