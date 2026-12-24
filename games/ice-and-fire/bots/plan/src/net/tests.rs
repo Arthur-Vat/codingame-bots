@@ -37,7 +37,7 @@ fn the_weights_are_read_to_the_last_byte() {
     let mut bytes = packed();
     let net = Net::new(&mut bytes);
     assert_eq!(bytes.next(), None);
-    assert!(net.out.iter().any(|w| *w != 0.0));
+    assert!(net.out.iter().flatten().any(|w| *w != 0.0));
     // No weight of a cell is at the end of its range: none was cut there.
     let largest = net
         .cells

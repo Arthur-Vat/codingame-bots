@@ -64,7 +64,7 @@ struct Net {
     base: [f32; HIDDEN],
     /// The second layer's, for the first's units then the numbers.
     dense: [Sums; HIDDEN + GLOBALS],
-    out: [f32; DENSE],
+    out: Sums,
     /// Added to the output, by game turn.
     bias: [f32; 8],
 }
@@ -127,7 +127,7 @@ impl Net {
             dense: std::array::from_fn(|k| {
                 std::array::from_fn(|i| std::array::from_fn(|j| dense[k * DENSE + 4 * i + j]))
             }),
-            out: std::array::from_fn(|i| out[i]),
+            out: std::array::from_fn(|i| std::array::from_fn(|j| out[4 * i + j])),
             bias: std::array::from_fn(|i| bias[i]),
         }
     }
@@ -357,12 +357,12 @@ impl Net {
         for (number, row) in numbers.iter().zip(of_numbers) {
             dense = add_input(dense, *number, row);
         }
-        let output: f32 = dense
-            .iter()
-            .flatten()
-            .zip(&self.out)
-            .map(|(unit, w)| unit.max(0.0) * w)
-            .sum();
+        let mut output = 0f32;
+        for (four, weights) in dense.iter().zip(&self.out) {
+            for (unit, weight) in four.iter().zip(weights) {
+                output += unit.max(0.0) * weight;
+            }
+        }
         // The bias goes from one entry to the next every two turns from 4 on.
         let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
         let (first, share) = (at as usize, at.fract());
