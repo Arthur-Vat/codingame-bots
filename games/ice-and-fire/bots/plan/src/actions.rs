@@ -195,7 +195,7 @@ pub fn xy(cell: usize) -> (u8, u8) {
 /// The actions for the player to act in `state`, in `out` (cleared first), in
 /// a fixed order.
 pub fn generate(state: &State, out: &mut Vec<Action>) {
-    generate_with(state, out, Some((CUT_LENGTH, MACRO_CUTS)));
+    generate_with(state, out, Some((CUT_LENGTH + 2, MACRO_CUTS)));
 }
 
 /// [`generate`], with the macro cuts of the cut finder's `(length, limit)`

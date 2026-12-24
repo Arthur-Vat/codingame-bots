@@ -138,7 +138,7 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 /// stopped on its own.
 pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     share: 100,
-    candidates: 2,
+    candidates: 3,
     replies: 2,
     leaf: Leaf::Think,
     free: true,
@@ -149,7 +149,7 @@ pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
 /// best mean of its worst replies, as many as the second number, among the
 /// memory's and its own; on a tie the best plan stays. `None`: v041, the best
 /// score alone.
-pub const NEAR_TIE: Option<(i64, usize)> = Some((15, 99));
+pub const NEAR_TIE: Option<(i64, usize)> = Some((7, 99));
 
 /// E206: whether a reply's damage, by which the memory keeps the
 /// [`MEMORY_CAP`] most damaging, is the evaluation after it less the
@@ -180,7 +180,7 @@ pub(crate) const MEND_EVERY: usize = 2;
 /// as after a climb that learns nothing; the plan played still has its
 /// replies searched (E027). `None`: every new plan's replies are searched
 /// (v046).
-pub(crate) const SKIP_WEAK: Option<i64> = None;
+pub(crate) const SKIP_WEAK: Option<i64> = Some(60);
 /// E197: the steps of a climb, from its first, whose actions include the
 /// macro cuts (the cut finder was 12% of the search's work in E197's
 /// profile of v045); `usize::MAX` for every step (v045).
@@ -218,7 +218,7 @@ const CLIMB_SHARE: f64 = 0.75;
 /// (E067): `None` for never (v026, where the opening plays until we can
 /// pay a chain of trainings to an enemy cell); 7 before E189. E189: 6, with
 /// the rest of E188's low corner.
-pub const HANDOVER_TURN: Option<u32> = Some(5);
+pub const HANDOVER_TURN: Option<u32> = Some(4);
 /// Whether the search also takes over, for good, at the first turn the
 /// opening would buy nothing while we hold [`HANDOVER_GOLD`] or more, from
 /// game turn [`HANDOVER_IDLE_FROM`] (E067).
