@@ -153,7 +153,7 @@ const OBJECTIVE: Objective = Objective {
     order: Order::Frontier { cap: 8 },
 };
 
-/// The bot's opening, as `opening_of(32)` builds it in `bots/plan`.
+/// The plan bot's opening as it was from E095 until E189; v050 has none (E221).
 pub fn bot_opening(symmetric: bool) -> Planned {
     let planner = Planner::Solo {
         turns: 9,

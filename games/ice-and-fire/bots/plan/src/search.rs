@@ -207,7 +207,7 @@ const REPLY_FRESH_HINTS: bool = false;
 ///
 /// [`WEIGHTS`]: crate::eval::WEIGHTS
 const REPLY_STYLE: Option<[i64; TERMS]> = None;
-/// Where between the soft and the hard limit the middle game's climbs stop
+/// Where between the soft and the hard limit the climbs stop
 /// (E027): at 36 ms of a 40 ms turn rather than 24; the rest is for the
 /// final choice and its check.
 const CLIMB_SHARE: f64 = 0.75;

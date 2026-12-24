@@ -11,7 +11,7 @@ sprt: pending
 elo: none
 pairs: none
 full_time: none
-screening: "+83.2 [+73.2, +93.4] over 2,400 pairs (n16-t1)"
+screening: "+83.2 [+73.2, +93.4] over 2,400 pairs (n16-t1), then +80.2 [+74.8, +85.7] over 8,000"
 decision: pending
 cg_rank: not reported
 ---
@@ -152,8 +152,8 @@ Screening 51639235410, 2,400 pairs each over v049, no faults:
 | net: n14_2 alone | +20.6 [+11.4, +29.7] |
 | **net-search: n14_2, 20 replies remembered, 6 deep candidates** | **+37.6 [+28.5, +46.9]** |
 
-The search's two settings gain about 17 with this network, against 8 with
-v049's. `net-search` is the base of what follows.
+The search's two settings add 17 to this network, where they added 8.3 [-3.0,
++19.5] to v049's: the two do not differ for sure. `net-search` is the base of what follows.
 
 ## Fresh games, and the search from an earlier turn
 
@@ -173,8 +173,9 @@ settings around `net-search`, in 128,115 games at the real limits (run
 | Replies remembered | 20 | 12, 32 | -3.4, -2.2 ± 3.3 |
 | Deep step: candidates | 6 | 3, 10 | -3.9, -9.5 ± 3.3 |
 
-- **The newest bot's games alone teach best,** though they are the fewest. Each
-  older run added takes something away.
+- **The newest bot's games alone gave the best network,** though they are the
+  fewest: +7.2 over the last three runs, +10.5 over the last five. One training
+  each, so the order of the mixes is not settled.
 - n16_2 and the search from turn 2 together: +54.3 ± 8.0.
 - The other settings stay as they are.
 - On one machine, 7,028 games with n16_2: the search from turn 1, with no
@@ -192,6 +193,9 @@ Screening 51671952161, 2,400 pairs each over v049, no faults, all with n16_2,
 **The bot to judge is n16-t1 without its planned opening,** which no longer
 played: 82,753 characters in place of 95,216. Against itself from 4 seeds, at 500
 tries a turn, it gives the same answers as n16-t1 in all 8 games.
+
+**Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51682855188):
+**+80.2 [+74.8, +85.7]** over v049, no fault in 16,000 games. The goal was +80.
 
 **Open: the share of the hand-made evaluation.** On one machine, 11,340 games
 from turn 1 on (seed 60602): 65% is +14.5 ± 11.0 over 40%, and 90% +19.0 ± 11.0,
@@ -217,8 +221,13 @@ networks as the games do:
 A second set, 30,000 playouts, gives nearly the same order. The mean of two to
 five networks gains only 0.0005 to 0.001 there, so averaging them is not tried.
 
-Two more networks (run 51662951778), on six runs of games with n16_2's among
-them, rank below it there: 0.4635 from scratch, 0.4617 from n14_2.
+Three more networks (run 51662951778), not played yet. On six runs of games,
+n16_2's among them: 0.4635 from scratch and 0.4617 from n14_2, below it. On the
+last three runs, from n14_2, with a learning rate that does not fall to nothing:
+0.4600, and 0.4607 against 0.4612 on the second set, a little above it. Two
+things changed at once there, the games and the rate, so why is not known.
+A fourth, on all six runs from scratch with that rate, was lost: its machine was
+shut down before the network was saved.
 
 ## Comparing two plans of the same turn
 

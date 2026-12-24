@@ -64,7 +64,7 @@ pub fn parse_opening(name: &str) -> Result<Opening, String> {
 }
 
 /// The game turn from which the plan bot's search plays whatever the opening
-/// would do: `HANDOVER_TURN` of `bots/plan/src/search.rs` (E067).
+/// would do, as in E067; the bot itself has had no opening since v050 (E221).
 pub const HANDOVER_TURN: u32 = 7;
 
 /// The plan bot's time (`bots/plan/src/main.rs`, `limit`): 45 ms a turn, 800

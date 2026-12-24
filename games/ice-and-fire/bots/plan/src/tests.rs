@@ -1343,10 +1343,37 @@ fn a_unit_far_from_land_to_take_costs_its_side() {
 }
 
 #[test]
+fn the_first_turn_is_searched_within_its_time() {
+    // E221: the first turn's 800 ms go to the search, on the clock.
+    for seed in 1..=2 {
+        let map = generate(seed, RefereeLeague::Bronze);
+        let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+        for ply in 0..2 {
+            let start = Instant::now();
+            let limit = crate::limit(start, 1);
+            let budget = limit.hard.unwrap() - start;
+            let thought = think(&state, limit);
+            let elapsed = start.elapsed();
+            // The margin of `the_search_respects_its_deadline_on_a_heavy_position`.
+            assert!(
+                elapsed < budget + Duration::from_millis(150),
+                "seed {seed}, ply {ply}: {elapsed:?}"
+            );
+            assert!(thought.evals > 0 && !thought.commands.is_empty());
+            let mut scratch = state.clone();
+            for &command in &thought.commands {
+                assert!(scratch.apply(command), "{command:?} refused");
+            }
+            state.play_turn(&thought.commands);
+        }
+    }
+}
+
+#[test]
 fn the_search_plays_from_the_first_turn() {
     // E221: no planned opening is left (it played until game turn 3 since
     // E220): on the referee's maps both sides' first turns are searched, and
-    // each of them takes land or trains.
+    // something is played on each.
     for seed in 1..=6 {
         let map = generate(seed, RefereeLeague::Bronze);
         let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
