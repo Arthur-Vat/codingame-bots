@@ -15,7 +15,7 @@ Two versions, one for people and one for Claude, would drift apart, as copied re
 
 ## Decision
 
-1. **A README is one page written for a person who knows nothing of the project:** what it is, where it stands, how it works in a few steps, how to try it, and where to read more. This binds the root README, each game's and the studio's. It has at most 600 words, as `wc -w` counts them in the file, and ends its text with a section "Read more". It has a section "Try it" as soon as there is something to try: always for the root README and the studio's, from its first release for a game.
+1. **A README is one page written for a person who knows nothing of the project:** what it is, where it stands, how it works in a few steps, how to try it, and where to read more. This binds the root README, each game's and the studio's. It has at most 600 words, as `wc -w` counts them in the file, and has a section "Read more". It has a section "Try it" as soon as there is something to try: always for the root README and the studio's, from its first release for a game.
 2. **Details go in guides, one topic a page:** `guides/<topic>.md` beside the README, or `docs/` for the framework. The README links every guide beside it, so nothing is out of reach.
 3. **No text is written twice for two readers.** `CLAUDE.md` is a map: it names the page for each topic, and the traps, and repeats neither.
 4. **A game's table of releases has its own page,** `games/<game>/RELEASES.md`. The game's README keeps one line, with the current release and its CodinGame rank. Both are generated from the journal, as 0072 says.
