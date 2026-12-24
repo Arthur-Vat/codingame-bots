@@ -1,8 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-
-// A fixed port, away from Vite's dev server (5173).
-const PORT = 4173;
-const ORIGIN = `http://127.0.0.1:${PORT}`;
+import { ORIGIN, PORT } from './e2e/origin.ts';
 
 // Serves the production build, as `npm run build` makes it, with the WebAssembly files the browser
 // engine loads (`npm run wasm`; `npm run build` itself does not need Rust). Both are made first,

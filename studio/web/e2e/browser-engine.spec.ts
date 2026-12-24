@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { arenaRow, serveArena } from './arena';
 import { chooseMode, pageHeights, setupMenu, type SetupMode } from './fixtures';
+import { ORIGIN } from './origin';
 import { releasesOf } from './releases';
 import { gameFile } from './uttt-game';
 
@@ -374,7 +375,7 @@ test.describe('the arena games (ADR 0031)', () => {
     const listed = page.getByTestId('history-row');
     await expect(listed).toHaveCount(2);
     // Relative to the page: the site's own folder, nothing from github.io.
-    expect(arena.requests).toEqual(['http://127.0.0.1:4173/arena-games/index.json']);
+    expect(arena.requests).toEqual([`${ORIGIN}/arena-games/index.json`]);
     await expect(page.getByLabel('Source')).toHaveCount(0);
     await expect(page.getByLabel('Load game files')).toHaveCount(0);
 
@@ -412,7 +413,7 @@ test.describe('the arena games (ADR 0031)', () => {
     await expect(page).toHaveURL(new RegExp(`#/game/uttt/analysis/arena/${id}$`));
     await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
     await expect(page.getByTestId('result').filter({ visible: true })).toBeVisible();
-    expect(arena.requests.at(-1)).toBe(`http://127.0.0.1:4173/arena-games/records/${id}.json`);
+    expect(arena.requests.at(-1)).toBe(`${ORIGIN}/arena-games/records/${id}.json`);
 
     // Save copies it to my games, as a game of the studio like any other.
     await page.getByRole('button', { name: 'Save to history' }).click();
