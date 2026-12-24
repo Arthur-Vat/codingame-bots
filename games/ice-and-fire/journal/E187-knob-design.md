@@ -4,12 +4,14 @@ date: 2026-12-19
 pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: A designed experiment on 15 of the search's limits and the evaluation's constants, all moved at once, measures each one's effect on game results, and the constants moved along the measured effects beat `ice-and-fire-v044`.
+short: "A designed experiment on 15 of the search's limits and the evaluation's constants, all moved at once, measures each one's effect on game results, and the constants moved along the measured effects beat `ice-and-fire-v044`"
 change: Each run of the design sets 15 constants of the plan bot to a low or a high level around v044's.
 release: none
 sprt: not run
 elo: none
 pairs: none
 full_time: none
+screening: "the design's steps lost alone (a6 −6.9, a8 −4.8, ah −8.7, af −17.8; 800 pairs each); `ah` is followed in E189 with E186's weights"
 decision: dropped
 cg_rank: none
 ---

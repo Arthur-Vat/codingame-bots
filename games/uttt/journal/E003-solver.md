@@ -4,12 +4,14 @@ date: 2026-10-07
 pull_request: "#12"
 parent: uttt-v002
 hypothesis: Proving wins and losses in the tree (MCTS-Solver) adds strength, mostly in endgames, where random playouts misjudge forced lines and searches waste time on decided positions.
+short: "Proving wins and losses in the tree adds strength (`uttt-v003`)"
 change: Terminal positions are proven won or lost; a node is lost for its mover when the opponent has a proven win, and won when every answer is proven lost. Iterations stop at proven nodes, selection skips proven losses, a proven win at the root is played at once, and the search stops when the root is proven. Draws are not proven.
 release: uttt-v003
 sprt: accepted
 elo: +31.6 [+13.0, +50.4] at 20 ms
 pairs: 479
 full_time: +13.6 [-4.7, +31.9] over 500 pairs, no fault, slowest answer 87.5 ms
+screening: "+13.6 at full time"
 decision: promoted
 cg_rank: Legend, 133 (2026-10-07), up from 162 with v002
 ---

@@ -4,12 +4,14 @@ date: 2026-12-03
 pull_request: "none: the dropped entry lands from a branch of main (ADR 0062)"
 parent: ice-and-fire-v038
 hypothesis: E116's fit gained a quarter of the way from v034's weights; fitted again on the outcomes of v038's games against itself, the evaluation's weights still point the same way (land, income and the standing threat up; gold, units, towers and the wall down), and part of the way from v038's weights beats ice-and-fire-v037 by more than E133 alone.
+short: "The evaluation's weights fitted again on the outcomes of v038's games against itself, part of the way from v038's, beat `ice-and-fire-v037` by more than E133 alone"
 change: On E133's branch (`claude/ice-and-fire-e133-tie-pick`, candidate ice-and-fire-v038, waiting under ADR 0062), the 17 weights of `WEIGHTS` (`bots/plan/src/eval.rs`) moved 15%, 25% or 50% of the way from v038's to a joint logistic fit on 158,584 positions of 4,741 games of v038 against itself.
 release: none
 sprt: "not run: every variant level with or below v038 in the screening"
 elo: none
 pairs: none
 full_time: none
+screening: "level or below in screening against v038 (15% −1.4, 25% −4.3, 50% −17.4; control −0.9; 3,200 pairs each)"
 decision: dropped
 cg_rank: none
 ---

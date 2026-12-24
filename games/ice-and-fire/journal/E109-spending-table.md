@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#408"
 parent: ice-and-fire-v034
 hypothesis: zasmu spends its gold differently (fewer trainings, more mines and towers, and nothing at all in 47% of its turns with 80 gold or more); ordering our purchases by its spending table, or keeping only its likeliest kinds of purchase, spends ours better and beats ice-and-fire-v034.
+short: "Our purchases ordered by zasmu's spending table, or limited to its likeliest kinds, beat `ice-and-fire-v034`"
 change: A table of zasmu's purchases by game turn band and gold band (trainings by level and cell, towers by cell, mines), packed in the bot; switches in our climbs that order purchases by it (`SPEND_ORDER`) or offer only the band's k likeliest kinds (`SPEND_KINDS`).
 release: none
 sprt: not run: no variant gained in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening (order +5.4, keep 4 kinds −29.4, keep 6 −7.4; control −1.7; 1,600 pairs each)"
 decision: dropped
 cg_rank: none
 ---

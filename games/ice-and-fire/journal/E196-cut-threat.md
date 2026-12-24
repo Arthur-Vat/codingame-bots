@@ -4,13 +4,16 @@ date: 2026-12-19
 pull_request: "#499"
 parent: ice-and-fire-v045
 hypothesis: A side's units next to the enemy's land that the enemy cannot punish are worth what one of their steps would cut off; counting, for each side, the most active cells that one capture of the other's next turn would cut off from its HQ (the threatened cells' term counts only the cells taken) makes the search build such threats, meet the enemy's, and beat `ice-and-fire-v045`.
+short: "Counting, for each side, the most active cells that one capture of the other's next turn would cut off from its HQ makes the search build and meet such threats, as zasmu's unpunishable units do, and beats `ice-and-fire-v045`"
 change: A new evaluation term, `CUT_THREAT_QUARTERS` quarters of a point for each cell of the most that one capture in a side's reach would cut off from the other's HQ, the other's less ours (0 in v045); and the review tool's `codingame-incursions` study.
 release: ice-and-fire-v046
+shipped_with: E199
 sprt: accepted
 elo: +52.5 [+28.2, +77.3]
 pairs: 320
 full_time: +52.5 [+28.2, +77.3]
-decision: promoted
+screening: "judged in E199's candidate"
+decision: promoted (#499)
 cg_rank: none
 ---
 ## Why

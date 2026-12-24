@@ -4,13 +4,15 @@ date: 2026-12-24
 pull_request: "#510"
 parent: ice-and-fire-v046
 hypothesis: "A small network fitted on the scores that the search finds from a position tells apart the positions a plan leads to better than the hand-made evaluation, at the same cost in time, so the same search with it beats `ice-and-fire-v046`."
+short: "A small network fitted on the search's own scores tells positions apart better than the hand-made evaluation at the same cost, and beats `ice-and-fire-v046`"
 change: "The search's leaves are scored by `net.rs` (51 bitboards, 10 numbers and a constant, 64 hidden units updated by the cells that changed, 32 more, one output) in the place of `eval::eval`; a plan scored against no reply is scored once its turn has ended."
 release: ice-and-fire-v047
 sprt: accepted
 elo: +57.0 [+32.0, +82.6]
 pairs: 320
 full_time: +57.0 [+32.0, +82.6]
-decision: pending
+screening: "SPRT on #510 at `a8022c6`; +102.5 in a local look of 150 pairs"
+decision: promoted
 cg_rank: "Legend, 3rd of 105 (3rd of 957 overall), score 33.39 (leader 38.20), ranking ended 2026-12-24: submitted through the API on the owner's approval (submission 42089819, SHA-256 6843a28cf5b528269f3897e306cf3bdbfd6024e57717d5fd293f71fa9e87a4f0); 101 of its 160 ranking games won, 5 of 20 against zasmu"
 ---
 ## Why

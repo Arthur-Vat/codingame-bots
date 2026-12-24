@@ -4,12 +4,14 @@ date: 2026-10-09
 pull_request: "#37"
 parent: uttt-v010
 hypothesis: The bytes v010 leaves free (about 24 KB of 100 KB) hold a larger move policy whose better predictions make playouts, and the order of children, better.
+short: "A larger move policy filling the file's free bytes guides playouts better"
 change: None released. Larger move models were fitted on 400,000 games of v010's own search and compared offline; the cheapest that predicts better (E015's weights plus a weight for the destination board's pattern and role) was built into a bot and screened against v010.
 release: none
 sprt: not run, local screening only
 elo: none
 pairs: none
 full_time: none
+screening: "better predictions, but 20% fewer iterations; -49 Elo at 20 ms, about -6 at full time"
 decision: dropped
 cg_rank: none
 ---

@@ -4,12 +4,14 @@ date: 2026-11-13
 pull_request: "#300"
 parent: ice-and-fire-v018
 hypothesis: In v014's CodinGame games against the top 10, 31% of the gold we spent on trainings was dead after the opponent's next ply (18% for the top 10), and 37% of our long chains (4 or more trainings in a ply) lost three quarters of their units the next turn (25% for the top 10), while v018's evaluation counts a unit its whole training cost until it dies; counting less the units the enemy can kill at its next turn, those on cells it can take and those it would cut off, makes the search train units that live and beats v018.
+short: "Units the enemy can kill at its next turn (on cells it can take, or cut off) counted a share of their cost less, after the study of chains and trades in v014's CodinGame games, beats `ice-and-fire-v018`"
 change: None released. Screening only: the plan bot's evaluation counting each side's units on cells the enemy can take at its next turn (and, in some variants, on the cells such a capture cuts off) a share of their training cost less.
 release: none
 sprt: not run: weaker in screening
 elo: none
 pairs: none
 full_time: none
+screening: "weaker in screening"
 decision: dropped
 cg_rank: none
 ---

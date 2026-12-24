@@ -4,12 +4,14 @@ date: 2026-11-26
 pull_request: "#388"
 parent: ice-and-fire-v032
 hypothesis: The three changes of E083 to E087 that leaned positive in their screenings (the centre pull, kept gold, the opponent's steps before its cuts), alone or together, beat ice-and-fire-v032 once screened with three times the pairs.
+short: "The centre pull, kept gold and the opponent's steps before its cuts (E083 to E087's leaners), alone or together, beat `ice-and-fire-v032`"
 change: E083's centre pull (`front.rs`), E084's kept gold (`eval.rs`) and E087's replies with steps (`search.rs`, with its cut finder's scattered cuts in `tactics`, unused here), gathered on one branch from main; each setting at its v032 value is v032.
 release: none
 sprt: not run: no variant above 0 in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no variant above 0 in screening (+10.4 [-2.0, +22.9] at best, pull4-keep2)"
 decision: dropped
 cg_rank: none
 ---

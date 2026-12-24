@@ -4,12 +4,14 @@ date: 2026-10-08
 pull_request: "#35"
 parent: uttt-v009
 hypothesis: A move policy with one learned weight per small-board pattern, cell and destination predicts the search's choices better than 32 move classes, so its playouts judge positions better and its order of children is better.
+short: "A policy with a weight for each small-board pattern, cell and destination guides playouts and the tree better than 32 classes (`uttt-v010`)"
 change: Playouts draw their first 16 moves, and nodes order their children, with 26,275 learned weights (`PatternPolicy`, `search::PatternBoard`) instead of E011's 32 class weights; the weights travel in the bot as one base64 character each.
 release: uttt-v010
 sprt: accepted
 elo: +12.8 [+2.7, +23.0] at 20 ms
 pairs: 1746
 full_time: +5.6 [-11.1, +22.3] over 500 pairs, no timeout in 1,000 games, 99.9% of answers within 92.1 ms
+screening: "+5.6 at full time (first run: +19.2 and +11.8)"
 decision: promoted
 cg_rank: not reported
 ---

@@ -4,12 +4,14 @@ date: 2026-12-03
 pull_request: "#466"
 parent: ice-and-fire-v038
 hypothesis: On a lost trade against zasmu, v038's search had foreseen the damage and left more of the modeled threat standing after its move, often after zasmu kept its gold; charging a plan a share of the damage its worst modeled reply does, when the opponent holds 30 gold or more, leaves less of the threat standing and wins more against zasmu, without losing to ice-and-fire-v038.
+short: "Charging a plan a share of its worst modeled reply's damage when the opponent holds 30 gold or more leaves less of the threat standing and wins more against zasmu, without losing to `ice-and-fire-v038`"
 change: "`search::exposed`: in `rate`, when `EXPOSURE_PCT` is above 0 and the opponent holds `EXPOSURE_GOLD` or more at the end of the plan, a plan's score (the worst over the modeled replies) loses `EXPOSURE_PCT`% of the damage of that worst reply (the plan's evaluation less the worst). On a branch of main (v038)."
 release: none
 sprt: "not run: below v038 and v040 in screening, and a partial test day against zasmu inside its noise"
 elo: none
 pairs: none
 full_time: none
+screening: "level or below in screening (k50 −26.1, k100 −40.1, k50all −70.9, k10 −10.9, k20 −18.7, k20g60 −10.9 against v038, 800 pairs; k20g60 −10.4 against v040, 1,600 pairs; controls −9.1 to −4.3); a partial test day (141 of 500 games) inside its noise"
 decision: dropped
 cg_rank: none
 ---

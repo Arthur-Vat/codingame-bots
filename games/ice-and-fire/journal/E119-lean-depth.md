@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#415"
 parent: ice-and-fire-v034
 hypothesis: A lean version of E118's deep step inside our 45 ms of CodinGame's 50 (today's search cut to part of the turn, a few candidates, their worst replies, and a cheap or short next-turn leaf) keeps part of depth's gain and beats ice-and-fire-v034.
+short: "A lean deep step inside our 45 ms of CodinGame's 50, today's search cut to make room, beats `ice-and-fire-v034`"
 change: A switch `LEAN_DEPTH: Option<Lean>` (`share` of the turn for today's search, `candidates`, `replies`, `leaf`: `Think`, a whole turn search, or `Climb`, one climb of ours scored by the evaluation), run in the turn after today's search, each leaf in the time left divided by the leaves left; a candidate with a leaf undone is not compared, and today's choice is played when none other is complete.
 release: none
 sprt: not run: no variant gained in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening (50% and climbs +5.4, 40% −10.0, 30% −44.5, whole-search leaves −13.0; control −0.7; 1,600 pairs each)"
 decision: dropped
 cg_rank: none
 ---

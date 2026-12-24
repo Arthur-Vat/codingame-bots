@@ -4,12 +4,14 @@ date: 2026-10-07
 pull_request: "#14"
 parent: uttt-v004
 hypothesis: Playouts that take a game-winning move when there is one ("decisive moves") judge positions better than uniformly random ones, for almost no speed, since random playouts often miss a win in one and so misjudge positions with threats.
+short: "Playouts that take a game-winning move judge positions better (`uttt-v005`)"
 change: A table of the cells that complete a line finds, in a few lookups, the small boards where the player to move would win the game with a line of small boards; playouts play such a move when there is one, and the same random move as before otherwise. Wins on points, when the last open board closes, are not looked for.
 release: uttt-v005
 sprt: accepted
 elo: +109.5 [+70.9, +151.0] at 20 ms
 pairs: 154
 full_time: +78.4 [+59.4, +98.0] over 500 pairs, no fault, slowest answer 87.0 ms
+screening: "+78.4 at full time"
 decision: promoted
 cg_rank: not reported
 ---

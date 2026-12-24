@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#404"
 parent: ice-and-fire-v034
 hypothesis: The opponent's climb, the reply that decides most of the search's scores, spends far more on trainings than real opponents do (zasmu above all) and misses replies made of moves; a model that trains at most two units, or places its moves and buildings before training, predicts real replies better and beats ice-and-fire-v034.
+short: "An opponent model that trains at most two units, or places its moves and buildings before training, as real opponents (zasmu above all) play, beats `ice-and-fire-v034`"
 change: Switches in the opponent's climb that leave v034 as it plays; variants where it may train at most two units (`OPP_MAX_TRAINS`), where it trains only once its moves, towers and mines gain nothing more (`OPP_MOVES_FIRST`), and both.
 release: none
 sprt: not run: no variant gained in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening (−9.4, −5.7, −9.0; control −1.0; 2,000 pairs each)"
 decision: dropped
 cg_rank: none
 ---

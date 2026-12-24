@@ -4,13 +4,15 @@ date: 2026-12-20
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: The leads of E205 to E208 were screened against v046, whose own play is the climbs the opponent's model imitates; against `ice-and-fire-v045`, the SPRT's baseline, they gain less, and the candidate with E207's second climb gains no more than the first v046.
+short: "The leads screened against v046 since E205 gain less against `ice-and-fire-v045`, the SPRT's baseline"
 change: "No change of its own: the first candidate v046 (942cd98), the candidate with two reply climbs (46f65e5), E206's relm12k, E205's s4, and E208's rc3, oc, sty and km50, each screened against `ice-and-fire-v045`."
 release: none
 sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: dropped
+screening: "v046a +21.1, v046b +18.0, relm12k +27.6, oc +25.7, km50 +25.7 against v045 (1,600 pairs each)"
+decision: dropped (a measure)
 cg_rank: none
 ---
 ## Why

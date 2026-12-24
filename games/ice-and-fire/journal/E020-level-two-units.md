@@ -4,12 +4,14 @@ date: 2026-10-29
 pull_request: "#213"
 parent: ice-and-fire-v008
 hypothesis: In v008's games a side with more level-2 units than the evaluation expects wins less often, and one with more towers wins more often; valuing level-2 units below their training cost (they cost 4 gold of upkeep a turn against 1), and towers higher, makes the search defend better and beats v008.
+short: "A level-2 unit counted at 5 rather than its training cost of 20, after a study of v008's losses, beats `ice-and-fire-v008` (candidate `ice-and-fire-v009`)"
 change: The plan bot's evaluation counts each level-2 unit on an active cell 15 less than its training cost, 5 instead of 20, for both sides. Towers keep their weight, since valuing them more lost in screening.
 release: ice-and-fire-v009
 sprt: accepted
 elo: +39.8 [+18.6, +61.3] at CodinGame's limits
 pairs: 377
 full_time: +39.8 [+18.6, +61.3] (the SPRT's own, ADR 0042), no timeout in 754 games, slowest answer 632.0 ms (the first turn)
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

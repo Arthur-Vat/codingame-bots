@@ -4,12 +4,14 @@ date: 2026-12-05
 pull_request: "#463"
 parent: ice-and-fire-v040
 hypothesis: Against zasmu we train as often as he does but lose more units, most of them cut off from the HQ, the more the larger the map, and we keep a fixed number of level-1 units whatever free land is left; a search that values units by the free land they can still take, or counts the units the enemy can cut off as likely lost, keeps more useful units and beats ice-and-fire-v040.
+short: "Units valued by the free land they can still take, or counted as likely lost where the enemy can cut them off, keep more useful units than v040's fixed cap and beat `ice-and-fire-v040`"
 change: Switches of the plan bot's evaluation, none acting before the search: the level-1 units free of the cap follow the side's free land (`eval::L1_ROOM_DIV`), or the units the free land pays back within a horizon, by the opening's payback rule, replace the cap (`eval::L1_PAYBACK_H`); and the units on cells the enemy can take, or cut off by taking one, count a share of their training cost as lost (`eval::CUT_UNIT_SHARE`); later rounds charge only the units cut off behind such a cell (`eval::CUT_UNIT_DIRECT`), with a cached finder, and at the search's root only (`eval::CUT_UNIT_ROOT`). On a branch of main (v040).
 release: none
 sprt: "not run: level with or below v040 in the screenings"
 elo: none
 pairs: none
 full_time: none
+screening: "level or below in screening (free land −5.0 to −10.0, payback −45.4 and −50.7, cut-off charge −6.1 at best and down to −224.0; four rounds, 1,600 pairs)"
 decision: dropped
 cg_rank: none
 ---

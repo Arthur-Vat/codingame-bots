@@ -4,12 +4,14 @@ date: 2026-12-05
 pull_request: "#497"
 parent: ice-and-fire-v039
 hypothesis: The search leaves mine spots unclaimed, near our land or near the front, because a spot we own without a mine counts nothing beyond its cell; counting each owned spot more, from earlier turns and near the front too, makes the search train onto spots sooner and beats ice-and-fire-v039.
+short: "Each mine spot we own counts more, from earlier turns and near the front too, so that the search trains onto unclaimed spots sooner, beats `ice-and-fire-v039`"
 change: E141's claimed-spot value (`eval::SPOT_CLAIM`, off in v039) switched on, larger, and widened by two new switches, all in the search's evaluation, none acting before the search: the first game turn it counts (`eval::SPOT_FROM`, 9 in E141) and the share it counts for a spot the enemy can take at its next turn (`eval::SPOT_EXPOSED_SHARE`, 0 in E141).
 release: none
 sprt: not run: no variant gained in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no variant gains in screening (c4 +3.9, c8x50 +2.4, the control −3.0, c16 −45.2; 1,600 pairs each)"
 decision: dropped
 cg_rank: not reported
 ---

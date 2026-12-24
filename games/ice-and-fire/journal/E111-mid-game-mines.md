@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#410"
 parent: ice-and-fire-v034
 hypothesis: zasmu builds 0.41 mines a turn at game turns 9 to 14 against our 0.15; valuing a safe mine more in those turns, and the free mine spots a side holds a little, makes us build and take more and beats ice-and-fire-v034.
+short: "A safe mine valued more at game turns 9 to 14, and free mine spots held a little, beat `ice-and-fire-v034`"
 change: Two switches in the evaluation (both sides): a safe mine counts `MID_MINE_BONUS` more from game turn 9 to 14, and each free mine spot on a side's active cells that the enemy cannot take counts `SPOT_BONUS` until game turn 14.
 release: none
 sprt: not run: no variant gained in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening (bonus 4 −3.5, bonus 8 −0.4, spots +4.1, both −2.4; control +3.7; 1,600 pairs each); the bonus did not make us build more mines"
 decision: dropped
 cg_rank: none
 ---

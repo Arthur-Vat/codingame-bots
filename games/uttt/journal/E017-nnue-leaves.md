@@ -4,12 +4,14 @@ date: 2026-10-14
 pull_request: "#126"
 parent: uttt-v010
 hypothesis: An NNUE that predicts results better than the old value network (step B's gate) judges the search's new leaves better than the pattern policy's playouts, so the bot is stronger at CodinGame's limits.
+short: "An NNUE judging the search's new leaves instead of playouts makes the bot stronger (`uttt-v011`)"
 change: The MCTS bot searches `NnueBoard`: each new leaf gets the NNUE's estimate (accumulators built from scratch) instead of a playout, the pattern policy still orders each node's children, exploration 0.3 instead of 0.5.
 release: uttt-v011
 sprt: accepted
 elo: +38.0 [+17.2, +59.0] at CodinGame's limits
 pairs: 372
 full_time: +38.0 [+17.2, +59.0] (the SPRT's own, ADR 0020), no timeout in 744 games, 99.9% of answers within 92.7 ms
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

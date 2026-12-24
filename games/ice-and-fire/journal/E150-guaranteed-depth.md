@@ -4,12 +4,14 @@ date: 2026-12-13
 pull_request: "#484"
 parent: ice-and-fire-v041
 hypothesis: Giving E120's deep step a guaranteed part of the turn at game turns 7 to 20, where today's search often uses the whole turn and the deep step rarely runs, makes the bot expose less in the early and middle game and beats `ice-and-fire-v041`.
+short: "A guaranteed part of the turn for E120's deep step at game turns 7 to 20 makes the bot expose less and beats `ice-and-fire-v041`"
 change: A switch `GUARANTEED` (`bots/plan/src/search.rs`, `lean_for`): within its game turns, `LEAN_DEPTH`'s deep step (2 candidates, their 2 worst replies, a whole turn search of ours after each) runs in every turn, today's search being cut to a share of the turn; elsewhere `LEAN_DEPTH` as in v041 (in free time only).
 release: none
 sprt: not run
 elo: none
 pairs: none
 full_time: none
+screening: "below v041 in screening (g75 −11.5, g60 −17.6, control −2.4)"
 decision: dropped
 cg_rank: not reported
 ---

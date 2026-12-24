@@ -4,12 +4,14 @@ date: 2026-12-13
 pull_request: "#484"
 parent: ice-and-fire-v041
 hypothesis: When today's best plans are near ties on their worst reply, choosing among them by the mean of their worst replies (all of them for `a15`) picks the plan that does better in play, keeps the worst-case score's safety elsewhere, and beats `ice-and-fire-v041`.
+short: "When today's best plans are near ties on their worst reply, choosing among them by the mean of their worst replies picks the plan that does better in play and beats `ice-and-fire-v041`"
 change: A switch `NEAR_TIE` (`bots/plan/src/search.rs`, `near_choice`): after today's choice and its check, a plan scored within a margin of the best, its own replies searched, is played instead when the mean of its worst replies (as many as the switch says, among the memory's and its own) is higher; on a tie the best stays. It applies in every search of ours, so also in the leaves of E120's deep step, whose values can then be up to the margin below their best plan's. `None` is v041.
 release: ice-and-fire-v042
 sprt: accepted
 elo: +19.6 [+6.1, +33.1]
 pairs: 960
 full_time: +19.6 [+6.1, +33.1]
+screening: "a15, all replies' mean within 15 points; screening: a15 +10.2 and +10.9, a3 +6.5, m15 +6.7, a30 +3.9, a50 −17.0, the controls −2.2 and −0.4, 1,600 pairs each"
 decision: promoted
 cg_rank: Legend, 2nd of 102 (2nd of 951 overall), score 32.39 (zasmu 38.14), ranking ended 2026-12-14: submitted through the API on the owner's approval (submission 41989431); 3 of its 160 ranking games lost to a timeout of ours
 ---

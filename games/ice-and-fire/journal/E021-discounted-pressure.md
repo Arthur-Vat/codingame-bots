@@ -4,12 +4,14 @@ date: 2026-10-29
 pull_request: "#223"
 parent: ice-and-fire-v009
 hypothesis: v009's pressure term counts a threat to an HQ almost the same whether its side can pay for it next turn or in 8 turns, so v009 builds towers against far threats; counting a threat by how soon it can be paid for beats v009.
+short: "A pressure term that counts a threat to an HQ by how soon its side can pay for it (−V × (1 − 0.42^t)), so that v009 stops building towers against far threats, beats `ice-and-fire-v009`"
 change: None released. Local screening only: the plan bot's pressure term replaced by −V × (1 − 0.42^t), t the incomes still missing beyond the next turn, at V = 50, 100 and 200; and E022's control, v009 without the static value of a tower.
 release: none
 sprt: not run: no gain in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in local screening"
 decision: dropped
 cg_rank: none
 ---

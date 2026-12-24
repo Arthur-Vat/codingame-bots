@@ -4,12 +4,14 @@ date: 2026-11-13
 pull_request: "#307"
 parent: ice-and-fire-v019
 hypothesis: v019's pressure term and its standing threat (E042) price a side's chain of trainings to the enemy HQ without its units' moves, which cost no gold, while E037 found that counting the moves of level-2 and level-3 units in the cells a side can take gained +15; counting those moves in the chain to the HQ as well prices threats as the top 10 make them and beats v019.
+short: "Units' moves counted in the chain to the enemy HQ behind the pressure term and E042's standing threat, as E037 counts them in the cells a side can take, beats `ice-and-fire-v019` (candidate `ice-and-fire-v020`)"
 change: In the plan bot's evaluation, the chain to the enemy HQ behind the pressure term and the standing threat lets each side's level-2 and level-3 units on its active cells step first, at no cost (levels 1 to 3, and larger shares of E042's margin, screened).
 release: ice-and-fire-v020
 sprt: accepted
 elo: +29.9 [+14.2, +45.6] at CodinGame's limits
 pairs: 560
 full_time: +29.9 [+14.2, +45.6] (the SPRT's own, ADR 0042), no fault of either side in 1,120 games, slowest answer 502.9 ms (the first turn)
+screening: none
 decision: promoted
 cg_rank: Legend, 10th of 87 (10th of 925 overall) after 80% of its ranking games, 2026-11-13, when v021 replaced it: submitted through the API on the owner's approval (submission 41710546); not a final rank
 ---

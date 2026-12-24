@@ -4,12 +4,14 @@ date: 2026-12-19
 pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: A second round of exact speed-ups, on E189's stack, makes the search faster again with the same answers, which E156 values at about 5 Elo for every 10% once the search's caps grow with it.
+short: "A second round of exact speed-ups, on E189's stack, makes the search faster again with the same answers, which E156 values at about 5 Elo for every 10% once the search's caps grow with it"
 change: The engine's small `State` accessors are marked `#[inline]`; nothing else held up.
 release: none
 sprt: not run
 elo: none
 pairs: none
 full_time: none
+screening: "the one speed-up found (inlined engine accessors, 9% on cargo builds) does nothing in a bundle, which is one crate"
 decision: dropped
 cg_rank: none
 ---

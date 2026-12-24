@@ -4,12 +4,14 @@ date: 2026-10-16
 pull_request: "#152"
 parent: uttt-v017
 hypothesis: E030's PUCT settings (temperature 0.1, weight 0.25) were chosen from six coarse settings at 20 ms; at CodinGame's limits the search runs about five times the iterations, so sharper priors with a larger weight should send them to the network's best children better, and the bot is stronger.
+short: "Sharper PUCT priors with a larger weight (temperature 0.05, weight 0.5 instead of 0.1 and 0.25), tuned at full time, send the iterations to better lines (`uttt-v018`)"
 change: PUCT's prior temperature `VALUE_TEMPERATURE` from 0.1 to 0.05 and its weight `PRIOR_WEIGHT` from 0.25 to 0.5; nothing else.
 release: uttt-v018
 sprt: accepted
 elo: +42.0 [+20.0, +64.3] at CodinGame's limits
 pairs: 162
 full_time: +42.0 [+20.0, +64.3] (the SPRT's own, ADR 0020), no timeout in 324 games, 99.9% of answers within 93.0 ms
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

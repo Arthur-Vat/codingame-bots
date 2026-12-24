@@ -4,12 +4,14 @@ date: 2026-12-19
 pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: A small network added to the evaluation, fitted so that the search's scores rank the deep teacher's candidate plans as the teacher does, corrects what the hand-made terms miss and beats `ice-and-fire-v044`.
+short: "A small network added to the evaluation, fitted so that the search's scores rank the deep teacher's candidate plans as the teacher does, corrects what the hand-made terms miss and beats `ice-and-fire-v044`"
 change: None in the bot: an offline fit on E155's candidate rows decided against building it.
 release: none
 sprt: not run
 elo: none
 pairs: none
 full_time: none
+screening: "offline, the best network ranks 0.623 of held-out candidate pairs as the teacher against 0.605 without it, and the teacher's plan first no more often (0.351 against 0.350)"
 decision: dropped
 cg_rank: not reported
 ---

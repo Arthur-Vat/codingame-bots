@@ -4,12 +4,14 @@ date: 2026-10-08
 pull_request: "#31"
 parent: uttt-v008
 hypothesis: An opening book of deeper searches for the bot's first moves adds strength, since only its first move gets the first turn's long search, and only its second move inherits much of it.
+short: "An opening book of deeper searches for the first moves adds strength"
 change: None released. What such a book could bring at most was measured first, with `uttt-trainer head-start`: v008's search against itself, one side searching 20 times longer on its first 4 moves.
 release: none
 sprt: not run, measurement only
 elo: none
 pairs: none
 full_time: none
+screening: "20 times more search on the first 4 moves is worth +4.8 Elo [-19.9, +29.6]"
 decision: dropped
 cg_rank: none
 ---

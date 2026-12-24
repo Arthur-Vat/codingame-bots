@@ -4,12 +4,14 @@ date: 2026-12-17
 pull_request: "#497"
 parent: ice-and-fire-v043
 hypothesis: The games against the top players are decided in the few turns after the first contact (game turns 8 to 11), while still level; changing how the search looks ahead at those turns only, without taking time from the others, wins more of those fights and beats `ice-and-fire-v043`.
+short: "Looking ahead differently at the few contact turns where the games are decided (game turns 8 to 11), without taking time from the others, wins more of those fights and beats `ice-and-fire-v043`"
 change: Switches in `bots/plan/src/search.rs`, active only at contact turns (`contact`: game turns `CONTACT_TURNS`, our active land touching the opponent's, a material lead of at most `CONTACT_LEAD` either way): `CONTACT_LEAN`, a deep step of its own in place of `LEAN_DEPTH` (today's search cut to a share of the turn, then candidates × replies with a climb or a whole turn search of ours at each leaf), and `CONTACT_COUNTER`, the best plans credited with part of our best cut after their worst reply; elsewhere v043.
 release: none
 sprt: not run: no variant above the control in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no variant above the control in screening (cc6 +3.9, the control +3.3, ccw +0.9, cccnt −6.9; 1,600 pairs each)"
 decision: dropped
 cg_rank: not reported
 ---

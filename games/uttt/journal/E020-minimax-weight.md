@@ -4,12 +4,14 @@ date: 2026-10-14
 pull_request: "#132"
 parent: uttt-v012
 hypothesis: Judging a child in selection by half its minimax value and half the average of the values backed up through it is steadier than the minimax value alone, which one optimistic estimate can lift, so the bot is stronger at CodinGame's limits.
+short: "Selection on half the minimax value and half the average backed up through a child is steadier than the minimax value alone (`uttt-v013`)"
 change: `MINIMAX_WEIGHT` 0.5 instead of 1.0 in the MCTS bot (and the analysis program); nothing else.
 release: uttt-v013
 sprt: accepted
 elo: +88.7 [+54.9, +124.4] at CodinGame's limits
 pairs: 34
 full_time: +88.7 [+54.9, +124.4] (the SPRT's own, ADR 0020), no timeout in 68 games, 99.9% of answers within 93.0 ms
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

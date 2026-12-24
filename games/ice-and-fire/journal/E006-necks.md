@@ -4,12 +4,14 @@ date: 2026-10-22
 pull_request: "#187 (archive of the code, closed)"
 parent: ice-and-fire-v004
 hypothesis: Games are decided by cuts through necks of a territory that grow under the plan search (research/game-study.md), so a plan search that guards its necks beats v004.
+short: "A plan search that guards the necks of its territory, through which the study's games were cut, beats `ice-and-fire-v004`"
 change: None released. Local screening only: v004 whose plan search takes a neck term from its evaluation, or adds bypass actions and a fixed term for the joints of the start of the turn.
 release: none
 sprt: not run: clearly weaker in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "clearly weaker in local screening"
 decision: dropped
 cg_rank: none
 ---

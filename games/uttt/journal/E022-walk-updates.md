@@ -4,12 +4,14 @@ date: 2026-10-15
 pull_request: "#136"
 parent: uttt-v014
 hypothesis: Updating the NNUE's accumulators with each move as the search walks down its tree, instead of building them from scratch at every node it expands, gives exactly the same search more iterations per turn, so the bot is stronger at CodinGame's limits.
+short: "Accumulators updated move by move as the search walks down, instead of built from scratch at each expanded node, give the same search more iterations per turn (`uttt-v015`)"
 change: `NnueBoard` carries its accumulators, built once at the root (`NnueBoard::new`), and `Game::play` adds the move's rows (`Network::play`), so `child_scores` starts from them instead of `Network::refresh`; the bot's settings are unchanged.
 release: uttt-v015
 sprt: accepted
 elo: +7.6 [+1.8, +13.5] at CodinGame's limits
 pairs: 1049
 full_time: +7.6 [+1.8, +13.5] (the SPRT's own, ADR 0020), no timeout in 2,098 games, 99.9% of answers within 92.5 ms
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

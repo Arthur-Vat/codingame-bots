@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#332"
 parent: ice-and-fire-v025
 hypothesis: At game turns 11 to 20 of our ranking games against the top 10, their units walk through their own land toward free or enemy cells 1.5 to 2 times as often as ours (12 to 15 unit-turns a game against 7 to 9), ours stand still next to free land more often (14 against 9 to 10) and take 6 to 9 fewer cells a game; against the top 1, zasmu, his walks that end in a capture are twice as many and longer (4.0 a game, 2.0 turns, against our 2.0 and 1.3). The middle game scores a plan on the position after one turn, where a step toward free land changes nothing; charging each unit for its distance to the nearest cell not its side's makes each step of such a walk worth it, so idle units walk to the land they can take, and beats v025.
+short: "Units charged for their distance to the nearest cell not their side's, so that idle units walk to land they can take, after the analysis of units in v024's and v025's games, beats `ice-and-fire-v025` (candidate `ice-and-fire-v026`)"
 change: The plan bot's evaluation charges each unit of a side on its active cells 1, 2, 3 or 4 for every step beyond the first to the nearest cell not its side's, capped at 4 or 6 steps, for units of every level or level 1 only.
 release: ice-and-fire-v026
 sprt: accepted
 elo: +59.2 [+36.4, +82.6] at CodinGame's limits
 pairs: 320
 full_time: +59.2 [+36.4, +82.6] (the SPRT's own, ADR 0042), no fault of v026 in 640 games (1 timeout of v025)
+screening: none
 decision: promoted
 cg_rank: Legend, 7th of 88 (7th of 926 overall), 2026-11-14: submitted through the API on the owner's approval (submission 41714497)
 ---

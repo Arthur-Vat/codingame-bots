@@ -4,12 +4,14 @@ date: 2026-10-08
 pull_request: "#34"
 parent: uttt-v008
 hypothesis: Trying each node's children in the order of the learned playout policy, most promising first, spends the search's first visits of a node on better moves; the policy was fitted to the moves longer searches prefer.
+short: "Trying children in the learned policy's order spends visits on better moves (`uttt-v009`)"
 change: The search asks the game for priors when it creates a node's children, and orders them by the priors; for Ultimate Tic-Tac-Toe the priors are the playout policy's class weights (`Board::move_weights`). A bias toward high priors in selection is available in `cg-search`, but the bot leaves it at 0.
 release: uttt-v009
 sprt: accepted
 elo: +35.6 [+15.5, +55.9] at 20 ms
 pairs: 382
 full_time: +9.7 [-6.1, +25.6] over 500 pairs, 1 timeout in 1,000 games, 99.9% of answers within 92.7 ms
+screening: "+9.7 at full time"
 decision: promoted
 cg_rank: not reported
 ---

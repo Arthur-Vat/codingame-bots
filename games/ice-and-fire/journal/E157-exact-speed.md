@@ -4,13 +4,15 @@ date: 2026-12-15
 pull_request: "#490"
 parent: ice-and-fire-v042
 hypothesis: Exact speed-ups that make v042's search about 30% faster without changing any of its answers let it try more plans in CodinGame's time and beat `ice-and-fire-v042` (about +19 Elo expected from E156's +38 for twice the time).
+short: "Exact speed-ups of v042's search (early exit, evaluation and cut caches, engine shortcuts, faster weakness floods), about 30% faster with the same answers, let it try more plans and beat `ice-and-fire-v042`"
 change: (1) `tactics/src/eval.rs`, `may_threaten`: an early exit from the HQ threat check when the opponent cannot afford any chain to our HQ. (2) `bots/plan/src/eval.rs`, `eval`: a 4,096-slot cache of the evaluation by an exact key. (3) `bots/plan/src/cuts.rs`: a cache of the cut finder keyed by what it reads. (4) Engine: per-cell entry checks (`can_enter`), no refill of the opponent's land after a capture that cannot split it, a one-cell grow of our land; the Fx hasher in the cut index and the planner's gains. (5) `policy/src/plan.rs`: the planner's lethal search skipped out of the gold's reach. (6) `weakness_near`: floods started from the cells nearer the HQ than the joint.
 release: ice-and-fire-v043
 sprt: accepted
 elo: +8.4 [+1.8, +15.0]
 pairs: 2400
 full_time: +8.4 [+1.8, +15.0]
-decision: promoted
+screening: "SPRT on #490 at `8cf8a26`"
+decision: promoted, merged below +15 on the owner's choice
 cg_rank: Legend, 2nd of 104 (2nd of 954 overall), score 33.59 (leader 37.09), ranking ended 2026-12-16: submitted through the API on the owner's approval before the SPRT ended, without test games (the test-game limit was used up) (submission 42017420); 3 of its 160 ranking games lost to a timeout of ours
 ---
 

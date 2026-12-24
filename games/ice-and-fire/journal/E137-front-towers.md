@@ -4,12 +4,14 @@ date: 2026-12-03
 pull_request: "#443"
 parent: ice-and-fire-v038
 hypothesis: At game turns 7 to 10 at a level lead, our towers on a cell next to the enemy's land stand five turns later in 56% of cases (zasmu's 90%), ours two steps from it in 80%, and those that fall are taken by a level 3 trained on their cell; a tower on the front counted less at game turns 7 to 14 when the enemy can pay a level 3 within two turns makes the search build it one step back (two steps from the enemy's land), and beats ice-and-fire-v038.
+short: "A tower on a cell next to the enemy's land counted less at game turns 7 to 14 when the enemy can pay a level 3 within two turns, so that the search builds it one step back, beats `ice-and-fire-v038`"
 change: The plan bot's evaluation charges `FRONT_TOWER` for each active tower of a side on one of its frontier cells (next to an enemy cell), counted only when the enemy's gold and two incomes reach 30 (`front_towers`, `bots/plan/src/eval.rs`), ours less theirs (a charge on ours, a credit for theirs), at game turns 7 to 14; on a branch of main (v038) with E133's review nits.
 release: none
 sprt: "not run: every variant at or below v038 in the screening"
 elo: none
 pairs: none
 full_time: none
+screening: "at or below v038 in screening (front10 −6.5, front20 −28.3; control +4.3; 800 pairs)"
 decision: dropped
 cg_rank: none
 ---

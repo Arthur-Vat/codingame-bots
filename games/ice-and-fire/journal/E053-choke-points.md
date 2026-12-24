@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#322"
 parent: ice-and-fire-v022
 hypothesis: On maps where the land between the HQs narrows to a passage of 2 or 3 cells, the side that holds it first keeps the land behind it; in our collected games against the top 10 such a passage (by the definition below) is rare (19 of 342 games) and the top 10 reached it first in 9 of the 11 decided as red; valuing those cells more in the opening's rules gets our units there first and beats v022.
+short: "The cells of a narrow passage between the HQs valued more by the opening's rules (6 or 12, passages of 2 or 3 cells), so that we are there first, after the owner's note on corridors, beats `ice-and-fire-v022`"
 change: None released. Screening only: the opening's rules valuing a cell of a narrow passage between the HQs (2 or 3 cells wide) 6 or 12 more.
 release: none
 sprt: not run: no gain in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening"
 decision: dropped
 cg_rank: none
 ---

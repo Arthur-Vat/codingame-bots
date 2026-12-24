@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#318"
 parent: ice-and-fire-v022
 hypothesis: When ahead by 8 active cells or more, v019 to v021 put a quarter of their gold in mines (E033's bonus grows with the territory) where the top 10 of CodinGame put a sixth and the top 1 a tenth after turn 12, spending on towers instead; capping that bonus, or counting it per 6 cells or not at all once ahead, leaves the gold for land and towers and beats v022.
+short: "E033's mine bonus capped, or smaller once a side leads by 3 or 8 active cells, so that a lead buys towers rather than mines as the top 10 do, beats `ice-and-fire-v022`"
 change: None released. Screening only: the plan bot's evaluation caps E033's mine bonus at 4 or 6, or counts it one per 6 active cells or not at all for a side that leads by at least 3 or 8 active cells.
 release: none
 sprt: not run: lost in screening
 elo: none
 pairs: none
 full_time: none
+screening: "lost in screening"
 decision: dropped
 cg_rank: none
 ---

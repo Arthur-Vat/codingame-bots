@@ -4,12 +4,14 @@ date: 2026-10-08
 pull_request: "#15"
 parent: uttt-v005
 hypothesis: A faster search plays better in the same time; E004 measured about 100 Elo per doubling of iterations, and a profile of v005 showed where time still went.
+short: "A faster search, again, plays better in the same time (`uttt-v006`)"
 change: Selection reads sqrt(ln(visits)) from a table instead of computing a logarithm; playouts pick and play a small board and a cell directly, inlined, instead of encoding and decoding a move; and the two vectors that take turns holding the tree keep the same capacity, so that neither grows, copying the tree, during a search. The moves played are unchanged for a given random sequence.
 release: uttt-v006
 sprt: accepted
 elo: +39.7 [+18.5, +61.3] at 20 ms
 pairs: 360
 full_time: +30.7 [+14.5, +46.9] over 500 pairs, no fault, slowest answer 88.7 ms
+screening: "+30.7 at full time"
 decision: promoted
 cg_rank: not reported
 ---

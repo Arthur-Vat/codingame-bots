@@ -4,12 +4,14 @@ date: 2026-11-26
 pull_request: "#388"
 parent: ice-and-fire-v032
 hypothesis: A search that also starts from spending splits (towers where they most lower the enemy's best cut, then trainings), that can remove or swap an action when nothing more improves its plan, and that re-climbs from its best plan with actions removed, finds mixes of purchases the greedy climb misses, and beats ice-and-fire-v032.
+short: "A search that also starts from spending splits, removes or swaps actions, and re-climbs from its best plan with actions removed beats `ice-and-fire-v032`"
 change: Three settings of the search (`SPLITS`, `SWAPS`, `PERTURB`, `search/explore.rs`), each at its v032 value v032.
 release: none
 sprt: not run: no variant above 0 in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no variant above 0 in screening (swaps -0.0, perturb4 -5.2; splits -22.6 to -47.2)"
 decision: dropped
 cg_rank: none
 ---

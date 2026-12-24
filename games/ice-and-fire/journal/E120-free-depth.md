@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#413"
 parent: ice-and-fire-v034
 hypothesis: About half of the middle game's turns end before their time, at the cap of climbs or out of first actions to start from; using that time to re-rank the two best plans by a whole turn search of ours after each of their two worst replies looks one turn further at no cost to today's search, and beats v035's weights alone (E116) and ice-and-fire-v034.
+short: "Re-ranking the two best plans by a whole turn search of ours after their two worst replies, in the time today's search leaves unused, beats `ice-and-fire-v034` with E116's weights (candidate `ice-and-fire-v035`, ADR 0062)"
 change: After today's search stops on its own with time left, its two best plans, today's choice first, are each searched again after their two worst replies by a whole turn search of ours (with its own replies from the opponent) in the time left, and the plan with the better worst leaf is played; a plan whose leaves cannot all be searched is not compared. Released with E116's weights (ADR 0062).
 release: ice-and-fire-v035
 sprt: accepted
 elo: +29.4 [+13.2, +45.7]
 pairs: 640
 full_time: +29.4 [+13.2, +45.7]
+screening: "accepted in the combined v035 with E116"
 decision: promoted
 cg_rank: Legend, 2nd of 93 (2nd of 936 overall), score 32.11, ranking ended 2026-11-29: submitted through the API on the owner's approval, after three test games against the default bot (submission 41845906); 7 of its 160 ranking games lost to a timeout of ours (v034: 4 of 159)
 ---

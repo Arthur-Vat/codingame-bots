@@ -4,12 +4,14 @@ date: 2026-11-27
 pull_request: "#401"
 parent: ice-and-fire-v034
 hypothesis: The groups of actions that decide v034's plans (moves, blockers, cuts) and those the top players use but the search is never offered (towers off the guard filter) point to changes in what the search considers; with v034's speed, offering more of the valuable groups or exploring plans that start with a weak move beats ice-and-fire-v034.
+short: "Offering more of the action groups that decide v034's plans (towers off the guard filter, blockers, cuts, memory) or exploring plans that start with a weak move beats `ice-and-fire-v034`"
 change: Switches that leave v034 as it plays, and one variant commit for each change of what the search offers or explores, screened together against ice-and-fire-v034.
 release: none
 sprt: not run: no variant gained in the confirmation screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in the confirmation screening (all level, 2,400 pairs; towers everywhere −28.9)"
 decision: dropped
 cg_rank: none
 ---

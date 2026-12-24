@@ -4,12 +4,14 @@ date: 2026-11-18
 pull_request: "#349"
 parent: ice-and-fire-v027
 hypothesis: Zasmu, first on CodinGame, holds its front with a wall of towers (75-85% of its frontier cells guarded at turns 15 to 25, against about 50% for the other top players and for us) and keeps its upkeep at 18% of its gross income; valuing each of our frontier cells guarded by one of our towers (offering a tower wherever it would guard one was screened too, and is off in the release) makes the search build that wall, lose fewer units to replies, and beats v027.
+short: "The evaluation counting 8 for each frontier cell guarded by our towers, after the zasmu study, beats `ice-and-fire-v027` (candidate `ice-and-fire-v028`)"
 change: The plan bot's evaluation counts 8 (WALL) for each of a side's active cells next to an enemy cell that is one of its active towers or next to one; the search's towers stay E026's (offering a tower on every free border cell that would guard such a cell, WALL_TOWERS, screened weaker and is off).
 release: ice-and-fire-v028
 sprt: accepted
 elo: +41.9 [+20.9, +63.2]
 pairs: 400
 full_time: +41.9 [+20.9, +63.2] (the SPRT's own, at CodinGame's limits)
+screening: none
 decision: promoted
 cg_rank: Legend, 5th of 88 (5th of 929 overall), 2026-11-19: submitted through the API on the owner's approval (submission 41757430)
 ---

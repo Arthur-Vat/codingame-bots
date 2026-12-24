@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#321"
 parent: ice-and-fire-v022
 hypothesis: In v022's losses to the top 10 on CodinGame it trains a level-3 unit with a median income of 25 against the enemy's 38, which falls to 10 (below 10 after 42% of these trainings), where the top 10 train theirs with an income of 32 to 38; the reviews of 20 losses to the top 1 name level-3 upkeep sinking our income (22 to -6, 27 to 11) in 12 of them. E036 charges a level-3 unit one turn of its 20 upkeep; charging it 2 or 3 turns again, or making each gold of income below a floor count more, keeps the search from buying a level-3 unit it cannot afford to keep, and beats v022.
+short: "Level-3 units charged 2 or 3 turns of upkeep rather than 1, or income below a floor counting more, so that the search buys a level-3 unit only when it can keep it, after the reviews of v022's losses to zasmu, beats `ice-and-fire-v022`"
 change: None released. Screening only: the plan bot's evaluation charging a level-3 unit 2 or 3 turns of upkeep rather than 1 (UPKEEP_TURNS, E036), or counting each gold of a side's income below 10 or 15 another 3 or 6 times.
 release: none
 sprt: not run: no gain in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening"
 decision: dropped
 cg_rank: none
 ---

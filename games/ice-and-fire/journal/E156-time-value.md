@@ -4,13 +4,15 @@ date: 2026-12-14
 pull_request: "#497"
 parent: ice-and-fire-v042
 hypothesis: A measure, not a candidate. v042 with two and four times its time, its search's caps scaled alike, as a core two and four times faster would allow, gains enough over v042 (about +20 Elo or more at twice) to make a faster core worth building (the audit's bet B); with half its time it shows the other side of the same curve.
+short: "A measure: v042 with twice and four times its time and caps, as a faster core would allow, gains enough over v042 to make a faster core worth building"
 change: None to keep. On this branch only, variants of v042 with `THINK_SCALE` (the turn's time multiplied, E117) at 0.5, 2 and 4, and `CAP_SCALE` (the climbs, the reply tries, the reply memory and the reply cuts multiplied) at 2 and 4 with the times 2 and 4; a dispatch-only commit gives every bot 6,000 ms more before a timeout, told to no bot.
 release: none
 sprt: not run: a measure
 elo: none
 pairs: none
 full_time: none
-decision: dropped
+screening: "a measure (twice the time and caps +37.9, four times +55.6, half the time −62.3; control +4.1; 1,600 pairs each)"
+decision: "dropped: a measure"
 cg_rank: none
 ---
 

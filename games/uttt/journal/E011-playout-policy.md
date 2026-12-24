@@ -4,12 +4,14 @@ date: 2026-10-08
 pull_request: "#23"
 parent: uttt-v007
 hypothesis: Playouts whose first moves follow a policy learned from what longer searches prefer judge positions better than random ones, enough to pay for their cost; E005 showed that knowledge in playouts pays, and that rules picked by hand do not.
+short: "Playouts whose first moves follow a learned policy judge positions better (`uttt-v008`)"
 change: After the game-winning check, the first 16 moves of each playout are drawn with weights by move class (wins its small board, blocks, gives a free choice, sends the opponent to a board it can win, takes the centre), fitted by `uttt-trainer` to 86,657 positions of 2,000 self-play games at 10,000 iterations per move and sharpened (temperature 0.5); later moves are decisive random moves, as before.
 release: uttt-v008
 sprt: accepted
 elo: +45.4 [+22.3, +68.8] at 20 ms
 pairs: 312
 full_time: +95.4 [+77.4, +114.0] over 500 pairs, no fault, 99.9% of answers within 92.0 ms
+screening: "+95.4 at full time"
 decision: promoted
 cg_rank: Legend, 59 (2026-10-08), up from 89, the last rank recorded (v004)
 ---

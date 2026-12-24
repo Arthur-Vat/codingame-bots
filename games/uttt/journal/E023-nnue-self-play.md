@@ -4,12 +4,14 @@ date: 2026-10-15
 pull_request: "#140"
 parent: uttt-v015
 hypothesis: A network of the same width fitted on the bot's own games (`uttt-v015`'s search and network, 2M games) instead of `uttt-v010`'s judges the positions the bot reaches better, so the bot is stronger.
+short: "A network fitted on the bot's own games (`uttt-v015`, 2M games) judges the positions the bot reaches better"
 change: None released. The MCTS bot searched as `uttt-v015` does, with the network of Train run 38733114779 (width 256, 8 epochs, target result) instead of run 38562652097's.
 release: none
 sprt: not run: -177.2 Elo [-223.9, -135.8] in local screening at full time
 elo: none
 pairs: none
 full_time: none
+screening: "-177 Elo at full time in local screening (at width 512 on the same data, -56); lower error, lower move agreement"
 decision: dropped
 cg_rank: none
 ---

@@ -4,12 +4,14 @@ date: 2026-11-29
 pull_request: "#416"
 parent: ice-and-fire-v035
 hypothesis: Our level-1 units stand still more than zasmu's, on the border and on a joint above all; charging, from game turn 9, each level-1 unit for its distance to the nearest cell it could take makes them walk to land they can take and beats ice-and-fire-v035.
+short: "Level-1 units charged, from game turn 9, for their distance to the nearest cell they could take beat `ice-and-fire-v035` (candidate `ice-and-fire-v036`)"
 change: From game turn 9, the evaluation charges each side, for each of its level-1 units on its active land, 2 for every step beyond the first to the nearest cell a level-1 unit could take (a free neutral cell, or an enemy cell with no unit and no tower guarding it), walking over its own land, 4 at most, ours less the enemy's; units near an enemy unit are not exempted.
 release: ice-and-fire-v036
 sprt: accepted
 elo: +15.2 [+4.0, +26.4]
 pairs: 1280
 full_time: +15.2 [+4.0, +26.4]
+screening: none
 decision: promoted
 cg_rank: Legend, 2nd of 93 (2nd of 936 overall), score 32.66, ranking ended 2026-11-29: submitted through the API on the owner's approval, after v035's ranking ended (submission 41848582); 3 of its 160 ranking games lost to a timeout of ours (v035: 7 of 160)
 ---

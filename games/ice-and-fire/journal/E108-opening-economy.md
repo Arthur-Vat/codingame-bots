@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#408"
 parent: ice-and-fire-v034
 hypothesis: zasmu trains at game turns 5 and 6 and holds one more unit from turn 6, and builds its first mines at turn 7; an opening that trains whenever it can at turns 5 and 6 and builds no mine before turn 7 keeps up with it and beats ice-and-fire-v034.
+short: "An opening that trains at game turns 5 and 6 and builds no mine before turn 7, as zasmu, beats `ice-and-fire-v034`"
 change: Switches in the opening (a forced training at game turns 5 and 6 when the turn bought none and the gold pays) and in the actions offered (no mine before a game turn), and the opening's payback horizon.
 release: none
 sprt: not run: no variant gained in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening (trainings −12.6, mines from turn 7 +1.7, both −8.7; control +1.1; 1,600 pairs each)"
 decision: dropped
 cg_rank: none
 ---

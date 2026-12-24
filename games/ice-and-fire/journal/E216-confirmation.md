@@ -4,13 +4,15 @@ date: 2026-12-20
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: "E213's lead, `KILLABLE_MOVER_PCT` 25, holds on other maps, a smaller share does better still, and it adds up with E213's small leads and E215's order of replies."
+short: "E213's lead (a quarter count of the opponent's killable movers) holds on other maps, a smaller share does better, and it adds up with E213's small leads and E215"
 change: "On E213's base with E215's switch off: `KILLABLE_MOVER_PCT` 25, 10 or 0; 25 with `REPLY_CUT_EXTRA` 3 and `REPLY_MACRO_CUTS` (7, 12) (k25rm); 25 with `KILLER_FIRST` (k25kf); all of them (k25all); c the base."
 release: none
 sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: dropped
+screening: "km25 +38.3 then +29.8 against c +36.3 then +35.1; k25kf +43.3 then +39.0; kf +38.2 (1,600 pairs each, against v045)"
+decision: dropped (km25 did not hold; E215 ships alone)
 cg_rank: none
 ---
 ## Why

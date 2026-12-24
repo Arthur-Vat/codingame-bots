@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#415"
 parent: ice-and-fire-v034
 hypothesis: Our search given much more time, with its caps scaled with it, is a much stronger bot that later work can learn from (a teacher), and 1,000 climbs at CodinGame's time beat ice-and-fire-v034 by using the time the cap of 32 climbs leaves.
+short: "Our search with much more time and caps scaled with it is a much stronger offline teacher, and 1,000 climbs at CodinGame's time beat `ice-and-fire-v034`"
 change: Three switches, off in every release: `THINK_SCALE` (the turn's time multiplied), `CAP_SCALE` (the climbs, the reply tries, the reply memory and the reply cuts multiplied) and `REPLY_CUT_EXTRA` (the opponent's cuts in its replies longer by that many cells); and, on the experiment's branch only, a screening input `extra_tolerance_ms` that gives a slower bot room without telling the baseline.
 release: none
 sprt: not run: a measure, the teacher offline
 elo: none
 pairs: none
 full_time: none
+screening: "a measure (10 times the time and caps +23.3, 3 times +17.6, 1,000 climbs −0.9; control −2.2; 1,600 pairs each)"
 decision: dropped
 cg_rank: none
 ---
