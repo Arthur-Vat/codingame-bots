@@ -636,6 +636,10 @@ fn main() {
     let label_is = std::env::var("CG_LABEL").unwrap_or("-".into());
     let same: Vec<bool> = std::env::var("CG_PLAY").unwrap_or("-".into()).split(',').map(|n| n == label_is).collect();
     let (nets, same) = (Arc::new(nets), Arc::new(same));
+    // CG_ONLY: no leaves, and the positions played up to that turn alone,
+    // so that the time goes to games and their results.
+    let full = std::env::var("CG_FULL").is_ok();
+    let only: Option<usize> = std::env::var("CG_ONLY").ok().map(|a| a.parse().expect("CG_ONLY"));
     let next = Arc::new(AtomicU64::new(0));
     let end = Instant::now() + Duration::from_secs_f64(seconds);
     let handles: Vec<_> = (0..threads)
@@ -660,7 +664,10 @@ fn main() {
                             std::array::from_fn(|_| lo * (hi / lo).powf(rng.unit()));
                         let plays: [usize; 2] = std::array::from_fn(|_| (rng.next() % nets.len() as u64) as usize);
                         let mut rows: Vec<(usize, Vec<u8>)> = Vec::new();
-                        while state.outcome().is_none() {
+                        // With CG_ONLY, a game that both sides' scores call decided
+                        // three turns in a row ends there (CG_FULL: never).
+                        let (mut sure, mut called) = (0i32, None);
+                        while state.outcome().is_none() && (called.is_none() || full) {
                             let me = state.to_act();
                             let turn = state.game_turn();
                             let mut tries = base[me] * (0.6 + 0.8 * rng.unit());
@@ -678,7 +685,7 @@ fn main() {
                             } else {
                                 search::Limit { soft: None, hard: None, deep: None, max_evals: tries as u64 }
                             };
-                            if turn >= 6 {
+                            if turn >= 6 && only.is_none() {
                                 net::sample(rng.next());
                                 net::evenly(rng.next());
                             }
@@ -700,8 +707,15 @@ fn main() {
                                 let found = search::think(&leaf, limit, &mut openings[seat]);
                                 rows.push((seat, record(&leaf, game as u32, true, found.score, true)));
                             }
-                            if turn >= 4 {
+                            if turn >= 4 && only.is_none_or(|last| turn as usize <= last) {
                                 rows.push((me, record(&state, game as u32, weak || cut, score, false)));
+                            }
+                            if let (Some(_), Some(score), None) = (only, thought.score, called) {
+                                let red = if me == 0 { score } else { -score };
+                                sure = if red >= 450 { sure.max(0) + 1 } else if red <= -450 { sure.min(0) - 1 } else { 0 };
+                                if sure.abs() >= 3 {
+                                    called = Some(usize::from(sure < 0));
+                                }
                             }
                             let commands: Vec<Command> = if cut {
                                 thought.commands.iter().copied().filter(|_| rng.unit() < 0.6).collect()
@@ -713,7 +727,10 @@ fn main() {
                             }
                             state.end_turn();
                         }
-                        let result = |seat: usize| match state.outcome() {
+                        if let (Some(w), Some(called)) = (state.outcome(), called) {
+                            stats[3] += u64::from(!matches!(w, Outcome::Win(w) if w == called));
+                        }
+                        let result = |seat: usize| match state.outcome().or(called.map(Outcome::Win)) {
                             Some(Outcome::Win(w)) => if w == seat { 1i8 } else { -1 },
                             _ => 0,
                         };
@@ -743,5 +760,5 @@ fn main() {
         }
     }
     out.lock().expect("lock").flush().expect("flush");
-    println!("games {} positions {} red wins {}", total[0], total[1], total[2]);
+    println!("games {} positions {} red wins {} called wrong {}", total[0], total[1], total[2], total[3]);
 }
