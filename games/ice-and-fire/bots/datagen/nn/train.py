@@ -206,7 +206,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., up=1., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, ema=0., he=0., lrend=0., sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., up=1., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, ema=0., he=0., lrend=0., teach='', tw=1., th=0., sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
@@ -233,8 +233,19 @@ def main():
         return feats(back, cnn, o['sets'] if o['arch'] == 'bits' else None)
     P = init(jax.random.PRNGKey(o['seed']), o)
     tau = lambda x: jnp.tanh(x / o['tau']) * o['tau'] / 3
+    # teach: nets (files, separated by +, FILE:SHARE for one fitted beside SHARE of the hand-made evaluation) whose
+    # mean score is the target of every position, tw times, beside the other losses (rt, rk); th: the share of the
+    # hand-made evaluation added to that target.
+    masters = [({k: jnp.array(v, jnp.float32) for k, v in np.load(a.split(':')[0]).items()}, float((a.split(':') + ['0'])[1])) for a in o['teach'].split('+') if a]
+    def master(f): return sum(net(M, f, dict(o, he=0.)) + h * f['ev'] for M, h in masters) / len(masters) + o['th'] * f['ev']
     def loss(P, f):
         z = net(P, f, o); y = f['y']
+        if masters:
+            e = jnp.abs(z - jax.lax.stop_gradient(master(f))); sq = jnp.where(f['big'].sum(1) == 0, jnp.where(e < 1, e ** 2 / 2, e - .5), 0.) * o['tw']
+            if o['rt']:
+                played = ~f['side'] & (f['s'] <= o['rhi']) & (f['big'].sum(1) == 0) & (f['y'] != .5)
+                sq = sq + jnp.where(played, o['rt'] * optax.sigmoid_binary_cross_entropy(odds(z, f['s'], f['g'][:, 5]), y), 0.)
+            return sq
         if o['tgt'] == 'score':
             ok = (f['big'].sum(1) == 0) & ~jnp.isnan(f['sc'])
             err = tau(z) - tau(jnp.nan_to_num(f['sc']))
@@ -287,8 +298,10 @@ def main():
             f = feats(rows[i:i + 1000], cnn, o['sets'] if o['arch'] == 'bits' else None); ls.append(np.array(tr_(P, f))); ss.append(f['s'])
         l = np.concatenate(ls, 1); s = np.concatenate(ss)
         return ' results ' + ' '.join(f'{t}:{l[0][s == t].mean():.4f}/{l[1][s == t].mean():.4f}' for t in range(6, 13) if (s == t).sum() > 100) + f' n {len(s)}'
+    apart = jax.jit(lambda P, f: jnp.where(f['big'].sum(1) == 0, net(P, f, o) - master(f), jnp.nan))
     def test():
         ls = []; ss = []
+        if masters: print('  from the masters, in points:', np.sqrt(np.nanmean(np.concatenate([np.array(apart(P, get(te[i:i + 2000]))) for i in range(0, min(len(te), 40000) - 1999, 2000)]) ** 2)) * 80, flush=True)
         for i in range(0, len(te) - 1999, 2000):
             f = get(te[i:i + 2000]); ls.append(np.array(tl(P, f))); ss.append(f['s'])
         l = np.concatenate(ls, -1); s = np.concatenate(ss); out = [f'{l.mean():.4f}']
