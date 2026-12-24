@@ -23,7 +23,7 @@ For bot strength, a round looks like this (about one to two hours of the owner's
 3. The owner approves merging accepted candidates. A rejected one comes back reduced to its journal entry, which is merged too, so the failure stays on record.
 4. When a release is published, Claude submits it and records its rank as under "CodinGame" above. The file the owner may paste is attached to its GitHub release.
 
-Other work, such as tooling, documentation or training runs, takes the same path: a pull request from a `claude/` branch, CI as judge, the owner approving the merge. Bot strength work is paused from 2026-10-09 while phase 5 is built.
+Other work, such as tooling, documentation or training runs, takes the same path: a pull request from a `claude/` branch, CI as judge, the owner approving the merge. A game's roadmap says when its strength work is paused.
 
 ## A new game
 
@@ -33,7 +33,7 @@ The owner names each new game; it then goes through eleven stages, from intake t
 
 The rules are in [ADR 0012](adr/0012-evaluation.md).
 
-1. On a branch `claude/<game>-eNNN-<short-name>`, change the bot and screen it against the current release.
+1. On a branch `claude/<game>-eNNN-<short-name>`, start the journal entry with the hypothesis and the change (step 2 completes it), change the bot and screen it against the current release.
 
    **Screening on GitHub** is the way for variants worth comparing ([ADR 0049](adr/0049-parallel-evaluations-and-nightly-league.md), decision 2). Push each variant as a commit (or a branch), then dispatch `screen.yml` (the command is in the skill `run-experiment`) with:
    - the game and the bot;
@@ -54,7 +54,7 @@ The rules are in [ADR 0012](adr/0012-evaluation.md).
    - `games/<game>/releases/<game>-vNNN.rs`, the minified bundle that is pasted into CodinGame (rustc 1.90.0 must be installed: `rustup toolchain install 1.90.0`);
    - `games/<game>/readable/<game>-vNNN.rs`, the same bundle with its comments (it may be over the size limit).
 
-   It plays them against each other with a fixed seed and iterations (`scripts/check-minified.sh`: the same answers every turn). Point the game README's `**Current release:**` line and the root README's games table to the release (`scripts/check-docs.sh` checks them).
+   It plays them against each other with a fixed seed and iterations (`scripts/check-minified.sh`: the same answers every turn). Point the root README's games table to the release; `scripts/results-tables.sh --write` writes the game README's current release from the journal entry (`scripts/check-docs.sh` checks both).
 
    To see what the code costs before the bundle nears the limit, `cg-bundler <package> --size-report FILE` reports where the minified bundle's characters go (the bundle is the same with or without it). `CG_SIZE_REPORT=DIR scripts/bundle-bots.sh` writes `DIR/<game>-<bot>.md` for every bot (a relative `DIR` from the repository's root).
 
@@ -74,7 +74,7 @@ The rules are in [ADR 0012](adr/0012-evaluation.md).
    - Give every rate with its count and its denominator, and run again with fewer tries or on another sample of positions to see whether it holds.
 
    The screening and the SPRT still judge strength: a check never replaces or vetoes them.
-2. Start the journal entry `games/<game>/journal/ENNN-<short-name>.md` from the template: hypothesis, `short`, `screening`, change, and the line `release: <game>-vNNN`. Run `scripts/results-tables.sh --write` for the index and the game README, and open the pull request.
+2. Complete the journal entry `games/<game>/journal/ENNN-<short-name>.md` from the template: hypothesis, `short`, `screening`, change, and the line `release: <game>-vNNN`. Run `scripts/results-tables.sh --write` for the index and the game README, and open the pull request.
 3. CI checks the release and its readable copy (both frozen once merged, true to the sources, playing the same games). The SPRT workflow runs the smoke test and the SPRT against the previous release, then posts the result on the pull request.
 
    - **Time limits:** both play at CodinGame's speed and real limit, calibrated on the runner at the start of the job ([ADR 0048](adr/0048-ice-and-fire-codingame-speed.md), [ADR 0049](adr/0049-parallel-evaluations-and-nightly-league.md), decision 8), so an accepted candidate needs no confirmation at full time.
@@ -84,7 +84,7 @@ The rules are in [ADR 0012](adr/0012-evaluation.md).
    - **By hand:** the same workflow can be started between two releases to try it (`gh workflow run sprt-parallel.yml -f game=... -f candidate=... -f baseline=...`). Locally, `scripts/sprt.sh <game> <candidate.rs>` runs the same test on one machine.
    - **Seed:** every SPRT and its smoke test play maps of the candidate's own: the seed comes from a hash of the candidate's name, and the report states it. `SPRT_SEED` in the environment replaces it to play a test again on chosen maps ([ADR 0066](adr/0066-fresh-maps-for-each-sprt.md)).
    - **Game records:** with `RECORDS_DIR` set to a new or empty folder (relative to the repository root), the script keeps `RECORDS_SAMPLE` games per step (10 by default) plus every game that ended in a fault; `scripts/league.sh` does the same per pair of bots. The workflows upload them as artifacts kept 30 days ([ADR 0027](adr/0027-game-records.md)), and `archive.yml` keeps the samples of releases for the studio ([ADR 0031](adr/0031-arena-games-archive.md)).
-4. **The league, once the SPRT accepts** ([ADR 0038](adr/0038-incremental-league.md)). A game with a nightly league, `LEAGUE_NIGHTLY=true` in its `evaluation.env`, skips steps 4 and 5: see "The nightly league" below.
+4. **The league, once the SPRT accepts** ([ADR 0038](adr/0038-incremental-league.md)). A game with a nightly league, `LEAGUE_NIGHTLY=true` in its `evaluation.env`, skips this step, and of step 5 it keeps only the SPRT result: see "The nightly league" below.
 
    A second job of the SPRT workflow, `League (<game>)`, plays the new release against its previous release, the game's fixed opponents (`LEAGUE_FIXED`) and the `LEAGUE_NEAREST` bots nearest to it in rating, `LEAGUE_PAIRS` pairs each (800, [ADR 0042](adr/0042-official-time-limits-and-800-pairs.md)), at the SPRT's time limits. It takes about 3 to 3.5 hours for Ultimate Tic-Tac-Toe. A Code of Ice and Fire's depends on its bot's game length and fits the job's limit of 300 minutes only if a game averages 5.6 s or less, to be measured with the first search bot.
 
@@ -167,5 +167,5 @@ Phase 5 has been in progress since 2026-10-09. Its goal is that the owner only a
 
 - **Instructions:** `CLAUDE.md` holds the rules for every conversation. One conversation per topic, with `/clear` between topics ([ADR 0071](adr/0071-one-conversation-per-topic.md)).
 - **Agents and skills:** Claude's main session plans, splits the work, checks the results and merges what the owner approved. The agents in `.claude/agents/` code, review and summarize games; the skills in `.claude/skills/` hold the steps that repeat. `handoff` keeps `HANDOFF.md` on the branch `claude/handoff` ([ADR 0024](adr/0024-handoff-branch.md)). Token use is not measured or reported ([ADR 0034](adr/0034-no-usage-monitoring.md)).
-- **Merge policy:** the owner approves every merge in the conversation and Claude carries it out ([ADR 0023](adr/0023-chat-approved-merges.md)). The plan lets Claude merge some classes of change without asking, in a later decision record, and keeps the rest with the owner.
+- **Merge policy:** the owner approves every merge in the conversation and Claude carries it out ([ADR 0023](adr/0023-chat-approved-merges.md)).
 - **Decisions:** asked in the conversation, each with options and a recommendation; when the owner is away, one push notification and `HANDOFF.md` say one is waiting. Only answers in the conversation count. The owner learns what waits for him there and from `HANDOFF.md`.
