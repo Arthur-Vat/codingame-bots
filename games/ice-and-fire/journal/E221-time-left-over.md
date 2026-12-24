@@ -1,18 +1,18 @@
 ---
 id: E221
 date: 2026-12-24
-pull_request: "none yet"
+pull_request: "#532"
 parent: ice-and-fire-v049
 hypothesis: "`ice-and-fire-v049` leaves much of its turn unused, most of all at turns 4 to 7, just before its games against the best players are decided: spending that time on more plans, or on deeper checks of the best ones, beats it."
 short: "Fresh games of the newest bot for the network, and the search from the first turn, beat `ice-and-fire-v049`; the time it leaves unused gave little"
 change: "The network's weights (n16_2: v049's own games alone), packed in steps half as large; the search from the first turn, in place of the planned opening, which leaves the bot; 20 replies remembered, not 12; 6 candidates in the deep step, not 3, only among plans whose replies were searched."
 release: ice-and-fire-v050
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +90.3 [+57.8, +124.4]
+pairs: 240
+full_time: +90.3 [+57.8, +124.4]
 screening: "+83.2 [+73.2, +93.4] over 2,400 pairs (n16-t1), then +80.2 [+74.8, +85.7] over 8,000"
-decision: pending
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -196,6 +196,7 @@ tries a turn, it gives the same answers as n16-t1 in all 8 games.
 
 **Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51682855188):
 **+80.2 [+74.8, +85.7]** over v049, no fault in 16,000 games. The goal was +80.
+The SPRT accepts it at +90.3 [+57.8, +124.4] over 240 pairs (run 51685507010).
 
 **Open: the share of the hand-made evaluation.** On one machine, 11,340 games
 from turn 1 on (seed 60602): 65% is +14.5 ± 11.0 over 40%, and 90% +19.0 ± 11.0,
