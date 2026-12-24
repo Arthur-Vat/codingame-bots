@@ -1,12 +1,12 @@
-import { useGameTheme } from '../../gameThemes';
 import { useEditProps } from './Editor';
 import { BoltIcon, CoinIcon, TrendIcon } from './icons';
-import { pieceThemeOf, pieceUrl, sideName } from './themes';
+import { useShownTheme } from './shownTheme';
+import { pieceUrl, sideName } from './themes';
 import { asIceAndFireFrame, TURNS } from './view';
 
 /** A seat's headquarters, in the chosen pieces, on a square tinted with the seat's side. */
 export function SeatAvatar({ seat }: { seat: number }) {
-  const pieces = pieceThemeOf(useGameTheme('ice-and-fire').pieces).id;
+  const { pieces } = useShownTheme();
   const side = seat === 0 ? 0 : 1;
   return (
     <span className={`avatar seat-${side}`} aria-hidden="true">

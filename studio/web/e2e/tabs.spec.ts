@@ -178,10 +178,10 @@ test('a history row’s Analysis board: History stays current, no Rematch, and t
   await mockAll(page);
   await page.goto('/#/game/uttt/ab12');
   await tab(page, 'History').click();
-  await page.getByTestId('history-row').getByRole('link', { name: 'Analysis board' }).click();
+  await page.getByTestId('history-row').getByRole('link', { name: 'Replay' }).click();
   await expect(page).toHaveURL(new RegExp(`#/game/uttt/analysis/saved/${SAVED}$`));
   await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Analysis board' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Replay' })).toBeVisible();
   await expect(tab(page, 'History')).toHaveAttribute('aria-current', 'page');
   await expect(tab(page, 'Play')).not.toHaveAttribute('aria-current', 'page');
   // A game from the history offers neither Rematch nor New game (the hidden Play tab has its own).
@@ -218,7 +218,7 @@ test('a finished game keeps its frame while another tab is shown, and takes no k
   await expect(cell(page, 5, 3, 'X')).toBeVisible();
 
   await tab(page, 'History').click();
-  await page.getByTestId('history-row').getByRole('link', { name: 'Analysis board' }).click();
+  await page.getByTestId('history-row').getByRole('link', { name: 'Replay' }).click();
   await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
   // The saved game starts on its first frame. Keys move that analysis board, not the hidden game.
   await page.keyboard.press('End');

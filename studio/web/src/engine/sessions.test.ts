@@ -6,6 +6,7 @@ import { BotError } from './bot';
 import type { Engine } from './routes';
 import {
   firstLegalMove,
+  loadedRules,
   request,
   scriptedFactory,
   testEngine,
@@ -139,6 +140,41 @@ describe('a game against a bot in fixed mode', () => {
     // It plays on from there.
     await request(engine, 'POST', `/api/sessions/${id}/move`, { seat: 0, index: 1 });
     expect((await untilStatus(engine, id, 'waiting_human')).turns).toHaveLength(4);
+  });
+
+  it('gives every frame after each move and each takeback, asking the rules for the new ones', async () => {
+    const { factory } = scriptedFactory([legal, legal]);
+    const { engine } = await testEngine({ makeBot: factory });
+    const rules = await loadedRules();
+    const id = await start(engine, game(human, bot('uttt-v001', 'fixed')));
+    /** The session's frames against those the rules make in one go. */
+    const check = async () => {
+      const shown = (await untilStatus(engine, id, 'waiting_human')) as View & {
+        seed: number;
+        opening_plies: number;
+      };
+      const state = {
+        game: 'uttt',
+        seed: shown.seed,
+        opening_plies: shown.opening_plies,
+        seats: [human, human],
+        turns: shown.turns,
+        result: null,
+      };
+      const whole = rules.call<{ frames: unknown[] }>({ op: 'settle', state });
+      expect(shown.frames).toEqual(whole.frames);
+      expect(shown.frames).toHaveLength(shown.turns.length + 1);
+    };
+    await check();
+    for (let move = 0; move < 2; move++) {
+      await request(engine, 'POST', `/api/sessions/${id}/move`, { seat: 0, index: 0 });
+      await check();
+    }
+    await request(engine, 'POST', `/api/sessions/${id}/takeback`, { turns: 2 });
+    await check();
+    // Another move than the one taken back: no frame of the old line is left.
+    await request(engine, 'POST', `/api/sessions/${id}/move`, { seat: 0, index: 1 });
+    await check();
   });
 
   it('fails the session, naming the release, when the bot does not replay identically', async () => {

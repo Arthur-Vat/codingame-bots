@@ -115,8 +115,8 @@ fn api(state: &State, method: &str, path: &str, query: &str, body: &[u8]) -> Res
     }
 }
 
-fn unknown_session() -> Response {
-    Response::error(404, "unknown session")
+pub(crate) fn unknown_session() -> Response {
+    Response::error(404, "The server no longer has this game.")
 }
 
 fn parse<T: DeserializeOwned>(body: &[u8]) -> Result<T, Response> {
@@ -367,16 +367,20 @@ fn post_takeback(state: &State, id: &str, body: &[u8]) -> Response {
         Err(response) => return response,
     };
     with_session(state, id, |shared, s, game| {
-        if !matches!(
-            s.status,
-            Status::WaitingHuman | Status::BotThinking | Status::Over
-        ) {
+        // A failed session may be tried again: all its turns, none taken back.
+        let retry = s.status == Status::Failed && request.turns == s.core.turns.len();
+        if !retry
+            && !matches!(
+                s.status,
+                Status::WaitingHuman | Status::BotThinking | Status::Over
+            )
+        {
             return Response::error(
                 409,
                 &format!("no takeback now (status {})", s.status.as_str()),
             );
         }
-        if s.core.has_bot_in_mode(Mode::Realtime) {
+        if !retry && s.core.has_bot_in_mode(Mode::Realtime) {
             return Response::error(
                 409,
                 "takebacks are unavailable against a bot playing in real time",

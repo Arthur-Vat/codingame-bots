@@ -32,7 +32,7 @@ use ice_and_fire_engine::{Command, State};
 
 use super::judge::{commands_of, TRIES};
 use super::{read_bank, ready, Position};
-use crate::eval::eval;
+use crate::net::score;
 use crate::search::judge::{set_played, take};
 use crate::search::{think, Limit};
 
@@ -106,8 +106,8 @@ pub fn surprise(position: &Position, tries: u64) -> Result<Surprise, String> {
         ));
     };
     let reply = commands_of(reply);
-    let actual = eval(&after(&end, &reply), me);
-    let pass = eval(&after(&end, &[]), me);
+    let actual = score(&after(&end, &reply), me);
+    let pass = score(&after(&end, &[]), me);
     let modeled_best = judged.modeled.iter().map(|(_, d)| *d).max().unwrap_or(pass);
     let same_reply = judged
         .modeled

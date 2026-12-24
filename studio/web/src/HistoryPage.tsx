@@ -26,6 +26,8 @@ import {
   SOURCE_OPTIONS,
   sourceTag,
   summaryText,
+  otherGameNotes,
+  type ImportSummary,
   type HistoryFilters,
   type ImportRefusal,
   type ResultFilter,
@@ -33,6 +35,7 @@ import {
 } from './history';
 import { seatNamesFor } from './games/registry';
 import type { GamesState } from './hooks';
+import { boardName } from './labels';
 import { rememberFile } from './loadedFiles';
 import { formatDate } from './analysis';
 import { routeHash, type HistorySet } from './route';
@@ -87,6 +90,7 @@ async function readText(file: File): Promise<string | null> {
 
 function Row({
   gameId,
+  board,
   set,
   entry,
   confirming,
@@ -97,6 +101,8 @@ function Row({
   onExport,
 }: {
   gameId: string;
+  /** What the board a game opens on is called. */
+  board: string;
   set: HistorySet;
   entry: HistoryEntry;
   confirming: boolean;
@@ -108,31 +114,37 @@ function Row({
 }) {
   const fault = faultTag(entry);
   const symbol = resultSymbol(entry);
+  const href = routeHash({
+    page: 'game',
+    gameId,
+    tab: 'analysis',
+    board: { kind: set === 'arena' ? 'arena' : 'saved', id: entry.id },
+  });
   return (
-    <tr data-testid="history-row">
-      <td className="num">{formatDate(entry.unix_time)}</td>
-      <td>{entry.players[0]}</td>
-      <td>{entry.players[1]}</td>
-      <td>
+    // A click or a tap on the row opens the game; the link is the way for the keyboard.
+    <tr
+      data-testid="history-row"
+      onClick={(event) => {
+        if ((event.target as Element).closest('a, button') !== null) return;
+        if (window.getSelection()?.toString()) return;
+        window.location.hash = href;
+      }}
+    >
+      <td className="num date">{formatDate(entry.unix_time)}</td>
+      <td className="p0">{entry.players[0]}</td>
+      <td className="p1">{entry.players[1]}</td>
+      <td className="outcome">
         <span className={`res ${entry.winner === null ? 'd' : 'x'}`}>{symbol}</span>
         {fault !== null && <span className="tag keep">{fault}</span>}
       </td>
-      <td className="num">{entry.turns}</td>
+      <td className="num count">{entry.turns}</td>
       <td className="src">
         <span className="tag">{sourceTag(entry.source)}</span>
       </td>
-      <td>
+      <td className="acts">
         <div className="row-actions">
-          <a
-            className="ctrl"
-            href={routeHash({
-              page: 'game',
-              gameId,
-              tab: 'analysis',
-              board: { kind: set === 'arena' ? 'arena' : 'saved', id: entry.id },
-            })}
-          >
-            Analysis board
+          <a className="ctrl" href={href}>
+            {board}
           </a>
           <button className="ctrl" type="button" onClick={onExport}>
             Export
@@ -189,6 +201,7 @@ export function HistoryPage({
   const [refresh, setRefresh] = useState(0);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [refused, setRefused] = useState<ImportRefusal[]>([]);
+  const [loaded, setLoaded] = useState<ImportSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const deleting = useRef(false);
   const [deletingNow, setDeletingNow] = useState(false);
@@ -199,10 +212,12 @@ export function HistoryPage({
   const arena = set === 'arena';
   const releases = releaseOptions(gamesState.games, gameId);
   const names = seatNamesFor(gameId);
+  const board = boardName(gamesState.games?.find((game) => game.id === gameId));
   const change = (patch: Partial<HistoryFilters>) => {
     setFilters((previous) => ({ ...previous, ...patch }));
     setConfirming(null);
     setRefused([]);
+    setLoaded(null);
   };
 
   const exportGame = async (id: string) => {
@@ -242,7 +257,9 @@ export function HistoryPage({
       );
       const summary = await importFiles(inputs, postHistoryText);
       setRefused(summary.refused);
-      toast.show(summaryText(summary));
+      setLoaded(summary);
+      // Games of another game are not listed here: the page says where they went.
+      if (Object.keys(summary.games).every((id) => id === gameId)) toast.show(summaryText(summary));
       setRefresh((n) => n + 1);
     } finally {
       setBusy(false);
@@ -277,6 +294,7 @@ export function HistoryPage({
     });
   };
 
+  const notes = loaded === null ? [] : otherGameNotes(loaded, gameId, gamesState.games ?? []);
   const entries = listing?.entries ?? null;
   return (
     <main className="wrap">
@@ -380,6 +398,21 @@ export function HistoryPage({
         </div>
       </section>
 
+      {notes.length > 0 && (
+        <section className="panel imported" role="status">
+          {notes.map((note) => (
+            <p key={note.gameId}>
+              {note.text}.{' '}
+              <a
+                href={routeHash({ page: 'game', gameId: note.gameId, tab: 'history', set: 'mine' })}
+              >
+                Show in its history
+              </a>
+            </p>
+          ))}
+        </section>
+      )}
+
       {refused.length > 0 && (
         <section className="panel refused" role="alert" aria-label="Refused files">
           <b>Not loaded</b>
@@ -401,7 +434,9 @@ export function HistoryPage({
         )}
         {entries !== null && entries.length === 0 && (
           <div className="empty-page" data-testid="history-empty">
-            {arena ? arenaEmptyText(filtersActive(filters)) : emptyText(filtersActive(filters))}
+            {arena
+              ? arenaEmptyText(filtersActive(filters))
+              : emptyText(filtersActive(filters), board)}
           </div>
         )}
         {entries !== null && entries.length > 0 && (
@@ -423,6 +458,7 @@ export function HistoryPage({
                   <Row
                     key={entry.id}
                     gameId={gameId}
+                    board={board}
                     set={set}
                     entry={entry}
                     confirming={confirming === entry.id}

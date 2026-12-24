@@ -6,17 +6,41 @@ Every screen, for a person who plays or reviews games.
 
 Ultimate Tic-Tac-Toe and A Code of Ice and Fire are playable, in three modes: **Human vs human** (same screen), **Human vs bot** and **Bot vs bot**.
 
-- **Setup menu** (**Game setup**). Clocks, the bot (the latest release by default, else the first baseline bot), your side, the think time. Two bots: X defaults to the latest release, O to the second latest (else the second baseline bot). **Advanced mode** adds the seed and a think time per bot. It warns that Start ends a game in progress.
-- **Clocks** of human seats (minutes plus increment) run in the front end, which ends the game on a timeout. Resign asks for a second click.
-- **Looking back.** The move list and ← → Home End show earlier positions; input is accepted on the latest one only.
+- **Setup menu** (**Game setup**). It opens with the choices the last game was started with. Clocks, the bot (the latest release by default, else the first baseline bot), your side, the think time. Two bots: X defaults to the latest release, O to the second latest (else the second baseline bot). **Advanced mode** adds the seed and a think time per bot. It warns that Start ends a game in progress.
+- **Clocks** of human seats (minutes plus increment) run in the front end, which ends the game on a timeout. Resign asks for a second click, in the same place.
+- **A game in progress** is never hidden. The home page's card leads back to it, and the Play page without a session offers **Continue** or **New game**. Where the browser has `CloseWatcher`, a phone's back gesture closes the menu rather than leaving the page.
+- **Failures.** A bot that did not load leaves **Try again** and **New game**; so does a list of games that did not load. A session that no longer exists is said, with New game and the history.
+- **Looking back.** The move list and ← → Home End show earlier positions; input is accepted on the latest one only. A Code of Ice and Fire goes action by action ([The replay](#the-replay)), and a turn of the move list shows its last position.
 - **Bot vs bot** is not shown while it is played: the board stays empty, with "Playing…", and no move, result or time appears. It is seen once over, opening paused on its first move.
-- **After a game**, it stays in the Play tab with a playback bar (speeds 0.25× to 4×; the whole game lasts 120 s at 1×), Save, Export file, and **Rematch** (same settings, new seed), **New game** and **Analysis board**.
+- **After a game**, it stays in the Play tab with a playback bar ([The replay](#the-replay)), Save, Export file, and **Rematch** (same settings, new seed), **New game** and **Analysis board**, called **Replay** for a game without an analysis engine. The board opens on the position that was looked at.
+- **Reading.** The result stays under the move list; against a bot it says "You won" or "You lost". Off phones the panel shows the turn ("Turn 12 of 100"). A Code of Ice and Fire's list says each action in words, one a line; the raw text is the cell's title. A finished game on a phone has a one-line result and one row of buttons.
+- **Screen readers and keys.** A live region says each Ultimate Tic-Tac-Toe move and every result, once. After Start and after a move the board takes the focus if it would be lost. Each page has its own title.
 - **Tabs.** Each game has one page: **Play** (`#/game/<game>[/<session>]`) and **History** (`#/game/<game>/history[/arena]`). The Play tab stays alive while hidden, so the game goes on (bots, clocks, timeouts).
-- **Phones** (800 px wide or less): the Play tab is one screen that never scrolls. The page installs on the home screen as a full-screen app.
+- **Themes.** The palette in the top bar of a game's page opens a gallery of its pieces and boards, each shown by its own drawings. A choice changes the board at once and is remembered in the browser. A game without themes has no palette. A board loads all its themes' drawings at once and changes only when they are there (it waits a second at most), so a cell and the unit that takes it change together. A theme whose drawings cannot be loaded leaves the old one on the board, with a message, and is taken once they load.
+- **Phones** (800 px wide or less, or held sideways): the Play tab is one screen that never scrolls. The page installs on the home screen as a full-screen app.
+  - Upright: the board between the players' strips, then the turn, then one bar with Options, the steps, Take back and End turn.
+  - Sideways: the board takes the height at the left, and the rest is right of it.
+- **Tablets held upright** (801 to 1180 px wide): the panel is under the board, which takes the width.
+
+### Reloading and leaving
+
+- The browser engine keeps each game in `localStorage`; a reload finds it again, finished or not. A bot is restarted and answers its recorded turns. One playing in real time may answer differently then; the recorded answers stand, and it may play weaker for the rest of that game.
+- The last 5 games touched are kept, for 7 days. If the browser refuses to store a running game, the page asks before being left.
+- The clocks and the unfinished turn of A Code of Ice and Fire are kept too. A clock does not run while its game is not open (History and the analysis board keep it open).
+- Two tabs on the same game each play their own copy; the last to write is the one kept.
+
+### The replay
+
+A finished game has the same playback bar in the Play tab and on the analysis board: a line that says where the board is, a slider over the positions, the steps, and the speeds (0.25× to 4×).
+
+- **Positions.** Ultimate Tic-Tac-Toe has one per move. A Code of Ice and Fire has one per action that changed the board, then "End of turn" when the next side's start of turn changes it too (a cut-off unit dies).
+- **Marks.** The marks of the action shown (arrow, circle, dashed square, cross) are at full strength; those of the turn's earlier actions are faded, so the turn's last position shows it whole.
+- **Keys.** ← → step, Home End jump, Space plays or pauses, also with the slider focused. Taking hold of the slider pauses.
+- **Speed.** The whole game lasts 120 s at 1×, but a position never less than 400 ms, so a game of more than 300 actions lasts longer.
 
 ### History tab
 
-"My games" lists the game's saved games with filters (release, result, source, dates) and, per game, Analysis board, Export and Delete. Arena games are a second set ([Arena games](records.md#arena-games)). "Load game files" adds several `.json` files and reports how many were imported, already there, or refused, with the reasons (unzip a workflow artifact first). "Open a file" shows one file on the analysis board without saving it.
+"My games" lists the game's saved games with filters (release, result, source, dates) and, per game, Analysis board (or Replay), Export and Delete. A click on a row opens the game; on a phone each game is a card. Arena games are a second set ([Arena games](records.md#arena-games)). "Load game files" adds several `.json` files and reports how many were imported, already there, or refused, with the reasons (unzip a workflow artifact first). Games of another game are named, with a link to that history. "Open a file" shows one file on the analysis board without saving it.
 
 **Trap: seeds.** A record's seed is an unsigned 64-bit number, and JavaScript rounds past 2^53. So the front end never parses a record to write it again:
 
@@ -30,19 +54,22 @@ Its adapter is `games/ice-and-fire/studio` ([ADR 0039](../../docs/adr/0039-ice-a
 
 The **turn editor** (code in `web/src/games/ice-and-fire/`):
 
-- Click a unit that can move, then a cell, to add `MOVE id x y`. Click elsewhere for training or building; a button is disabled when the previewed gold is short.
-- After every change the whole list goes to `POST /api/sessions/{id}/preview` (one request at a time, older answers dropped). The board shows the previewed position, and each row shows ✓ or ✗ with the referee's reason.
-- A refused action stays until deleted. End turn (or Enter) sends only the accepted commands; an empty list sends the wait after a confirmation.
-- Keys: arrows move a cell cursor, Enter clicks, 1 2 3 pick the training level, Escape unselects, Ctrl+Z or Backspace undoes.
+- Click a unit that can move, then a cell, to add `MOVE id x y`. Click elsewhere for training or building. The preview lists what the referee accepts, asked at the turn's start too: the cells a selected unit can move to are marked, a choice it refuses is disabled ("not enough gold" or "not possible here"), and a cell with no choice says why in a line. On a phone each choice shows the level, the cost and the upkeep.
+- A warning shows when the gold would fall below 0 at the seat's next turn, and a line says when the army has just died of it.
+- Take back undoes the last action; with none it asks "Take back turn?" first. Undo after Clear brings the list back.
+- After every change the whole list goes to `POST /api/sessions/{id}/preview` (one request at a time, older answers dropped). The board shows the previewed position, and each row shows a tick or a cross with the referee's reason.
+- Pointing at a listed action marks its cell on the map; pressing it keeps the mark. On a phone the actions are chips (piece, cell, a cross to remove it) above the choices of the cell tapped. Between two choices, the line under them says why an action was refused: the one pressed, else the last refused.
+- A refused action stays until deleted, or until a new action of the same unit (or, for a training or building, the same cell) takes its place. End turn (or Enter) sends only the accepted commands; an empty list sends the wait after a confirmation.
+- Keys: arrows move a cell cursor, Enter clicks, Escape unselects, Ctrl+Z or Backspace undoes. A cell's choices opened by Enter take the focus: the arrows go through them, Enter picks, 1 2 3 pick the level, Escape returns to the board. The focus returns to the board after End turn, and a screen reader hears the choices opened and what the opponent did.
 - The costs shown before a click come from `games/ice-and-fire/RULES.md`; everything else comes from the preview.
 
 ## The analysis board
 
-A separate view of a game, `#/game/<game>/analysis/<kind>/<id>`, where `<kind>` is `session` (a game played in this page, only once over: a hand-typed address of a running game shows no move), `saved`, `file` (loaded in the browser) or `arena`. Any other address under `analysis` is the home page. It is read-only except for side lines. **Rematch** and **New game** appear only for a game just played that the Play tab still holds.
+A separate view of a game, `#/game/<game>/analysis/<kind>/<id>`, where `<kind>` is `session` (a game played in this page, only once over: a hand-typed address of a running game shows no move; it opens where the game was looked at, the others at the start), `saved`, `file` (loaded in the browser) or `arena`. Any other address under `analysis` is the home page. It is read-only except for side lines. **Rematch** and **New game** appear only for a game just played that the Play tab still holds.
 
 ### Side lines
 
-- The board shows one side line at a time, for a game with a renderer and `actionTexts` / `moveCells` in the registry and one acting seat per turn. The engine is not needed.
+- The board shows one side line at a time (the slider then goes through its own moves), for a game with a renderer and `actionTexts` / `moveCells` in the registry and one acting seat per turn. The engine is not needed.
 - A move other than the game's next one, or a clicked engine line, starts or extends a side line. Playing inside it drops the moves after the cursor.
 - Frames come from the rules (`POST /api/view` with a record of the game up to the frame plus the side line's moves), one request at a time.
 - A side line stops at 200 moves in all, the game's turns included. It is not saved, exported or put in the address.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ApiError, listGames, type GameSummary } from './api';
 import { startPoller } from './poller';
 import { parseRoute, type Route } from './route';
@@ -40,21 +40,27 @@ export interface GamesState {
   /** Null while loading or after an error. */
   games: GameSummary[] | null;
   error: ApiError | null;
+  /** Asks again at once. */
+  retry: () => void;
 }
 
 /** How long to wait before asking again while the server does not answer. */
 export const GAMES_RETRY_MS = 3000;
 
-/** The games the server offers, loaded once; asked again every 3 s while it is unreachable. */
+/** The games the server offers, loaded once; asked again every 3 s while that fails. */
 export function useGames(): GamesState {
-  const [state, setState] = useState<GamesState>({ games: null, error: null });
+  const [state, setState] = useState<Omit<GamesState, 'retry'>>({ games: null, error: null });
+  const [asked, setAsked] = useState(0);
+  const retry = useCallback(() => {
+    setState({ games: null, error: null });
+    setAsked((count) => count + 1);
+  }, []);
   useEffect(
     () =>
       startPoller<GameSummary[]>({
         fetch: listGames,
         delayAfter: () => null,
-        delayAfterError: (error) =>
-          error instanceof ApiError && !error.unreachable ? null : GAMES_RETRY_MS,
+        delayAfterError: () => GAMES_RETRY_MS,
         onValue: (games) => setState({ games, error: null }),
         onError: (error) =>
           setState({
@@ -62,7 +68,7 @@ export function useGames(): GamesState {
             error: error instanceof ApiError ? error : new ApiError(String(error), true),
           }),
       }),
-    [],
+    [asked],
   );
-  return state;
+  return { ...state, retry };
 }

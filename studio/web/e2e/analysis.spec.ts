@@ -125,12 +125,32 @@ test('a saved game starts at the first frame and steps with the buttons and the 
   expect(await slotBox(page)).toEqual(start);
 });
 
+test('the slider goes through a game without steps one move at a time', async ({ page }) => {
+  await mockSaved(page);
+  await page.goto(`/#/game/uttt/analysis/saved/${SAVED}`);
+  const slider = page.getByRole('slider', { name: 'Position in the game' });
+  await expect(slider).toHaveAttribute('max', '4');
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Move 0 of 4');
+  await slider.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(slider).toHaveValue('1');
+  await expect(page.getByText('Move 1 of 4', { exact: true })).toBeVisible();
+  await expect(cell(page, 4, 4, 'X')).toBeVisible();
+  await expect(cell(page, 4, 5, 'O')).toHaveCount(0);
+
+  const box = (await slider.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
+  await expect(slider).toHaveValue('4');
+  await expect(cell(page, 3, 7, 'O')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Last move' })).toBeDisabled();
+});
+
 test('the analysis board has its heading, no Rematch or New game, and a way back to the history', async ({
   page,
 }) => {
   await mockSaved(page);
   await page.goto(`/#/game/uttt/analysis/saved/${SAVED}`);
-  await expect(page.getByRole('heading', { name: 'Analysis board' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Replay' })).toBeVisible();
   await expect(shown(page.getByRole('button', { name: 'Rematch' }))).toHaveCount(0);
   await expect(shown(page.getByRole('button', { name: 'New game' }))).toHaveCount(0);
   await expect(shown(page.getByTestId('analysis-actions'))).toHaveCount(0);
@@ -362,7 +382,7 @@ test('two bots that finish while watched stay on the page, with their playback',
   await page.keyboard.press('End');
   await expect(cell(page, 3, 7, 'O')).toBeVisible();
   // The way to the analysis board is offered once the game is over.
-  await expect(page.getByRole('link', { name: 'Analysis board', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Replay', exact: true })).toBeVisible();
   // Nothing moves the address later on either.
   await page.keyboard.press('Home');
   await expect(cell(page, 4, 4, 'X')).toHaveCount(0);
@@ -380,12 +400,12 @@ test('a finished game stays in the Play tab: three after-game actions, the keys 
   await expect(
     page.getByTestId('end-block').getByRole('button', { name: 'New game' }),
   ).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Analysis board', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Replay', exact: true })).toBeVisible();
   await expect(page.getByTestId('end-block').getByRole('button')).toHaveText([
     'Rematch',
     'New game',
   ]);
-  await expect(page.getByTestId('end-block').getByRole('link')).toHaveText('Analysis board');
+  await expect(page.getByTestId('end-block').getByRole('link')).toHaveText('Replay');
   await expect(page.getByTestId('playback')).toBeVisible();
   await expect(page.getByTestId('playback-slot')).toHaveCount(0);
   // The engine's panel lives on the analysis board, never on the Play tab.
@@ -462,7 +482,7 @@ test('a game against a person ends with the end block and the Analysis board lin
   );
   await page.goto('/#/game/uttt/ab12');
   await expect(page.getByTestId('end-block')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Analysis board', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Replay', exact: true })).toBeVisible();
   await expect(page.getByTestId('result')).toContainText('1–0 · X wins');
   await expect(page.getByTestId('playback')).toBeVisible();
   await expect(page).toHaveURL(/#\/game\/uttt\/ab12$/);
@@ -607,17 +627,17 @@ test('the end block of a finished game leads to its analysis board and back', as
   // Rematch, New game, Analysis board, in that order, for every mode.
   const block = page.getByTestId('end-block');
   await expect(block.getByRole('button')).toHaveText(['Rematch', 'New game']);
-  await expect(block.getByRole('link')).toHaveText(['Analysis board']);
+  await expect(block.getByRole('link')).toHaveText(['Replay']);
   await expect(block.getByRole('link')).toHaveAttribute(
     'href',
     '#/game/uttt/analysis/session/ab12',
   );
-  await block.getByRole('link', { name: 'Analysis board' }).click();
+  await block.getByRole('link', { name: 'Replay' }).click();
 
   await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/session\/ab12$/);
-  await expect(page.getByRole('heading', { name: 'Analysis board' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Replay' })).toBeVisible();
   await expect(shown(page.getByText('Played here'))).toBeVisible();
-  await expect(page.getByRole('button', { name: 'First move' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Last move' })).toBeDisabled();
   await expect(tabLink(page, 'Play')).toHaveAttribute('aria-current', 'page');
   await expect(tabLink(page, 'History')).not.toHaveAttribute('aria-current', 'page');
   await expect(shown(page.getByTestId('result'))).toContainText('0–1 · O wins');
@@ -695,7 +715,7 @@ test('Rematch on the analysis board starts a game in the Play tab, as the end bl
   const other = await page.context().newPage();
   const createdThere = await mockRematch(other);
   await other.goto('/#/game/uttt/ab12');
-  await other.getByTestId('end-block').getByRole('link', { name: 'Analysis board' }).click();
+  await other.getByTestId('end-block').getByRole('link', { name: 'Replay' }).click();
   await expect(other).toHaveURL(/#\/game\/uttt\/analysis\/session\/ab12$/);
   await shown(other.getByTestId('analysis-actions'))
     .getByRole('button', { name: 'Rematch' })
@@ -719,7 +739,7 @@ test('New game on the analysis board opens the setup menu with the mode just pla
     (route) => route.fulfill({ json: [] }),
   );
   await page.goto('/#/game/uttt/ab12');
-  await page.getByTestId('end-block').getByRole('link', { name: 'Analysis board' }).click();
+  await page.getByTestId('end-block').getByRole('link', { name: 'Replay' }).click();
   await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/session\/ab12$/);
 
   await shown(page.getByTestId('analysis-actions'))

@@ -160,6 +160,14 @@ describe('playbackInterval', () => {
     expect(playbackInterval(121, 0.25)).toBe(4000);
   });
 
+  it('never leaves less than 400 ms between two positions at 1×', () => {
+    expect(playbackInterval(301, 1)).toBe(400);
+    expect(playbackInterval(302, 1)).toBe(400);
+    expect(playbackInterval(1201, 1)).toBe(400);
+    expect(playbackInterval(1201, 4)).toBe(100);
+    expect(playbackInterval(1201, 0.25)).toBe(1600);
+  });
+
   it('is null when there is no step to play', () => {
     expect(playbackInterval(0, 1)).toBeNull();
     expect(playbackInterval(1, 1)).toBeNull();

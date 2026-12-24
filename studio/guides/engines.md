@@ -14,6 +14,7 @@ The front end calls one API (the routes in [server.md](server.md#api)) with two 
 | `routes.ts` | the router |
 | `rules.ts` | calls `wasm/rules.wasm`, a fresh instance for each request |
 | `sessions.ts` | mirrors the server's sessions (takebacks restart and replay each bot; a generation counter cancels a stale bot turn) |
+| `kept.ts` | the sessions kept in `localStorage` (`studio.session.<id>`), restored after a reload; the rules must accept what is read back |
 | `bot.ts`, `botWorker.ts` | run a release in a Web Worker, its stdin blocking on a `SharedArrayBuffer` |
 | `analyses.ts`, `analysisWorker.ts` | the analyses; each runs `wasm/<game>/analysis.wasm` as a WASI command in a Web Worker (no shared memory); stopping one terminates its worker |
 | `speed.ts` | measures a release's speed for "fixed" mode (the release against itself, 3000 iterations, seed 1) |
@@ -24,7 +25,8 @@ The front end calls one API (the routes in [server.md](server.md#api)) with two 
 **Where the browser engine keeps data**, for that browser, computer and site only:
 
 - saved games in IndexedDB (database `studio`, store `games`; the record text exactly as saved);
-- measured speeds in `localStorage` (`studio.speed.v1`, by release name and SHA-256 of its `.wasm`).
+- measured speeds in `localStorage` (`studio.speed.v1`, by release name and SHA-256 of its `.wasm`);
+- games in progress, their clocks and unfinished turns, and the setup menu's choices, in `localStorage` ([Reloading and leaving](app.md#reloading-and-leaving)).
 
 Clearing the site's data deletes the saved games, so export what matters. They are separate from the local server's until exported and loaded. Without IndexedDB, saving and the history answer 409 and playing still works.
 
@@ -53,7 +55,7 @@ A request is a JSON object with a string `op`; the response is `{"ok": value}` o
 | --- | --- | --- |
 | `games` | none | `[{"id", "name", "human_play", "free_turns", "baselines"}]` |
 | `new` | `request` (body of `POST /api/sessions`), `releases` | a `State` with no turns; errors as that route |
-| `settle` | `state` | see below |
+| `settle` | `state`, `frames_from` (0 by default) | see below; `frames` starts at that one, for a caller that holds those before it (they do not change as turns are added) |
 | `play` | `state`, `answer` | `{"turns", "result"}`; a rejected answer is kept and loses the game |
 | `preview` | `state`, `seat`, `answer` | `{"line", "preview"}` (the recorded line, empty is `WAIT`), or `{"refused": {"status", "message"}}` (400 or 409). The caller checks first that the session waits for that seat |
 | `replay` | `state`, `seat` | `[{"input", "answer_lines", "lines"}]`: what a restarted bot is asked and must answer |

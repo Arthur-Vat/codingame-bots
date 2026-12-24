@@ -90,6 +90,20 @@ pub fn holdings(state: &State, seat: usize) -> Holdings {
     }
 }
 
+/// A [`Cut`] as the search keeps it: its commands are those of
+/// `Search::chains` from `start`, so that only the cuts returned are built.
+#[derive(Clone, Copy)]
+struct Found {
+    start: usize,
+    len: usize,
+    cost: i64,
+    cells: i64,
+    units: i64,
+    buildings: i64,
+    income: i64,
+    score: i64,
+}
+
 /// The search: what it measures against, and what it found.
 struct Search {
     me: usize,
@@ -102,7 +116,9 @@ struct Search {
     nodes: usize,
     path: Vec<Command>,
     /// The cuts found, in the order found.
-    found: Vec<Cut>,
+    found: Vec<Found>,
+    /// The commands of the cuts found, one chain after another.
+    chains: Vec<Command>,
     /// For each set of cells (a [`Key`]) the index in `found` of its cut.
     /// Only looked up, never iterated, so the output does not depend on its
     /// order. Its hasher has no random keys: the default one asks the system
@@ -188,13 +204,16 @@ impl Search {
         } else {
             3 * cells + units + 10 * buildings + 2 * income - cost
         };
-        if let Some(&at) = self.index.get(&set) {
-            if cost >= self.found[at].cost {
-                return;
-            }
+        // One look-up for both cases: the index this set holds, or the one
+        // it gets.
+        let next = self.found.len();
+        let at = *self.index.entry(set).or_insert(next);
+        if at < next && cost >= self.found[at].cost {
+            return;
         }
-        let cut = Cut {
-            commands: self.path.clone(),
+        let cut = Found {
+            start: self.chains.len(),
+            len: self.path.len(),
             cost,
             cells,
             units,
@@ -202,12 +221,11 @@ impl Search {
             income,
             score,
         };
-        match self.index.get(&set) {
-            Some(&at) => self.found[at] = cut,
-            None => {
-                self.index.insert(set, self.found.len());
-                self.found.push(cut);
-            }
+        self.chains.extend_from_slice(&self.path);
+        if at < next {
+            self.found[at] = cut;
+        } else {
+            self.found.push(cut);
         }
     }
 }
@@ -243,6 +261,7 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
         nodes: 0,
         path: Vec::new(),
         found: Vec::new(),
+        chains: Vec::new(),
         index: HashMap::default(),
     };
     run.descend(state, None, [0; 3], 0);
@@ -251,6 +270,19 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
     // The sort is stable: the first found stays first on a tie.
     found.sort_by(|a, b| b.score.cmp(&a.score).then(a.cost.cmp(&b.cost)));
     found.truncate(limit);
+    let chains = run.chains;
+    let found = found
+        .into_iter()
+        .map(|cut| Cut {
+            commands: chains[cut.start..cut.start + cut.len].to_vec(),
+            cost: cut.cost,
+            cells: cut.cells,
+            units: cut.units,
+            buildings: cut.buildings,
+            income: cut.income,
+            score: cut.score,
+        })
+        .collect();
     (found, nodes)
 }
 

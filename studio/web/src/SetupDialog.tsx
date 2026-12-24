@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { CloseIcon } from './Icons';
+import { keepInside } from './keepInside';
 import { SeatMark } from './Marks';
+import { ownEntry, seatAvatars } from './games/registry';
 import { DEFAULT_SEAT_NAMES, type SeatNames } from './sessionView';
 import {
   DEFAULT_INCREMENT_INDEX,
@@ -29,6 +32,10 @@ import {
   type SetupForm,
   type Side,
 } from './setup';
+import { loadSetup, saveSetup } from './setupMemory';
+
+/** For newcomers, under the bots' list: nothing more is said of their strengths. */
+const OLDER_NOTE = 'Older releases play weaker.';
 
 function sideCaption(side: Side, names: SeatNames): string {
   switch (side) {
@@ -165,21 +172,27 @@ export function SetupDialog({
   const id = (name: string) => `${ids}-${name}`;
   const startRef = useRef<HTMLButtonElement>(null);
 
+  // The choices the last game was started with, in this browser.
+  const [kept] = useState(() => loadSetup(game ?? '', [...releases, ...baselines]));
   // What was chosen in each mode stays while the menu is open and the mode is switched.
   const [mode, setMode] = useState<Mode>(() => offeredMode(humanPlay, initialMode));
-  const [release, setRelease] = useState(() => defaultBot(releases, baselines));
-  const [thinkIndex, setThinkIndex] = useState(DEFAULT_THINK_INDEX);
-  const [xRelease, setXRelease] = useState(() => defaultBot(releases, baselines));
-  const [oRelease, setORelease] = useState(() => defaultSecondBot(releases, baselines));
+  const [release, setRelease] = useState(() => kept.release ?? defaultBot(releases, baselines));
+  const [thinkIndex, setThinkIndex] = useState(kept.thinkIndex ?? DEFAULT_THINK_INDEX);
+  const [xRelease, setXRelease] = useState(() => kept.xRelease ?? defaultBot(releases, baselines));
+  const [oRelease, setORelease] = useState(
+    () => kept.oRelease ?? defaultSecondBot(releases, baselines),
+  );
   // The think time of both bots, and the two of advanced mode.
-  const [botsThinkIndex, setBotsThinkIndex] = useState(DEFAULT_THINK_INDEX);
+  const [botsThinkIndex, setBotsThinkIndex] = useState(kept.botsThinkIndex ?? DEFAULT_THINK_INDEX);
   const [xThinkIndex, setXThinkIndex] = useState(DEFAULT_THINK_INDEX);
   const [oThinkIndex, setOThinkIndex] = useState(DEFAULT_THINK_INDEX);
   const [perBotEdited, setPerBotEdited] = useState(false);
   // The clock of each mode that has one.
-  const [friendClock, setFriendClock] = useState<ClockIndexes>(DEFAULT_CLOCK);
-  const [computerClock, setComputerClock] = useState<ClockIndexes>(DEFAULT_CLOCK);
-  const [side, setSide] = useState<Side>('x');
+  const [friendClock, setFriendClock] = useState<ClockIndexes>(kept.friendClock ?? DEFAULT_CLOCK);
+  const [computerClock, setComputerClock] = useState<ClockIndexes>(
+    kept.computerClock ?? DEFAULT_CLOCK,
+  );
+  const [side, setSide] = useState<Side>(kept.side ?? 'x');
   const [advanced, setAdvanced] = useState(false);
   const [seedText, setSeedText] = useState(() => String(clockSeed(Date.now())));
   const [busy, setBusy] = useState(false);
@@ -240,6 +253,17 @@ export function SetupDialog({
     }
     setBusy(true);
     setError(null);
+    saveSetup(game ?? '', {
+      mode,
+      release,
+      xRelease,
+      oRelease,
+      thinkIndex,
+      botsThinkIndex,
+      friendClock,
+      computerClock,
+      side,
+    });
     try {
       await onStart({ form, seed: resolveSeed(advanced, seedText, Date.now()) });
     } catch (failure) {
@@ -248,6 +272,10 @@ export function SetupDialog({
     }
   };
 
+  // A side is shown as in its strip: the game's own picture, else its mark.
+  const Avatar = game === undefined ? undefined : ownEntry(seatAvatars, game);
+  const picture = (seat: number) =>
+    Avatar === undefined ? <SeatMark seat={seat} game={game} /> : <Avatar seat={seat} />;
   const timed = mode === 'friend' || mode === 'computer';
   // A game against or between bots needs a bot to choose.
   const noBots = mode !== 'friend' && releases.length + baselines.length === 0;
@@ -259,11 +287,19 @@ export function SetupDialog({
         if (event.target === event.currentTarget) close();
       }}
     >
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={id('title')}>
+      <div
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={id('title')}
+        onKeyDown={(event) => {
+          if (event.key === 'Tab') keepInside(event);
+        }}
+      >
         <header>
           <h2 id={id('title')}>Game setup</h2>
           <button className="x-btn" type="button" aria-label="Close" onClick={close}>
-            ×
+            <CloseIcon />
           </button>
         </header>
         <div className="body">
@@ -297,6 +333,7 @@ export function SetupDialog({
                     game={game}
                     onChange={setRelease}
                   />
+                  {releases.length > 1 && <p className="hint">{OLDER_NOTE}</p>}
                 </div>
                 <div className="field">
                   <span className="flabel">Your side</span>
@@ -307,7 +344,7 @@ export function SetupDialog({
                       aria-label={`Play ${seatNames[0]}`}
                       onClick={() => setSide('x')}
                     >
-                      <SeatMark seat={0} game={game} />
+                      {picture(0)}
                     </button>
                     <button
                       type="button"
@@ -324,7 +361,7 @@ export function SetupDialog({
                       aria-label={`Play ${seatNames[1]}`}
                       onClick={() => setSide('o')}
                     >
-                      <SeatMark seat={1} game={game} />
+                      {picture(1)}
                     </button>
                   </div>
                   <div className="side-cap">{sideCaption(side, seatNames)}</div>
@@ -369,6 +406,7 @@ export function SetupDialog({
                   />
                 </div>
               </div>
+              {releases.length > 1 && <p className="hint older">{OLDER_NOTE}</p>}
               {!advanced && (
                 <div className="field">
                   <ThinkSlider

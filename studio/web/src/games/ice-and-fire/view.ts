@@ -2,13 +2,31 @@
    geometry the renderer draws. They hold no rules; the frame comes from the adapter
    (games/ice-and-fire/studio). Seat 0 is red (HQ at 0,0, plays first), seat 1 is blue. */
 
+import {
+  SIZE,
+  allOf,
+  isBool,
+  isBuilding,
+  isGrid,
+  isInt,
+  isLast,
+  isNow,
+  isObject,
+  isOwner,
+  isPair,
+  isPoint,
+  isSeat,
+  isStep,
+  isUnit,
+} from './shape';
+
+export { SIZE } from './shape';
+
 export type Seat = 0 | 1;
 export type Kind = 'hq' | 'mine' | 'tower';
 export type Point = [number, number];
 export type Level = 1 | 2 | 3;
 
-/** The map is 12 x 12 cells, x along a row, y down the rows. */
-export const SIZE = 12;
 /** A game lasts this many game turns. */
 export const TURNS = 100;
 
@@ -27,13 +45,36 @@ export interface Unit {
   y: number;
 }
 
-export interface Last {
-  seat: Seat;
-  answer: string;
+/** What changed between two positions, which the board marks. */
+export interface Marks {
   moved: { id: number; from: Point; to: Point }[];
   trained: { id: number; level: Level; x: number; y: number }[];
   built: { kind: 'mine' | 'tower'; x: number; y: number }[];
   removed: { id: number; owner: Seat; level: Level; x: number; y: number }[];
+}
+
+/** What a turn changed so far, and the answer it comes from. */
+export interface Last extends Marks {
+  seat: Seat;
+  answer: string;
+}
+
+/** What one action of a turn changed, and the words for it (steps.ts). */
+export interface Now extends Marks {
+  label: string;
+}
+
+/** What one command of a turn changed from the position before it, as the adapter writes it. */
+export interface Step {
+  text: string;
+  cells: [x: number, y: number, owner: Seat | null, active: boolean][];
+  gone: number[];
+  units: Unit[];
+  razed: Point[];
+  built: Building[];
+  gold: [number, number];
+  income: [number, number];
+  military: [number, number];
 }
 
 /** The JSON frame of games/ice-and-fire/studio. Grids are 12 rows (y) of 12 entries (x). */
@@ -51,75 +92,10 @@ export interface IceAndFireFrame {
   to_move: Seat | null;
   last: Last | null;
   result: null | { winner: Seat | null; end: 'hq' | 'turns' };
-}
-
-/* The shape check. Frames come from records users load, so nothing is taken on trust. */
-
-/** No list in a frame is longer than the map has cells. */
-const MAX_ITEMS = SIZE * SIZE;
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
-const isCoord = (v: unknown): v is number => isInt(v) && v >= 0 && v < SIZE;
-const isSeat = (v: unknown): v is Seat => v === 0 || v === 1;
-const isLevel = (v: unknown): v is Level => v === 1 || v === 2 || v === 3;
-const isId = (v: unknown): v is number => isInt(v) && v >= 0;
-const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
-const isOwner = (v: unknown): boolean => v === null || isSeat(v);
-
-function allOf(v: unknown, check: (item: unknown) => boolean): boolean {
-  return Array.isArray(v) && v.length <= MAX_ITEMS && v.every(check);
-}
-
-function isGrid(v: unknown, check: (cell: unknown) => boolean): boolean {
-  return (
-    Array.isArray(v) &&
-    v.length === SIZE &&
-    v.every((row) => Array.isArray(row) && row.length === SIZE && row.every(check))
-  );
-}
-
-function isPoint(v: unknown): boolean {
-  return Array.isArray(v) && v.length === 2 && isCoord(v[0]) && isCoord(v[1]);
-}
-
-/** A pair of whole numbers: a value for each seat. */
-function isPair(v: unknown): boolean {
-  return Array.isArray(v) && v.length === 2 && isInt(v[0]) && isInt(v[1]);
-}
-
-function isLast(v: unknown): boolean {
-  if (!isObject(v) || !isSeat(v['seat']) || typeof v['answer'] !== 'string') return false;
-  return (
-    allOf(
-      v['moved'],
-      (m) => isObject(m) && isId(m['id']) && isPoint(m['from']) && isPoint(m['to']),
-    ) &&
-    allOf(
-      v['trained'],
-      (t) =>
-        isObject(t) && isId(t['id']) && isLevel(t['level']) && isCoord(t['x']) && isCoord(t['y']),
-    ) &&
-    allOf(
-      v['built'],
-      (b) =>
-        isObject(b) &&
-        (b['kind'] === 'mine' || b['kind'] === 'tower') &&
-        isCoord(b['x']) &&
-        isCoord(b['y']),
-    ) &&
-    allOf(
-      v['removed'],
-      (r) =>
-        isObject(r) &&
-        isId(r['id']) &&
-        isSeat(r['owner']) &&
-        isLevel(r['level']) &&
-        isCoord(r['x']) &&
-        isCoord(r['y']),
-    )
-  );
+  /** The turn's commands that changed the position; absent, the turn has one position. */
+  steps?: Step[];
+  /** Set by steps.ts on a position seen action by action: what the last action alone changed. */
+  now?: Now;
 }
 
 function isResult(v: unknown): boolean {
@@ -136,25 +112,8 @@ export function asIceAndFireFrame(value: unknown): IceAndFireFrame | null {
     isGrid(v['owner'], isOwner) &&
     isGrid(v['active'], isBool) &&
     allOf(v['mine_spots'], isPoint) &&
-    allOf(
-      v['buildings'],
-      (b) =>
-        isObject(b) &&
-        isSeat(b['owner']) &&
-        (b['kind'] === 'hq' || b['kind'] === 'mine' || b['kind'] === 'tower') &&
-        isCoord(b['x']) &&
-        isCoord(b['y']),
-    ) &&
-    allOf(
-      v['units'],
-      (u) =>
-        isObject(u) &&
-        isId(u['id']) &&
-        isSeat(u['owner']) &&
-        isLevel(u['level']) &&
-        isCoord(u['x']) &&
-        isCoord(u['y']),
-    ) &&
+    allOf(v['buildings'], isBuilding) &&
+    allOf(v['units'], isUnit) &&
     isPair(v['gold']) &&
     isPair(v['income']) &&
     isPair(v['military']) &&
@@ -163,7 +122,9 @@ export function asIceAndFireFrame(value: unknown): IceAndFireFrame | null {
     turn <= TURNS &&
     isOwner(v['to_move']) &&
     (v['last'] === null || isLast(v['last'])) &&
-    (v['result'] === null || isResult(v['result']));
+    (v['result'] === null || isResult(v['result'])) &&
+    (v['steps'] === undefined || allOf(v['steps'], isStep)) &&
+    (v['now'] === undefined || isNow(v['now']));
   return ok ? (v as unknown as IceAndFireFrame) : null;
 }
 
@@ -204,10 +165,10 @@ export function toMoveText(frame: IceAndFireFrame): string {
   return frame.result === null ? '' : 'Game over';
 }
 
-/** The last answer with the seat that gave it; empty at the start. */
+/** The last answer, or the action shown, with the seat that gave it; empty at the start. */
 export function answerText(frame: IceAndFireFrame): string {
   if (frame.last === null) return '';
-  const text = frame.last.answer.trim();
+  const text = (frame.now?.label ?? frame.last.answer).trim();
   return `${seatName(frame.last.seat)}: ${text === '' ? '(empty answer)' : text}`;
 }
 

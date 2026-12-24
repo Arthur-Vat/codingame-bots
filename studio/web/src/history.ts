@@ -111,10 +111,10 @@ export function sourceTag(source: string): string {
 }
 
 /** What the table says when it has no row. */
-export function emptyText(filtered: boolean): string {
+export function emptyText(filtered: boolean, board = 'Analysis board'): string {
   return filtered
     ? 'No saved game matches these filters.'
-    : 'No saved games yet. Save one from the analysis board, or load game files.';
+    : `No saved games yet. Save one from the ${board.toLowerCase()}, or load game files.`;
 }
 
 /** What the table says in the arena games when it has no row. */
@@ -146,6 +146,36 @@ export interface ImportSummary {
   imported: number;
   duplicates: number;
   refused: ImportRefusal[];
+  /** The files taken, by the game their record names (untrusted text). */
+  games: Record<string, { imported: number; duplicates: number }>;
+}
+
+/** What to say of the games of one game loaded from files. */
+export interface ImportNote {
+  gameId: string;
+  text: string;
+}
+
+/**
+ * The notes of a load that touched another game than `current`: "Imported 1 game of A Code of Ice
+ * and Fire", one per game. Empty when every file taken is of the current game. A name that is no
+ * game the app has is left out.
+ */
+export function otherGameNotes(
+  summary: ImportSummary,
+  current: string,
+  games: readonly { id: string; name: string }[],
+): ImportNote[] {
+  const known = games.filter((game) => Object.hasOwn(summary.games, game.id));
+  if (known.every((game) => game.id === current)) return [];
+  return known.map((game) => {
+    const { imported, duplicates } = summary.games[game.id]!;
+    const count = (n: number) => `${n} ${n === 1 ? 'game' : 'games'} of ${game.name}`;
+    const parts: string[] = [];
+    if (imported > 0) parts.push(`Imported ${count(imported)}`);
+    if (duplicates > 0) parts.push(`${count(duplicates)} already there`);
+    return { gameId: game.id, text: parts.join(', ') };
+  });
 }
 
 /**
@@ -179,7 +209,12 @@ export async function importFiles(
   inputs: readonly ImportInput[],
   save: (recordText: string) => Promise<{ id: string; duplicate: boolean }>,
 ): Promise<ImportSummary> {
-  const summary: ImportSummary = { imported: 0, duplicates: 0, refused: [] };
+  const summary: ImportSummary = {
+    imported: 0,
+    duplicates: 0,
+    refused: [],
+    games: Object.create(null) as ImportSummary['games'],
+  };
   for (const { name, text } of inputs) {
     const parsed = parseRecordText(text);
     if ('reason' in parsed) {
@@ -192,6 +227,12 @@ export async function importFiles(
       const { duplicate } = await save(parsed.text);
       if (duplicate) summary.duplicates += 1;
       else summary.imported += 1;
+      const named = (parsed.record as { game?: unknown }).game;
+      if (typeof named === 'string') {
+        const count = (summary.games[named] ??= { imported: 0, duplicates: 0 });
+        if (duplicate) count.duplicates += 1;
+        else count.imported += 1;
+      }
     } catch (failure) {
       summary.refused.push({
         name,

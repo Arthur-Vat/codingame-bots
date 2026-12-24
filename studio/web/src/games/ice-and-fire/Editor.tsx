@@ -12,17 +12,28 @@ import {
   type ReactNode,
 } from 'react';
 import { postPreview } from '../../api';
-import { useGameTheme } from '../../gameThemes';
+import { loadDraft, saveDraft } from '../../kept';
+import { CheckIcon, CloseIcon, TakebackIcon, TrashIcon } from '../../Icons';
 import { isTextEntry } from '../../play';
+import { TurnDraftContext } from '../../turnDraft';
 import type { EditProps } from './Board';
+import { focusMap, focusOption, inPicker, onPickerKey, optionName } from './focus';
 import { CoinIcon } from './icons';
-import { pieceThemeOf, pieceUrl, sideName } from './themes';
+import { useShownTheme } from './shownTheme';
+import { pieceName, pieceUrl } from './themes';
 import {
   acceptedAnswer,
   answerOf,
   asPreviewReply,
+  choicesOf,
   createSequencer,
-  describeCell,
+  debtDeaths,
+  debtWarning,
+  destinationsOf,
+  noActionNote,
+  opponentNews,
+  replacedBy,
+  UPKEEP,
   emptyList,
   labelOf,
   listReducer,
@@ -30,8 +41,12 @@ import {
   movableUnits,
   pickerFor,
   explainReason,
+  pieceOf,
   reasonsByCell,
+  shortLabelOf,
+  targetOf,
   verdictAt,
+  type Choices,
   type ListAction,
   type Picker,
   type PickerOption,
@@ -78,10 +93,16 @@ interface Editor {
   verdicts: PreviewReply | null;
   checking: boolean;
   error: string | null;
-  hoverNote: string;
+  /** The action pressed in the list, by its key: its cell stays marked on the map. */
+  pinned: number | null;
+  pin: (key: number | null) => void;
+  /** Marks the cell of the action under the mouse, while it is there. */
+  point: (key: number | null) => void;
   edit: EditProps;
   act: (action: ListAction) => void;
   end: () => void;
+  /** Why the last cell pressed offers nothing; empty otherwise. */
+  note: string;
 }
 
 const Ctx = createContext<Editor | null>(null);
@@ -105,26 +126,38 @@ export function FreeTurn(props: FreeTurnProps) {
   const start = parsed ?? emptyFrame();
   const turnId = `${sessionId ?? ''}:${props.turnKey}:${seat}`;
 
-  const [list, setList] = useState<TurnList>(emptyList);
+  // The turn starts with what was written of it before the page was left.
+  const drafted = () =>
+    loadDraft(sessionId ?? '', props.turnKey).reduce(
+      (all, text) => listReducer(all, { type: 'add', text }),
+      emptyList(),
+    );
+  const [list, setList] = useState<TurnList>(drafted);
   const [selected, setSelected] = useState<number | null>(null);
-  const [picker, setPicker] = useState<Picker | null>(null);
+  const [pickerAt, setPickerAt] = useState<Point | null>(null);
+  const [note, setNote] = useState('');
   const [cursor, setCursor] = useState<Point>([0, 0]);
   const [hover, setHover] = useState<Point | null>(null);
   const [preview, setPreview] = useState<{ answer: string; reply: PreviewReply } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState('');
+  const [pinned, setPinned] = useState<number | null>(null);
+  const [pointed, setPointed] = useState<number | null>(null);
   // A new turn starts with an empty list (adjusted while rendering, once per turn).
   const [seenTurn, setSeenTurn] = useState(turnId);
   if (seenTurn !== turnId) {
     setSeenTurn(turnId);
-    setList(emptyList());
+    setList(drafted());
     setSelected(null);
-    setPicker(null);
+    setPickerAt(null);
+    setNote('');
     setCursor(seat === 0 ? [0, 0] : [SIZE - 1, SIZE - 1]);
     setHover(null);
     setPreview(null);
     setError(null);
     setAsked('');
+    setPinned(null);
+    setPointed(null);
   }
 
   const sequencer = useMemo(
@@ -152,28 +185,36 @@ export function FreeTurn(props: FreeTurnProps) {
   );
   // A new turn drops what is in flight.
   useEffect(() => () => sequencer.cancel(), [sequencer, turnId]);
+  useEffect(() => {
+    if (sessionId === null) return;
+    const texts = list.entries.map((entry) => entry.text);
+    saveDraft(sessionId, props.turnKey, texts);
+  }, [sessionId, props.turnKey, list]);
 
-  const act = (action: ListAction) => {
-    const next = listReducer(list, action);
-    setList(next);
-    setPicker(null);
-    const answer = answerOf(next.entries);
-    if (answer === '') {
-      sequencer.cancel();
-      setPreview(null);
-      setError(null);
-      setAsked('');
-    } else {
-      setAsked(answer);
-      sequencer.ask(answer);
-    }
+  /** Asks the preview of an answer; an empty one too, for what can be done. */
+  const ask = (answer: string) => {
+    if (answer === '') sequencer.cancel();
+    setAsked(answer);
+    sequencer.ask(answer);
   };
+
+  // The turn starts with the preview of its list, empty or taken up again: it says what can be
+  // done.
+  const askStart = useRef(() => {});
+  useEffect(() => {
+    askStart.current = () => ask(answerOf(list.entries));
+  });
+  const started = ready && editable;
+  useEffect(() => {
+    if (started) askStart.current();
+  }, [started, turnId]);
 
   const answer = answerOf(list.entries);
   const current = preview !== null && preview.answer === answer ? preview.reply : null;
   const previewFrame = preview === null ? null : asIceAndFireFrame(preview.reply.frame);
   const shown = answer === '' || previewFrame === null ? start : previewFrame;
   const gold = shown.gold[seat];
+  const choices = useMemo<Choices | null>(() => choicesOf(current), [current]);
   const movable = useMemo(
     () => movableUnits(start, seat, list.entries, current),
     [start, seat, list, current],
@@ -183,11 +224,66 @@ export function FreeTurn(props: FreeTurnProps) {
     [list, current, previewFrame],
   );
 
-  const onCell = (cell: Point) => {
+  // Asked again when the preview answers: a cell pressed before may turn out to offer nothing.
+  const nothingThere = useMemo(
+    () => (pickerAt === null ? null : noActionNote(shown, seat, pickerAt, choices)),
+    [shown, seat, pickerAt, choices],
+  );
+  const picker = useMemo(
+    () =>
+      pickerAt === null || nothingThere !== null
+        ? null
+        : pickerFor(shown, seat, pickerAt, gold, choices),
+    [shown, seat, pickerAt, gold, choices, nothingThere],
+  );
+
+  /** Closes the picker; a key pressed on one of its buttons leaves the focus to the map. */
+  const closePicker = () => {
+    if (inPicker()) focusMap();
+    setPickerAt(null);
+  };
+
+  const act = (action: ListAction) => {
+    closePicker();
+    const next = listReducer(
+      list,
+      action.type === 'add'
+        ? { ...action, refused: replacedBy(action.text, list.entries, current) }
+        : action,
+    );
+    setList(next);
+    setNote('');
+    setPinned(null);
+    setPointed(null);
+    const answer = answerOf(next.entries);
+    if (answer === '') {
+      // The turn's start is drawn: the preview asked here only says what can be done.
+      setPreview(null);
+      setError(null);
+    }
+    ask(answer);
+  };
+
+  // The keyboard goes to a picker it opened, once it is drawn.
+  const toPicker = useRef(false);
+  useEffect(() => {
+    if (picker === null || !toPicker.current) return;
+    toPicker.current = false;
+    focusOption();
+  }, [picker]);
+  // A late preview closes a picker that offers nothing: the map has the focus of its buttons back.
+  useEffect(() => {
+    if (nothingThere !== null && document.activeElement === document.body) focusMap();
+  }, [nothingThere]);
+
+  const onCell = (cell: Point, keyboard = false) => {
     if (!editable) return;
     const [x, y] = cell;
     const unit = shown.units.find((u) => u.x === x && u.y === y) ?? null;
+    setNote('');
     if (selected !== null) {
+      // A void cell is no target: the unit stays selected.
+      if (shown.void[y]?.[x] !== false) return;
       const chosen = shown.units.find((u) => u.id === selected);
       setSelected(null);
       if (chosen === undefined || (chosen.x === x && chosen.y === y)) return;
@@ -199,17 +295,39 @@ export function FreeTurn(props: FreeTurnProps) {
       return;
     }
     if (unit !== null && unit.owner === seat) {
-      setPicker(null);
+      setPickerAt(null);
       if (movable.has(unit.id)) setSelected(unit.id);
+      // Not while the list is checked: a move refused gives the unit its own back.
+      else if (asked === '')
+        setNote(`Nothing to do at (${x}, ${y}): this unit has no move left this turn.`);
       return;
     }
-    setPicker(pickerFor(shown, seat, cell, gold));
+    const nothing = noActionNote(shown, seat, cell, choices);
+    setNote(nothing ?? '');
+    setPickerAt(nothing === null ? cell : null);
+    toPicker.current = keyboard;
   };
 
   const pick = (option: PickerOption) => {
     if (!editable || option.disabled) return;
     act({ type: 'add', text: option.command });
   };
+
+  // Once another turn of the game takes input, the focus goes to the board: after End turn, and
+  // where it would be lost, the button pressed being gone or disabled (Take back).
+  const ended = useRef(false);
+  const focused = useRef({ sessionId, turnId });
+  useEffect(() => {
+    if (!editable || focused.current.turnId === turnId) return;
+    const same = focused.current.sessionId === sessionId;
+    focused.current = { sessionId, turnId };
+    const after = ended.current;
+    ended.current = false;
+    if (!same) return;
+    const at = document.activeElement;
+    const lost = at === null || at === document.body || at.matches(':disabled');
+    if (lost || (after && at.closest('.turn-panel, .iaf') !== null)) focusMap();
+  }, [editable, sessionId, turnId]);
 
   const end = () => {
     if (!editable) return;
@@ -225,6 +343,7 @@ export function FreeTurn(props: FreeTurnProps) {
     ) {
       return;
     }
+    ended.current = true;
     void onSend(seat, accepted.answer);
   };
 
@@ -242,7 +361,7 @@ export function FreeTurn(props: FreeTurnProps) {
     }
     if (event.key === 'Escape') {
       if (picker !== null || selected !== null) event.preventDefault();
-      setPicker(null);
+      closePicker();
       setSelected(null);
     } else if (
       (event.key === 'z' && (event.ctrlKey || event.metaKey)) ||
@@ -268,6 +387,8 @@ export function FreeTurn(props: FreeTurnProps) {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
+  const marked = pointed ?? pinned;
+  const markedText = list.entries.find((entry) => entry.key === marked)?.text;
   const edit: EditProps = {
     start,
     seat,
@@ -275,19 +396,20 @@ export function FreeTurn(props: FreeTurnProps) {
     movable,
     cursor,
     hover,
+    targets: destinationsOf(choices, selected),
     picker,
+    marked: markedText === undefined ? null : targetOf(markedText),
     reasons,
-    onCell: (cell) => {
+    onCell: (cell, keyboard) => {
       setCursor(cell);
-      onCell(cell);
+      onCell(cell, keyboard);
     },
     onHover: setHover,
     onCursor: setCursor,
     onPick: pick,
-    onClosePicker: () => setPicker(null),
+    onClosePicker: closePicker,
   };
 
-  const hoverNote = hover === null ? '' : describeCell(shown, hover, seat, movable, reasons);
   const editor: Editor = {
     seat,
     start,
@@ -298,27 +420,86 @@ export function FreeTurn(props: FreeTurnProps) {
     verdicts: current,
     checking: asked !== '',
     error,
-    hoverNote,
+    pinned,
+    pin: setPinned,
+    point: setPointed,
     edit,
     act,
     end,
+    note: note === '' ? (nothingThere ?? '') : note,
   };
-  return <Ctx.Provider value={ready ? editor : null}>{children}</Ctx.Provider>;
+
+  // What the opponent did, said once when it is this seat's turn again.
+  const [news, setNews] = useState({ turn: '', text: '' });
+  if (ready && news.turn !== turnId) setNews({ turn: turnId, text: opponentNews(start, seat) });
+
+  // The list, or a list just cleared, is what Take back undoes first. Not while it is out of sight,
+  // behind an older position: Take back then waits.
+  const written = ready && (list.entries.length > 0 || list.cleared !== undefined);
+  const draft = {
+    canUndo: written && editable,
+    held: written && !editable,
+    name: list.entries.length > 0 ? 'Undo the last action' : 'Bring back the actions cleared',
+    undo: () => act({ type: 'undo' }),
+  };
+  const offered = picker?.options.filter((option) => !option.disabled).map((o) => o.label) ?? [];
+  return (
+    <Ctx.Provider value={ready ? editor : null}>
+      <TurnDraftContext.Provider value={draft}>{children}</TurnDraftContext.Provider>
+      <div className="visually-hidden announce" role="status" data-testid="turn-news">
+        {news.text}
+      </div>
+      <div className="visually-hidden announce" role="status" data-testid="picker-news">
+        {ready && editable && picker !== null
+          ? `Actions at ${picker.at[0]}, ${picker.at[1]}: ${offered.join(', ') || 'none'}.`
+          : ''}
+      </div>
+    </Ctx.Provider>
+  );
 }
 
-/** The panel of the turn: the list with its verdicts, the money after it, and the buttons. */
+/** One line of help under the turn's actions: what to do next. */
+function guideOf(editor: Editor): string {
+  if (editor.note !== '') return editor.note;
+  if (editor.edit.picker !== null) return '';
+  if (editor.edit.selected !== null) return 'Pick the cell to move it to.';
+  return editor.list.entries.length === 0
+    ? 'Pick one of your units to move it, or a cell to train or build there.'
+    : '';
+}
+
+/**
+ * Why an action was refused, for a phone, whose chips have no room for it: the action pressed, else
+ * the last refused one. Empty when there is none, or while a cell's choices take the room.
+ */
+function refusalOf(editor: Editor): string {
+  const { list, verdicts, shown, edit, pinned } = editor;
+  if (edit.picker !== null || edit.selected !== null || editor.note !== '') return '';
+  const refused = list.entries.flatMap((entry, index) => {
+    const verdict = verdictAt(list.entries, verdicts, index);
+    return verdict === null || verdict.ok ? [] : [{ entry, reason: verdict.reason }];
+  });
+  const said = refused.find(({ entry }) => entry.key === pinned) ?? refused.at(-1);
+  return said === undefined
+    ? ''
+    : `${labelOf(said.entry.text)} is left out: ${explainReason(shown, said.entry.text, said.reason)}`;
+}
+
+/**
+ * The panel of the turn: the list with its verdicts, the money after it, and the buttons. On a
+ * phone the actions are a row of chips under the map, with the choices of a cell under them, and
+ * End turn is in the bar at the bottom (app.css).
+ */
 export function TurnPanel() {
   const editor = useEditor();
   if (editor === null || !editor.editable) return null;
-  const { list, verdicts, shown, seat, start } = editor;
+  const { list, verdicts, shown, seat, start, edit } = editor;
   const accepted = acceptedAnswer(list.entries, verdicts);
-  const left = accepted?.left ?? 0;
+  const debt = debtWarning(shown, seat);
+  const died = debtDeaths(start, seat);
   return (
     <section className="panel turn-panel" aria-label="Your turn">
       <h3>Your turn as {seatName(seat)}</h3>
-      {editor.edit.picker !== null && (
-        <PickerRow picker={editor.edit.picker} seat={seat} edit={editor.edit} />
-      )}
       <div className="money" aria-live="polite">
         <span>
           Gold {start.gold[seat]}
@@ -329,63 +510,7 @@ export function TurnPanel() {
           {list.entries.length > 0 && ` → ${signed(shown.income[seat])}`}
         </span>
       </div>
-      {list.entries.length === 0 ? (
-        <p className="note">
-          Click one of your units, then a cell to move it. Click any other cell to train or build.
-        </p>
-      ) : (
-        <ol className="turn-list" aria-label="Actions of this turn">
-          {list.entries.map((entry, index) => {
-            const verdict = verdictAt(list.entries, verdicts, index);
-            return (
-              <li key={entry.key}>
-                <span>
-                  {labelOf(entry.text)}{' '}
-                  {verdict === null ? (
-                    <span className="note" title="Checking">
-                      …
-                    </span>
-                  ) : verdict.ok ? (
-                    <span className="ok" role="img" aria-label="accepted">
-                      ✓
-                    </span>
-                  ) : (
-                    <span className="bad" role="img" aria-label="refused">
-                      ✗
-                    </span>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  className="btn"
-                  aria-label={`Delete ${labelOf(entry.text)}`}
-                  onClick={() => editor.act({ type: 'delete', key: entry.key })}
-                >
-                  ×
-                </button>
-                <span className="cmd">{entry.text}</span>
-                {verdict !== null && !verdict.ok && (
-                  <span className="reason">{explainReason(shown, entry.text, verdict.reason)}</span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {editor.error !== null && (
-        <p className="reason" role="alert">
-          {editor.error}
-        </p>
-      )}
-      {left > 0 && (
-        <p className="note">
-          {left === 1 ? '1 refused action is' : `${left} refused actions are`} left out when you end
-          the turn.
-        </p>
-      )}
-      <p className="note" aria-live="polite">
-        {editor.hoverNote}
-      </p>
+      {/* Above all that comes and goes, so that End turn does not move. */}
       <div className="row">
         <button
           type="button"
@@ -397,25 +522,114 @@ export function TurnPanel() {
         </button>
         <button
           type="button"
-          className="btn"
-          disabled={list.entries.length === 0}
+          className="btn undo"
+          disabled={list.entries.length === 0 && list.cleared === undefined}
           onClick={() => editor.act({ type: 'undo' })}
         >
-          Undo
+          <TakebackIcon />
+          <span>Undo</span>
         </button>
         <button
           type="button"
-          className="btn"
+          className="btn clear"
           disabled={list.entries.length === 0}
           onClick={() => editor.act({ type: 'clear' })}
         >
-          Clear
+          <TrashIcon />
+          <span>Clear</span>
         </button>
       </div>
-      <p className="note keys">
-        Keys: arrows and Enter on the board, 1 2 3 in the picker, Esc, Ctrl+Z, Enter ends the turn.
+      {debt !== null && (
+        <p className="debt" role="alert">
+          {debt}
+        </p>
+      )}
+      {list.entries.length === 0 && died !== null && (
+        <p className="debt" role="status">
+          {died}
+        </p>
+      )}
+      {list.entries.length > 0 && <ActionList editor={editor} />}
+      {editor.error !== null && (
+        <p className="reason" role="alert">
+          {editor.error}
+        </p>
+      )}
+      {edit.picker !== null && <PickerRow picker={edit.picker} seat={seat} edit={edit} />}
+      {/* Always there, so that a screen reader hears its text change. */}
+      <p className="guide" aria-live="polite">
+        {guideOf(editor)}
+      </p>
+      <p className="guide refusal" aria-hidden="true">
+        {refusalOf(editor)}
       </p>
     </section>
+  );
+}
+
+/** The turn's actions in order: each with its piece, its cell, its verdict and a button to remove it. Pointing at one, or pressing it, marks its cell on the map. */
+function ActionList({ editor }: { editor: Editor }) {
+  const { list, verdicts, shown, seat, start, pinned, pin, point } = editor;
+  const { pieces } = useShownTheme();
+  const box = useRef<HTMLOListElement>(null);
+  const count = list.entries.length;
+  // The newest action is in view: it is the last of the list, or of the row of chips. It stays so
+  // when the list's room changes (a line about a refusal, a cell's choices).
+  useEffect(() => {
+    const element = box.current;
+    if (element === null) return;
+    const toEnd = () => {
+      element.scrollLeft = element.scrollWidth;
+      element.scrollTop = element.scrollHeight;
+    };
+    toEnd();
+    const watch = new ResizeObserver(toEnd);
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, [count]);
+  return (
+    <ol ref={box} className="turn-list" aria-label="Actions of this turn">
+      {list.entries.map((entry, index) => {
+        const verdict = verdictAt(list.entries, verdicts, index);
+        const piece = pieceOf(entry.text, start);
+        const state = verdict === null ? 'checking' : verdict.ok ? 'accepted' : 'refused';
+        return (
+          <li key={entry.key} className={state}>
+            <button
+              type="button"
+              className="what"
+              title={entry.text}
+              aria-pressed={pinned === entry.key}
+              onClick={() => pin(pinned === entry.key ? null : entry.key)}
+              onPointerEnter={(event) => event.pointerType === 'mouse' && point(entry.key)}
+              onPointerLeave={(event) => event.pointerType === 'mouse' && point(null)}
+            >
+              {piece !== null && <img src={pieceUrl(pieces, pieceName(piece, seat))} alt="" />}
+              <span className="long">{labelOf(entry.text)}</span>
+              <span className="short" aria-hidden="true">
+                {shortLabelOf(entry.text, start)}
+              </span>
+              {verdict !== null && (
+                <span className={verdict.ok ? 'ok' : 'bad'} role="img" aria-label={state}>
+                  {verdict.ok ? <CheckIcon /> : <CloseIcon />}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              className="drop"
+              aria-label={`Delete ${labelOf(entry.text)}`}
+              onClick={() => editor.act({ type: 'delete', key: entry.key })}
+            >
+              <CloseIcon />
+            </button>
+            {verdict !== null && !verdict.ok && (
+              <span className="reason">{explainReason(shown, entry.text, verdict.reason)}</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -424,40 +638,53 @@ export function TurnPanel() {
  * cover the map: each button shows the piece it adds and its cost.
  */
 function PickerRow({ picker, seat, edit }: { picker: Picker; seat: 0 | 1; edit: EditProps }) {
-  const pieces = pieceThemeOf(useGameTheme('ice-and-fire').pieces).id;
+  const { pieces } = useShownTheme();
   const [x, y] = picker.at;
-  const side = sideName(seat);
   return (
-    <div className="picker-row" role="group" aria-label={`Actions at ${x}, ${y}`}>
-      {picker.options.map((option) => {
-        const name = option.piece.startsWith('unit-')
-          ? `unit-${side}-${option.piece.slice(5)}`
-          : `${option.piece}-${side}`;
-        return (
-          <button
-            key={option.command}
-            type="button"
-            className="btn pick"
-            disabled={option.disabled}
-            aria-label={`${option.label} at ${x}, ${y}: ${option.detail}`}
-            onClick={() => edit.onPick(option)}
-          >
-            <img src={pieceUrl(pieces, name)} alt="" />
-            <span className="cost">
-              <CoinIcon />
-              {option.cost}
-            </span>
-          </button>
-        );
-      })}
+    <div
+      className="picker-row"
+      role="group"
+      aria-label={`Actions at ${x}, ${y}`}
+      onKeyDown={(event) => onPickerKey(event, edit.onClosePicker)}
+    >
+      {picker.options.map((option) => (
+        <button
+          key={option.command}
+          type="button"
+          className="btn pick"
+          disabled={option.disabled}
+          aria-label={optionName(option, x, y)}
+          onClick={() => edit.onPick(option)}
+        >
+          <img src={pieceUrl(pieces, pieceName(option.piece, seat))} alt="" />
+          {levelOf(option) !== null && <span className="level">L{levelOf(option)}</span>}
+          <span className="cost">
+            <CoinIcon />
+            {option.cost}
+          </span>
+          <span className="upkeep">{option.why ?? upkeepOf(option)}</span>
+        </button>
+      ))}
       <button
         type="button"
         className="btn close"
         aria-label="Close the actions"
         onClick={edit.onClosePicker}
       >
-        ×
+        <CloseIcon />
       </button>
     </div>
   );
+}
+
+/** The level a training adds, else null. */
+function levelOf(option: PickerOption): 1 | 2 | 3 | null {
+  const level = Number(option.piece.slice('unit-'.length));
+  return level === 1 || level === 2 || level === 3 ? level : null;
+}
+
+/** A training's upkeep in a few characters: "−20/turn". */
+function upkeepOf(option: PickerOption): string {
+  const level = levelOf(option);
+  return level === null ? '' : `\u2212${UPKEEP[level]}/turn`;
 }

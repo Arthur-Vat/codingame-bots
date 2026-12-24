@@ -20,6 +20,8 @@ Take its items as the work in hand, beside what the owner says; the owner's word
 
 At the end of each piece of work, when something starts to wait for the owner, and before a `/clear` or a long wait. Not at every step: commits, pull requests and the journal record those.
 
+Keep the file near 7 KB. When an edit takes it past 9 KB, bring it back to 7 in the same edit: remove whole items (finished, decided, merged, or a result, once the journal or a research note holds it), never a few words here and there. A file kept full overflows at every update (the owner, 2026-12-24).
+
 ```sh
 W="$(mktemp -d)/handoff"
 git worktree add "$W" origin/claude/handoff   # a detached copy; the session's own branch is untouched

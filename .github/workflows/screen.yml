@@ -1,4 +1,6 @@
 name: Screening
+# scripts/machines.sh reads the number at the end.
+run-name: "Screening ${{ inputs.experiment }} on ${{ inputs.runners || '14' }} machines"
 
 # Fixed-size runs: variants of one bot, each played a number of pairs against a
 # release, the pairs shared out between runners in blocks (ADR 0073;
@@ -20,8 +22,11 @@ name: Screening
 #             games/<game>/releases/<name>.rs on the dispatched ref); empty:
 #             the newest release
 #   pairs     seat-swapped pairs of each variant, 2 to 8000 (default 400)
-#   runners   runners for all the variants together, 1 to 16, at most 1,000
-#             pairs each; empty: one per 250 pairs, up to 16
+#   runners   runners for all the variants together, 1 to 14, at most 1,000
+#             pairs each; empty: one per 250 pairs, up to 14. They must fit
+#             beside the experiments in progress, which hold together at most
+#             14 machines (ADR 0076, scripts/machines.sh): otherwise the plan
+#             refuses the run
 #   seed      a decimal u64; empty: the workflow run's id (ADR 0066). The same
 #             seed and number of pairs play the same games, however many
 #             runners there are
@@ -48,7 +53,8 @@ name: Screening
 # The dispatched ref supplies the scripts, the arena and the baseline release;
 # each variant's ref supplies its bot and its bundler.
 #
-# plan:    checks the inputs, resolves the refs to SHAs and cuts the blocks.
+# plan:    checks the inputs and that the runners fit, resolves the refs to
+#          SHAs and cuts the blocks.
 # tools:   compiles the arena, the baseline and the calibration's bot, once.
 # bundle:  bundles and compiles one variant, once.
 # play:    one runner: calibrates itself, then claims and plays blocks until
@@ -82,7 +88,7 @@ on:
         required: false
         default: "400"
       runners:
-        description: "Runners in all, 1 to 16, at most 1000 pairs each; empty: one per 250 pairs"
+        description: "Runners in all, 1 to 14, at most 1000 pairs each; empty: one per 250 pairs"
         type: string
         required: false
         default: ""
@@ -125,9 +131,14 @@ jobs:
     name: Plan
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      # The experiments in progress and their jobs.
+      actions: read
     outputs:
       variants: ${{ steps.plan.outputs.variants }}
       runners: ${{ steps.plan.outputs.runners }}
+      machines: ${{ steps.machines.outputs.machines }}
       blocks: ${{ steps.plan.outputs.blocks }}
       # The jobs after this one refuse to run in another attempt: the claims
       # and the artifacts are named after the attempt.
@@ -161,6 +172,15 @@ jobs:
           RUNS_ON: ${{ inputs.runs_on }}
           EXPERIMENT: ${{ inputs.experiment }}
         run: scripts/screen.sh plan
+      - name: Check that the runners fit beside the other experiments
+        id: machines
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNNERS_JSON: ${{ steps.plan.outputs.runners }}
+        run: |
+          machines="$(jq length <<<"$RUNNERS_JSON")"
+          scripts/machines.sh check "$machines"
+          echo "machines=$machines" >>"$GITHUB_OUTPUT"
 
   tools:
     name: Tools
@@ -173,7 +193,7 @@ jobs:
       ARENA: ${{ needs.plan.outputs.arena }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1, master on 2026-11-06
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1, master on 2026-11-06
         with:
           toolchain: ${{ env.CG_RUST }}
           components: rustfmt
@@ -195,9 +215,11 @@ jobs:
     runs-on: ${{ needs.plan.outputs.runs_on }}
     timeout-minutes: 30
     # A variant that does not compile stops the run before any game; the others
-    # are still compiled, to report all of those that do not at once.
+    # are still compiled, to report all of those that do not at once. No more at
+    # once than the run may hold machines (ADR 0076).
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.machines) }}
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.variants) }}
     env:
@@ -210,7 +232,7 @@ jobs:
         with:
           # The variants' commits are on other branches.
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1, master on 2026-11-06
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1, master on 2026-11-06
         with:
           toolchain: ${{ env.CG_RUST }}
           components: rustfmt

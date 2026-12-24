@@ -2,6 +2,7 @@ import type { GameSummary } from './api';
 import { engineKind } from './engine/detect';
 import { currentTab } from './gameTabs';
 import type { Route, ShownTab } from './route';
+import { ThemePicker } from './ThemePicker';
 
 /** The mark: nine small squares, the centre one in the accent colour (the favicon is the same). */
 function LogoMark() {
@@ -29,7 +30,8 @@ const TABS: { tab: ShownTab; label: string }[] = [
 ];
 
 /**
- * The top bar: brand, navigation, and on a game's page the game as a crumb with its two tabs.
+ * The top bar: brand, navigation, and on a game's page the game as a crumb with its two tabs and
+ * its themes.
  * `tabs` holds where each tab's link leads (what the tab showed last); the board loses no height
  * to them.
  */
@@ -54,7 +56,7 @@ export function TopBar({
     >
       <a className="brand" href="#/" aria-label="studio, home">
         <LogoMark />
-        studio
+        <span>studio</span>
       </a>
       <nav className="nav" aria-label="Main">
         <a href="#/" aria-current={route.page === 'home' ? 'page' : undefined}>
@@ -75,7 +77,10 @@ export function TopBar({
           ))}
         </nav>
       )}
-      {inBrowser && <span className="engine">in your browser</span>}
+      <div className="top-end">
+        {inBrowser && <span className="engine">in your browser</span>}
+        {route.page === 'game' && <ThemePicker key={route.gameId} gameId={route.gameId} />}
+      </div>
     </header>
   );
 }
