@@ -6,7 +6,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
-- **Merging #511** (instructions audit), **#512** (shorter studio and game analysis documents), **#513** (past experiments by theme) and **#514** (results tables generated, after #511, whose commits it holds): reviewed, findings fixed.
+- **Merging #516** (Ice and Fire's README, after #514), and #515 (speed compared in CI) and the architecture and workflow documents (`claude/shorter-framework-docs`, after #515) once ready. #511 to #514 were approved on 2026-12-24 ("Merge 511, 512, 513, 514 once they check green", heads af7fced00, 47dc8ca05, 6831df961, 866edfe49).
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
@@ -15,16 +15,16 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 - The same day, the owner: "Keep iterating on your own, the goal is to have +40 with judgement, SPRT and then submit indefinitely. Do not ask me for intermediate steps." Merges are not named there: they still wait for the owner.
 - Done: **v047** (#510, merged at 372d19966, entry E218), a small network scores the search's leaves, fitted on the scores of the search itself. CodinGame: 3rd of 105, 33.39 (v046 that morning 33.28), 5 of 20 against zasmu.
-- E219, branch `claude/ice-and-fire-e219-net-search` (local until its pull request; its variants are on `claude/ice-and-fire-e219-variants`). Kept: smaller tables for the network, +9.8 [-1.3, +20.9]; the same search in 16% fewer instructions (screened in 51539642150). A network fitted on game results for turns 1 to 10 (`g1`: fit 1 of 51534800632) beats v047's by +30.7 [+10.6, +51.0] in 500 local pairs at equal tries; not retrying the opponent's actions that just lost points (`sl0`) saves 21% of the time. Both, alone and together, in 51545504307 at the real limit. 20 search settings gain nothing clear (51501722564, 51524173492, 51534629530), nor other forms of network. The owner wants 4-5 tasks at once. Running: fits on game results (51534800632), with more inputs (51539659234), early positions each played out once (51539675981), an agent on speed outside the network (`claude/ice-and-fire-e219-speed`).
+- E219, branch `claude/ice-and-fire-e219-net-search` (local until its pull request; its variants are on `claude/ice-and-fire-e219-variants`). Kept: smaller tables for the network, +9.8 [-1.3, +20.9]; the same choices in 23% fewer instructions, in two rounds (the first in 51539642150). Networks fitted on game results (run 51534800632), 500 local pairs each at equal tries: `g2` (fit 2) +33.5 [+14.2, +52.9] and +48.3 [+27.9, +68.9], `g1` (fit 1) about +19. Not retrying the opponent's actions that just lost points (`sl0`) saves 21% of the time. All stacked in 51546697259 at the real limit. 20 search settings gain nothing clear (51501722564, 51524173492, 51534629530), nor other forms of network. The owner wants 4-5 tasks at once. Running: fits with more inputs (51539659234), early positions each played out once (51539675981), then `batch12.txt` of `claude/ice-and-fire-e219-early` on them.
 - Yizhi1026 (v047 won 7 of 24): level at turn 5; in v047's playouts from the real positions our chances go from 41% at turn 6 to 26% at turn 8, yet no move of either side at turns 6 to 8 is measurably better than our own choice (48 games).
 - Scratch, never to be merged: `claude/ice-and-fire-e218-net` holds the generator, the trainer (`games/ice-and-fire/bots/datagen/`) and the study `net` that runs both on GitHub (`study.yml`; artifacts kept 7 days). Data runs: 51477363796 (37M positions), 51490638060, 51497154235, 51509338102. To clean and bring to `main` in their own pull request.
 
 **Workflow and documentation plan (owner, 2026-12-23; go-ahead for the rest 2026-12-24, beside the bot).** One pull request per step. Done: #501 to #507 (ADR 0072 to 0074).
 
 1. Release tables generated from the journal entries (ADR 0072), with the records-only rule: #514.
-2. Wave 2, smaller documents: #512 and #513. Left, after step 1: the other sections of Ice and Fire's README, the long lines of `docs/ARCHITECTURE.md` (its line 118 also says "the rest designed", stale) and `docs/WORKFLOW.md`; then a maximum line length in `scripts/check-docs.sh`.
+2. Wave 2, smaller documents: #512, #513, #516, `claude/shorter-framework-docs`. Then the long lines of `games/uttt/README.md` (13) and `docs/CODINGAME.md` (2), and a maximum line length (700) in `scripts/check-docs.sh`.
 3. Instructions audit: #511.
-4. Speed compared with `main` in CI, a report that never blocks: `claude/speed-regression-check`, being written.
+4. Speed compared with `main` in CI, a report that never blocks: #515, the review's findings being fixed.
 
 **Runners.** The SPRT stays on 8 (the owner). v046 against v045, 8,000 pairs: +39.0 [+34.4, +43.7] on ordinary machines (run 51449609147), the default. Not tried: two games' SPRTs in one run, a re-run after a very long test (both may reach GitHub's 1,000 artifacts, and then end with an error that says so).
 
