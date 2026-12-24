@@ -111,7 +111,7 @@ The input never names the league, so each league has its own bot. Bundles are `t
 | [guard](bots/guard/) | `chain`, plus a defence of its HQ | Ladder step 2 |
 | [cutter](bots/cutter/) | `guard`, plus up to 2 cuts a turn that leave the HQ no more exposed | Ladder step 3 |
 | [banker](bots/banker/) | `cutter`, plus saving for the chain to the enemy HQ | Ladder step 4, the first release |
-| [plan](bots/plan/) | Lethal first; a planned opening (9 turns ahead, about 610 ms on the first turn); then hill climbing against the opponent's replies, with a learned evaluation | The releases since `v002`: [code map](bots/plan/README.md), crate docs in [main.rs](bots/plan/src/main.rs) |
+| [plan](bots/plan/) | Lethal first; a planned opening (8 turns ahead, about 610 ms on the first turn); then hill climbing against the opponent's replies, with a learned evaluation | The releases since `v002`: [code map](bots/plan/README.md), crate docs in [main.rs](bots/plan/src/main.rs) |
 | [rules-check](bots/rules-check/) | Random turns, checking each turn's input against our engine; logs the map | Checking our rules on CodinGame ([below](#checking-the-rules-on-codingame)) |
 | [timing](bots/timing/) | Bronze's turn without taking the HQ, holding each answer longer | Measuring CodinGame's time limit and speed, in the IDE only ([below](#measuring-the-time-on-codingame)) |
 
@@ -193,7 +193,7 @@ cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
   types-table --json table.json --out games/ice-and-fire/bots/plan/src/types/table.rs
 ```
 
-- `bank` times the evaluation (slightly above the shipped cost, since this build also reads the variant switch) and reports how the search's plan changes without some terms.
+- `bank` times the hand-made evaluation (not the learned one the bot plays with) and reports how the search's plan changes without some of its terms.
 - `speed` times the search alone. The answers do not depend on the machine. To check a change meant only to make the search faster, run the base with `--answers`, then the change with `--expect` (exit status 1 if any answer differs).
 - The default of 600 tries is near the 635 plans v011 scored in the median middle-game turn of 40 self-play games at CodinGame's limits (2026-10-30).
 - **Speed baseline.** [`speed-bank.txt`](bots/plan/speed-bank.txt) holds 200 middle-game positions (`bank --count 200 --seed 9101`) of 100 v011 self-play games at CodinGame's limits (`match --pairs 50 --seed 9100`, 2026-10-30). On it, v011's search took 2,598 ms (12.4 ms a position in the median, 41.4 of our tries a millisecond, 10.1 climbs a position) on an Intel Xeon at 2.8 GHz with Rust 1.90.0; two runs differed by 0.3%. Compare times on one machine only.
@@ -223,7 +223,7 @@ cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
 | `early-fit` | Fits the zasmu-likeness score ([study](research/codingame/2026-11-19-zasmu-likeness.md)) | `[--turn 12] [--reference zasmu] [--weights FILE]` |
 | `early-suite` | Writes an [opening suite](openings/README.md) | `--players A,B > suite.tsv` |
 
-Two modes read no data directory: `early-openings` plays a bot from a suite's starts ([usage](openings/README.md#running-it)). `opening-proxy --opening NAME --child COMMAND` (an arena bot with another opening) and `opening-study --dir DIR` (its report) study openings in self-play.
+Three modes read no data directory: `early-openings` plays a bot from a suite's starts ([usage](openings/README.md#running-it)). `opening-proxy --opening NAME --child COMMAND` (an arena bot with another opening) and `opening-study --dir DIR` (its report) study openings in self-play.
 
 `--judge BIN` is the plan bot built with `--features analysis`. Reports made with these modes are under [research/codingame/](research/codingame/). The latest CodinGame profile there is on [2,177 games](research/codingame/2026-11-11-v014-against-the-top-10.md) (1,950 test games against the top 10, of which v014 won 403, and 227 ranking games). It corrects the [first one](research/codingame/2026-11-06-v014-against-the-top-10.md), which mixed the seats.
 
