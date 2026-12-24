@@ -433,3 +433,15 @@ fn terms_prints_one_line_a_position() {
     assert!(terms::run(&args("0")).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `explain`'s terms add up to the evaluation it explains.
+#[test]
+fn the_terms_explained_add_up_to_the_evaluation() {
+    for state in random_states(0..6) {
+        for seat in 0..2 {
+            let terms = explain::terms(&state, seat);
+            let sum: i64 = terms.iter().map(|&(_, value)| value).sum();
+            assert_eq!(sum, eval(&state, seat));
+        }
+    }
+}

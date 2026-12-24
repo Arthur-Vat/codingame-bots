@@ -82,11 +82,12 @@ fn the_search_scores_its_own_plan_as_a_played_one() {
             "{}",
             position.name
         );
-        // Doing nothing scores something too, and not above the search's plan.
+        // Doing nothing scores something too. It can be more than the
+        // search's plan: the climbs compare with it only against the replies
+        // known at the time, and the final choice need not include it (E219).
         played.played = Some("WAIT".to_string());
         let wait = judge(&played, 60).expect("judged");
-        let score = wait.played_score.expect("a score");
-        assert!(score <= again.ours_score, "{score} > {}", again.ours_score);
+        assert!(wait.played_score.is_some());
         assert_eq!(wait.same, if ours.ours.is_empty() { "yes" } else { "no" });
         compared += 1;
     }

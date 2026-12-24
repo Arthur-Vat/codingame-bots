@@ -3,6 +3,7 @@ use ice_and_fire_engine::{Command, League, State};
 use ice_and_fire_referee::League as RefereeLeague;
 
 use super::*;
+use crate::eval::eval_key;
 use crate::tests::position;
 
 /// Forgets the positions seen, so that the next sums are made from nothing.
@@ -13,11 +14,11 @@ fn forget() {
             last.sums = [0; HIDDEN];
         }
     });
-    SCORES.with(|scores| scores.borrow_mut().fill(([u64::MAX; KEY_WORDS], 0)));
+    SCORES.with(|scores| scores.borrow_mut().fill((0, 0)));
 }
 
 fn points(state: &State) -> i64 {
-    NET.with(|net| net.points(state))
+    NET.with(|net| net.points(state)).0
 }
 
 /// Red holds the two top rows with a unit at the front, blue the two bottom
@@ -37,17 +38,22 @@ fn the_weights_are_read_to_the_last_byte() {
     let mut bytes = packed();
     let net = Net::new(&mut bytes);
     assert_eq!(bytes.next(), None);
-    assert!(net.out.iter().any(|w| *w != 0.0));
+    assert!(net.out.iter().flatten().any(|w| *w != 0.0));
     // No weight of a cell is at the end of its range: none was cut there.
-    let largest = net.cells.iter().flatten().map(|w| w.unsigned_abs()).max();
+    let largest = net
+        .cells
+        .iter()
+        .flat_map(|row| &row.0)
+        .map(|w| w.unsigned_abs())
+        .max();
     assert!(
         largest.is_some_and(|w| w < i16::MAX as u16 / 2),
         "{largest:?}"
     );
 }
 
-#[test]
-fn a_score_does_not_depend_on_the_positions_seen_before() {
+/// The positions of four games of the greedy turns, some commands left out.
+fn games() -> Vec<State> {
     let mut rng = Rng::new(218);
     let mut states = Vec::new();
     for seed in 0..4 {
@@ -67,6 +73,12 @@ fn a_score_does_not_depend_on_the_positions_seen_before() {
             states.push(state.clone());
         }
     }
+    states
+}
+
+#[test]
+fn a_score_does_not_depend_on_the_positions_seen_before() {
+    let states = games();
     assert!(states.len() > 30);
     forget();
     // In the order of the game, in one place then in several.
@@ -89,6 +101,22 @@ fn a_score_does_not_depend_on_the_positions_seen_before() {
         .collect();
     assert_eq!(one, fresh);
     assert_eq!(several, fresh);
+}
+
+#[test]
+fn the_sums_stay_far_from_the_ends_of_16_bits() {
+    let mut largest = 0;
+    for state in games() {
+        points(&state);
+        let sums =
+            LASTS.with(|lasts| lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()].sums);
+        largest = sums
+            .iter()
+            .map(|sum| sum.unsigned_abs())
+            .max()
+            .map_or(largest, |m| largest.max(m));
+    }
+    assert!(largest > 256 && largest < 16_000, "{largest}");
 }
 
 #[test]
@@ -138,4 +166,42 @@ fn a_finished_game_and_a_threat_outweigh_the_network() {
     }));
     assert_eq!(score(&won, 0), eval(&won, 0));
     assert!(score(&won, 0) >= WIN / 2);
+}
+
+#[test]
+fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
+    let mut seen = std::collections::HashSet::new();
+    for state in games() {
+        let key = eval_key(&state, 0).0;
+        seen.insert(mark(&key));
+        // One bit, then the same bit of two words: what a sum of the words
+        // each times a constant would confuse for the highest bits.
+        for word in 0..KEY_WORDS {
+            for bit in [0, 1, 31, 62, 63] {
+                let mut other = key;
+                other[word] ^= 1 << bit;
+                assert!(seen.insert(mark(&other)));
+                other[(word + 1) % KEY_WORDS] ^= 1 << bit;
+                assert!(seen.insert(mark(&other)));
+            }
+        }
+    }
+}
+
+#[test]
+fn the_hand_made_share_is_the_evaluation_without_its_threats() {
+    let mut compared = 0;
+    for state in games() {
+        let me = state.to_act();
+        let (_, margins, reaches) = NET.with(|net| net.points(&state));
+        if state.outcome().is_some()
+            || takes_hq_now(&state, margins[0])
+            || threatens_hq(&state, margins[1])
+        {
+            continue;
+        }
+        assert_eq!(eval_beside(&state, me, margins, reaches), eval(&state, me));
+        compared += 1;
+    }
+    assert!(compared > 50, "{compared} positions compared");
 }

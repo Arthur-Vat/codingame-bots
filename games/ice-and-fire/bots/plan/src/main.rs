@@ -5,11 +5,11 @@
 //!
 //! A turn is a list of commands, the plan. The bot first looks for a lethal
 //! move or chain of trainings and plays it. Until the middle game (it can pay
-//! a chain of trainings to an enemy cell), and at most to game turn 6 (E067:
-//! the opening buys nothing at turn 7, the search does), it plays the opening
+//! a chain of trainings to an enemy cell), and at most to game turn 5 (E189;
+//! turn 6 since E067), it plays the opening
 //! (`ice_and_fire_opening::planned` with the solo planner, E010): v003's
 //! opening by rules, with weights for a compact shape and a pull toward the
-//! enemy HQ chosen turn by turn by a beam search over our next 9 turns as if
+//! enemy HQ chosen turn by turn by a beam search over our next 8 turns as if
 //! the opponent passed (`ice_and_fire_opening::solo`), which rates the
 //! territory, the income and the gold, less the cells one capture would cut
 //! off, the joints and the ends of lines, plus the land nearer us than the
@@ -28,12 +28,13 @@
 //! the opponent's replies to the plan are added to the memory and the plan is
 //! searched again against them; when that teaches nothing new, the next climb
 //! may not start with the first action of a plan found so far (E014), until
-//! the time is up. The plan that scores best against the whole memory and
+//! the time is up. Every other climb instead takes one command out of the
+//! best plan and goes on from there (E220). The plan that scores best against the whole memory and
 //! its own replies (E027) is played; a plan whose replies the time cut is
 //! checked against them first, before the hard limit. Cuts are chains of up
 //! to 5 trainings (E014). The evaluation is a small network fitted on the
-//! scores of the search itself ([`net`], E218); the hand-made one before it
-//! ([`eval`]) is kept for the analysis modes.
+//! scores of the search itself and on the results of games ([`net`], E218,
+//! E219), with a share of the hand-made one before it ([`eval`], E220).
 //!
 //! The input never names the league, so the bot plays with all the rules
 //! (Bronze). Each command sent was accepted by the engine, in order, on a

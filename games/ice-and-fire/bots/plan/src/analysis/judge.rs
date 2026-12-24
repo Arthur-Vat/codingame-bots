@@ -22,7 +22,7 @@ use ice_and_fire_engine::{answer_line, Command};
 use ice_and_fire_tactics::eval::WIN;
 
 use super::{read_bank, ready, Position};
-use crate::eval::eval;
+use crate::net::score;
 use crate::search::judge::{set_played, take};
 use crate::search::{think, Limit};
 
@@ -106,7 +106,7 @@ pub fn judge(position: &Position, tries: u64) -> Result<Judgement, String> {
     let (ours_score, played_score) = match take() {
         Some(judged) => (judged.ours, judged.played),
         // The search stopped before its final choice: a lethal plan, which
-        // wins. A played plan is then scored by the evaluation of its end.
+        // wins. A played plan is then scored by the evaluation once it has ended.
         None => {
             let me = state.to_act();
             let played_score = played.as_deref().map(|commands| {
@@ -114,7 +114,8 @@ pub fn judge(position: &Position, tries: u64) -> Result<Judgement, String> {
                 for &command in commands {
                     end.apply(command);
                 }
-                eval(&end, me)
+                end.end_turn();
+                score(&end, me)
             });
             (WIN, played_score)
         }

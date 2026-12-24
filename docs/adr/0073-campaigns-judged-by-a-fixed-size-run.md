@@ -1,6 +1,6 @@
 # 0073. A campaign is judged by one fixed-size run, played in shared blocks
 
-- Status: accepted (owner, 2026-12-23)
+- Status: accepted (owner, 2026-12-23); decision 5 superseded by [0076](0076-experiments-leave-machines-free.md)
 - Date: 2026-12-23
 - Supersedes: [0049](0049-parallel-evaluations-and-nightly-league.md) decision 2, for how a screening's pairs are split between runners
 - Scope: framework
