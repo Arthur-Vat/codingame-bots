@@ -1,8 +1,12 @@
-# name, what it sets, its levels (round 4, E221: real time, around v049: whole turns both sides play out after the deep step's leaves, and networks n14_2, n14_3 (batch 14), n15_1, n15_3 (batch 15, fitted beside half of the hand-made evaluation); rounds 1 to 3: factors1.txt to factors3.txt)
-net net k4.net n14_2.net n14_3.net n15_1.net n15_3.net
-hand 20 40 60
-line 67 0 1 2
-lineuntil 68 99 10
-leaf 63 0 500 1500
-leancand 13 3 2 5 8
-leanreply 14 2 1 3
+# name, what it sets, its levels (round 5, E221: real time, around net-search = n14_2, 20 replies remembered, 6 deep candidates: networks n14_0 (n14_2's recipe, another seed, last step) and batch 16 (with v049's games), the search from turns 3 and 2; rounds 1 to 4: factors1.txt to factors4.txt)
+net net n14_2.net n14_0.net n16_0.net n16_1.net n16_2.net n16_3.net
+handover 16 4 3 2
+memory 0 20 12 32
+leancand 13 6 3 10
+leanreply 14 2 3
+hand 20 40 25 60
+replyclimbs 8 2 3
+cuts 11 4 8
+cells 42 100 200
+goal 60 100 200
+stuck 57 100 200

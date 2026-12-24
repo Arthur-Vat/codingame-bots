@@ -4,12 +4,14 @@ date: 2026-10-21
 pull_request: "#182"
 parent: ice-and-fire-v001
 hypothesis: A search over the whole turn, as the contest's winner did (hill climbing over single actions, replayed against a memory of the opponent's replies), plays better than the fixed phases of the ladder's `banker`, which only look at the opponent through a few rules.
+short: "A search over the whole turn after the contest's winner (hill climbing over single actions and cuts, against a memory of the opponent's replies), the `plan` bot, beats `ice-and-fire-v001` (candidate `ice-and-fire-v002`)"
 change: A new bot, `plan` (games/ice-and-fire/bots/plan), that takes a lethal move or chain if there is one, else climbs over moves, trainings, towers, mines, the best cuts and a lethal chain, scoring each plan against the opponent's replies it remembers.
 release: ice-and-fire-v002
 sprt: accepted
 elo: +126.4 [+83.8, +173.0] at CodinGame's limits
 pairs: 109
 full_time: +126.4 [+83.8, +173.0] (the SPRT's own, ADR 0042), no timeout in 218 games, slowest answer 26.5 ms
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

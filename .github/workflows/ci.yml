@@ -399,7 +399,7 @@ jobs:
         run: |
           "$GITHUB_WORKSPACE/scripts/annotate.sh" run "npm ci" npm ci
       # The next steps run even when an earlier one fails, so that one run
-      # reports every problem.
+      # reports every problem (but the browser tests, which need the build).
       - name: Licenses of the packages
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
@@ -453,6 +453,7 @@ jobs:
         run: |
           "$GITHUB_WORKSPACE/scripts/annotate.sh" run "Unit tests" npm test
       - name: Build
+        id: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           "$GITHUB_WORKSPACE/scripts/annotate.sh" run "Build" npm run build
@@ -473,7 +474,12 @@ jobs:
         run: |
           "$GITHUB_WORKSPACE/scripts/annotate.sh" run "Install Chromium" npx playwright install chromium
       - name: Browser tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        # On the build of the steps above, not made a second time
+        # (playwright.config.ts). A build that failed leaves nothing to serve
+        # and is reported by its own step.
+        if: ${{ !cancelled() && steps.wasm.outcome == 'success' && steps.build.outcome == 'success' }}
+        env:
+          E2E_PREBUILT: "1"
         run: npm run e2e
 
   studio-windows:
@@ -585,6 +591,12 @@ jobs:
       - name: Test the release guard
         if: ${{ !cancelled() }}
         run: scripts/annotate.sh run "Release guard test" scripts/tests/release-guard-test.sh
+      - name: Test the docs reminder
+        if: ${{ !cancelled() }}
+        run: scripts/annotate.sh run "Docs reminder test" scripts/tests/docs-reminder-test.sh
+      - name: Test the docs check
+        if: ${{ !cancelled() }}
+        run: scripts/annotate.sh run "Docs check test" scripts/tests/check-docs-test.sh
       - name: Test the annotation wrapper
         if: ${{ !cancelled() }}
         run: scripts/annotate.sh run "Annotation wrapper test" scripts/tests/annotate-test.sh
@@ -630,6 +642,13 @@ jobs:
         if: ${{ !cancelled() }}
         # jq is preinstalled on ubuntu-latest.
         run: scripts/annotate.sh run "Screening test" scripts/tests/screen-test.sh
+      - name: Test the speed comparison
+        if: ${{ !cancelled() }}
+        # git is preinstalled on ubuntu-latest; cargo is replaced by a stand-in.
+        run: scripts/annotate.sh run "Speed comparison test" scripts/tests/speed-compare-test.sh
+      - name: Test the sharing of the machines between experiments
+        if: ${{ !cancelled() }}
+        run: scripts/annotate.sh run "Machines test" scripts/tests/machines-test.sh
       - name: Test the study script
         if: ${{ !cancelled() }}
         # jq and git are preinstalled on ubuntu-latest.
@@ -646,6 +665,12 @@ jobs:
         if: ${{ !cancelled() }}
         # jq and git are preinstalled on ubuntu-latest.
         run: scripts/annotate.sh run "Release submission test" scripts/tests/submit-release-test.sh
+      - name: Test the results tables script
+        if: ${{ !cancelled() }}
+        run: scripts/annotate.sh run "Results tables test" scripts/tests/results-tables-test.sh
+      - name: Test the SPRT blocks script
+        if: ${{ !cancelled() }}
+        run: scripts/annotate.sh run "SPRT blocks test" scripts/tests/sprt-blocks-test.sh
       - name: Test the CodinGame token helper
         if: ${{ !cancelled() }}
         # jq is preinstalled on ubuntu-latest.

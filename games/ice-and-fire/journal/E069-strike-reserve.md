@@ -4,12 +4,14 @@ date: 2026-11-19
 pull_request: "#361"
 parent: ice-and-fire-v028
 hypothesis: On zasmu's own positions our releases keep a strike on the enemy HQ affordable next turn in about half the tests (save-1 50-51%, zasmu 71%) and v028 does so in 55% of its CodinGame positions (v019-v026 62-66%); a search that may not spend a strike it could make next turn, as zasmu banks before its one cut, wins more games by that strike and beats v028.
+short: "A search that may not spend a strike on the enemy HQ it could make next turn, after the capability tests on zasmu's positions, beats `ice-and-fire-v028`"
 change: When no strike of the opponent's threatens our HQ at the start of the turn and our chain of trainings to the enemy HQ (all our units stepping first) is affordable with our gold plus STRIKE_TURNS turns of income, the plan search refuses every action (and every forced first action) after which it no longer is, unless it wins; the opponent's modelled climb keeps no reserve.
 release: none
 sprt: not run: level in screening, judged on CodinGame as a probe
 elo: none
 pairs: none
 full_time: none
+screening: "level in screening; probe on CodinGame 4th of 88 (v028 5th), win rates level"
 decision: dropped
 cg_rank: Legend, 4th of 88 (4th of 929 overall), 2026-11-19, as the probe ice-and-fire-e069-k1 (submission 41758936)
 ---

@@ -4,12 +4,14 @@ date: 2026-11-26
 pull_request: "#388"
 parent: ice-and-fire-v032
 hypothesis: A search that models the opponent's cuts that start with its units' steps, charges a plan for its second-worst reply as well as its worst, and is offered pairs of purchases near the front, stops opening weaknesses the opponent punishes and spends better, and beats ice-and-fire-v032.
+short: "A search modelling the opponent's cuts that start with steps, charging a plan for its second-worst reply, and offered pairs of purchases, beats `ice-and-fire-v032`"
 change: Replies with steps before a cut, a charge on the second-worst reply, and spending bundles in the search; each setting at its v032 value is v032.
 release: none
 sprt: not run: no variant above 0 in screening
 elo: none
 pairs: none
 full_time: none
+screening: "weaker or level in screening (+15.6 [-4.0, +35.4] at best, steps3; -11.9 in E088)"
 decision: dropped
 cg_rank: none
 ---

@@ -4,12 +4,14 @@ date: 2026-10-08
 pull_request: "#17"
 parent: uttt-v006
 hypothesis: Searching for 90 ms of the 100 allowed instead of 82 adds strength worth far more than the rare games it may lose on time; E006 measured about 85 Elo per doubling of search, so 1.1× more time should be worth about +11 Elo.
+short: "Searching 90 ms of 100 instead of 82 is worth its rare timeouts (`uttt-v007`)"
 change: The bot no longer subtracts an 8 ms reserve from 90% of each turn's limit: 90 ms of search instead of 82 at CodinGame's limits, 900 ms instead of 892 on the first turn. ADR 0015 now tolerates timeouts in up to 1% of games.
 release: uttt-v007
 sprt: accepted
 elo: +17.2 [+4.6, +29.8] at 20 ms
 pairs: 973
 full_time: +14.6 [-1.8, +31.1] over 500 pairs, 1 timeout in 1,000 games, 99.9% of answers within 92.1 ms
+screening: "+14.6 at full time, 1 timeout in 1,000 games"
 decision: promoted
 cg_rank: not reported
 ---

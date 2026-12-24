@@ -4,12 +4,14 @@ date: 2026-10-19
 pull_request: "#179"
 parent: bronze (no release yet)
 hypothesis: Bronze's turn plus four steps from the shared tactics - a lethal chain that knows the towers, a defence of the HQ, cuts of the enemy's territory and gold kept for the winning chain - plays better than the greedy bronze policy alone, and each step adds to the one before.
+short: "A ladder of reference bots, each adding one step (lethal chains aware of towers, a defence of the HQ, cuts, banking) to bronze's turn, ends in a bot that beats the greedy `bronze` bot (first release, `ice-and-fire-v001`, from `banker`)"
 change: A ladder of four reference bots, chain, guard, cutter and banker, each adding one step to the one before, all built from the crate games/ice-and-fire/ladder; the last, banker, is the first release.
 release: ice-and-fire-v001
 sprt: accepted
 elo: +196.5 [+137.4, +268.4] at a time scale of 0.2
 pairs: 82
 full_time: +207.0 [+184.4, +231.3] in the confirmation at CodinGame's limits (500 pairs), no timeout in 1,000 games, slowest answer 3.0 ms
+screening: "+207.0 at full time in the confirmation"
 decision: promoted
 cg_rank: not reported
 ---

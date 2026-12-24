@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Session } from './api';
 import { clockClass, formatClock, formatSpent, type ClockState } from './clock';
+import { ExportIcon, FlagIcon, SaveIcon } from './Icons';
 import { SeatMark } from './Marks';
 import { timeUsed } from './play';
 import { moveRows, resultText, seatMark, statusText } from './sessionView';
 import { thinkLabel } from './setup';
 import { seatNamesFor } from './games/registry';
+import { ownResult } from './announce';
+import { MoveText, moveTitle } from './MoveText';
+import { PlayerName } from './PlayerName';
+import { TakebackButton } from './TakebackButton';
 
 /** One player's strip: name, mark, and the clock (humans) or the time used (bots). */
 export function PlayerStrip({
@@ -67,12 +72,17 @@ export function PlayerStrip({
     );
   }
   return (
-    <div className={`player${toMove ? ' to-move' : ''}`} data-testid={`player-${seat}`}>
+    <div
+      className={`player seat-${seat}${toMove ? ' to-move' : ''}`}
+      data-testid={`player-${seat}`}
+    >
       <div className="who">
         {avatar ?? <SeatMark seat={seat} className="chip" game={gameId} />}
-        <b>{name}</b>
-        {toMove && <span className="visually-hidden">, to move</span>}
-        <small>{sub}</small>
+        <span className="id">
+          <PlayerName name={name} />
+          {toMove && <span className="visually-hidden">, to move</span>}
+          <small>{sub}</small>
+        </span>
       </div>
       {stats}
       {clock}
@@ -177,38 +187,51 @@ export function MoveList({
       type="button"
       className={move.turn === shownTurn ? 'cur' : undefined}
       aria-current={move.turn === shownTurn ? 'true' : undefined}
+      title={moveTitle(gameId, move.text)}
       onClick={() => onPick(move.turn)}
     >
-      {move.text}
+      <MoveText gameId={gameId} text={move.text} />
     </button>
   );
+  const own = session.result ? ownResult(session) : null;
   return (
-    <div className="moves" aria-label="Moves" ref={list}>
-      {rows.length === 0 && session.status !== 'failed' && (
-        <div className="empty">{statusText(session, seatNamesFor(gameId))}</div>
-      )}
-      {rows.map((row) => (
-        <MoveRowView key={row.number} number={row.number}>
-          {cell(row.moves[0])}
-          {row.moves[1] === null ? <span /> : cell(row.moves[1])}
-        </MoveRowView>
-      ))}
-      {session.status === 'failed' && (
-        <div className="failed" role="alert">
-          {session.error ?? 'The game failed.'}
-        </div>
-      )}
+    <>
+      <div className="moves" aria-label="Moves" ref={list}>
+        {rows.length === 0 && session.status !== 'failed' && (
+          <div className="empty">{statusText(session, seatNamesFor(gameId))}</div>
+        )}
+        {rows.map((row) => (
+          <MoveRowView key={row.number} number={row.number}>
+            {cell(row.moves[0])}
+            {row.moves[1] === null ? <span /> : cell(row.moves[1])}
+          </MoveRowView>
+        ))}
+        {session.status === 'failed' && (
+          <div className="failed" role="alert">
+            {session.error ?? 'The game failed.'}
+          </div>
+        )}
+        {lost && (
+          <div className="lost" role="status">
+            Connection lost — retrying
+          </div>
+        )}
+      </div>
       {result && (
-        <div className="result" data-testid="result">
-          <b>{result.headline}</b>
-          {result.detail !== '' && <span>{result.detail}</span>}
-        </div>
+        <Result
+          headline={own === null ? result.headline : `${own} · ${result.headline}`}
+          detail={result.detail}
+        />
       )}
-      {lost && (
-        <div className="lost" role="status">
-          Connection lost — retrying
-        </div>
-      )}
+    </>
+  );
+}
+
+/** How a game ended, under its move list, whatever the list's position. */
+export function Result({ headline, detail }: { headline: string; detail: string }) {
+  return (
+    <div className="result" data-testid="result" title={`${headline} ${detail}`.trim()}>
+      <b>{headline}</b> {detail !== '' && <span>{detail}</span>}
     </div>
   );
 }
@@ -261,7 +284,8 @@ function ResignButton({ disabled, onResign }: { disabled: boolean; onResign: () 
         onResign();
       }}
     >
-      {sure ? 'Confirm resign' : '⚑ Resign'}
+      <FlagIcon />
+      <span>{sure ? 'Confirm resign' : 'Resign'}</span>
     </button>
   );
 }
@@ -299,22 +323,17 @@ export function Controls({
     <div className="controls">
       {showPlayControls && (
         <>
-          <button
-            className="ctrl"
-            type="button"
-            disabled={takebackTo === null}
-            onClick={onTakeback}
-          >
-            ↶ Takeback
-          </button>
+          <TakebackButton variant="panel" disabled={takebackTo === null} onTakeback={onTakeback} />
           <ResignButton key={sessionId} disabled={resignSeat === null} onResign={onResign} />
         </>
       )}
       <button className="ctrl" type="button" disabled={!canSave || saved} onClick={onSave}>
-        {saved ? 'In your history' : 'Save'}
+        <SaveIcon />
+        <span>{saved ? 'In your history' : 'Save'}</span>
       </button>
       <button className="ctrl" type="button" disabled={!canSave} onClick={onExport}>
-        Export file
+        <ExportIcon />
+        <span>Export file</span>
       </button>
     </div>
   );
@@ -322,18 +341,22 @@ export function Controls({
 
 /**
  * What to do after a game: play again with the same settings, choose new ones, and, when
- * `analysisHash` is given, open the game on the analysis board.
+ * `analysisHash` is given, open the game on the board after it, called `boardName`.
  */
 export function EndBlock({
   onRematch,
   onNewGame,
   analysisHash,
+  boardName = 'Analysis board',
+  onOpenBoard,
   disabled,
   testId = 'end-block',
 }: {
   onRematch: () => void;
   onNewGame: () => void;
   analysisHash?: string;
+  boardName?: string;
+  onOpenBoard?: () => void;
   disabled: boolean;
   testId?: string;
 }) {
@@ -346,8 +369,8 @@ export function EndBlock({
         New game
       </button>
       {analysisHash !== undefined && (
-        <a className="btn wide" href={analysisHash}>
-          Analysis board
+        <a className="btn wide" href={analysisHash} onClick={onOpenBoard}>
+          {boardName}
         </a>
       )}
     </div>

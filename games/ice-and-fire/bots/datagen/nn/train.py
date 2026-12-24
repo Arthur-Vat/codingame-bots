@@ -206,7 +206,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., up=1., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, ema=0., he=0., sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., up=1., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, ema=0., he=0., lrend=0., sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
@@ -264,7 +264,7 @@ def main():
     else:
         tl = jax.jit(lambda P, f: optax.sigmoid_binary_cross_entropy(net(P, f, o), f['y']))
     if o['init']: P = {k: jnp.array(v, jnp.float32) for k, v in np.load(o['init']).items()}
-    tx = optax.adamw(optax.cosine_decay_schedule(o['lr'], o['steps']), weight_decay=o['wd']); st = tx.init(P)
+    tx = optax.adamw(optax.cosine_decay_schedule(o['lr'], o['steps'], o['lrend']), weight_decay=o['wd']); st = tx.init(P)
     @jax.jit
     def step(P, st, f):
         l, g = jax.value_and_grad(lambda P: loss(P, f).mean())(P); u, st = tx.update(g, st, P); return optax.apply_updates(P, u), st, l

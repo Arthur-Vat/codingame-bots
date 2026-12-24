@@ -71,9 +71,11 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0068](0068-bundler-folds-constant-switches.md) | The bundler folds constant switches | Accepted |
 | [0069](0069-ice-and-fire-human-play-free-turns.md) | Human play for A Code of Ice and Fire: free turns with a preview | Accepted |
 | [0071](0071-one-conversation-per-topic.md) | One conversation per topic, and a one-page handoff | Accepted |
-| [0072](0072-results-once-tables-generated.md) | Results are written once, in the journal entry, and the tables are generated | Accepted |
-| [0073](0073-campaigns-judged-by-a-fixed-size-run.md) | A campaign is judged by one fixed-size run, played in shared blocks | Accepted |
+| [0072](0072-results-once-tables-generated.md) | Results are written once, in the journal entry, and the tables are generated | Accepted; decision 2 superseded in part by 0075 |
+| [0073](0073-campaigns-judged-by-a-fixed-size-run.md) | A campaign is judged by one fixed-size run, played in shared blocks | Accepted; decision 5 superseded by 0076 |
 | [0074](0074-the-sprt-shares-its-pairs-between-runners.md) | The runners of an SPRT share its pairs | Accepted |
+| [0075](0075-one-page-readmes-details-in-guides.md) | A README is one page for people, and the details are in guides | Accepted |
+| [0076](0076-experiments-leave-machines-free.md) | Experiments hold at most 14 machines together, in parts of about 20 minutes | Accepted |
 
 ## Ultimate Tic-Tac-Toe (`uttt`)
 

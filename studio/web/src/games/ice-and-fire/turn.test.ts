@@ -1,3 +1,4 @@
+import { emptyFrame, type IceAndFireFrame } from './view';
 import { describe, expect, it } from 'vitest';
 import { sample } from './sample';
 import {
@@ -14,13 +15,22 @@ import {
   listReducer,
   movableUnits,
   pickerFor,
+  pieceOf,
   reasonsByCell,
+  shortLabelOf,
   targetOf,
   trainOptions,
   verdictAt,
   type ListAction,
   type PreviewReply,
   type TurnList,
+  choicesOf,
+  debtDeaths,
+  debtWarning,
+  destinationsOf,
+  noActionNote,
+  opponentNews,
+  replacedBy,
 } from './turn';
 
 const apply = (actions: ListAction[]): TurnList => actions.reduce(listReducer, emptyList());
@@ -76,6 +86,27 @@ describe('labels and targets', () => {
     expect(labelOf('BUILD MINE 3 3')).toBe('Mine at (3, 3)');
     expect(labelOf('BUILD TOWER 1 2')).toBe('Tower at (1, 2)');
     expect(labelOf(' WAIT ')).toBe('WAIT');
+  });
+
+  it('names the piece of each command, and its cell in short', () => {
+    const start = sample();
+    const unit = start.units[0]!;
+    const { id, level, x, y } = unit;
+    expect(pieceOf(`MOVE ${id} ${x} ${y}`, start)).toBe(`unit-${level}`);
+    expect(pieceOf('MOVE 9999 1 1', start)).toBeNull();
+    expect(pieceOf('TRAIN 3 0 1', start)).toBe('unit-3');
+    expect(pieceOf('TRAIN 4 0 1', start)).toBeNull();
+    expect(pieceOf('BUILD MINE 3 3', start)).toBe('mine');
+    expect(pieceOf('BUILD TOWER 3 3', start)).toBe('tower');
+    expect(pieceOf('WAIT', start)).toBeNull();
+    // A move's arrow is its step's direction; a unit the frame does not hold keeps the plain one.
+    expect(shortLabelOf(`MOVE ${id} ${x} ${y + 1}`, start)).toBe(`↓ ${x},${y + 1}`);
+    expect(shortLabelOf(`MOVE ${id} ${x} ${y - 1}`, start)).toBe(`↑ ${x},${y - 1}`);
+    expect(shortLabelOf(`MOVE ${id} ${x - 1} ${y}`, start)).toBe(`← ${x - 1},${y}`);
+    expect(shortLabelOf(`MOVE ${id} ${x + 1} ${y}`, start)).toBe(`→ ${x + 1},${y}`);
+    expect(shortLabelOf('MOVE 9999 1 1', start)).toBe('→ 1,1');
+    expect(shortLabelOf('TRAIN 2 0 1', start)).toBe('0,1');
+    expect(shortLabelOf(' WAIT ', start)).toBe('WAIT');
   });
 
   it('reads the cell a command aims at', () => {
@@ -254,5 +285,83 @@ describe('preview sequencing', () => {
     sequencer.ask('a');
     await tick();
     expect(delivered).toEqual(['error']);
+  });
+});
+
+describe('what can be done', () => {
+  const frame = emptyFrame();
+  frame.gold = [5, 0];
+  const choices = choicesOf({
+    frame,
+    commands: [],
+    legal: ['MOVE 1 2 0', 'MOVE 2 3 3'],
+    short: ['TRAIN 1 0 1'],
+    far: [[5, 5]],
+  });
+
+  it('gives the cells a unit can move to', () => {
+    expect(destinationsOf(choices, 1)).toEqual([[2, 0]]);
+    expect(destinationsOf(choices, null)).toEqual([]);
+    expect(destinationsOf(null, 1)).toEqual([]);
+  });
+
+  it('says why a cell offers nothing', () => {
+    expect(noActionNote(frame, 0, [0, 1], choices)).toBe(
+      'Not enough gold to train or build at (0, 1).',
+    );
+    expect(noActionNote(frame, 0, [5, 5], choices)).toBe(
+      'Nothing to do at (5, 5): train on land joined to your HQ, or next to it.',
+    );
+    expect(noActionNote(frame, 0, [4, 4], choices)).toBe(
+      'Nothing to do at (4, 4): it cannot be taken.',
+    );
+    // Without the preview's lists, the picker opens as before.
+    expect(noActionNote(frame, 0, [5, 5], null)).toBeNull();
+  });
+
+  it('warns of debt, except on the last turn, and says when the army died of it', () => {
+    const army = [{ id: 1, owner: 0 as const, level: 3 as const, x: 1, y: 0 }];
+    const broke: IceAndFireFrame = { ...emptyFrame(), gold: [2, 0], income: [-13, 0], units: army };
+    expect(debtWarning({ ...broke, units: [] }, 0)).toBeNull();
+    expect(debtWarning(broke, 0)).toBe(
+      'Gold 2, income -13: all your units die next turn, unless your income rises.',
+    );
+    expect(debtWarning({ ...broke, income: [-2, 0] }, 0)).toBeNull();
+    expect(debtWarning({ ...broke, turn: 100 }, 0)).toBeNull();
+    const died: IceAndFireFrame = {
+      ...broke,
+      units: [],
+      gold: [0, 0],
+      last: {
+        seat: 1,
+        answer: 'WAIT',
+        moved: [],
+        trained: [],
+        built: [],
+        removed: [{ id: 1, owner: 0, level: 3, x: 1, y: 0 }],
+      },
+    };
+    expect(debtDeaths(died, 0)).toBe('Your gold ran out: all your units died.');
+    expect(debtDeaths({ ...died, income: [1, 0] }, 0)).toBeNull();
+    expect(opponentNews(died, 0)).toBe('Blue: no action. Turn 1, your turn.');
+    expect(opponentNews(died, 1)).toBe('');
+  });
+
+  it('replaces the refused actions of a unit or a cell, and brings back a cleared list', () => {
+    let list = emptyList();
+    for (const text of ['MOVE 1 0 0', 'TRAIN 1 5 5', 'MOVE 2 0 0']) {
+      list = listReducer(list, { type: 'add', text });
+    }
+    const reply = {
+      frame,
+      commands: list.entries.map((entry) => ({ text: entry.text, ok: false })),
+    };
+    expect(replacedBy('MOVE 1 2 0', list.entries, reply)).toEqual([1]);
+    expect(replacedBy('BUILD TOWER 5 5', list.entries, reply)).toEqual([2]);
+    expect(replacedBy('MOVE 3 5 5', list.entries, reply)).toEqual([]);
+    expect(replacedBy('MOVE 1 2 0', list.entries, null)).toEqual([]);
+    const cleared = listReducer(list, { type: 'clear' });
+    expect(cleared.entries).toEqual([]);
+    expect(listReducer(cleared, { type: 'undo' }).entries).toEqual(list.entries);
   });
 });

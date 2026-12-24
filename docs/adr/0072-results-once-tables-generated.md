@@ -1,6 +1,6 @@
 # 0072. Results are written once, in the journal entry, and the tables are generated
 
-- Status: accepted (owner, 2026-12-23)
+- Status: accepted (owner, 2026-12-23); decision 2 superseded by [0075](0075-one-page-readmes-details-in-guides.md) for the page that holds the table of releases
 - Date: 2026-12-23
 - Supersedes: [0062](0062-small-gains-wait-for-the-next-release.md) decision 4, for what an entry says once its gain has shipped
 - Completes: [0036](0036-ranks-optional.md) decision 2 and [0047](0047-codingame-api.md) decision 5 (how a rank reaches the game's README)

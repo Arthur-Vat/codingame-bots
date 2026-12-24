@@ -214,7 +214,7 @@ test('a takeback keeps one turn fewer in a friend game', async ({ page }) => {
     human_moves: humanMoves(f2),
   });
   await page.goto('/#/game/uttt/ab12');
-  await page.getByRole('button', { name: '↶ Takeback' }).click();
+  await page.getByRole('button', { name: 'Takeback', exact: true }).click();
   await expect.poll(() => mock.posts).toEqual([{ path: '/takeback', body: { turns: 2 } }]);
   await expect(page.getByRole('img', { name: 'row 5 column 0 X' })).toHaveCount(0);
 });
@@ -250,9 +250,9 @@ test('a takeback against the computer removes the reply too, and resigning is th
   );
   await page.goto('/#/game/uttt/ab12');
   await expect(page.getByTestId('clock-0')).toHaveText('0.1 s');
-  await page.getByRole('button', { name: '↶ Takeback' }).click();
+  await page.getByRole('button', { name: 'Takeback', exact: true }).click();
   await expect.poll(() => mock.posts).toEqual([{ path: '/takeback', body: { turns: 1 } }]);
-  await page.getByRole('button', { name: '⚑ Resign' }).click();
+  await page.getByRole('button', { name: 'Resign', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm resign' }).click();
   await expect.poll(() => mock.posts.length).toBe(2);
   expect(mock.posts[1]).toEqual({ path: '/end', body: { seat: 1, reason: 'resign' } });
@@ -773,7 +773,7 @@ test('resigning takes a second click, and the question goes away', async ({ page
     result: { winner: 0, end: { kind: 'resigned', seat: 1 } },
   });
   await page.goto('/#/game/uttt/ab12');
-  const resign = page.getByRole('button', { name: '⚑ Resign' });
+  const resign = page.getByRole('button', { name: 'Resign', exact: true });
   const confirm = page.getByRole('button', { name: 'Confirm resign' });
 
   await resign.click();
@@ -938,4 +938,32 @@ test('a game won with three small boards in a row has a dashed line through them
   await page.reload();
   await expect(page.getByRole('img', { name: 'row 4 column 4 X' })).toBeVisible();
   await expect(lines).toHaveCount(0);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
+
+  test('the menu opened while a game loads stays open once it has', async ({ page }) => {
+    const seats = [human('Player 1'), bot('uttt-v010')];
+    const mock = await mockApi(page, session({ seats, status: 'rewinding', to_act: [] }));
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('**/api/sessions/ab12', async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await page.goto('/#/game/uttt/ab12');
+    const options = page.getByRole('button', { name: 'Options' });
+    await options.click();
+    await expect(options).toHaveAttribute('aria-expanded', 'true');
+    answer();
+    // The game is there, and then its bot, which had to play its turns again.
+    await expect(page.getByText('uttt-v010').first()).toBeVisible();
+    await expect(options).toHaveAttribute('aria-expanded', 'true');
+    mock.current = session({ seats });
+    await expect(page.getByRole('button', { name: 'play row 4 column 4' })).toBeVisible();
+    await expect(options).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('button', { name: 'New game' }).filter({ visible: true }).first().click();
+    await expect(setupMenu(page)).toBeVisible();
+  });
 });

@@ -217,6 +217,16 @@ impl GameState {
             return Next::Over;
         }
         let (live, _) = self.position(game);
+        self.settle_at(&live)
+    }
+
+    /// [`settle`](GameState::settle) for a caller that has the
+    /// [`position`](GameState::position) already: replaying a long game is
+    /// costly.
+    pub fn settle_at(&mut self, live: &LiveGame) -> Next {
+        if self.result.is_some() {
+            return Next::Over;
+        }
         if let Some(outcome) = live.outcome() {
             let winner = match outcome {
                 Outcome::Win(seat) => Some(seat),
@@ -242,8 +252,14 @@ impl GameState {
     /// Plays the answer of `seat`. A move the rules reject loses the game
     /// for `seat`, and the turn is kept in the record.
     pub fn apply_answer(&mut self, game: &dyn StudioGame, answer: RecordedAnswer) {
+        let (live, _) = self.position(game);
+        self.apply_answer_at(live, answer);
+    }
+
+    /// [`apply_answer`](GameState::apply_answer) for a caller that has the
+    /// [`position`](GameState::position) already.
+    pub fn apply_answer_at(&mut self, mut live: LiveGame, answer: RecordedAnswer) {
         let seat = answer.seat;
-        let (mut live, _) = self.position(game);
         match live.play(vec![answer.clone()]) {
             Ok(()) => self.turns.push(vec![answer]),
             Err(invalid) => {
@@ -279,9 +295,15 @@ impl GameState {
     /// The frames of the first `valid` turns; the start position if those
     /// turns do not replay.
     pub fn frames(&self, game: &dyn StudioGame, valid: usize) -> Vec<Value> {
+        self.frames_from(game, valid, 0)
+    }
+
+    /// The [`frames`](GameState::frames) from frame `from` on, for a caller
+    /// that holds the earlier ones.
+    pub fn frames_from(&self, game: &dyn StudioGame, valid: usize, from: usize) -> Vec<Value> {
         let setup = self.setup();
-        game.frames(&setup, &self.turns[..valid])
-            .or_else(|_| game.frames(&setup, &[]))
+        game.frames_from(&setup, &self.turns[..valid], from)
+            .or_else(|_| game.frames_from(&setup, &[], from))
             .unwrap_or_default()
     }
 

@@ -474,7 +474,8 @@ detail() { # detail <body file>
     text="curl: $(head -n 1 "$scratch/curl-err")"
   fi
   if [[ -f $1 ]]; then
-    hint="$(jq -r '.hint // .message // .error // empty' "$1" 2>/dev/null | head -n 1 || true)"
+    # The rule that refused (`code`), what it says, then what to do next.
+    hint="$(jq -r '[.code, .detail, (.hint // .message // .error)] | map(select(type == "string" and . != "") | split("\n")[0]) | join("; ")' "$1" 2>/dev/null || true)"
     [[ -z $hint ]] || text+="${text:+; }$hint"
   fi
   [[ -z $text ]] || printf ' (%s)' "$text"
@@ -768,7 +769,7 @@ await_test_game() { # await_test_game <test game id>
 tg_outcome="" tg_message="" tg_test_id=null tg_seconds=0
 play_once() { # play_once <body file>
   local busy=0 id st polls=0 t0 slug fl awaited
-  tg_outcome=retry tg_message="" tg_test_id=null tg_seconds=0
+  tg_outcome=retry tg_message="" tg_code="" tg_test_id=null tg_seconds=0
   while :; do
     # Before every start: the deadline, then the floor of the day's quota.
     if past_deadline; then
@@ -825,6 +826,15 @@ play_once() { # play_once <body file>
         tg_outcome=rejected
         tg_message="$(jq -r '.code // .error // "request-rejected"' "$scratch/tg.json" 2>/dev/null || true)"
         [[ -n $tg_message ]] || tg_message="request-rejected"
+        return 0
+        ;;
+      422)
+        # A rule rejected the request, and would again at once: no other
+        # attempt. It counts among the failures in a row that stop a run, and a
+        # later resume plays the game again.
+        tg_outcome=refused
+        tg_code="$(jq -r '.code // empty' "$scratch/tg.json" 2>/dev/null || true)"
+        tg_message="the test game request answered 422$(detail "$scratch/tg.json")"
         return 0
         ;;
       *)
@@ -1301,8 +1311,21 @@ run_batch() {
 
 # --- replay ---
 
+# CodinGame drops our old games (docs/CODINGAME.md): asked to replay one, it
+# answers with this code, "Game not found". That is no failure. For a game that
+# ended less than GONE_DAYS days ago it is one: CodinGame still has those.
+readonly GAME_GONE=ERROR_548 GONE_DAYS=7
+
+# is_old <i>: whether candidate i ended more than GONE_DAYS days ago.
+is_old() {
+  local ended
+  ended="$(jq -r --argjson i "$1" '.[$i].ended_at // empty' "$scratch/candidates.json")"
+  [[ -n $ended ]] && ended="$(date -u -d "$ended" +%s 2>/dev/null)" &&
+    (($(now_epoch) - ended > GONE_DAYS * 86400))
+}
+
 run_replay() {
-  local names_json="[]" names_arr=() count i gid opp result stored=0 failed_games=0 streak=0
+  local names_json="[]" names_arr=() count i gid opp result stored=0 failed_games=0 streak=0 gone=0 gone_streak=0
   if [[ -n $max_hours ]]; then
     deadline=$(($(now_epoch) + $(awk -v h="$max_hours" 'BEGIN { printf "%d", h * 3600 }')))
   fi
@@ -1351,10 +1374,20 @@ run_replay() {
         "$(jq -nc --argjson g "$gid" --arg r "$release" '{replay_of: $g, release: $r}')" null; then
       stored=$((stored + 1))
       streak=0
+      gone_streak=0
       publish_what="replay $release, $(plural "$stored" game)"
       result="$(result_of "$out/logs/$rec_id.json")"
       echo "replay of $gid: vs $opp, $result, ${tg_seconds} s, quota left ${quota_remaining:-?}"
+    elif [[ $pg_outcome == failed && $tg_code == "$GAME_GONE" ]] && is_old "$i"; then
+      gone=$((gone + 1))
+      gone_streak=$((gone_streak + 1))
+      echo "replay of $gid: vs $opp, CodinGame no longer has this game ($pg_message)"
+      if ((gone_streak >= 3 && i + 1 < count)); then
+        echo "stopping: CodinGame no longer has these 3 games, and the $(plural $((count - i - 1)) game) left ended before them"
+        break
+      fi
     else
+      gone_streak=0
       [[ $pg_outcome == "done" ]] && pg_message="$rec_err"
       failed_games=$((failed_games + 1))
       echo "replay of $gid: vs $opp, FAILED after $pg_attempts attempts: $pg_message, quota left ${quota_remaining:-?}"
@@ -1365,7 +1398,7 @@ run_replay() {
       fi
     fi
   done
-  echo "replayed: $stored, failed: $failed_games"
+  echo "replayed: $stored, failed: $failed_games$( ((gone == 0)) || echo ", no longer there: $gone")"
   ((failed_games == 0)) || exit_status=1
 }
 

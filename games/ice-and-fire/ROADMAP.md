@@ -7,7 +7,7 @@ The state of this game in the new-game lifecycle ([playbook](../../docs/NEW_GAME
 
 | # | Stage | Status | Gate: the owner's answer |
 | --- | --- | --- | --- |
-| 1 | Intake | Done (2026-10-17) | Facts in [README.md](README.md), #157 merged; "Merge 157 and go on" (2026-10-17) |
+| 1 | Intake | Done (2026-10-17) | Facts in [guides/facts.md](guides/facts.md), #157 merged; "Merge 157 and go on" (2026-10-17) |
 | 2 | Rules | Done (2026-10-17) | [RULES.md](RULES.md), #158 merged; "Merge #158, go on" (form, 2026-10-17) |
 | 3 | Model | Done (2026-10-17) | [MODEL.md](MODEL.md), #159 merged; "Merge #159" (form, 2026-10-17) |
 | 4 | Framework gaps | Done (2026-10-17) | [ADR 0039](../../docs/adr/0039-ice-and-fire-maps-and-studio.md) merged (#160); "Merge #160" (form, 2026-10-17) |
@@ -61,7 +61,12 @@ Iteration: one experiment per pull request ([journal](journal/README.md)).
 - [x] E060, idle units, after an analysis of income, upkeep and units in v024's and v025's CodinGame games (units that walk to free land, as the top 1's do): each unit costs its side 2 for every step beyond the first to the nearest cell not its side's, up to 4 steps, as `ice-and-fire-v026` through the SPRT against v025: accepted, +59.2 Elo ([E060](journal/E060-idle-units.md), #332)
 - [x] E067, game turn 7 played by the search, after an analysis of v025's and v026's CodinGame games against the top 5 in both seats (E065, a two-turn check of the final choice, and E066, blocked units, dropped): the opening ends at game turn 6 at the latest, as `ice-and-fire-v027` through the SPRT against v026: accepted, +32.7 Elo ([E067](journal/E067-turn-seven.md), #344)
 - [x] E076, fall back and guard, after an analysis of v029's and v030's CodinGame games against zasmu's first contacts (E075, towers just in time, dropped, #376): a unit on a cell the enemy can reach steps along the border and a tower goes on the cell it leaves, and E073's goal counts until game turn 14, as `ice-and-fire-v031` through the SPRT against v030: accepted, +11.7 Elo ([E076](journal/E076-fall-back.md), #375)
-- [ ] The frontline plan, the owner's three goals of 2026-11-20 (a frontline unit per objective, the race for the centre, room for the back line), in eight steps ([research/codingame/2026-11-20-frontline-plan.md](research/codingame/2026-11-20-frontline-plan.md)): Step 1 done, the goals measured in the games against zasmu with `codingame-roles` (no bot change; [research/codingame/2026-11-20-roles-step1.md](research/codingame/2026-11-20-roles-step1.md)); Steps 2 and 3 done, switched off (`bots/plan/src/strategy`, the plan bot's analysis mode `strategy`): objectives valued by the land the side gains, ranked without a cut, a race of both sides' arrivals that names the first holder of 74 to 78% of the objectives in the games against zasmu, roles kept between turns with one training per cell within the gold; Step 4 (E077, [journal](journal/E077-strategic-turn.md)) parked after two screening rounds: the strategic turn's steps opened cut-offs (fixed by roles only for units the enemy cannot reach and a safe-step filter; leader +14.8 on one seed, unconfirmed), and the race is mostly decided before game turn 7; Step 7 (E080, the opening by roles) in progress, on the owner's choice. E081 (2026-11-21), found on E080's boards: the shape term counts only joints within 3 steps of the enemy, so the search no longer trains units behind its lines (`ice-and-fire-v032`, SPRT +51.4 over v031; [journal](journal/E081-reachable-joints.md))
+- [ ] The frontline plan, the owner's three goals of 2026-11-20 (a frontline unit per objective, the race for the centre, room for the back line), in eight steps ([research/codingame/2026-11-20-frontline-plan.md](research/codingame/2026-11-20-frontline-plan.md)):
+  - Step 1 done, the goals measured in the games against zasmu with `codingame-roles` (no bot change; [research/codingame/2026-11-20-roles-step1.md](research/codingame/2026-11-20-roles-step1.md));
+  - Steps 2 and 3 done, switched off (`bots/plan/src/strategy`, the plan bot's analysis mode `strategy`): objectives valued by the land the side gains, ranked without a cut, a race of both sides' arrivals that names the first holder of 74 to 78% of the objectives in the games against zasmu, roles kept between turns with one training per cell within the gold;
+  - Step 4 (E077, [journal](journal/E077-strategic-turn.md)) parked after two screening rounds: the strategic turn's steps opened cut-offs (fixed by roles only for units the enemy cannot reach and a safe-step filter; leader +14.8 on one seed, unconfirmed), and the race is mostly decided before game turn 7;
+  - Step 7 (E080, the opening by roles) in progress, on the owner's choice.
+  - E081 (2026-11-21), found on E080's boards: the shape term counts only joints within 3 steps of the enemy, so the search no longer trains units behind its lines (`ice-and-fire-v032`, SPRT +51.4 over v031; [journal](journal/E081-reachable-joints.md))
 
 Approach and first bot: the list in the [playbook](../../docs/NEW_GAME.md).
 
@@ -82,17 +87,17 @@ Referee and engine: the list in the [playbook](../../docs/NEW_GAME.md).
 - [x] Readable referee and map generator (#161)
 - [x] Map generator reproducing the source's maps ([ADR 0041](../../docs/adr/0041-ice-and-fire-source-maps-from-a-spec.md)), checked against maps printed by the source
 - [x] A fast, standard-library engine; parity tests against the referee on many random games; property tests (#162)
-- [x] A speed baseline in the game's README (`cargo run --release -p ice-and-fire-engine --example speed`)
+- [x] A speed baseline ([guides/speed.md](guides/speed.md)) (`cargo run --release -p ice-and-fire-engine --example speed`)
 - [x] One bot per league (`wood3`, `wood2`, `wood1`, `bronze`) to climb to Bronze, where the `rules-check` bot can run (owner: never played the game, and one bot per league, 2026-10-17)
 - [x] A `rules-check` bot (skill `rules-check`), written (`bots/rules-check/`)
-- [x] Each league's bot against the source's boss of that league, run outside the repository: 200 of 200 games won in each league ([README.md](README.md#bots), 2026-10-19)
+- [x] Each league's bot against the source's boss of that league, run outside the repository: 200 of 200 games won in each league ([guides/bots.md](guides/bots.md), 2026-10-19)
 - [x] The `rules-check` bot pasted by the owner on CodinGame in Bronze, where the full rules apply: 4 games as red and blue, 0 differences, the longest 95 turns and 4,045 checks; the maps CodinGame sent hold every map fact of RULES.md (2026-10-19)
 
 Arena and baseline bots: the list in the [playbook](../../docs/NEW_GAME.md).
 
 - [x] The game's arena binary (`arena/`) and `evaluation.env`
 - [x] Baseline bots: `random` (the anchor of the ratings) and the greedy `bronze`; a first-valid bot is not needed, since `wait` is always valid (the checklist's "first valid, random, greedy")
-- [x] The game's numbers from the arena: seat advantage, game length, draw rate, and how the SPRT's seeds are drawn ([README.md](README.md#numbers))
+- [x] The game's numbers from the arena: seat advantage, game length, draw rate, and how the SPRT's seeds are drawn ([guides/facts.md](guides/facts.md#numbers))
 - [x] CI: `ci.sh` plays the arena's games and the evaluation controls (`scripts/ci-scopes.sh` picks up the game's folder by itself)
 - [x] The owner's gate: a pull request for stage 6 merged (#166)
 

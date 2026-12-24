@@ -155,6 +155,11 @@
   stroke-width: 0.14px;
 }
 
+/* The marks of the turn's earlier actions, under those of the action shown. */
+.earlier {
+  opacity: 0.35;
+}
+
 .built {
   fill: none;
   stroke: var(--mark);
@@ -253,6 +258,31 @@
   fill: #fff;
 }
 
+/* Where the selected unit can go: a ringed dot, seen on any ground, without colour too. */
+.target {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 0.07px;
+  pointer-events: none;
+}
+
+.iaf-theme-lost {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  top: 56px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--panel, #262421);
+  border: 1px solid #ff8a7f;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
 .iaf-picker {
   position: absolute;
   z-index: 3;
@@ -262,8 +292,8 @@
   padding: 6px;
   background: var(--panel, #262421);
   border: 1px solid var(--line, #3a3835);
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   font-size: 13px;
 }
 
@@ -284,13 +314,15 @@
 }
 
 .iaf-picker .pick {
-  min-width: 150px;
-  min-height: 40px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 4px 10px;
-  border-radius: 4px;
+  min-width: 176px;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  column-gap: 8px;
+  align-items: center;
+  text-align: left;
+  padding: 4px 10px 4px 6px;
+  border-radius: 10px;
   border: 1px solid var(--line, #3a3835);
   background: var(--panel-2, #2f2d2a);
   color: var(--fg-strong, #e8e6e3);
@@ -307,7 +339,14 @@
   cursor: not-allowed;
 }
 
+.iaf-picker .pick img {
+  grid-row: 1 / 3;
+  width: 34px;
+  height: 34px;
+}
+
 .iaf-picker .pick-label {
+  align-self: end;
   font-weight: 600;
 }
 
@@ -320,14 +359,23 @@
 }
 
 .iaf-picker .pick-detail {
+  align-self: start;
   color: var(--muted, #8b8885);
   font-size: 12px;
+}
+
+.iaf-picker .pick-detail em {
+  display: block;
+  font-style: normal;
 }
 
 .iaf-picker .close {
   min-width: 0;
   min-height: 28px;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto;
+  justify-content: center;
+  padding: 0;
 }
 
 /* The turn panel, beside the board. */
@@ -360,43 +408,108 @@
 }
 
 .turn-list li {
+  flex: none;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px 8px;
-  padding: 4px 6px;
+  margin: 0;
+  padding: 0;
   background: var(--panel-2, #2f2d2a);
-  border-radius: 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
 }
 
-.turn-list .cmd {
-  font-family: var(--mono, ui-monospace, Consolas, monospace);
-  font-size: 11px;
+.turn-list li.refused {
+  border-color: rgba(255, 107, 94, 0.6);
+}
+
+.turn-list li.checking .what {
+  opacity: 0.6;
+}
+
+.turn-list button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+/* The list scrolls, and would cut a focus ring drawn outside its buttons. */
+.turn-list button:focus-visible {
+  outline-offset: -2px;
+}
+
+.turn-list .what {
+  min-width: 0;
+  min-height: 38px;
+  padding: 2px 4px 2px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-strong, #e8e6e3);
+  font-weight: 600;
+  text-align: left;
+}
+
+.turn-list .what img {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+/* The short label is a phone's (app.css). */
+.turn-list .short {
+  display: none;
+}
+
+.turn-list .drop {
+  width: 36px;
+  min-height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   color: var(--muted, #8b8885);
+}
+
+.turn-list .drop:hover {
+  color: var(--fg-strong, #e8e6e3);
 }
 
 .turn-list .reason {
   grid-column: 1 / -1;
-  color: #ff6b5e;
+  padding: 0 10px 8px;
+}
+
+.turn-panel .reason,
+.turn-list .bad {
+  color: #ff8a7f;
 }
 
 .turn-list .ok {
   color: #7fd17f;
 }
 
-.turn-list .bad {
-  color: #ff6b5e;
+/* With nothing to say it takes no room, not even the gap. */
+.turn-panel .guide:empty {
+  position: absolute;
 }
 
-.turn-list button {
-  min-width: 32px;
-  min-height: 32px;
-  border-bottom: 0;
-  background: transparent;
+.turn-panel .debt {
+  margin: 0;
+  color: #ff8a7f;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
-.turn-list button:hover {
-  background: var(--line, #3a3835);
+/* The list says its refusals itself where it has the room (a phone's has not: app.css). */
+.turn-panel .refusal {
+  display: none;
+}
+
+.turn-panel .guide {
+  margin: 0;
+  color: var(--muted, #8b8885);
+  line-height: 1.4;
 }
 
 .turn-panel .row {
@@ -407,16 +520,15 @@
 
 .turn-panel .row .btn {
   min-height: 40px;
-}
-
-.turn-panel .note {
-  color: var(--muted, #8b8885);
-  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 /* On a phone the map takes the whole width, and the strip its own line above it: the component is no
    longer square, and nor is the slot that holds it. */
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1000px) and (max-height: 520px) {
   .iaf {
     aspect-ratio: auto;
     grid-template-rows: auto auto;

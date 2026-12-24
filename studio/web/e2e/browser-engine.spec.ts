@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { arenaRow, serveArena } from './arena';
-import { chooseMode, pageHeights, setupMenu, type SetupMode } from './fixtures';
+import { chooseMode, setupMenu, type SetupMode } from './fixtures';
+import { ORIGIN } from './origin';
+import { releasesOf } from './releases';
 import { gameFile } from './uttt-game';
 
 // The browser engine as GitHub Pages serves it: static files from `npm run preview`, which has
@@ -33,7 +35,7 @@ const cells = (page: Page): Locator => page.getByRole('button', { name: /^play r
 
 /** Resigning asks twice: the button, then its confirmation. */
 async function resign(page: Page) {
-  await page.getByRole('button', { name: '⚑ Resign' }).click();
+  await page.getByRole('button', { name: 'Resign', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm resign' }).click();
 }
 
@@ -64,7 +66,7 @@ test('the page becomes cross-origin isolated after one reload, and says which en
   // The games and their releases come from the WebAssembly files, newest first.
   const card = page.getByRole('link', { name: /Ultimate Tic-Tac-Toe/ });
   await expect(card).toBeVisible();
-  await expect(card).toContainText('18 releases');
+  await expect(card).toContainText(`${releasesOf('uttt').length} releases`);
 });
 
 test('a friend game is played in the browser, by the Rust rules', async ({ page }) => {
@@ -79,7 +81,7 @@ test('a friend game is played in the browser, by the Rust rules', async ({ page 
   await expect(page.getByRole('img', { name: 'row 4 column 5 O' })).toBeVisible();
   await expect(moves(page)).toHaveCount(2);
 
-  await page.getByRole('button', { name: '↶ Takeback' }).click();
+  await page.getByRole('button', { name: 'Takeback', exact: true }).click();
   await expect(moves(page)).toHaveCount(1);
   await expect(cells(page)).toHaveCount(8);
 
@@ -111,7 +113,7 @@ test('against uttt-v001 in fixed mode: two moves, a takeback that replays the bo
   const bots = await moves(page).allTextContents();
 
   // The takeback restarts the bot and replays its answers: the same ones, or the game fails.
-  await page.getByRole('button', { name: '↶ Takeback' }).click();
+  await page.getByRole('button', { name: 'Takeback', exact: true }).click();
   await expect(moves(page)).toHaveCount(2, { timeout: 60_000 });
   await expect(cells(page).first()).toBeVisible({ timeout: 60_000 });
   expect(await moves(page).allTextContents()).toEqual(bots.slice(0, 2));
@@ -373,7 +375,7 @@ test.describe('the arena games (ADR 0031)', () => {
     const listed = page.getByTestId('history-row');
     await expect(listed).toHaveCount(2);
     // Relative to the page: the site's own folder, nothing from github.io.
-    expect(arena.requests).toEqual(['http://127.0.0.1:4173/arena-games/index.json']);
+    expect(arena.requests).toEqual([`${ORIGIN}/arena-games/index.json`]);
     await expect(page.getByLabel('Source')).toHaveCount(0);
     await expect(page.getByLabel('Load game files')).toHaveCount(0);
 
@@ -411,7 +413,7 @@ test.describe('the arena games (ADR 0031)', () => {
     await expect(page).toHaveURL(new RegExp(`#/game/uttt/analysis/arena/${id}$`));
     await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
     await expect(page.getByTestId('result').filter({ visible: true })).toBeVisible();
-    expect(arena.requests.at(-1)).toBe(`http://127.0.0.1:4173/arena-games/records/${id}.json`);
+    expect(arena.requests.at(-1)).toBe(`${ORIGIN}/arena-games/records/${id}.json`);
 
     // Save copies it to my games, as a game of the studio like any other.
     await page.getByRole('button', { name: 'Save to history' }).click();
@@ -476,7 +478,8 @@ test.describe('the engine on the analysis board (the real analysis program, in a
     await openGame(page, 8);
     const panel = page.getByTestId('engine-panel');
     const lines = panel.getByTestId('engine-line');
-    await expect(panel.getByText('uttt-v018 engine')).toBeVisible();
+    const engine = `${releasesOf('uttt')[0]} engine`;
+    await expect(panel.getByText(engine)).toBeVisible();
 
     // The engine is on by default: a line with its chip, the bar and the stat line appear.
     await expect(lines).toHaveCount(1, { timeout: 60_000 });
@@ -528,7 +531,7 @@ test.describe('the engine on the analysis board (the real analysis program, in a
     expect(await panel.getByTestId('engine-stat').textContent()).not.toBe(stopped);
 
     // The switch turns it off, and it stays off after a reload.
-    await panel.getByRole('checkbox', { name: 'uttt-v018 engine' }).uncheck();
+    await panel.getByRole('checkbox', { name: engine }).uncheck();
     await expect(lines).toHaveCount(0);
     await expect(page.getByTestId('evalbar')).toHaveCount(0);
     await expect(page.getByTestId('eval-chart')).toHaveCount(0);
@@ -573,7 +576,7 @@ test.describe('the engine on the analysis board (the real analysis program, in a
     await expect(lines).toHaveCount(1, { timeout: 60_000 });
   });
 
-  test('the chart fills in the background and jumps to the frame clicked; the page scrolls to it', async ({
+  test('the chart fills in the background and jumps to the frame clicked; it is in view', async ({
     page,
   }) => {
     test.setTimeout(240_000);
@@ -581,17 +584,15 @@ test.describe('the engine on the analysis board (the real analysis program, in a
     await openGame(page, 8);
     const chart = page.getByTestId('eval-chart');
     await expect(chart).toBeVisible();
-    // The window shows the board and its playback bar; the chart is below, and the page scrolls to it.
-    const heights = await pageHeights(page);
-    expect(heights.scroll).toBeGreaterThan(heights.inner);
+    // The window shows the board, its playback bar and the chart, without scrolling.
+    const shownChart = await chart.boundingBox();
+    expect(shownChart!.y + shownChart!.height).toBeLessThanOrEqual(730);
     const squares = await shownOnly(page.locator('.uttt-board')).boundingBox();
     const playback = await page.getByTestId('playback').boundingBox();
     expect(playback!.y + playback!.height).toBeLessThanOrEqual(730);
     expect(squares!.y + squares!.height).toBeLessThanOrEqual(730);
 
     await expect(page.getByTestId('chart-pending')).toHaveCount(0, { timeout: 180_000 });
-    await chart.scrollIntoViewIfNeeded();
-    expect(await page.evaluate<number>('window.scrollY')).toBeGreaterThan(0);
     const plot = await chart.locator('svg').boundingBox();
     await page.mouse.click(plot!.x + plot!.width * 0.5, plot!.y + plot!.height / 2);
     await expect(page.getByRole('button', { name: '4 2' })).toHaveAttribute('aria-current', 'true');

@@ -2,7 +2,7 @@
 # The steps of the study workflow (.github/workflows/study.yml): a research
 # computation on the repository's own code, too long for a session, split over
 # runners, its results committed to a branch claude/study/<run id> since
-# sessions cannot download artifacts. Only the studies listed below run, each
+# artifacts expire after a week. Only the studies listed below run, each
 # with arguments checked by its own rules. It writes nothing to GitHub itself:
 # the workflow's last step commits what `collect` wrote. It also runs locally.
 #
@@ -15,7 +15,7 @@
 # environment: STUDY (a study below), REF (a commit SHA of 7 to 40 hexadecimal
 # digits, a branch or a tag of this repository, whose tree holds the study's
 # code), ARGS (the study's arguments, separated by spaces) and SHARDS (1 to
-# 20); ARGS may hold only letters, digits, spaces and , / . _ = -. A bad input is an `::error` annotation and exit status 1. Prints, also
+# 60); ARGS may hold only letters, digits, spaces and , / . _ = -. A bad input is an `::error` annotation and exit status 1. Prints, also
 # to $GITHUB_OUTPUT: matrix (a JSON array of the shard numbers), study, sha
 # (REF resolved), ref, args (as checked) and shards.
 #
@@ -56,7 +56,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 readonly STUDIES="oracle net"
-readonly MAX_SHARDS=20
+# More shards than machines: they run in turn, in parts of about 20 minutes
+# (ADR 0076).
+readonly MAX_SHARDS=60
 readonly WORD_RE='^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$'
 # The most minutes a shard's study runs: the workflow's job allows 330, and
 # the build and the upload need the rest. The environment may lower it.

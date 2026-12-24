@@ -4,13 +4,16 @@ date: 2026-12-20
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: "Rating each plan first against the remembered reply that refuted the plan rated before it passes the same plans in fewer evaluations; v046's turns are bound by the time, so the evaluations saved buy more climbs and beat `ice-and-fire-v045` by more than v046 does."
+short: "Rating each plan first against the reply that refuted the plan before passes the same plans in fewer evaluations (7.0% fewer instructions) and, with turns bound by the time, beats `ice-and-fire-v045` by more than v046"
 change: "`KILLER_FIRST`: a plan's rating tries first the memory's reply that last brought a plan's score to or below the bound, then the others in the memory's order (off before E215)."
 release: ice-and-fire-v046
+shipped_with: E199
 sprt: accepted
 elo: +52.5 [+28.2, +77.3]
 pairs: 320
 full_time: +52.5 [+28.2, +77.3]
-decision: promoted
+screening: "kf +37.7 against E213's control +36.4 on the same maps (1,600 pairs), +38.2 against +35.1 on other maps (E216)"
+decision: promoted (#499)
 cg_rank: none
 ---
 ## Why

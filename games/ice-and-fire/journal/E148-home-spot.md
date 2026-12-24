@@ -4,12 +4,14 @@ date: 2026-12-05
 pull_request: "#471"
 parent: ice-and-fire-v041
 hypothesis: The mine spot next to our HQ ((1, 0) for red, (10, 11) for blue) is still neutral at game turn 8 in about a third of v041's sides, and the search rarely takes it later; claiming it early, unless the game is already decided, gives a safe mine and beats ice-and-fire-v041.
+short: "Claiming the mine spot next to our HQ in the first ten game turns, unless the game is already decided, gives a safe mine and beats `ice-and-fire-v041`"
 change: "A rule before the search (`mines::home`), on the turn the bot plays only, from game turn `HOME_FROM` to `HOME_UNTIL`: while the spot next to our HQ is neutral, a level-1 unit is trained on it first, the search planning the rest of the turn; with `HOME_MINE`, the mine is also built on it once it is ours, active and empty. Nothing when the game is decided (`mines::decided`: either side leads by more than `HOME_MARGIN` = 8 active cells, or either can pay its chain to the other's HQ with its gold plus its income) or a lethal chain exists. Variants: game turns 1 to 10, 1 to 10 with the mine, 7 to 10 (after the opening), and a control with the rule off."
 release: none
 sprt: none
 elo: none
 pairs: none
 full_time: none
+screening: "level in seven screenings (claim added to the chosen plan: margin 15 +1.3, 30 −1.3, always −0.2; controls −8.9 to +3.0; 1,600 pairs each); the claim plays as intended on chosen positions, and the search already builds the mine on most spots it takes"
 decision: dropped
 cg_rank: none
 ---

@@ -4,12 +4,14 @@ date: 2026-10-16
 pull_request: "#149"
 parent: uttt-v016
 hypothesis: Output buckets by game phase as well as by target (30 instead of 10) let the network weigh the same accumulators differently in the opening, the middle game and the end, so it judges positions better at almost no cost in speed, and the bot is stronger.
+short: "Output buckets by game phase as well as target (30 instead of 10) let the network judge the opening, middle and end differently"
 change: None released. The NNUE's output bucket became the target plus 10 times the game's phase, by the number of closed small boards (0, 1 or 2, 3 or more), and the MCTS bot searched as `uttt-v016` does with the network of Train run 38883498642 (width 256, 30 buckets, 8 epochs on run 38799715918's data).
 release: none
 sprt: not run: no gain in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "the same error and move agreement as v016's network; -13.9 Elo at full time in local screening"
 decision: dropped
 cg_rank: none
 ---

@@ -12,7 +12,7 @@ Phases 0 to 3 built the framework and phase 4 the first real bot; phase 5 makes 
 | 5. Autonomy and workflow | Conventions, CI checks, project agents and skills, merge policy, arena and ratings | Every item below done (the owner dropped the one-week trial on 2026-10-09) | In progress (2026-10-09) |
 | 6. Studio | A Lichess-style app, local and on GitHub Pages: play a friend or any release, bot against bot, review with analysis, game history | The first version works on the owner's Windows computer; every item below done | Done (2026-10-13) |
 | 7. Second game | The new-game lifecycle ([ADR 0035](adr/0035-new-game-lifecycle.md)): playbook, stage skills, Ultimate Tic-Tac-Toe as the worked example; then a game the owner names, stage by stage | The owner passes each stage of that game; changes mostly inside the game folder | In progress (2026-10-13) |
-| Ongoing | Iterate every game toward Legend, then up the Legend ranking | | Ultimate Tic-Tac-Toe: Legend since 2026-10-07 (`uttt-v001`, 182 of 443); 59th with `uttt-v008` (2026-10-08); current release `uttt-v018` (2026-10-16), from the NNUE plan of [games/uttt/ROADMAP.md](../games/uttt/ROADMAP.md). A Code of Ice and Fire: Legend since 2026-10-31 (`ice-and-fire-v014`, 19th of 83); 2nd of 92 with `ice-and-fire-v033` (2026-11-27) and `ice-and-fire-v034` (score 32.55, 2026-11-28); 2nd of 93 with `ice-and-fire-v035` (score 32.11, 2026-11-29), `ice-and-fire-v036` (score 32.66, 2026-11-29) and `ice-and-fire-v037` (score 33.21, 2026-11-30) |
+| Ongoing | Iterate every game toward Legend, then up the Legend ranking | | Ultimate Tic-Tac-Toe: Legend since 2026-10-07 (`uttt-v001`, 182 of 443); 59th with `uttt-v008` (2026-10-08); current release `uttt-v018` (2026-10-16), from the NNUE plan of [games/uttt/ROADMAP.md](../games/uttt/ROADMAP.md). A Code of Ice and Fire: Legend since 2026-10-31 (`ice-and-fire-v014`, 19th of 83); 2nd of 92 with `ice-and-fire-v033` (2026-11-27) and `ice-and-fire-v034` (score 32.55, 2026-11-28); 2nd of 93 with `ice-and-fire-v035` (score 32.11, 2026-11-29), `ice-and-fire-v036` (score 32.66, 2026-11-29) and `ice-and-fire-v037` (score 33.21, 2026-11-30); 2nd of 105 with `ice-and-fire-v049` (score 36.67, the leader 37.04, 2026-12-24) |
 
 ## Phase 0: foundations
 
@@ -44,7 +44,7 @@ Phases 0 to 3 built the framework and phase 4 the first real bot; phase 5 makes 
 - [x] `uttt-engine`: bitboard position, move generation without allocation, random playouts; std only, bundled into bots
 - [x] Property tests on 2,000 random games and scenario tests for every rule
 - [x] Parity with the reference referee on 10,000 random games (valid actions, small-board winners, points, results)
-- [x] Speed baseline: about 440,000 random playouts per second on one thread ([games/uttt/README.md](../games/uttt/README.md)); CI reports it on every push
+- [x] Speed baseline: about 440,000 random playouts per second on one thread ([games/uttt/guides/speed.md](../games/uttt/guides/speed.md)); CI reports it on every push
 - [x] `wood` bot: perfect 3×3 tic-tac-toe, to leave Wood league, where Ultimate is not played yet
 - [x] `rules-check` bot: compares CodinGame's valid actions with the engine's every turn
 - [x] CI green on the Phase 2 pull request
@@ -94,7 +94,8 @@ Gate: every item below done. The one-week trial of daily scheduled sessions that
 - [x] Decision records carry a scope (`framework` or a game), and the index groups them by scope ([ADR 0022](adr/0022-scopes-and-names.md))
 - [x] Pull request titles name their scope (a game, or a framework area); a workflow labels pull requests by the paths they change and checks titles
 - [x] CI checks that indexes and status lines match the repository (releases, decision records, journal, training runs) and that relative links resolve; shellcheck and actionlint run in CI
-- [ ] Results written once, in the journal entry, with the journal's index and the README's release table generated from it (owner, 2026-12-23, [ADR 0072](adr/0072-results-once-tables-generated.md))
+- [x] Results written once, in the journal entry, with the journal's index and each game's table of releases generated from it (owner, 2026-12-23, [ADR 0072](adr/0072-results-once-tables-generated.md))
+- [x] READMEs of one page for people, their details in guides (owner, 2026-12-24, [ADR 0075](adr/0075-one-page-readmes-details-in-guides.md)): the root README, both games and the studio, the rules in the docs check, and a hook that reminds of documents (`scripts/docs-reminder.sh`)
 
 ### B. Agents, skills and the review loop
 
@@ -133,10 +134,10 @@ Background runs stay off until the owner turns them on.
 
 ### E. CI, fixed checks
 
-- [ ] Speed regression check (tier 5 of the evaluation pipeline): the pull request against `main` in the same job, to cancel the runner's noise
+- [x] Speed regression check (tier 5 of the evaluation pipeline): the pull request against `main` in the same job, to cancel the runner's noise (2026-12-24, `speed.yml`: a report, not a gate)
 - [x] CI scoped by area and game (owner, 2026-10-11, [ADR 0029](adr/0029-ci-scoped-by-area-and-game.md)): a pull request runs only the checks of what it changes, documentation-only ones included, behind aggregate required checks; the SPRT and the league run per game
 - [x] Agentic checks stay in Claude's sessions (owner's choice, 2026-10-09): no Claude job in GitHub Actions; none runs there (checked 2026-10-13)
-- [x] The docs check also verifies that the architecture lists every workflow and script, and the README every workflow (the README names scripts by area)
+- [x] The docs check also verifies that the architecture lists every workflow and script (and, until ADR 0075, the README every workflow)
 - [x] Shellcheck also lints the scripts' tests, `scripts/tests/*.sh` (owner, 2026-10-09)
 - [x] Every workflow's failures are reported as annotations with an excerpt of the output, readable without the job's log (owner, 2026-10-11)
 - [ ] Optional: commit subjects checked like pull request titles

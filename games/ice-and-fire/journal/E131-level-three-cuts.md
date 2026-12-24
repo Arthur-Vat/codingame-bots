@@ -4,12 +4,14 @@ date: 2026-11-30
 pull_request: "none: the dropped entry lands from a branch of main (ADR 0062)"
 parent: ice-and-fire-v037
 hypothesis: The opponent's level-3 cuts that our search misses are mostly found by our cut finder but dropped, or out of its reach for three precise reasons (the kept cuts ranked by gain less gold, chains that cannot pass through the attacker's own cut-off cells, chains of 6 to 8 trainings); fixing these for the opponent's replies only, on E130's symmetric opening, makes the search guard against them and beats ice-and-fire-v037.
+short: "The opponent's cuts in our reply model ranked by damage rather than damage less gold, through the attacker's reconnected cells, and up to 8 trainings when it has 60 gold, make the search guard against the level-3 cuts it misses, and beat `ice-and-fire-v037`"
 change: In the reply model, the opponent's cuts ranked by the damage they do rather than by damage less gold (`REPLY_RANK_BY_DAMAGE`), chains allowed through the attacker's own cells that a training reconnects (`REPLY_THROUGH_OWN`), and chains of up to 8 trainings when the opponent has 60 gold or more (`REPLY_LONG_CUTS`); our own actions and the opening keep the finder as it was.
 release: none
 sprt: "not run: each fix lost to the control in screening"
 elo: none
 pairs: none
 full_time: none
+screening: "each fix lost to its control (E130's symmetric opening, +16.1): ranked by damage −12.8, through reconnected cells −15.0, up to 8 trainings −14.0, the three −21.3 (3,200 pairs each)"
 decision: dropped
 cg_rank: none
 ---

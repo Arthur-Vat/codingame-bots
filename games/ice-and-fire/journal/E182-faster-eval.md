@@ -4,13 +4,16 @@ date: 2026-12-19
 pull_request: "#496"
 parent: ice-and-fire-v044
 hypothesis: Exact speed-ups of v044's evaluation, engine and cost floods, which leave every answer unchanged, let the search try more plans in CodinGame's time and beat `ice-and-fire-v044`.
+short: "Exact speed-ups of v044's evaluation, engine and cost floods, which leave every answer unchanged, let the search try more plans in CodinGame's time and beat `ice-and-fire-v044`"
 change: 13 speed-ups of the evaluation (side parts and unit counts computed once, idle units counted until all are seen, the weakness cache keyed on the joints near the enemy, a cheaper cache slot), of the shared cost floods (bucketed, stopping at the goal), of the engine (captures' cell tests, incomes kept at a start of turn), of the opponent's replies (one start of its turn for all) and of the cut finder's hasher.
 release: ice-and-fire-v045
+shipped_with: E189
 sprt: accepted
 elo: +28.5 [+11.7, +45.5]
 pairs: 720
 full_time: +28.5 [+11.7, +45.5]
-decision: promoted
+screening: "judged in E189's candidate; screening: +3.5 [−3.8, +10.7] (1,600 pairs)"
+decision: promoted (#496)
 cg_rank: not reported
 ---
 

@@ -4,12 +4,14 @@ date: 2026-11-27
 pull_request: "#402"
 parent: ice-and-fire-v034
 hypothesis: The opponent's own climb decides most of the search's scores and takes the largest share of its time, and half of its climbs in a turn end on a plan found before; sharing what its climbs learn within a turn and starting each from its best earlier plan keeps the replies as good for less time, and beats ice-and-fire-v034.
+short: "The opponent's climbs of a turn sharing what they learn and starting from its best earlier plan keep the replies as good for less time, and beat `ice-and-fire-v034` (candidate `ice-and-fire-v035`)"
 change: The opponent's climbs of a turn share their action gains (`OPP_HINTS`) and each starts from the best of the opponent's earlier plans of the turn that still applies to the position (`OPP_WARM`), then climbs on.
 release: none
 sprt: rejected
 elo: −73.5 [−102.7, −45.2]
 pairs: 240
 full_time: −73.5 [−102.7, −45.2]
+screening: none
 decision: dropped
 cg_rank: none
 ---

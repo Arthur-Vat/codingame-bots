@@ -4,12 +4,14 @@ date: 2026-11-13
 pull_request: "#297"
 parent: ice-and-fire-v016
 hypothesis: v016's pressure term counts a side's gold toward its chain to the enemy HQ on top of the gold's own value, so while that chain is within 200 gold of reach each gold kept scores twice and spending looks costly; v014 kept 53% of its gold in the middle game against the top 10's 37% (46% in its wins, 54% in its losses); counting less of the gold in that term, or only near the HQ, makes the search spend and beats v016.
+short: "The pressure term counting less of a side's gold (it counts the gold a second time while the chain to the enemy HQ is within reach), so that the search spends in the middle game, beats `ice-and-fire-v016`"
 change: None released. Screening only: the plan bot's evaluation counting a share of a side's gold (0 to all, in quarters) in the pressure term, whose lowest value was also raised from -200 in some variants.
 release: none
 sprt: not run: no gain over ice-and-fire-v018 in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain over `ice-and-fire-v018` in screening"
 decision: dropped
 cg_rank: none
 ---

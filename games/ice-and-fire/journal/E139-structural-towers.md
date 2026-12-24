@@ -4,12 +4,14 @@ date: 2026-12-03
 pull_request: "#444"
 parent: ice-and-fire-v038
 hypothesis: Our towers have no effect on the enemy's next turn in 11% of cases, and most of our early towers that fall are taken by a level 3 trained onto their cell, which a tower can only suffer next to an enemy active cell; dropping from the plan found the towers that do nothing at the enemy's next turn, and building towers where the enemy cannot train onto them, beats ice-and-fire-v038.
+short: "Dropping the towers that do nothing at the enemy's next turn, and building towers off cells next to the enemy's active cells, beats `ice-and-fire-v038`"
 change: "E139: `towers::prune` removes from the plan found each tower that neither lowers the cells the enemy can take, nor its best cut, nor raises its affordable chain to our HQ, nor covers a breakable tower (`PRUNE`); `actions::break_aware` changes the tower offers of `generate` (`BREAK_AWARE`). E139b: `towers::unbreak` moves every tower the search may play off a breakable cell, whichever source offered it, when a free neighbour leaves no more cells threatened (`BREAK_ALL`), or also offers a cover tower beside it (`BREAK_COVER`). On a branch of main (v038) with E133's review nits."
 release: none
 sprt: "not run: level with or below v038 in the screenings"
 elo: none
 pairs: none
 full_time: none
+screening: "level or below in screening (prune −8.7, breakaware −2.2, both −4.8, control −0.9; then breakall −0.4, breakcover −2.2, control −11.7; 800 pairs)"
 decision: dropped
 cg_rank: none
 ---

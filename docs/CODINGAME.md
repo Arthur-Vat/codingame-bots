@@ -1,6 +1,6 @@
 # CodinGame platform facts
 
-Facts the code depends on, and where each one comes from. Re-check them when CodinGame announces a language update. Game-specific facts live in each game's `RULES.md` (rules, protocol and time limits) and README (for example [games/uttt/README.md](../games/uttt/README.md)).
+Facts the code depends on, and where each one comes from. Re-check them when CodinGame announces a language update. Game-specific facts live in each game's `RULES.md` (rules, protocol and time limits) and guides (for example [facts.md](../games/ice-and-fire/guides/facts.md) of A Code of Ice and Fire).
 
 ## Compilers
 
@@ -42,6 +42,7 @@ CodinGame has a public REST API for coding agents at `https://www.codingame.com/
 - **Test games** return a text log with every frame, our bot's stderr, each agent's stdout and the scores. Opponents: `boss`, `default`, `me`, or an `agent_id` from `opponents` (the owner's league and the lower ones). With `"opponents": ["boss"]`, our bot was agent 0 in all 7 games of 2026-10-31. Battle (ranking game) logs have no stderr.
 - **Limits** for A Code of Ice and Fire on 2026-10-31 (`GET /limits?puzzle=<pretty_id>`): 120 requests a minute; test games 10 a minute, 20 per 5 minutes, 30 per 15 minutes, 80 an hour, 150 per 3 hours, 200 per 6 hours, 600 a day; submits 5 per 5 minutes, 20 per 30 minutes, 40 an hour, 100 per 5 hours. Every response carries the tightest window of each in `limits`.
 - **Ranking games:** `scripts/codingame.sh fetch <game>` downloads our battles' logs and a snapshot of the top 100 of the leaderboard into a data directory (the branch `claude/codingame-games`, published only with `--push`); a rerun fetches the new games only. `batch` (a frozen release plays test games against the leaderboard's top players on fixed maps), `replay` (our ranking games replayed with a release, by opponent, seat and date) and `fetch-ids` (logs of given game ids) work the same way; the two that play do so only with `--play`, never touch the IDE and never submit ([GAME_ANALYSIS.md](GAME_ANALYSIS.md)).
+  - CodinGame drops our old ranking games after a while: asked to replay one, the API answers 422, code `ERROR_548`, "Game not found". Seen in December 2026 for games that had ended 11 days earlier, while the oldest game ever replayed was 8.6 days old; its rule is not documented.
 - **Submitting:** `scripts/submit-release.sh` submits a frozen release or probe (`submit`, a dry run without `--submit`, and only on the owner's approval), follows its ranking (`follow`) and records its rank in the journal (`record`).
 - **Names outside ASCII compile:** `ice-and-fire-v014`, minified with CJK names and carrying rustc's dead-code warnings ([ADR 0046](adr/0046-one-minifier.md), decisions 3 and 6), compiled and played 7 test games without a timeout and was accepted at submission on 2026-10-31.
 
@@ -61,7 +62,9 @@ In the past, CodinGame compiled Rust in debug mode in the IDE and in release mod
 
 ## Submission limits
 
-- **Code size:** 100,000 characters, not bytes. A top Ultimate Tic-Tac-Toe player's [write-up of 2026-09-20](https://tomalard.github.io/posts/fighting-for-1-in-the-ultimate-tic-tac-toe-arena/) says so, and a character outside ASCII counts as one. The owner's probe confirmed it for Rust on 2026-10-14: a bot of 95,713 characters and 125,475 bytes compiled, played in the IDE and was accepted at submission ([research/utf16-packing.md](research/utf16-packing.md#checked-on-codingame)). Earlier, players reported a strict 100 kB limit ([forum](https://forum.codingame.com/t/ultimate-tic-tac-toe-puzzle-discussion/22616?page=2)). `scripts/cg-check.sh` enforces 100,000 UTF-16 units, so a character above U+FFFF counts as two ([ADR 0037](adr/0037-size-limit-in-characters.md)); how CodinGame counts those is not checked.
+- **Code size:** 100,000 characters, not bytes. A top Ultimate Tic-Tac-Toe player's [write-up of 2026-09-20](https://tomalard.github.io/posts/fighting-for-1-in-the-ultimate-tic-tac-toe-arena/) says so, and a character outside ASCII counts as one. The owner's probe confirmed it for Rust on 2026-10-14: a bot of 95,713 characters and 125,475 bytes compiled, played in the IDE and was accepted at submission ([research/utf16-packing.md](research/utf16-packing.md#checked-on-codingame)).
+  - Earlier, players reported a strict 100 kB limit ([forum](https://forum.codingame.com/t/ultimate-tic-tac-toe-puzzle-discussion/22616?page=2)).
+  - `scripts/cg-check.sh` enforces 100,000 UTF-16 units, so a character above U+FFFF counts as two ([ADR 0037](adr/0037-size-limit-in-characters.md)); how CodinGame counts those is not checked.
 - **One file:** the bundler (Phase 1) merges a bot and its workspace crates into one file.
 - **Files:** the same write-up reports that a bot may write a file and run it. It also says that sending a compiled program this way is banned in active contests. Our bots are Rust source that CodinGame compiles.
 
@@ -82,7 +85,7 @@ A bot must not think during the opponent's turn ("pondering"): it is strictly fo
 
 ### Measured in A Code of Ice and Fire
 
-The timing bot (`games/ice-and-fire/bots/timing`, [its README section](../games/ice-and-fire/README.md#measuring-the-time-on-codingame)) played three self-play games in the IDE on 2026-10-31, run by the owner:
+The timing bot (`games/ice-and-fire/bots/timing`, [its guide](../games/ice-and-fire/guides/codingame.md#measuring-the-time-on-codingame)) played three self-play games in the IDE on 2026-10-31, run by the owner:
 
 - **The limit by a bot's clock is about 63 ms, not 50.** Answers held to 62, 64 and 64 ms after the turn's first line were accepted, and the games were cut at 63, 65 and 64 ms. The lowest cut, 63 ms, is what the evaluations allow for ([ADR 0048](adr/0048-ice-and-fire-codingame-speed.md)).
 - **The machine is slower than ours.** Its workload ran 10.6 to 11.6 units a millisecond, with dips to 5.0 and 8.2. The same file runs at 18.9 to 22 on a session's machine and, on GitHub's runners with four games at a time, at 13.4 (AMD EPYC 7763, Intel Xeon Platinum 8573C) or 24.2 (AMD EPYC 9V45).
@@ -92,7 +95,7 @@ These figures are this game's; another game's limit and speed are measured with 
 
 ### Measured in Ultimate Tic-Tac-Toe
 
-The timing bot (`games/uttt/bots/timing`, [its README section](../games/uttt/README.md#measuring-the-time-on-codingame)) played 12 test games against itself through the API on 2026-11-05 (game ids in `games/uttt/evaluation.env`):
+The timing bot (`games/uttt/bots/timing`, [its guide](../games/uttt/guides/codingame.md#measuring-the-time-on-codingame)) played 12 test games against itself through the API on 2026-11-05 (game ids in `games/uttt/evaluation.env`):
 
 - **The limit by a bot's clock is about 112 ms, not 100.** Answers held to 111 ms after the turn's first line were accepted in every game, and the games were cut at 112 to 116 ms (112 in three of them). The lowest cut, 112 ms, is what the evaluations allow for ([ADR 0048](adr/0048-ice-and-fire-codingame-speed.md), applied to this game by [ADR 0049](adr/0049-parallel-evaluations-and-nightly-league.md) decision 8).
 - **The machine runs this game's workload about as fast as ours.** The workload (new searches of `uttt-v018`'s) ran a median of 296 search iterations a millisecond over 461 timed stretches, but the games' medians ranged from 256 to 377: CodinGame's machines differ between games more than in A Code of Ice and Fire's probe. The same file runs at about 290 to 300 on a session's machine with four copies at once (Intel Xeon at 2.8 GHz, 4 CPUs) and about 360 with one. Measured against A Code of Ice and Fire's workload, CodinGame is 1.6 to 1.8 times slower than a session's machine; against this one, it is not: how much slower CodinGame is depends on the work.

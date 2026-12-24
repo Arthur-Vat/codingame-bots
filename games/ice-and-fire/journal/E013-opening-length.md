@@ -4,12 +4,14 @@ date: 2026-10-24
 pull_request: "#203"
 parent: ice-and-fire-v005
 hypothesis: v005's opening plans again whenever our side of the board differs from its plan (even for an enemy mine), spending 30 ms on a plan that assumes a passing opponent just as the sides meet; fixing the trigger, keeping the plan, ending the opening on contact or after a fixed number of turns beats v005.
+short: "The opening fixed (no replan for an enemy mine), kept off track, ended on contact, after 3 to 6 turns, or held to at least 8 or 10 turns beats `ice-and-fire-v005`"
 change: None released. Local screening only: v005 with the mine fix (its side key counts our mines only), and with the opening kept off track, ended off track, capped at 3 to 6 of our turns, or kept for at least 8 or 10 turns.
 release: none
 sprt: not run: no gain in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in local screening"
 decision: dropped
 cg_rank: none
 ---

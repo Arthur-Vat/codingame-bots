@@ -4,12 +4,14 @@ date: 2026-12-18
 pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: At game turns 8 to 11 zasmu cuts off and kills our units in 24% of our turns, we its units in 11%, and our search foresaw 92% of those losses. The evaluation values a level-1 unit at about 5 points net (8.6 for its training cost at weight 86, less 3.3 for its upkeep in three times the income) and a cell at about 8 (5 for the cell, 3.3 for its income), so a unit that takes a cell and dies still scores. Units weighed more should keep them out of cuts and train more of them, as zasmu does.
+short: "Units weighed more in the evaluation keep them out of the cuts zasmu makes twice as often as we do and train more of them, and beat `ice-and-fire-v044`"
 change: The weight of the units' training cost in the evaluation (`WEIGHTS[3]`, 86) at 110, 130, 160 or 200.
 release: none
 sprt: not run: u75 screened again in E189
 elo: pending
 pairs: pending
 full_time: pending
+screening: "u75 +9.6 twice (2,400 pairs), then −23.1 with E186's weights in E189's stack (`tu`, against `t` +9.6)"
 decision: dropped
 cg_rank: not reported
 ---

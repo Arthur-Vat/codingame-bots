@@ -4,12 +4,14 @@ date: 2026-10-22
 pull_request: "#187 (archive of the code, closed)"
 parent: ice-and-fire-v004
 hypothesis: More of the first turn's 1,000 ms, spent on a finer choice of the opening's weights or on a better-informed score, gives a better position at the middle game and beats v004.
+short: "More of the first turn's 1,000 ms, on a finer choice of the opening's weights or a better-informed score, gives a better middle game and beats `ice-and-fire-v004`"
 change: None released. Local screening only: v004 with the opening's weights searched per map, with other settings of the middle-game score, with a look-ahead into the middle game, or with a compactness weight.
 release: none
 sprt: not run: no gain in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in local screening"
 decision: dropped
 cg_rank: none
 ---

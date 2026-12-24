@@ -4,12 +4,14 @@ date: 2026-10-23
 pull_request: "#193"
 parent: ice-and-fire-v004
 hypothesis: The first batch of game reviews saw armies wiped out by debt after buying level 3 units, so a plan search that never makes its income negative beats v004.
+short: "A plan search that never makes its income negative (no debt wipe-outs) beats `ice-and-fire-v004`"
 change: None released. Local screening only: v004 whose plan search refuses, in the middle game, an action after which the player's income is below zero and lower than before, unless it wins.
 release: none
 sprt: not run: no gain in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in local screening"
 decision: dropped
 cg_rank: none
 ---

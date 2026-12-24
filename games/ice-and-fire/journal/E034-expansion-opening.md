@@ -4,12 +4,14 @@ date: 2026-11-13
 pull_request: "#294"
 parent: ice-and-fire-v015
 hypothesis: v015's opening builds a mine early (at its turn 6 or 7 in most games, where the rest of Legend trains) and plans its turns by a score that weighs income heavily; an opening that favours expansion, with no mine and income weighed less than land, reaches the middle game with more land and beats v015 (candidate `ice-and-fire-v016`).
+short: "An opening that builds no mine and weighs land above income (cells 3, income 1 rather than 4 and 3) beats `ice-and-fire-v015` (candidate `ice-and-fire-v016`)"
 change: The opening uses no mine spot (its safe spot set to 255) and its planner's score weighs cells 3 and income 1 rather than 4 and 3 (gold 1, voronoi 1 and reach 6 unchanged).
 release: ice-and-fire-v016
 sprt: accepted
 elo: +31.0 [+13.1, +49.1] at CodinGame's limits
 pairs: 640
 full_time: +31.0 [+13.1, +49.1] (the SPRT's own, ADR 0042), no fault of v016 in 1,280 games (v015 1 timeout), slowest answer 626.6 ms (the first turn)
+screening: none
 decision: promoted
 cg_rank: not reported
 ---
@@ -180,3 +182,7 @@ Verdict: ACCEPTED: ice-and-fire-v016 is stronger than ice-and-fire-v015
 The SPRT's +31.0 is within the screening's +39 over 2,400 pairs (an SPRT
 that stops early on a lucky run tends to read high, the screening's chosen
 leader too). The nightly league rates the release.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): The owner submitted `ice-and-fire-v016` on 2026-11-13; its rank was not measured, since v018 replaced it the same day.

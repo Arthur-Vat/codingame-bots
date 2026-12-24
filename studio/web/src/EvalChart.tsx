@@ -13,18 +13,21 @@ import type { ChartValues } from './chartAnalysis';
 
 interface Props {
   values: ChartValues;
+  /** The name of the side whose chances are drawn. */
+  side: string;
   /** The frame on the board. */
   cursor: number;
   onGoto: (frame: number) => void;
 }
 
 /**
- * X's win chance after each move, as one SVG with no text: the curve and its fill, the 50% line
+ * X's win chance after each move, under its title and beside its scale, as one SVG with no text:
+ * the curve and its fill, the 50% line
  * and fainter 0 and 100% lines, the part not computed yet shaded, and a line and a dot at the shown
  * frame. Clicking or dragging on it goes to the nearest frame. The plot is drawn in a fixed box
  * and stretched to the room it has (strokes keep their width on screen).
  */
-export function EvalChart({ values, cursor, onGoto }: Props) {
+export function EvalChart({ values, side, cursor, onGoto }: Props) {
   const last = values.length - 1;
   const done = computedCount(values);
   const { line, area } = chartPaths(values, last);
@@ -41,11 +44,17 @@ export function EvalChart({ values, cursor, onGoto }: Props) {
 
   return (
     <div className="panel chart" data-testid="eval-chart">
+      <div className="chart-title">{side}&apos;s winning chance</div>
+      <div className="chart-scale" aria-hidden="true">
+        <span>100%</span>
+        <span>50%</span>
+        <span>0%</span>
+      </div>
       <svg
         viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label="Evaluation chart: X's win chance by move"
+        aria-label={`Evaluation chart: ${side}'s win chance by move`}
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           jump(event);

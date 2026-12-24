@@ -161,6 +161,7 @@ describe('when the WebAssembly files are missing', () => {
       wasm: fakeWasm(['uttt-v001']),
       speed: new Speed(memorySpeedCache()),
       makeBot: null,
+      kept: null,
       now: () => 0,
       newId: () => 'a',
       makeAnalysis: inProcessAnalysis,
@@ -333,7 +334,7 @@ describe('a game between friends', () => {
     ] as const) {
       const answer = await request(engine, method, path, method === 'POST' ? {} : undefined);
       expect(answer.status).toBe(404);
-      expect(answer.body).toEqual({ error: 'unknown session' });
+      expect(answer.body).toEqual({ error: 'This game is no longer in this browser.' });
     }
     expect(
       (await request(engine, 'POST', '/api/sessions/nope/move', { seat: 0, index: 0 })).status,

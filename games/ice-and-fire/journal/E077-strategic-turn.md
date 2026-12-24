@@ -4,12 +4,14 @@ date: 2026-11-20
 pull_request: "#383"
 parent: ice-and-fire-v031
 hypothesis: A strategic turn for game turns 7 to 14 (the frontline units step toward their objectives, then units are trained at their tips), offered to the search, which stays the judge, takes and holds more of the centre and beats ice-and-fire-v031 (Step 4 of the frontline plan).
+short: "A strategic turn for game turns 7 to 14 (the frontline units step toward their objectives, then trainings at their tips), offered to the search, beats `ice-and-fire-v031` (Step 4 of the frontline plan)"
 change: The strategic layer of Steps 2 and 3 (objectives, race, roles) is turned on from game turn 7 to 14; its turn is offered to the search as a macro action, as the first climb's start, or in pieces (each frontline unit's step and tip training) at every step of the climbs, and an objectives' term may join the score (`strategy::TURN`, `TRAININGS`, `OBJECTIVE_QUARTERS`, `OBJECTIVE_RACE`, `FROM_TURN`, `UNTIL_TURN`).
 release: none
 sprt: not run
 elo: none
 pairs: none
 full_time: none (screening only: t2bs +14.8 [+1.0, +28.6] on one seed)
+screening: "parked after round 2 (leader +14.8 in full games on one seed, unconfirmed), the early game first"
 decision: pending (parked by the owner, 2026-11-21)
 cg_rank: not reported
 ---

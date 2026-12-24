@@ -4,13 +4,15 @@ date: 2026-12-20
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: v046 added terms (the cut and kill threats) that shift the balance of the evaluation's other weights; a screening design over 11 weights and 4 constants, played against `ice-and-fire-v045` rather than against v046 itself, finds which way each should move.
+short: "A screening design over 11 weights and 4 constants around v046, played against `ice-and-fire-v045`, finds which way each should move"
 change: "Each of 32 runs moves 15 factors at once: the weights of gold, income, cells, units, towers, shape, strong units, idle units, threatened cells, mines and wall by ±15% (in `WEIGHTS` and `PHASE_WEIGHTS` alike), `CUT_THREAT_QUARTERS` 3 or 5, `KILL_THREAT_PCT` 15 or 35, `REPLY_CLIMBS` 1 or 2, `LEVEL2_DISCOUNT` 10 or 20."
 release: none
 sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: dropped
+screening: "Design effects: cells +10.3, kill threat +9.8, income +9.6, gold +7.7, reply climbs −0.6"
+decision: dropped (leads to E212)
 cg_rank: none
 ---
 ## Why

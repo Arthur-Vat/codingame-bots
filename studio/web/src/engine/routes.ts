@@ -1,5 +1,5 @@
 /* The browser engine's API: the routes, JSON shapes, status codes and error bodies of the local
-   server (studio/README.md, "API"), answered in the browser. `handle` takes what a `fetch` would
+   server (studio/guides/server.md, "API"), answered in the browser. `handle` takes what a `fetch` would
    send and gives what it would receive.
 
    Records travel as text: a record is stored and given back exactly as it came, and only the
@@ -291,7 +291,10 @@ export function createEngine(deps: EngineDeps): Engine {
         } catch (error) {
           throw new HttpError(
             500,
-            `cannot load the rules program: ${messageOf(error)} (${MISSING_FILES})`,
+            // How to build the files is for whoever develops the page, not for its visitors.
+            `cannot load the rules program: ${messageOf(error)}${
+              import.meta.env.DEV ? ` (${MISSING_FILES})` : ''
+            }`,
           );
         }
         return await route(

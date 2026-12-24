@@ -4,12 +4,14 @@ date: 2026-12-13
 pull_request: "#484"
 parent: ice-and-fire-v041
 hypothesis: When today's best plans are near ties on their worst reply, choosing among them by the mean of their worst replies (all of them for `a15`) picks the plan that does better in play, keeps the worst-case score's safety elsewhere, and beats `ice-and-fire-v041`.
+short: "When today's best plans are near ties on their worst reply, choosing among them by the mean of their worst replies picks the plan that does better in play and beats `ice-and-fire-v041`"
 change: A switch `NEAR_TIE` (`bots/plan/src/search.rs`, `near_choice`): after today's choice and its check, a plan scored within a margin of the best, its own replies searched, is played instead when the mean of its worst replies (as many as the switch says, among the memory's and its own) is higher; on a tie the best stays. It applies in every search of ours, so also in the leaves of E120's deep step, whose values can then be up to the margin below their best plan's. `None` is v041.
 release: ice-and-fire-v042
 sprt: accepted
 elo: +19.6 [+6.1, +33.1]
 pairs: 960
 full_time: +19.6 [+6.1, +33.1]
+screening: "a15, all replies' mean within 15 points; screening: a15 +10.2 and +10.9, a3 +6.5, m15 +6.7, a30 +3.9, a50 −17.0, the controls −2.2 and −0.4, 1,600 pairs each"
 decision: promoted
 cg_rank: Legend, 2nd of 102 (2nd of 951 overall), score 32.39 (zasmu 38.14), ranking ended 2026-12-14: submitted through the API on the owner's approval (submission 41989431); 3 of its 160 ranking games lost to a timeout of ours
 ---
@@ -108,3 +110,7 @@ no crash or invalid move.
 On #484 at head `602c573`, at CodinGame's speed and real limit, in blocks of 10 pairs over 8 runners, on the candidate's own seed 850669845047250401 (ADR 0066) ([run 49158662966](https://github.com/Arthur-Vat/codingame-bots/actions/runs/49158662966)): the smoke test against `random` won its 100 pairs; against `ice-and-fire-v041`, after 960 pairs (1,920 games), +19.6 [+6.1, +33.1], LLR 3.08 (bounds ±2.94): accepted. Faults: 8 timeouts of v042 and 4 of v041 in 1,920 games, no crash or invalid answer. The later commits change only documentation and the studio's end-to-end tests, so the result was kept.
 
 The estimate is above +15, so v042 ships on its own (ADR 0062). Its interval is wide: the gain is likely positive, its size less sure (the screenings gave about +11).
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): `ice-and-fire-v042` was submitted after three test games against the default bot.

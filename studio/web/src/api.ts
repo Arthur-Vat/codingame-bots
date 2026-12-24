@@ -1,4 +1,4 @@
-/** A typed client of the studio API, see studio/README.md: the local server (`studio/server`) or
+/** A typed client of the studio API, see studio/guides/server.md: the local server (`studio/server`) or
     the browser engine (`src/engine/`), which answer the same routes. */
 
 import { engineKind } from './engine/detect';
@@ -100,11 +100,14 @@ export interface Session {
 /** A failed call. `unreachable` is true when there was no usable answer from the server. */
 export class ApiError extends Error {
   unreachable: boolean;
+  /** The status the engine answered with, when it did. */
+  status: number | undefined;
 
-  constructor(message: string, unreachable: boolean) {
+  constructor(message: string, unreachable: boolean, status?: number) {
     super(message);
     this.name = 'ApiError';
     this.unreachable = unreachable;
+    this.status = status;
   }
 }
 
@@ -192,7 +195,7 @@ async function exchange<T>(
     throw new ApiError(`${who} sent something that is not JSON (HTTP ${answer.status}).`, true);
   }
   if (answer.status < 200 || answer.status >= 300) {
-    throw new ApiError(errorText(json) ?? `HTTP ${answer.status}`, false);
+    throw new ApiError(errorText(json) ?? `HTTP ${answer.status}`, false, answer.status);
   }
   return { text: answer.text, value: json as T };
 }
@@ -404,7 +407,7 @@ export function postHistoryText(recordText: string): Promise<{ id: string; dupli
 }
 
 /**
- * A request of the analysis program (studio/README.md, "The analysis program"): the moves played
+ * A request of the analysis program (studio/guides/analysis.md): the moves played
  * from the start, each the answer the player printed in that turn (lines joined by "\n"), and the
  * program's limits. A field left out has the program's default.
  */

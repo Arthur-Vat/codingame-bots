@@ -4,12 +4,14 @@ date: 2026-11-26
 pull_request: "#388"
 parent: ice-and-fire-v032
 hypothesis: Repairing each plan the search finds against its own worst reply (dropping a command, or adding a counter or an action), then searching the repaired plan's replies afresh and repairing again, finds plans that hold against the replies they open, and beats ice-and-fire-v032.
+short: "Repairing each plan against its worst reply, then searching the repaired plan's replies afresh, beats `ice-and-fire-v032`"
 change: After a climb's plan has had its replies searched, the search repairs it up to `REPAIR` times (`search/repair.rs`), each repaired plan getting its own replies; each setting at its v032 value is v032.
 release: none
 sprt: not run: level with v032 at 1,200 pairs
 elo: none
 pairs: none
 full_time: none
+screening: "level with v032 at 1,200 pairs (repair2-steps2 +2.6 [-9.6, +14.9] at best)"
 decision: dropped
 cg_rank: none
 ---

@@ -258,12 +258,12 @@ test('bot against bot: one think time for both, or one for each in advanced mode
     ],
   });
 
-  // Turned off again, the shared time is back for both.
+  // Turned off again, the shared time is back for both, as it was last chosen.
   await openSetup(page);
   await chooseMode(menu, 'Bot vs bot');
   await menu.getByLabel('Advanced mode').check();
   await menu.getByLabel('Advanced mode').uncheck();
-  await expect(menu.getByLabel(/^Think time/)).toHaveValue('2');
+  await expect(menu.getByLabel(/^Think time/)).toHaveValue('5');
 });
 
 test('the times of the two bots survive a switch of mode and advanced mode off and on', async ({

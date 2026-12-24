@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { AnalysisEnd, AnalysisFactory } from './analyses';
 import type { Bot, BotFactory } from './bot';
+import type { SessionKeeper } from './kept';
 import { createEngine, type Engine } from './routes';
 import { createRules, type Rules } from './rules';
 import { Speed, memorySpeedCache, type MeasureOptions } from './speed';
@@ -92,6 +93,21 @@ export function fakeWasm(
       }
       return { module: new WebAssembly.Module(EMPTY_MODULE), hash: `hash-${release}` };
     },
+  };
+}
+
+/** A `Storage` in memory, as much of one as the page uses. */
+export function memoryStorage(): Storage {
+  const items = new Map<string, string>();
+  return {
+    get length() {
+      return items.size;
+    },
+    key: (index) => [...items.keys()][index] ?? null,
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => void items.set(key, value),
+    removeItem: (key) => void items.delete(key),
+    clear: () => items.clear(),
   };
 }
 
@@ -218,6 +234,9 @@ export async function testEngine(
     analysis?: boolean;
     /** The baseline bots the manifest lists, by game (both games', by default). */
     baselines?: Record<string, string[]>;
+    /** Where sessions are kept; nowhere by default. */
+    kept?: SessionKeeper | null;
+    onUnkept?: (unkept: boolean) => void;
   } = {},
 ): Promise<TestEngine> {
   const rules = await loadedRules();
@@ -237,6 +256,8 @@ export async function testEngine(
     now: () => clock.now,
     newId: () => `s${(counter++).toString(16)}`,
     makeAnalysis: options.makeAnalysis ?? inProcessAnalysis,
+    kept: options.kept ?? null,
+    onUnkept: options.onUnkept,
     store:
       store === null
         ? () => Promise.reject(new Error('no IndexedDB'))

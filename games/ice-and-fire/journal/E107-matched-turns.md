@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#408"
 parent: ice-and-fire-v034
 hypothesis: Our units crowd from game turn 4 and fall behind in land at turns 9 to 12; whole turns sampled from zasmu's unit tables, with a matching that keeps units apart, as starts of our climbs (nothing pruned), and the search playing from game turn 5 instead of the opening, spread our units and beat ice-and-fire-v034.
+short: "Whole turns sampled from zasmu's unit tables with a matching that keeps units apart, as climb starts, and the search from game turn 5, beat `ice-and-fire-v034`"
 change: Switches in our climbs (never the opponent's model): at the root, 32 sampled whole turns (each unit's kind drawn from its type's table, its cell chosen against crowding, no step uncovering a cell the enemy can enter), the best 2 or 4 started as forced climbs; and the handover from the opening at game turn 5.
 release: none
 sprt: not run: no variant gained in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening (matched starts from turn 7 −1.1; the search from turn 5 −35.3, with 2 starts −33.5, with 4 −10.6; control −0.2; 1,600 pairs each)"
 decision: dropped
 cg_rank: none
 ---

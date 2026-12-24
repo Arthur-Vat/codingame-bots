@@ -4,12 +4,14 @@ date: 2026-11-13
 pull_request: "#295"
 parent: ice-and-fire-v016
 hypothesis: v016's threatened cells (E023) are those the enemy's chains of trainings reach for its gold plus income, so a unit at the front threatens nothing though its move costs no gold, while the top 10 of CodinGame remove 0.53 of enemy value per gold spent on units against our 0.35 and win the exchange (+30 against our -20 at turn 15), and most large cuts use moves (E019); letting the enemy's units step first in that reach makes the search value forward units and guard against them, and beats v016.
+short: "The enemy's units stepping first, for free, in the cells it can take at its next turn (E023's threatened cells), so that the search values forward units and guards against them, beats `ice-and-fire-v016` (candidate `ice-and-fire-v017`)"
 change: In the plan bot's evaluation (and its tower guard), the enemy's units of at least a chosen level on its active cells step first onto every neighbour they may enter, at no cost, before its chains of trainings, when the cells it can take at its next turn are found; the weight of a threatened cell is screened with it.
 release: ice-and-fire-v017
 sprt: accepted
 elo: +15.0 [+4.1, +26.0] at CodinGame's limits
 pairs: 1040
 full_time: +15.0 [+4.1, +26.0] (the SPRT's own, ADR 0042), 2 timeouts of v017 in 2,080 games (v016 1), slowest answer 617.0 ms (the first turn)
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

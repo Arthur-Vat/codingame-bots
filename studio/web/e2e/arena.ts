@@ -4,6 +4,7 @@
 // published site on github.io: both are matched.
 
 import type { BrowserContext, Route } from '@playwright/test';
+import { PORT } from './origin';
 
 /** A row of the index, the shape of `GET /api/history`. */
 export interface ArenaRow {
@@ -30,8 +31,9 @@ export const arenaRow = (patch: Partial<ArenaRow> = {}): ArenaRow => ({
 });
 
 /** Both places the arena games can be read from. */
-const ARENA_FILES =
-  /^(https:\/\/arthur-vat\.github\.io\/codingame-bots|http:\/\/127\.0\.0\.1:4173)\/arena-games\/(index\.json|records\/[^/?#]+\.json)(\?.*)?$/;
+const ARENA_FILES = new RegExp(
+  String.raw`^(https://arthur-vat\.github\.io/codingame-bots|http://127\.0\.0\.1:${PORT})/arena-games/(index\.json|records/[^/?#]+\.json)(\?.*)?$`,
+);
 
 export interface ArenaServer {
   /** The URLs asked for, in order. */

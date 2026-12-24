@@ -1,6 +1,8 @@
 # A Code of Ice and Fire: how the source draws a map
 
-The steps by which the game's source draws a map, written in our own words for our referee's generator ([ADR 0041](../../docs/adr/0041-ice-and-fire-source-maps-from-a-spec.md)). They state behaviour, not code: the source is GPL, read for facts only ([ADR 0035](../../docs/adr/0035-new-game-lifecycle.md)), and our generator is written from this page by someone who has not read the source. Maps printed by the source's generator, run unchanged, check it map by map (`referee/src/map/golden.txt`, committed with the generator). The source is [Azkellas/a-code-of-ice-and-fire](https://github.com/Azkellas/a-code-of-ice-and-fire), commit `efe9e78`, `GameState.java` (`generateMap` and the methods it calls) and `Constants.java`.
+The steps by which the game's source draws a map, written in our own words for our referee's generator ([ADR 0041](../../docs/adr/0041-ice-and-fire-source-maps-from-a-spec.md)). They state behaviour, not code: the source is GPL, read for facts only ([ADR 0035](../../docs/adr/0035-new-game-lifecycle.md)), and our generator is written from this page by someone who has not read the source. Maps printed by the source's generator, run unchanged, check it map by map (`referee/src/map/golden.txt`, committed with the generator).
+
+The source is [Azkellas/a-code-of-ice-and-fire](https://github.com/Azkellas/a-code-of-ice-and-fire), commit `efe9e78`, `GameState.java` (`generateMap` and the methods it calls) and `Constants.java`.
 
 The map's facts, as bots see them, are in [RULES.md](RULES.md) ("The map"); this page adds only what reproducing the maps exactly needs.
 

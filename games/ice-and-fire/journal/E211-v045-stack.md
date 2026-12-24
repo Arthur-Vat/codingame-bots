@@ -4,13 +4,16 @@ date: 2026-12-20
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: The changes that led by +5 to +8 against `ice-and-fire-v045` in E209 (E204's half count of killable movers, the opponent's longer cuts, E206's relative damage with a memory of 12 and longer reply cuts) add up, with one reply climb or two.
+short: "The leads of E209 against `ice-and-fire-v045` (half count of killable movers, the opponent's longer cuts, relative damage with a memory of 12) add up"
 change: "Combinations of `KILLABLE_MOVER_PCT` 50, `REPLY_MACRO_CUTS` (7, 8) and E206's relm settings (`RELATIVE_DAMAGE`, `MEMORY_CAP` 12, `REPLY_CUT_EXTRA` 2), with `REPLY_CLIMBS` 1 or 2; c1 is v046a's settings."
 release: ice-and-fire-v046
+shipped_with: E199
 sprt: accepted
 elo: +52.5 [+28.2, +77.3]
 pairs: 320
 full_time: +52.5 [+28.2, +77.3]
-decision: promoted
+screening: "rko2 +40.6 [+30.1, +51.1], then +35.7 [+25.4, +46.1] on other maps (1,600 pairs each, against v045); in v046 +33.4 (480 pairs, `d592ad1`), then with E215 +52.5 [+28.2, +77.3] (320 pairs, #499 at `932395b`)"
+decision: promoted (#499)
 cg_rank: none
 ---
 ## Why

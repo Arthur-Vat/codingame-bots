@@ -238,6 +238,8 @@ describe('isTextEntry', () => {
   it('is false for switches, buttons and the page', () => {
     expect(isTextEntry({ tagName: 'INPUT', type: 'checkbox' })).toBe(false);
     expect(isTextEntry({ tagName: 'INPUT', type: 'radio' })).toBe(false);
+    // The slider of the positions moves with the page's own keys.
+    expect(isTextEntry({ tagName: 'INPUT', type: 'range' })).toBe(false);
     expect(isTextEntry({ tagName: 'BUTTON' })).toBe(false);
     expect(isTextEntry({ tagName: 'BODY', isContentEditable: false })).toBe(false);
   });

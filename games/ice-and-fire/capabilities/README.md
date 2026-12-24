@@ -45,7 +45,11 @@ cargo run --release -p ice-and-fire-review -- codingame-capability-suite --data 
 cargo run --release -p ice-and-fire-review -- codingame-capabilities --data DATA --me Tarleya --suite v028.tsv [--csv FILE] > v028.md
 ```
 
-`DATA` is the `ice-and-fire` folder of the data branch (for example a worktree: `git worktree add --detach /tmp/data origin/claude/codingame-games`, then `--data /tmp/data/ice-and-fire`). `codingame-capabilities` checks that every test of the suite still stands on the data. Each bot sits in the mover's seat and is sent the game's own inputs, from the initial input and its first turn up to the test's ply. Its answers before that ply are ignored, so its game turn and its memory are as in a real game. It answers with `CG_FIXED_ITERS` (600 tries by default, as `codingame-judge`; 0 for the bot's own clock), so a run can be repeated. A bot that does not answer fails the test, and the report lists it. One bot process serves all the tests of one game and seat. A run of the 600 tests takes about 5 minutes per plan-bot release on 4 cores. Two runs give the same verdicts (60 tests of v028 repeated, 0 differences).
+`DATA` is the `ice-and-fire` folder of the data branch (for example a worktree: `git worktree add --detach /tmp/data origin/claude/codingame-games`, then `--data /tmp/data/ice-and-fire`). `codingame-capabilities` checks that every test of the suite still stands on the data.
+
+Each bot sits in the mover's seat and is sent the game's own inputs, from the initial input and its first turn up to the test's ply. Its answers before that ply are ignored, so its game turn and its memory are as in a real game. It answers with `CG_FIXED_ITERS` (600 tries by default, as `codingame-judge`; 0 for the bot's own clock), so a run can be repeated. A bot that does not answer fails the test, and the report lists it. One bot process serves all the tests of one game and seat.
+
+A run of the 600 tests takes about 5 minutes per plan-bot release on 4 cores. Two runs give the same verdicts (60 tests of v028 repeated, 0 differences).
 
 The report has one row per capability: each bot's pass rate, then the rate of the answers the players sent in the games (all of them, zasmu's, ours, the others'). `--csv` writes each test's verdicts.
 
@@ -101,7 +105,9 @@ What suite v2 adds:
 
 ### Submitted releases, in their ranking games
 
-The owner, 2026-11-19: no test batches against the top players; the capability tests read the games each submitted release played on CodinGame instead. Data branch at e3b20fa (v028's 159 ranking games fetched by the collection that day; one replays differently and is left out), every candidate of each release's ranking games, no bot (the commands above). These are the releases' own answers in real games, so the positions differ between releases, and so do the opponents: a rate moves with the opponents a release met as well as with the bot. The wall test has no row: it needs zasmu's answer to the same position. Releases with fewer than 50 ranking games on the data branch (v016, v021, v022) are left out.
+The owner, 2026-11-19: no test batches against the top players; the capability tests read the games each submitted release played on CodinGame instead. Data branch at e3b20fa (v028's 159 ranking games fetched by the collection that day; one replays differently and is left out), every candidate of each release's ranking games, no bot (the commands above).
+
+These are the releases' own answers in real games, so the positions differ between releases, and so do the opponents: a rate moves with the opponents a release met as well as with the bot. The wall test has no row: it needs zasmu's answer to the same position. Releases with fewer than 50 ranking games on the data branch (v016, v021, v022) are left out.
 
 | Release | Ranking games | finish | save-1 | save-2 | defend-1 | defend-2 | Opponents: save-1 | Opponents: defend-1 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

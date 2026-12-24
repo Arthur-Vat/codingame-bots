@@ -4,12 +4,14 @@ date: 2026-10-16
 pull_request: "#151"
 parent: uttt-v017
 hypothesis: A network fitted to the search's own verdict on each position (the root's score after 5,000 iterations), or to its average with the game's result, learns to rank a position's moves as the search does rather than to predict who wins, so it agrees more with the search and the bot is stronger.
+short: "A network fitted to the search's root score (or its average with the result) instead of the game's result ranks moves as the search does"
 change: None released. The MCTS bot searched as `uttt-v017` does, with the networks of Train runs 38906159700 (target score) and 38906172194 (target mix), each width 256, 8 epochs on run 38799715918's data (E024's, the data of `uttt-v017`'s network), instead of `uttt-v017`'s network (target result).
 release: none
 sprt: not run: no gain in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "-8.7 (score) and +5.2 (mix) Elo at full time in local screening against v017"
 decision: dropped
 cg_rank: none
 ---

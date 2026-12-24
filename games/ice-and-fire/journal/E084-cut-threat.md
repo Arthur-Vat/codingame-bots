@@ -4,12 +4,14 @@ date: 2026-11-26
 pull_request: "#388"
 parent: ice-and-fire-v032
 hypothesis: An evaluation that counts the cells the enemy's next capture would cut off from our HQ, and values kept gold, makes the search keep a sound shape and the gold to answer the enemy's cut instead of spreading thin before it, and beats ice-and-fire-v032.
+short: "An evaluation counting the cells the enemy's next capture cuts off from our HQ, and valuing kept gold, beats `ice-and-fire-v032` (the study of v032's lost fights before game turn 12)"
 change: The cells cut off by the enemy's most damaging capture at its next turn cost each side, and kept gold counts more than its value, in the search's evaluation; each weight at 0 is v032.
 release: none
 sprt: not run: no variant above 0 in screening
 elo: none
 pairs: none
 full_time: none
+screening: "weaker or level in screening (+11.3 [-9.9, +32.6] at best, keep2; confirmed level in E088)"
 decision: dropped
 cg_rank: none
 ---

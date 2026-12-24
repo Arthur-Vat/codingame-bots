@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#315"
 parent: ice-and-fire-v021
 hypothesis: As red, v020 and v021 bank their gold at turns 6 and 7 (a median 0 to 10 spent, 22 to 30 held at turn 7) where the top 10 of CodinGame, as red in our ranking games, train (82% and 74% of their turns) and sometimes build a mine (18% and 23%), and they end turn 10 with as many cells but 1 or 2 more income; the opening's planner weighs a gold as a third of a cell, and builds no mine since E034, so weighing gold half as much, or allowing mines on spots far from the enemy, spends the opening's gold as the top 10 do and beats v021.
+short: "An opening that weighs gold half as much, or builds mines on spots far from the enemy, so that red spends at turns 6 and 7 as the top 10 do, beats `ice-and-fire-v021`"
 change: None released. Screening only: the opening's planner weighs gold half as much (every other weight of its objective doubled), or uses a mine spot only when the enemy's territory is at least 5 or 8 steps away (none since E034).
 release: none
 sprt: not run: lost in screening
 elo: none
 pairs: none
 full_time: none
+screening: "lost in screening"
 decision: dropped
 cg_rank: none
 ---

@@ -4,12 +4,14 @@ date: 2026-10-14
 pull_request: "#128"
 parent: uttt-v011
 hypothesis: Expanding all the children of a leaf at once and judging each with an incremental update of one accumulator ("jacekmax") evaluates many more positions per turn than E017's one leaf per iteration, and backing up their minimax value uses those estimates better than an average, so the bot is stronger at CodinGame's limits.
+short: "Expanding all the children of a node at once, judged by incremental NNUE updates, with minimax values in selection (\"jacekmax\"), makes the bot stronger (`uttt-v012`)"
 change: The first time the search reaches a node it creates all its children and gives each the NNUE's estimate as one visit (`Game::child_scores`, `NnueBoard` building the node's accumulator once); each node keeps the minimax value of its children, which selection uses instead of the average (`expand_all`, `minimax_weight` 1); the pattern policy no longer orders children.
 release: uttt-v012
 sprt: accepted
 elo: +101.3 [+64.4, +140.6] at CodinGame's limits
 pairs: 104
 full_time: +101.3 [+64.4, +140.6] (the SPRT's own, ADR 0020), no timeout in 208 games, 99.9% of answers within 92.8 ms
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

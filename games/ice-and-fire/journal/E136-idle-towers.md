@@ -4,12 +4,14 @@ date: 2026-12-03
 pull_request: "none: the dropped entry lands from a branch of main (ADR 0062)"
 parent: ice-and-fire-v038
 hypothesis: At game turns 8 to 15 zasmu builds as many buildings a turn as we do but more of them mines (0.32 mines and 0.60 towers as red, v037 0.23 and 0.69); a tower that guards nothing the enemy can take at its next turn counted less there (or the tower wall not counted there) shifts our building budget toward mines while keeping the towers that guard, and beats ice-and-fire-v038.
+short: "A tower that guards nothing the enemy can take counted less at game turns 8 to 15, or the tower wall not counted there, so that the building budget goes to mines as zasmu's does, beats `ice-and-fire-v038`"
 change: On E133's branch (candidate ice-and-fire-v038, waiting under ADR 0062) with E133's review nits, the plan bot's evaluation charges `IDLE_TOWER` for each active tower of a side whose cell and neighbours hold none of its cells in the enemy's reach (`idle_towers`, `bots/plan/src/eval.rs`), ours less theirs, at game turns 8 to 15; or, with `WALL_OFF_MID`, E068's tower wall counts nothing at those turns.
 release: none
 sprt: "not run: every variant below v038 in the screening"
 elo: none
 pairs: none
 full_time: none
+screening: "every variant lost in screening (idle10 −17.8, idle20 −49.0, the wall off −52.5; control +3.0; 800 pairs)"
 decision: dropped
 cg_rank: none
 ---

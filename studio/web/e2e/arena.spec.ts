@@ -146,7 +146,7 @@ test('the arena games are listed read-only, beside my games', async ({ page }) =
   await expect(page.getByLabel('Source')).toHaveCount(0);
   await expect(page.getByLabel('Release', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Result')).toBeVisible();
-  await expect(rows(page).first().getByRole('link', { name: 'Analysis board' })).toHaveAttribute(
+  await expect(rows(page).first().getByRole('link', { name: 'Replay' })).toHaveAttribute(
     'href',
     '#/game/uttt/analysis/arena/uttt-1760000000-aaaaaaaaaaaa',
   );
@@ -259,7 +259,7 @@ test('Analysis board opens the arena game, checked by the rules from the publish
     records: texts,
   });
   await page.goto('/#/game/uttt/history/arena');
-  await rows(page).nth(0).getByRole('link', { name: 'Analysis board' }).click();
+  await rows(page).nth(0).getByRole('link', { name: 'Replay' }).click();
 
   await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/arena\/uttt-1760000000-aaaaaaaaaaaa$/);
   await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();

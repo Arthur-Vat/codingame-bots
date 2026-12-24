@@ -4,12 +4,14 @@ date: 2026-12-18
 pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: From game turn 8 to 12 we spend on towers what zasmu spends on level-1 trainings onto our cells, and from turn 9 our units stay near 5.2 while zasmu's grow to 6.7. Towers weighed less in the early middle game should turn that gold into units and cells.
+short: "Towers weighed less in the early middle game turn the gold of zasmu's extra towers into units and cells, and beat `ice-and-fire-v044`"
 change: Up to game turn `TOWER_EARLY_UNTIL`, towers weigh `TOWER_EARLY_WEIGHT` percent instead of 81 (the material term of 10 a tower; their effect on the threatened cells is unchanged).
 release: none
 sprt: not run: no visible difference in screening
 elo: pending
 pairs: pending
 full_time: pending
+screening: "the tower weight from 40 to 81 makes no visible difference (tw60 about +6 over 3,200 pairs)"
 decision: dropped
 cg_rank: not reported
 ---

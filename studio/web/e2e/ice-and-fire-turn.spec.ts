@@ -1,0 +1,423 @@
+import { expect, test, type Page } from '@playwright/test';
+import { open } from './iceAndFire';
+
+// Playing a turn of A Code of Ice and Fire: what can be done, the upkeep and the danger of debt,
+// Take back, the list of actions, the keyboard and a theme that cannot be loaded.
+
+const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true };
+
+async function twoHumans(page: Page) {
+  // End turn with no action asks first.
+  page.on('dialog', (dialog) => void dialog.accept());
+  await open(page, '/#/game/ice-and-fire');
+  const dialog = page.getByRole('dialog', { name: 'Game setup' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole('button', { name: 'Human vs human' }).click();
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  const panel = page.getByRole('region', { name: 'Your turn' });
+  await expect(panel).toBeVisible({ timeout: 60_000 });
+  return panel;
+}
+
+const map = (page: Page) => page.getByRole('application', { name: /^Turn editor map/ });
+const cell = (page: Page, x: number, y: number) => map(page).locator(`[data-cell="${x},${y}"]`);
+const choices = (page: Page, x: number, y: number) =>
+  page.getByRole('group', { name: `Actions at ${x}, ${y}` }).filter({ visible: true });
+const actions = (page: Page) =>
+  page.getByRole('list', { name: 'Actions of this turn' }).getByRole('listitem');
+
+async function train(page: Page, level: number, x: number, y: number) {
+  await cell(page, x, y).click();
+  await choices(page, x, y)
+    .getByRole('button', { name: new RegExp(`^Level ${level} at`) })
+    .click();
+}
+
+/** Ends the turn, and the opponent's with no action. */
+async function endBoth(page: Page, mine = 'Red', other = 'Blue') {
+  // A phone does not show the heading.
+  const heading = (side: string) =>
+    page.locator('.turn-panel h3', { hasText: `Your turn as ${side}` });
+  const end = page.getByRole('button', { name: 'End turn' });
+  await end.click();
+  await expect(heading(other)).toBeAttached();
+  await end.click();
+  await expect(heading(mine)).toBeAttached();
+}
+
+for (const [name, use] of [
+  ['a computer', { viewport: { width: 1366, height: 768 } }],
+  ['a phone', PHONE],
+] as const) {
+  test.describe(`on ${name}`, () => {
+    test.use(use);
+
+    test('what can be done is marked, and what cannot says why', async ({ page }) => {
+      test.setTimeout(120_000);
+      const panel = await twoHumans(page);
+      // A cell far from our land opens no choice. The map is random: take one in its middle.
+      const [x, y] = (await map(page)
+        .locator('image.tile[href*="ground-neutral"]')
+        .evaluateAll((tiles) => {
+          const at = tiles.map((t) => [Number(t.getAttribute('x')), Number(t.getAttribute('y'))]);
+          return at.find(([x, y]) => x! >= 4 && x! <= 7 && y! >= 4 && y! <= 7)!;
+        })) as [number, number];
+      await cell(page, x, y).click();
+      await expect(panel.locator('.guide').first()).toHaveText(
+        `Nothing to do at (${x}, ${y}): train on land joined to your HQ, or next to it.`,
+      );
+      await expect(choices(page, x, y)).toHaveCount(0);
+
+      await train(page, 1, 1, 0);
+      // A unit just trained does not move before the next turn.
+      await cell(page, 1, 0).click();
+      await expect(panel.locator('.guide').first()).toHaveText(
+        'Nothing to do at (1, 0): this unit has no move left this turn.',
+      );
+      await train(page, 1, 0, 1);
+      // The gold is gone: said, with no choice to press.
+      await cell(page, 1, 1).click();
+      await expect(panel.locator('.guide').first()).toHaveText(
+        'Not enough gold to train or build at (1, 1).',
+      );
+      await endBoth(page);
+
+      // The selected unit's cells are marked, and none without a selection.
+      const targets = map(page).locator('.target');
+      await expect(targets).toHaveCount(0);
+      await cell(page, 1, 0).click();
+      await expect(targets.first()).toBeVisible();
+      await cell(page, 1, 0).click();
+      await expect(targets).toHaveCount(0);
+
+      // A void cell keeps the selection; a farther one is a step towards it.
+      await cell(page, 1, 0).click();
+      const hollow = await map(page)
+        .locator('image.tile[href*="ground-void"]')
+        .first()
+        .evaluate((tile) => `${tile.getAttribute('x')},${tile.getAttribute('y')}`);
+      await map(page).locator(`[data-cell="${hollow}"]`).click();
+      await expect(targets.first()).toBeVisible();
+      await expect(actions(page)).toHaveCount(0);
+      await cell(page, 11, 11).click();
+      await expect(actions(page)).toHaveCount(1);
+    });
+
+    test('Take back undoes an action, asks before a played turn, and Undo follows Clear', async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      await twoHumans(page);
+      const phone = name === 'a phone';
+      const undo = page.getByRole('button', { name: 'Undo the last action' });
+      const takeback = page.getByRole('button', {
+        name: phone ? 'Take back the last turn' : 'Takeback',
+        exact: true,
+      });
+      await train(page, 1, 1, 0);
+      await train(page, 1, 0, 1);
+      await undo.click();
+      await expect(actions(page)).toHaveCount(1);
+
+      await page.getByRole('button', { name: 'Clear' }).click();
+      await expect(actions(page)).toHaveCount(0);
+      await page.getByRole('button', { name: 'Bring back the actions cleared' }).click();
+      await expect(actions(page)).toHaveCount(1);
+      await undo.click();
+      await expect(actions(page)).toHaveCount(0);
+      await train(page, 1, 1, 0);
+      await endBoth(page);
+
+      // Behind an older position the turn's actions are out of sight: Take back leaves them alone.
+      await cell(page, 1, 0).click();
+      await cell(page, 11, 11).click();
+      await expect(actions(page)).toHaveCount(1);
+      await expect(undo).toBeEnabled();
+      // The page's arrows, not the map's.
+      await page.evaluate('document.activeElement?.blur()');
+      if (phone) await page.getByRole('button', { name: 'Step back', exact: true }).click();
+      else await page.keyboard.press('ArrowLeft');
+      await expect(page.locator('.turn-panel')).toHaveCount(0);
+      await expect(takeback).toBeDisabled();
+      if (phone) await page.getByRole('button', { name: 'Step forward', exact: true }).click();
+      else await page.keyboard.press('ArrowRight');
+      await expect(actions(page)).toHaveCount(1);
+      await undo.click();
+      await expect(actions(page)).toHaveCount(0);
+
+      const before = await takeback.boundingBox();
+      const others = page.getByRole('button', { name: phone ? 'Step back' : 'Save', exact: true });
+      const place = await others.boundingBox();
+      await takeback.click();
+      const sure = page.getByRole('button', { name: 'Take back turn?' });
+      await expect(sure).toBeVisible();
+      expect((await sure.boundingBox())!.width).toBe(before!.width);
+      expect(await others.boundingBox()).toEqual(place);
+      await expect(page.locator('.turn-panel h3', { hasText: 'Your turn as Red' })).toBeAttached();
+      await sure.click();
+      await expect(page.locator('.turn-panel h3', { hasText: 'Your turn as Blue' })).toBeAttached();
+    });
+
+    test('the levels show their upkeep, and debt is warned of and then said', async ({ page }) => {
+      test.setTimeout(180_000);
+      const panel = await twoHumans(page);
+      await train(page, 1, 1, 0);
+      await endBoth(page);
+      await endBoth(page);
+      // Turns of waiting fill the purse for a level 3, whose upkeep the land cannot pay.
+      for (let i = 0; i < 30; i++) {
+        await cell(page, 0, 1).click();
+        const third = choices(page, 0, 1).getByRole('button', { name: /^Level 3/ });
+        if ((await third.count()) > 0 && (await third.isEnabled())) break;
+        await endBoth(page);
+      }
+      const third = choices(page, 0, 1).getByRole('button', { name: /^Level 3 at 0, 1: 30 gold/ });
+      await expect(third).toContainText(name === 'a phone' ? '−20/turn' : 'upkeep 20');
+      if (name === 'a phone') await expect(third).toContainText('L3');
+      await third.click();
+      const warning = panel.locator('.debt');
+      await expect(warning).toContainText('all your units die next turn');
+      const end = await page.getByRole('button', { name: 'End turn' }).boundingBox();
+      const box = await map(page).boundingBox();
+      const said = await warning.boundingBox();
+      const height = page.viewportSize()!.height;
+      expect(box!.y + box!.height).toBeLessThanOrEqual(height);
+      expect(end!.y + end!.height).toBeLessThanOrEqual(height);
+      expect(said!.y + said!.height).toBeLessThanOrEqual(height);
+      // Several turns may pass before the purse is empty.
+      for (let i = 0; i < 8; i++) {
+        await endBoth(page);
+        if (await panel.getByText('Your gold ran out: all your units died.').isVisible()) break;
+      }
+      await expect(panel.getByText('Your gold ran out: all your units died.')).toBeVisible();
+      // With no army left there is nothing more to warn of.
+      await expect(panel.getByText('all your units die next turn')).toHaveCount(0);
+    });
+  });
+}
+
+test('End turn stays where it is as actions come', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await twoHumans(page);
+  const end = page.getByRole('button', { name: 'End turn' });
+  const place = await end.boundingBox();
+  // A refusal, or a line of help, above or below, does not move it.
+  await cell(page, 0, 0).click();
+  expect(await end.boundingBox()).toEqual(place);
+  await train(page, 1, 1, 0);
+  await train(page, 1, 0, 1);
+  expect(await end.boundingBox()).toEqual(place);
+  // The page fits the screen: nothing scrolls it.
+  expect(await page.locator('html').evaluate((html) => html.scrollHeight)).toBe(768);
+});
+
+test('on every phone the choices of a cell stay whole under the warning of debt', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const panel = await twoHumans(page);
+  const gold = async () =>
+    Number(/Gold (\d+)/.exec((await panel.locator('.money').textContent())!)![1]);
+  // Enough for a level 3, and then for a level 1.
+  while ((await gold()) < 43) await endBoth(page);
+  await train(page, 3, 1, 0);
+  await cell(page, 0, 1).click();
+  await expect(panel.locator('.debt')).toBeVisible();
+  // The last two with wide letters, as some phones' fonts have: the warning takes a third line.
+  for (const [width, height, wide] of [
+    [320, 568],
+    [360, 640],
+    [390, 664],
+    [667, 375],
+    [740, 310],
+    [844, 390],
+    [320, 568, true],
+    [740, 310, true],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    if (wide) await page.addStyleTag({ content: '.turn-panel { letter-spacing: 1.5px; }' });
+    await expect(choices(page, 0, 1).locator('.btn').first()).toBeVisible();
+    const box = async (selector: string) =>
+      (await page.locator(selector).filter({ visible: true }).all()).map(
+        async (element) => (await element.boundingBox())!,
+      );
+    const room = async () => {
+      const [row] = await Promise.all(await box('.picker-row'));
+      const [debt] = await Promise.all(await box('.turn-panel .debt'));
+      const others = await Promise.all(await box('.phone-bar, .player, .iaf-map'));
+      const over = others.filter(
+        (other) =>
+          other.x < row!.x + row!.width - 1 &&
+          other.x + other.width > row!.x + 1 &&
+          other.y < row!.y + row!.height - 1 &&
+          other.y + other.height > row!.y + 1,
+      );
+      return { over: over.length, warned: debt!.y + debt!.height <= row!.y + 1 };
+    };
+    await expect
+      .poll(room, { message: `${width}x${height}${wide ? ', wide letters' : ''}` })
+      .toEqual({ over: 0, warned: true });
+  }
+});
+
+test.describe('on a phone, a long turn', () => {
+  test.use(PHONE);
+
+  test('keeps the newest action in view', async ({ page }) => {
+    test.setTimeout(180_000);
+    await twoHumans(page);
+    await train(page, 1, 1, 0);
+    await train(page, 1, 0, 1);
+    await endBoth(page);
+    // Seven refused moves of two units, each replacing that unit's last, then other actions.
+    for (let i = 0; i < 3; i++) {
+      for (const from of ['1,0', '0,1']) {
+        await map(page).locator(`[data-cell="${from}"]`).click();
+        await cell(page, 0, 0).click();
+      }
+    }
+    await expect(actions(page)).toHaveCount(2);
+    for (let i = 0; i < 60; i++) await endBoth(page);
+    for (const [x, y] of [
+      [2, 0],
+      [1, 1],
+      [0, 2],
+      [3, 0],
+      [2, 1],
+      [1, 2],
+      [0, 3],
+    ] as const) {
+      await cell(page, x, y).click();
+      const first = choices(page, x, y).getByRole('button', { name: /^Level 1/ });
+      if ((await first.count()) > 0 && (await first.isEnabled())) await first.click();
+    }
+    const count = await actions(page).count();
+    expect(count).toBeGreaterThanOrEqual(5);
+    const inView = () =>
+      actions(page)
+        .last()
+        .evaluate((item) => {
+          const own = item.getBoundingClientRect();
+          const list = item.parentElement!.getBoundingClientRect();
+          return own.top >= list.top - 1 && own.bottom <= list.bottom + 1;
+        });
+    await expect.poll(inView).toBe(true);
+    // And while a cell's choices take part of the room.
+    await cell(page, 0, 1).click();
+    await expect.poll(inView).toBe(true);
+  });
+});
+
+test('a whole turn with the keyboard alone', async ({ page }) => {
+  test.setTimeout(120_000);
+  await twoHumans(page);
+  const news = page.getByTestId('picker-news');
+  await map(page).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(news).toHaveText('Actions at 1, 0: Level 1, Level 2.');
+  const focused = page.locator(':focus');
+  await expect(focused).toHaveAccessibleName(/^Level 1 at 1, 0/);
+  await page.keyboard.press('ArrowDown');
+  await expect(focused).toHaveAccessibleName(/^Level 2 at 1, 0/);
+  await page.keyboard.press('Escape');
+  await expect(map(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(focused).toHaveAccessibleName(/^Level 1 at 1, 0/);
+  await page.keyboard.press('Enter');
+  await expect(actions(page)).toHaveCount(1);
+  await expect(map(page)).toBeFocused();
+  await page.getByRole('button', { name: 'End turn' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.turn-panel h3', { hasText: 'Your turn as Blue' })).toBeAttached();
+  await expect(map(page)).toBeFocused();
+  await expect(page.getByTestId('turn-news')).toHaveText('Red: 1 action. Turn 1, your turn.');
+
+  // The focus comes back to the map from a closed picker, by its button or by an undo.
+  await page.keyboard.press('ArrowLeft');
+  await expect(map(page)).toBeFocused();
+  await train(page, 1, 10, 11);
+  await cell(page, 11, 10).click();
+  const row = choices(page, 11, 10);
+  await row.getByRole('button', { name: 'Close the actions' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveCount(0);
+  await expect(map(page)).toBeFocused();
+  await cell(page, 11, 10).click();
+  await row.getByRole('button', { name: 'Close the actions' }).focus();
+  await page.keyboard.press('Backspace');
+  await expect(actions(page)).toHaveCount(0);
+  await expect(map(page)).toBeFocused();
+
+  // And after a turn taken back, and on the board once the game is over.
+  const takeback = page.getByRole('button', { name: 'Takeback', exact: true });
+  await takeback.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.turn-panel h3', { hasText: 'Your turn as Red' })).toBeAttached();
+  await expect(map(page)).toBeFocused();
+  await page.getByRole('button', { name: 'Resign' }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('board-slot').filter({ visible: true })).toBeFocused();
+});
+
+test.describe('offline', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  /** Without the service worker, so that the drawings can be kept from the page; the headers it
+      adds are then added here. */
+  const without = (page: Page, lost: (url: string) => boolean) =>
+    page.route('**/*', async (route) => {
+      if (route.request().resourceType() !== 'document') {
+        return lost(route.request().url()) ? route.abort() : route.continue();
+      }
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        headers: {
+          ...response.headers(),
+          'cross-origin-opener-policy': 'same-origin',
+          'cross-origin-embedder-policy': 'require-corp',
+        },
+      });
+    });
+
+  test('a drawing that cannot be loaded at first is said, with no old theme', async ({ page }) => {
+    test.setTimeout(120_000);
+    let lost = true;
+    await without(page, (url) => lost && url.includes('unit-ice-3'));
+    await twoHumans(page);
+    const said = page.locator('.iaf-theme-lost').filter({ visible: true });
+    await expect(said).toHaveText('Some drawings could not be loaded. They are asked for again.');
+    lost = false;
+    await expect(said).toHaveCount(0, { timeout: 15_000 });
+  });
+
+  test('a theme that cannot be loaded leaves the old one on the board', async ({ page }) => {
+    test.setTimeout(120_000);
+    let lost = false;
+    await without(page, (url) => lost && url.endsWith('.svg'));
+    await twoHumans(page);
+    const board = page.locator('.iaf').filter({ visible: true });
+    await expect(board).toHaveAttribute('data-pieces', 'lava');
+    await page.getByRole('button', { name: 'Theme', exact: true }).click();
+    const gallery = page.getByRole('dialog', { name: 'Theme' });
+    await expect(gallery.locator('img').first()).toBeVisible();
+    // The drawings stop coming, as when the network is lost.
+    lost = true;
+    await gallery
+      .getByRole('group', { name: 'Pieces' })
+      .getByRole('button', { name: 'Bauhaus' })
+      .click();
+    await expect(page.locator('.iaf-theme-lost').filter({ visible: true })).toHaveText(
+      'This theme could not be loaded. The old one stays until it loads.',
+    );
+    await expect(board).toHaveAttribute('data-pieces', 'lava');
+    lost = false;
+    await expect(board).toHaveAttribute('data-pieces', 'bauhaus', { timeout: 15_000 });
+    await expect(page.locator('.iaf-theme-lost')).toHaveCount(0);
+  });
+});

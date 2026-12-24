@@ -84,9 +84,9 @@ run "--suite games/ice-and-fire/openings/suite-v2.tsv" REF="${first:0:7}" SHARDS
 expect "short sha, another suite: status" "$status" 0
 contains "short sha" "$output" "sha=$first"
 contains "another suite" "$output" "args=--suite games/ice-and-fire/openings/suite-v2.tsv"
-run "" REF=v1 SHARDS=20
-expect "tag, no arguments, 20 shards: status" "$status" 0
-contains "20 shards" "$output" "matrix=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]"
+run "" REF=v1 SHARDS=60
+expect "tag, no arguments, 60 shards: status" "$status" 0
+expect "60 shards" "$(sed -n 's/^matrix=//p' <<<"$output")" "$(jq -nc '[range(60)]')"
 out_file="$tmp_dir/output"
 (
   cd "$repo"
@@ -102,7 +102,7 @@ bad "unknown ref" "of this repository" "" REF=nowhere
 bad "study missing at the ref" "oracle.rs does not exist" "" REF="$bare"
 bad "no shards" "shards must be" "" SHARDS=
 bad "zero shards" "shards must be" "" SHARDS=0
-bad "21 shards" "shards must be" "" SHARDS=21
+bad "61 shards" "shards must be" "" SHARDS=61
 bad "shards with a sign" "shards must be" "" SHARDS=+2
 bad "unknown flag" "unknown argument '--jobs'" "--jobs 4"
 bad "flag without a value" "--flag value pairs" "--player"
@@ -178,9 +178,9 @@ printf 'seed,other\n5,0\n' >"$results/oracle-1.csv"
 collect "$results" "$tmp_dir/out4"
 expect "collect, other columns: status" "$status" 1
 contains "collect, other columns" "$output" "shard 1's columns differ"
-collect "$results" "$tmp_dir/out5" SHARDS=21
-expect "collect, 21 shards: status" "$status" 1
-contains "collect, 21 shards" "$output" "SHARDS must be a number from 1 to 20"
+collect "$results" "$tmp_dir/out5" SHARDS=61
+expect "collect, 61 shards: status" "$status" 1
+contains "collect, 61 shards" "$output" "SHARDS must be a number from 1 to 60"
 printf 'seed,seat\n4,1\n' >"$results/oracle-1.csv"
 printf 'other\tplan\n4\tWAIT\n' >"$results/oracle-1.plans.tsv"
 collect "$results" "$tmp_dir/out6"

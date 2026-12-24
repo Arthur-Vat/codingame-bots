@@ -4,12 +4,14 @@ date: 2026-12-18
 pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: On its own positions at game turns 8 to 12, zasmu trains onto our cells more often than our search would there (in a fifth of its turns: 1.55 such trainings against 0.34, where our search builds 0.67 towers), and our search rates those plans of zasmu's a median 38 points lower, the worst modeled reply taking the cells back. As E145's credit for the opponent's units, a credit for the opponent's cells a plan takes or cuts off, added after the worst reply, should make our search attack as zasmu does.
+short: "Crediting a plan, after the worst reply, for the opponent's cells it takes or cuts off makes our search attack where zasmu does rather than build towers, and beats `ice-and-fire-v044`"
 change: `CELL_CREDIT` points for each of the opponent's active cells at the start of the turn that the plan leaves not active for it, added to the plan's score at the root after the worst modeled reply; 2, 4 or 8 (a cell is worth about 8 points in the evaluation).
 release: none
 sprt: not run: within noise in screening
 elo: pending
 pairs: pending
 full_time: pending
+screening: "within noise in screening (cc4 about +2 over 2,400 pairs)"
 decision: dropped
 cg_rank: not reported
 ---

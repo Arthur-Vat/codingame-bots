@@ -4,12 +4,14 @@ date: 2026-12-04
 pull_request: "#459"
 parent: ice-and-fire-v038
 hypothesis: From game turn 9, v038 trains about 2 more level-1 units a game than zasmu and builds a third to a half fewer mines; fewer level-1 trainings, and mines built on the spot the enemy needs the most gold to reach, spend the gold better and beat ice-and-fire-v038.
+short: "From game turn 9, fewer level-1 trainings and mines built on the spot the enemy needs the most gold to reach spend the gold better and beat `ice-and-fire-v038`"
 change: "The candidate (the screenings' `f5s`): from game turn 9, the evaluation charges a side 6 for each of its level-1 units on its active cells beyond 5 (`eval::L1_FREE`, `eval::L1_OVER`), and a mine is offered only on the free spots that the enemy's chains of trainings need the most gold to reach (`actions::MINE_SPOT`). The other switches screened stay in the source, off: `CROWD`, `CROWD_BACK`, `DEAD_END`, `SPOT_CLAIM`, `SPOT_REACH`, `TOWER_TO_MINE`, `INVEST`, `EVEN`, `SPOT_SEED`, with `EVEN_CUT` and `INVEST_CUT`."
 release: ice-and-fire-v039
 sprt: accepted
 elo: +16.5 [+5.8, +27.2]
 pairs: 1520
 full_time: +16.5 [+5.8, +27.2]
+screening: "the level-1 cap with `MINE_SPOT`; screening: the cap alone +14.6 twice, every rule acting before the search lost once it acted (−9 to −42), 1,600 pairs each"
 decision: promoted
 cg_rank: Legend, 2nd of 96 (2nd of 947 overall), score 33.53 (zasmu 36.86), ranking ended 2026-12-04: submitted through the API on the owner's approval (submission 41913455); none of its 160 ranking games lost to a timeout of ours (v038: 1 of 160)
 ---

@@ -4,12 +4,14 @@ date: 2026-10-24
 pull_request: "#208"
 parent: ice-and-fire-v007
 hypothesis: The weights of the plan bot's evaluation were set by hand; weights fitted to the outcomes of v007's own games, so that the evaluation predicts the winner better, make the search choose better plans and beat v007.
+short: "Evaluation weights fitted by logistic regression to the outcomes of 1,000 v007 self-play games beat `ice-and-fire-v007`"
 change: None released. Local screening only: v007 whose evaluation weighs its terms (gold, income, active cells, units, towers, mines, each side's pressure and debt, joints, the largest cut) with weights fitted by logistic regression on 26,889 middle-game positions of 1,000 v007 self-play games, or halfway between those and v007's.
 release: none
 sprt: not run: weaker in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "weaker in local screening"
 decision: dropped
 cg_rank: none
 ---

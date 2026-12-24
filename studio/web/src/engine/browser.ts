@@ -6,6 +6,7 @@ import { workerAnalysisFactory } from './analysisFactory';
 import { botsAvailable, workerBotFactory } from './bot';
 import type { Reply } from './http';
 import { createEngine, type Engine } from './routes';
+import { keptSessions } from './kept';
 import { createRules } from './rules';
 import { Speed, localStorageSpeedCache } from './speed';
 import { openGameStore } from './storage';
@@ -18,6 +19,14 @@ function randomId(): string {
 }
 
 let engine: Engine | null = null;
+
+const askBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault();
+
+/** The page asks before being left only while a game in progress could not be kept. */
+function warnBeforeLeaving(unkept: boolean) {
+  if (unkept) addEventListener('beforeunload', askBeforeLeaving);
+  else removeEventListener('beforeunload', askBeforeLeaving);
+}
 
 function theEngine(): Engine {
   if (engine === null) {
@@ -32,6 +41,13 @@ function theEngine(): Engine {
       newId: randomId,
       store: () => openGameStore(),
       makeAnalysis: workerAnalysisFactory,
+      kept: keptSessions(),
+      onUnkept: warnBeforeLeaving,
+    });
+    const { sessions } = engine;
+    addEventListener('pagehide', () => sessions.flush());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') sessions.flush();
     });
   }
   return engine;

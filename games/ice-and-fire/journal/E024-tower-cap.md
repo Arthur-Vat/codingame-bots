@@ -4,12 +4,14 @@ date: 2026-10-29
 pull_request: "#223"
 parent: ice-and-fire-v009
 hypothesis: A tower that raises the enemy's chain to our HQ can add +30 or more to v009's evaluation (+10 static, the rest through the pressure term), more than a level-3 training's extra cost of 20 that it usually forces; capping what a tower adds at 20 stops towers built for their score alone and beats v009.
+short: "What a side's towers add to v009's evaluation (their static value and their gain in the pressure term) capped at 20 a tower, a level-3 training's extra cost, beats `ice-and-fire-v009`"
 change: None released. Local screening only: the plan bot takes off what a side's towers add (their static value plus their gain in the pressure term) beyond 20 a tower.
 release: none
 sprt: not run: weaker in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "weaker in local screening"
 decision: dropped
 cg_rank: none
 ---

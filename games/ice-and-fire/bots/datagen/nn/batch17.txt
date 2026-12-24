@@ -1,0 +1,4 @@
+runs=51490638060,51509338102,51539675981,51568278819,51574750099,51606075449 arch=bits ev=0 h=64 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=170 lr=0.003 ema=0.9995 seed=1
+runs=51490638060,51509338102,51539675981,51568278819,51574750099,51606075449 arch=bits ev=0 h=64 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=170 lr=0.001 ema=0.9995 init=games/ice-and-fire/bots/datagen/nn/n14_2.npz
+runs=51490638060,51509338102,51539675981,51568278819,51574750099,51606075449 arch=bits ev=0 h=64 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=170 lr=0.003 ema=0.9999 lrend=0.1 seed=2
+runs=51568278819,51574750099,51606075449 arch=bits ev=0 h=64 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=170 lr=0.001 ema=0.9999 lrend=0.1 init=games/ice-and-fire/bots/datagen/nn/n14_2.npz

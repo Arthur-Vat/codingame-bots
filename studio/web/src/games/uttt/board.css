@@ -55,7 +55,7 @@
 
 /* On a phone the board takes every pixel: hidden coordinates give their gutters back. The board
    still keeps its size during a game, since only the setting changes it. */
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1000px) and (max-height: 520px) {
   .uttt.coords-off {
     --gutter: 0px;
   }
@@ -85,6 +85,16 @@
   min-width: 0;
   min-height: 0;
   background: var(--sq);
+}
+
+/* The small board to play in: a ring in the accent inside its edge, over the cells, taking no
+   click. */
+.uttt-sb.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent, #4f46e5);
+  pointer-events: none;
 }
 
 .uttt-cell {
@@ -141,9 +151,10 @@
   cursor: pointer;
 }
 
+/* A dark ring: 3:1 and more on the light cells and on the heat's blue. */
 .uttt-cell .cell-btn:focus-visible {
-  outline: 2px solid #3692e7;
-  outline-offset: -2px;
+  outline: 3px solid var(--accent-edge, #3730a3);
+  outline-offset: -3px;
 }
 
 .uttt-cell.legal:hover::after {

@@ -28,7 +28,7 @@
 #                target wasm32-wasip1 is installed
 #   licenses     cargo deny check, when cargo-deny is installed
 #   web          a note only: CI runs the front end's checks (npm, browser
-#                tests); see studio/README.md to run them locally
+#                tests); see studio/guides/frontend.md to run them locally
 #   .github/     actionlint in Docker, when Docker runs
 #
 # A framework change, a workflow, the workspace's configuration or an unknown
@@ -281,7 +281,7 @@ if [[ $workflows == true ]]; then
 fi
 
 if [[ $web == true ]]; then
-  note "the front end changed: its checks run on CI (to run them here, see studio/README.md)"
+  note "the front end changed: its checks run on CI (to run them here, see studio/guides/frontend.md)"
 fi
 
 [[ $dry_run == true ]] && exit 0

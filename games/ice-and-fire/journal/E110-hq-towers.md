@@ -4,12 +4,14 @@ date: 2026-11-28
 pull_request: "#410"
 parent: ice-and-fire-v034
 hypothesis: We build 1.3 towers a game within 3 steps of our own HQ, rarely on the border later (the tower study, [`2026-11-28-towers.md`](../research/codingame/2026-11-28-towers.md)); not offering them spends that gold better and beats ice-and-fire-v034.
+short: "No towers offered within k steps of our own HQ after game turn 14 beat `ice-and-fire-v034`"
 change: A switch in our climbs (never the opponent's model) that offers no tower within k steps of our HQ from game turn 15 (`HQ_TOWER_BAN`, `HQ_TOWER_FROM`).
 release: none
 sprt: not run: the variants lost in screening
 elo: none
 pairs: none
 full_time: none
+screening: "lost in screening (within 3 steps −8.9, within 2 −10.2; control +3.0; 1,600 pairs each)"
 decision: dropped
 cg_rank: none
 ---

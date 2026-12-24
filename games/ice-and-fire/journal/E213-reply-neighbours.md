@@ -4,13 +4,15 @@ date: 2026-12-20
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: "Around `ice-and-fire-v046` (E211's rko2), whose gains came from a better model of the opponent's replies, one more step on one of its reply limits, or on the kill share or the climbs, beats `ice-and-fire-v045` by more than v046 does."
+short: "Around `ice-and-fire-v046`, one more step on a reply limit (tries, memory, cuts, the opponent's macro cuts), the kill share or the climbs beats `ice-and-fire-v045` by more than v046"
 change: "On v046 with an exact speed-up (`killable_relief` reuses the idle side's reach, 1.9% fewer instructions on 40 banked positions, same answers): `REPLY_EVALS` 400 (300), `MEMORY_CAP` 16 (12), `REPLY_CUT_EXTRA` 3 (2), `REPLY_CUTS` 5 (3), `REPLY_MACRO_CUTS` (7, 12) (7, 8), `SKIP_WEAK` 30 with `MAX_CLIMBS` 72 (E200), `KILLABLE_MOVER_PCT` 25 (50); c the base."
 release: none
 sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: dropped
+screening: "km25 +41.5, rx3 +38.2, mc12 +37.9, control +36.4, rcut5 +28.3, sw30cl72 +25.0 (1,600 pairs each, against v045)"
+decision: dropped (its base's exact speed-up ships with E215)
 cg_rank: none
 ---
 ## Why

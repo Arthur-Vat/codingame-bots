@@ -35,7 +35,7 @@ The 2019 thread ([topic 105722][ice]) and the 2020 debrief ([topic 186956][wt]) 
 
 None of these is state-aware beyond a few thresholds: the switch is a turn number, a gold comparison or a second pass. No post describes a search over macro plans.
 
-**The opponent's reply.** reCurse's memory of opponent replies, kept as a minimum over them, gave "a massive improvement in strength" ([#30][ice-30]); our plan bot is built on it ([README.md](../README.md), the `plan` row). Other top bots checked one reply: NinjaDoggy runs the opponent's cuts and a greedy move inside his evaluation ([#45][ice-45]); eulerscheZahl, after each cut of his, looks for the opponent's counter and blocks if it is worth more ([#5][ice-5]); teccles plays out lines of "our cuts, then their best cuts" and scores each line ([#25][ice-25]).
+**The opponent's reply.** reCurse's memory of opponent replies, kept as a minimum over them, gave "a massive improvement in strength" ([#30][ice-30]); our plan bot is built on it ([bots.md](../guides/bots.md), the `plan` row). Other top bots checked one reply: NinjaDoggy runs the opponent's cuts and a greedy move inside his evaluation ([#45][ice-45]); eulerscheZahl, after each cut of his, looks for the opponent's counter and blocks if it is worth more ([#5][ice-5]); teccles plays out lines of "our cuts, then their best cuts" and scores each line ([#25][ice-25]).
 
 **Tuning.** No top post describes tuning weights automatically. teccles: "Play with some magic numbers. I never changed the values of these" ([#25][ice-25]). reCurse kept the evaluation for last, "a lot easier to tweak towards the end" ([#30][ice-30]). The only learned bot is PED's (27th): a network of 8,981 weights trained to imitate the actions of the top five from 71,000 replays; "Because of the 100k characters limit" it had about 300 inputs ([#42][ice-42]).
 
@@ -75,9 +75,9 @@ Seen through search summaries only, not read; listed as leads for the bet that n
 | State-aware saving rather than a turn number: we tried gold weights by turn and lost (E113, E115, E007 below) | Our journal | Banking gold for one decisive chain ([2020 #2][wt-2]) | C |
 | Learn the evaluation, then keep a shallow search on top; train it with a ranking loss between sibling turns | reCurse, [W24][w24-1]; [Go study][a-distil] | A small network within 38,500 characters | A |
 | Use a learned policy to order or prune candidate actions | reCurse, [W24][w24-1] | Same | A |
-| Spend the 1,000 ms first turn on a long plan | MSmits, [2019 #21][ice-21]; blasterpoard, [W24 #66][w24-66]; reCurse, [W24][w24-1] | Our opening already plans 9 turns in about 610 ms ([README.md](../README.md)) | — |
+| Spend the 1,000 ms first turn on a long plan | MSmits, [2019 #21][ice-21]; blasterpoard, [W24 #66][w24-66]; reCurse, [W24][w24-1] | Our opening already plans 8 turns in about 610 ms ([bots.md](../guides/bots.md)) | — |
 | Sparring partners with fixed styles (economy only, aggressive, older versions) to catch regressions outside the targeted behaviour | laconic_pixel, [TF #23][tf-23]; Agade checking older versions, [GitC][gitc-1] | None | Evaluation |
-| Count the cells the opponent can take next turn as lost in the evaluation | frictionless, [W24 #80][w24-80]; ValGrowth, [2019 #34][ice-34] | — | Already in our bot (E023, [README.md](../README.md)) |
+| Count the cells the opponent can take next turn as lost in the evaluation | frictionless, [W24 #80][w24-80]; ValGrowth, [2019 #34][ice-34] | — | Already in our bot ([E023](../journal/E023-safe-territory.md)) |
 
 Not transferable: the matrix-game and Nash methods (arturgo, miklla) and averaging over replies (ValGrowth in Fall 2022) answer simultaneous moves; Ice and Fire's turns alternate.
 

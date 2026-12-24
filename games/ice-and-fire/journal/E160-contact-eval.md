@@ -4,12 +4,14 @@ date: 2026-12-17
 pull_request: "#497"
 parent: ice-and-fire-v043
 hypothesis: At the contact turns (game turns 8 to 12) the evaluation pays a frontier tower about +10 plus 8 for each frontier cell it guards while a level-1 unit nets about −3 after its upkeep, so the search builds towers where the top players train units and loses the first fights; counting the wall less, or units more, at those turns only wins more of them and beats `ice-and-fire-v043`.
+short: "Counting the tower wall less, or units more, at the contact turns where the games are decided (game turns 8 to 12) trains units where the search built towers, wins more first fights and beats `ice-and-fire-v043`"
 change: Switches in `bots/plan/src/eval.rs`, applied to positions at game turns `CONTACT_EVAL_TURNS` only: `CONTACT_WALL`, the tower wall's weight in place of `WALL`, and `CONTACT_ARMY`, points for each level of each active unit of a side beyond its training cost; elsewhere v043.
 release: none
 sprt: not run: every variant behind in local games
 elo: none
 pairs: none
 full_time: none
+screening: "every variant behind in local games (u3 −17, w4 −53, u3w4 −80, w0 −168; 80 games each)"
 decision: dropped
 cg_rank: not reported
 ---

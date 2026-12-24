@@ -4,12 +4,15 @@ date: 2026-11-14
 pull_request: "#324"
 parent: ice-and-fire-v022
 hypothesis: In the first 10 turns of the collected CodinGame games our units stand next to another of ours far more often than the top 10's (73% against 37% at turn 4 as red, 74% against 39% at turn 8 as blue), and by turn 10 a fifth of them have no free cell next to them (the top 10 a tenth); the opening's rules value a free cell by its free neighbours, its nearness to the enemy and our own cells next to it, never by our units already there, so lowering a cell's value for each of our units next to it spreads them, each finds a new cell every turn, and beats v022.
+short: "Our units spread in the opening (each of our units next to a cell lowers its value), so that each takes a new cell every turn, after the study of the first 10 turns against the top 10, beats `ice-and-fire-v022`"
 change: The opening's rules (`ice_and_fire_opening::econ`) value a cell 2, 4, 8 or 16 less for each of our units next to it, where this turn's moves and trainings so far put them.
 release: ice-and-fire-v023 (with E052's 9-turn opening, through E055)
+shipped_with: E055
 sprt: accepted, through E055
 elo: +65.9 [+41.0, +91.5] at CodinGame's limits, E055's candidate
 pairs: 320
 full_time: see E055
+screening: none
 decision: promoted, through E055
 cg_rank: not reported
 ---

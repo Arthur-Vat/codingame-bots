@@ -4,12 +4,14 @@ date: 2026-12-14
 pull_request: "#497"
 parent: ice-and-fire-v042
 hypothesis: The evaluation's 17 weights fitted to the values the deep teacher (E118, about 84 Elo stronger than v042) gives middle-game positions make today's two half-turn search score positions more as a search two half-turns deeper would, and beat `ice-and-fire-v042`.
+short: "Fitting the evaluation's weights to the deep teacher's values of middle-game positions makes the search score positions more as a deeper search would and beats `ice-and-fire-v042`"
 change: None kept; the bot is v042's. The candidates were the evaluation's 17 weights fitted to the teacher, by value (screened, lost) and by ranking (not screened). Tools kept: the plan bot's analysis mode `teacher` (`bots/plan/src/analysis/teacher.rs`: labels, candidate rows, `--weights`), the study `teacher` of `scripts/study.sh`, and the fit and gate scripts in `research/codingame/2026-12-14-teacher-fit/`.
 release: none
 sprt: not run
 elo: none
 pairs: none
 full_time: none
+screening: "the teacher is +84.1 [+68.0, +100.6] over v042 (800 pairs); the weights fitted to its values lose in screening (w25 −11.9, w50 −11.9, w100 −23.9, control +2.2; 1,600 pairs each); the ranking fit agrees a little more with the teacher's choice (CodinGame top-1 32.2% to 36.2%, held-out +0.4 point), but the offline gate missed the value fit's screening losses; the ranking fit was not screened"
 decision: dropped
 cg_rank: not reported
 ---

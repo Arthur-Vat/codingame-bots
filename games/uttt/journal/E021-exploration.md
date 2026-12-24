@@ -4,12 +4,14 @@ date: 2026-10-15
 pull_request: "#133"
 parent: uttt-v013
 hypothesis: E020's search, which judges every child at once and mixes minimax values with averages, needs less exploration than E017's, so a lower exploration constant spends its visits better and the bot is stronger at CodinGame's limits.
+short: "E020's search needs less exploration: a constant of 0.2 instead of 0.3 (`uttt-v014`)"
 change: `EXPLORATION` 0.2 instead of 0.3 in the MCTS bot (and the analysis program); nothing else.
 release: uttt-v014
 sprt: accepted
 elo: +18.2 [+5.2, +31.3] at CodinGame's limits
 pairs: 458
 full_time: +18.2 [+5.2, +31.3] (the SPRT's own, ADR 0020), no timeout in 916 games, 99.9% of answers within 92.0 ms
+screening: none
 decision: promoted
 cg_rank: not reported
 ---
