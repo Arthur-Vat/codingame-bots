@@ -21,7 +21,7 @@ use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
 
 use crate::eval::{
-    eval, eval_key, exposed_cut, movers_from, CutUnits, EVAL_SLOTS, KEY_WORDS, MARGIN_MOVER_LEVEL,
+    eval, eval_key, exposed_cut, movers_from, CutUnits, KEY_WORDS, MARGIN_MOVER_LEVEL,
 };
 
 /// The bitboards read.
@@ -47,8 +47,11 @@ const POINTS: f32 = 80.0;
 
 /// The weights, decoded.
 struct Net {
-    /// The first layer's, for each bitboard and cell.
+    /// The first layer's, for each bitboard and orbit of cells: a table of
+    /// half a megabyte, whose reads are a good part of a score's time.
     cells: Vec<[i16; HIDDEN]>,
+    /// The orbit of each cell.
+    orbit: [u8; CELLS],
     globals: [[f32; HIDDEN]; GLOBALS],
     base: [f32; HIDDEN],
     /// The second layer's, for the first's units then the numbers.
@@ -90,19 +93,18 @@ impl Net {
         let mut next = 0;
         for y in 0..SIZE {
             for x in y..SIZE {
-                orbit[y * SIZE + x] = next;
-                orbit[x * SIZE + y] = next;
+                orbit[y * SIZE + x] = next as u8;
+                orbit[x * SIZE + y] = next as u8;
                 next += 1;
             }
         }
-        let cells = (0..PLANES * CELLS)
+        let cells = (0..PLANES * ORBITS)
             .map(|i| {
-                let (plane, cell) = (i / CELLS, i % CELLS);
+                let (plane, at) = (i / ORBITS, i % ORBITS);
                 std::array::from_fn(|unit| {
                     let sum: f32 = (0..RANKS)
                         .map(|r| {
-                            of_cell[r * ORBITS + orbit[cell]]
-                                * of_plane[(plane * RANKS + r) * HIDDEN + unit]
+                            of_cell[r * ORBITS + at] * of_plane[(plane * RANKS + r) * HIDDEN + unit]
                         })
                         .sum();
                     (sum * ONE).round() as i16
@@ -111,6 +113,7 @@ impl Net {
             .collect();
         Net {
             cells,
+            orbit,
             globals: std::array::from_fn(|k| std::array::from_fn(|i| globals[k * HIDDEN + i])),
             base: std::array::from_fn(|i| base[i]),
             dense: std::array::from_fn(|k| std::array::from_fn(|i| dense[k * DENSE + i])),
@@ -138,7 +141,8 @@ struct Last {
 /// whose leaves differ by our plan's changes alone, the last for the others.
 const PLACES: usize = 16;
 
-type Entry = ([u64; KEY_WORDS], i64);
+/// The slots of [`SCORES`], a power of two.
+const SLOTS: usize = 1 << 14;
 
 thread_local! {
     static NET: Net = Net::new(&mut packed());
@@ -147,9 +151,8 @@ thread_local! {
         2 * PLACES
     ]);
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
-    /// Scores by everything they read of the position (exact keys).
-    static SCORES: RefCell<Vec<Entry>> =
-        RefCell::new(vec![([u64::MAX; KEY_WORDS], 0); EVAL_SLOTS]);
+    /// Scores by the [`mark`] of the position, one entry a slot.
+    static SCORES: RefCell<Vec<(u64, i64)>> = RefCell::new(vec![(0, 0); SLOTS]);
 }
 
 /// Decodes the weights (a few milliseconds), for the first turn's time.
@@ -160,6 +163,23 @@ pub fn load() {
 /// Says that the next positions scored follow the memory's reply `index`.
 pub fn follow(index: usize) {
     PLACE.with(|place| place.set(index.min(PLACES - 1)));
+}
+
+/// 64 bits that stand for everything a score reads of a position ([`eval_key`]):
+/// two positions share them by accident about once in 10^19. They take the
+/// place of the key itself, whose 360 bytes an entry the caches cannot hold.
+fn mark(key: &[u64; KEY_WORDS]) -> u64 {
+    const STEP: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut salt = 0u64;
+    let sum = key.chunks(2).fold(0u64, |sum, pair| {
+        salt = salt.wrapping_add(STEP);
+        let a = u128::from(pair[0] ^ salt);
+        let b = u128::from(pair.get(1).unwrap_or(&0) ^ salt.rotate_left(32));
+        let product = a * b;
+        sum.wrapping_add(product as u64 ^ (product >> 64) as u64)
+    });
+    let sum = (sum ^ (sum >> 31)).wrapping_mul(STEP);
+    sum ^ (sum >> 29)
 }
 
 /// The cells with at least 1, 2, 3 and 4 neighbours in `set`.
@@ -257,12 +277,15 @@ impl Net {
                 .planes
                 .iter_mut()
                 .zip(&new)
-                .zip(self.cells.chunks(CELLS))
+                .zip(self.cells.chunks(ORBITS))
             {
                 if old == new {
                     continue;
                 }
-                let row = |cell: usize| &rows[if me == 0 { cell } else { CELLS - 1 - cell }];
+                let row = |cell: usize| {
+                    let cell = if me == 0 { cell } else { CELLS - 1 - cell };
+                    &rows[usize::from(self.orbit[cell])]
+                };
                 for cell in new.and_not(*old).iter() {
                     for (sum, weight) in last.sums.iter_mut().zip(row(cell)) {
                         *sum = sum.wrapping_add(*weight);
@@ -315,11 +338,11 @@ pub fn score(state: &State, seat: usize) -> i64 {
     if state.outcome().is_some() {
         return eval(state, seat);
     }
-    let (key, hash) = eval_key(state, seat);
-    let slot = (hash as usize) & (EVAL_SLOTS - 1);
+    let key = mark(&eval_key(state, seat).0);
+    let slot = (key as usize) & (SLOTS - 1);
     let known = SCORES.with(|scores| {
-        let (k, value) = &scores.borrow()[slot];
-        (*k == key).then_some(*value)
+        let (k, value) = scores.borrow()[slot];
+        (k == key).then_some(value)
     });
     if let Some(value) = known {
         return value;

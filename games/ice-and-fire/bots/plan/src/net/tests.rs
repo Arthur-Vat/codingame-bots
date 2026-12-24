@@ -13,7 +13,7 @@ fn forget() {
             last.sums = [0; HIDDEN];
         }
     });
-    SCORES.with(|scores| scores.borrow_mut().fill(([u64::MAX; KEY_WORDS], 0)));
+    SCORES.with(|scores| scores.borrow_mut().fill((0, 0)));
 }
 
 fn points(state: &State) -> i64 {
@@ -160,4 +160,24 @@ fn a_finished_game_and_a_threat_outweigh_the_network() {
     }));
     assert_eq!(score(&won, 0), eval(&won, 0));
     assert!(score(&won, 0) >= WIN / 2);
+}
+
+#[test]
+fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
+    let mut seen = std::collections::HashSet::new();
+    for state in games() {
+        let key = eval_key(&state, 0).0;
+        seen.insert(mark(&key));
+        // One bit, then the same bit of two words: what a sum of the words
+        // each times a constant would confuse for the highest bits.
+        for word in 0..KEY_WORDS {
+            for bit in [0, 1, 31, 62, 63] {
+                let mut other = key;
+                other[word] ^= 1 << bit;
+                assert!(seen.insert(mark(&other)));
+                other[(word + 1) % KEY_WORDS] ^= 1 << bit;
+                assert!(seen.insert(mark(&other)));
+            }
+        }
+    }
 }
