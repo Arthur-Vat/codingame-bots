@@ -591,6 +591,12 @@ jobs:
       - name: Test the release guard
         if: ${{ !cancelled() }}
         run: scripts/annotate.sh run "Release guard test" scripts/tests/release-guard-test.sh
+      - name: Test the docs reminder
+        if: ${{ !cancelled() }}
+        run: scripts/annotate.sh run "Docs reminder test" scripts/tests/docs-reminder-test.sh
+      - name: Test the docs check
+        if: ${{ !cancelled() }}
+        run: scripts/annotate.sh run "Docs check test" scripts/tests/check-docs-test.sh
       - name: Test the annotation wrapper
         if: ${{ !cancelled() }}
         run: scripts/annotate.sh run "Annotation wrapper test" scripts/tests/annotate-test.sh

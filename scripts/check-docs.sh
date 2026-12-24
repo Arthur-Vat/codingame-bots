@@ -41,6 +41,15 @@
 #    releases and their readable copies. Lines of fenced code blocks and table
 #    rows do not count.
 #
+# k. A README is one page for people (ADR 0075): the root README.md, studio/'s
+#    and each game's have at most MAX_README_WORDS words, as `wc -w` counts
+#    them, the sections "## Read more" and "## Try it" (a game's only once it
+#    has a release), and a link to every page of the guides/ beside them.
+#
+# l. A link of a living document to a section, page.md#anchor or #anchor, names
+#    a heading of that page, as GitHub makes anchors of headings. Characters
+#    outside ASCII are left out of the comparison.
+#
 # A link to a record or entry that does not exist is a broken link: check e
 # reports it, in the index like anywhere else.
 #
@@ -50,8 +59,8 @@
 #   [text](target (Title)): the title is ignored, the target is checked;
 #   parentheses in a target are allowed when balanced;
 # - the target is percent-decoded (sp%20ace is "sp ace") and loses its
-#   #anchor: only the path is checked. A target that starts with / is taken
-#   from the repository root, as GitHub does;
+#   #anchor, which check l reads. A target that starts with / is taken from
+#   the repository root, as GitHub does;
 # - CRLF line endings are accepted.
 #
 # It skips, line by line:
@@ -72,6 +81,8 @@ shopt -s extglob nullglob
 
 # The longest a line of a living document may be, in characters (check j).
 MAX_PARAGRAPH=700
+# The most words a README may have (check k).
+MAX_README_WORDS=600
 
 problems=0
 fail() {
@@ -80,10 +91,12 @@ fail() {
 }
 
 # Reads Markdown file $1 and prints what the checks need, tab separated: a
-# kind (H, L or P), a line number, a flag and a text.
+# kind (H, A, L or P), a line number, a flag and a text.
 #
 # - H: a "## " heading outside code and comments; the flag is 0 and the text
 #   is the heading, with its inline code and without trailing blanks.
+# - A: any heading there; the flag is 0 and the text is its anchor on GitHub,
+#   without its characters outside ASCII.
 # - L: a link [text](target) outside code and comments; the flag is 1 when the
 #   line is a table row and the text is the target as written, without its
 #   title. A link with an empty target is not printed.
@@ -255,6 +268,18 @@ scan_markdown() {
         heading = substr(kept, 4)
         sub(/[ \t]+$/, "", heading)
         printf "H\t%d\t0\t%s\n", NR, heading
+      }
+      if (kept ~ /^#+[ \t]/) {
+        anchor = kept
+        sub(/^#+[ \t]+/, "", anchor)
+        sub(/[ \t]+(#+[ \t]*)?$/, "", anchor)
+        while (match(anchor, /\]\([^)]*\)/)) anchor = substr(anchor, 1, RSTART - 1) substr(anchor, RSTART + RLENGTH)
+        anchor = tolower(anchor)
+        gsub(/[^a-z0-9_ -]/, "", anchor)
+        gsub(/ /, "-", anchor)
+        # A second heading of the same text gets -1, a third -2.
+        if (seen[anchor]++) anchor = anchor "-" (seen[anchor] - 1)
+        printf "A\t%d\t0\t%s\n", NR, anchor
       }
       row = (kept ~ /^[ \t]*\|/) ? 1 : 0
       code = strip_code(kept)
@@ -508,8 +533,11 @@ is_living() {
   esac
 }
 
-# e. Relative links, and j. paragraph lengths. The names are NUL-separated: git quotes the odd ones
-# otherwise.
+# e. Relative links, j. paragraph lengths, and what l. needs: the anchors of
+# every page, and the links to one. The names are NUL-separated: git quotes the
+# odd ones otherwise.
+declare -A anchors=()
+wanted=()
 files=0
 links=0
 mapfile -d '' -t markdown_files < <(git ls-files -z '*.md')
@@ -526,6 +554,10 @@ for file in "${markdown_files[@]}"; do
   while IFS=$'\t' read -r kind line _ target; do
     if [[ $kind == P ]] && ((living)); then
       fail "$file:$line" "a paragraph of $target characters on one line (limit $MAX_PARAGRAPH): split it"
+    elif [[ $kind == A ]]; then
+      anchors["$file#$target"]=1
+    elif [[ $kind == L && $target == '#'?* ]]; then
+      ((living)) && wanted+=("$file"$'\t'"$line"$'\t'"$file"$'\t'"$target")
     elif [[ $kind == L ]] && resolve_link "$file" "$target"; then
       links=$((links + 1))
       path="$resolved"
@@ -533,9 +565,44 @@ for file in "${markdown_files[@]}"; do
         fail "$file" "line $line: broken link $target (outside the repository)"
       elif [[ ! -e $path ]]; then
         fail "$file" "line $line: broken link $target (no $path)"
+      elif ((living)) && [[ $path == *.md && $target == *'#'?* ]]; then
+        wanted+=("$file"$'\t'"$line"$'\t'"$path"$'\t'"$target")
       fi
     fi
   done < <(scan_markdown "$file")
+done
+
+# l. Links to a section.
+for link in "${wanted[@]}"; do
+  IFS=$'\t' read -r file line path target <<<"$link"
+  percent_decode "${target#*#}"
+  anchor="${decoded//[!A-Za-z0-9_-]/}"
+  if [[ -z ${anchors["$path#$anchor"]:-} ]]; then
+    fail "$file" "line $line: broken link $target (no such section in $path)"
+  fi
+done
+
+# k. READMEs of one page.
+for file in README.md studio/README.md games/*/README.md; do
+  [[ -f $file ]] || continue
+  words="$(wc -w <"$file")"
+  if ((words > MAX_README_WORDS)); then
+    fail "$file" "$words words (limit $MAX_README_WORDS): move the details to a page of guides/ (ADR 0075)"
+  fi
+  dir="$(dirname "$file")"
+  sections="$(scan_markdown "$file" | awk -F '\t' '$1 == "H" { print $4 }')"
+  needed=("Read more")
+  releases=("$dir"/releases/*.rs)
+  if [[ $file != games/* ]] || ((${#releases[@]} > 0)); then
+    needed+=("Try it")
+  fi
+  for section in "${needed[@]}"; do
+    grep -qxF -- "$section" <<<"$sections" || fail "$file" "no section '## $section' (ADR 0075)"
+  done
+  guides=("$dir"/guides/*.md)
+  if ((${#guides[@]} > 0)); then
+    check_index "$file" "guide" "${guides[@]#./}"
+  fi
 done
 
 # f. Decision records' scopes and index groups.

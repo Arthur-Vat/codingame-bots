@@ -56,6 +56,7 @@ codingame-bots/
 │  ├─ agent-guard.sh        hook of Claude's sessions: only the project's agents and the read-only built-in ones may start
 │  ├─ push-guard.sh         hook of Claude's sessions: no `git push` to a branch whose SPRT is running
 │  ├─ release-guard.sh      hook of Claude's sessions: no edit of a released, probe or calibration file that is on origin/main
+│  ├─ docs-reminder.sh      hook of Claude's sessions: the docs check on an edited page, and the documents that mention a file just committed
 │  ├─ session-setup.sh      hook of Claude's cloud sessions: installs shellcheck, as in CI
 │  ├─ tests/                tests of the scripts
 │  ├─ lib/evaluation.sh     settings, helpers and calibration of the evaluation scripts
