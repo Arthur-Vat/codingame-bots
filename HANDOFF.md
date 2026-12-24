@@ -6,8 +6,8 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
-- Merges approved on 2026-12-24 and left to do, once green: #514 at 866edfe49 ("Merge 511, 512, 513, 514 once they check green"), then #516 at 3c4455407 and #517 at ffee167ff ("Merge 515, 516 and 517 once they check green"), then `claude/readable-paragraphs` at 9f1104c3d, to open after #517 ("Merge the paragraph length pull request once it checks green"). GitHub sees a false conflict on the last two, so "Merge both once updated": `main` merged into their branches, nothing else.
-- **README format:** one page for people, details in `guides/`; trial on `claude/one-page-readme` (ff2de671e). If he likes it: a record (ADR 0072 puts the table in the README), the other READMEs, rules in the docs check and two reminder hooks.
+- **#520, v048 (E219):** its merge, once the SPRT accepts, and a test that no longer holds: `the_search_scores_its_own_plan_as_a_played_one` (analysis mode) expects that doing nothing never scores above a 60-try plan, which the search does not promise. Left red: the rule forbids Claude to weaken a test alone. The pull request gives the figures and the choices.
+- **One-page READMEs** ("Continue this format", 2026-12-24): #519 (Ice and Fire, ADR 0075), then `claude/one-page-readmes-rest` and `claude/readme-rules`, reviewed, to open. Their merges are not approved.
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
@@ -16,16 +16,13 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 - The same day, the owner: "Keep iterating on your own, the goal is to have +40 with judgement, SPRT and then submit indefinitely. Do not ask me for intermediate steps." Merges are not named there: they still wait for the owner.
 - Done: **v047** (#510, merged at 372d19966, entry E218), a small network scores the search's leaves, fitted on the scores of the search itself. CodinGame: 3rd of 105, 33.39 (v046 that morning 33.28), 5 of 20 against zasmu.
-- E219, branch `claude/ice-and-fire-e219-net-search` (local until its pull request; its variants are on `claude/ice-and-fire-e219-variants`). Kept: smaller tables for the network, +9.8 [-1.3, +20.9]; the same choices in 23% fewer instructions, in two rounds (the first in 51539642150). Networks fitted on game results (run 51534800632), 500 local pairs each at equal tries: `g2` (fit 2) +33.5 [+14.2, +52.9] and +48.3 [+27.9, +68.9], `g1` (fit 1) about +19. Not retrying the opponent's actions that just lost points (`sl0`) saves 21% of the time. All stacked in 51546697259 at the real limit. 20 search settings gain nothing clear (51501722564, 51524173492, 51534629530), nor other forms of network. The owner wants 4-5 tasks at once. Running: fits with more inputs (51539659234), early positions each played out once (51539675981), then `batch12.txt` of `claude/ice-and-fire-e219-early` on them.
+- **E219 = v048, #520:** weights fitted on the games' results up to turn 12 (network `g2`), and the same choices in 23% fewer instructions. Judged at **+52.9 [+47.8, +58.0]** over v047 (8,000 pairs, run 51554156222). SPRT: run 51570027721. Then submit it (approved in advance), and run the report against v046 and v045 (ADR 0073 decision 2: `g2` = 1d70bc191 and v047, 4,000 pairs each, seed 21901; two runs cancelled to leave runners to the SPRT).
+- **Next, E220, from v048:** more results in the fit. With 10 more jobs of games played out once from turns 6 to 9 (51539675981), networks `k3` and `k4` (batch 12, run 51548951305, results of all turns) gain +46.8 and +28.6, +31.4 and +37.0 over `g2`, 500 local pairs each at equal tries. To screen at the real limit: refs `v/k3` 709e15cb1, `v/k4` 95cd65f77. Running: 9 jobs of games of `g2` alone (51568278819); then `batch13.txt` on all the data (inputs `closer` and `ring`, longer, wider), and playouts to turn 16 by `k3` (`--seed 301`). All on `claude/ice-and-fire-e219-early`.
+- Looked at and left: a cheaper order of the search's tries has little to win (3.9 tries a pass of 19.5 actions, two thirds of them refuted by one leaf). 20 search settings gain nothing clear. The owner wants 4-5 tasks at once.
 - Yizhi1026 (v047 won 7 of 24): level at turn 5; in v047's playouts from the real positions our chances go from 41% at turn 6 to 26% at turn 8, yet no move of either side at turns 6 to 8 is measurably better than our own choice (48 games).
-- Scratch, never to be merged: `claude/ice-and-fire-e218-net` holds the generator, the trainer (`games/ice-and-fire/bots/datagen/`) and the study `net` that runs both on GitHub (`study.yml`; artifacts kept 7 days). Data runs: 51477363796 (37M positions), 51490638060, 51497154235, 51509338102. To clean and bring to `main` in their own pull request.
+- Scratch, never to be merged: `claude/ice-and-fire-e218-net` holds the generator, the trainer (`games/ice-and-fire/bots/datagen/`) and the study `net` that runs both on GitHub (`study.yml`; artifacts kept 7 days). Data runs: 51477363796 (37M positions), 51490638060, 51497154235, 51509338102, 51539675981. To clean and bring to `main` in their own pull request.
 
-**Workflow and documentation plan (owner, 2026-12-23; go-ahead for the rest 2026-12-24, beside the bot).** One pull request per step. Done: #501 to #507 (ADR 0072 to 0074).
-
-1. Release tables generated from the journal entries (ADR 0072), with the records-only rule: #514.
-2. Wave 2, smaller documents: #512, #513, #516, #517. Then `claude/readable-paragraphs`.
-3. Instructions audit: #511.
-4. Speed compared with `main` in CI, a report that never blocks: #515, findings fixed.
+**Workflow and documentation plan (owner, 2026-12-23):** done (#501 to #507, #511 to #518), but for the one-page READMEs above.
 
 **Runners.** The SPRT stays on 8 (the owner). v046 against v045, 8,000 pairs: +39.0 [+34.4, +43.7] on ordinary machines (run 51449609147), the default. Not tried: two games' SPRTs in one run, a re-run after a very long test (both may reach GitHub's 1,000 artifacts, and then end with an error that says so).
 
