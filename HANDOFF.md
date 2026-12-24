@@ -6,7 +6,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
-- Merges approved on 2026-12-24, each at the head named once its checks are green: "Merge 511, 512, 513, 514 once they check green" (af7fced00, 47dc8ca05, 6831df961, 866edfe49), then "Merge 515, 516 and 517 once they check green" (f3d8c8586, 3c4455407, ffee167ff). Order: #514 after #511, #516 after #514, #517 last.
+- Merges approved on 2026-12-24, each at the head named once its checks are green: "Merge 511, 512, 513, 514 once they check green" (af7fced00, 47dc8ca05, 6831df961, 866edfe49), then "Merge 515, 516 and 517 once they check green" (f3d8c8586, 3c4455407, ffee167ff). Order: #514 after #511, #516 after #514, #517 last. Then "Merge the paragraph length pull request once it checks green": `claude/readable-paragraphs` at 9f1104c3d, reviewed, opened after #517.
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
@@ -22,7 +22,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 **Workflow and documentation plan (owner, 2026-12-23; go-ahead for the rest 2026-12-24, beside the bot).** One pull request per step. Done: #501 to #507 (ADR 0072 to 0074).
 
 1. Release tables generated from the journal entries (ADR 0072), with the records-only rule: #514.
-2. Wave 2, smaller documents: #512, #513, #516, #517. Then `claude/readable-paragraphs` (an agent is on it): no line over 700 characters, checked by `scripts/check-docs.sh`.
+2. Wave 2, smaller documents: #512, #513, #516, #517. Then `claude/readable-paragraphs`.
 3. Instructions audit: #511.
 4. Speed compared with `main` in CI, a report that never blocks: #515, findings fixed.
 
