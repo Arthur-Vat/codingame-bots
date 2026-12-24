@@ -182,7 +182,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
@@ -192,12 +192,13 @@ def main():
     for i, a in enumerate(fs):
         if big: a = np.array(a[:200_000])
         g = np.array(a['game']); keep = (np.array(a['turn']) >= o['lo'])
+        if o['drop']: keep &= np.array(a['k']) == 0
         hold = (g % 25 == 0)
         tr.append(np.stack([np.full((~hold & keep).sum(), i), np.flatnonzero(~hold & keep)], 1)); te.append(np.stack([np.full((hold & keep).sum(), i), np.flatnonzero(hold & keep)], 1))
         for side, to in ((~hold, trg), (hold, teg)):
             at = np.flatnonzero(side & (np.array(a['k']) == 1)); to.append(np.stack([np.full(len(at), i), at], 1))
     tr = np.concatenate(tr); te = np.concatenate(te); trg = np.concatenate(trg); teg = np.concatenate(teg)[:20000]
-    grouped = len(trg) > 1000
+    grouped = len(trg) > 1000 and not o['drop']
     def triple(g): return np.stack([g, g + [0, 1], g + [0, 2]], 1).reshape(-1, 2)
     if len(te) > o['test']: te = te[np.sort(rng.choice(len(te), o['test'], replace=False))]
     cnn = o['arch'] == 'cnn'
@@ -269,7 +270,7 @@ def main():
         i = r.choice(len(fs), p=np.array([len(a) for a in fs]) / total); at = int(r.integers(0, max(1, len(fs[i]) - L)))
         with open(paths[i], 'rb') as h: h.seek(at * 308); a = np.fromfile(h, DT, L)
         ok = (a['game'] % 25 != 0); g = np.flatnonzero(ok & (a['k'] == 1)); g = g[g < len(a) - 2]
-        return a, np.flatnonzero(ok & (a['turn'] >= o['lo'])), g
+        return a, np.flatnonzero(ok & (a['turn'] >= o['lo']) & ((a['k'] == 0) | (not o['drop']))), g[:0] if o['drop'] else g
     def renew():
         r = np.random.default_rng(o['seed'] + 99)
         while True:
