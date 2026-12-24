@@ -155,6 +155,58 @@ Screening 51639235410, 2,400 pairs each over v049, no faults:
 The search's two settings gain about 17 with this network, against 8 with
 v049's. `net-search` is the base of what follows.
 
+## Fresh games, and the search from an earlier turn
+
+Four more networks (run 51625343411), each trained 110,000 steps, and the
+settings around `net-search`, in 128,115 games at the real limits (run
+51662974239):
+
+| Setting | net-search | Tried | Elo |
+|---|---|---|---|
+| Network | n14_2 | n16_2: v049's own games alone (run 51606075449) | **+32.2 ± 4.6** |
+| | | n16_1: the last three runs of games | +25.0 ± 4.6 |
+| | | n16_0: the last five | +21.7 ± 4.6 |
+| | | n16_3: the last five, fitted beside half of the hand-made evaluation | -8.5 ± 4.6 |
+| | | n14_0: n14_2's recipe with another seed | +0.5 ± 4.6 |
+| Search from turn | 4 | 3, 2 | +1.1, **+19.6** ± 3.3 |
+| Share of the hand-made evaluation | 40% | 25%, 60% | -16.4, +1.1 ± 3.3 |
+| Replies remembered | 20 | 12, 32 | -3.4, -2.2 ± 3.3 |
+| Deep step: candidates | 6 | 3, 10 | -3.9, -9.5 ± 3.3 |
+
+- **The newest bot's games alone teach best,** though they are the fewest. Each
+  older run added takes something away.
+- n16_2 and the search from turn 2 together: +54.3 ± 8.0.
+- The other settings stay as they are.
+- On one machine, 7,028 games with n16_2: the search from turn 1, with no
+  planned opening left, +19 ± 12 over turn 2.
+
+Screening 51671952161, 2,400 pairs each over v049, no faults, all with n16_2,
+20 replies remembered and 6 deep candidates:
+
+| Variant | Elo over ice-and-fire-v049 [95%] |
+|---|---|
+| n16-t2: the search from turn 2 | +63.8 [+54.2, +73.6] |
+| **n16-t1: the search from turn 1, on its 800 ms** | **+83.2 [+73.2, +93.4]** |
+| n16-t1-h70: the same, 70% of the hand-made evaluation | +79.7 [+69.7, +89.8] |
+
+**A measure without games.** 40,000 playouts from positions the search nearly
+chose, in place of any it looked at. There a network picks the better of two
+plans 71% of the time, against 81%, and its error on the results ranks the
+networks as the games do:
+
+| Network | Error on the results | Elo over n14_2 |
+|---|---|---|
+| n16_2 | 0.4607 | +32.2 |
+| n16_1 | 0.4614 | +25.0 |
+| n16_0 | 0.4641 | +21.7 |
+| n14_0 | 0.4654 | +0.5 |
+| n14_2 | 0.4668 | 0 |
+| n16_3 | 0.4671 | -8.5 |
+| k4 (v049's) | 0.4797 | -17.2 (round before) |
+
+A second set, 30,000 playouts, gives nearly the same order. The mean of two to
+five networks gains only 0.0005 to 0.001 there, so averaging them is not tried.
+
 ## Comparing two plans of the same turn
 
 The network learns who wins. What the search needs is which of two plans of the
