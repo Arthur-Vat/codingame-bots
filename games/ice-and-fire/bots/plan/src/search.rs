@@ -138,7 +138,7 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 /// stopped on its own.
 pub const LEAN_DEPTH: Option<Lean> = Some(Lean {
     share: 100,
-    candidates: 2,
+    candidates: 3,
     replies: 2,
     leaf: Leaf::Think,
     free: true,
