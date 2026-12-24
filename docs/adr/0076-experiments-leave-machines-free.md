@@ -26,6 +26,6 @@ GitHub can queue any number of jobs behind a named place (a concurrency group wi
 - Runs no longer wait on GitHub behind one another: whoever starts experiments starts the next one when the machines are free.
 - A study or a screening started from a branch older than this record keeps the older workflow, which does not check: such a branch takes `main` in first. The others still count its machines.
 - The jobs that plan, compile and sum up are not counted: one or two of a run at a time, for a few minutes. A screening compiles no more variants at once than it has runners.
-- Only a run's plan checks the machines, so a run is started again whole, never its failed jobs alone.
+- Only a run's plan checks the machines, so a new run is started, never the failed jobs of an old one alone.
 - Training runs (`train.yml`), the league and the collection of games are not counted.
 - When the account's limit changes, so does the number at the top of `scripts/machines.sh`.

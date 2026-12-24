@@ -153,7 +153,7 @@ jobs:
           PLAN_ATTEMPT: ${{ needs.plan.outputs.attempt }}
         run: |
           if [[ $PLAN_ATTEMPT != "$GITHUB_RUN_ATTEMPT" ]]; then
-            echo "::error title=Study::The machines were checked in attempt $PLAN_ATTEMPT. Re-run all the jobs, not only the failed ones."
+            echo "::error title=Study::The machines were checked in attempt $PLAN_ATTEMPT. Start a new run instead: a second attempt cannot push its results over the first one's."
             exit 1
           fi
       - uses: actions/checkout@v7
