@@ -254,8 +254,8 @@ test('the chart fills in the background, one analysis at a time, and jumps to a 
     'aria-label',
     "Evaluation chart: X's win chance by move",
   );
-  // No text on it.
-  await expect(chart(page)).toHaveText('');
+  // No text but the axis.
+  await expect(chart(page)).toHaveText("X's winning chance100%50%0%");
   await expect(page.getByTestId('chart-pending')).toHaveCount(0);
 
   const asked = mock.posts.filter((post) => post.iterations === 50_000);
@@ -299,8 +299,8 @@ test('a chart that fails twice says so in the panel, and the lines go on', async
   await expect(panel(page).getByRole('alert')).toHaveCount(0);
   // The first position was tried twice, and the chart gave up.
   expect(mock.posts.filter((post) => post.iterations === 50_000)).toHaveLength(2);
-  // No text on the chart itself.
-  await expect(chart(page)).toHaveText('');
+  // No text on the chart but the axis.
+  await expect(chart(page)).toHaveText("X's winning chance100%50%0%");
   // The live analysis still follows the position.
   await page.keyboard.press('ArrowRight');
   await expect(lines(page).getByTestId('engine-moves-0')).toHaveText(/^1…4 4/);
@@ -329,21 +329,14 @@ test('the board, the bar, the panel and the chart are level with the squares', a
   expect(Math.abs(engine.y - squares.y)).toBeLessThanOrEqual(1);
   expect(table.y).toBeGreaterThanOrEqual(engine.y + engine.height);
   expect(Math.abs(table.y + table.height - (squares.y + squares.height))).toBeLessThanOrEqual(1);
-  // The window shows the board and its playback bar without scrolling; the chart is below.
+  // The window shows the board, its playback bar and the chart without scrolling.
   expect(squares.y + squares.height).toBeLessThanOrEqual(730);
   expect(playback.y + playback.height).toBeLessThanOrEqual(730);
   expect(charts.y).toBeGreaterThanOrEqual(playback.y + playback.height);
-  const heights = await pageHeights(page);
-  expect(heights.scroll).toBeGreaterThan(heights.inner);
+  expect(charts.y + charts.height).toBeLessThanOrEqual(730);
   // The chart is exactly as wide as the squares, and aligned with them.
   expect(Math.abs(charts.x - squares.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(charts.width - squares.width)).toBeLessThanOrEqual(1);
-
-  // The page scrolls down to it.
-  await chart(page).scrollIntoViewIfNeeded();
-  expect(await page.evaluate<number>('window.scrollY')).toBeGreaterThan(0);
-  const shownChart = await box(chart(page));
-  expect(shownChart.y + shownChart.height).toBeLessThanOrEqual(730);
 });
 
 test('in a narrower window the bar is right of the board, the panel above the table, the chart under the board', async ({
@@ -551,6 +544,14 @@ test('clicking an engine line enters a side line; the board, the bar and the pan
   await expect(sideMoves(page).locator('[aria-current="true"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Next move' }).click();
   await expect(sideMoves(page).first()).toHaveAttribute('aria-current', 'true');
+  // The slider goes over the side line's own moves.
+  const slider = page.getByRole('slider', { name: 'Position in the game' });
+  await expect(slider).toHaveAttribute('max', String(await sideMoves(page).count()));
+  await expect(slider).toHaveAttribute('aria-valuetext', /^Side line · move 1 of \d+$/);
+  await slider.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(sideMoves(page).nth(1)).toHaveAttribute('aria-current', 'true');
+  await page.keyboard.press('ArrowLeft');
   // Nothing plays along in a side line.
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
   // (Space on a focused button is the button's own, so the focus is taken off the bar first.)

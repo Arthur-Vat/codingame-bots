@@ -12,11 +12,11 @@ import {
 } from './analysis';
 
 export interface Playback {
-  /** The frame on the board. */
+  /** The position on the board. */
   cursor: number;
   playing: boolean;
   speed: number;
-  goto: (frame: number) => void;
+  goto: (position: number) => void;
   toggle: () => void;
   setSpeed: (speed: number) => void;
 }
@@ -29,9 +29,10 @@ interface Options {
 }
 
 /**
- * The playback of a finished game: a cursor over its frames `0..last`, the timer that moves it,
+ * The playback of a finished game: a cursor over its positions `0..last`
+ * (timeline.ts), the timer that moves it,
  * and the keys. `key` names the game; a new key (including the first one, after null) starts a
- * new playback on frame `start`. With the key null nothing is played and the keys do nothing.
+ * new playback on position `start`. With the key null nothing is played and the keys do nothing.
  */
 export function usePlayback(
   last: number,
@@ -57,7 +58,7 @@ export function usePlayback(
       setHeld((previous) => ({ ...previous, state: playbackReducer(previous.state, action) })),
     [],
   );
-  const goto = (frame: number) => dispatch({ type: 'goto', frame, last });
+  const goto = (position: number) => dispatch({ type: 'goto', frame: position, last });
   const toggle = () => dispatch({ type: 'toggle', last });
   const setSpeed = (speed: number) => dispatch({ type: 'speed', speed });
 

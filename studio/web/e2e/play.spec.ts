@@ -939,3 +939,31 @@ test('a game won with three small boards in a row has a dashed line through them
   await expect(page.getByRole('img', { name: 'row 4 column 4 X' })).toBeVisible();
   await expect(lines).toHaveCount(0);
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
+
+  test('the menu opened while a game loads stays open once it has', async ({ page }) => {
+    const seats = [human('Player 1'), bot('uttt-v010')];
+    const mock = await mockApi(page, session({ seats, status: 'rewinding', to_act: [] }));
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('**/api/sessions/ab12', async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await page.goto('/#/game/uttt/ab12');
+    const options = page.getByRole('button', { name: 'Options' });
+    await options.click();
+    await expect(options).toHaveAttribute('aria-expanded', 'true');
+    answer();
+    // The game is there, and then its bot, which had to play its turns again.
+    await expect(page.getByText('uttt-v010').first()).toBeVisible();
+    await expect(options).toHaveAttribute('aria-expanded', 'true');
+    mock.current = session({ seats });
+    await expect(page.getByRole('button', { name: 'play row 4 column 4' })).toBeVisible();
+    await expect(options).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('button', { name: 'New game' }).filter({ visible: true }).first().click();
+    await expect(setupMenu(page)).toBeVisible();
+  });
+});

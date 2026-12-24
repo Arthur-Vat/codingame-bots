@@ -66,6 +66,14 @@ export function groundUrl(theme: string, name: string): string {
   return ASSETS[`./themes/boards/${theme}/${name}.svg`] ?? '';
 }
 
+/** Every drawing a board with these themes may use. */
+export function drawingsOf(pieces: string, board: string): string[] {
+  const folders = [`./themes/pieces/${pieces}/`, `./themes/boards/${board}/`];
+  return Object.entries(ASSETS)
+    .filter(([path]) => folders.some((folder) => path.startsWith(folder)))
+    .map(([, url]) => url);
+}
+
 /** The drawings that show a pieces' theme in the gallery: an HQ and a unit, one of each side. */
 export const piecesPreview = (theme: string): string[] => [
   pieceUrl(theme, 'hq-fire'),

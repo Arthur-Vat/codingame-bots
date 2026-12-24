@@ -1,14 +1,15 @@
 import './board.css';
-import type { KeyboardEvent } from 'react';
-import { useGameTheme } from '../../gameThemes';
+import { useState, type KeyboardEvent } from 'react';
 import { CloseIcon } from '../../Icons';
+import { focusOption, onPickerKey, optionName } from './focus';
+import { useShownTheme } from './shownTheme';
+import { splitMarks } from './steps';
 import {
   boardThemeOf,
   groundName,
   groundUrl,
   mirrored,
   pieceName,
-  pieceThemeOf,
   pieceUrl,
   sideName,
 } from './themes';
@@ -29,6 +30,7 @@ import {
   type Building,
   type IceAndFireFrame,
   type Level,
+  type Marks,
   type Point,
   type Seat,
   type Unit,
@@ -50,12 +52,14 @@ export interface EditProps {
   cursor: Point;
   /** The cell the pointer is on. */
   hover: Point | null;
+  /** The cells the selected unit can move to. */
+  targets?: readonly Point[];
   picker: Picker | null;
   /** The cell of the action pointed at in the turn's list. */
   marked?: Point | null;
   /** The reasons of rejected commands by cell key `x,y`. */
   reasons: ReadonlyMap<string, string>;
-  onCell: (cell: Point) => void;
+  onCell: (cell: Point, keyboard?: boolean) => void;
   onHover: (cell: Point | null) => void;
   onCursor: (cell: Point) => void;
   onPick: (option: PickerOption) => void;
@@ -125,7 +129,7 @@ interface RemovedProps {
   theme: string;
 }
 
-/** A unit removed by the last turn: its piece, faded, under a cross. */
+/** A unit the turn removed: its piece, faded, under a cross. */
 function RemovedMark({ owner, level, x, y, theme }: RemovedProps) {
   return (
     <g className={`removed ${side(owner)}`} transform={`translate(${x} ${y})`}>
@@ -190,6 +194,7 @@ function PickerView({
       style={{ left: `${left}%`, top: `${top}%` }}
       role="group"
       aria-label={`Actions at ${x}, ${y}`}
+      onKeyDown={(event) => onPickerKey(event, edit.onClosePicker)}
     >
       {picker.options.map((option) => (
         <button
@@ -197,8 +202,8 @@ function PickerView({
           type="button"
           className="pick"
           disabled={option.disabled}
-          aria-label={`${option.label} at ${x}, ${y}: ${option.detail}`}
-          title={option.disabled ? `${option.detail}: not enough gold` : option.command}
+          aria-label={optionName(option, x, y)}
+          title={option.why === undefined ? option.command : `${option.detail}: ${option.why}`}
           onClick={() => edit.onPick(option)}
         >
           <img src={pieceUrl(theme, pieceName(option.piece, edit.seat))} alt="" />
@@ -206,7 +211,10 @@ function PickerView({
             {option.label}
             {option.key !== null && <kbd>{option.key}</kbd>}
           </span>
-          <span className="pick-detail">{option.detail}</span>
+          <span className="pick-detail">
+            {option.detail}
+            {option.why !== undefined && <em>{option.why}</em>}
+          </span>
         </button>
       ))}
       <button
@@ -255,6 +263,9 @@ function EditLayer({ frame, edit }: { frame: IceAndFireFrame; edit: EditProps })
             height={0.92}
           />
         )}
+        {edit.targets?.map(([x, y]) => (
+          <circle key={`t${x},${y}`} className="target" cx={x + 0.5} cy={y + 0.5} r={0.16} />
+        ))}
         {aim !== null && (
           <g className="aim">
             <line className="casing" x1={aim.x1} y1={aim.y1} x2={aim.x2} y2={aim.y2} />
@@ -315,11 +326,91 @@ function EditLayer({ frame, edit }: { frame: IceAndFireFrame; edit: EditProps })
   );
 }
 
-export default function Board({ frame, showCoordinates, edit }: BoardProps) {
-  const chosen = useGameTheme('ice-and-fire');
-  // The stored ids are looked up in the lists: an unknown one gives the default.
-  const pieces = pieceThemeOf(chosen.pieces).id;
-  const ground = boardThemeOf(chosen.board);
+/** The marks over the pieces: a dashed square, a circle or an arrow. */
+function ActionMarks({ marks, earlier }: { marks: Marks; earlier: boolean }) {
+  if (marks.built.length + marks.trained.length + marks.moved.length === 0) return null;
+  return (
+    <g className={earlier ? 'last earlier' : 'last'}>
+      {marks.built.map(({ x, y, kind }) => (
+        <rect
+          key={`b${x},${y}`}
+          className="built"
+          x={x + 0.06}
+          y={y + 0.06}
+          width={0.88}
+          height={0.88}
+        >
+          <title>{`Built ${kind} at ${x},${y}`}</title>
+        </rect>
+      ))}
+      {marks.trained.map(({ id, x, y, level }) => (
+        <circle key={`t${id}`} className="trained" cx={x + 0.5} cy={y + 0.5} r={0.43}>
+          <title>{`Trained level ${level} unit at ${x},${y}`}</title>
+        </circle>
+      ))}
+      {marks.moved.map(({ id, from, to }) => (
+        <MoveArrow key={`m${id}`} from={from} to={to} />
+      ))}
+    </g>
+  );
+}
+
+/** The crosses of the units removed. */
+function RemovedUnits({
+  marks,
+  earlier,
+  theme,
+}: {
+  marks: Marks;
+  earlier: boolean;
+  theme: string;
+}) {
+  if (marks.removed.length === 0) return null;
+  return (
+    <g className={earlier ? 'removed-units earlier' : 'removed-units'}>
+      {marks.removed.map(({ id, owner, level, x, y }) => (
+        <RemovedMark key={id} owner={owner} level={level} x={x} y={y} theme={theme} />
+      ))}
+    </g>
+  );
+}
+
+/**
+ * The board. It changes all at once: until the drawings of the chosen themes are loaded, it keeps
+ * the position and the themes it shows, so that no cell changes before the unit that takes it.
+ */
+export default function Board({ frame, ...rest }: BoardProps) {
+  const theme = useShownTheme();
+  const { pieces, board } = theme;
+  const [drawn, setDrawn] = useState({ frame, pieces, board });
+  if (
+    theme.state !== 'loading' &&
+    (drawn.frame !== frame || drawn.pieces !== pieces || drawn.board !== board)
+  ) {
+    setDrawn({ frame, pieces, board });
+  }
+  return (
+    <>
+      <BoardView {...rest} {...drawn} />
+      {theme.state === 'broken' && (
+        <p className="iaf-theme-lost" role="status">
+          {theme.old
+            ? 'This theme could not be loaded. The old one stays until it loads.'
+            : 'Some drawings could not be loaded. They are asked for again.'}
+        </p>
+      )}
+    </>
+  );
+}
+
+function BoardView({
+  frame,
+  pieces,
+  board,
+  showCoordinates,
+  edit,
+}: BoardProps & { pieces: string; board: string }) {
+  const ground = boardThemeOf(board);
   const built = new Set(frame.buildings.map((b) => `${b.x},${b.y}`));
   const spotCells = new Set(frame.mine_spots.map(([x, y]) => `${x},${y}`));
   const tiles: Tile[] = [];
@@ -343,7 +434,7 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
       });
     }
   }
-  const last = frame.last;
+  const marks = splitMarks(frame);
   const answer = answerText(frame);
   const toMove = toMoveText(frame);
   const label = boardLabel(frame);
@@ -391,7 +482,7 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
       >
         {edit !== undefined && (
           <div id="iaf-cell-note" className="visually-hidden" aria-live="polite">
-            {describeCell(frame, edit.cursor, edit.seat, edit.movable, edit.reasons)}
+            {describeCell(frame, edit.cursor, edit.seat, edit.movable, edit.reasons, edit.targets)}
           </div>
         )}
         <svg
@@ -452,20 +543,8 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
               />
             ))}
           </g>
-          {last !== null && (
-            <g className="removed-units">
-              {last.removed.map((r) => (
-                <RemovedMark
-                  key={r.id}
-                  owner={r.owner}
-                  level={r.level}
-                  x={r.x}
-                  y={r.y}
-                  theme={pieces}
-                />
-              ))}
-            </g>
-          )}
+          <RemovedUnits marks={marks.earlier} earlier theme={pieces} />
+          <RemovedUnits marks={marks.now} earlier={false} theme={pieces} />
           <g className="units">
             {frame.units.map((unit) => (
               <UnitMark key={unit.id} unit={unit} doomed={isDoomed(frame, unit)} theme={pieces} />
@@ -478,30 +557,8 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
               )),
             )}
           </g>
-          {last !== null && (
-            <g className="last">
-              {last.built.map(({ x, y, kind }) => (
-                <rect
-                  key={`b${x},${y}`}
-                  className="built"
-                  x={x + 0.06}
-                  y={y + 0.06}
-                  width={0.88}
-                  height={0.88}
-                >
-                  <title>{`Built ${kind} at ${x},${y}`}</title>
-                </rect>
-              ))}
-              {last.trained.map(({ id, x, y, level }) => (
-                <circle key={`t${id}`} className="trained" cx={x + 0.5} cy={y + 0.5} r={0.43}>
-                  <title>{`Trained level ${level} unit at ${x},${y}`}</title>
-                </circle>
-              ))}
-              {last.moved.map(({ id, from, to }) => (
-                <MoveArrow key={`m${id}`} from={from} to={to} />
-              ))}
-            </g>
-          )}
+          <ActionMarks marks={marks.earlier} earlier />
+          <ActionMarks marks={marks.now} earlier={false} />
           {edit !== undefined && <EditLayer frame={frame} edit={edit} />}
         </svg>
         {edit?.picker != null && (
@@ -516,7 +573,12 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
 function onMapKey(event: KeyboardEvent, edit: EditProps) {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   const step = ARROW_KEYS[event.key];
-  if (step !== undefined) {
+  if (step !== undefined && edit.picker !== null) {
+    // The arrows are the open picker's.
+    event.preventDefault();
+    event.stopPropagation();
+    focusOption();
+  } else if (step !== undefined) {
     event.preventDefault();
     event.stopPropagation();
     const x = Math.min(SIZE - 1, Math.max(0, edit.cursor[0] + step[0]));
@@ -525,7 +587,7 @@ function onMapKey(event: KeyboardEvent, edit: EditProps) {
   } else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
     event.stopPropagation();
-    if (edit.picker === null) edit.onCell(edit.cursor);
+    if (edit.picker === null) edit.onCell(edit.cursor, true);
   }
 }
 

@@ -125,8 +125,8 @@ fn prepare(state: &State, session: &SharedSession, generation: u64) -> Result<bo
                 )
             }
             // The limit of a "realtime" seat comes from the game's limits
-            // when it plays; a takeback is refused for it, so a replay only
-            // needs a generous one.
+            // when it plays; a replay (a retry: a takeback is refused for it)
+            // only needs a generous one.
             Mode::Realtime => (time_scale(*think_ms), None, Duration::from_secs(60)),
         };
         plans.push(Plan {

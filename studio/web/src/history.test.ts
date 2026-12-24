@@ -203,6 +203,7 @@ describe('importFiles', () => {
       },
     );
     expect(summary).toEqual({
+      games: {},
       imported: 1,
       duplicates: 1,
       refused: [

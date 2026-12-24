@@ -7,6 +7,8 @@ import Board, { type BoardProps, type EditProps } from './Board';
 import { trainOptions } from './turn';
 import { forgetChosenThemes, setGameTheme } from '../../gameThemes';
 import { sample } from './sample';
+import { turnPositions } from './steps';
+import { game } from './stepsSample';
 import { groundUrl, pieceUrl } from './themes';
 import { emptyFrame } from './view';
 
@@ -296,6 +298,19 @@ describe('registry', () => {
     expect(detail(sample())).toBeNull();
     expect(detail({ nope: true })).toBeNull();
     expect(detail(null)).toBeNull();
+  });
+});
+
+describe('A position inside a turn', () => {
+  it('fades the marks of the earlier actions and names the action shown', () => {
+    const [start, first] = game();
+    const [one, two] = turnPositions(start!, first!).map((p) => render({ frame: p.frame }));
+    expect(count(one!, /class="trained"/g)).toBe(1);
+    expect(one).not.toContain('earlier');
+    expect(count(two!, /class="trained"/g)).toBe(2);
+    expect(two).toMatch(/class="last earlier"><circle class="trained" cx="1.5"/);
+    expect(two).toMatch(/class="last"><circle class="trained" cx="2.5"/);
+    expect(two).toContain('>Red: Train level 2 at (2, 0)</div>');
   });
 });
 

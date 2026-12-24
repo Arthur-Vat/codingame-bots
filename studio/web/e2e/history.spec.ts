@@ -213,7 +213,7 @@ test('the history is the game’s own: its query, its releases, its links', asyn
     'href',
     '#/game/other/history',
   );
-  await expect(rows(page).first().getByRole('link', { name: 'Analysis board' })).toHaveAttribute(
+  await expect(rows(page).first().getByRole('link', { name: 'Replay' })).toHaveAttribute(
     'href',
     '#/game/other/analysis/saved/uttt-1760000000-aaaaaaaaaaaa',
   );
@@ -222,7 +222,7 @@ test('the history is the game’s own: its query, its releases, its links', asyn
 test('Analysis board opens the saved game', async ({ page }) => {
   await mockHistory(page);
   await page.goto('/#/game/uttt/history');
-  await rows(page).nth(1).getByRole('link', { name: 'Analysis board' }).click();
+  await rows(page).nth(1).getByRole('link', { name: 'Replay' }).click();
   await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/saved\/uttt-1759990000-bbbbbbbbbbbb$/);
   await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
   await expect(page.getByTestId('result')).toBeVisible();
@@ -506,7 +506,7 @@ test('a seed beyond 2^53 is sent, shown and exported with its exact digits', asy
   expect(await readFile(await (await fromList).path(), 'utf8')).toBe(text);
 
   // A saved game's board shows the seed.
-  await rows(page).nth(2).getByRole('link', { name: 'Analysis board' }).click();
+  await rows(page).nth(2).getByRole('link', { name: 'Replay' }).click();
   await expect(page.getByText(BIG)).toBeVisible();
   await page.getByRole('link', { name: 'History', exact: true }).click();
 
