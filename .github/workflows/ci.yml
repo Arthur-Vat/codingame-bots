@@ -646,6 +646,9 @@ jobs:
         if: ${{ !cancelled() }}
         # git is preinstalled on ubuntu-latest; cargo is replaced by a stand-in.
         run: scripts/annotate.sh run "Speed comparison test" scripts/tests/speed-compare-test.sh
+      - name: Test the sharing of the machines between experiments
+        if: ${{ !cancelled() }}
+        run: scripts/annotate.sh run "Machines test" scripts/tests/machines-test.sh
       - name: Test the study script
         if: ${{ !cancelled() }}
         # jq and git are preinstalled on ubuntu-latest.

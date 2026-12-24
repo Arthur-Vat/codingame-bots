@@ -32,7 +32,7 @@ contains() { # contains <description> <text> <needle>
 
 repo="$tmp_dir/repo"
 mkdir -p "$repo/scripts/lib" "$repo/games/toy/bots/plan" "$repo/games/toy/releases" "$repo/games/other/bots/x"
-cp "$repo_root/scripts/screen.sh" "$repo/scripts/"
+cp "$repo_root/scripts/screen.sh" "$repo_root/scripts/machines.sh" "$repo/scripts/"
 cp "$repo_root/scripts/lib/evaluation.sh" "$repo/scripts/lib/"
 printf 'SEED=7\nTIME_SCALE=1\n' >"$repo/games/toy/evaluation.env"
 touch "$repo/games/other/evaluation.env" "$repo/games/other/bots/x/Cargo.toml"
@@ -102,19 +102,19 @@ blocks_ok() { # blocks_ok <pairs>: checks the plan's blocks
     (reduce .[] as [$first, $size] (0; if . == $first and $size > 0 then . + $size else -1 end)) == $pairs
     and ([.[][1]] | . == (sort | reverse))' <<<"$(plan_value blocks)" >/dev/null
 }
-for case in "2 1" "2 2" "3 1" "400 1" "401 2" "1000 16" "8000 8" "7999 16"; do
+for case in "2 1" "2 2" "3 1" "400 1" "401 2" "1000 14" "8000 8" "7999 14"; do
   run "a=$first" PAIRS="${case% *}" RUNNERS="${case#* }"
   expect "blocks of $case: status" "$status" 0
   checks=$((checks + 1))
   blocks_ok "${case% *}" || fail "blocks of $case: $(plan_value blocks)"
 done
-run "a=$first" PAIRS=8000 RUNNERS=16
-expect "blocks: the first" "$(jq -c '.[0]' <<<"$(plan_value blocks)")" "[0,250]"
+run "a=$first" PAIRS=8000 RUNNERS=14
+expect "blocks: the first" "$(jq -c '.[0]' <<<"$(plan_value blocks)")" "[0,285]"
 expect "blocks: the smallest but the last" "$(jq -c '.[-2][1]' <<<"$(plan_value blocks)")" 5
 checks=$((checks + 1))
 (($(jq length <<<"$(plan_value blocks)") < 200)) || fail "blocks: too many claims"
 # Two variants share the runners: each one's blocks are cut for half of them.
-run "a=$first b=$work" PAIRS=8000 RUNNERS=16
+run "a=$first b=$work" PAIRS=7000 RUNNERS=14
 expect "blocks of two variants" "$(jq -c '.[0]' <<<"$(plan_value blocks)")" "[0,500]"
 
 # ---- the runners by default, and the machines ----
@@ -123,7 +123,7 @@ expect "250 pairs" "$(plan_value runners)" "[0]"
 run "a=$first b=$work" PAIRS=400
 expect "2 x 400 pairs" "$(plan_value runners | jq length)" 4
 run "a=$first" PAIRS=8000
-expect "8000 pairs" "$(plan_value runners | jq length)" 16
+expect "8000 pairs" "$(plan_value runners | jq length)" 14
 run "a=$first" RUNS_ON=ubuntu-24.04-arm
 expect "the machines asked for" "$(plan_value runs_on)" "ubuntu-24.04-arm"
 bad "unknown machines" "runs_on must be" "a=$first" RUNS_ON=self-hosted
@@ -171,10 +171,10 @@ bad "nine variants" "1 to 8 variants" "a=$first b=$first c=$first d=$first e=$fi
 bad "pairs too few" "pairs must be" "a=$first" PAIRS=1
 bad "pairs too many" "pairs must be" "a=$first" PAIRS=8001
 bad "too many pairs a runner" "too many for 1 runners" "a=$first" PAIRS=2000 RUNNERS=1
-bad "too many pairs in all" "too many for 16 runners" "a=$first b=$first c=$first" PAIRS=8000
+bad "too many pairs in all" "too many for 14 runners" "a=$first b=$first c=$first" PAIRS=8000
 bad "pairs not a number" "pairs must be" "a=$first" PAIRS=4e2
 bad "no runner" "runners must be" "a=$first" RUNNERS=0
-bad "17 runners" "runners must be" "a=$first" RUNNERS=17
+bad "15 runners" "runners must be" "a=$first" RUNNERS=15
 bad "runners with a sign" "runners must be" "a=$first" RUNNERS=+2
 bad "seed not a number" "seed must be" "a=$first" SEED=-1
 bad "seed too large" "seed must be" "a=$first" SEED=18446744073709551616

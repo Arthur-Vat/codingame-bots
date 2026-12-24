@@ -18,14 +18,16 @@ The steps and rules are in `docs/WORKFLOW.md` ("An experiment, step by step") an
 1. **Journal entry first:** `games/<game>/journal/ENNN-<short-name>.md` from `template.md`, with the hypothesis, `short`, `screening` and the change; `scripts/results-tables.sh --write` adds its row to the journal's index (never edit a generated table).
 2. **Change the bot** (an `implementer` agent can do it from a spec, skill `land-work`). Run `CLAUDE.md`'s checks; the bundle must stay within 100,000 characters (ADR 0037).
    For a complex change, an optional position check can come before screening: the variants on chosen positions against the control, to see that they play as intended; how to keep it free of bias is in `docs/WORKFLOW.md` (step 1, "a position check before screening").
-3. **Screen on GitHub** before spending an SPRT (ADR 0049, decision 2; `docs/WORKFLOW.md`): push each variant of the bot as a commit (or a branch) of the experiment's branch, then dispatch `screen.yml`: up to 16 calibrated runners share the pairs in blocks (ADR 0073), at CodinGame's speed and real limit (ADR 0048; ADR 0049 decision 8 for Ultimate Tic-Tac-Toe).
+3. **Screen on GitHub** before spending an SPRT (ADR 0049, decision 2; `docs/WORKFLOW.md`): push each variant of the bot as a commit (or a branch) of the experiment's branch, then dispatch `screen.yml`: up to 14 calibrated runners share the pairs in blocks (ADR 0073), at CodinGame's speed and real limit (ADR 0048; ADR 0049 decision 8 for Ultimate Tic-Tac-Toe).
 
-   Variants are `NAME=REF` (a commit SHA, a branch or a tag), 1 to 8; `baseline` is a release name (empty: the newest); `pairs` is 400 for each variant by default, `runners` is empty for one per 250 pairs in all, and each plays at most 1,000 (a run that asks for more fails at its plan); `seed` is empty for the run's own maps (ADR 0066; the SPRT plays maps of the candidate's own, so a screening and the SPRT share none); `arena` is empty for whole games, or `early` for games cut by the game's early arena (`games/<game>/arena/src/bin/<game>-arena-early.rs`).
+   Variants are `NAME=REF` (a commit SHA, a branch or a tag), 1 to 8; `baseline` is a release name (empty: the newest); `pairs` is 400 for each variant by default, `runners` is empty for one per 250 pairs in all, but give the number: until its games start, a run without it counts as 14 and holds back the other experiments; and each plays at most 1,000 (a run that asks for more fails at its plan, and so does one that does not fit beside the experiments in progress, which hold together at most 14 machines: ADR 0076).
+
+   `seed` is empty for the run's own maps (ADR 0066; the SPRT plays maps of the candidate's own, so a screening and the SPRT share none); `arena` is empty for whole games, or `early` for games cut by the game's early arena (`games/<game>/arena/src/bin/<game>-arena-early.rs`).
    ```sh
    R=Arthur-Vat/codingame-bots
    gh api -X POST repos/$R/actions/workflows/screen.yml/dispatches -f ref=claude/<game>-eNNN-<short-name> \
      -f 'inputs[game]=<game>' -f 'inputs[bot]=<bot>' -f 'inputs[variants]=a=<sha> b=<sha>' \
-     -f 'inputs[pairs]=1200' -f 'inputs[experiment]=ENNN'
+     -f 'inputs[pairs]=1200' -f 'inputs[runners]=10' -f 'inputs[experiment]=ENNN'
    ```
    Find the run with `gh api "repos/$R/actions/workflows/screen.yml/runs?per_page=3"`, then its jobs (`gh api repos/$R/actions/runs/<run>/jobs --jq '.jobs[] | {name, conclusion, id}'`), and read the results from the annotations of the job `Summary` (`gh api repos/$R/check-runs/<job id>/annotations`: one notice per variant with its Elo, interval, pairs and faults, a warning per variant that lacks pairs) or from that job's log. The workflow's header lists the inputs.
 

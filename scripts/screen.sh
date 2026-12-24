@@ -29,8 +29,8 @@
 # letters, digits, `_` and `-` up to 40 characters, unique and not the
 # baseline's name; REF is a commit SHA of 7 to 40 hexadecimal digits, a branch
 # or a tag), BASELINE (a release name such as ice-and-fire-v014, empty for the
-# newest release), PAIRS (2 to 8000 for each variant), RUNNERS (1 to 16 in
-# all, at most 1,000 pairs a runner; empty for one per 250 pairs, up to 16),
+# newest release), PAIRS (2 to 8000 for each variant), RUNNERS (1 to 14 in
+# all, at most 1,000 pairs a runner; empty for one per 250 pairs, up to 14),
 # SEED (a decimal u64; empty for the workflow run's id, GITHUB_RUN_ID, so that
 # the run plays maps of its own, ADR 0066; outside a run, the game's SEED in
 # evaluation.env), ARENA (empty for whole games with the game's arena, or
@@ -94,9 +94,9 @@ readonly WORD_RE='^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$'
 # An experiment's name for the report, such as E131.
 readonly EXPERIMENT_RE='^[A-Za-z0-9._-]{1,40}$'
 readonly MAX_VARIANTS=8
-# The runners of one run, which leaves some of the account's concurrent jobs to
-# the other workflows.
-readonly MAX_RUNNERS=16
+# The runners of one run: all the machines the experiments may hold (ADR 0076).
+MAX_RUNNERS="$(scripts/machines.sh max)"
+readonly MAX_RUNNERS
 readonly MAX_PAIRS=8000
 readonly MAX_RUNNER_PAIRS=1000
 # The pairs a runner gets when the inputs name no number of runners.
