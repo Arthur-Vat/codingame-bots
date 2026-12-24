@@ -453,9 +453,13 @@ fn early(args: &[String]) {
     let next = Arc::new(AtomicU64::new(0));
     // CG_LATE: starts of turns 6 to that one, and the rows of 12 turns more.
     let late: Option<u64> = std::env::var("CG_LATE").ok().map(|a| a.parse().expect("CG_LATE"));
+    // CG_KNOBS: K=V,...: the search's settings of both sides.
+    let set: Vec<(usize, i64)> = std::env::var("CG_KNOBS").map_or(Vec::new(), |a| {
+        a.split(',').map(|p| p.split_once('=').expect("K=V")).map(|(k, v)| (k.parse().expect("K"), v.parse().expect("V"))).collect()
+    });
     let handles: Vec<_> = (0..threads)
         .map(|_| {
-            let (out, next) = (out.clone(), next.clone());
+            let (out, next, set) = (out.clone(), next.clone(), set.clone());
             std::thread::Builder::new()
                 .stack_size(64 << 20)
                 .spawn(move || {
@@ -482,6 +486,9 @@ fn early(args: &[String]) {
                         let hand = branch.min(6);
                         let mut knobs = search::DEFAULTS;
                         knobs[16] = i64::from(hand);
+                        for &(k, v) in &set {
+                            knobs[k] = v;
+                        }
                         search::set_knobs(knobs);
                         let think = |state: &State, rng: &mut Rng, openings: &mut [Planned; 2]| {
                             let turn = state.game_turn();
