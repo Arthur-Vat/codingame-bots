@@ -2308,6 +2308,19 @@ html {
     box-shadow: none;
   }
 
+  /* Where its room is short (a low screen, large letters) the panel slides under the choices of a
+     cell, which stay whole at its end. */
+  .game.play .turn-panel:has(.picker-row) {
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .game.play .turn-panel .picker-row {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
+  }
+
   .game.play .turn-panel h3 {
     display: none;
   }
@@ -2890,15 +2903,6 @@ html {
     grid-row: 2 / 5;
     align-self: stretch;
     contain: size;
-    /* On the lowest screens it slides under the choices of a cell, which stay in view. */
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
-
-  .game.play .turn-panel .picker-row {
-    position: sticky;
-    bottom: 0;
-    background: var(--bg);
   }
 
   .game.play .board-row + .player {

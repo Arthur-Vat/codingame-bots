@@ -197,6 +197,19 @@ test.describe('on a phone', () => {
     await expect(options).toHaveAttribute('aria-expanded', 'false', { timeout: 30_000 });
     await expect.poll(waiting).toBe(0);
   });
+
+  test('the menu of a game left with it open is closed on the way back', async ({ page }) => {
+    await open(page, '/#/game/uttt');
+    await startGame(page, 'Human vs human');
+    const options = page.getByRole('button', { name: 'Options' });
+    await options.click();
+    await expect(options).toHaveAttribute('aria-expanded', 'true');
+    await page.goto('/#/game/uttt');
+    await expect(page.getByRole('group', { name: 'Game in progress' })).toBeVisible();
+    await page.goBack();
+    await expect(cells(page).first()).toBeVisible();
+    await expect(options).toHaveAttribute('aria-expanded', 'false');
+  });
 });
 
 test('the address of a game this browser does not have says so', async ({ page }) => {

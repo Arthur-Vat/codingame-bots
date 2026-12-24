@@ -225,10 +225,11 @@ export function GamePage({
     setLastMode(mode);
     setDialogMode(mode);
   };
-  // Another session in the address (Back, then Forward) closes the menu over the last one.
+  // Another session in the address (Back, then Forward) closes the menus over the last one.
   const [addressed, setAddressed] = useState(sessionId);
   if (addressed !== sessionId) {
     setAddressed(sessionId);
+    setMenuAt(null);
     setDialogMode(null);
   }
   // With no session in the address, the game in progress that Continue leads to, if any.
@@ -449,14 +450,15 @@ export function GamePage({
   const gameInProgress = hasGameInProgress(session) || running !== null;
   useCloseWatcher(active && dialogMode !== null && !starting, closeDialog);
   const loadingMoment = `${sessionId}|loading`;
-  const menuMoment =
-    shownSession === null
-      ? loadingMoment
-      : `${sessionId}|${shownSession.turns.length}|${shownSession.status}`;
+  const starts =
+    shownSession === null || ['compiling', 'measuring', 'rewinding'].includes(shownSession.status);
+  const menuMoment = starts
+    ? loadingMoment
+    : `${sessionId}|${shownSession.turns.length}|${shownSession.status}`;
   // A hidden tab or the setup menu closes it, as a new moment does; a game that has just loaded
-  // (after a reload) does not.
+  // (after a reload, with its bots) does not.
   if (menuAt !== null && (!active || dialogMode !== null)) setMenuAt(null);
-  else if (menuAt === loadingMoment && shownSession !== null) setMenuAt(menuMoment);
+  else if (menuAt === loadingMoment && menuMoment !== loadingMoment) setMenuAt(menuMoment);
   const menuOpen = menuAt === menuMoment;
   useCloseWatcher(active && menuOpen, () => setMenuAt(null));
   // A new game, or the end of one, shows the Play tab: the turn, or the result.

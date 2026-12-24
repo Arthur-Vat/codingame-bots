@@ -225,15 +225,19 @@ test('on every phone the choices of a cell stay whole under the warning of debt'
   await train(page, 3, 1, 0);
   await cell(page, 0, 1).click();
   await expect(panel.locator('.debt')).toBeVisible();
-  for (const [width, height] of [
+  // The last two with wide letters, as some phones' fonts have: the warning takes a third line.
+  for (const [width, height, wide] of [
     [320, 568],
     [360, 640],
     [390, 664],
     [667, 375],
     [740, 310],
     [844, 390],
+    [320, 568, true],
+    [740, 310, true],
   ] as const) {
     await page.setViewportSize({ width, height });
+    if (wide) await page.addStyleTag({ content: '.turn-panel { letter-spacing: 1.5px; }' });
     await expect(choices(page, 0, 1).locator('.btn').first()).toBeVisible();
     const box = async (selector: string) =>
       (await page.locator(selector).filter({ visible: true }).all()).map(
@@ -252,7 +256,9 @@ test('on every phone the choices of a cell stay whole under the warning of debt'
       );
       return { over: over.length, warned: debt!.y + debt!.height <= row!.y + 1 };
     };
-    await expect.poll(room, { message: `${width}x${height}` }).toEqual({ over: 0, warned: true });
+    await expect
+      .poll(room, { message: `${width}x${height}${wide ? ', wide letters' : ''}` })
+      .toEqual({ over: 0, warned: true });
   }
 });
 
