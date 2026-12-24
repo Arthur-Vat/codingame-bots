@@ -267,3 +267,90 @@ fn the_cuts_of_late_positions_apply() {
         }
     }
 }
+
+/// The cuts the plain way, for [`cuts`] to be compared with: every chain,
+/// depth first, then one cut a set of cells (the cheapest, at the place of
+/// the first), sorted by score and cost.
+fn plain_cuts(state: &State, max_len: usize, budget: i64, limit: usize) -> Vec<Cut> {
+    fn extend(
+        root: &State,
+        max_len: usize,
+        budget: i64,
+        path: &mut Vec<Command>,
+        cells: &mut Vec<usize>,
+        cost: i64,
+        found: &mut Vec<(Vec<usize>, Cut)>,
+    ) {
+        let me = root.to_act();
+        let opp = 1 - me;
+        let now = apply_all(root, path);
+        let zone = root.owned(opp) | root.owned(opp).neighbours();
+        let options = match cells.last() {
+            None => now.near_active(me),
+            Some(&cell) => Bits::around(cell),
+        } & zone;
+        for cell in options.and_not(now.owned(me)).iter() {
+            let max = now.league().max_level();
+            let Some(level) = (1..=max).find(|&level| now.enterable(me, level).test(cell)) else {
+                continue;
+            };
+            let price = 10 * i64::from(level);
+            if cost + price > budget {
+                continue;
+            }
+            let command = train(level, (cell % SIZE) as u8, (cell / SIZE) as u8);
+            let mut next = now.clone();
+            if !next.apply(command) {
+                continue;
+            }
+            path.push(command);
+            cells.push(cell);
+            let cut = measure(root, path);
+            if cut.cells > 0 || cut.units > 0 {
+                let mut set = cells.clone();
+                set.sort_unstable();
+                match found.iter_mut().find(|(other, _)| *other == set) {
+                    Some(kept) if cut.cost < kept.1.cost => kept.1 = cut,
+                    Some(_) => {}
+                    None => found.push((set, cut)),
+                }
+            }
+            if path.len() < max_len && next.outcome().is_none() {
+                extend(root, max_len, budget, path, cells, cost + price, found);
+            }
+            path.pop();
+            cells.pop();
+        }
+    }
+    let mut found = Vec::new();
+    if state.outcome().is_none() && max_len > 0 {
+        extend(
+            state,
+            max_len,
+            budget,
+            &mut Vec::new(),
+            &mut Vec::new(),
+            0,
+            &mut found,
+        );
+    }
+    let mut found: Vec<Cut> = found.into_iter().map(|(_, cut)| cut).collect();
+    found.sort_by(|a, b| b.score.cmp(&a.score).then(a.cost.cmp(&b.cost)));
+    found.truncate(limit);
+    found
+}
+
+#[test]
+fn the_cuts_are_those_of_the_plain_search() {
+    let mut total = 0;
+    for seed in 0..SEEDS {
+        let league = LEAGUES[(seed % 4) as usize];
+        for state in random_positions(seed, league, &PLIES) {
+            let gold = state.gold(state.to_act()).min(60);
+            let found = cuts(&state, 3, gold, 8);
+            assert_eq!(found, plain_cuts(&state, 3, gold, 8), "seed {seed}");
+            total += found.len();
+        }
+    }
+    assert!(total > 100, "{total} cuts");
+}
