@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { setGameTheme, useGameTheme, type ThemeKind } from './gameThemes';
 import { themesFor } from './games/themeChoices';
 import { CheckIcon, CloseIcon, PaletteIcon } from './Icons';
+import { keepInside } from './keepInside';
 
 const KINDS: { kind: ThemeKind; label: string }[] = [
   { kind: 'pieces', label: 'Pieces' },
@@ -42,18 +43,6 @@ export function ThemePicker({ gameId }: { gameId: string }) {
       {open && createPortal(<Gallery id={id} gameId={gameId} onClose={close} />, document.body)}
     </>
   );
-}
-
-/** Tab goes round the dialog's buttons: past the last comes the first, and the other way round. */
-function keepInside(event: KeyboardEvent<HTMLElement>) {
-  const buttons = event.currentTarget.querySelectorAll('button');
-  const first = buttons[0];
-  const last = buttons[buttons.length - 1];
-  const at = document.activeElement;
-  const past = event.shiftKey ? at === first || at === event.currentTarget : at === last;
-  if (!past) return;
-  event.preventDefault();
-  (event.shiftKey ? last : first)?.focus();
 }
 
 function Gallery({ id, gameId, onClose }: { id: string; gameId: string; onClose: () => void }) {
