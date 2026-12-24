@@ -21,11 +21,11 @@ In CodinGame's Legend league, the highest, since 2026-10-07; the last rank recor
 
 **On CodinGame:** paste the current release's file into the editor ([how](guides/codingame.md#putting-a-bot-on-codingame)).
 
-**On your machine:** 10 games against a simple bot, in a few seconds once built.
+**On your machine:** 10 games against a simple bot, in about 10 seconds once built.
 
 ```sh
 cargo build --release -p uttt-arena -p uttt-bot-mcts -p uttt-bot-greedy
-target/release/uttt-arena match --pairs 5 --opening-plies 4 \
+target/release/uttt-arena match --pairs 5 --opening-plies 4 --jobs 2 \
   --bot mcts=target/release/uttt-bot-mcts \
   --bot greedy=target/release/uttt-bot-greedy
 ```

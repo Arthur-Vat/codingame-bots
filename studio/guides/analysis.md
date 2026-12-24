@@ -2,7 +2,7 @@
 
 The protocol between the studio and a game's analysis program.
 
-Each game has at most one, `games/<game>/analysis` ([ADR 0032](../../docs/adr/0032-analysis-engine.md)): a library with a small command, built from the current code with the settings of the latest release (a test fails when they differ). Ultimate Tic-Tac-Toe's is `uttt-analysis` ([README](../../games/uttt/README.md)).
+Each game has at most one, `games/<game>/analysis` ([ADR 0032](../../docs/adr/0032-analysis-engine.md)): a library with a small command, built from the current code with the settings of the latest release (a test fails when they differ). Ultimate Tic-Tac-Toe's is `uttt-analysis` ([guide](../../games/uttt/guides/analysis.md)).
 
 - The command reads all of stdin, writes the answer on stdout (flushed line by line), and exits 0 after a report or an error line.
 - The library is `analyse(request, emit)`: `emit` gets each line without its newline, and nothing follows a line for which it returns false. `analyse_with_stop(request, emit, stop)` also asks `stop` before each step of at most 1000 iterations and ends with no further line when it says true.

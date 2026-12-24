@@ -22,11 +22,11 @@ The [code map](bots/plan/README.md) says where each step lives.
 
 **On CodinGame:** paste the current release's file into the editor.
 
-**On your machine:** 10 games against a simple bot, in about 10 seconds once built.
+**On your machine:** 10 games against a simple bot, in under a minute once built.
 
 ```sh
 cargo build --release -p ice-and-fire-arena -p ice-and-fire-bot-plan -p ice-and-fire-bot-bronze
-target/release/ice-and-fire-arena match --pairs 5 \
+target/release/ice-and-fire-arena match --pairs 5 --jobs 2 \
   --bot plan=target/release/ice-and-fire-bot-plan \
   --bot bronze=target/release/ice-and-fire-bot-bronze
 ```

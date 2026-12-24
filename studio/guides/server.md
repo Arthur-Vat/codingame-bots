@@ -55,7 +55,7 @@ JSON in and out; errors are `{"error": "..."}`. Ids are short random hex strings
 - `GET /api/history/{id}`: the saved record, as exported. Ids are file names without `.json`, of `a-z`, `0-9` and `-`.
 - `GET /api/history/{id}/view`: `{"record", "frames", "opening_turns", "shown_turns"}`; `shown_turns` is all turns, or all but a final invalid one.
 - `POST /api/view`: the same view for an unsaved record in the body.
-- `POST /api/filter?...`: the rows in the body (a JSON array as `GET /api/history` lists them) that pass the same filters, newest first; reads no saved game (used for arena games). 400 for a bad query (read first) or a body that is not an array of rows (`invalid request body: ...`, the same in both engines). The local server accepts 64 MiB here (the archive has no size limit), 1 MiB on every other route (413 above).
+- `POST /api/filter?...`: the rows in the body (a JSON array as `GET /api/history` lists them) that pass the same filters, newest first; reads no saved game (used for arena games). 400 for a bad query (read first) or a body that is not an array of rows (`invalid request body: ...`, the same in both engines). The local server accepts 64 MiB here (the archive has no size limit), 1 MiB on every other route (beyond it, status 413).
 - `DELETE /api/history/{id}`: 204, or 404.
 
 #### Analysis routes

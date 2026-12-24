@@ -6,6 +6,10 @@ What each file and folder holds.
 | --- | --- |
 | [RULES.md](../RULES.md) | The rules in our own words, with sources |
 | [MODEL.md](../MODEL.md) | The game as a search problem: numbers, a formal model, what follows for bots |
+| [RELEASES.md](../RELEASES.md) | Every release, its SPRT and its CodinGame rank; generated from the journal ([ADR 0072](../../../docs/adr/0072-results-once-tables-generated.md)) |
+| [LEADERBOARD.md](../LEADERBOARD.md), [league.jsonl](../league.jsonl) | The ratings of the releases, and the league results they come from |
+| [guides/](.) | One page per topic, from the [README](../README.md) |
+| [ci.sh](../ci.sh) | The CI steps only this game needs |
 | [ROADMAP.md](../ROADMAP.md) | The game's stages in the new-game lifecycle ([playbook](../../../docs/NEW_GAME.md)) |
 | [research/](../research/README.md) | Sources and approaches, set beside what the journal learned |
 | [RETROSPECTIVE.md](../RETROSPECTIVE.md) | What worked, what cost more, and changes proposed for the next game |

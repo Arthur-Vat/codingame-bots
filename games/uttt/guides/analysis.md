@@ -6,7 +6,7 @@ What the studio's engine runs to analyse a position.
 
 - **Settings:** the constants of [analysis/src/lib.rs](../analysis/src/lib.rs), with the bot's own network weights file; a test fails when the settings or the network differ from the newest file in `releases/`.
 - **Draws:** since `uttt-v011` a leaf gets the network's expected score, which is never exactly a draw, so the draw chances count only the games the search plays to their end: in the middle game they are 0 and the win and loss chances share the draws.
-- **Protocol:** [studio/README.md](../../../studio/README.md), "The analysis program". Try it:
+- **Protocol:** [the studio's guide](../../../studio/guides/analysis.md). Try it:
 
 ```sh
 echo '{"moves":["4 4"]}' | cargo run --release -p uttt-analysis
