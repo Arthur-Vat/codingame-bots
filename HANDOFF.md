@@ -7,13 +7,15 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 ## Waiting for the owner
 
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
+- **Merge #532** (v050), asked 2026-12-24.
 
 ## In progress
 
 **Ice and Fire bot campaign.** The owner, 2026-12-24: "Keep iterating on your own, the goal is to have +40 with judgement, SPRT and then submit indefinitely. Do not ask me for intermediate steps." and "When the SPRT is validated you can directly submit." Then: "Keep going autonomously and now the goal is +80 elo !" (over v049, at the judgement). Merges are not covered. 4 to 5 tasks at once; at most 14 machines, in parts of about 20 minutes (ADR 0076).
 
 - **E219, v048:** still to run, its report against v046 and v045 (ADR 0073 decision 2): `g2` = 1d70bc191 and v047 = 18cacef51, 4,000 pairs each, seed 21901, from `claude/ice-and-fire-e219-variants`.
-- **E221, next** (`claude/ice-and-fire-e221-fresh-playouts`, entry E221): `n16-t1` (0ecd77e27 on `claude/ice-and-fire-e221-variants`: new network, search from turn 1) screened at +83.2 [+73.2, +93.4] over v049. Next: its judgement (8,000 pairs), v050, SPRT, submission. Runs in progress: 51674156736 (the new bot's own games, to train `batch18.tmpl` on), 51662951778 (`batch17.txt`).
+- **E221, v050** (#532): judged +80.2 [+74.8, +85.7] over v049, SPRT accepted, submitted (42098421, ranking followed with `--write` in the worktree of `claude/ice-and-fire-e221-fresh-playouts`; the rank travels with the next experiment). Its ADR 0073 report against v048 and v047 is still to run.
+- **E222, next:** on the bot's own games (run 51674156736), eight trainings (51684541850, `batch18.txt`) and round 6 (51684584340: means of networks, share of the hand-made evaluation). Also `e222-clock` (105273602, local): the review's two speed remarks.
 - **Scratch, never to be merged:** `claude/ice-and-fire-e220-factors`, the generator, the trainer and the settings' games (`games/ice-and-fire/bots/datagen/`), run by the study `net` (`study.yml`; artifacts kept 7 days). To clean and bring to `main` in their own pull request.
 
 **Rules the owner set:** the SPRT stays on 8 runners; records-only changes travel with the next experiment's pull request (2026-12-23).
