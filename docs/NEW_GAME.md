@@ -21,7 +21,7 @@ How a new CodinGame game goes from its statement to a bot in Legend, stage by st
 
 | # | Stage | Skill | Output | Gate (the owner decides) |
 | --- | --- | --- | --- | --- |
-| 1 | Intake | `game-intake` | `games/<game>/README.md` facts with sources, `games/<game>/ROADMAP.md` | Facts complete; anything unknown named |
+| 1 | Intake | `game-intake` | `games/<game>/README.md`, facts with sources in `games/<game>/guides/facts.md`, `games/<game>/ROADMAP.md` | Facts complete; anything unknown named |
 | 2 | Rules | `review-pr` | `games/<game>/RULES.md` | Every rule sourced; ambiguities listed |
 | 3 | Model | `game-model` | `games/<game>/MODEL.md` | The model and its numbers read |
 | 4 | Framework gaps | `game-model`, `write-adr` | Gap list in `MODEL.md`; a decision record per gap | Each gap decided |
@@ -82,7 +82,7 @@ Each gap is a decision for the owner (skill `ask-decision`) before the game's co
 
 - A readable referee implementing `Referee`, written from `RULES.md`, never from copied code.
 - A fast, standard-library engine; parity tests against the referee on many random games; property tests.
-- A speed baseline in the game's README (`cargo run --release -p <game>-engine --example speed`).
+- A speed baseline in `games/<game>/guides/speed.md` (`cargo run --release -p <game>-engine --example speed`).
 - A `rules-check` bot (skill `rules-check`), pasted by the owner on CodinGame in the league where the full rules apply.
 
 ### 6. Arena and baseline bots
@@ -125,7 +125,9 @@ Each gap is a decision for the owner (skill `ask-decision`) before the game's co
 
 ```text
 games/<game>/
-├─ README.md          facts, layout, bots, how to play matches; current release
+├─ README.md          one page for people: the game, the bot, how to try it (ADR 0075)
+├─ RELEASES.md        every release, generated from the journal
+├─ guides/            one topic a page: facts, bots, arena, speed, ...
 ├─ CLAUDE.md          short guide for Claude: folders, documents, commands, traps
 ├─ ROADMAP.md         the game's stages, gates and owner's answers
 ├─ RULES.md           the rules in our own words, with sources
