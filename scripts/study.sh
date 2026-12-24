@@ -256,7 +256,11 @@ run() {
     (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-datagen)
     local gen="${CHECKED[3]}" seed="${CHECKED[5]}" data="$src/games/ice-and-fire/bots/datagen/nn/play.net"
     if [[ -f $data ]]; then export CG_PLAY="$data,$data,-"; fi
-    "$target_dir/release/ice-and-fire-datagen" "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" 150 450 250 | tee "$base.md"
+    if ((seed >= 100)); then # the early positions, each with its own result
+      "$target_dir/release/ice-and-fire-datagen" early "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" "$data" 120 | tee "$base.md"
+    else
+      "$target_dir/release/ice-and-fire-datagen" "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" 150 450 250 | tee "$base.md"
+    fi
     printf 'shard,positions\n%s,%s\n' "$shard" "$(($(stat -c %s "$work/out/data-$shard.bin") / 308))" >"$base.csv"
     ;;
   esac

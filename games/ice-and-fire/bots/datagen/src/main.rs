@@ -419,8 +419,115 @@ fn rollout(args: &[String]) {
     }
 }
 
+/// early OUT SEED SECONDS THREADS NET TRIES: the positions of turns 6 to 12 of
+/// games that start from a leaf the search compared at a turn drawn from 6 to
+/// 9 (one of those drawn evenly), then NET against itself: each record's
+/// result is its own. A game is over once two turns in a row are worth 450
+/// points or more to the same side.
+fn early(args: &[String]) {
+    let out = Arc::new(Mutex::new(std::io::BufWriter::new(std::fs::File::create(&args[0]).expect("out"))));
+    let seed: u64 = args[1].parse().expect("seed");
+    let end = Instant::now() + Duration::from_secs_f64(args[2].parse().expect("seconds"));
+    let threads: usize = args[3].parse().expect("threads");
+    let net = net::open(&args[4]);
+    let tries: f64 = args[5].parse().expect("tries");
+    let next = Arc::new(AtomicU64::new(0));
+    let handles: Vec<_> = (0..threads)
+        .map(|_| {
+            let (out, next) = (out.clone(), next.clone());
+            std::thread::Builder::new()
+                .stack_size(64 << 20)
+                .spawn(move || {
+                    net::set(net);
+                    let mut stats = [0u64; 4];
+                    while Instant::now() < end {
+                        let game = next.fetch_add(1, Ordering::Relaxed);
+                        let mut rng = Rng(seed.wrapping_mul(0x1_0000_0001).wrapping_add(game << 20));
+                        let map = ice_and_fire_referee::map::generate(rng.next(), ice_and_fire_referee::League::Bronze);
+                        let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+                        let vary = [rng.unit() < 0.5, rng.unit() < 0.5];
+                        let mut openings = [opening(&mut rng, vary[0]), opening(&mut rng, vary[1])];
+                        let think = |state: &State, rng: &mut Rng, openings: &mut [Planned; 2]| {
+                            let turn = state.game_turn();
+                            let now = Instant::now();
+                            let deadline = (turn < 6).then(|| now + Duration::from_secs_f64(if turn == 1 { 0.008 } else { 0.0015 }));
+                            let max_evals = (tries * (0.6 + 0.8 * rng.unit())) as u64;
+                            search::think(state, search::Limit { soft: deadline, hard: deadline, deep: None, max_evals }, &mut openings[state.to_act()])
+                        };
+                        // One opening gives several starts, from the same line of play.
+                        let branch = 6 + (rng.next() % 4) as u32;
+                        let first = (rng.next() % 2) as usize;
+                        while state.outcome().is_none() && !(state.game_turn() as u32 >= branch && state.to_act() == first) {
+                            for command in think(&state, &mut rng, &mut openings).commands {
+                                state.apply(command);
+                            }
+                            state.end_turn();
+                        }
+                        if state.outcome().is_some() {
+                            continue;
+                        }
+                        net::evenly(rng.next());
+                        think(&state, &mut rng, &mut openings);
+                        let starts: Vec<State> = net::drawn().into_iter().flatten().filter(|l| l.outcome().is_none()).collect();
+                        let mut text = Vec::new();
+                        for (which, start) in starts.into_iter().enumerate() {
+                            let mut state = start;
+                            let mut rows: Vec<(usize, Vec<u8>)> = Vec::new();
+                            let mut sure = 0i32;
+                            let winner = loop {
+                                match state.outcome() {
+                                    Some(Outcome::Win(w)) => break Some(w),
+                                    Some(_) => break None,
+                                    None => {}
+                                }
+                                let me = state.to_act();
+                                let thought = think(&state, &mut rng, &mut openings);
+                                if state.game_turn() <= 12 {
+                                    rows.push((me, record(&state, (game * 4 + which as u64) as u32, false, thought.score, false)));
+                                }
+                                if let Some(score) = thought.score {
+                                    let red = if me == 0 { score } else { -score };
+                                    sure = if red >= 450 { sure.max(0) + 1 } else if red <= -450 { sure.min(0) - 1 } else { 0 };
+                                    if sure.abs() >= 2 && std::env::var("CG_FULL").is_err() {
+                                        break Some(usize::from(sure < 0));
+                                    }
+                                }
+                                for command in thought.commands {
+                                    state.apply(command);
+                                }
+                                state.end_turn();
+                            };
+                            stats[0] += 1;
+                            stats[1] += rows.len() as u64;
+                            stats[2] += u64::from(winner == Some(0));
+                            for (seat, mut row) in rows {
+                                row[300] = winner.map_or(0i8, |w| if w == seat { 1 } else { -1 }) as u8;
+                                text.extend_from_slice(&row);
+                            }
+                        }
+                        out.lock().expect("lock").write_all(&text).expect("write");
+                    }
+                    stats
+                })
+                .expect("thread")
+        })
+        .collect();
+    let mut total = [0u64; 4];
+    for h in handles {
+        let s = h.join().expect("join");
+        for i in 0..4 {
+            total[i] += s[i];
+        }
+    }
+    out.lock().expect("lock").flush().expect("flush");
+    println!("early games {} positions {} red wins {}", total[0], total[1], total[2]);
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args[1] == "early" {
+        return early(&args[2..]);
+    }
     if args[1] == "rollout" {
         return rollout(&args[2..]);
     }
