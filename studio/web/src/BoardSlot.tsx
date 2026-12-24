@@ -47,6 +47,8 @@ export function BoardSlot({
         className={`board-slot${children === undefined || children === null ? ' empty' : ''}`}
         role="group"
         aria-label={label}
+        // Focusable by the script, after a move (useBoardFocus).
+        tabIndex={-1}
         data-testid="board-slot"
       >
         {children ?? 'The board appears here.'}

@@ -105,6 +105,24 @@ export function labelOf(text: string): string {
   return text.trim();
 }
 
+/**
+ * A turn's answer line for the move list: one short line per action, "Unit 3 → (4, 5)", "Level 1 at
+ * (0, 1)", "Mine at (3, 3)". `WAIT` and `MSG` do nothing (RULES.md, "Commands"), so a turn of only
+ * those is "No action"; a part that cannot be read is shown as it is.
+ */
+export function listLines(answer: string): string[] {
+  const lines: string[] = [];
+  for (const part of answer.split(';')) {
+    const text = part.trim();
+    if (text === '' || text === 'WAIT' || text.startsWith('MSG ')) continue;
+    const train = /^TRAIN ([123]) (\d+) (\d+)$/.exec(text);
+    if (train !== null) lines.push(`Level ${train[1]} at (${train[2]}, ${train[3]})`);
+    else if (/^(MOVE \d+|BUILD (MINE|TOWER)) \d+ \d+$/.test(text)) lines.push(labelOf(text));
+    else lines.push(text);
+  }
+  return lines.length === 0 ? ['No action'] : lines;
+}
+
 /** The piece an action is about, without its side (`unit-1` to `unit-3`, `mine`, `tower`): a move's is the unit's own, looked up in the turn's starting frame. */
 export function pieceOf(text: string, start: IceAndFireFrame): string | null {
   const [word, a] = text.trim().split(/\s+/);
