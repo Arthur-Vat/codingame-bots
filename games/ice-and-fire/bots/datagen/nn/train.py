@@ -205,7 +205,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., up=1., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
@@ -304,8 +304,10 @@ def main():
     # chunks of consecutive positions, replaced one after the other.
     total = sum(len(a) for a in fs); L = 100_000; C = int(o['pool'] * 1e6 / L)
     pool = [None] * C
+    # Files of games alone, without leaves of the searches, count up times more.
+    share = np.array([len(a) * (1. if (np.array(a['fl'][:20_000]) & 8).any() else o['up']) for a in fs]); share = share / share.sum()
     def chunk(r):
-        i = r.choice(len(fs), p=np.array([len(a) for a in fs]) / total); at = int(r.integers(0, max(1, len(fs[i]) - L)))
+        i = r.choice(len(fs), p=share); at = int(r.integers(0, max(1, len(fs[i]) - L)))
         with open(paths[i], 'rb') as h: h.seek(at * 308); a = np.fromfile(h, DT, L)
         ok = (a['game'] % 25 != 0); g = np.flatnonzero(ok & (a['k'] == 1)); g = g[g < len(a) - 2]
         return a, np.flatnonzero(ok & (a['turn'] >= o['lo']) & (a['turn'] <= o['hi']) & ((a['k'] == 0) | (not o['drop']))), g[:0] if o['drop'] else g
