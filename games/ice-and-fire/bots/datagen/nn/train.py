@@ -12,7 +12,7 @@ import jax, jax.numpy as jnp, optax
 
 DT = np.dtype([('p', 'u1', (15, 18)), ('g', '<i2', (2,)), ('inc', '<i2', (2,)), ('mar', '<i2', (2,)), ('cut', '<i2', (2,)), ('turn', 'u1'), ('seat', 'u1'),
                ('ev', '<i4'), ('score', '<i4'), ('game', '<u4'), ('res', 'i1'), ('exp', 'u1'), ('left', '<u2'),
-               ('fl', 'u1'), ('pad', 'V3')])
+               ('fl', 'u1'), ('k', 'u1'), ('pad', 'V2')])
 assert DT.itemsize == 308, DT.itemsize
 TYPES = 19  # 0 void, 1 neutral, 2 neutral spot, 3-10 mine (active empty, spot, inactive, tower, mine, L1, L2, L3), 11-18 theirs
 
@@ -149,29 +149,40 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, tgt='score', r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, tgt='score', grp=1., r=6, sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed'])
     fs = [np.memmap(p, dtype=DT, mode='r', shape=(os.path.getsize(p) // 308,)) for p in paths]
-    tr = []; te = []
+    tr = []; te = []; trg = []; teg = []
     for i, a in enumerate(fs):
         g = np.array(a['game']); keep = (np.array(a['turn']) >= o['lo'])
         hold = (g % 25 == 0)
         tr.append(np.stack([np.full((~hold & keep).sum(), i), np.flatnonzero(~hold & keep)], 1)); te.append(np.stack([np.full((hold & keep).sum(), i), np.flatnonzero(hold & keep)], 1))
-    tr = np.concatenate(tr); te = np.concatenate(te)
+        for side, to in ((~hold, trg), (hold, teg)):
+            at = np.flatnonzero(side & (np.array(a['k']) == 1)); to.append(np.stack([np.full(len(at), i), at], 1))
+    tr = np.concatenate(tr); te = np.concatenate(te); trg = np.concatenate(trg); teg = np.concatenate(teg)[:20000]
+    grouped = len(trg) > 1000
+    def triple(g): return np.stack([g, g + [0, 1], g + [0, 2]], 1).reshape(-1, 2)
     if len(te) > o['test']: te = te[np.sort(rng.choice(len(te), o['test'], replace=False))]
     cnn = o['arch'] == 'cnn'
     def get(ix):
-        parts = [np.array(fs[i][np.sort(ix[ix[:, 0] == i, 1])]) for i in range(len(fs)) if (ix[:, 0] == i).any()]
-        return feats(np.concatenate(parts), cnn, o['sets'] if o['arch'] == 'bits' else None)
+        order = np.lexsort((ix[:, 1], ix[:, 0])); sx = ix[order]
+        parts = [np.array(fs[i][sx[sx[:, 0] == i, 1]]) for i in range(len(fs)) if (sx[:, 0] == i).any()]
+        rows = np.concatenate(parts); back = np.empty(len(rows), DT); back[order] = rows
+        return feats(back, cnn, o['sets'] if o['arch'] == 'bits' else None)
     P = init(jax.random.PRNGKey(o['seed']), o)
     tau = lambda x: jnp.tanh(x / 3)
     def loss(P, f):
         z = net(P, f, o); y = f['y']
         if o['tgt'] == 'score':
             ok = (f['big'].sum(1) == 0) & ~jnp.isnan(f['sc'])
-            sq = jnp.where(ok, (tau(z) - tau(jnp.nan_to_num(f['sc']))) ** 2, 0.) * 10
+            err = tau(z) - tau(jnp.nan_to_num(f['sc']))
+            sq = jnp.where(ok, err ** 2, 0.) * 10
+            if grouped and o['grp'] > 0:
+                n = o['b'] // 6 * 3; e3 = err[:n].reshape(-1, 3); k3 = ok[:n].reshape(-1, 3).all(1)
+                w = jnp.where(k3, ((e3 - e3.mean(1, keepdims=True)) ** 2).sum(1), 0.) * 10
+                sq = sq + o['grp'] * w.mean()
             if o['lam'] < 0: return sq
             return (1 - o['lam']) * sq + o['lam'] * jnp.where(f['side'], 0., optax.sigmoid_binary_cross_entropy(P['kz'] * z, y))
         if o['lam'] > 0:
@@ -187,6 +198,15 @@ def main():
     @jax.jit
     def step(P, st, f):
         l, g = jax.value_and_grad(lambda P: loss(P, f).mean())(P); u, st = tx.update(g, st, P); return optax.apply_updates(P, u), st, l
+    def within():
+        a = b = c = 0.
+        for i in range(0, len(teg) - 699, 700):
+            f = get(triple(teg[i:i + 700])); z = tau(np.array(jnet(P, f))); t = tau(np.nan_to_num(f['sc'])); h = tau(1.35 * f['ev'])
+            ok = ((f['big'].sum(1) == 0) & ~np.isnan(f['sc'])).reshape(-1, 3).all(1)
+            d = lambda x: (np.array(x).reshape(-1, 3) - np.array(x).reshape(-1, 3).mean(1, keepdims=True))[ok]
+            a += (d(z - t) ** 2).sum(); b += (d(h - t) ** 2).sum(); c += (d(t) ** 2).sum()
+        return f' within r2 {1 - a / b:.3f} (hand {1 - b / c:.3f} net {1 - a / c:.3f})'
+    jnet = jax.jit(lambda P, f: net(P, f, o))
     def test():
         ls = []; ss = []
         for i in range(0, len(te) - 1999, 2000):
@@ -202,14 +222,17 @@ def main():
         return ' '.join(out)
     q = queue.Queue(16)
     def feed():
-        while True: q.put(get(tr[rng.integers(0, len(tr), o['b'])]))
+        while True:
+            ix = tr[rng.integers(0, len(tr), o['b'] - (o['b'] // 6 * 3 if grouped else 0))]
+            if grouped: ix = np.concatenate([triple(trg[rng.integers(0, len(trg), o['b'] // 6)]), ix])
+            q.put(get(ix))
     threading.Thread(target=feed, daemon=True).start()
     print(name, {k: v for k, v in o.items()}, 'train', len(tr), 'test', len(te), 'params', sum(v.size for v in jax.tree.leaves(P)), flush=True)
     t = time.time(); av = None
     for i in range(o['steps']):
         P, st, l = step(P, st, q.get()); l = float(l); av = l if av is None else .995 * av + .005 * l
         late = time.time() - t > o['minutes'] * 60
-        if (i + 1) % max(1, o['steps'] // 5) == 0 or late: print(name, i + 1, f'{time.time() - t:.0f}s train {av:.4f} test', test(), flush=True)
+        if (i + 1) % max(1, o['steps'] // 5) == 0 or late: print(name, i + 1, f'{time.time() - t:.0f}s train {av:.4f} test', test() + (within() if grouped else ''), flush=True)
         if late: break
     np.savez(os.path.join(o['out'], name + '.npz'), **{k: np.array(v).astype(np.float16) for k, v in P.items()})
 

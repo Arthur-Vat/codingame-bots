@@ -14,7 +14,8 @@
 //! game's number (u32), its result for the side to act (i8: 1, 0, -1),
 //! whether the turn played was an exploration (u8), plies left (u16), flags
 //! (1 can win now, 2 is threatened, 4 has a score, 8 a leaf of the search,
-//! not a position of the game), padding.
+//! not a position of the game) and, for a leaf, its place, 1 to 3, in the
+//! group of three leaves of one search (0: not in a group), padding.
 #![allow(dead_code, unexpected_cfgs, clippy::all)]
 
 mod actions;
@@ -356,11 +357,23 @@ fn main() {
                                 net::sample(rng.next());
                             }
                             let thought = search::think(&state, limit, &mut openings[me]);
-                            if let Some(leaf) = net::sampled().filter(|l| l.outcome().is_none()) {
+                            let mut leaves: Vec<(usize, State)> = net::sampled()
+                                .into_iter()
+                                .enumerate()
+                                .filter_map(|(k, l)| l.filter(|l| l.outcome().is_none()).map(|l| (k, l)))
+                                .collect();
+                            // Our plans' leaves are kept as a whole group of
+                            // three or not at all.
+                            if leaves.iter().filter(|(k, _)| *k < 3).count() < 3 {
+                                leaves.retain(|(k, _)| *k == 3);
+                            }
+                            for (k, leaf) in leaves {
                                 let limit = search::Limit { soft: None, hard: None, deep: None, max_evals: side_tries };
                                 let seat = leaf.to_act();
                                 let found = search::think(&leaf, limit, &mut openings[seat]);
-                                rows.push((seat, record(&leaf, game as u32, true, found.score, true)));
+                                let mut row = record(&leaf, game as u32, true, found.score, true);
+                                row[305] = if k < 3 { k as u8 + 1 } else { 0 };
+                                rows.push((seat, row));
                             }
                             if turn >= 4 {
                                 rows.push((me, record(&state, game as u32, weak || cut, thought.score, false)));

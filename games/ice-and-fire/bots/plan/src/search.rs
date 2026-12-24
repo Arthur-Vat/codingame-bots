@@ -590,33 +590,37 @@ impl Search {
         }
         let credit = self.credit(end);
         if memory.is_empty() {
-            if let Some(net) = crate::net::get() {
-                return crate::net::after(net, end, self.me).saturating_add(credit);
+            crate::net::observe();
+            let value = match crate::net::get() {
+                Some(net) => crate::net::after(net, end, self.me),
+                None => eval(end, self.me),
+            };
+            if self.opponent {
+                let off = value.saturating_sub(bound.max(-1_000_000));
+                crate::net::offer(true, off, || after_turn(end));
             }
-            crate::net::observe(&after_turn(end));
-            return eval(end, self.me).saturating_add(credit);
+            return value.saturating_add(credit);
         }
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
+        let mut at = 0;
         let turn = after_turn(end);
-        if KILLER_FIRST {
-            let first = self.killer.get().min(memory.len() - 1);
-            let order =
-                std::iter::once(first).chain((0..memory.len()).filter(move |&i| i != first));
-            for index in order {
-                worst = worst.min(self.value(&then_reply(&turn, &memory[index].commands)));
-                if worst <= bound {
-                    self.killer.set(index);
-                    break;
-                }
+        let first = self.killer.get().min(memory.len() - 1);
+        let order = std::iter::once(first).chain((0..memory.len()).filter(move |&i| i != first));
+        for index in order {
+            let value = self.value(&then_reply(&turn, &memory[index].commands));
+            if value < worst {
+                worst = value;
+                at = index;
             }
-        } else {
-            for reply in memory {
-                worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
-                if worst <= bound {
-                    break;
-                }
+            if worst <= bound {
+                self.killer.set(index);
+                break;
             }
+        }
+        if !self.opponent {
+            let off = if bound < -1_000_000 { 0 } else { worst.saturating_sub(bound) };
+            crate::net::offer(false, off, || then_reply(&turn, &memory[at].commands));
         }
         worst.saturating_add(credit)
     }
@@ -633,7 +637,7 @@ impl Search {
     /// The evaluation of `state` for us, with the objectives' term of the
     /// guide (E077).
     fn value(&self, state: &State) -> i64 {
-        crate::net::observe(state);
+        crate::net::observe();
         if let Some(net) = crate::net::get() {
             return crate::net::leaf(net, state, self.me);
         }

@@ -310,22 +310,52 @@ pub fn after(net: &Net, end: &State, seat: usize) -> i64 {
     leaf(net, &next, seat)
 }
 
-thread_local! {
-    /// A leaf of the search drawn at random (datagen's side positions): the
-    /// leaves seen since it was reset, a generator's state and the leaf.
-    static SAMPLE: std::cell::RefCell<Option<(u64, u64, Option<State>)>> = const { std::cell::RefCell::new(None) };
+/// Leaves of the search drawn at random for datagen: slots 0 to 2 the worst
+/// leaves of plans of our own search, near its best more often, slot 3 a leaf
+/// of the opponent's climbs. Each slot: the weight seen and the leaf.
+pub struct Draw {
+    rng: u64,
+    slots: [(f64, Option<State>); 4],
 }
 
-/// Starts drawing one leaf at random among those the search scores.
+thread_local! {
+    static DRAW: RefCell<Option<Draw>> = const { RefCell::new(None) };
+}
+
+/// Starts drawing.
 #[allow(dead_code)]
 pub fn sample(seed: u64) {
-    SAMPLE.with(|s| *s.borrow_mut() = Some((0, seed | 1, None)));
+    DRAW.with(|s| *s.borrow_mut() = Some(Draw { rng: seed | 1, slots: [const { (0.0, None) }; 4] }));
 }
 
-/// The leaf drawn since [`sample`]; stops drawing.
+/// The leaves drawn since [`sample`]; stops drawing.
 #[allow(dead_code)]
-pub fn sampled() -> Option<State> {
-    SAMPLE.with(|s| s.borrow_mut().take().and_then(|x| x.2))
+pub fn sampled() -> [Option<State>; 4] {
+    DRAW.with(|s| s.borrow_mut().take().map_or([const { None }; 4], |d| d.slots.map(|x| x.1)))
+}
+
+/// Offers a leaf to the slots of our plans, or to the opponent's, with its
+/// score's distance to the score to beat.
+pub fn offer(opponent: bool, off: i64, leaf: impl Fn() -> State) {
+    DRAW.with(|s| {
+        if let Some(draw) = s.borrow_mut().as_mut() {
+            let off = off.clamp(-10_000, 10_000) as f64 / 30.0;
+            let weight = 1.0 / (1.0 + off * off);
+            for slot in if opponent { 3..4 } else { 0..3 } {
+                draw.rng ^= draw.rng << 13;
+                draw.rng ^= draw.rng >> 7;
+                draw.rng ^= draw.rng << 17;
+                let slot = &mut draw.slots[slot];
+                slot.0 += weight;
+                if (draw.rng >> 11) as f64 / (1u64 << 53) as f64 * slot.0 < weight {
+                    let leaf = leaf();
+                    if leaf.outcome().is_none() {
+                        slot.1 = Some(leaf);
+                    }
+                }
+            }
+        }
+    });
 }
 
 thread_local! {
@@ -333,20 +363,6 @@ thread_local! {
     pub static CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
-pub fn observe(state: &State) {
+pub fn observe() {
     CALLS.with(|c| c.set(c.get() + 1));
-    SAMPLE.with(|s| {
-        if let Some((seen, rng, kept)) = s.borrow_mut().as_mut() {
-            if state.outcome().is_some() {
-                return;
-            }
-            *seen += 1;
-            *rng ^= *rng << 13;
-            *rng ^= *rng >> 7;
-            *rng ^= *rng << 17;
-            if (*rng >> 11) % *seen == 0 {
-                *kept = Some(state.clone());
-            }
-        }
-    });
 }
