@@ -6,33 +6,26 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
-- **2026-12-23, the go-ahead for the next step** of the workflow plan (below): recommended, the generated tables of ADR 0072, then wave 2.
+- **2026-12-24, the merge of #508 (faster front-end checks, aaac82573) and #509 (no false red runs, 2b39a4030)**, both reviewed, CI green. "Start both pull requests and clean up the machine" (2026-12-23) is not an approval to merge.
+- **The go-ahead for the rest of the workflow plan** (below), paused while the bot campaign runs.
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
 
-**Workflow and documentation plan (owner, 2026-12-23).** One pull request per step, each on the owner's go-ahead:
+**Ice and Fire bot campaign (owner, 2026-12-24).** The owner's words: "iterate on the bot during the whole session. Make sure you don't ask me for any validation. Your goal is to iterate on the bot to achieve +40 elo via an judgement. When the SPRT is validated you can directly submit. To do so you can try various approaches in parallel. You can then stack many variants. You can also use games which were already played (against zasmu to identify pending weaknesses, and also against much weaker bots: opponents or previous releases ...). Go on and do not wait for any instruction from me." So: screenings, SPRTs, the judgement (ADR 0073, 8,000 pairs against v046) and the submission of a release whose SPRT accepts need no question. Nothing was said of merges: they still wait for an approval. Progress: the journal's entries from E200 on.
 
-1. Rules and agents, and this file cut to one page: done, merged as #501 (bd37c1e21).
-2. Hooks (running SPRTs, released files): done, #504.
-3. Finding things (`.ignore`, folder guides, plan bot map): done, #502.
-4. Smaller documents: a shorter Ice and Fire README (103 KB) and journal index; past experiments by theme, with the findings below that are not in the journal; long one-line paragraphs split, and a maximum line length in `scripts/check-docs.sh`.
-5. Release records: each release's results written once in its journal entry, the tables generated from it (decided, ADR 0072, #505 merged; to build); the script to submit, poll, read the rank and record it: done, #503.
-6. Instruction audit: `/doctor prompt-audit` over `CLAUDE.md`, the skills and the agents, once the rest is in.
+**Workflow and documentation plan (owner, 2026-12-23).** One pull request per step, each on the owner's go-ahead. Done: #501 to #507 (rules, hooks, finding things, `scripts/submit-release.sh`, ADR 0072, campaigns judged by one fixed-size run (ADR 0073), SPRT runners sharing pairs (ADR 0074)). Left, in this order:
 
-Proposed order, in three waves (2026-12-23), each on the owner's go-ahead; within a wave, one implementer per pull request, in parallel, each in its own worktree:
+1. The release tables generated from the journal entries (ADR 0072, decided, to build), with the records-only rule below in the docs.
+2. Wave 2, smaller documents, one implementer per file: Ice and Fire's README (103 KB, a line of 20,000 characters) and journal index; past experiments by theme, with the findings below that are not in the journal; the long lines of `studio/README.md`, `docs/GAME_ANALYSIS.md`, `docs/ARCHITECTURE.md`, `docs/WORKFLOW.md`; then a maximum line length in `scripts/check-docs.sh`.
+3. Wave 3, instruction audit: `/doctor prompt-audit` over `CLAUDE.md`, the skills and the agents.
+4. A speed regression check against `main` (roadmap).
 
-- **Wave 1:** done, #502 to #504 merged on 2026-12-23 (`main` at b2eaca5b0).
-- **Wave 2 (next):** step 4, split by file: Ice and Fire's README; the journal by theme; the long lines of the other documents (most in `studio/README.md`, `docs/GAME_ANALYSIS.md`, `docs/ARCHITECTURE.md`, `docs/WORKFLOW.md`), then the check on line length, last. After wave 1, since step 3's files point into these documents.
-- **Wave 3:** step 6. Step 5's generated tables (ADR 0072) are better done before wave 2's README and journal parts, which they replace in large part.
-
-**Campaigns and runners.** #506 merged on 2026-12-23 (965685fc5, `main` green): a campaign is judged by one run of 8,000 pairs on GitHub, final bot against the release it started from, new maps, no games against zasmu; games against two older releases reported, not judged (ADR 0073). v046 against v045, 8,000 pairs: +39.0 [+34.4, +43.7] on ordinary machines (run 51449609147), +43.0 [+38.3, +47.6] on ARM (51447474897); its SPRT had said +52.5. Ordinary machines stay the default.
-
-**The same sharing for the SPRT (#507, ADR 0074)** merged on 2026-12-23 (c0ff177cb, `main` green). The owner: "stay on 8 runners". A test that counts 720 pairs: 3 min 29 to its verdict instead of 8 min 37. GitHub's artifact client lists 1,000 artifacts of a run at most and hangs without an error on a dropped connection: a trial to the cap (51460513574) ended green without a verdict; fixed before the merge, shown on 51463334196. Not tried: two games' SPRTs in one run, a re-run after a very long test (both may reach the 1,000, and then end with an error that says so). `claude/scratch-runner-speed` holds the trials' settings, never to merge; the owner can delete it (a session gets 403).
+**Runners.** The SPRT stays on 8 (the owner). v046 against v045, 8,000 pairs: +39.0 [+34.4, +43.7] on ordinary machines (run 51449609147), the default. Not tried: two games' SPRTs in one run, a re-run after a very long test (both may reach GitHub's 1,000 artifacts, and then end with an error that says so).
 
 **Records-only pull requests (owner, 2026-12-23, "Agreed"):** carried by the next experiment's pull request. `docs/WORKFLOW.md` and the skill `deliver-release` must say so.
 
-**No bot experiment is running.** `ice-and-fire-v046` is current on `main` and on CodinGame: 2nd of 104 in Legend twice (33.55, then 34.32; v045 34.02; zasmu 37.70 to 38.14). Two submissions of 2026-12-20 after those were recorded with #503: v030 (42053513), then v046 pasted (42053577), the live one: 2nd of 105, 35.30 on 2026-12-23. Details: E199 and the entries it lists.
+`ice-and-fire-v046` is current on `main` and on CodinGame: 2nd of 104 in Legend twice (33.55, then 34.32; v045 34.02; zasmu 37.70 to 38.14). Two submissions of 2026-12-20 after those were recorded with #503: v030 (42053513), then v046 pasted (42053577), the live one: 2nd of 105, 35.30 on 2026-12-23. Details: E199 and the entries it lists.
 
 ## Open questions
 
@@ -40,18 +33,19 @@ Proposed order, in three waves (2026-12-23), each on the owner's go-ahead; withi
 
 ## Follow-ups
 
-- **A flaky test on `main`** (2026-12-23, run 51443342885, green when run again): `scripts/tests/codingame-test.sh`, "index line of 9001", wants two times taken one after the other to fall in the same second.
-- **Pull requests are merged with a merge commit, never squashed** (owner, 2026-12-23), as ADR 0023 says. GitHub still offers squashing: the owner can turn it off in the repository's settings.
+- **Merge commits, never squashed** (owner, 2026-12-23; ADR 0023). For the owner on GitHub: turn off squash and rebase merges in the settings, and delete `claude/scratch-runner-speed` (a session gets 403).
 - The first real submission with `scripts/submit-release.sh` is untried: only its dry run and read-only commands met the real API.
-- About 150 worktrees of finished branches are left on the machine of the long session (session_014KgfM3mqiq8PPjH6iFaj1D), and one stash: to clean there, after checking that each branch is merged or archived.
+- **Machine of session_014KgfM3mqiq8PPjH6iFaj1D,** cleaned on 2026-12-23 with the owner's go-ahead: 110 finished worktrees and 32 build folders deleted. Left alone: about 60 worktrees with changes or commits only there, and one stash.
 - **v046's surprise check** (skill `deliver-release`). Its first 160 games were stored before its submission lines reached `main`: they may need `scripts/codingame.sh fetch --backfill-releases`. The table stops at v039: v040 to v045 are missing too.
 - **The nightly league is off** since 2026-12-17 (`disabled_manually`). Before it is enabled again, Ice and Fire's file on `league-results` must restart from `main`'s fresh replay (#494); that push needs the owner's permission.
-- **The CodinGame collection often ends red** (6 of its last 8 runs on 2026-12-23) because the replays of a few zasmu games cannot be fetched (936507381 and 936507810 first, error 422). The other games are played and stored. To fix: skip a replay that keeps failing.
+- **The collection and the archive are often red without a cause to repair** (17 and 9 of their last 30 runs on 2026-12-23): CodinGame answers `ERROR_548`, "Game not found", for replays of games about 11 days old, and GitHub's artifact list is late. Fixed by #509 once merged, with a flaky check of `codingame-test.sh`.
+- **Before the nightly league returns:** two shards of a night give their game records the same names (`record_file_name` in `crates/cg-arena/src/cli.rs`), and `league-night.yml` merges the folders, so files get mixed: the likely cause of the archive's 7 other red runs (read in the code; the files had expired).
+- **CI on a pull request:** 5.9 to 6.1 minutes, 4.8 with #508 (two runs each). Next longest: "Game: bots (uttt)", about 230 s.
 - **Next change to the bot's search:** two doc comments in `search.rs` (the "most damaging first" line and `KILLER_FIRST`/`rate`), left because they change the readable release; also `main.rs`'s crate docs ("next 9 turns", `OPENING_TURNS` is 8) and `explain`'s terms, which lack `stuck`, `cut_threat`, `kill_threat`, `l3_front` and `flank` (so their sum is not `eval`).
 - **Next change to the evaluation or the search, older nits:** no test that `explain`'s terms add up to `eval` (#384); E070's step and guard (no `allows_towers()` check, the enemy's reach computed twice, its test not checking the guarded cell); `think`'s doc (#344); E060's `IDLE_CAP` doc; E058's comments on `mines`.
 - E032, when the owner says go: a 56 ms hard limit by the bot's clock, every phase bounded.
 - Ultimate Tic-Tac-Toe, with the next trainer pull request: self-play's progress lines, the width plan (rANS, 5- or 6-bit weights). Its experiments proposed on 2026-10-16 wait for the owner (this branch's history of that date).
-- Studio: records re-serialised on export and import, 64-bit seeds rounded on the review page, WebAssembly built twice in CI, `deploy-pages@v4` on Node 20, e2e port 4173 hard-coded. A new release updates the e2e test that names the two newest ones.
+- Studio: records re-serialised on export and import, 64-bit seeds rounded on the review page, `deploy-pages@v4` on Node 20, e2e port 4173 hard-coded.
 - The collection's token (secret `CODINGAME_TOKEN`, environment `codingame`) expires 2027-11-07: remind the owner from 2027-10-07.
 
 ## Notes
