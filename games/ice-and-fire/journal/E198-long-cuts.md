@@ -4,13 +4,16 @@ date: 2026-12-19
 pull_request: "#499"
 parent: ice-and-fire-v045
 hypothesis: zasmu makes the cuts that need more than 5 trainings about twice as often as we do; letting our search's root, and the opponent's replies, find such longer cuts makes fewer of them missed and fewer of theirs unforeseen, and beats `ice-and-fire-v045`.
+short: "zasmu makes the cuts that need more than 5 trainings about twice as often as we do; letting our root, and the opponent's replies, find such longer cuts beats `ice-and-fire-v045`"
 change: `ROOT_CUTS`, the cut finder's length and limit for the macro cuts of our search's root (5 and 4 in v045, as everywhere), and `REPLY_CUT_EXTRA` (E117), cells added to the length of the opponent's cuts in its replies (0 in v045), screened at 1 and 2.
 release: ice-and-fire-v046
+shipped_with: E199
 sprt: accepted
 elo: +52.5 [+28.2, +77.3]
 pairs: 320
 full_time: +52.5 [+28.2, +77.3]
-decision: promoted
+screening: "judged in E199's candidate"
+decision: promoted (#499)
 cg_rank: none
 ---
 ## Why

@@ -4,12 +4,14 @@ date: 2026-12-05
 pull_request: "#467"
 parent: ice-and-fire-v040
 hypothesis: At game turns 7 to 12 against zasmu, a cut of the opponent's units is there in about three plies of four for both sides, but v039 takes one in 23% of its chances and zasmu in 38%; v039's search rates the cuts it misses, completed, a median 55 below the plan it chose, mostly before any reply (the level-3 cuts 115 of 121 points), through the upkeep, gold and pressure terms. Crediting a plan at the root with a share of the training cost of the opponent's units it removes makes the search take more of these cuts and beats ice-and-fire-v040.
+short: "Crediting a plan of our searches with a share of the training cost of the opponent's units it removes makes the search take more of the cuts it misses and beats `ice-and-fire-v040`"
 change: "`search::rate`: in our own searches (the turn's, and the whole turn searches at the leaves of E120's lean step, each from its own position; not in the opponent's model), a plan's score, after the worst modeled reply, gains `PREY_SHARE`% of the training cost (10 a level) of the opponent's units at the search's start that the plan removed: their cell is ours or no longer active for the opponent. Screened at 25, 50 and 100%, with a control at 0."
 release: ice-and-fire-v041
 sprt: accepted
 elo: +16.6 [+5.1, +28.1]
 pairs: 1280
 full_time: +16.6 [+5.1, +28.1]
+screening: "p25, 25% of the removed units' cost; screening: p25 +10.4 and +8.3, p15 +1.3, p35 +4.3, p50 +3.0, p100 −14.3, the controls −2.0 and −3.9, 1,600 pairs each"
 decision: promoted
 cg_rank: Legend, 2nd of 96 (2nd of 948 overall), score 31.99 (zasmu 38.00), ranking ended 2026-12-05: submitted through the API on the owner's approval (submission 41922169); none of its 160 ranking games lost to a timeout of ours
 ---

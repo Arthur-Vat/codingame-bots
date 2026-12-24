@@ -4,12 +4,14 @@ date: 2026-11-13
 pull_request: "#302"
 parent: ice-and-fire-v018
 hypothesis: On our cuts of 3 or more enemy cells in v014's CodinGame games, v018's search predicts the evaluation after the opponent's reply too optimistically in about one case in ten (90th percentile of predicted less actual +51 on the cuts whose chain was wiped the next turn, +33 on other plies), and 46% of our long chains that cut 3 or more cells lost three quarters of their units the next turn (26% of the top 10's); searching the opponent's replies harder after a plan of many trainings (more tries for its climb, more or longer cuts) finds the re-cuts it misses and beats v018.
+short: "The opponent's replies to a plan of many trainings searched harder (more tries, more or longer cuts), after the study of our chains in v014's CodinGame games, beats `ice-and-fire-v018`"
 change: None released. Screening only: when a plan has a chosen number of trainings or more, the opponent's replies to it searched with more tries for the opponent's climb (300 in v018), more of its best cuts (3) or longer ones (5 trainings).
 release: none
 sprt: not run: no gain in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening"
 decision: dropped
 cg_rank: none
 ---

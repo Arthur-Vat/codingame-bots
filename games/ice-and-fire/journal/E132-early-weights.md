@@ -4,12 +4,14 @@ date: 2026-11-30
 pull_request: "none: the dropped entry lands from a branch of main (ADR 0062)"
 parent: ice-and-fire-v037
 hypothesis: In the losses decided at the first contact the search foresees the slide and finds no better plan even with 10 times the time, so the evaluation prefers the wrong positions in game turns 7 to 12; its weights fitted on the outcomes of positions of those turns alone, part of the way from today's, and used only in those turns, beat ice-and-fire-v037.
+short: "The evaluation's weights fitted on the outcomes of positions of game turns 7 to 12 alone, part of the way from today's and used only in those turns, beat `ice-and-fire-v037`"
 change: In `bots/plan/src/eval.rs`, `EARLY_WEIGHTS`, a weight in percent for each of the evaluation's terms, used instead of `WEIGHTS` when the evaluated position's game turn is within `EARLY_WEIGHTS_TURNS` (7 to 12); the variants set it 15%, 25% and 50% of the way from `WEIGHTS` to a fit on self-play positions of those turns. On E130's branch, whose symmetric opening waits to ship.
 release: none
 sprt: "not run: every variant lost to the control in the screening"
 elo: none
 pairs: none
 full_time: none
+screening: "the control (E130's symmetric opening) +12.7, the fit 15%, 25% and 50% of the way −4.5, −9.3 and −24.3 (3,200 pairs each)"
 decision: dropped
 cg_rank: none
 ---

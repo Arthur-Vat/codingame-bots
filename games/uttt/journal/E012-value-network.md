@@ -4,12 +4,14 @@ date: 2026-10-08
 pull_request: "#32"
 parent: uttt-v008
 hypothesis: A value network trained on 800,000 self-play games, which beat v008's playouts by 134 Elo at 3,000 iterations per move (the gate of ADR 0018), makes the bot stronger at CodinGame's limits.
+short: "A value network trained on 800,000 self-play games makes the bot stronger"
 change: None released. The bot searched with the network of Train run 37795543128 at new leaves instead of playouts (`ValueBoard`), and, as ADR 0017's fallback, with an average of the network's estimate and a playout.
 release: none
 sprt: not run, local screening only
 elo: none
 pairs: none
 full_time: none
+screening: "in local screening, -21 Elo at 20 ms and -96 at full time against v008"
 decision: dropped
 cg_rank: none
 ---

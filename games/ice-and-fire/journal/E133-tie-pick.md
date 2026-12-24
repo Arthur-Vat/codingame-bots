@@ -4,12 +4,14 @@ date: 2026-12-03
 pull_request: "#438"
 parent: ice-and-fire-v037
 hypothesis: Which tie order serves blue's opening better, the raw cell index or the half-turn's, depends on the map; a cheap playout of both openings with the greedy opening rule, keeping the order with the higher Voronoi lead at the handover, picks it, and beats both v037 (raw always) and E130's symmetric ties (mirrored always).
+short: "Blue's opening ties, raw or by the half-turn, picked per map by a greedy playout of both orders to the handover (the higher Voronoi lead), beat `ice-and-fire-v037` and E130's ties mirrored always"
 change: On the opening's first plan, `ties::mirrored_is_better` plays both sides with `econ::turn_with` up to the handover twice, our ties raw and mirrored, the opponent's raw, and sets our side's ties to the order with the higher Voronoi lead (mirrored on a tie), for blue (`TiePick::Blue`) or for either seat (`TiePick::Both`, red's mirrored order through `Params::mirror_red`).
 release: ice-and-fire-v038
 sprt: accepted
 elo: +12.9 [+3.3, +22.4]
 pairs: 2000
 full_time: +12.9 [+3.3, +22.4]
+screening: "screening: the pick +18.3, both seats +18.4, mirrored always +9.1, control +1.7 (3,200 pairs each)"
 decision: promoted
 cg_rank: Legend, 2nd of 95 (2nd of 945 overall), score 32.05, ranking ended 2026-12-03: submitted through the API on the owner's approval (submission 41902579); 1 of its 160 ranking games lost to a timeout of ours (v037: none of 168)
 ---
@@ -167,3 +169,7 @@ a point of a pair's score, around +4 Elo, for about 48 ms of one core here,
 some 210 ms on CodinGame's first turn, where the solo opening already takes
 about 610 ms of the 1,000. The greedy rule is close to what a playout to
 the handover can tell.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): When v038's ranking ended, zasmu's score was 36.66.

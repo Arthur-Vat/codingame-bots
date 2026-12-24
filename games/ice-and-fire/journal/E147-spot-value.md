@@ -4,12 +4,14 @@ date: 2026-12-05
 pull_request: "#472"
 parent: ice-and-fire-v041
 hypothesis: v040's search rates a level-1 training onto a free mine spot near its HQ a median 15 below the plan it chooses, because a spot without a mine counts as any cell and the mine comes two turns later, beyond its one-turn view; counting each safe mine spot a side holds as part of a mine's worth makes the bot claim these spots and beats ice-and-fire-v040.
+short: "Counting each safe mine spot a side holds, from game turn 9 to 20, as part of a mine's worth makes the search claim the free spots near its HQ and beats `ice-and-fire-v040`"
 change: "E141's `eval::SPOT_CLAIM` switched on: from game turn 9 to 20, each mine spot on a side's active cells that the enemy cannot take at its next turn, with or without a mine, counts `SPOT_CLAIM` for it. First round, on v040: every spot, at 10, 20 and 30. Second round, on v041: only the spot (or spots, on a tie) nearest the side's HQ (`eval::SPOT_NEAREST`, `eval::home_spots`), at 5 and 10. Each with a control at 0."
 release: none
 sprt: none
 elo: none
 pairs: none
 full_time: none
+screening: "every spot at 10, 20 and 30 −8.0, −57.4 and −100.7 (control +5.0, vs v040); the nearest spot only at 5 and 10 +0.9 and +5.2 (control −0.9, vs v041); 1,600 pairs each"
 decision: dropped
 cg_rank: none
 ---

@@ -4,12 +4,14 @@ date: 2026-10-16
 pull_request: "#145"
 parent: uttt-v016
 hypothesis: Evaluating a node's children from its own accumulators, each child's move rows added as the output layer reads them, gives exactly the same search more iterations per turn, so the bot is stronger at CodinGame's limits.
+short: "Children evaluated from their parent's accumulators, without copying them, give the same search more iterations"
 change: `Network::child_logit` and `evaluate_child` read the parent's accumulators plus the move's one or two rows per seat lane by lane, and `NnueBoard::child_scores` uses them, so a child's accumulators are no longer copied, updated and stored; the bot's settings and network are unchanged.
 release: none
 sprt: rejected
 elo: -17.6 [-34.8, -0.4] at CodinGame's limits
 pairs: 89
 full_time: -17.6 [-34.8, -0.4] (the SPRT's own, ADR 0020), no timeout in 178 games
+screening: "about 5% more iterations with Rust 1.90 (18% only with 1.97)"
 decision: dropped
 cg_rank: not reported
 ---

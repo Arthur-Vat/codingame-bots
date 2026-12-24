@@ -4,13 +4,16 @@ date: 2026-12-19
 pull_request: "#496"
 parent: ice-and-fire-v044
 hypothesis: Some of the evaluation's inner constants and of the turn's time split, set one at a time by past screenings, have better values around E189's stack, and a screening design over 15 of them at once finds which way each should move.
+short: "Some of the evaluation's inner constants and of the turn's time split, set one at a time by past screenings, have better values around E189's stack, and a screening design over 15 of them at once finds which way each should move"
 change: None in the bot by itself; 32 design runs, each a commit of the branch with the 15 constants at their low or high level, from E189's stack at its base values.
 release: ice-and-fire-v045
+shipped_with: E189
 sprt: accepted
 elo: +28.5 [+11.7, +45.5]
 pairs: 720
 full_time: +28.5 [+11.7, +45.5]
-decision: promoted
+screening: "judged in E189's candidate; design: ten factors beyond two standard errors, best run i03 +43.7"
+decision: promoted (#496)
 cg_rank: none
 ---
 

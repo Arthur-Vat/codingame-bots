@@ -4,12 +4,14 @@ date: 2026-10-16
 pull_request: "#150"
 parent: uttt-v017
 hypothesis: A network fitted on self-play of `uttt-v016`, the stronger bot, with E024's side games and jobs that stop together at a time limit, judges positions better than `uttt-v016`'s network (fitted on `uttt-v015`'s games), so the bot is stronger.
+short: "A network fitted on `uttt-v016`'s self-play with side games judges positions better and makes the bot stronger"
 change: None released. The MCTS bot searched as `uttt-v017` does, with the network of Train run 38875273472 (width 256, 8 epochs, target result, 16 jobs of 240 minutes of `uttt-v016`'s self-play with 2 side games per game) instead of run 38799715918's.
 release: none
 sprt: not run: clearly weaker in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "-81.4 Elo at full time in local screening against v017; lower error, lower move agreement"
 decision: dropped
 cg_rank: none
 ---

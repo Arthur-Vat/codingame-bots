@@ -4,13 +4,15 @@ date: 2026-12-19
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: Some of the switches E199 left at one value, or did not stack, have better values around `ice-and-fire-v046`: the root's cuts longer still and more of them, the opponent's cuts 2 cells longer in its replies (each led over v045 in E198), the kill threat at another share, and a memory of the opponent's replies smaller (cheaper, for more climbs) or larger.
+short: "Some switches E199 left at one value have better values around `ice-and-fire-v046`: longer root and reply cuts, another kill share, a smaller or larger memory of replies"
 change: One switch a variant: `ROOT_CUTS` (8, 12), `REPLY_CUT_EXTRA` 2, both, `KILL_THREAT_PCT` 35, `MEMORY_CAP` 6 or 10 (8 in v046).
 release: none
 sprt: none
 elo: none
 pairs: none
 full_time: none
-decision: dropped
+screening: "rx2 +6.9, mem10 +9.8, others −4.9 to +5.2 (screening, 1,200 pairs)"
+decision: dropped (leads to E202, E205)
 cg_rank: none
 ---
 ## Why

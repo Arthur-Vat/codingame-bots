@@ -4,12 +4,14 @@ date: 2026-10-08
 pull_request: pending
 parent: uttt-v007
 hypothesis: The exploration constant c = 0.5 was tuned on 2026-10-07 for a search about 2× slower, before decisive playouts; both change how much exploration pays, so another value may now be better. A different c late in the game may also help, since values are more decided there.
+short: "Another exploration constant, or one for the late game, suits today's faster search"
 change: None released. Local screening only: v007 with another constant, or with another constant after its 13th searched turn, against v007.
 release: none
 sprt: not run, local screening only
 elo: none
 pairs: none
 full_time: none
+screening: "local screening found nothing better than 0.5"
 decision: dropped
 cg_rank: none
 ---

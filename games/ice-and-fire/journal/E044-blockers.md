@@ -4,12 +4,14 @@ date: 2026-11-13
 pull_request: "#312"
 parent: ice-and-fire-v020
 hypothesis: In the collected CodinGame games, the cells we lose on a threatened turn are mostly cut off (61%), our defence (towers on the border in 60% of cases, on a joint in 22%) holds the cells it guards but only 6% of the cells we then lose were in its zone, and our losses are the same whether we defend or not (4.8 and 4.6 cells), while the top 10 put towers on joints (35%) and lose less when they defend (2.3 against 3.2 cells); the search already finds the opponent's replies that enter our territory, so offering blockers on the cells those replies enter (towers there or next to them, or a level-2 unit there) lets it defend where the enemy strikes and beats v020.
+short: "Towers or level-2 units offered on our cells that the opponent's remembered replies enter, after the study of defensive turns in the collected CodinGame games, beat `ice-and-fire-v020` (candidate `ice-and-fire-v021`)"
 change: The plan bot's search is also offered, at every step of a climb, a tower on each of our free cells that the opponent's remembered replies enter (towers next to them and level-2 trainings screened).
 release: ice-and-fire-v021
 sprt: accepted
 elo: +31.4 [+14.4, +48.5] at CodinGame's limits
 pairs: 400
 full_time: +31.4 [+14.4, +48.5] (the SPRT's own, ADR 0042), 1 timeout of v021 in 800 games (v020 none), slowest answer 616.1 ms (v020's first turn)
+screening: none
 decision: promoted
 cg_rank: Legend, 14th of 87 (14th of 925 overall) after 51% of its ranking games, 2026-11-14, when v022 replaced it: submitted through the API on the owner's approval (submission 41710801); not a final rank
 ---

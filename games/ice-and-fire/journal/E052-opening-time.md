@@ -4,12 +4,15 @@ date: 2026-11-14
 pull_request: "#325"
 parent: ice-and-fire-v022
 hypothesis: The opening's plan is made on the first turn in about 610 ms of the 800 ms we use of CodinGame's 1,000, over 7 of our turns, and each later turn has 40 ms of CodinGame's 50; a longer first search (900 or 950 ms), a longer horizon (8 or 9 turns) or more time a turn (45 ms) finds better openings and better turns, and beats v022.
+short: "More time for the opening (900 or 950 ms on the first turn), a longer opening plan (8 or 9 turns) or 45 ms a turn, after the owner's request to go closer to the time limit, beats `ice-and-fire-v022`"
 change: The plan bot's first-turn budget is 900 or 950 ms rather than 800, its opening plans 8 or 9 of our turns rather than 7, or each turn has 45 ms rather than 40.
 release: ice-and-fire-v023 (its 9-turn opening and 45 ms a turn, with E051's spread units, through E055)
+shipped_with: E055
 sprt: accepted, through E055
 elo: +44.5 [+22.1, +67.4] at CodinGame's limits, E055's candidate
 pairs: 400
 full_time: see E055
+screening: "judged in E055's candidate"
 decision: promoted, through E055
 cg_rank: not reported
 ---

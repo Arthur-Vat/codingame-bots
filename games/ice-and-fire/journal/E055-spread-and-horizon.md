@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#324"
 parent: ice-and-fire-v022
 hypothesis: E051 (our units spread in the opening, each of our units next to a cell lowering its value by 2) and E052 (the opening planned over 9 of our turns rather than 7) each gained about +25 to +30 against v022 on 2,400 pairs, by different means (how units move, how far the plan looks); together they gain more than either, and beat v022.
+short: "E051's spread units and E052's 9-turn opening together, after each gained about +25 to +30, beat `ice-and-fire-v022` (candidate `ice-and-fire-v023`)"
 change: The opening's rules value a cell 2 or 3 less for each of our units next to it (E051) and the opening plans 9 of our turns (E052), with 40 or 45 ms a turn.
 release: ice-and-fire-v023
 sprt: accepted (and a first run, before the fix below, +65.9 [+41.0, +91.5])
 elo: +44.5 [+22.1, +67.4] at CodinGame's limits
 pairs: 400
 full_time: +44.5 [+22.1, +67.4] (the SPRT's own, ADR 0042), no fault of either side in 800 games
+screening: none
 decision: promoted
 cg_rank: Legend, 8th of 87 (8th of 926 overall), 2026-11-14: submitted through the API on the owner's approval (submission 41712944)
 ---

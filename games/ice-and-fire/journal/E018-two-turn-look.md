@@ -4,12 +4,14 @@ date: 2026-10-28
 pull_request: "#209"
 parent: ice-and-fire-v007
 hypothesis: The plan bot scores a plan by the worst evaluation after the opponent's replies in its memory; scoring the best plans one turn deeper, by our best answer to each reply, chooses plans that hold up better and beats v007.
+short: "Scoring the best plans one turn deeper, by our best answer to each of the opponent's replies, beats `ice-and-fire-v007`"
 change: None released. Local screening only: v007 whose final choice among its plans scores the 2, 4 or 8 best (or all), best first and while time remains, by the worst over the memory's replies of the best evaluation after our answer (our lethal chain, our 3 best cuts of up to 5 trainings, bronze's greedy turn, or no answer), and plays the best of those.
 release: none
 sprt: not run: no gain in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in local screening"
 decision: dropped
 cg_rank: none
 ---

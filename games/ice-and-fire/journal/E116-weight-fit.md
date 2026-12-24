@@ -4,13 +4,16 @@ date: 2026-11-28
 pull_request: "#411"
 parent: ice-and-fire-v034
 hypothesis: The evaluation's terms were tuned one at a time and their combination is not; their weights fitted jointly on the outcomes of v034's games against itself, a quarter of the way from today's, value land, working units and safe cells more and banked gold, units and towers less, and beat ice-and-fire-v034.
+short: "The evaluation's 17 term weights a quarter of the way to a joint fit on the outcomes of v034's self-play beat `ice-and-fire-v034` (candidate `ice-and-fire-v035`)"
 change: Each of the evaluation's 17 terms gets a weight in percent (all 100 is v034's evaluation exactly); the release sets them a quarter of the way from 100 to a logistic fit of the game outcome on the terms.
 release: ice-and-fire-v035
+shipped_with: E120
 sprt: accepted
 elo: +7.9 [+1.8, +14.0]
 pairs: 4400
 full_time: +7.9 [+1.8, +14.0]
-decision: promoted
+screening: "SPRT on #411 at `3e124d07`; shipped in the combined v035 (#413)"
+decision: promoted (ADR 0062)
 cg_rank: shipped in ice-and-fire-v035 with E120, whose entry records its rank (Legend, 2nd of 93, score 32.11, 2026-11-29)
 ---
 

@@ -4,12 +4,14 @@ date: 2026-10-30
 pull_request: "#230"
 parent: ice-and-fire-v014
 hypothesis: A plan whose score against the memory is already below the best score of a plan whose replies are known cannot become the best, since its own replies can only lower it; skipping its reply search (about a third of a turn goes to reply searches) leaves more time for climbs and beats v014.
+short: "A plan already below the best known gets no reply search, so that its time goes to climbs, beats `ice-and-fire-v014`"
 change: None released. Local screening only: the climbs return their plan's exact score against the memory; a plan below the best known (a plan's score with its own replies) gets no reply search (skip1), or only the cheap replies, its kill chain, cuts and bronze's greedy turn without the opponent's own climb (skip2).
 release: none
 sprt: not run: no gain in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in local screening"
 decision: dropped
 cg_rank: none
 ---

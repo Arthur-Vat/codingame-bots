@@ -4,12 +4,14 @@ date: 2026-11-27
 pull_request: "#404"
 parent: ice-and-fire-v034
 hypothesis: E103 lost about 70 Elo by making the opponent's climb lazier, so the quality of that one reply to each of our plans matters far more than its cost; a stronger climb of the opponent (fuller passes, or the best of several climbs, still one reply) makes the search trust fewer plans a real opponent punishes, and beats ice-and-fire-v034.
+short: "A stronger climb of the opponent for each of our plans (fuller passes, or the best of several climbs, still one reply) beats `ice-and-fire-v034`"
 change: Switches in `Search::replies` that leave v034 as it plays; variants where the opponent's climb tries every action at its first step or at every step, or where the opponent climbs two or three times from different first actions and only the plan it rates best is kept.
 release: none
 sprt: not run: no variant gained in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening (all level with the control, 1,600 pairs)"
 decision: dropped
 cg_rank: none
 ---

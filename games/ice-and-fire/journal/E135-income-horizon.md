@@ -4,12 +4,14 @@ date: 2026-12-03
 pull_request: "none: the dropped entry lands from a branch of main (ADR 0062)"
 parent: ice-and-fire-v038
 hypothesis: The pressure term counts a side's gold and one turn of income against the cost of its chain to the enemy HQ, so a mine's 15 gold costs twice and its income almost nothing there (E111); counting two or three turns of income lets mines and land pay back within the strike's horizon, so that v038 keeps its income up at game turns 8 to 15, where its losses to older releases start to slide, and beats ice-and-fire-v038.
+short: "The pressure term counting two or three turns of income rather than one, so that mines and land pay back within the strike's horizon, beats `ice-and-fire-v038`"
 change: On E133's branch (candidate ice-and-fire-v038, waiting under ADR 0062) with E133's review nits, the plan bot's evaluation adds to each side's pressure term what it gains when its margin counts `PRESSURE_TURNS` turns of income (`horizon_gain`, `bots/plan/src/eval.rs`), at the pressure term's weight, from game turn `PRESSURE_FROM` to `PRESSURE_UNTIL`.
 release: none
 sprt: "not run: every variant below v038 in the screening"
 elo: none
 pairs: none
 full_time: none
+screening: "every variant lost in screening (k2 −41.9, k3 −81.4, k3 at game turns 8 to 15 −51.6; control −7.4; 800 pairs)"
 decision: dropped
 cg_rank: none
 ---

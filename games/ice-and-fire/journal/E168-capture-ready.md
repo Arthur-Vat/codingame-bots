@@ -4,12 +4,14 @@ date: 2026-12-18
 pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: At game turns 9 to 12 of quiet turns (no trade), zasmu gains about one cell a turn more than we do for the same gold, by moves: its units stand next to enemy cells they can take and it keeps more level-2 and level-3 units at the front. An evaluation that counts what a unit can take at its next turn, level 1 included, or the level 2s at the front, or that rates towers lower, should place units as zasmu does and gain those cells.
+short: "Counting the units that can take an enemy cell at their next turn (level 1 included), or the level 2s at the front, or weighing towers less, places units as zasmu does at turns 9 to 12 and beats `ice-and-fire-v044`"
 change: Variants of the evaluation, each switched on alone - level-1 moves in the cells a side can take (`MOVER_LEVEL` 1, and `MARGIN_MOVER_LEVEL` 1); each unit ready to take an enemy cell by a move counts 3 or 5 (`CAPTURE_UNIT`); each level 2 at the front counts 5 or 10 (`L2_FRONT`); towers weighed 60% instead of 81% (`WEIGHTS[4]`).
 release: none
 sprt: not run: no gain in screening
 elo: pending
 pairs: pending
 full_time: pending
+screening: "no gain in screening (tw60 +6.5, f2x5 −10.4, f2x10 −36.2)"
 decision: dropped
 cg_rank: not reported
 ---

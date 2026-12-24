@@ -4,12 +4,14 @@ date: 2026-10-30
 pull_request: "#229"
 parent: ice-and-fire-v013
 hypothesis: In many middle-game turns v013's climbs run out of first actions that improve the plan and stop well before the time is up, though an action that does not pay alone can open a plan that does; climbing from each remaining first action in turn until the time is up beats v013 (candidate `ice-and-fire-v014`).
+short: "When the climbs run out of first actions that improve the plan, climbs forced to start with each of the others until the time is up beat `ice-and-fire-v013` (candidate `ice-and-fire-v014`)"
 change: When a climb ends on an empty plan (no first action left improves it), the next climbs, while time remains, are forced to start with each of the root's actions not yet tried as a first action, the best gain so far first, and their plans are scored, given replies and chosen among like any other.
 release: ice-and-fire-v014
 sprt: accepted
 elo: +14.4 [+3.4, +25.4] at CodinGame's limits
 pairs: 894
 full_time: +14.4 [+3.4, +25.4] (the SPRT's own, ADR 0042), 1 timeout in 1,788 games, slowest answer 612.9 ms (the first turn)
+screening: none
 decision: promoted
 cg_rank: Legend, 19th of 83 (19th of 917 overall), 2026-10-31: submitted through the API (submission 41605899, ADR 0047), promoted from Gold, where it ended 1st of 250
 ---

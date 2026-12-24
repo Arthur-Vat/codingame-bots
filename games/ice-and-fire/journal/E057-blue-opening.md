@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#328"
 parent: ice-and-fire-v024
 hypothesis: As blue, v023 and v024 keep 81% to 84% of their units next to another of ours at turns 5 to 7 (the top 10 54% to 68%) and 67% to 73% at turn 8 (35% to 39%): blue starts with two cells in its corner, and E051's crowd weight of 2 does not spread its units; a larger crowd weight when we play blue spreads them, takes more of the land between the HQs as blue, and beats v024.
+short: "A larger crowd weight in the opening when we play blue (3 to 8 rather than 2), after the study of v023's games, beats `ice-and-fire-v024`"
 change: None released. Screening only: the opening's rules using a crowd weight of 3, 4, 6 or 8 when we play blue (2 in v024, for both seats).
 release: none
 sprt: not run: no gain in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening"
 decision: dropped
 cg_rank: none
 ---

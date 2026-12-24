@@ -4,13 +4,16 @@ date: 2026-12-20
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: E207's second climb of the opponent's gained because the memory got replies of other kinds; other ways of widening the opponent's replies (a third climb, longer cuts in its climb, climbs that forget the gains of the first, another style of opponent) gain more on top of the candidate `ice-and-fire-v046`.
+short: "Other ways of widening the opponent's replies (a third climb, longer cuts in its climb, fresh climbs, another style of opponent) gain on top of `ice-and-fire-v046`"
 change: "`REPLY_CLIMBS` 3; `REPLY_MACRO_CUTS` (7, 8) or (7, 4) rather than (5, 4); `REPLY_FRESH_HINTS`; `REPLY_STYLE`, one more climb with other weights; and E204's `KILLABLE_MOVER_PCT` 50 on the new candidate. All off by default but `REPLY_MACRO_CUTS` (7, 8), on in v046 with E211."
 release: ice-and-fire-v046
+shipped_with: E199
 sprt: accepted
 elo: +52.5 [+28.2, +77.3]
 pairs: 320
 full_time: +52.5 [+28.2, +77.3]
-decision: promoted
+screening: "oc +25.7 against v045 (E209; the candidate +18.0)"
+decision: promoted (#499)
 cg_rank: none
 ---
 ## Why

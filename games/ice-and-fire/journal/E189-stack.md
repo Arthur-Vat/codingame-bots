@@ -4,13 +4,15 @@ date: 2026-12-19
 pull_request: "#496"
 parent: ice-and-fire-v044
 hypothesis: The changes that held up in screening since v044 (E182's exact speed-ups, E185's win-first check and the steps found by the designs E186 and E187), taken together, add up to a bot well above `ice-and-fire-v044`, about 40 Elo or more.
+short: "The changes that held up in screening since v044 (E182's exact speed-ups, E185's win-first check and the steps found by the designs E186 and E187), taken together, add up to a bot well above `ice-and-fire-v044`, about 40 Elo or more"
 change: The plan bot carries E182's speed-ups, E176's separate weights for game turns 5 to 15 (at v044's weights), E185's win-first check at 1,000 points, E188's fifteen opening and level-1 constants at their low corner and E190's step on ten inner constants (the variant `loi`).
 release: ice-and-fire-v045
 sprt: accepted
 elo: +28.5 [+11.7, +45.5]
 pairs: 720
 full_time: +28.5 [+11.7, +45.5]
-decision: promoted
+screening: "SPRT on #496 at `80b8dce`; `loi`; screening: loi +58.1 [+46.8, +69.5], i10 +49.8, tahloi +41.9, tahi +37.5, 1,600 pairs each"
+decision: promoted (#496)
 cg_rank: "Legend, 2nd of 104 (2nd of 955 overall), score 34.02 (leader 37.39), ranking ended 2026-12-19: submitted through the API on the owner's approval after its SPRT, after 3 test games won against the default bot (submission 42044133, SHA-256 c40a3690fef826b6c7b745a1732ede024575d0ec6063f62b8a50d4682e134585); 116 of its 160 ranking games won and 44 lost, none lost to a timeout of ours"
 ---
 

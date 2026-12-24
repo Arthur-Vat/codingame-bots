@@ -4,13 +4,16 @@ date: 2026-11-29
 pull_request: "#423"
 parent: ice-and-fire-v036
 hypothesis: The same search with about a quarter fewer instructions, and every answer unchanged, gets more tries and more free time for E120's deep step in each turn of CodinGame's time, and with E122's earlier stop of that deep step beats ice-and-fire-v036.
+short: "The same search about a quarter cheaper, every answer unchanged, with E122's deep step ending 4 ms early, beats `ice-and-fire-v036` (candidate `ice-and-fire-v037`)"
 change: Three changes that leave every answer as it was (the units of a level read as one bitboard, each side's chain to the enemy HQ and the cells it can take next turn found by one search, each such search stopped where its answer can no longer change), and E122's `m4`, the free-time deep step ending 4 ms before the turn's limit.
 release: ice-and-fire-v037
+shipped_with: E126
 sprt: accepted
 elo: +8.2 [+2.1, +14.3]
 pairs: 3440
 full_time: +8.2 [+2.1, +14.3]
-decision: promoted
+screening: "SPRT on #423 at `8edd7b8`"
+decision: promoted (ADR 0062)
 cg_rank: shipped in ice-and-fire-v037 with E126, whose entry records its rank (Legend, 2nd of 93, score 33.21, 2026-11-30)
 ---
 

@@ -4,12 +4,14 @@ date: 2026-12-20
 pull_request: "#499"
 parent: ice-and-fire-v046
 hypothesis: A step along E210's main effects (the weights of cells, income and gold up, `KILL_THREAT_PCT` up), with one reply climb, beats `ice-and-fire-v045` by more than v046 does, alone and with E211's leads.
+short: "A step along E210's effects (more weight on cells, income and gold, a larger kill threat), with one reply climb, beats `ice-and-fire-v045` by more than v046"
 change: "With `REPLY_CLIMBS` 1: full (gold 94, income 127, cells 143, `KILL_THREAT_PCT` 35), half (88, 118, 133, 30), full6 (full with units 73, wall 101), each alone and with `KILLABLE_MOVER_PCT` 50 and `REPLY_MACRO_CUTS` (7, 8) (ko); kt35 alone; c the base."
 release: none
 sprt: none
 elo: none
 pairs: none
 full_time: none
+screening: "Every step below its control (+33.8): full +28.1, half +23.9, kt35 +28.9 (1,600 pairs each)"
 decision: dropped
 cg_rank: none
 ---

@@ -4,12 +4,14 @@ date: 2026-12-17
 pull_request: "#497"
 parent: ice-and-fire-v043
 hypothesis: An opening that, among its plans with the most land, keeps fewer backyard gaps (neutral cells next to our land and far from the enemy) reaches the contact with a filled land, as the games that we win do, and beats `ice-and-fire-v043`.
+short: "An opening that, among its plans with the most land, keeps fewer backyard gaps (neutral cells next to our land far from the enemy) reaches the contact with a filled land and beats `ice-and-fire-v043`"
 change: "`BACKYARD_MODE` in `opening/src/solo.rs`: the opening's `Order::Frontier` key counts the backyard gaps, the neutral cells of the map next to our active land and at least `BACKYARD_STEPS` (5) steps from the enemy's active land when the plan is made: after the frontier distance (1), before it (2), or against land, `BACKYARD_TRADE` times the active cells less the gaps (3); 0 is v043."
 release: none
 sprt: not run: no variant ahead in local games
 elo: none
 pairs: none
 full_time: none
+screening: "no variant ahead in local games (by1 +3.5, byt2 −47.2, by2 −54.3; 200 pairs each)"
 decision: dropped
 cg_rank: not reported
 ---

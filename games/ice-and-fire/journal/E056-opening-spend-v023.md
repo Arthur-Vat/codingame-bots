@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#326"
 parent: ice-and-fire-v023
 hypothesis: The top 10 spend more than we do at turns 6 and 7 (11 and 16 gold as red against our 5 and 8); E046 found that weighing gold less in our opening lost (about -50), but its units crowded each other, so that more units took no more land; with v023's units spread (E051, E055), each new unit finds a cell of its own, so spending more in the opening (gold weighed less in the plan, or trainings that pay back by a later turn, or units expected to take more cells after contact) takes more land and beats v023.
+short: "More spending in the opening on top of v023's spread units (gold weighed less in the plan, or purchases paying back later), beats `ice-and-fire-v023` (candidate `ice-and-fire-v024`)"
 change: The opening's plan weighs gold 0 or half as much as v023 (every other weight doubled), or its purchases count a unit as paying back by game turn 18 or 21 rather than 15, or a unit as taking 2 cells after the territories meet rather than 0.
 release: ice-and-fire-v024
 sprt: accepted
 elo: +19.7 [+6.9, +32.7] at CodinGame's limits
 pairs: 1040
 full_time: +19.7 [+6.9, +32.7] (the SPRT's own, ADR 0042), no fault of either side in 2,080 games
+screening: none
 decision: promoted
 cg_rank: Legend, 7th of 88 (7th of 926 overall), 2026-11-14: submitted through the API on the owner's approval (submission 41713744)
 ---
@@ -90,3 +92,7 @@ Verdict: ACCEPTED: ice-and-fire-v024 is stronger than ice-and-fire-v023
 ```
 
 The sharp peak held: about +20 in the SPRT, as in both screenings.
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): `ice-and-fire-v024` was submitted without test games, at the owner's choice.

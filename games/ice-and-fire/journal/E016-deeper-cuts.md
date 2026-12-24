@@ -4,12 +4,14 @@ date: 2026-10-24
 pull_request: "#207"
 parent: ice-and-fire-v007
 hypothesis: v007's middle-game search answers in 7.9 ms in the median (self-play, real limits), most turns ending because no first action at the root improves its plans at the current cut length; looking then for longer cuts, ours and the opponent's, and thinking up to 45 ms a turn beats v007.
+short: "A search that looks for longer cuts, ours and the opponent's, when its climbs find nothing new, and thinks up to 45 ms a turn, beats `ice-and-fire-v007`"
 change: None released. Local screening only: v007 whose search, when a climb from the root finds nothing new, raises the cut length by one (to 8 or 10 trainings) while 8 ms remain before the soft limit, adds the opponent's longer cuts against the plans found to the memory and climbs again (up to 128 climbs); and a budget of 45 ms a turn with no new climb after 40 (the opening keeps its deadline).
 release: none
 sprt: not run: no gain in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in local screening"
 decision: dropped
 cg_rank: none
 ---

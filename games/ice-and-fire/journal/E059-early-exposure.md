@@ -4,12 +4,14 @@ date: 2026-11-14
 pull_request: "#329"
 parent: ice-and-fire-v024
 hypothesis: Before the large cut that decides most of v023's losses to the top 10 (median turn 15) it leaves more cells the enemy can take than in its wins at the same turn (median 4 against 2 to 3, as blue 10 or more in 27% of these losses); a threatened cell costing more, in every turn or only from turn 10 to 15, makes the search guard its cells before the cut and beats v024.
+short: "A threatened cell costing more (6 or 7 quarters rather than 5, or 7 or 8 from turn 10 to 15), after the study of v023's losses, beats `ice-and-fire-v024`"
 change: None released. Screening only: the plan bot's evaluation charging a threatened cell 6 or 7 quarters rather than 5 in every turn, or 7 or 8 only from game turn 10 to 15.
 release: none
 sprt: not run: no gain in screening
 elo: none
 pairs: none
 full_time: none
+screening: "no gain in screening"
 decision: dropped
 cg_rank: none
 ---

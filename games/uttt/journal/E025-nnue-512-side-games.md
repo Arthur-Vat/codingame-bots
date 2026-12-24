@@ -4,12 +4,14 @@ date: 2026-10-16
 pull_request: "#143"
 parent: uttt-v016
 hypothesis: On E024's data, which covers positions after moves the bot would not play, a network twice as wide (512) judges positions better than `uttt-v016`'s 256, and that outweighs its slower evaluations, so the bot is stronger.
+short: "On E024's data, a network twice as wide (512) judges positions better and makes the bot stronger"
 change: None released. The MCTS bot searched as `uttt-v016` does, with the network of Train run 38858499582 (width 512, 12 epochs on run 38799715918's data) instead of run 38799715918's 256.
 release: none
 sprt: not run: no gain in local screening
 elo: none
 pairs: none
 full_time: none
+screening: "-8.7 Elo at full time in local screening against v016"
 decision: dropped
 cg_rank: none
 ---

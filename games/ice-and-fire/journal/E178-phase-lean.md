@@ -4,12 +4,14 @@ date: 2026-12-18
 pull_request: "#497"
 parent: ice-and-fire-v044
 hypothesis: In game turns 5 to 15 a plan's worth shows in the next turn (the land it opens, the units it brings within reach of the front), which a one-turn search misses. A two-turn check of the best candidates in every turn of that phase, paid for with part of today's search, beats ice-and-fire-v044, though over whole games it did not pay (E119, E120).
+short: "A two-turn check of the best plans in every one of game turns 5 to 15 beats `ice-and-fire-v044`"
 change: `PHASE_LEAN` replaces `LEAN_DEPTH` (v044: 2 candidates, their 2 worst replies, a whole turn search at each leaf, in free time only) in game turns 5 to 15.
 release: none
 sprt: not run: within noise in screening
 elo: pending
 pairs: pending
 full_time: pending
+screening: "within noise in screening, none above zero (f3x −2.2, l2t −4.8)"
 decision: dropped
 cg_rank: not reported
 ---

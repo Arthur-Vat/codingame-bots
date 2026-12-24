@@ -4,12 +4,14 @@ date: 2026-10-22
 pull_request: "#183"
 parent: ice-and-fire-v002
 hypothesis: An opening by rules that takes free cells with every unit and buys trainings and mines only while they pay back, then hands over to the plan search when the territories meet, reaches the middle game with more income, more gold and a less exposed territory than v002's hill climb, and so beats v002.
+short: "An opening by rules (units take free cells, trainings and mines bought while they pay back) until the territories meet, and a debt check in the evaluation, beat `ice-and-fire-v002` (candidate `ice-and-fire-v003`)"
 change: The `plan` bot plays the `econ` opening (games/ice-and-fire/bots/plan/src/opening.rs) while the territories are more than 3 steps apart, and its evaluation counts a side that cannot pay its upkeep as having lost its units.
 release: ice-and-fire-v003
 sprt: accepted
 elo: +299.8 [+212.9, +435.6] at CodinGame's limits
 pairs: 43
 full_time: +299.8 [+212.9, +435.6] (the SPRT's own, ADR 0042), no timeout in 86 games, slowest answer 26.4 ms
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

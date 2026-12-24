@@ -4,13 +4,16 @@ date: 2026-12-19
 pull_request: "#496"
 parent: ice-and-fire-v044
 hypothesis: A designed experiment on 15 constants of the opening, the handover to the search and the evaluation's level-1, mine and idle terms, all moved at once, measures each one's effect on game results, and the constants moved along the measured effects beat `ice-and-fire-v044`.
+short: "A designed experiment on 15 constants of the opening, the handover to the search and the evaluation's level-1, mine and idle terms, all moved at once, measures each one's effect on game results, and the constants moved along the measured effects beat `ice-and-fire-v044`"
 change: Each run of the design sets 15 constants of the plan bot to a low or a high level around v044's.
 release: ice-and-fire-v045
+shipped_with: E189
 sprt: accepted
 elo: +28.5 [+11.7, +45.5]
 pairs: 720
 full_time: +28.5 [+11.7, +45.5]
-decision: promoted
+screening: "judged in E189's candidate; design: handing over at turn 8 −73.9, every factor low +23.5"
+decision: promoted (#496)
 cg_rank: not reported
 ---
 

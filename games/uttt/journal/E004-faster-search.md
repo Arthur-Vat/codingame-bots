@@ -4,12 +4,14 @@ date: 2026-10-07
 pull_request: "#13"
 parent: uttt-v003
 hypothesis: A faster search plays better with the same time, since MCTS gains strength with every doubling of its iterations.
+short: "A faster search plays better in the same time (`uttt-v004`)"
 change: Playouts pick each random move straight from the board's masks, with lookup tables for cell counts, instead of listing every legal move; nodes keep their average score and 1/sqrt(visits), so selection needs no division or square root per child. The moves played are unchanged for a given random sequence.
 release: uttt-v004
 sprt: accepted
 elo: +87.5 [+53.8, +123.0] at 20 ms
 pairs: 154
 full_time: +74.4 [+56.7, +92.5] over 500 pairs, no fault, slowest answer 90.0 ms
+screening: "+74.4 at full time"
 decision: promoted
 cg_rank: Legend, 89 (2026-10-07), up from 133 with v003; no game lost on time
 ---

@@ -4,12 +4,14 @@ date: 2026-10-16
 pull_request: "#148"
 parent: uttt-v016
 hypothesis: AlphaZero's selection rule (PUCT), with priors from the estimates the network already gives a node's children, steers the search toward the moves the network rates highly and away from the rest, so the same iterations go to better lines and the bot is stronger.
+short: "AlphaZero's selection rule (PUCT), with priors from the network's estimates of a node's children, sends the iterations to better lines (`uttt-v017`)"
 change: When a node's children are created and estimated, each gets the prior `softmax(estimate / 0.1)` over its siblings, and selection adds `0.25 · prior · sqrt(parent visits) / (visits + 1)` to UCB1's bound; a fresh root's children get their priors at once. No new network, and the same estimates.
 release: uttt-v017
 sprt: accepted
 elo: +58.5 [+32.0, +85.6] at CodinGame's limits
 pairs: 117
 full_time: +58.5 [+32.0, +85.6] (the SPRT's own, ADR 0020), no timeout in 234 games, 99.9% of answers within 93.0 ms
+screening: none
 decision: promoted
 cg_rank: not reported
 ---

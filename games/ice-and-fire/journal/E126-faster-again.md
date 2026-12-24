@@ -4,12 +4,14 @@ date: 2026-11-29
 pull_request: "#423"
 parent: ice-and-fire-v036
 hypothesis: v037's search (E124) a further tenth cheaper, every answer unchanged, gets more tries in each turn of CodinGame's time; with E124 in the same release (ADR 0062), it beats ice-and-fire-v036.
+short: "v037's search (E124) a further tenth cheaper, every answer unchanged, with E124 in the same release, beats `ice-and-fire-v036` (candidate `ice-and-fire-v037`, ADR 0062)"
 change: Four changes that leave every answer as it was (the replies of a plan's end position found once for every plan that ends there, the greedy reply's lethal search stopped once every cell left costs more than the gold, a larger cache of the shape term, and only the mover's income recomputed after a command that leaves the opponent's land and units as they were), on E124's v037.
 release: ice-and-fire-v037
 sprt: accepted
 elo: +10.9 [+2.2, +19.5]
 pairs: 2080
 full_time: +10.9 [+2.2, +19.5]
+screening: "accepted in the combined v037 with E124; SPRT on #423 at `5d9bc9d`"
 decision: promoted
 cg_rank: Legend, 2nd of 93 (2nd of 936 overall), score 33.21, ranking ended 2026-11-30: submitted through the API on the owner's approval, after three test games against the default bot (submission 41852465); none of its 168 ranking games lost to a timeout of ours (v036: 3 of 160)
 ---
@@ -115,3 +117,7 @@ runners (four of eight at 0.46).
 Over the three runs v037 scored +10.9 to +26.7; E124 alone had scored
 +8.2 [+2.1, +14.3] and +19.8 [+7.7, +31.8]. A combined release ships once
 its SPRT accepts it, whatever its estimate (ADR 0062, decision 3).
+
+## Note (2026-12-24)
+
+From the game's README, whose paragraph on CodinGame gave way to the table of releases (ADR 0072): When v037's ranking ended, zasmu's score was 37.42.

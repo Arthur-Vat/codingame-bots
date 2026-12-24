@@ -4,12 +4,14 @@ date: 2026-10-16
 pull_request: "#142"
 parent: uttt-v015
 hypothesis: A network fitted on the bot's own games together with side games that leave each game by a random legal move also learns the positions after moves the bot would not play, which the search must judge to reject them, so it agrees more with the search's moves and the bot is stronger.
+short: "A network fitted on the bot's own games and side games that leave them by a random move judges the positions the search must reject, so the bot is stronger (`uttt-v016`)"
 change: The MCTS bot searches as `uttt-v015` does, with the network of Train run 38799715918 (width 256, 8 epochs, target result, 20 jobs of 55,000 games of `uttt-v015` and 2 side games each) instead of run 38562652097's.
 release: uttt-v016
 sprt: accepted
 elo: +58.0 [+31.4, +85.3] at CodinGame's limits
 pairs: 145
 full_time: +58.0 [+31.4, +85.3] (the SPRT's own, ADR 0020), no timeout in 290 games, 99.9% of answers within 93.0 ms
+screening: none
 decision: promoted
 cg_rank: not reported
 ---
