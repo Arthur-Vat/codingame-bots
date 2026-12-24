@@ -571,6 +571,8 @@ fn early(args: &[String]) {
 /// number, red's result, last turn, both sides' time a turn from turn 6 (µs),
 /// both sides' levels, a letter each. A game is over once three turns in a row
 /// are worth 450 points or more to the same side.
+///
+/// With TRIES 0 the turns have CodinGame's time, scaled by [`time_scale`].
 fn factors(args: &[String]) {
     let out = Arc::new(Mutex::new(std::io::BufWriter::new(std::fs::File::create(&args[0]).expect("out"))));
     let seed: u64 = args[1].parse().expect("seed");
@@ -603,6 +605,12 @@ fn factors(args: &[String]) {
         })
         .collect();
     let list = Arc::new(list);
+    let timed = base == 0.0;
+    let scale = if timed { time_scale(threads, net::open(dir.join("k4.net").to_str().expect("path")).expect("net")) } else { 1.0 };
+    if timed {
+        std::env::set_var("CG_TIME_SCALE", format!("{scale:.4}"));
+    }
+    println!("time scale {scale:.3}");
     let next = Arc::new(AtomicU64::new(0));
     let handles: Vec<_> = (0..threads)
         .map(|_| {
@@ -655,7 +663,13 @@ fn factors(args: &[String]) {
                             search::set_knobs(knobs[me]);
                             let now = Instant::now();
                             let deadline = (i64::from(turn) < knobs[me][16]).then(|| now + Duration::from_secs_f64(if turn == 1 { 0.008 } else { 0.0015 }));
-                            let limit = search::Limit { soft: deadline, hard: deadline, deep: None, max_evals: tries[me] as u64 };
+                            let limit = if timed && deadline.is_none() {
+                                // The bot's own limits: 45 ms, the soft one at 70%.
+                                let budget = Duration::from_secs_f64(0.045 * scale * knobs[me][66] as f64 / 100.0);
+                                search::Limit { soft: Some(now + budget.mul_f64(0.7)), hard: Some(now + budget), deep: None, max_evals: u64::MAX }
+                            } else {
+                                search::Limit { soft: deadline, hard: deadline, deep: None, max_evals: if timed { u64::MAX } else { tries[me] as u64 } }
+                            };
                             let thought = search::think(&state, limit, &mut openings[me]);
                             if turn >= 6 {
                                 time[me] += now.elapsed().as_secs_f64();
@@ -694,6 +708,59 @@ fn factors(args: &[String]) {
     out.lock().expect("lock").flush().expect("flush");
     println!("factor games {} red wins {}", total[0], total[1]);
 }
+
+/// How many times slower than CodinGame this machine is, `threads` games at a time: the time of a
+/// fixed work, against [`WORK_MS`], what it would take there.
+fn time_scale(threads: usize, net: &'static net::Net) -> f64 {
+    let handles: Vec<_> = (0..threads)
+        .map(|_| {
+            std::thread::Builder::new()
+                .stack_size(64 << 20)
+                .spawn(move || {
+                    net::set(Some(net));
+                    let mut knobs = search::DEFAULTS;
+                    knobs[13] = 1;
+                    let mut times = Vec::new();
+                    for round in 0..5 {
+                        let mut time = 0.0;
+                        for map in 0..6u64 {
+                            let mut rng = Rng(0x5eed_0000 + map * 977 + round * 131_071);
+                            let map = ice_and_fire_referee::map::generate(rng.next(), ice_and_fire_referee::League::Bronze);
+                            let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+                            let mut openings = [opening_of(1, 6), opening_of(1, 6)];
+                            while state.outcome().is_none() && state.game_turn() < 14 {
+                                let turn = i64::from(state.game_turn());
+                                search::set_knobs(knobs);
+                                let now = Instant::now();
+                                let hard: Option<Instant> = None;
+                                let limit = search::Limit { soft: hard, hard, deep: None, max_evals: 400 };
+                                let thought = search::think(&state, limit, &mut openings[state.to_act()]);
+                                if turn >= 6 {
+                                    time += now.elapsed().as_secs_f64();
+                                }
+                                for command in thought.commands {
+                                    state.apply(command);
+                                }
+                                state.end_turn();
+                            }
+                        }
+                        times.push(time);
+                    }
+                    times.sort_by(f64::total_cmp);
+                    times[2] * 1e3
+                })
+                .expect("thread")
+        })
+        .collect();
+    let mut all: Vec<f64> = handles.into_iter().map(|h| h.join().expect("join")).collect();
+    all.sort_by(f64::total_cmp);
+    let ms = all[all.len() / 2];
+    println!("fixed work {ms:.1} ms");
+    (ms / WORK_MS).clamp(0.3, 4.0)
+}
+
+/// See [`time_scale`].
+const WORK_MS: f64 = 1150.0;
 
 /// The opening the bot plays, but for its crowding and its frontier's cap.
 fn opening_of(crowd: i64, cap: i64) -> Planned {
