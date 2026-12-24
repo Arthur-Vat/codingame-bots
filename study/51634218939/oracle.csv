@@ -1,0 +1,3 @@
+seed,seat,turns,proven,too_large,map_chokes,most_cells,territories,states,with_choke,chokes0,chokes1,chokes2,middle0,middle1,middle2,v029_cells,v029_chokes,v029_middle,b_cells,b_chokes,rules_cells,assign_cells,assign_chokes,player_next,peak,ms
+47148945361482990,0,4,true,false,0,10,480,821,0,0,0,0,0,0,0,10,0,0,10,0,8,10,0,17.00,821,1
+207437258839337540,1,4,true,false,0,11,1645,2915,0,0,0,0,0,0,0,11,0,0,11,0,11,11,0,20.00,2915,4
