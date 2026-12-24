@@ -13,16 +13,16 @@ import {
 } from 'react';
 import { postPreview } from '../../api';
 import { useGameTheme } from '../../gameThemes';
+import { CheckIcon, CloseIcon, TakebackIcon, TrashIcon } from '../../Icons';
 import { isTextEntry } from '../../play';
 import type { EditProps } from './Board';
 import { CoinIcon } from './icons';
-import { pieceThemeOf, pieceUrl, sideName } from './themes';
+import { pieceName, pieceThemeOf, pieceUrl } from './themes';
 import {
   acceptedAnswer,
   answerOf,
   asPreviewReply,
   createSequencer,
-  describeCell,
   emptyList,
   labelOf,
   listReducer,
@@ -30,7 +30,10 @@ import {
   movableUnits,
   pickerFor,
   explainReason,
+  pieceOf,
   reasonsByCell,
+  shortLabelOf,
+  targetOf,
   verdictAt,
   type ListAction,
   type Picker,
@@ -78,7 +81,9 @@ interface Editor {
   verdicts: PreviewReply | null;
   checking: boolean;
   error: string | null;
-  hoverNote: string;
+  /** The action whose cell is marked on the map, by its key in the list. */
+  marked: number | null;
+  mark: (key: number | null) => void;
   edit: EditProps;
   act: (action: ListAction) => void;
   end: () => void;
@@ -113,6 +118,7 @@ export function FreeTurn(props: FreeTurnProps) {
   const [preview, setPreview] = useState<{ answer: string; reply: PreviewReply } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState('');
+  const [marked, setMarked] = useState<number | null>(null);
   // A new turn starts with an empty list (adjusted while rendering, once per turn).
   const [seenTurn, setSeenTurn] = useState(turnId);
   if (seenTurn !== turnId) {
@@ -125,6 +131,7 @@ export function FreeTurn(props: FreeTurnProps) {
     setPreview(null);
     setError(null);
     setAsked('');
+    setMarked(null);
   }
 
   const sequencer = useMemo(
@@ -157,6 +164,7 @@ export function FreeTurn(props: FreeTurnProps) {
     const next = listReducer(list, action);
     setList(next);
     setPicker(null);
+    setMarked(null);
     const answer = answerOf(next.entries);
     if (answer === '') {
       sequencer.cancel();
@@ -268,6 +276,7 @@ export function FreeTurn(props: FreeTurnProps) {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
+  const markedText = list.entries.find((entry) => entry.key === marked)?.text;
   const edit: EditProps = {
     start,
     seat,
@@ -276,6 +285,7 @@ export function FreeTurn(props: FreeTurnProps) {
     cursor,
     hover,
     picker,
+    marked: markedText === undefined ? null : targetOf(markedText),
     reasons,
     onCell: (cell) => {
       setCursor(cell);
@@ -287,7 +297,6 @@ export function FreeTurn(props: FreeTurnProps) {
     onClosePicker: () => setPicker(null),
   };
 
-  const hoverNote = hover === null ? '' : describeCell(shown, hover, seat, movable, reasons);
   const editor: Editor = {
     seat,
     start,
@@ -298,7 +307,8 @@ export function FreeTurn(props: FreeTurnProps) {
     verdicts: current,
     checking: asked !== '',
     error,
-    hoverNote,
+    marked,
+    mark: setMarked,
     edit,
     act,
     end,
@@ -306,19 +316,36 @@ export function FreeTurn(props: FreeTurnProps) {
   return <Ctx.Provider value={ready ? editor : null}>{children}</Ctx.Provider>;
 }
 
-/** The panel of the turn: the list with its verdicts, the money after it, and the buttons. */
+/** One line of help under the turn's actions: why the last refused one was, else what to do next. */
+function guideOf(editor: Editor): string {
+  const { list, verdicts, shown, edit } = editor;
+  if (edit.selected !== null) return 'Pick the cell to move it to.';
+  for (let index = list.entries.length - 1; index >= 0; index--) {
+    const entry = list.entries[index];
+    const verdict = verdictAt(list.entries, verdicts, index);
+    if (entry !== undefined && verdict !== null && !verdict.ok) {
+      return `${labelOf(entry.text)} is refused and left out: ${explainReason(shown, entry.text, verdict.reason)}`;
+    }
+  }
+  return list.entries.length === 0
+    ? 'Pick one of your units to move it, or a cell to train or build there.'
+    : '';
+}
+
+/**
+ * The panel of the turn: the list with its verdicts, the money after it, and the buttons. On a
+ * phone the actions are a row of chips under the map, with the choices of a cell under them, and
+ * End turn is in the bar at the bottom (app.css).
+ */
 export function TurnPanel() {
   const editor = useEditor();
   if (editor === null || !editor.editable) return null;
-  const { list, verdicts, shown, seat, start } = editor;
+  const { list, verdicts, shown, seat, start, edit } = editor;
   const accepted = acceptedAnswer(list.entries, verdicts);
-  const left = accepted?.left ?? 0;
+  const guide = guideOf(editor);
   return (
     <section className="panel turn-panel" aria-label="Your turn">
       <h3>Your turn as {seatName(seat)}</h3>
-      {editor.edit.picker !== null && (
-        <PickerRow picker={editor.edit.picker} seat={seat} edit={editor.edit} />
-      )}
       <div className="money" aria-live="polite">
         <span>
           Gold {start.gold[seat]}
@@ -329,63 +356,21 @@ export function TurnPanel() {
           {list.entries.length > 0 && ` → ${signed(shown.income[seat])}`}
         </span>
       </div>
-      {list.entries.length === 0 ? (
-        <p className="note">
-          Click one of your units, then a cell to move it. Click any other cell to train or build.
-        </p>
-      ) : (
-        <ol className="turn-list" aria-label="Actions of this turn">
-          {list.entries.map((entry, index) => {
-            const verdict = verdictAt(list.entries, verdicts, index);
-            return (
-              <li key={entry.key}>
-                <span>
-                  {labelOf(entry.text)}{' '}
-                  {verdict === null ? (
-                    <span className="note" title="Checking">
-                      …
-                    </span>
-                  ) : verdict.ok ? (
-                    <span className="ok" role="img" aria-label="accepted">
-                      ✓
-                    </span>
-                  ) : (
-                    <span className="bad" role="img" aria-label="refused">
-                      ✗
-                    </span>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  className="btn"
-                  aria-label={`Delete ${labelOf(entry.text)}`}
-                  onClick={() => editor.act({ type: 'delete', key: entry.key })}
-                >
-                  ×
-                </button>
-                <span className="cmd">{entry.text}</span>
-                {verdict !== null && !verdict.ok && (
-                  <span className="reason">{explainReason(shown, entry.text, verdict.reason)}</span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      )}
+      {list.entries.length > 0 && <ActionList editor={editor} />}
       {editor.error !== null && (
         <p className="reason" role="alert">
           {editor.error}
         </p>
       )}
-      {left > 0 && (
-        <p className="note">
-          {left === 1 ? '1 refused action is' : `${left} refused actions are`} left out when you end
-          the turn.
-        </p>
+      {edit.picker !== null ? (
+        <PickerRow picker={edit.picker} seat={seat} edit={edit} />
+      ) : (
+        guide !== '' && (
+          <p className="guide" aria-live="polite">
+            {guide}
+          </p>
+        )
       )}
-      <p className="note" aria-live="polite">
-        {editor.hoverNote}
-      </p>
       <div className="row">
         <button
           type="button"
@@ -397,25 +382,83 @@ export function TurnPanel() {
         </button>
         <button
           type="button"
-          className="btn"
+          className="btn undo"
           disabled={list.entries.length === 0}
           onClick={() => editor.act({ type: 'undo' })}
         >
-          Undo
+          <TakebackIcon />
+          <span>Undo</span>
         </button>
         <button
           type="button"
-          className="btn"
+          className="btn clear"
           disabled={list.entries.length === 0}
           onClick={() => editor.act({ type: 'clear' })}
         >
-          Clear
+          <TrashIcon />
+          <span>Clear</span>
         </button>
       </div>
-      <p className="note keys">
-        Keys: arrows and Enter on the board, 1 2 3 in the picker, Esc, Ctrl+Z, Enter ends the turn.
-      </p>
     </section>
+  );
+}
+
+/** The turn's actions in order: each with its piece, its cell, its verdict and a button to remove it. Pointing at one, or pressing it, marks its cell on the map. */
+function ActionList({ editor }: { editor: Editor }) {
+  const { list, verdicts, shown, seat, start, marked, mark } = editor;
+  const pieces = pieceThemeOf(useGameTheme('ice-and-fire').pieces).id;
+  const box = useRef<HTMLOListElement>(null);
+  const count = list.entries.length;
+  // The newest action is in view: it is the last of the list, or of the row of chips.
+  useEffect(() => {
+    const element = box.current;
+    if (element === null) return;
+    element.scrollLeft = element.scrollWidth;
+    element.scrollTop = element.scrollHeight;
+  }, [count]);
+  return (
+    <ol ref={box} className="turn-list" aria-label="Actions of this turn">
+      {list.entries.map((entry, index) => {
+        const verdict = verdictAt(list.entries, verdicts, index);
+        const piece = pieceOf(entry.text, start);
+        const state = verdict === null ? 'checking' : verdict.ok ? 'accepted' : 'refused';
+        return (
+          <li key={entry.key} className={state}>
+            <button
+              type="button"
+              className="what"
+              title={entry.text}
+              aria-pressed={marked === entry.key}
+              onClick={() => mark(marked === entry.key ? null : entry.key)}
+              onPointerEnter={(event) => event.pointerType === 'mouse' && mark(entry.key)}
+              onPointerLeave={(event) => event.pointerType === 'mouse' && mark(null)}
+            >
+              {piece !== null && <img src={pieceUrl(pieces, pieceName(piece, seat))} alt="" />}
+              <span className="long">{labelOf(entry.text)}</span>
+              <span className="short" aria-hidden="true">
+                {shortLabelOf(entry.text, start)}
+              </span>
+              {verdict !== null && (
+                <span className={verdict.ok ? 'ok' : 'bad'} role="img" aria-label={state}>
+                  {verdict.ok ? <CheckIcon /> : <CloseIcon />}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              className="drop"
+              aria-label={`Delete ${labelOf(entry.text)}`}
+              onClick={() => editor.act({ type: 'delete', key: entry.key })}
+            >
+              <CloseIcon />
+            </button>
+            {verdict !== null && !verdict.ok && (
+              <span className="reason">{explainReason(shown, entry.text, verdict.reason)}</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -426,37 +469,31 @@ export function TurnPanel() {
 function PickerRow({ picker, seat, edit }: { picker: Picker; seat: 0 | 1; edit: EditProps }) {
   const pieces = pieceThemeOf(useGameTheme('ice-and-fire').pieces).id;
   const [x, y] = picker.at;
-  const side = sideName(seat);
   return (
     <div className="picker-row" role="group" aria-label={`Actions at ${x}, ${y}`}>
-      {picker.options.map((option) => {
-        const name = option.piece.startsWith('unit-')
-          ? `unit-${side}-${option.piece.slice(5)}`
-          : `${option.piece}-${side}`;
-        return (
-          <button
-            key={option.command}
-            type="button"
-            className="btn pick"
-            disabled={option.disabled}
-            aria-label={`${option.label} at ${x}, ${y}: ${option.detail}`}
-            onClick={() => edit.onPick(option)}
-          >
-            <img src={pieceUrl(pieces, name)} alt="" />
-            <span className="cost">
-              <CoinIcon />
-              {option.cost}
-            </span>
-          </button>
-        );
-      })}
+      {picker.options.map((option) => (
+        <button
+          key={option.command}
+          type="button"
+          className="btn pick"
+          disabled={option.disabled}
+          aria-label={`${option.label} at ${x}, ${y}: ${option.detail}`}
+          onClick={() => edit.onPick(option)}
+        >
+          <img src={pieceUrl(pieces, pieceName(option.piece, seat))} alt="" />
+          <span className="cost">
+            <CoinIcon />
+            {option.cost}
+          </span>
+        </button>
+      ))}
       <button
         type="button"
         className="btn close"
         aria-label="Close the actions"
         onClick={edit.onClosePicker}
       >
-        ×
+        <CloseIcon />
       </button>
     </div>
   );

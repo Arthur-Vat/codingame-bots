@@ -12,7 +12,11 @@ Ultimate Tic-Tac-Toe and A Code of Ice and Fire are playable, in three modes: **
 - **Bot vs bot** is not shown while it is played: the board stays empty, with "Playing…", and no move, result or time appears. It is seen once over, opening paused on its first move.
 - **After a game**, it stays in the Play tab with a playback bar (speeds 0.25× to 4×; the whole game lasts 120 s at 1×), Save, Export file, and **Rematch** (same settings, new seed), **New game** and **Analysis board**.
 - **Tabs.** Each game has one page: **Play** (`#/game/<game>[/<session>]`) and **History** (`#/game/<game>/history[/arena]`). The Play tab stays alive while hidden, so the game goes on (bots, clocks, timeouts).
-- **Phones** (800 px wide or less): the Play tab is one screen that never scrolls. The page installs on the home screen as a full-screen app.
+- **Themes.** The palette in the top bar of a game's page opens a gallery of its pieces and boards, each shown by its own drawings. A choice changes the board at once and is remembered in the browser. A game without themes has no palette.
+- **Phones** (800 px wide or less, or held sideways): the Play tab is one screen that never scrolls. The page installs on the home screen as a full-screen app.
+  - Upright: the board between the players' strips, then the turn, then one bar with Options, the steps, Take back and End turn.
+  - Sideways: the board takes the height at the left, and the rest is right of it.
+- **Tablets held upright** (801 to 1180 px wide): the panel is under the board, which takes the width.
 
 ### History tab
 
@@ -31,7 +35,8 @@ Its adapter is `games/ice-and-fire/studio` ([ADR 0039](../../docs/adr/0039-ice-a
 The **turn editor** (code in `web/src/games/ice-and-fire/`):
 
 - Click a unit that can move, then a cell, to add `MOVE id x y`. Click elsewhere for training or building; a button is disabled when the previewed gold is short.
-- After every change the whole list goes to `POST /api/sessions/{id}/preview` (one request at a time, older answers dropped). The board shows the previewed position, and each row shows ✓ or ✗ with the referee's reason.
+- After every change the whole list goes to `POST /api/sessions/{id}/preview` (one request at a time, older answers dropped). The board shows the previewed position, and each row shows a tick or a cross with the referee's reason.
+- Pointing at a listed action, or pressing it, marks its cell on the map. On a phone the actions are chips (piece, cell, a cross to remove it) above the choices of the cell tapped; the reason of a refusal is on the line under them.
 - A refused action stays until deleted. End turn (or Enter) sends only the accepted commands; an empty list sends the wait after a confirmation.
 - Keys: arrows move a cell cursor, Enter clicks, 1 2 3 pick the training level, Escape unselects, Ctrl+Z or Backspace undoes.
 - The costs shown before a click come from `games/ice-and-fire/RULES.md`; everything else comes from the preview.

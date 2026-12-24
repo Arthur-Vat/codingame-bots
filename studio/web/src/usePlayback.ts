@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useState } from 'react';
 import { takesSpace, typesText } from './browser';
 import {
   NO_PLAYBACK,
@@ -85,7 +85,8 @@ export function usePlayback(
       goto(action);
     }
   });
-  useEffect(() => {
+  // Before the paint, not after it: the keys work as soon as the board is seen.
+  useLayoutEffect(() => {
     const down = (event: KeyboardEvent) => onKey(event);
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);

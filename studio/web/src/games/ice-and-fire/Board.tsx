@@ -1,11 +1,13 @@
 import './board.css';
 import type { KeyboardEvent } from 'react';
 import { useGameTheme } from '../../gameThemes';
+import { CloseIcon } from '../../Icons';
 import {
   boardThemeOf,
   groundName,
   groundUrl,
   mirrored,
+  pieceName,
   pieceThemeOf,
   pieceUrl,
   sideName,
@@ -49,6 +51,8 @@ export interface EditProps {
   /** The cell the pointer is on. */
   hover: Point | null;
   picker: Picker | null;
+  /** The cell of the action pointed at in the turn's list. */
+  marked?: Point | null;
   /** The reasons of rejected commands by cell key `x,y`. */
   reasons: ReadonlyMap<string, string>;
   onCell: (cell: Point) => void;
@@ -164,7 +168,17 @@ const ARROW_KEYS: Record<string, Point> = {
 };
 
 /** The picker over the map, placed from the cell's position in the board's units. */
-function PickerView({ picker, edit, gutter }: { picker: Picker; edit: EditProps; gutter: number }) {
+function PickerView({
+  picker,
+  edit,
+  gutter,
+  theme,
+}: {
+  picker: Picker;
+  edit: EditProps;
+  gutter: number;
+  theme: string;
+}) {
   const [x, y] = picker.at;
   const left = ((x + 0.5 + gutter) / (SIZE + gutter)) * 100;
   const top = ((y + 0.5 + gutter) / (SIZE + gutter)) * 100;
@@ -187,6 +201,7 @@ function PickerView({ picker, edit, gutter }: { picker: Picker; edit: EditProps;
           title={option.disabled ? `${option.detail}: not enough gold` : option.command}
           onClick={() => edit.onPick(option)}
         >
+          <img src={pieceUrl(theme, pieceName(option.piece, edit.seat))} alt="" />
           <span className="pick-label">
             {option.label}
             {option.key !== null && <kbd>{option.key}</kbd>}
@@ -200,7 +215,7 @@ function PickerView({ picker, edit, gutter }: { picker: Picker; edit: EditProps;
         aria-label="Close the actions"
         onClick={edit.onClosePicker}
       >
-        ×
+        <CloseIcon />
       </button>
     </div>
   );
@@ -253,6 +268,15 @@ function EditLayer({ frame, edit }: { frame: IceAndFireFrame; edit: EditProps })
             className="selected picked"
             x={edit.picker.at[0] + 0.04}
             y={edit.picker.at[1] + 0.04}
+            width={0.92}
+            height={0.92}
+          />
+        )}
+        {edit.marked != null && (
+          <rect
+            className="selected"
+            x={edit.marked[0] + 0.04}
+            y={edit.marked[1] + 0.04}
             width={0.92}
             height={0.92}
           />
@@ -480,7 +504,9 @@ export default function Board({ frame, showCoordinates, edit }: BoardProps) {
           )}
           {edit !== undefined && <EditLayer frame={frame} edit={edit} />}
         </svg>
-        {edit?.picker != null && <PickerView picker={edit.picker} edit={edit} gutter={gutter} />}
+        {edit?.picker != null && (
+          <PickerView picker={edit.picker} edit={edit} gutter={gutter} theme={pieces} />
+        )}
       </div>
     </div>
   );

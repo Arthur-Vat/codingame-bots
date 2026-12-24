@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { CloseIcon } from './Icons';
 import { SeatMark } from './Marks';
+import { ownEntry, seatAvatars } from './games/registry';
 import { DEFAULT_SEAT_NAMES, type SeatNames } from './sessionView';
 import {
   DEFAULT_INCREMENT_INDEX,
@@ -248,6 +250,10 @@ export function SetupDialog({
     }
   };
 
+  // A side is shown as in its strip: the game's own picture, else its mark.
+  const Avatar = game === undefined ? undefined : ownEntry(seatAvatars, game);
+  const picture = (seat: number) =>
+    Avatar === undefined ? <SeatMark seat={seat} game={game} /> : <Avatar seat={seat} />;
   const timed = mode === 'friend' || mode === 'computer';
   // A game against or between bots needs a bot to choose.
   const noBots = mode !== 'friend' && releases.length + baselines.length === 0;
@@ -263,7 +269,7 @@ export function SetupDialog({
         <header>
           <h2 id={id('title')}>Game setup</h2>
           <button className="x-btn" type="button" aria-label="Close" onClick={close}>
-            ×
+            <CloseIcon />
           </button>
         </header>
         <div className="body">
@@ -307,7 +313,7 @@ export function SetupDialog({
                       aria-label={`Play ${seatNames[0]}`}
                       onClick={() => setSide('x')}
                     >
-                      <SeatMark seat={0} game={game} />
+                      {picture(0)}
                     </button>
                     <button
                       type="button"
@@ -324,7 +330,7 @@ export function SetupDialog({
                       aria-label={`Play ${seatNames[1]}`}
                       onClick={() => setSide('o')}
                     >
-                      <SeatMark seat={1} game={game} />
+                      {picture(1)}
                     </button>
                   </div>
                   <div className="side-cap">{sideCaption(side, seatNames)}</div>

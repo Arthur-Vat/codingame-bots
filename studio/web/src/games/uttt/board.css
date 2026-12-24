@@ -55,7 +55,7 @@
 
 /* On a phone the board takes every pixel: hidden coordinates give their gutters back. The board
    still keeps its size during a game, since only the setting changes it. */
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1000px) and (max-height: 520px) {
   .uttt.coords-off {
     --gutter: 0px;
   }

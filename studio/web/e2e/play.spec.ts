@@ -214,7 +214,7 @@ test('a takeback keeps one turn fewer in a friend game', async ({ page }) => {
     human_moves: humanMoves(f2),
   });
   await page.goto('/#/game/uttt/ab12');
-  await page.getByRole('button', { name: '↶ Takeback' }).click();
+  await page.getByRole('button', { name: 'Takeback', exact: true }).click();
   await expect.poll(() => mock.posts).toEqual([{ path: '/takeback', body: { turns: 2 } }]);
   await expect(page.getByRole('img', { name: 'row 5 column 0 X' })).toHaveCount(0);
 });
@@ -250,9 +250,9 @@ test('a takeback against the computer removes the reply too, and resigning is th
   );
   await page.goto('/#/game/uttt/ab12');
   await expect(page.getByTestId('clock-0')).toHaveText('0.1 s');
-  await page.getByRole('button', { name: '↶ Takeback' }).click();
+  await page.getByRole('button', { name: 'Takeback', exact: true }).click();
   await expect.poll(() => mock.posts).toEqual([{ path: '/takeback', body: { turns: 1 } }]);
-  await page.getByRole('button', { name: '⚑ Resign' }).click();
+  await page.getByRole('button', { name: 'Resign', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm resign' }).click();
   await expect.poll(() => mock.posts.length).toBe(2);
   expect(mock.posts[1]).toEqual({ path: '/end', body: { seat: 1, reason: 'resign' } });
@@ -773,7 +773,7 @@ test('resigning takes a second click, and the question goes away', async ({ page
     result: { winner: 0, end: { kind: 'resigned', seat: 1 } },
   });
   await page.goto('/#/game/uttt/ab12');
-  const resign = page.getByRole('button', { name: '⚑ Resign' });
+  const resign = page.getByRole('button', { name: 'Resign', exact: true });
   const confirm = page.getByRole('button', { name: 'Confirm resign' });
 
   await resign.click();

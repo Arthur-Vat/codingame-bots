@@ -105,6 +105,35 @@ export function labelOf(text: string): string {
   return text.trim();
 }
 
+/** The piece an action is about, without its side (`unit-1` to `unit-3`, `mine`, `tower`): a move's is the unit's own, looked up in the turn's starting frame. */
+export function pieceOf(text: string, start: IceAndFireFrame): string | null {
+  const [word, a] = text.trim().split(/\s+/);
+  if (word === 'TRAIN') return a === '1' || a === '2' || a === '3' ? `unit-${a}` : null;
+  if (word === 'BUILD') return a === 'MINE' ? 'mine' : a === 'TOWER' ? 'tower' : null;
+  const unit = word === 'MOVE' ? start.units.find((u) => u.id === Number(a)) : undefined;
+  return unit === undefined ? null : `unit-${unit.level}`;
+}
+
+/** An action's cell in a few characters, for a chip that already shows its piece: "4,5", or "→ 4,5" for a move, the arrow being the step's direction. */
+export function shortLabelOf(text: string, start: IceAndFireFrame): string {
+  const cell = targetOf(text);
+  if (cell === null) return text.trim();
+  const [x, y] = cell;
+  const [word, id] = text.trim().split(/\s+/);
+  if (word !== 'MOVE') return `${x},${y}`;
+  const unit = start.units.find((u) => u.id === Number(id));
+  const down = unit !== undefined && unit.x === x;
+  const arrow =
+    down && y > unit.y
+      ? '↓'
+      : down && y < unit.y
+        ? '↑'
+        : unit !== undefined && x < unit.x
+          ? '←'
+          : '→';
+  return `${arrow} ${x},${y}`;
+}
+
 /** The cell a command acts on (a move's target), or null for one that has none. */
 export function targetOf(text: string): Point | null {
   const parts = text.trim().split(/\s+/);
