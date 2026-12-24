@@ -34,7 +34,8 @@ The same choices on 966 positions, at 600 and at 2,000 tries, for each step:
 - the network's tables take a quarter of the memory: +9.8 [-1.3, +20.9] over
   1,600 pairs;
 - first round, in the network (its loops by vectors, the first layer's updates in
-  registers): 773.55 to 646.99 million instructions (-16.4%);
+  registers): 773.55 to 646.99 million instructions (-16.4%); with the tables,
+  +5.0 [-6.2, +16.2] over 1,600 pairs (run 51539642150);
 - second round, outside it (the cut search, the incomes, the flood): to
   597.94 million (-7.6%).
 
@@ -45,5 +46,8 @@ The same choices on 966 positions, at 600 and at 2,000 tries, for each step:
   51534629530). The best of twenty is expected to look good by chance.
 - Other forms of the network (wider, deeper, buckets by turn, a second
   activation): no better at the same time.
+- A small layer that sees each cell with its 8 neighbours, before the first
+  layer: r² 0.257 against 0.259 without it, in short fits (3,000 steps on
+  6.7 million positions).
 - Targets blended with the scores of the turns that follow (weight 0.8 a turn): no
   better than the results alone at turns 6 to 9, in short fits.
