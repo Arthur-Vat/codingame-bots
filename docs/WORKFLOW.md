@@ -105,6 +105,8 @@ The rules are in [ADR 0012](adr/0012-evaluation.md).
 
    **Rejected or inconclusive:** Claude removes the release file, its readable copy and the bot change (a probe file of [ADR 0060](adr/0060-probe-submissions.md) stays), and sets `release: none` and `decision: dropped` (each entry that pointed to the release gets these again, except a waiting gain's on its own pull request). The entry is merged on the owner's approval.
 
+For a change meant to speed a bot or an engine up, or that might slow it, `scripts/speed-compare.sh <game> [base]` times this commit against a base (by default the merge base with `origin/main`) on the same machine, and gives each figure's time ratio with its interval. It is a report, not a check ([ADR 0029](adr/0029-ci-scoped-by-area-and-game.md), decision 7): the Speed workflow (`speed.yml`) runs it on a pull request that changes what a game's timing programs are built from, and by hand (`gh workflow run speed.yml -f game=<game> [-f base=<commit>]`); nothing requires it, and a slower figure is only a warning.
+
 ### A campaign's result
 
 A campaign stacks experiments toward one goal set at its start. When it ends, `screen.yml` judges it, once, on the owner's go-ahead ([ADR 0073](adr/0073-campaigns-judged-by-a-fixed-size-run.md)):
