@@ -49,5 +49,9 @@ The same choices on 966 positions, at 600 and at 2,000 tries, for each step:
 - A small layer that sees each cell with its 8 neighbours, before the first
   layer: r² 0.257 against 0.259 without it, in short fits (3,000 steps on
   6.7 million positions).
+  What a slow image network adds comes with its depth: r² 0.214, 0.233 and
+  0.256 with 1, 2 and 4 layers (one fit each, 2,800 to 3,000 steps of 512
+  positions). So it sees what spans several cells, not local shapes, which
+  speaks for giving such facts as inputs.
 - Targets blended with the scores of the turns that follow (weight 0.8 a turn): no
   better than the results alone at turns 6 to 9, in short fits.
