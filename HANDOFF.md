@@ -6,13 +6,18 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 ## Waiting for the owner
 
+- **2026-12-24, the merge of #510 (v047, E218: a learned evaluation)**: SPRT accepted at a8022c6, +57.0 [+32.0, +82.6] after 320 pairs; reviewed; submitted to CodinGame on the owner's advance approval of accepted releases ("When the SPRT is validated you can directly submit"), which is not one to merge.
 - **2026-12-24, the merge of #508 (faster front-end checks, aaac82573) and #509 (no false red runs, 2b39a4030)**, both reviewed, CI green. "Start both pull requests and clean up the machine" (2026-12-23) is not an approval to merge.
 - **The go-ahead for the rest of the workflow plan** (below), paused while the bot campaign runs.
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding still holds: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
 
 ## In progress
 
-**Ice and Fire bot campaign (owner, 2026-12-24).** The owner's words: "iterate on the bot during the whole session. Make sure you don't ask me for any validation. Your goal is to iterate on the bot to achieve +40 elo via an judgement. When the SPRT is validated you can directly submit. To do so you can try various approaches in parallel. You can then stack many variants. You can also use games which were already played (against zasmu to identify pending weaknesses, and also against much weaker bots: opponents or previous releases ...). Go on and do not wait for any instruction from me." So: screenings, SPRTs, the judgement (ADR 0073, 8,000 pairs against v046) and the submission of a release whose SPRT accepts need no question. Nothing was said of merges: they still wait for an approval. Progress: the journal's entries from E200 on.
+**Ice and Fire bot campaign (owner, 2026-12-24).** The owner's words: "iterate on the bot during the whole session. Make sure you don't ask me for any validation. Your goal is to iterate on the bot to achieve +40 elo via an judgement. When the SPRT is validated you can directly submit. To do so you can try various approaches in parallel. You can then stack many variants. You can also use games which were already played (against zasmu to identify pending weaknesses, and also against much weaker bots: opponents or previous releases ...). Go on and do not wait for any instruction from me." So: screenings, SPRTs, the judgement (ADR 0073, 8,000 pairs against v046) and the submission of a release whose SPRT accepts need no question. Nothing was said of merges: they still wait for an approval. 
+
+- Done: **v047** (#510, entry E218), a small network scores the search's leaves, fitted on the scores of the search itself. CodinGame: 3rd of 105, 33.39 (v046 that morning 33.28), 5 of 20 against zasmu.
+- Next, E219, branch `claude/ice-and-fire-e219-net-search` (stacked on #510): better fits (more positions, played and labelled by the network's own search), and the search's settings screened again with the network (run 51501722564, 8 variants against v047, commits on `claude/ice-and-fire-e219-variants`).
+- Scratch, never to be merged: `claude/ice-and-fire-e218-net` holds the generator, the trainer (`games/ice-and-fire/bots/datagen/`) and the study `net` that runs both on GitHub (`study.yml`; artifacts kept 7 days). Data runs: 51477363796 (37M positions), 51490638060 (from the first network's games), 51497154235 (played and labelled by v047's network). Cleaned, they should come to `main` in a pull request of their own.
 
 **Workflow and documentation plan (owner, 2026-12-23).** One pull request per step, each on the owner's go-ahead. Done: #501 to #507 (rules, hooks, finding things, `scripts/submit-release.sh`, ADR 0072, campaigns judged by one fixed-size run (ADR 0073), SPRT runners sharing pairs (ADR 0074)). Left, in this order:
 
@@ -25,7 +30,7 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 
 **Records-only pull requests (owner, 2026-12-23, "Agreed"):** carried by the next experiment's pull request. `docs/WORKFLOW.md` and the skill `deliver-release` must say so.
 
-`ice-and-fire-v046` is current on `main` and on CodinGame: 2nd of 104 in Legend twice (33.55, then 34.32; v045 34.02; zasmu 37.70 to 38.14). Two submissions of 2026-12-20 after those were recorded with #503: v030 (42053513), then v046 pasted (42053577), the live one: 2nd of 105, 35.30 on 2026-12-23. Details: E199 and the entries it lists.
+`ice-and-fire-v046` is current on `main` (v047 is live on CodinGame): 2nd of 104 in Legend twice (33.55, then 34.32; v045 34.02; zasmu 37.70 to 38.14). Two submissions of 2026-12-20 after those were recorded with #503: v030 (42053513), then v046 pasted (42053577): 2nd of 105, 35.30 on 2026-12-23, 3rd, 33.28 the day after. Details: E199 and the entries it lists.
 
 ## Open questions
 
@@ -34,7 +39,6 @@ Cut to one page on 2026-12-23. The long version, with every step since November:
 ## Follow-ups
 
 - **Merge commits, never squashed** (owner, 2026-12-23; ADR 0023). For the owner on GitHub: turn off squash and rebase merges in the settings, and delete `claude/scratch-runner-speed` (a session gets 403).
-- The first real submission with `scripts/submit-release.sh` is untried: only its dry run and read-only commands met the real API.
 - **Machine of session_014KgfM3mqiq8PPjH6iFaj1D,** cleaned on 2026-12-23 with the owner's go-ahead: 110 finished worktrees and 32 build folders deleted. Left alone: about 60 worktrees with changes or commits only there, and one stash.
 - **v046's surprise check** (skill `deliver-release`). Its first 160 games were stored before its submission lines reached `main`: they may need `scripts/codingame.sh fetch --backfill-releases`. The table stops at v039: v040 to v045 are missing too.
 - **The nightly league is off** since 2026-12-17 (`disabled_manually`). Before it is enabled again, Ice and Fire's file on `league-results` must restart from `main`'s fresh replay (#494); that push needs the owner's permission.
