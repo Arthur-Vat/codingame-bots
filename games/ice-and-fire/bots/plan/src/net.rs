@@ -37,8 +37,9 @@ const DENSE: usize = 32;
 const RANKS: usize = 8;
 /// The cells of a map up to its symmetry over the diagonal through the HQs.
 const ORBITS: usize = SIZE * (SIZE + 1) / 2;
-/// 1 in the fixed point of the first layer's sums.
-const ONE: f32 = 512.0;
+/// 1 in the fixed point of the first layer's sums: they stay under half of
+/// what 16 bits hold (at 512, v047's reached 29,008 of 32,768).
+const ONE: f32 = 256.0;
 /// What a position is worth when the side to act can take the HQ now (E185).
 const WIN_NOW: i64 = 1000;
 /// Points a unit of the network's output is worth.

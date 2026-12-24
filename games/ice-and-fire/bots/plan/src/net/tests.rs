@@ -46,8 +46,8 @@ fn the_weights_are_read_to_the_last_byte() {
     );
 }
 
-#[test]
-fn a_score_does_not_depend_on_the_positions_seen_before() {
+/// The positions of four games of the greedy turns, some commands left out.
+fn games() -> Vec<State> {
     let mut rng = Rng::new(218);
     let mut states = Vec::new();
     for seed in 0..4 {
@@ -67,6 +67,12 @@ fn a_score_does_not_depend_on_the_positions_seen_before() {
             states.push(state.clone());
         }
     }
+    states
+}
+
+#[test]
+fn a_score_does_not_depend_on_the_positions_seen_before() {
+    let states = games();
     assert!(states.len() > 30);
     forget();
     // In the order of the game, in one place then in several.
@@ -89,6 +95,22 @@ fn a_score_does_not_depend_on_the_positions_seen_before() {
         .collect();
     assert_eq!(one, fresh);
     assert_eq!(several, fresh);
+}
+
+#[test]
+fn the_sums_stay_far_from_the_ends_of_16_bits() {
+    let mut largest = 0;
+    for state in games() {
+        points(&state);
+        let sums =
+            LASTS.with(|lasts| lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()].sums);
+        largest = sums
+            .iter()
+            .map(|sum| sum.unsigned_abs())
+            .max()
+            .map_or(largest, |m| largest.max(m));
+    }
+    assert!(largest > 256 && largest < 16_000, "{largest}");
 }
 
 #[test]

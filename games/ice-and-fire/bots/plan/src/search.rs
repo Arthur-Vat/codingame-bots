@@ -576,10 +576,11 @@ impl Search {
     }
 
     /// The score of the plan whose state is `end` against `memory`: the worst
-    /// evaluation after a reply, or the evaluation of `end` itself with an
-    /// empty memory, plus the credit for the prey it removed (E145). The replies are tried most damaging first and the
-    /// scoring stops once the score is no more than `bound`, so a result
-    /// above `bound` is exact and any other is an upper bound.
+    /// evaluation after a reply, or with an empty memory the evaluation once
+    /// our turn has ended and before the opponent plays, plus the credit for
+    /// the prey it removed (E145). The replies are tried most damaging first
+    /// and the scoring stops once the score is no more than `bound`, so a
+    /// result above `bound` is exact and any other is an upper bound.
     fn score(&mut self, end: &State, memory: &[Reply], bound: i64) -> i64 {
         self.evals += 1;
         self.rate(end, memory, bound)
