@@ -63,6 +63,6 @@ Verdict: REJECTED: uttt-v017 is not stronger than uttt-v016
 
 That is about 5% more, within the machine's noise. Rust 1.97 compiles today's loop slower than 1.90 does, so most of the 18% was the newer compiler's loss, not E026's gain. With the same moves and about 5% more iterations, the true gain is probably a few Elo at most. An SPRT for +10 rejects that, and its -17.6 is most likely chance; play is identical at fixed iterations, so the candidate cannot judge positions worse.
 
-**Lesson.** Measure speed with Rust 1.90.0 (`cargo +1.90.0 run --release -p uttt-engine --example speed`), the version CodinGame compiles with. A newer compiler can make the baseline slower and a change look better than it is. The speed rows of the [README](../guides/speed.md#engine-speed) and E022's measurements were most likely taken with a newer compiler too: until this session, `CLAUDE.md` said sessions could not install 1.90.0.
+**Lesson.** Measure speed with Rust 1.90.0 (`cargo +1.90.0 run --release -p uttt-engine --example speed`), the version CodinGame compiles with. A newer compiler can make the baseline slower and a change look better than it is. The speed rows of the [guide](../guides/speed.md#engine-speed) and E022's measurements were most likely taken with a newer compiler too: until this session, `CLAUDE.md` said sessions could not install 1.90.0.
 
 The code stays in this pull request's commits (0d34da7 and c06f4a3): it is exact, and with Rust 1.90 not slower.

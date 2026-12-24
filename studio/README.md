@@ -11,7 +11,7 @@ It exists in two forms that behave the same:
 
 - **Play:** a friend on the same screen, or any released bot, with clocks and a think time.
 - **Watch:** two bots of your choice, played back at the speed you want.
-- **Review:** go back through any game, try other moves, and, in Ultimate Tic-Tac-Toe, see the best moves and the chances to win.
+- **Review:** go back through any game. In Ultimate Tic-Tac-Toe, also try other moves, and see the best ones and the chances to win.
 - **Keep:** save, export and import games, and open those of the arena.
 
 ## Try it
