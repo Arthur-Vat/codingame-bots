@@ -22,6 +22,8 @@ const START_GOLD: i64 = 20;
 pub const BUILD_COST: i64 = 15;
 /// Gold per turn of a unit of level 1, 2 and 3 on an active cell.
 const UPKEEP: [i64; 3] = [1, 4, 20];
+// `State::income_of` relies on it.
+const _: () = assert!(UPKEEP[0] == 1);
 /// The headquarters cell of each seat.
 pub const HQ: [usize; 2] = [0, CELLS - 1];
 
@@ -430,17 +432,20 @@ impl State {
     pub(crate) fn income_of(&self, seat: usize) -> i64 {
         let active = self.active[seat];
         let units = active & self.units[seat];
-        let mut income = i64::from(active.count());
+        // A level 1 unit's upkeep is its cell's gold, so the cells without a
+        // unit count 1 each and the units of level 2 and 3 what their upkeep
+        // takes beyond that: one set less to count.
+        let mut income = i64::from(active.and_not(units).count());
         // Counting a set takes many instructions without POPCNT, and there
         // is often no mine or no unit of a level.
         let mines = active & self.mine;
         if !mines.is_empty() {
             income += 4 * i64::from(mines.count());
         }
-        for (level, upkeep) in UPKEEP.iter().enumerate() {
+        for (level, upkeep) in UPKEEP.iter().enumerate().skip(1) {
             let paid = units & self.level[level];
             if !paid.is_empty() {
-                income -= upkeep * i64::from(paid.count());
+                income -= (upkeep - UPKEEP[0]) * i64::from(paid.count());
             }
         }
         income
