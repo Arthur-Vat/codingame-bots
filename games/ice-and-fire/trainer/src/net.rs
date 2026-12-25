@@ -219,12 +219,10 @@ fn add<const N: usize>(a: &mut [f32; N], k: f32, b: &[f32; N]) {
 
 /// Adds to `a` the eight rows of `b`, each times its number of `k`.
 fn add_eight<const N: usize>(a: &mut [f32; N], k: &[f32; 8], b: [&[f32; N]; 8]) {
-    for i in 0..N {
-        let mut sum = a[i];
-        for r in 0..8 {
-            sum = fused(k[r], b[r][i], sum);
+    for (i, sum) in a.iter_mut().enumerate() {
+        for (k, row) in k.iter().zip(&b) {
+            *sum = fused(*k, row[i], *sum);
         }
-        a[i] = sum;
     }
 }
 
