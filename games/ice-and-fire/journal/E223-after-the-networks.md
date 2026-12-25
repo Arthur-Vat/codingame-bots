@@ -77,10 +77,21 @@ v051's, on 16 positions.
 | y1 | tw2 and tw1 (128) | +0.7 [-9.8, +11.2] | 93,193 |
 | y2 | tw2, tw1 and tb0 (128, trained for 8 minutes) | +3.3 [-7.1, +13.7] | 98,761 |
 
-So twins that learned alone equal v051, one of whose networks was taught. Set beside E222's bots,
-measured over v050 (+79.8 for v051), twins look some 20 Elo better than the older networks with as many
-teachers: one alone -37 against about -67 (`w128`), two about 0 against about -22 (`t2`).
-That goes through three measurements, and 7 of it is the rare actions.
+So twins that learned alone equal v051, one of whose networks was taught.
+
+**Old networks, one alone** (run 51766480604, 2,000 pairs each), with the rare actions tried
+last:
+
+| Variant | Network (64 units) | Elo over v051 [95%] | Error |
+|---|---|---|---|
+| s24 | n24_1, taught by eight and by nothing else | -12.7 [-22.9, -2.5] | 0.4619, 0.4626 |
+| s18 | n18_2, continues an earlier one | -15.5 [-25.9, -5.1] | 0.4585, 0.4587 |
+| s19 | n19_5, taught by two and by the results | -24.7 [-35.1, -14.4] | 0.4595, 0.4601 |
+| s20 | n20_2, continues n18_2 | -35.7 [-46.0, -25.5] | 0.4577, 0.4583 |
+
+The order is nearly the reverse of the error's. One twin of 256 units alone (y0, -36.8) is no
+better than these, so the design has not shown a gain by itself. Teaching by many networks
+gives the best one, but n18_2 is level with it: no recipe stands out by more than the noise.
 
 ## A second layer that changes only where needed
 
@@ -91,8 +102,27 @@ values so coarse (1/128, weights 1/1024) that its sums are exact, whatever the o
 test). At 1,000 tries on 16 positions, the networks take 17% fewer instructions and the
 search 6%; it tries about 5% more a millisecond, on a busy machine.
 
-That so few units are between also means that few learn from a position. Batch 5 lets the
-others learn a share of their slope.
+## Units that never change
+
+On 12,000 positions, a third of the units of a twin network have one value everywhere, 0 or 1:
+41 of the 128 pairs of tw2, 27 of the 64 of tw0. They bring nothing but a constant.
+
+- **Left out:** the packer keeps the pairs whose values tell the most of the output and adds
+  the means of the others to the weights of the number that is always 1. With 88 of the 128
+  pairs, tw2's output moves by 1.72 points, against 1.64 by the rounding alone, and takes
+  17,906 characters instead of 22,514; with 80, by 5.1 points. Two networks of 256 units then
+  fit in the file.
+- **Put to use:** trained for 8 minutes with 128 units, error 0.4611 and 0.4617 (tw0):
+
+| Change of the training | Error | Pairs that never change |
+|---|---|---|
+| none (tw0) | 0.4611, 0.4617 | 27 of 64 |
+| units out of range learn 5% of their slope | 0.4610, 0.4613 | 0 |
+| the same, 30% | 0.4667, 0.4665 | 0 |
+| weight decay 0.01 in place of 0.0001 | 0.4593, 0.4601 | 23 |
+
+The leak uses all the units and gains nothing. A larger decay does better, for another reason
+than the units: batch 6 tries more of it.
 
 ## Packing the networks closer
 
