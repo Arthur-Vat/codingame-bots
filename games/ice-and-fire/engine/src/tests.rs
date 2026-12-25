@@ -160,6 +160,35 @@ fn read_rebuilds_the_state_a_referee_sent_to_either_seat() {
 }
 
 #[test]
+fn the_trusted_words_give_the_state_read() {
+    let mut rng = Rng::new(6);
+    let mut compared = 0;
+    for seed in 0..40 {
+        let mut pair = Pair::new(seed, League::Bronze);
+        while pair.referee.outcome().is_none() {
+            let seat = pair.state.to_act();
+            let (initial, turn) = (pair.initial(), pair.referee.turn_input(seat));
+            let game_turn = pair.referee.game_turn();
+            let read = State::read(&initial, &turn, League::Bronze, game_turn);
+            let read = read.unwrap_or_else(|error| panic!("{seed}: {error}"));
+            let mut words = turn.split_whitespace().map(str::to_string);
+            let trusted = State::trusted(read.map.spots, game_turn, &mut words);
+            assert_eq!(words.next(), None, "{seed}");
+            assert_same_position(&trusted, &pair.state, &format!("{seed}"));
+            assert_eq!(trusted.map.void, read.map.void, "{seed}");
+            assert_eq!(trusted.map.spots, read.map.spots, "{seed}");
+            assert_eq!(trusted.next_id, read.next_id, "{seed}");
+            assert_eq!(trusted.unit_id, read.unit_id, "{seed}");
+            assert_eq!(trusted.marked, read.marked, "{seed}");
+            assert_eq!(trusted.income_exact, read.income_exact, "{seed}");
+            compared += 1;
+            pair.step(&mut rng);
+        }
+    }
+    assert!(compared > 1_000, "{compared}");
+}
+
+#[test]
 fn a_state_read_plays_on_like_the_original() {
     let mut rng = Rng::new(6);
     for seed in 0..30 {

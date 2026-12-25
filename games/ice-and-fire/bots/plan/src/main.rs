@@ -118,10 +118,7 @@ fn main() {
     net::load();
     let stdin = io::stdin();
     let stdout = io::stdout();
-    if let Err(err) = session::play(&limit, stdin.lock(), stdout.lock()) {
-        eprintln!("plan: {err}");
-        std::process::exit(1);
-    }
+    session::play(&limit, stdin.lock(), stdout.lock());
 }
 
 #[cfg(test)]
