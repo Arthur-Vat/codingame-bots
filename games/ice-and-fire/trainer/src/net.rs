@@ -22,7 +22,7 @@ use crate::record::{flag, Record};
 use crate::Board;
 
 /// The units of the second layer, twins included.
-pub const DENSE: usize = 32;
+pub const DENSE: usize = 64;
 /// The pairs of twins there.
 pub const PAIRS: usize = DENSE / 2;
 /// The parts of a cell's weights.
