@@ -147,6 +147,7 @@ The error on the pairs of plans, as above:
 | Network | n0 | n40 | What it is |
 |---|---|---|---|
 | n19_0 | 0.4616 | 0.4624 | 128 units, one run of playouts; its 64-unit twin n18_0 has 0.4610 and 0.4616 |
+| n19_1 | 0.4599 | 0.4618 | 64 units, one run of playouts, another seed |
 | n19_2 | 0.4593 | 0.4604 | 128 units, two runs of playouts; its 64-unit twin n18_7 has 0.4604 and 0.4615 |
 | n18_2+n19_2 | 0.4575 | 0.4582 | the lowest mean so far; n16_2+n18_2 has 0.4581 and 0.4585 |
 
@@ -155,9 +156,18 @@ In games, with the settings of t2 (run 51717723920, 1,000 pairs):
 | Variant | Elo over v050 [95%] | Networks | Characters |
 |---|---|---|---|
 | w128 | +13.2 [-1.8, +28.3] | n19_2 alone | 84,742 |
+| w128p | +58.7 [+48.2, +69.4] | n19_2+n18_2 (run 51719185844, 2,000 pairs) | 97,734 |
 
 A network twice as wide alone is far from the mean of two of 64 units (t2, +50.4), at
-about the same size in the file.
+about the same size in the file. Averaged with one of 64 units it gives the best
+result so far, but not one that can be told from t2's.
+
+**Room for a third network.** In w128p the network of 64 units ran as one of 128, half
+of them silent. Each network at its own width plays the same games (12 games, the same
+weights), with 3% fewer instructions and a file 1,500 characters smaller. Weights
+packed in steps about three times as large cost the wide network nothing on a sample of positions
+(loss 0.4326 against 0.4324) and save 6,900 characters. Variant `m3`, n19_2+n18_2+n19_1:
+99,111 characters.
 
 ## What limits the network
 
