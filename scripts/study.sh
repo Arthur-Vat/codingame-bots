@@ -261,7 +261,7 @@ fit_line() {
     --units) [[ $value =~ ^(64|128|256|512)$ ]] || die "$at: --units must be 64, 128, 256 or 512" ;;
     --turns) [[ $value =~ ^[1-9][0-9]?-[1-9][0-9]?$ ]] || die "$at: --turns must be FIRST-LAST" ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
-    --beside | --leak | --decay | --later) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
+    --beside | --leak | --decay | --later | --land) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
     --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
     --init)
       [[ $value =~ ^$net$ ]] || die "$at: --init must be RUN/SHARD"
