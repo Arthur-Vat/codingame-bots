@@ -158,6 +158,11 @@ pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
 /// E220: from the third climb on, one climb in this many mends the best plan
 /// so far ([`Search::mended`]); 0 for none (v048).
 pub(crate) const MEND_EVERY: usize = 2;
+/// E224: once [`Search::mended`] has taken out each command of the best plan,
+/// the climbs that mend start from one of this many best plans without one to
+/// three of its commands, at random; so do those left once every first action
+/// was forced. 0 for none.
+const RUIN: usize = 0;
 /// E200: a new plan whose score against the memory is no more than the best
 /// final score of the plans whose replies were searched, less this margin in
 /// points, has its own replies left unsearched, and its first action banned
@@ -796,6 +801,43 @@ impl Search {
         Some(plan)
     }
 
+    /// E224: one of the [`RUIN`] best of `plans` against `memory` without one to
+    /// three of its commands, drawn with `seed`, climbed on from there; the
+    /// climb may not add one of these first. `None` when the rest wins or loses.
+    fn ruined(
+        &mut self,
+        root: &State,
+        plans: &[Plan],
+        memory: &[Reply],
+        seed: &mut u64,
+    ) -> Option<Plan> {
+        let mut draw = |below: usize| {
+            *seed ^= *seed << 13;
+            *seed ^= *seed >> 7;
+            *seed ^= *seed << 17;
+            (*seed >> 20) as usize % below.max(1)
+        };
+        let score = |plan: &Plan| self.rate(&plan.end, memory, i64::MIN);
+        let mut order: Vec<(i64, usize)> = plans.iter().map(score).zip(0..).collect();
+        order.sort_by_key(|&(score, _)| std::cmp::Reverse(score));
+        let (_, index) = order[draw(RUIN.min(order.len()))];
+        let mut kept = plans[index].commands.clone();
+        let mut gone = Vec::new();
+        for _ in 0..=draw(3) {
+            if !kept.is_empty() {
+                gone.push(key(&[kept.remove(draw(kept.len()))]));
+            }
+        }
+        let mut after = root.clone();
+        kept.retain(|&command| after.apply(command));
+        if after.outcome().is_some() {
+            return None;
+        }
+        let mut plan = self.onward(&after, kept, memory, &gone);
+        plan.first = None;
+        Some(plan)
+    }
+
     /// The plan of `commands`, which led to `after`, climbed on from there; the
     /// climb may not start with an action whose key is in `banned`. Its first
     /// action is all of `commands`.
@@ -1332,16 +1374,20 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
     let mut incumbent: Option<i64> = None;
     // E220: the plan mended last and its next command to take out.
     let mut place = (0, 0);
+    let mut seed = search.salt | 1;
     let mend_every = if lean.is_some() { MEND_EVERY } else { ON_MEND };
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
-        let mend = if mend_every > 0
+        let turn = mend_every > 0
             && thought.climbs >= mend_every
-            && thought.climbs % mend_every == mend_every - 1
-        {
-            search.mended(state, &plans, &memory, &mut place)
-        } else {
-            None
-        };
+            && thought.climbs % mend_every == mend_every - 1;
+        let mut mend = None;
+        if turn {
+            mend = search.mended(state, &plans, &memory, &mut place);
+        }
+        let over = turn || exhausted && forced.is_empty();
+        if over && mend.is_none() && RUIN > 0 && lean.is_some() && !plans.is_empty() {
+            mend = search.ruined(state, &plans, &memory, &mut seed);
+        }
         let mending = mend.is_some();
         let plan = if let Some(plan) = mend {
             plan
