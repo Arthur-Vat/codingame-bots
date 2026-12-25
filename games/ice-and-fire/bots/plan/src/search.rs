@@ -76,6 +76,13 @@ pub struct Lean {
 /// (multiplied by `CG_TIME_SCALE`), a leaf of the deep step
 /// gets; with less, the leaf is skipped.
 const MIN_THINK_US: f64 = 1000.0;
+/// E222: the first turns' search ends long before its time. Up to game turn
+/// [`LINE_UNTIL`], the deep step plays this many whole turns out after each
+/// leaf, both sides by turn searches of ours; fewer when the time left does
+/// not give each of these searches [`MIN_THINK_US`].
+const LINE: u32 = 4;
+/// The last game turn on which the deep step plays [`LINE`] turns out.
+const LINE_UNTIL: u32 = 2;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
 /// percent of the tries of today's search.
 const FREE_TRIES_PCT: u128 = 50;
@@ -880,6 +887,17 @@ impl Search {
         let min_think =
             Duration::from_secs_f64(MIN_THINK_US / 1e6 * cg_core::time::time_scale().min(100.0));
         let each = (tries / total.max(1) as u128).max(1) as u64;
+        let line = if plans[today].end.game_turn() > LINE_UNTIL {
+            0
+        } else {
+            let fits = |line: &u32| {
+                full.hard.is_none_or(|hard| {
+                    hard.saturating_duration_since(Instant::now())
+                        >= min_think * (2 * line + 1) * total as u32
+                })
+            };
+            (1..=LINE).rev().find(fits).unwrap_or(0)
+        };
         let mut left = total;
         let mut best: Option<(i64, bool, usize)> = None;
         for (rank, &index) in candidates.iter().enumerate() {
@@ -916,6 +934,7 @@ impl Search {
                     left -= 1;
                     continue;
                 }
+                // `lean_leaf` sets the soft limit.
                 let mut leaf_limit = Limit {
                     soft: None,
                     hard: None,
@@ -926,11 +945,10 @@ impl Search {
                     let room = hard
                         .saturating_duration_since(now)
                         .div_f64(left.max(1) as f64);
-                    leaf_limit.soft = Some(now + room.mul_f64(0.6));
                     leaf_limit.hard = Some(now + room);
                     leaf_limit.max_evals = u64::MAX;
                 }
-                let value = self.lean_leaf(leaf, leaf_limit);
+                let value = self.lean_leaf(leaf, line, leaf_limit);
                 left -= 1;
                 deep = deep.min(value);
             }
@@ -951,13 +969,32 @@ impl Search {
     }
 
     /// The value of the leaf `state`, the start of our next turn, within
-    /// `limit`: the score of the plan a whole turn search of ours finds.
-    fn lean_leaf(&self, state: &State, limit: Limit) -> i64 {
-        if state.outcome().is_some() {
-            return self.value(state);
+    /// `limit`: the score of the plan that a whole turn search of ours finds,
+    /// once both sides have played `line` turns, each by such a search in an
+    /// even share of what is left of `limit`.
+    fn lean_leaf(&self, state: &State, line: u32, limit: Limit) -> i64 {
+        let searches = 2 * line + 1;
+        let mut state = state.clone();
+        for left in (1..=searches).rev() {
+            if state.outcome().is_some() {
+                break;
+            }
+            let now = Instant::now();
+            let share = limit
+                .hard
+                .map(|hard| hard.saturating_duration_since(now) / left);
+            let limit = Limit {
+                soft: share.map(|share| now + share.mul_f64(0.6)),
+                hard: share.map(|share| now + share),
+                max_evals: (limit.max_evals / u64::from(searches)).max(1),
+            };
+            let thought = think_in(&state, limit, None);
+            if left == 1 {
+                return thought.score.unwrap_or_else(|| self.value(&state));
+            }
+            state.apply_and_end_turn(&thought.commands);
         }
-        let thought = think_in(state, limit, None);
-        thought.score.unwrap_or_else(|| self.value(state))
+        self.value(&state)
     }
 }
 

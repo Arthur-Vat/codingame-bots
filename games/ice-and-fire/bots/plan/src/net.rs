@@ -32,7 +32,7 @@ use crate::search::MEMORY_CAP;
 /// The networks: a position's score is the mean of theirs (E222), since the
 /// search plays the plan that the score overrates most, and each network
 /// overrates others.
-const NETS: usize = 2;
+const NETS: usize = 3;
 /// The bitboards read.
 const PLANES: usize = 51;
 /// The numbers read besides them.
