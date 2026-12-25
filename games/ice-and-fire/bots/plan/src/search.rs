@@ -98,6 +98,22 @@ const EXTEND: usize = 3;
 /// scale: the turn's climbs stop that long before its end. With 0 it has what
 /// the climbs leave, and does not run when they stop for lack of time.
 const RESERVE_US: f64 = 0.0;
+/// E224: the plan is chosen by short games played on from the best plans: how
+/// many plans (0 for the deep step of E119 instead), games of each, half-turns
+/// of a game, each by a turn search of the side to act; the value is the win
+/// chance that a last search of the side to act then gives.
+const ON: (usize, usize, u32) = (3, 1, 2);
+/// E224: the time kept for these games, as a share of the turn's; the climbs
+/// stop that long before the end of the turn.
+const ON_TIME: f64 = 0.45;
+/// E224: with `CG_FIXED_ITERS`, the tries of each of their searches, in
+/// percent of the turn's.
+const ON_TRIES_PCT: u64 = 19;
+/// E224: what the search's own score weighs beside one game, in percent.
+const ON_PRIOR: i64 = 0;
+/// E224: the smallest time, in microseconds at CodinGame's time scale, of a
+/// search in these games; with less, no further round of games starts.
+const ON_LEAST_US: f64 = 500.0;
 /// The last game turn on which the deep step plays [`LINE`] turns out.
 const LINE_UNTIL: u32 = 2;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
@@ -1012,6 +1028,112 @@ impl Search {
         lead(&deep).map(|rank| candidates[rank])
     }
 
+    /// E224: the plan to play among `plans`, as [`Self::lean_step`], chosen by
+    /// short games ([`ON`]) from each: the best mean win chance, the search's
+    /// choice `today` on a tie. Only whole rounds of games count, the time
+    /// left being shared evenly by the searches left.
+    fn play_on(
+        &self,
+        plans: &[Plan],
+        scores: &[Option<i64>],
+        today: Option<usize>,
+        full: Limit,
+    ) -> Option<usize> {
+        let today = today?;
+        if scores[today].is_none_or(|score| score >= WIN / 4) {
+            return None;
+        }
+        let (most, games, turns) = ON;
+        let scale = cg_core::time::time_scale().min(100.0);
+        let margin = Duration::from_secs_f64(LEAN_MARGIN_US / 1e6 * scale);
+        let least = Duration::from_secs_f64(ON_LEAST_US / 1e6 * scale);
+        let hard = full.hard.and_then(|hard| hard.checked_sub(margin));
+        // Plans that end in the same position are one.
+        let mut candidates: Vec<usize> = Vec::new();
+        let mut ends = Vec::new();
+        for index in lean_candidates(plans, scores, today, plans.len()) {
+            let end = eval_words(&plans[index].end, 0);
+            if candidates.len() < most && !ends.contains(&end) {
+                ends.push(end);
+                candidates.push(index);
+            }
+        }
+        if candidates.len() < 2 {
+            return None;
+        }
+        let prior = |index: usize| chance(scores[index].unwrap_or(0)) * ON_PRIOR as f64 / 100.0;
+        let mut sums: Vec<f64> = candidates.iter().map(|&index| prior(index)).collect();
+        // What each search of these games found, by half-turn, for the later ones.
+        let mut found: Vec<(u32, State, Start)> = Vec::new();
+        let mut left = (games * candidates.len()) as u32 * (turns + 1);
+        for game in 0..games {
+            let room = hard.map(|hard| hard.saturating_duration_since(Instant::now()));
+            if room.is_some_and(|room| room < least * left / (games - game) as u32) {
+                break;
+            }
+            for (rank, &index) in candidates.iter().enumerate() {
+                let mut state = plans[index].end.clone();
+                let mut score = 0;
+                for turn in 0..=turns {
+                    match state.outcome() {
+                        Some(Outcome::Win(winner)) => {
+                            score = if winner == self.me { WIN } else { -WIN };
+                        }
+                        Some(Outcome::Draw) => score = 0,
+                        None => {}
+                    }
+                    if state.outcome().is_some() || score.abs() >= WIN / 4 {
+                        left -= turns + 1 - turn;
+                        break;
+                    }
+                    let now = Instant::now();
+                    let share = hard.map(|hard| hard.saturating_duration_since(now) / left);
+                    left -= 1;
+                    let limit = Limit {
+                        soft: share.map(|share| now + share.mul_f64(0.6)),
+                        hard: share.map(|share| now + share),
+                        max_evals: if share.is_some() {
+                            u64::MAX
+                        } else {
+                            (full.max_evals * ON_TRIES_PCT / 100).max(1)
+                        },
+                    };
+                    let mut start = Start::default();
+                    let own = plans[index].own.iter().flatten();
+                    let mut own: Vec<&Reply> = own.collect();
+                    own.sort_by_key(|reply| reply.damage);
+                    if turn == 0 && game < own.len() {
+                        start.commands.clone_from(&own[game].commands);
+                    }
+                    let near = found.iter().filter(|(depth, ..)| *depth == turn);
+                    if let Some((_, _, near)) = near.min_by_key(|(_, other, _)| apart(other, &state))
+                    {
+                        if start.commands.is_empty() {
+                            start.commands.clone_from(&near.commands);
+                        }
+                        start.memory.clone_from(&near.memory);
+                    }
+                    let thought = think_in(&state, limit, None, &mut start);
+                    let ours = state.to_act() == self.me;
+                    found.push((turn, state.clone(), start));
+                    let value = thought.score.unwrap_or(0);
+                    score = if ours { value } else { -value };
+                    if turn < turns {
+                        state.apply_and_end_turn(&thought.commands);
+                    }
+                }
+                sums[rank] += chance(score);
+            }
+        }
+        let mut best = 0;
+        for rank in 1..sums.len() {
+            if sums[rank] > sums[best] {
+                best = rank;
+            }
+        }
+        Some(candidates[best])
+    }
+
     /// The value of the leaf `state`, the start of our next turn, within
     /// `limit`: the score of the plan that a whole turn search of ours finds,
     /// once both sides have played `line` turns, each by such a search in an
@@ -1061,6 +1183,11 @@ impl Search {
         }
         self.value(&state)
     }
+}
+
+/// The win chance that a score stands for.
+fn chance(score: i64) -> f64 {
+    1.0 / (1.0 + (-score as f64 / 80.0).exp())
 }
 
 /// How many bits of their [`eval_words`] tell two positions apart.
@@ -1142,6 +1269,12 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
     };
     let mut climbs_until = at(CLIMB_SHARE);
     if let (Some(soft), Some(hard), true) = (climbs_until, limit.hard, lean.is_some()) {
+        if ON.0 > 0 {
+            // The soft limit marks 70% of the turn.
+            let kept = (hard - limit.soft.unwrap_or(soft)).mul_f64(ON_TIME / 0.3);
+            let margin = LEAN_MARGIN_US / 1e6 * cg_core::time::time_scale().min(100.0);
+            climbs_until = hard.checked_sub(kept + Duration::from_secs_f64(margin));
+        }
         if RESERVE_US > 0.0 {
             let scale = cg_core::time::time_scale().min(100.0);
             let kept = Duration::from_secs_f64((LEAN_MARGIN_US + RESERVE_US) / 1e6 * scale);
@@ -1252,7 +1385,7 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
         }
     }
     // E120: whether today's search ended before its limits.
-    let ended_early = RESERVE_US > 0.0 || !search.spent();
+    let ended_early = RESERVE_US > 0.0 || ON.0 > 0 || !search.spent();
     thought.forced = usize::from(exhausted);
     thought.evals = search.evals;
     thought.memory = memory.len();
@@ -1306,7 +1439,11 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
     }
     if let Some(lean) = lean.filter(|_| ended_early) {
         let today = best.map(|(_, index)| index);
-        let chosen = search.lean_step(&plans, &scores, &memory, (today, lean), limit);
+        let chosen = if ON.0 > 0 {
+            search.play_on(&plans, &scores, today, limit)
+        } else {
+            search.lean_step(&plans, &scores, &memory, (today, lean), limit)
+        };
         if let Some(index) = chosen {
             best = Some((scores[index].unwrap_or(i64::MIN), index));
         }
