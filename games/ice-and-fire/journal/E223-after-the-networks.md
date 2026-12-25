@@ -560,8 +560,9 @@ Small numbers, and the turns differ from one line to the next, but only the time
 | i2 | 6 | the plan and the replies | 3 times more | +9.2 [-0.5, +18.9] |
 | i3 | 2 | the plan and the replies | twice more | +2.4 [-7.2, +12.0] |
 
-Run 51800271498, no fault. Not established: the best two of four, and h2 and h3, which start from the plan too, were under zero. i1
-and i2 play again on new maps, 4,000 pairs each (run 51802704172).
+Run 51800271498, no fault. Not established by itself: the best two of four, and h2 and h3, which start from the plan too, were
+under zero. On new maps, 4,000 pairs each (run 51802704172): **i2 +9.1 [+2.2, +16.1]**, i1 +3.5 [-3.4, +10.4] (two timeouts of i1, one
+of d0). i2 is the best bot so far.
 
 **What the look-ahead chooses, and what it could.** i2 on 28 recorded games: after each look-ahead, the three worst leaves of each
 candidate were searched for 25 ms each, and the lowest taken as the plan's true value (586 turns, values flattened over 300
@@ -574,6 +575,43 @@ It lacks time where it matters: it did not run in 28 of the 165 turns 9 to 14 an
 when it ran at turns 9 to 14 it had 18 ms at the median, under 2.9 in a tenth of the turns, against 33 at turns 5 to 8. Four variants of i2 against d0, 2,000 pairs each: 12 ms (j0) or 18 ms (j1) kept for it
 in every turn, 36 climbs at most in place of 56 (j2), and 36 climbs with 12 ms kept (j3).
 
+| Variant | Elo over d0, 2,000 pairs |
+|---|---|
+| j0 | -4.3 [-14.2, +5.5] |
+| j1 | -13.2 [-23.1, -3.3] |
+| j2 | +5.4 [-4.5, +15.3] |
+| j3 | -4.5 [-14.5, +5.4] |
+
+Run 51804461953, one timeout of j2, one of d0. All are under i2's +9.1: what the climbs lose is worth more than what the look-ahead gains. Dropped.
+
 **Where d0's instructions go** (callgrind, one recorded game, 600 tries a turn): the networks 30%, the rules 23%, chains and
 cuts 16%, the hand-made evaluation 7%, copies of positions 7%, the climbs and the actions 4%, the rest 13%. Networks twice as
 fast would thus save 15% of the time, worth about 7 Elo by the figures above (30 for twice the speed).
+
+**The same answers in less time.** On i2, from the profile above: the cut finder keeps two lands (who holds the cells, and those joined
+to the HQ) and running totals in place of a whole state for each training tried, sorts indices, and has room for most searches from
+the start; one cell is tested alone for who may enter it and for what its loss splits, not the whole board; the threat of a cut
+stops at a cell whose neighbours are all joined again, and when what is left cannot beat the most found. The former cut finder
+stays in the tests: both give the same cuts on random positions of four leagues. Whole games are the same at a fixed number of
+tries (120 games, 5,494 turns, against i2). On six recorded games the thinking takes 7% less time at the least of 12 runs, 13% at
+the median, on a noisy machine. Branch `claude/ice-and-fire-e223-deeper`, 79152a1ce, 73,605 characters.
+
+## What a policy network could bring
+
+The owner's idea (2026-12-25): a network that says which actions, or which turns, to try. i2 on 28 recorded games, each try of a
+climb counted with the network's evaluations it took:
+
+| Turns | Tries that became the best of their pass | Evaluations spent on the others | Of which on an action never seen before in the turn |
+|---|---|---|---|
+| 1 to 4 | 49% | 28% | 21% |
+| 5 to 14 | 28% | 29% | 9% |
+| 15 on | 15% | 42% | 10% |
+
+A try that fails stops at the first bad reply, so the many failures cost little. A policy that only orders the tries could thus make the
+search 1.4 times faster at the very best, some 15 Elo by the figures above (30 for twice the time). Sharing gains between searches
+in its place failed before ([E103](E103-reply-reuse.md), [E177](E177-warm-start.md)): gains seen elsewhere mislead. The other use is
+to propose whole turns that the climbs, which keep an action only when the score rises at once, do not reach. How much there is to find
+is not known: 4 and 10 times the time measure it.
+
+The examples exist: a playout's positions follow each other in the generator's files, half-turn by half-turn, so the turn played is the
+difference of two in a row, some 34 million of them. They were chosen with about 150 tries, much weaker than the bot's own turns.
