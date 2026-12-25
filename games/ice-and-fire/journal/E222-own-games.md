@@ -78,6 +78,40 @@ A score lowered by the networks' disagreement, since the search picks what its
 evaluation overrates, gains nothing (one machine, 5,748 games at 300 tries: -11.8 ±
 15.4 with 40% of their distance to the mean taken off, +1.0 ± 15.4 with it added).
 
+## The eight trainings, and the first bots
+
+Run 51684541850, on v050's own playouts (run 51674156736) unless said, one change
+each. The error is the cross-entropy of telling, of two plans for one turn, the one
+whose playout wins, where the two end differently: 13,110 pairs of plans that the
+search proposes with a network alone (A), 9,686 with 40% of the hand-made evaluation
+(B). Lower is better; the differences have no interval, and games decide.
+
+| Network | A | B | What it is |
+|---|---|---|---|
+| n16_2 | 0.4607 | 0.4612 | v050's |
+| n17_3 | 0.4600 | 0.4607 | the other one so far |
+| n18_0 | 0.4610 | 0.4616 | from scratch |
+| n18_1 | 0.4594 | 0.4597 | goes on from n17_3 |
+| **n18_2** | **0.4585** | **0.4587** | goes on from n17_3, on three runs' games |
+| n18_3 | 0.4607 | 0.4600 | goes on from n16_2 |
+| n18_4 | 0.4609 | 0.4611 | n18_0 with 96 units instead of 64 |
+| n18_6 | 0.4634 | 0.4638 | n18_0 taught by the search's score alone |
+| n18_7 | 0.4604 | 0.4615 | from scratch, on two runs' games |
+| n16_2+n17_3 | 0.4588 | 0.4595 | round 7's mean |
+| n16_2+n18_2 | 0.4581 | 0.4585 | |
+| n16_2+n18_2+n18_7 | 0.4580 | 0.4587 | |
+| hand-made evaluation | 0.5074 | 0.5086 | |
+
+First screening, run 51703730713, 2,000 pairs each, both with four turns played out
+in the first two turns and without the nine idle terms:
+
+| Variant | Elo over v050 [95%] | Networks | Characters |
+|---|---|---|---|
+| t2 | +50.4 [+40.0, +60.9] | n16_2+n18_2 | 82,053 |
+| t3 | +52.7 [+42.2, +63.3] | n16_2+n18_2+n18_7 | 93,381 |
+
+The third network adds nothing that shows, for 11,300 characters.
+
 ## What limits the network
 
 - **Not the number of positions.** Run 51606075449 holds about 41 million, in 2.8
