@@ -150,6 +150,7 @@ The error on the pairs of plans, as above:
 | n19_1 | 0.4599 | 0.4618 | 64 units, one run of playouts, another seed |
 | n19_3 | 0.4613 | 0.4625 | 64 units, one run of playouts, a third seed |
 | n19_4 | 0.4620 | 0.4625 | 128 units with one in five left out at random (the owner's idea), one run; its twin without is n19_0 |
+| n19_5 | 0.4595 | 0.4601 | 64 units, one run of playouts, taught the mean of n16_2 and n17_3 beside the results; its untaught twin is n18_0, that mean has 0.4588 and 0.4595 |
 | n19_2 | 0.4593 | 0.4604 | 128 units, two runs of playouts; its 64-unit twin n18_7 has 0.4604 and 0.4615 |
 | n18_2+n19_2 | 0.4575 | 0.4582 | the lowest mean so far; n16_2+n18_2 has 0.4581 and 0.4585 |
 
@@ -182,6 +183,9 @@ averaged with n18_2, each network at its own width, 2,000 pairs each (run 517248
 
 Leaving units out makes no difference that shows (+3 ± 15). The three bots of one wide
 and one normal network (w128p, dp, nodp) average +64.
+
+The mean of four, five, six or eight networks has 0.4573 to 0.4576 (n0) and 0.4583 to
+0.4586 (n40), no less than the best mean of two: averaging more has nothing left to give.
 
 ## The other networks asked only when the first is not sure
 
