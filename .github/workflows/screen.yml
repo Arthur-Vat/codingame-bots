@@ -66,8 +66,10 @@ run-name: "Screening ${{ inputs.experiment }} on ${{ inputs.runners == 'auto' &&
 #            pairs are free then (scout-5 has no limit).
 # play:      wave 0's other runners; joiners-k: those of wave k.
 # recount-k: counts the free machines and sizes wave k; it follows scout-(k-1)
-#            when that one ends well with pairs left. When a scout or a recount
-#            fails, no wave follows and the runners there finish the pairs.
+#            when that one ends well with pairs left. When GitHub does not say
+#            what is free, the wave is its scout alone. When a scout or a
+#            recount fails, no wave follows and the runners there finish the
+#            pairs.
 # A playing job's name reads `Play (N)` once GitHub knows its number, which
 # scripts/machines.sh counts; before that it must not look like one.
 # summary: counts a block that two runners played once, adds each variant's

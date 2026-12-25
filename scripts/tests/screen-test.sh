@@ -567,9 +567,11 @@ for bad in "0 10" "6 10" "1 0" "1 x" "x 10"; do
 done
 echo '<html>' >"$tmp_dir/runs.json"
 status=0
-(cd "$repo" && env PATH="$tmp_dir/bin:$PATH" STUB="$tmp_dir" GH_TOKEN=t GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=500 \
-  WAVE=1 LEFT=10 scripts/screen.sh recount >/dev/null 2>&1) || status=$?
-expect "recount without GitHub's answer" "$status" 1
+output="$(cd "$repo" && env PATH="$tmp_dir/bin:$PATH" STUB="$tmp_dir" GH_TOKEN=t GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=500 \
+  WAVE=1 LEFT=8000 scripts/screen.sh recount 2>&1)" || status=$?
+expect "recount without GitHub's answer: status" "$status" 0
+expect "recount without GitHub's answer: the scout alone" "$(plan_value scout) $(plan_value joiners)" "100 []"
+contains "recount without GitHub's answer: said" "$output" "::warning title=Recount 1::"
 
 # ---- the workflow's shape ----
 workflow="$repo_root/.github/workflows/screen.yml"

@@ -58,7 +58,8 @@
 # recount: sizes wave WAVE (1 to 5) from LEFT, the pairs the scout of the wave
 # before left free: as many runners as machines are free, as 14 less this
 # run's parts that are not over, and as one per 100 pairs, whichever is least,
-# and at least 1, since that scout gave its place back. It prints, also to
+# and at least 1, since that scout gave its place back (1 when GitHub does not
+# answer, so that the pairs left are always played). It prints, also to
 # $GITHUB_OUTPUT: scout (100*WAVE) and joiners (a JSON array, maybe empty).
 # It reads GitHub as scripts/machines.sh does.
 #
@@ -307,8 +308,10 @@ recount() {
   local wave="${WAVE:-}" left="${LEFT:-}" free own size most
   [[ $wave =~ ^[1-5]$ ]] || die "WAVE must be a wave from 1 to 5"
   [[ $left =~ ^[1-9][0-9]{0,5}$ ]] || die "LEFT must be the pairs still free"
-  free="$(scripts/machines.sh free mine)" || die "the free machines could not be counted"
-  own="$(scripts/machines.sh parts)" || die "this run's parts could not be counted"
+  if ! free="$(scripts/machines.sh free mine)" || ! own="$(scripts/machines.sh parts)"; then
+    echo "::warning title=Recount $wave::GitHub did not answer: this wave is its scout alone" >&2
+    free=0 own=0
+  fi
   size=$(((left + AUTO_WAVE_PAIRS - 1) / AUTO_WAVE_PAIRS))
   most=$((MAX_RUNNERS - own))
   ((size <= most)) || size=$most
