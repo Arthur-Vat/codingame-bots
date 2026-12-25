@@ -665,3 +665,32 @@ every step of the climbs would take 4 to 5% of the turn. D costs about a million
 To try first: C with 32 units. A sees a cell only through 176 numbers made for the whole board; D cannot read the board again after each
 action, and the actions of a turn depend on each other (the gold, a chain that needs the cell before). What the 5x5 window misses is a cut
 of 5 to 7 trainings: the cut finder keeps offering those. The same network, the sides swapped, can write the opponent's replies too.
+
+**Is there something to find?** Two measures, before any training. *More time for all of the search:* k2 with 4 and 10 times its 45 ms (caps
+of 2 and 4 times the climbs, replies and memory, 10 and 16 plans compared in depth), over k2 at its own time, 1,000 pairs each (run 51806548295, no fault):
+
+| Time | Elo over k2 [95%] |
+|---|---|
+| 4 times | +32.1 [+17.9, +46.4] |
+| 10 times | +23.7 [+9.2, +38.2] |
+
+v051 gained as much from twice the time. Past that the search has found what it can find: a policy that copies it, even at 10 times the time, has
+about 30 Elo to learn at most, and part of that only.
+
+*Turns the climbs do not reach:* on 28 recorded games, every other turn, a beam kept the 40 best partial turns at each step, whatever
+their score did before (4,400 tries a turn after turn 9), and its best turns, their replies searched too, were set against the climbs' choice (321 turns,
+intervals over games):
+
+| Turns | Same turn | The beam's better by our score | By 10 points or more | Gain by our score | Gain by a longer look | The look-ahead's gain by that look |
+|---|---|---|---|---|---|---|
+| 1 to 4 | 79% | 20% | 0% | +0.8 | +1.2 [+0.1, +2.3] | +0.4 [-1.0, +1.8] |
+| 5 to 8 | 61% | 20% | 2% | +0.9 | +1.5 [-4.7, +9.1] | +1.8 [-7.5, +10.6] |
+| 9 to 14 | 35% | 45% | 6% | +2.5 | -11.9 [-28.8, +0.7] | +6.9 [+1.3, +13.1] |
+| 15 on | 17% | 38% | 3% | +2.0 | +7.6 [-0.7, +17.7] | +6.7 [+1.4, +14.6] |
+| All | 40% | 33% | 3% | +1.7 [+1.1, +2.6] | +0.4 [-5.5, +6.6] | +4.8 [+1.8, +8.4] |
+
+With 160 partial turns kept (14,000 tries a turn after turn 9) the same: 4% better by 10 points, +2.2 [+1.4, +3.1] by our score, -1.1 [-7.5, +5.4]
+by the longer look. The longer look searches the three worst leaves for 20 ms each. So the climbs miss very little: a turn better by 10 points exists in 3% of
+the turns, and what the beam adds by our score is not worth more by the longer look. **What limits the bot is how it judges the turns, not how it finds
+them**, and a policy that proposes turns would hand them to the same judge. Not trained. It could still serve as a second judge, if taught by something
+better than our search; nothing of that kind is at hand.
