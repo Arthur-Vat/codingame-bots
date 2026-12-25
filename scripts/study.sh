@@ -381,10 +381,10 @@ run() {
       gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'study-*' --dir "$work/old/$from"
     done
     # E223, this branch only: the playouts of E222's scratch pipeline, in its format.
-    python3 -m venv "$work/venv" && "$work/venv/bin/pip" install -q numpy
+    rustc +1.90.0 --edition 2021 -O -o "$work/convert" "$src/games/ice-and-fire/trainer/convert.rs"
     mkdir -p "$work/data"
     while read -r old; do
-      "$work/venv/bin/python" "$src/games/ice-and-fire/trainer/convert.py" "$old" "$work/data/$(tr / - <<<"${old#"$work/old/"}")"
+      "$work/convert" "$old" "$work/data/$(tr / - <<<"${old#"$work/old/"}")"
       rm "$old"
     done < <(find "$work/old" -name 'data-*.bin' | sort)
     du -sh "$work/data" && df -h .
