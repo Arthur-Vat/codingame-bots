@@ -7,6 +7,7 @@
 #
 # Usage:
 #   scripts/screen.sh plan
+#   scripts/screen.sh recount
 #   scripts/screen.sh tools GAME BASELINE.rs
 #   scripts/screen.sh bundle GAME BOT NAME REV
 #   scripts/screen.sh calibrate GAME SEED RUNNER
@@ -24,13 +25,26 @@
 # or finished first has no effect on the result. Two runners that claim a
 # block at the same moment may both play it: `summary` counts one of them.
 #
+# How a run grows (RUNNERS `auto`). It starts on the machines free then and
+# takes others as they come, in up to 6 waves (0 to 5). Wave k is its scout,
+# runner 100*k, and its joiners, runners 100*k+1 and on. A scout claims for
+# STINT_SECONDS only (the workflow gives the last one no limit); when it ends
+# with pairs still free, `recount` sizes the next wave. Joiners, and the last
+# scout, play until no block is free, but claim for 300 minutes at most
+# (CLAIM_SECONDS), so that their jobs end, and keep their games, before
+# GitHub's limit; the pairs left then are reported missing.
+#
 # plan: checks the dispatch inputs, which are untrusted text, given in the
 # environment: GAME, BOT, VARIANTS (space separated NAME=REF, 1 to 8: NAME is
 # letters, digits, `_` and `-` up to 40 characters, unique and not the
 # baseline's name; REF is a commit SHA of 7 to 40 hexadecimal digits, a branch
 # or a tag), BASELINE (a release name such as ice-and-fire-v014, empty for the
 # newest release), PAIRS (2 to 8000 for each variant), RUNNERS (1 to 14 in
-# all, at most 1,000 pairs a runner; empty for one per 250 pairs, up to 14),
+# all, at most 1,000 pairs a runner; empty for one per 250 pairs, up to 14;
+# or `auto`: the first wave has as many as FREE, the machines free now
+# (scripts/machines.sh free), up to 14, and none free is a bad input; blocks are
+# cut as for 14 runners, none above 50 pairs, and they may number 800 in all;
+# the pairs of all the variants may number 16,000),
 # SEED (a decimal u64; empty for the workflow run's id, GITHUB_RUN_ID, so that
 # the run plays maps of its own, ADR 0066; outside a run, the game's SEED in
 # evaluation.env), ARENA (empty for whole games with the game's arena, or
@@ -41,7 +55,16 @@
 # prints, also to $GITHUB_OUTPUT: variants (a JSON array of
 # {"variant":NAME,"sha":SHA}), runners (a JSON array of numbers), blocks (a
 # JSON array of [FIRST PAIR, PAIRS]), game, bot, baseline (the file),
-# baseline_name, pairs, seed, arena and runs_on.
+# baseline_name, pairs, seed, arena and runs_on. With `auto`, runners are the
+# first wave's joiners, and it also prints scout (0).
+#
+# recount: sizes wave WAVE (1 to 5) from LEFT, the pairs the scout of the wave
+# before left free: as many runners as machines are free, as 14 less this
+# run's parts that are not over, and as one per 100 pairs, whichever is least,
+# and at least 1, since that scout gave its place back (1 when GitHub does not
+# answer, so that the pairs left are always played). It prints, also to
+# $GITHUB_OUTPUT: scout (100*WAVE) and joiners (a JSON array, maybe empty).
+# It reads GitHub as scripts/machines.sh does.
 #
 # tools: compiles what every runner needs besides the variants, into
 # target/screen/bin: the arena (the early arena when ARENA is `early`) as
@@ -64,7 +87,8 @@
 # for `-`), the variant and its Elo over the baseline; the details follow.
 # DIR holds the results of the run's runners: RUNNER.settings, and NAME-RUNNER
 # .jsonl and .txt for each variant a runner played. VARIANTS (the plan's),
-# RUNNERS (how many) and PAIRS say what to expect. Adds each variant's games up
+# RUNNERS (the runners' numbers are below it: how many, or 600 for a run that
+# grew) and PAIRS say what to expect. Adds each variant's games up
 # with target/screen/bin/arena's `sum`, or with the arena it builds, and writes
 # a table to $GITHUB_STEP_SUMMARY (and stdout), headed as games cut by the
 # early arena when they are: per variant the Elo with its 95% interval, the
@@ -103,6 +127,13 @@ readonly MAX_RUNNER_PAIRS=1000
 readonly RUNNER_PAIRS=250
 # The smallest block, unless fewer pairs are left.
 readonly MIN_BLOCK_PAIRS=5
+# A run that grows: its largest block, the claims it may need (GitHub lists
+# 1,000 artifacts of a run at most), and the pairs a runner added is worth.
+readonly AUTO_BLOCK_PAIRS=50
+readonly AUTO_MAX_BLOCKS=800
+# The pairs of all its variants: two judgements. More would outlast the jobs.
+readonly AUTO_MAX_PAIRS=16000
+readonly AUTO_WAVE_PAIRS=100
 
 usage() {
   sed -n '/^# Usage:/,/^# How the work/p' "$0" | sed '$d;s/^# \{0,1\}//' >&2
@@ -172,7 +203,13 @@ plan() {
 
   [[ $pairs =~ ^[1-9][0-9]{0,3}$ ]] || die "pairs must be a number from 2 to $MAX_PAIRS"
   ((pairs >= 2 && pairs <= MAX_PAIRS)) || die "pairs must be a number from 2 to $MAX_PAIRS"
-  if [[ -n $runners ]]; then
+  local auto=""
+  if [[ $runners == auto ]]; then
+    auto=1
+    [[ ${FREE:-} =~ ^(0|[1-9][0-9]?)$ ]] || die "FREE must be the number of free machines"
+    ((FREE > 0)) || die "no machine is free for this run: start it again once experiments in progress end"
+    runners=$((FREE < MAX_RUNNERS ? FREE : MAX_RUNNERS))
+  elif [[ -n $runners ]]; then
     [[ $runners =~ ^[1-9][0-9]?$ ]] || die "runners must be a number from 1 to $MAX_RUNNERS"
     ((runners <= MAX_RUNNERS)) || die "runners must be a number from 1 to $MAX_RUNNERS"
   fi
@@ -206,7 +243,7 @@ plan() {
     runners=$(((all + RUNNER_PAIRS - 1) / RUNNER_PAIRS))
     ((runners <= MAX_RUNNERS)) || runners=$MAX_RUNNERS
   fi
-  ((all <= runners * MAX_RUNNER_PAIRS)) ||
+  [[ -n $auto ]] || ((all <= runners * MAX_RUNNER_PAIRS)) ||
     die "at most $MAX_RUNNER_PAIRS pairs a runner: ${#items[@]} x $pairs pairs are too many for $runners runners"
   for item in "${items[@]}"; do
     [[ $item == *=* ]] || die "variant '$item' is not NAME=REF"
@@ -225,9 +262,27 @@ plan() {
     rows+=("$name $sha")
   done
 
+  local cut first=0 largest="" list
+  cut=$runners
+  if [[ -n $auto ]]; then
+    cut=$MAX_RUNNERS
+    first=1
+    largest=$AUTO_BLOCK_PAIRS
+  fi
+  list="$(blocks "$pairs" "$(((cut + ${#items[@]} - 1) / ${#items[@]}))" "$largest")"
+  if [[ -n $auto ]] && (($(jq length <<<"$list") * ${#items[@]} > AUTO_MAX_BLOCKS)); then
+    die "${#items[@]} x $pairs pairs need more than $AUTO_MAX_BLOCKS blocks: give fewer variants or pairs"
+  fi
+  if [[ -n $auto ]] && ((all > AUTO_MAX_PAIRS)); then
+    die "auto plays at most $AUTO_MAX_PAIRS pairs in all: ${#items[@]} x $pairs are too many; give fewer variants or pairs"
+  fi
+
   emit "variants=$(printf '%s\n' "${rows[@]}" | jq -Rnc '[inputs | split(" ") | {variant: .[0], sha: .[1]}]')"
-  emit "runners=$(jq -nc --argjson n "$runners" '[range(0; $n)]')"
-  emit "blocks=$(blocks "$pairs" "$(((runners + ${#items[@]} - 1) / ${#items[@]}))")"
+  emit "runners=$(jq -nc --argjson first "$first" --argjson n "$runners" '[range($first; $n)]')"
+  if [[ -n $auto ]]; then
+    emit "scout=0"
+  fi
+  emit "blocks=$list"
   emit "game=$game"
   emit "bot=$bot"
   emit "baseline=games/$game/releases/$baseline.rs"
@@ -241,18 +296,42 @@ plan() {
 # Cuts $1 pairs into blocks for $2 runners, as the JSON array of [FIRST, PAIRS]:
 # each block is half of a fair share of the pairs left, so that the first ones
 # are large (few claims) and the last ones small (every runner ends at about
-# the same time, however different their speeds).
+# the same time, however different their speeds). None has more than $3 pairs,
+# if given.
 blocks() {
-  local left="$1" runners="$2" first=0 size list=""
+  local left="$1" runners="$2" largest="${3:-}" first=0 size list=""
   while ((left > 0)); do
     size=$((left / (2 * runners)))
     ((size >= MIN_BLOCK_PAIRS)) || size=$MIN_BLOCK_PAIRS
+    [[ -z $largest ]] || ((size <= largest)) || size=$largest
     ((size <= left)) || size=$left
     list+="${list:+,}[$first,$size]"
     first=$((first + size))
     left=$((left - size))
   done
   echo "[$list]"
+}
+
+recount() {
+  local wave="${WAVE:-}" left="${LEFT:-}" free own size most log
+  [[ $wave =~ ^[1-5]$ ]] || die "WAVE must be a wave from 1 to 5"
+  [[ $left =~ ^[1-9][0-9]{0,5}$ ]] || die "LEFT must be the pairs still free"
+  log="$(mktemp)"
+  if ! free="$(scripts/machines.sh free mine 2>>"$log")" || ! own="$(scripts/machines.sh parts 2>>"$log")"; then
+    echo "::warning title=Recount $wave::GitHub did not answer: this wave is its scout alone" >&2
+    free=0 own=0
+  fi
+  # The run goes on: what machines.sh calls an error is not one here.
+  sed 's/^::error title=Machines::/Machines: /' "$log" >&2
+  rm -f "$log"
+  size=$(((left + AUTO_WAVE_PAIRS - 1) / AUTO_WAVE_PAIRS))
+  most=$((MAX_RUNNERS - own))
+  ((size <= most)) || size=$most
+  ((size <= free)) || size=$free
+  ((size >= 1)) || size=1
+  echo "Wave $wave: $size runners for $left pairs ($free machines free, $own parts of this run)."
+  emit "scout=$((100 * wave))"
+  emit "joiners=$(jq -nc --argjson scout "$((100 * wave))" --argjson n "$size" '[range($scout + 1; $scout + $n)]')"
 }
 
 readonly WORK="$PWD/target/screen"
@@ -317,7 +396,7 @@ calibrate() {
   local game="$1" seed="$2" runner="$3" settings
   check_game "$game"
   [[ $seed =~ ^[0-9]{1,20}$ ]] || die "bad seed"
-  [[ $runner =~ ^[0-9]{1,2}$ ]] || die "bad runner"
+  [[ $runner =~ ^[0-9]{1,3}$ ]] || die "bad runner"
   mkdir -p "$WORK/results"
   # An artifact does not keep the programs' execution rights.
   chmod +x "$WORK"/bin/*
@@ -389,7 +468,7 @@ summary() {
   check_arena
   [[ -d $dir ]] || die "$dir is not a folder"
   [[ ${PAIRS:-} =~ ^[1-9][0-9]{0,3}$ ]] || die "PAIRS must be the pairs of each variant"
-  [[ ${RUNNERS:-} =~ ^[1-9][0-9]?$ ]] || die "RUNNERS must be the number of runners"
+  [[ ${RUNNERS:-} =~ ^[1-9][0-9]{0,2}$ ]] || die "RUNNERS must be the number of runners"
   local experiment="${EXPERIMENT:-}"
   [[ -z $experiment || $experiment =~ $EXPERIMENT_RE ]] || die "bad experiment name"
   # The variants expected: "NAME SHA" lines.
@@ -539,6 +618,7 @@ mode="$1"
 shift
 case "$mode" in
   plan) plan ;;
+  recount) recount ;;
   tools) tools "$@" ;;
   bundle) bundle "$@" ;;
   calibrate) calibrate "$@" ;;
