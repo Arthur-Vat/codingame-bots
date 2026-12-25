@@ -85,7 +85,7 @@ const MIN_THINK_US: f64 = 1000.0;
 const LINE: u32 = 4;
 /// E223: the leaves searched beside the worst one of each candidate, each the
 /// next of the best candidate so far.
-const MORE_LEAVES: usize = 6;
+const MORE_LEAVES: usize = 4;
 /// E223: whether a leaf's search starts from the plan found at the nearest
 /// leaf before it.
 const SEED: bool = false;
@@ -105,7 +105,7 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 /// search of ours, with the time left divided by the leaves left. 2
 /// candidates before E220, 3 before E221.
 pub const LEAN_DEPTH: Lean = Lean {
-    candidates: 6,
+    candidates: 10,
     replies: 99,
 };
 /// E152: the near ties of today's choice. A plan whose score (its worst
