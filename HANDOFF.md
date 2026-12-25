@@ -7,7 +7,6 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 ## Waiting for the owner
 
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
-- **Merge of [#534](https://github.com/Arthur-Vat/codingame-bots/pull/534)** (studio test on any map; reviewed, green) **and [#535](https://github.com/Arthur-Vat/codingame-bots/pull/535)** (CodinGame games collected by hand; reviewed, green).
 
 ## In progress
 
@@ -15,7 +14,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 - **E219, v048:** still to run, its report against v046 and v045 (ADR 0073 decision 2): `g2` = 1d70bc191 and v047 = 18cacef51, 4,000 pairs each, seed 21901, from `claude/ice-and-fire-e219-variants`.
 - **E221, v050** (#532, merged): 2nd of 106 on CodinGame, score 36.72 (recorded in E222's branch). Its ADR 0073 report against v048 and v047 is still to run.
-- **E222, next** (`claude/ice-and-fire-e222-own-games`, which holds the bot and every result; variants on `claude/ice-and-fire-e222-variants`): three networks, the wide n19_4, n18_2 and the taught n19_5, asked only as far as needed, give +83.1 [+74.3, +92.0] over v050 on 3,000 pairs (`m3r`, `037140d5e`; the clean port is `b474e4f95`). Next: its judgement of 8,000 pairs when machines free up (about 07:00 UTC on 2026-12-25), unless `later` (rare actions tried last) or the new networks beat it before; then v051, its pull request, the SPRT, the submission. Running: eight trainings on the newest games (51724744750, by 07:00), three taught networks (51731599637, by 08:45), new playouts by the three-network bot (51735349539, 24 parts on 3 machines).
+- **E222, next** (`claude/ice-and-fire-e222-own-games`, which holds the bot and every result; variants on `claude/ice-and-fire-e222-variants`): three networks, the wide n19_4, n18_2 and the taught n19_5, asked only as far as needed, give +83.1 [+74.3, +92.0] over v050 on 3,000 pairs (`m3r`, `037140d5e`; the clean port is `b474e4f95`). Next: its judgement of 8,000 pairs when machines free up (about 07:00 UTC on 2026-12-25), unless `later` (rare actions tried last) or the new networks beat it before; then v051, its pull request, the SPRT, the submission. Running: eight trainings on the newest games (51724744750, by 07:00), three taught networks (51731599637, by 08:45; GitHub stopped the machine of the first, started again alone), new playouts by the three-network bot (51735349539, 24 parts on 3 machines).
 - **The owner's condition, 2026-12-25** ("I'd try the last two next if relying more on the search's score helps") is answered: it does not (-6.0 ± 5.5). Fewer but stronger games, and labels averaged over several games, are left aside.
 - **Scratch, never to be merged:** `claude/ice-and-fire-e220-factors`, the generator, the trainer and the settings' games (`games/ice-and-fire/bots/datagen/`), run by the study `net` (`study.yml`; artifacts kept 7 days). To clean and bring to `main` in their own pull request.
 
@@ -27,7 +26,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Follow-ups
 
-- **The collection is stopped** (the owner, 2026-12-25: "Stop daily collection"): the workflow is `disabled_manually`. Once #535 is merged, enable it (`gh api -X PUT .../actions/workflows/codingame-collect.yml/enable`; it then runs by hand only). Merge #535 before the next release: until then the Release workflow's last job would fail.
+- **The collection runs by hand only** (#535, merged 2026-12-25; the workflow is enabled again, with no schedule): dispatch it after each submission's ranking games, before the next submission (ADR 0077).
 - **For the owner on GitHub:** turn off squash and rebase merges in the settings (merge commits only, 2026-12-23).
 - **Only on the machine of session_014KgfM3mqiq8PPjH6iFaj1D:** about 60 worktrees with changes or commits, and one stash (2026-12-23).
 - **The nightly league is off** since 2026-12-17 (`disabled_manually`). Before it returns: Ice and Fire's file on `league-results` must restart from `main`'s fresh replay (#494; that push needs the owner's permission), and two shards of a night must stop giving their records the same names (`record_file_name` in `crates/cg-arena/src/cli.rs`; `league-night.yml` merges the folders).
