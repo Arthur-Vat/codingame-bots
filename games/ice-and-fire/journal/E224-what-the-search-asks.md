@@ -248,6 +248,35 @@ The searches in the games lose nothing with less (one climb of the opponent's +4
 
 The best of E224 so far, and the first gain of the search since E223. A second round of random settings follows (run 51859754193): plans far behind left after the opponent's search, a margin for the search's choice, the first network alone in the games, the replies known already given to our search in them.
 
+Half of the second round (50,059 games) finds nothing more: every setting of the first is within its interval of the best, but for less time in the games (10%: +7.0 ± 6.5, 17%: +4.2 ± 6.5, 33%: -4.8 ± 6.5, over 25%), and the new ones bring nothing (the first network alone in the games +1.8 ± 4.6, plans 8 points behind left +4.0 ± 6.6, a margin of 25 points for the search's choice -13.8 ± 5.7).
+
+## Smaller networks to be asked first
+
+Since 40% more time is worth +45 to a bot with short games, a first network that costs less may gain, even if it tells a little less.
+
+**Choosing the units.** The packer keeps the pairs of units with the largest variance times weights, one by one, and replaces the others by their means. Of wb1's 128 pairs, 42 never change on 12,000 positions, so that 88 lose nothing. For fewer, choosing the pairs together (leaving out, at each step, the pair that the others replace best) and fitting the second layer again by least squares (nothing else is trained) is much better. Points off the full network, on positions of other games:
+
+| Pairs kept | wb1, as today | wb1, chosen together | bf0, as today | bf0, chosen together |
+|---|---|---|---|---|
+| 96 | 0 | 0 | 3.9 | 3.2 |
+| 72 | 9.3 | 6.9 | 20.4 | 13.5 |
+| 64 | 16.4 | 9.6 | 28.4 | 17.0 |
+| 48 | 48.9 | 16.3 | 43.2 | 24.5 |
+| 40 | 63.8 | 19.5 | - | - |
+
+The error on the results, over that of wb1 (0.4529 on n0, 0.4535 on n40): 48 pairs +0.0117 and +0.0104 as today, +0.0062 and +0.0047 chosen together. **A network trained small is better still for its size:** 64 units (32 pairs), taught by the large ones, 0.4585 and 0.4592 (run 51860111684), as good as wb1 cut to 48 pairs.
+
+**In a bot,** beside bf0 with 96 pairs, with the short games (h1's):
+
+| Bot | First network | Error of the pair, n0 and n40 | Time at equal tries |
+|---|---|---|---|
+| h1 | wb1, 88 pairs | 0.4495, 0.4499 | |
+| h8 | wb1, 64 pairs chosen together | 0.4502, 0.4508 | -4 to -6% |
+| h7 | wb1, 48 pairs chosen together | 0.4512, 0.4516 | -10% |
+| h6 | 64 units, 32 pairs | 0.4516, 0.4521 | -12 to -13% |
+
+Under test in games, over v052 on the same maps, with k6 and k7: h6 and h7 with 18% of the time in the short games instead of 32%.
+
 ## The losses of v052 on CodinGame
 
 `codingame-surprise` on the 160 ranking games, judged by v052's own search: 143 of 1,786 normal plies (8.0%) end 50 points or more below the worst reply modeled, 39 (2.2%) lose ten cells or more as foreseen, 2 threats on our HQ were not foreseen. The scale of the score changed with the networks, so the row does not compare with those of older releases.
