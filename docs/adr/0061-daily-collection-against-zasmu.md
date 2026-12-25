@@ -1,6 +1,6 @@
 # 0061. The daily collection plays zasmu only
 
-- Status: accepted (owner, 2026-11-28); decision 2 superseded by [0063](0063-fresh-maps-and-copies-left-out.md); decision 1 completed by [0067](0067-zasmu-test-days.md); decisions 1, 3 and 4 superseded by [0077](0077-codingame-games-collected-by-hand.md) for the daily games
+- Status: accepted (owner, 2026-11-28); decision 2 superseded by [0063](0063-fresh-maps-and-copies-left-out.md); decision 1 completed by [0067](0067-zasmu-test-days.md)
 - Date: 2026-11-28
 - Supersedes: [0057](0057-daily-collection-of-codingame-games.md), decision 2
 - Scope: framework

@@ -23,7 +23,6 @@ use ice_and_fire_engine::State;
 use ice_and_fire_tactics::eval::{evaluate_with_movers, pressure, side_parts, WIN};
 
 use super::read_bank;
-use crate::eval::whole::*;
 use crate::eval::*;
 
 /// The names of the terms, in the order of [`WEIGHTS`].

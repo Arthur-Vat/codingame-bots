@@ -5,7 +5,7 @@ use ice_and_fire_referee::League as RefereeLeague;
 use ice_and_fire_tactics::chain::cost_to;
 use ice_and_fire_tactics::eval::{evaluate, WIN};
 
-use crate::eval::whole::eval;
+use crate::eval::eval;
 
 use super::*;
 
@@ -315,7 +315,6 @@ fn speed_writes_answers_that_it_then_expects() {
 /// E185's points for a win now, E196's cut threat and E199's kill threat
 /// and threats of the side not to act.
 fn unweighted(state: &State, seat: usize) -> i64 {
-    use crate::eval::whole::*;
     use crate::eval::*;
     let movers = [
         movers_from(state, seat, MARGIN_MOVER_LEVEL),
@@ -374,8 +373,7 @@ fn unweighted(state: &State, seat: usize) -> i64 {
 
 #[test]
 fn weights_of_100_leave_the_evaluation_as_it_was() {
-    use crate::eval::whole::eval_with;
-    use crate::eval::{TERMS, WEIGHTS};
+    use crate::eval::{eval_with, TERMS, WEIGHTS};
     let mut seen = 0;
     for state in random_states(0..40) {
         for seat in 0..2 {
@@ -390,8 +388,7 @@ fn weights_of_100_leave_the_evaluation_as_it_was() {
 
 #[test]
 fn the_terms_add_up_to_the_evaluation_and_each_weight_scales_its_own() {
-    use crate::eval::whole::eval_with;
-    use crate::eval::TERMS;
+    use crate::eval::{eval_with, TERMS};
     use ice_and_fire_tactics::eval::WIN;
     let mut rng = Rng::new(116);
     for state in random_states(0..30) {

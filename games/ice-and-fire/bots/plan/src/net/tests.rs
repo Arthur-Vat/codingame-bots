@@ -3,18 +3,22 @@ use ice_and_fire_engine::{Command, League, State};
 use ice_and_fire_referee::League as RefereeLeague;
 
 use super::*;
+use crate::eval::eval_key;
 use crate::tests::position;
 
 /// Forgets the positions seen, so that the next sums are made from nothing.
 fn forget() {
     LASTS.with(|lasts| {
-        lasts.borrow_mut().fill(Lasts::NONE);
+        for last in lasts.borrow_mut().iter_mut() {
+            last.planes = [Bits::EMPTY; PLANES];
+            last.sums = [0; HIDDEN];
+        }
     });
-    SCORES.with(|scores| scores.borrow_mut().fill((0, 0, false)));
+    SCORES.with(|scores| scores.borrow_mut().fill((0, 0)));
 }
 
 fn points(state: &State) -> i64 {
-    super::points(state, margins_and_reaches(state), |_| false).0
+    NET.with(|net| net.points(state)).0
 }
 
 /// Red holds the two top rows with a unit at the front, blue the two bottom
@@ -29,24 +33,23 @@ fn board() -> State {
     position(rows, [25, 12], &[(0, 1, 1, 4, 1), (1, 2, 2, 7, 10)])
 }
 
-/// The largest weight of a cell, once the network's last layer is seen to
-/// hold something.
-fn largest<const H: usize>(net: &Net<H>) -> u16 {
-    assert!(net.out.iter().flatten().any(|w| *w != 0.0));
-    let weights = net.cells.iter().flat_map(|row| &row.0);
-    weights.map(|w| w.unsigned_abs()).max().unwrap()
-}
-
 #[test]
 fn the_weights_are_read_to_the_last_byte() {
     let mut bytes = packed();
-    let wide: Net<WIDE> = Net::new(&mut bytes);
-    let nets: [Net<HIDDEN>; NETS] = std::array::from_fn(|_| Net::new(&mut bytes));
+    let net = Net::new(&mut bytes);
     assert_eq!(bytes.next(), None);
+    assert!(net.out.iter().flatten().any(|w| *w != 0.0));
     // No weight of a cell is at the end of its range: none was cut there.
-    for largest in nets.iter().map(largest).chain([largest(&wide)]) {
-        assert!(largest < i16::MAX as u16 / 2, "{largest}");
-    }
+    let largest = net
+        .cells
+        .iter()
+        .flat_map(|row| &row.0)
+        .map(|w| w.unsigned_abs())
+        .max();
+    assert!(
+        largest.is_some_and(|w| w < i16::MAX as u16 / 2),
+        "{largest:?}"
+    );
 }
 
 /// The positions of four games of the greedy turns, some commands left out.
@@ -105,12 +108,13 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
     let mut largest = 0;
     for state in games() {
         points(&state);
-        LASTS.with(|lasts| {
-            let last = &lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()];
-            let others = last.others.iter().flat_map(|last| &last.sums);
-            let sums = others.chain(&last.wide.sums);
-            largest = largest.max(sums.map(|sum| sum.unsigned_abs()).max().unwrap());
-        });
+        let sums =
+            LASTS.with(|lasts| lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()].sums);
+        largest = sums
+            .iter()
+            .map(|sum| sum.unsigned_abs())
+            .max()
+            .map_or(largest, |m| largest.max(m));
     }
     assert!(largest > 256 && largest < 16_000, "{largest}");
 }
@@ -122,28 +126,6 @@ fn a_score_is_the_opposite_for_the_other_seat() {
     assert_eq!(score(&state, 0), -score(&state, 1));
     // Again, from the scores kept.
     assert_eq!(score(&state, 0), -score(&state, 1));
-}
-
-#[test]
-fn a_score_out_of_its_bounds_may_be_one_networks() {
-    let mut alone = 0;
-    for state in games() {
-        if state.outcome().is_some() {
-            continue;
-        }
-        forget();
-        let whole = score(&state, 0);
-        // A score kept from one network answers only for the bounds it is
-        // far from.
-        for (low, high) in [(whole + 100, i64::MAX), (i64::MIN, whole - 100)] {
-            forget();
-            let (value, _) = score_between(&state, 0, low, high);
-            alone += usize::from(value != whole);
-            assert!(value == whole || value <= low - SURE || value >= high.saturating_add(SURE));
-            assert_eq!(score(&state, 0), whole);
-        }
-    }
-    assert!(alone > 100, "{alone}");
 }
 
 #[test]
@@ -182,14 +164,15 @@ fn a_finished_game_and_a_threat_outweigh_the_network() {
         x: 11,
         y: 11
     }));
-    assert_eq!([score(&won, 0), score(&won, 1)], [WIN, -WIN]);
+    assert_eq!(score(&won, 0), eval(&won, 0));
+    assert!(score(&won, 0) >= WIN / 2);
 }
 
 #[test]
 fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
     let mut seen = std::collections::HashSet::new();
     for state in games() {
-        let key = eval_words(&state, 0);
+        let key = eval_key(&state, 0).0;
         seen.insert(mark(&key));
         // One bit, then the same bit of two words: what a sum of the words
         // each times a constant would confuse for the highest bits.
@@ -205,44 +188,20 @@ fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
     }
 }
 
-#[cfg(feature = "analysis")]
 #[test]
-fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms() {
-    use crate::eval::whole::{cut_threat, eval_with, kill_threat, over};
-    use crate::eval::WEIGHTS;
-    // E222: the terms that earned nothing beside the networks. The weighted
-    // ones: the towers, the standing threat, the debt, the shape, the idle
-    // units, the mines, and the two that were already off.
-    let mut kept = WEIGHTS;
-    for dropped in [4, 6, 7, 8, 10, 12, 15, 16] {
-        kept[dropped] = 0;
-    }
+fn the_hand_made_share_is_the_evaluation_without_its_threats() {
     let mut compared = 0;
-    let mut differ = 0;
     for state in games() {
         let me = state.to_act();
-        let (margins, reaches) = margins_and_reaches(&state);
+        let (_, margins, reaches) = NET.with(|net| net.points(&state));
         if state.outcome().is_some()
             || takes_hq_now(&state, margins[0])
             || threatens_hq(&state, margins[1])
         {
             continue;
         }
-        // Those without a weight: the level-1 units over the limit, and the
-        // threats of cuts and of kills.
-        let ours = reaches[1] & state.active(me);
-        let theirs = reaches[0] & state.active(1 - me);
-        let dropped = over(&state, 1 - me) - over(&state, me)
-            + cut_threat(&state, me, ours, theirs)
-            + kill_threat(&state, me, ours, theirs);
-        let share = eval_beside(&state, me, margins, reaches);
-        assert_eq!(share, eval_with(&state, me, &kept) - dropped);
+        assert_eq!(eval_beside(&state, me, margins, reaches), eval(&state, me));
         compared += 1;
-        differ += usize::from(share != eval_with(&state, me, &WEIGHTS));
     }
-    assert!(
-        differ > 20,
-        "{differ} positions where a dropped term counts"
-    );
     assert!(compared > 50, "{compared} positions compared");
 }

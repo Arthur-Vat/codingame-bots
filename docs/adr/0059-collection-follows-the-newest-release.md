@@ -1,6 +1,6 @@
 # 0059. The CodinGame collection follows the newest release
 
-- Status: accepted (owner, 2026-11-13); decision 2 superseded by [0077](0077-codingame-games-collected-by-hand.md)
+- Status: accepted (owner, 2026-11-13)
 - Date: 2026-11-13
 - Completes: [0058](0058-codingame-collection-on-github-actions.md), decision 1
 - Scope: framework

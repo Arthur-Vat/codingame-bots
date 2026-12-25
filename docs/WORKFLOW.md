@@ -14,7 +14,7 @@ How the owner and Claude work together. The owner spends a few hours a week deci
 
 ## A round of work
 
-The owner starts each round in the conversation. No scheduled session runs ([ADR 0033](adr/0033-no-daily-scheduled-session.md)), except the weekly league pull request ([ADR 0051](adr/0051-weekly-league-pull-request.md)). Our CodinGame games are fetched after each submission ([ADR 0077](adr/0077-codingame-games-collected-by-hand.md)) by a GitHub workflow with a token the owner stored ([ADR 0058](adr/0058-codingame-collection-on-github-actions.md)).
+The owner starts each round in the conversation. No scheduled session runs ([ADR 0033](adr/0033-no-daily-scheduled-session.md)), except the weekly league pull request ([ADR 0051](adr/0051-weekly-league-pull-request.md)). The daily collection of CodinGame games ([ADR 0057](adr/0057-daily-collection-of-codingame-games.md)) runs as a GitHub workflow with a token the owner stored, not as a session ([ADR 0058](adr/0058-codingame-collection-on-github-actions.md)).
 
 For bot strength, a round looks like this (about one to two hours of the owner's time):
 
@@ -60,7 +60,7 @@ The rules are in [ADR 0012](adr/0012-evaluation.md).
 
    *Optional, for a candidate aimed at zasmu (A Code of Ice and Fire):* a test day ([ADR 0067](adr/0067-zasmu-test-days.md)), on the owner's approval of that candidate in the conversation.
    - Push the candidate's bundle in a commit. Then, early in the UTC day, dispatch `codingame-collect.yml` with `candidate_commit` (the full SHA), `candidate_path` (the bundle's path in it) and `candidate_name` (the experiment's name) (skill `collect-games`).
-   - The day's 500 games against zasmu are 250 maps played by the candidate and the release in turn, stored under the candidate's name.
+   - The day's 500 games against zasmu become 250 maps played by the candidate and the release in turn, stored under the candidate's name.
    - When the batch is done, `ice-and-fire-review codingame-test-day --data DIR --batch NAME` prints the land at game turn 14 and the win rate of each, and their difference over the maps both played, with 95% intervals.
    - Record the result in the journal entry, whether the candidate goes on or not: a test day never accepts a candidate, the SPRT does.
 

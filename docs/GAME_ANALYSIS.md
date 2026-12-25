@@ -108,16 +108,16 @@ Records are not stored: they are rebuilt from the logs, so a fix in a conversion
 
 ## Fetching and playing
 
-### The collection
+### The scheduled collection
 
-The workflow `codingame-collect.yml` runs by hand, once a submission's ranking has ended and before the next submission ([ADR 0077](adr/0077-codingame-games-collected-by-hand.md)), with a token the owner stored ([ADR 0058](adr/0058-codingame-collection-on-github-actions.md)). It fetches our new ranking games, pushes them to `claude/codingame-games` and writes a job summary.
+The workflow `codingame-collect.yml` runs every 3 hours with a token the owner stored ([ADR 0058](adr/0058-codingame-collection-on-github-actions.md)):
 
-With its input `test_games`, on the owner's word, it also:
+1. fetches our new ranking games;
+2. replays, with the newest release, those where zasmu had the first seat ([ADR 0061](adr/0061-daily-collection-against-zasmu.md));
+3. plays the day's batch: up to 500 test games of the newest release against zasmu, the first 50 on `games/ice-and-fire/codingame-seeds-50.txt`, the rest on fresh random maps drawn when the batch is made (`--fresh-maps`, [ADR 0063](adr/0063-fresh-maps-and-copies-left-out.md)). It leaves 100 of the 600 test games of 24 hours to the owner, stops before the job's time runs out and resumes the same batch run after run;
+4. pushes to `claude/codingame-games` and writes a job summary.
 
-1. replays, with the newest release, the ranking games where zasmu had the first seat ([ADR 0061](adr/0061-daily-collection-against-zasmu.md));
-2. plays the day's batch: up to 500 test games of the newest release against zasmu, the first 50 on `games/ice-and-fire/codingame-seeds-50.txt`, the rest on fresh random maps drawn when the batch is made (`--fresh-maps`, [ADR 0063](adr/0063-fresh-maps-and-copies-left-out.md)). It leaves 100 of the 600 test games of 24 hours to the owner, and stops before the job's time runs out or when `main` has a newer release ([ADR 0059](adr/0059-collection-follows-the-newest-release.md)); another run of the same day resumes the batch.
-
-Token setup: [CODINGAME.md](CODINGAME.md), "The collection's token". Checks: skill `collect-games`.
+A batch also stops when `main` has a newer release, and the Release workflow starts a run with it ([ADR 0059](adr/0059-collection-follows-the-newest-release.md)). Token setup: [CODINGAME.md](CODINGAME.md), "The collection's token". Checks: skill `collect-games`.
 
 ### scripts/codingame.sh
 
@@ -150,7 +150,7 @@ A shell script with `curl` and `jq`. The token is read from `~/.config/codingame
 - K is still the number of maps: each is played by the release and by the candidate (any `.rs` file, sent unchanged), the release first on even map indexes and the candidate first on odd ones. So 2 K games per opponent.
 - The name may not be the release's or look like `GAME-vNNN`. Another file under a stored name is refused (exit 2). A batch resumes only with the same candidate (name and SHA-256). Totals are split by bot.
 - Its index lines carry the candidate's name as `release`, so release analyses leave them out.
-- `--candidate-of-the-day` (the workflow's runs with `test_games`) resumes today's unfinished test day of this release and opponents instead of the normal batch.
+- `--candidate-of-the-day` (the scheduled runs) resumes today's unfinished test day of this release and opponents instead of the normal batch.
 - `ice-and-fire-review codingame-test-day --data DIR --batch NAME [--turn 14] [--resamples 10000] [--seed 1]` prints each bot's results and land at that turn, and paired differences over the maps both played, with 95% intervals.
 
 **replay.**
