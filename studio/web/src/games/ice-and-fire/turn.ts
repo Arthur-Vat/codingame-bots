@@ -59,6 +59,12 @@ export const TRAIN_COST: Record<Level, number> = { 1: 10, 2: 20, 3: 30 };
 export const UPKEEP: Record<Level, number> = { 1: 1, 2: 4, 3: 20 };
 export const BUILD_COST = 15;
 
+/** What a seat's units cost it a turn: only those on an active cell are paid. */
+export const upkeepOf = (frame: IceAndFireFrame, seat: Seat): number =>
+  frame.units
+    .filter((unit) => unit.owner === seat && frame.active[unit.y]?.[unit.x] === true)
+    .reduce((sum, unit) => sum + UPKEEP[unit.level], 0);
+
 export type ListAction =
   | { type: 'add'; text: string; refused?: readonly number[] }
   | { type: 'delete'; key: number }

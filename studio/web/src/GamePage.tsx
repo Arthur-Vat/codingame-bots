@@ -30,6 +30,7 @@ import {
   renderers,
   resultDetailFor,
   seatAvatars,
+  seatCards,
   seatNamesFor,
   seatStats,
   turnCounters,
@@ -521,6 +522,7 @@ export function GamePage({
   const counter =
     countedFrame === undefined ? null : (ownEntry(turnCounters, gameId)?.(countedFrame) ?? null);
   const Avatar = ownEntry(seatAvatars, gameId);
+  const Card = ownEntry(seatCards, gameId);
   const strip = (seat: number) => (
     <PlayerStrip
       gameId={gameId}
@@ -530,6 +532,9 @@ export function GamePage({
       running={clockSeat}
       stats={statsOf(seat)}
       avatar={Avatar === undefined ? undefined : <Avatar seat={seat} />}
+      Card={Card}
+      frame={frame}
+      interactive={playable}
     />
   );
   const page = (

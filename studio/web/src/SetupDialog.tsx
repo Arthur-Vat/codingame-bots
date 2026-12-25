@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import { CloseIcon } from './Icons';
 import { keepInside } from './keepInside';
 import { SeatMark } from './Marks';
@@ -207,7 +207,8 @@ export function SetupDialog({
     if (!busy) onClose();
   }, [busy, onClose]);
 
-  useEffect(() => {
+  // Before the menu is painted: a key pressed as soon as it shows must count.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close();
     };
