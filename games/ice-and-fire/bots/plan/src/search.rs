@@ -30,7 +30,7 @@
 //! before the hard limit, and if it then scores lower, the next best is
 //! checked in turn.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 use std::time::{Duration, Instant};
@@ -44,6 +44,7 @@ use ice_and_fire_tactics::cut::FxHasher;
 use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, generate_with, xy, Action, CUT_LENGTH, MACRO_CUTS};
+use crate::eval::eval_words;
 use crate::net;
 
 #[cfg(feature = "analysis")]
@@ -203,6 +204,8 @@ const VERIFY: bool = true;
 #[derive(Clone)]
 struct Reply {
     commands: Vec<Command>,
+    /// The [`key`] of its commands.
+    key: u64,
     damage: i64,
 }
 
@@ -240,6 +243,30 @@ struct Search {
     prey: Vec<(usize, i64)>,
     /// The memory's reply that refuted the plan rated last ([`KILLER_FIRST`]).
     killer: Cell<usize>,
+    /// Tells this search's entries of [`RATINGS`] from the others': a reply
+    /// names units by numbers that another search may give to others.
+    salt: u64,
+}
+
+/// The slots of [`RATINGS`], a power of two.
+const RATED: usize = 1 << 14;
+
+thread_local! {
+    /// The scores of our plans after a reply, by the plan's end and the reply:
+    /// 7 in 10 of those asked are known, and playing a reply again to find its
+    /// score by the position took an eighth of the time (E222). With each,
+    /// whether it is exact ([`net::score_between`]).
+    static RATINGS: RefCell<Vec<(u64, i64, bool)>> = RefCell::new(vec![(0, 0, false); RATED]);
+    /// The searches of this turn so far.
+    static SEARCHES: Cell<u64> = const { Cell::new(0) };
+}
+
+/// A new search's `salt`.
+fn salt() -> u64 {
+    SEARCHES.with(|searches| {
+        searches.set(searches.get() + 1);
+        searches.get().wrapping_mul(0xd6e8_feb8_6659_fd93)
+    })
 }
 
 /// E145: the share, in percent, of the training cost (10 a level) of the
@@ -450,33 +477,36 @@ impl Search {
         if memory.is_empty() {
             net::follow(usize::MAX);
             let bound = bound.saturating_sub(credit);
-            return net::score_between(&after_turn(end), self.me, bound, i64::MAX)
-                .saturating_add(credit);
+            let (value, _) = net::score_between(&after_turn(end), self.me, bound, i64::MAX);
+            return value.saturating_add(credit);
         }
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
-        let turn = after_turn(end);
-        if KILLER_FIRST {
-            let first = self.killer.get().min(memory.len() - 1);
-            let order =
-                std::iter::once(first).chain((0..memory.len()).filter(move |&i| i != first));
-            for index in order {
-                net::follow(index);
-                let after = then_reply(&turn, &memory[index].commands);
-                worst = worst.min(net::score_between(&after, self.me, bound, worst));
-                if worst <= bound {
-                    self.killer.set(index);
-                    break;
-                }
-            }
+        let mut turn = None;
+        let plan = self.salt ^ net::mark(&eval_words(end, self.me));
+        let first = if KILLER_FIRST {
+            self.killer.get().min(memory.len() - 1)
         } else {
-            for (index, reply) in memory.iter().enumerate() {
+            0
+        };
+        let order = std::iter::once(first).chain((0..memory.len()).filter(|&i| i != first));
+        for index in order {
+            let reply = &memory[index];
+            let key = (plan ^ reply.key).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+            let slot = (key >> 32) as usize % RATED;
+            let (known, mut value, whole) = RATINGS.with(|ratings| ratings.borrow()[slot]);
+            if known != key || !(whole || net::settles(value, bound, worst)) {
                 net::follow(index);
-                let after = then_reply(&turn, &reply.commands);
-                worst = worst.min(net::score_between(&after, self.me, bound, worst));
-                if worst <= bound {
-                    break;
-                }
+                let turn = turn.get_or_insert_with(|| after_turn(end));
+                let after = then_reply(turn, &reply.commands);
+                let whole;
+                (value, whole) = net::score_between(&after, self.me, bound, worst);
+                RATINGS.with(|ratings| ratings.borrow_mut()[slot] = (key, value, whole));
+            }
+            worst = worst.min(value);
+            if worst <= bound {
+                self.killer.set(index);
+                break;
             }
         }
         worst.saturating_add(credit)
@@ -653,6 +683,7 @@ impl Search {
             root_actions: None,
             prey: Vec::new(),
             killer: Cell::new(0),
+            salt: 0,
         };
         let plan = theirs.climb(next, &[], &[], true);
         let mut banned: Vec<u64> = plan.first.into_iter().collect();
@@ -687,7 +718,12 @@ impl Search {
             .into_iter()
             .map(|commands| {
                 let damage = self.value(&then_reply(&turn, &commands)) - base;
-                Reply { commands, damage }
+                let key = key(&commands);
+                Reply {
+                    commands,
+                    key,
+                    damage,
+                }
             })
             .collect()
     }
@@ -1051,6 +1087,8 @@ fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
 /// The commands to play in `state` for the player to act, within `limit`.
 pub fn think(state: &State, limit: Limit) -> Thought {
     net::start();
+    RATINGS.with(|ratings| ratings.borrow_mut().fill((0, 0, false)));
+    SEARCHES.with(|searches| searches.set(0));
     think_in(state, limit, Some(LEAN_DEPTH))
 }
 
@@ -1087,6 +1125,7 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
             Vec::new()
         },
         killer: Cell::new(0),
+        salt: salt(),
     };
     let mut memory = Vec::new();
     let mut plans: Vec<Plan> = Vec::new();

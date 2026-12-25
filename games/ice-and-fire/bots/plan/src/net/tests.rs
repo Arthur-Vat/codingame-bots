@@ -137,7 +137,7 @@ fn a_score_out_of_its_bounds_may_be_one_networks() {
         // far from.
         for (low, high) in [(whole + 100, i64::MAX), (i64::MIN, whole - 100)] {
             forget();
-            let value = score_between(&state, 0, low, high);
+            let (value, _) = score_between(&state, 0, low, high);
             alone += usize::from(value != whole);
             assert!(value == whole || value <= low - SURE || value >= high.saturating_add(SURE));
             assert_eq!(score(&state, 0), whole);

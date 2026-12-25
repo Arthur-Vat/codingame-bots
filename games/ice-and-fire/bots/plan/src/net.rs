@@ -235,7 +235,7 @@ pub fn follow(index: usize) {
 /// 64 bits that stand for everything a score reads of a position ([`eval_words`]):
 /// two positions share them by accident about once in 10^19. They take the
 /// place of the key itself, whose 360 bytes an entry the caches cannot hold.
-fn mark(key: &[u64; KEY_WORDS]) -> u64 {
+pub fn mark(key: &[u64; KEY_WORDS]) -> u64 {
     const STEP: u64 = 0x9e37_79b9_7f4a_7c15;
     let mut salt = 0u64;
     let mut sum = 0u64;
@@ -529,7 +529,13 @@ const SURE: i64 = 20;
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
-    score_between(state, seat, i64::MIN, i64::MAX)
+    score_between(state, seat, i64::MIN, i64::MAX).0
+}
+
+/// Whether the first network's guess `value` is far enough out of `low` and
+/// `high` to stand for the score.
+pub fn settles(value: i64, low: i64, high: i64) -> bool {
+    value <= low.saturating_sub(SURE) || value >= high.saturating_add(SURE)
 }
 
 /// The score for `seat` of `state`, the start of a turn: the networks', and
@@ -537,19 +543,19 @@ pub fn score(state: &State, seat: usize) -> i64 {
 /// ([`WIN_NOW`]) and its own that the other could take if it passed (`WIN / 2`
 /// less, as in `ice_and_fire_tactics::eval::evaluate`). When one network says
 /// that it is far below `low` or above `high`, that network's score stands for
-/// the mean of all: the search only needs to know on which side it is (E222).
-pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> i64 {
+/// the mean of all, and the second result is false: the search only needs to
+/// know on which side it is (E222).
+pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, bool) {
     match state.outcome() {
-        Some(Outcome::Win(winner)) => return if winner == seat { WIN } else { -WIN },
-        Some(Outcome::Draw) => return 0,
+        Some(Outcome::Win(winner)) => return (if winner == seat { WIN } else { -WIN }, true),
+        Some(Outcome::Draw) => return (0, true),
         None => {}
     }
-    let far = |value: i64| value <= low.saturating_sub(SURE) || value >= high.saturating_add(SURE);
     let key = mark(&eval_words(state, seat));
     let slot = (key as usize) & (SLOTS - 1);
     let (k, value, whole) = SCORES.with(|scores| scores.borrow()[slot]);
-    if k == key && (whole || far(value)) {
-        return value;
+    if k == key && (whole || settles(value, low, high)) {
+        return (value, whole);
     }
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
@@ -576,10 +582,12 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> i64 {
             -points - beside
         }
     };
-    let (points, whole) = points(state, (margins, reaches), |points| far(ours(points)));
+    let (points, whole) = points(state, (margins, reaches), |points| {
+        settles(ours(points), low, high)
+    });
     let value = ours(points);
     SCORES.with(|scores| scores.borrow_mut()[slot] = (key, value, whole));
-    value
+    (value, whole)
 }
 
 #[cfg(test)]
