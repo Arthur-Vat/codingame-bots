@@ -1072,7 +1072,7 @@ impl Search {
                 break;
             }
             for (rank, &index) in candidates.iter().enumerate() {
-                let mut state = plans[index].end.clone();
+                let mut state = after_turn(&plans[index].end);
                 let mut score = 0;
                 for turn in 0..=turns {
                     match state.outcome() {
