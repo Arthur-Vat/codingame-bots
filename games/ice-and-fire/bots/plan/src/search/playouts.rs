@@ -223,7 +223,7 @@ pub fn run(args: &[String]) -> Result<String, String> {
     let settings = Settings { seed, tries, sure };
     let end = Instant::now() + Duration::from_secs_f64(minutes * 60.0);
     let file = std::fs::File::create(&path).map_err(|err| format!("{path}: {err}"))?;
-    let file = Mutex::new(std::io::BufWriter::new(file));
+    let file = Mutex::new(file);
     let (games, played) = (AtomicU64::new(0), AtomicU64::new(0));
     let work = || -> Result<u64, String> {
         let mut written = 0;
@@ -239,6 +239,7 @@ pub fn run(args: &[String]) -> Result<String, String> {
                 }
             }
             let mut file = file.lock().map_err(|_| "a thread panicked")?;
+            // Unbuffered, so that a run stopped early keeps its whole games.
             file.write_all(&bytes)
                 .map_err(|err| format!("{path}: {err}"))?;
         }
@@ -258,8 +259,6 @@ pub fn run(args: &[String]) -> Result<String, String> {
         }
         Ok(())
     })?;
-    let mut file = file.into_inner().map_err(|_| "a thread panicked")?;
-    file.flush().map_err(|err| format!("{path}: {err}"))?;
     let (games, played) = (games.into_inner(), played.into_inner());
     Ok(format!(
         "{games} games, {played} playouts, {positions} positions\n"
