@@ -75,6 +75,14 @@ against those four (157 games, 57 lost), every loss a captured HQ:
 - Most lost games slip away: in 42 of 57 the score's largest fall, at turns 7 to 15, came
   at our own next search, not from a reply we had not seen.
 - 52 cuts took 10 cells or more before the last strike. 17 of them, in 13 games, were
-  worse than the search expected by 50 points or more, and 16 of those began with moves.
+  worse than the search expected by 50 points or more. 7 of the 17 needed the moves that
+  came first. Several others struck in two places at once, which the cut finder never
+  tries: its chains of trainings always touch.
 - On 22% of v051's turns 8 to 16 the look-ahead was skipped with 3 to 12 ms left: it needs
   about 12 ms, or does nothing.
+
+## What more time for the look-ahead is worth
+
+The deep step always run, with 100 or 400 ms more for it alone, over v051 (run
+51755409839, 800 pairs each, no fault): **+10.4 [-4.9, +25.8]** and **+41.5 [+25.8,
++57.2]**. Not a bot to submit: a measure of what a faster search could bring.
