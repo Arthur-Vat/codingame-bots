@@ -85,6 +85,23 @@ In v052, a large network of 512 units that sees both sides makes a try 18% longe
 
 The rest is level or worse than v052's value, and the terms of the hand-made evaluation are each at their best as they are. 40% more time is worth 13.0 ± 3.2: a slower, better network is cheap. Better networks need less of the hand-made evaluation, and the trend goes on past the values tried, so five bots play v052, 2,000 pairs each: 25% (**hl25**), 12% (**hl12**) and none (**hl0**) after turn 8, none in the whole game (**hz**, 2,500 characters less), and **hs**, hl25 with a line of 2 turns, 14 cuts at the first step and 7 at the others.
 
+## Should the position say where the time goes?
+
+The owner's question (2026-12-25): could a network, or rules, plan the search from the position, for instance more on our turn or more on the opponent's replies? On 3,823 turns of 262 self-play games (branch `claude/ice-and-fire-e224-ways`), the same position was searched six ways, twice each. Each plan was then judged by a search of the opponent's of 150 ms, one for each time. Win chance a turn over v052's way, in %:
+
+| Way | Gain | Another plan |
+|---|---|---|
+| Placebo (a weight changed by 2%) | -0.07 [-0.18, +0.04] | 43% |
+| More on our plans (95% of the time, weak plans dropped sooner) | -0.55 [-0.74, -0.37] | 56% |
+| More on the replies (3 climbs, 6 cuts) | -0.06 [-0.20, +0.07] | 56% |
+| More on the look-ahead (half the time) | +0.01 [-0.11, +0.11] | 38% |
+| Twice the time | **-0.11 [-0.26, +0.04]** | 53% |
+| The best of the four at 45 ms, told by one judge, valued by the other | +0.42 [+0.32, +0.54] | |
+| The same with the placebo alone: chance | +0.02 [-0.02, +0.07] | |
+| Told by a model of the position (trees on 13 numbers), on games it did not see | -0.04 [-0.15, +0.06] | 81% |
+
+The position does not say which way is best. The ways do find plans of different worth, so choosing among the plans found looked like the thing to learn. But the judge fails a test: it does not see that twice the time finds better plans, though 40% more time is worth 13.0 ± 3.2 Elo in games. What it sees may not be strength, and nothing is to be taught by it before a judge passes. Being measured: the plans of 11, 22, 45, 90 and 180 ms, valued by searches of 150 and 600 ms, by games of 6 and 12 half-turns and by whole games (mode `judges` of that branch).
+
 ## The losses of v052 on CodinGame
 
 `codingame-surprise` on the 160 ranking games, judged by v052's own search: 143 of 1,786 normal plies (8.0%) end 50 points or more below the worst reply modeled, 39 (2.2%) lose ten cells or more as foreseen, 2 threats on our HQ were not foreseen. The scale of the score changed with the networks, so the row does not compare with those of older releases.
