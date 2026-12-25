@@ -151,7 +151,7 @@ pub fn variant_code() -> u64 {
 }
 
 /// What the variant of this thread removes from the score of `seat` in a
-/// game that is not over; `crate::eval::eval` subtracts it.
+/// game that is not over; `crate::eval::whole::eval` subtracts it.
 pub fn removed(state: &State, seat: usize) -> i64 {
     match VARIANT.with(Cell::get) {
         Variant::Full => 0,

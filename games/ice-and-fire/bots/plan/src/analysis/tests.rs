@@ -5,7 +5,7 @@ use ice_and_fire_referee::League as RefereeLeague;
 use ice_and_fire_tactics::chain::cost_to;
 use ice_and_fire_tactics::eval::{evaluate, WIN};
 
-use crate::eval::whole::{eval, over, strong_units};
+use crate::eval::whole::eval;
 
 use super::*;
 
@@ -315,6 +315,7 @@ fn speed_writes_answers_that_it_then_expects() {
 /// E185's points for a win now, E196's cut threat and E199's kill threat
 /// and threats of the side not to act.
 fn unweighted(state: &State, seat: usize) -> i64 {
+    use crate::eval::whole::*;
     use crate::eval::*;
     let movers = [
         movers_from(state, seat, MARGIN_MOVER_LEVEL),
