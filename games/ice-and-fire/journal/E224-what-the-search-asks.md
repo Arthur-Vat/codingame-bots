@@ -27,6 +27,18 @@ So far a network learns the positions that games go through. The search asks it 
 - `playouts --leaves 1` of the bot writes, for each search of its games, 16 of the positions it asked the score of. They have no result: only networks already trained say what they are worth.
 - `fit --leaves SHARE --apart WEIGHT` makes that share of a step's positions such leaves, and adds the loss of how the 16 of a search compare, without what they are all off by.
 
+Five trainings that differ in nothing else (run 51833953104: 256 units from one side, 27,500 steps, seed 71, taught by q51, q52 and q53; the leaves of 1.7 million searches, run 51825343198):
+
+| Training | n0 | n40 |
+|---|---|---|
+| Control | 0.4545 | 0.4548 |
+| 30% of leaves | 0.4545 | 0.4552 |
+| 30% of leaves, how they compare counting 4 times | 0.4540 | 0.4549 |
+| 60% of leaves, how they compare counting 4 times | 0.4546 | 0.4553 |
+| The newer bot's games alone in place of the older ones | 0.4542 | 0.4557 |
+
+All within what the seed alone changes (about 0.001). **Dropped:** as with more games, what these networks lack is not positions to learn from. The flags stay, off by default.
+
 ## Twice the parts in the cells' weights
 
 A network's weights for each bitboard and cell are sums of 8 products. With 16 (run 51820523301; 256 units, taught, 27,500 steps): 0.4547, 0.4541, against 0.4555, 0.4555 with 8. A gain about as small as what the seed changes, for twice the characters: dropped.
