@@ -1,2 +1,1 @@
-runs=51714087674,51674156736 --units 256 --steps 27500 --seed 1
-runs=51714087674,51674156736 --units 256 --steps 27500 --seed 2 --decay 0.03
+runs=51714087674,51674156736 --units 256 --steps 27500 --seed 1 --decay 0.03
