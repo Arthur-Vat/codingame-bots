@@ -104,16 +104,25 @@ against them, won of played (submissions 42094365 and 42098421):
 | v049 | 11 of 24 | 14 of 26 | 11 of 17 | 99 of 110 |
 | v050 | 12 of 22 | 12 of 18 | 7 of 12 | 100 of 108 |
 
-It plays more like us than the others do. Share of its turns where it plays exactly
-the move v050's search picks, and by how many points that search prefers its own
-move (mean; `codingame-judge`, 300 tries, 54 to 96 turns a cell):
+It is not a copy of v046 to v050, asked by the owner since the repository is public.
+Share of a player's turns where it plays exactly the move a release's search picks
+(`codingame-judge`, 300 tries, 54 to 354 turns a cell):
 
-| Player | Turns 5-6 | Turns 7-8 | Turns 9-10 |
-|---|---|---|---|
-| testing_llm | 27%, 2 | 21%, 7 | 8%, 18 |
-| zasmu | 18%, 6 | 3%, 15 | 7%, 33 |
-| Yizhi1026 | 19%, 5 | 10%, 9 | 2%, 18 |
-| FrancoisB | 22%, 7 | 4%, 23 | 4%, 35 |
+| Player | Search | Turns 5-6 | Turns 7-8 | Turns 9-10 |
+|---|---|---|---|---|
+| v049 | its own | 62% | 51% | 44% |
+| v050 | its own | 47% | 42% | 46% |
+| v049 | v050's | 27% | 19% | 22% |
+| testing_llm | v050's | 27% | 21% | 8% |
+| testing_llm | v046's to v049's | 20 to 29% | 4 to 13% | 3 to 10% |
+| zasmu | v050's | 18% | 3% | 7% |
+| Yizhi1026 | v050's | 19% | 10% | 2% |
+
+It sends a number with each move, which looks like its own score. At turns 5 to 7
+that number follows v050's score of the same move loosely (rank correlation 0.44
+[0.30, 0.58], 135 moves), v049's hardly (0.06 [-0.13, 0.25]); our v049 and v050
+follow each other at 0.72 [0.61, 0.80]. Its first turns are not ours either. This
+does not tell whether it took ideas from here.
 
 The 23 lost games against it part where the others do: level at turn 8 (27 cells
 against 31, 28 against 30 in the games won), 37 against 44 at turn 12; 16 are
