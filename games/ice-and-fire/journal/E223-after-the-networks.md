@@ -751,8 +751,10 @@ Batch 13 (run 51801075662, 110,000 steps, not taught). Error on pairs of plans, 
 | the mean of thirteen networks | 0.4509 | 0.4514 |
 | **q52, 512 units, decay 0.03** | **0.4501** | **0.4500** |
 | **q53, 512 units, decay 0.1, half on newer games** | **0.4501** | **0.4511** |
+| q51, 512 units, decay 0.1 | 0.4509 | 0.4502 |
 | tf6 and q52 | 0.4495 | 0.4491 |
 | q52 and q53 | 0.4487 | 0.4491 |
+| q51, q52 and q53 | 0.4487 | 0.4487 |
 
 One large network does better than thirteen smaller ones, so "how far the networks can still go" above was wrong: the size was the limit, once the decay is strong
 enough and the training long enough. The short trainings of 512 units had hidden it (0.4592), and so had the one of 55,000 steps.
