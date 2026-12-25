@@ -49,6 +49,8 @@ const GLOBALS: usize = 11;
 const HIDDEN: usize = 88;
 /// The same in the wide network.
 const WIDE: usize = 256;
+/// Those whose sums are kept in registers at once.
+const PART: usize = 64;
 /// The pairs of the second layer, whose twins have the same weights with the
 /// first layer's twins swapped.
 const DENSE: usize = 16;
@@ -467,7 +469,7 @@ impl<const H: usize> Net<H> {
     /// The network's output for the bitboards `new` and the numbers
     /// `numbers`, from the position `last`, which becomes this one. `at` is
     /// the place of the turn in the bias.
-    fn output(
+    fn output<const B: usize>(
         &self,
         last: &mut Last<H>,
         (new, numbers): (&[Bits; PLANES], &[f32; GLOBALS]),
@@ -476,34 +478,39 @@ impl<const H: usize> Net<H> {
         // Seat 1 sees the map from the other corner.
         let turned = if me == 1 { CELLS - 1 } else { 0 };
         let seen = |cell: usize| turned.abs_diff(cell);
-        // Copies that the compiler keeps in registers.
-        let [mut one, mut other] = last.sums;
-        for ((old, new), rows) in last
-            .planes
-            .iter()
-            .zip(new)
-            .zip(self.cells.chunks_exact(CELLS))
-        {
-            for_each(new.and_not(*old), |cell| {
-                let cell = seen(cell);
-                for (sum, weight) in one.iter_mut().zip(&rows[cell].0) {
-                    *sum = sum.wrapping_add(*weight);
-                }
-                for (sum, weight) in other.iter_mut().zip(&rows[mirror(cell)].0) {
-                    *sum = sum.wrapping_add(*weight);
-                }
-            });
-            for_each(old.and_not(*new), |cell| {
-                let cell = seen(cell);
-                for (sum, weight) in one.iter_mut().zip(&rows[cell].0) {
-                    *sum = sum.wrapping_sub(*weight);
-                }
-                for (sum, weight) in other.iter_mut().zip(&rows[mirror(cell)].0) {
-                    *sum = sum.wrapping_sub(*weight);
-                }
-            });
+        for block in 0..H / B {
+            // Copies that the compiler keeps in registers.
+            let [mut one, mut other] = last.sums.each_ref().map(|sums| sums.as_chunks::<B>().0[block]);
+            for ((old, new), rows) in last
+                .planes
+                .iter()
+                .zip(new)
+                .zip(self.cells.chunks_exact(CELLS))
+            {
+                let row = |cell: usize| &rows[cell].0.as_chunks::<B>().0[block];
+                for_each(new.and_not(*old), |cell| {
+                    let cell = seen(cell);
+                    for (sum, weight) in one.iter_mut().zip(row(cell)) {
+                        *sum = sum.wrapping_add(*weight);
+                    }
+                    for (sum, weight) in other.iter_mut().zip(row(mirror(cell))) {
+                        *sum = sum.wrapping_add(*weight);
+                    }
+                });
+                for_each(old.and_not(*new), |cell| {
+                    let cell = seen(cell);
+                    for (sum, weight) in one.iter_mut().zip(row(cell)) {
+                        *sum = sum.wrapping_sub(*weight);
+                    }
+                    for (sum, weight) in other.iter_mut().zip(row(mirror(cell))) {
+                        *sum = sum.wrapping_sub(*weight);
+                    }
+                });
+            }
+            for (sums, part) in last.sums.iter_mut().zip([one, other]) {
+                sums.as_chunks_mut::<B>().0[block] = part;
+            }
         }
-        last.sums = [one, other];
         last.planes = *new;
         let mut base = self.base;
         for (number, row) in numbers.iter().zip(&self.globals) {
@@ -635,14 +642,14 @@ fn points(
             // The mean of the networks asked so far, after each.
             let mut means = [0.0; NETS];
             for (index, net) in nets.iter().enumerate() {
-                sum += net.output(&mut last.others[index], seen, (me, at));
+                sum += net.output::<HIDDEN>(&mut last.others[index], seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
                 let guess = points(means[index] + last.gaps[index]);
                 if enough(guess, SURE[index]) {
                     return (guess, false);
                 }
             }
-            sum += wide.output(&mut last.wide, seen, (me, at));
+            sum += wide.output::<PART>(&mut last.wide, seen, (me, at));
             let mean = sum / (NETS + 1) as f32;
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)
