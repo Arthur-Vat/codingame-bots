@@ -7,7 +7,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 ## Waiting for the owner
 
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
-- **Merge of [#534](https://github.com/Arthur-Vat/codingame-bots/pull/534)** (studio test on any map; reviewed, green) **and [#535](https://github.com/Arthur-Vat/codingame-bots/pull/535)** (CodinGame games collected by hand, in review).
+- **Merge of [#534](https://github.com/Arthur-Vat/codingame-bots/pull/534)** (studio test on any map; reviewed, green) **and [#535](https://github.com/Arthur-Vat/codingame-bots/pull/535)** (CodinGame games collected by hand; reviewed, green).
 
 ## In progress
 
@@ -15,7 +15,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 - **E219, v048:** still to run, its report against v046 and v045 (ADR 0073 decision 2): `g2` = 1d70bc191 and v047 = 18cacef51, 4,000 pairs each, seed 21901, from `claude/ice-and-fire-e219-variants`.
 - **E221, v050** (#532, merged): 2nd of 106 on CodinGame, score 36.72 (recorded in E222's branch). Its ADR 0073 report against v048 and v047 is still to run.
-- **E222, next** (`claude/ice-and-fire-e222-own-games`; its entry holds every result; the variants are on `claude/ice-and-fire-e222-variants`): over v050, the mean of a wide network and a normal one, each at its own width, gives +67.9 [+57.2, +78.7] (`dp`, `4ec97b301`) and +64.7 [+54.1, +75.4] (`nodp`, `d7684ca8b`); a third network adds nothing. To reach +80: the other networks asked only when the first is not sure (`gap10`, `gap20`, `m3g`: run 51726853308), a network taught by the mean of two (`taught`: 51727723710), and eight trainings on the newest bot's own games (51724744750, `batch20.txt` on `claude/ice-and-fire-e222-train`, by 07:00 UTC on 2026-12-25). Then screening, the judgement, the SPRT.
+- **E222, next** (`claude/ice-and-fire-e222-own-games`, which holds the bot and every result; variants on `claude/ice-and-fire-e222-variants`): three networks, the wide n19_4, n18_2 and the taught n19_5, asked only as far as needed, give +83.1 [+74.3, +92.0] over v050 on 3,000 pairs (`m3r`, `037140d5e`; the clean port is `b474e4f95`). Next: its judgement of 8,000 pairs when machines free up (about 07:00 UTC on 2026-12-25), unless `later` (rare actions tried last) or the new networks beat it before; then v051, its pull request, the SPRT, the submission. Running: eight trainings on the newest games (51724744750, by 07:00), three taught networks (51731599637, by 08:45), new playouts by the three-network bot (51735349539, 24 parts on 3 machines).
 - **The owner's condition, 2026-12-25** ("I'd try the last two next if relying more on the search's score helps") is answered: it does not (-6.0 ± 5.5). Fewer but stronger games, and labels averaged over several games, are left aside.
 - **Scratch, never to be merged:** `claude/ice-and-fire-e220-factors`, the generator, the trainer and the settings' games (`games/ice-and-fire/bots/datagen/`), run by the study `net` (`study.yml`; artifacts kept 7 days). To clean and bring to `main` in their own pull request.
 
