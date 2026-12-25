@@ -30,3 +30,66 @@ fn a_board_turned_twice_is_the_same() {
     assert_eq!(turned([1 << 5, 0, 0]), [0, 0, 1 << (47 - 5)]);
     assert_eq!(to_board(&to_bytes(board)), board);
 }
+
+/// Twice is no change, and the bitboards of the exchanged position are those of
+/// each side's counterpart on the turned map.
+#[test]
+fn an_exchanged_position_is_the_other_side_s_view() {
+    use crate::inputs::{numbers, planes};
+    // The bitboards of x and of y that are each other's counterpart.
+    let pairs = [
+        (1, 3),
+        (2, 4),
+        (5, 8),
+        (6, 9),
+        (7, 10),
+        (11, 12),
+        (13, 14),
+        (16, 17),
+        (18, 19),
+        (20, 21),
+        (22, 23),
+        (24, 25),
+        (26, 27),
+        (28, 29),
+        (30, 31),
+        (32, 34),
+        (33, 35),
+        (37, 38),
+        (39, 42),
+        (40, 43),
+        (41, 44),
+        (45, 46),
+        (47, 48),
+        (49, 50),
+    ];
+    let mut to: [usize; 51] = std::array::from_fn(|i| i);
+    for (a, b) in pairs {
+        (to[a], to[b]) = (b, a);
+    }
+    let turned = |board: Board| {
+        let mut out = [0; 3];
+        for cell in (0..144).filter(|cell| board[cell / 48] >> (cell % 48) & 1 == 1) {
+            let cell = 143 - cell;
+            out[cell / 48] |= 1 << (cell % 48);
+        }
+        out
+    };
+    for record in samples::records(60, 12) {
+        let exchanged = record.exchanged();
+        assert_eq!(exchanged.exchanged(), record);
+        let (ours, theirs) = (planes(&record), planes(&exchanged));
+        for plane in 0..51 {
+            assert_eq!(theirs[plane], turned(ours[to[plane]]), "{plane}");
+        }
+        let (n, m) = (numbers(&record), numbers(&exchanged));
+        assert_eq!(
+            [m[0], m[1], m[2], m[3], m[4]],
+            [n[1], n[0], n[3], n[2], n[4]]
+        );
+        assert_eq!(
+            [m[5], m[6], m[7], m[8], m[9], m[10]],
+            [1.0 - n[5], 1.0, n[8], n[7], n[10], n[9]]
+        );
+    }
+}

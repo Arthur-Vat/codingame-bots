@@ -11,7 +11,7 @@ use std::time::Instant;
 
 use cg_core::rng::Rng;
 
-use crate::net::{accumulate, forward, with_units, Shape, Weights, BLOCK};
+use crate::net::{accumulate, forward, land_len, with_units, Kind, Shape, Weights, AREAS, BLOCK};
 use crate::record::{flag, Record, BYTES};
 
 /// The log odds of a win, from the network's output, by game turn from 6 to
@@ -56,6 +56,10 @@ pub struct Settings {
     pub beside: f32,
     /// The share of its slope that a unit out of 0 to 1 learns by.
     pub leak: f32,
+    /// The share of the loss of the land predicted for each area; 0 for none.
+    pub land: f32,
+    /// How many turns ahead that land is.
+    pub ahead: u8,
     pub seed: u64,
     pub threads: usize,
 }
@@ -74,6 +78,8 @@ impl Default for Settings {
             score: 0.2,
             beside: 0.0,
             leak: 0.0,
+            land: 0.0,
+            ahead: 3,
             seed: 1,
             threads: 1,
         }
@@ -113,6 +119,84 @@ impl Teacher {
             Teacher::Old(net) => net.output(record),
         }
     }
+}
+
+/// The scores of `records` in the network's units, for `later`.
+pub fn scores(records: &[Record]) -> Vec<f32> {
+    let score = |record: &Record| f32::from(record.score.clamp(-900, 900)) / 100.0;
+    records.iter().map(score).collect()
+}
+
+/// Mixes each label with those of the later turns of its playout, on the
+/// flattened scale: `share` of the next turn's, itself so mixed, for the side to
+/// act. What a position leads to is less biased than what its search found, and
+/// blurred by less luck than the result (Sutton's TD(lambda), 1988). The label
+/// of a position where an HQ can fall, which teachers never learnt, is its
+/// search's score.
+pub fn later(labels: &mut [f32], records: &[Record], share: f32) {
+    let flat = |x: f32| (x / 3.0).tanh();
+    let side = |record: &Record| record.flags & flag::BLUE;
+    let at = |record: &Record| 2 * u32::from(record.turn) + u32::from(side(record));
+    let scores = scores(records);
+    let mut next: Option<(&Record, f32)> = None;
+    for ((label, record), score) in labels.iter_mut().zip(records).zip(scores).rev() {
+        let mut mixed = flat(if record.decided() { score } else { *label });
+        // The records of a playout follow each other, from its first turn on.
+        if let Some((after, value)) =
+            next.filter(|(after, _)| after.start == record.start && at(after) > at(record))
+        {
+            let value = if side(after) == side(record) {
+                value
+            } else {
+                -value
+            };
+            mixed = (1.0 - share) * mixed + share * value;
+        }
+        next = Some((record, mixed));
+        *label = 3.0 * mixed.clamp(-0.9999, 0.9999).atanh();
+    }
+}
+
+/// The cells of the area `area`, three rows and three columns.
+const fn area(area: usize) -> [u64; 3] {
+    let mut cells = [0; 3];
+    let mut i = 0;
+    while i < 9 {
+        let (y, x) = (area / 4 * 3 + i / 3, area % 4 * 3 + i % 3);
+        cells[y / 4] |= 1 << (12 * (y % 4) + x);
+        i += 1;
+    }
+    cells
+}
+
+/// What the side to act gains less what the other gains, as a share of each
+/// area, from the record `at` to the last one of its playout with the same side
+/// to act within `ahead` turns; none when there is no such record.
+pub fn land_after(records: &[Record], at: usize, ahead: u8) -> Option<[f32; AREAS]> {
+    let now = &records[at];
+    let side = now.flags & flag::BLUE;
+    // A playout has two records a turn at most, from its first turn on.
+    let last = records[at + 1..]
+        .iter()
+        .take(2 * usize::from(ahead))
+        .take_while(|next| {
+            next.start == now.start && next.turn >= now.turn && next.turn - now.turn <= ahead
+        })
+        .filter(|next| next.turn > now.turn && next.flags & flag::BLUE == side)
+        .last()?;
+    let held = |record: &Record, area: [u64; 3]| {
+        let boards = record.boards();
+        let count = |board: [u64; 3]| -> i32 {
+            (0..3)
+                .map(|i| (board[i] & area[i]).count_ones() as i32)
+                .sum()
+        };
+        count(boards[2]) - count(boards[3])
+    };
+    Some(std::array::from_fn(|i| {
+        let cells = area(i);
+        (held(last, cells) - held(now, cells)) as f32 / 9.0
+    }))
 }
 
 /// The mean output of `teachers` for each record.
@@ -230,7 +314,7 @@ fn split(records: &[Record]) -> (Vec<u32>, Vec<u32>) {
 
 fn measure(
     weights: &[f32],
-    units: usize,
+    (units, kind): (usize, Kind),
     records: &[Record],
     aims: Option<&[f32]>,
     aside: &[u32],
@@ -247,7 +331,7 @@ fn measure(
                     if record.decided() {
                         continue;
                     }
-                    let z = with_units!(units, H => forward::<H>(weights, record).out);
+                    let z = with_units!(units, H => forward::<H>(weights, kind, record).out);
                     mine[0] += 1.0;
                     mine[1] += f64::from(score_loss(z, record).0);
                     if record.result != 0 {
@@ -285,21 +369,25 @@ pub fn train(
     settings: &Settings,
     mut say: impl FnMut(&str),
 ) -> Result<(Weights, Measure), String> {
-    let units = weights.units;
-    let count = Shape::new(units / 2).len;
+    let (units, kind) = (weights.units, weights.kind);
+    let size = Shape::of(units / 2, kind).len;
+    // The weights that predict the land start at 0 and are dropped at the end.
+    let predicts = settings.land > 0.0;
+    let count = size + if predicts { land_len(units / 2) } else { 0 };
+    weights.values.resize(count, 0.0);
     let (train, aside) = split(records);
     if train.is_empty() || aside.is_empty() {
         return Err("too few positions".to_string());
     }
     say(&format!(
-        "{} positions to train on, {} kept aside, {units} units, {count} weights",
+        "{} positions to train on, {} kept aside, {units} units, {size} weights",
         train.len(),
         aside.len()
     ));
     let threads = settings.threads.max(1);
     let blocks = settings.batch.div_ceil(threads * BLOCK).max(1);
     let batch = blocks * threads * BLOCK;
-    let measured = |values: &[f32]| measure(values, units, records, aims, &aside, threads);
+    let measured = |values: &[f32]| measure(values, (units, kind), records, aims, &aside, threads);
     let clock = Instant::now();
     let mut mean = weights.values.clone();
     let mut adam = Adam::new(count);
@@ -333,8 +421,15 @@ pub fn train(
                                 }
                                 None => loss(z, some[i], settings),
                             };
-                            *total += with_units!(units, H =>
-                                accumulate::<H>(&values, &some, judge, gradient, settings.leak));
+                            let land = |i: usize| {
+                                let aims = if predicts {
+                                    land_after(records, drawn[i], settings.ahead)
+                                } else {
+                                    None
+                                };
+                                aims.map(|aims| (aims, settings.land))
+                            };
+                            *total += with_units!(units, H => accumulate::<H>((&values, kind), &some, judge, land, gradient, settings.leak));
                         }
                     }
                     gate.wait();
@@ -385,6 +480,7 @@ pub fn train(
         }
     });
     let measure = measured(&mean);
+    mean.truncate(size);
     weights.values = mean;
     Ok((weights, measure))
 }

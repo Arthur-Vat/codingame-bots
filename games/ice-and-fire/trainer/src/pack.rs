@@ -13,7 +13,7 @@
 use cg_pack::{in_alphabet, BASE};
 
 use crate::inputs::{GLOBALS, PLANES};
-use crate::net::{forward, with_units, Shape, Weights, BIASES, CELLS, DENSE, PAIRS, RANKS};
+use crate::net::{forward, with_units, Kind, Shape, Weights, BIASES, CELLS, DENSE, PAIRS, RANKS};
 use crate::record::Record;
 
 /// Writes numbers for the bot's `Reader`, whose models these are: a binary range
@@ -134,7 +134,7 @@ fn sizes(net: &Weights, records: &[Record]) -> Sizes {
     let mut largest = vec![0f32; pairs];
     for record in records {
         with_units!(net.units, H => {
-            let pass = forward::<H>(&net.values, record);
+            let pass = forward::<H>(&net.values, net.kind, record);
             for side in 0..2 {
                 let mut units = vec![0f32; pairs];
                 for (x, row) in pass.sums(side).zip(net.values.chunks_exact(pairs)) {
@@ -206,7 +206,7 @@ fn prune(net: &mut Weights, records: &[Record], count: usize) -> Vec<usize> {
     let mut sums = vec![[0f64; 2]; pairs];
     for record in records {
         with_units!(net.units, H => {
-            let pass = forward::<H>(&net.values, record);
+            let pass = forward::<H>(&net.values, net.kind, record);
             for side in 0..2 {
                 for (sum, x) in sums.iter_mut().zip(pass.inputs(side)) {
                     let x = f64::from(x);
@@ -274,6 +274,9 @@ pub fn write(
     records: &[Record],
     out: &mut Writer,
 ) -> Result<Weights, String> {
+    if net.kind != Kind::default() {
+        return Err("the bot does not read networks of this kind yet".to_string());
+    }
     let pairs = net.units / 2;
     let shape = Shape::new(pairs);
     let mut net = net.clone();

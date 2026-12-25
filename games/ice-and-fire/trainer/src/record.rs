@@ -32,7 +32,7 @@ pub struct Record {
     /// of the other; the active ones, of both; the occupant's number, bit by
     /// bit (1 to 3 a unit's level, 4 a tower, 5 a mine); what the side to act
     /// can take at its next turn, then the other.
-    boards: [[u8; BOARD]; BOARDS],
+    pub(crate) boards: [[u8; BOARD]; BOARDS],
     /// Both sides' gold, income, margin and largest loss to one cut, the side
     /// to act first.
     pub numbers: [i16; NUMBERS],
@@ -86,6 +86,23 @@ impl Record {
             image
         });
         Record { boards, ..*self }
+    }
+
+    /// The same position as the other side sees it, the map turned so that its
+    /// own HQ is where the side to act has its own here. Its score, its result
+    /// and what its HQ risks stay those of the side to act.
+    pub fn exchanged(&self) -> Record {
+        let [valid, spots, ox, oy, active, b0, b1, b2, rx, ry] = self.boards.map(|mut board| {
+            board.reverse();
+            board.map(u8::reverse_bits)
+        });
+        let [gx, gy, ix, iy, mx, my, cx, cy] = self.numbers;
+        Record {
+            boards: [valid, spots, oy, ox, active, b0, b1, b2, ry, rx],
+            numbers: [gy, gx, iy, ix, my, mx, cy, cx],
+            flags: self.flags ^ flag::BLUE,
+            ..*self
+        }
     }
 
     /// The record of `state`, the start of a turn, without a result yet.
