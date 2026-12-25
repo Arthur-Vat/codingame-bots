@@ -11,7 +11,7 @@ A [CodinGame game](https://www.codingame.com/multiplayer/bot-programming/a-code-
 1. **Win now.** If it can reach the enemy headquarters this turn, it does.
 2. **Search.** From the first turn on, it builds its turn action by action (move, train, build, cut), keeping what helps most, and starts again with other ideas until its time runs out (50 ms a turn, 1 second on the first).
 3. **Expect an answer.** A plan is worth what is left after the best replies it finds for the opponent.
-4. **Judge.** Three small neural networks, trained on positions from the bot's own games, score each position; the bot uses their mean.
+4. **Judge.** Two neural networks, a small one and a large one, trained on positions from the bot's own games, score each position. The small one is asked first, and alone when its answer is clear; else the bot uses their mean.
 
 The [code map](bots/plan/README.md) says where each step lives.
 
