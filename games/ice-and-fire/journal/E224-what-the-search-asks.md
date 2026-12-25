@@ -291,22 +291,26 @@ The owner asked (2026-12-25) whether something other than a greedy climb would d
 
 Today's way ends about 10 points under the best plan known (8 with 36 ms: it runs out of first actions and of commands to take out, and stops). E127 had found better-scored plans the same way with no gain in games: they beat the few replies known. The short games now search the opponent's turn after the plans they compare.
 
-**The worst reply alone hides half answers:** with two threats as bad, answering one gains nothing. A climb on the worst reply softened (`-s ln sum exp(-v / s)`, which still stops early) over today's, the plan's score being its worst reply, then its worst with a fresh search of replies:
+**The worst reply softened** (`-s ln sum exp(-v / s)`), so that answering one of two threats as bad counts: a first measure gave +5 to +6 points at 5 ms, and was wrong: today's way always ran first, with cold caches. With the caches warmed, the ways in random order and three runs each, it is below today's: over 6 points -3.7 ± 2.5 at 2.5 ms, -1.8 ± 2.5 at 5 ms, -1.6 ± 2.5 at 12 ms; against replies searched afresh, -2.4 ± 3.8, -1.0 ± 4.1 and +0.5 ± 3.3. Dropped, with no game. In the same run the random removals are at +1.6 ± 2.4 over today's at 12 ms, and nothing at 2.5 and 5 ms.
 
-| Softened over | 5 ms | 5 ms, fresh replies | 12 ms | 12 ms, fresh replies |
-|---|---|---|---|---|
-| 2 points | +6.1 ± 4.1 | +3.9 ± 4.7 | -1.3 ± 2.4 | -0.3 ± 3.4 |
-| 5 points | +4.9 ± 3.0 | +3.7 ± 4.3 | -0.8 ± 2.5 | +1.6 ± 3.2 |
-| 10 points | +5.9 ± 3.7 | +4.0 ± 4.5 | +0.9 ± 3.0 | +0.7 ± 3.2 |
-| 20 points | +0.2 ± 4.5 | +1.4 ± 5.0 | -1.6 ± 2.2 | +3.3 ± 3.3 |
+**The cuts offered** (the owner's question), measured the same way, over 8 at a climb's first step and 4 at the next ones, of at most 7 trainings; at 12 ms, then with replies searched afresh:
 
-It helps where the time is short, as in the searches of the short games (about 2.4 ms each).
+| Offered | 12 ms | Fresh replies |
+|---|---|---|
+| 4 then 4 | +1.5 ± 1.7 | +3.0 ± 2.6 |
+| 2 then 2 | -1.1 ± 3.6 | +0.4 ± 3.9 |
+| none | -5.3 ± 4.0 | -0.9 ± 4.8 |
+| 16 then 8 | -0.6 ± 2.1 | +2.0 ± 2.5 |
+| up to 12 trainings | +1.3 ± 2.8 | +1.2 ± 1.7 |
+| up to 5 trainings | -1.3 ± 2.2 | -0.7 ± 2.5 |
+
+At 2.5 and 5 ms, all but none, and 2 then 2, are level. In 4% of the turns the finder has a cut of more than 7 trainings. The best plan holds one of the cuts found in 19 of 75 turns: one of the 4 best in 14, the 5th to 8th in 2, a later one in 3.
 
 **The opponent's cuts ranked by the networks** instead of the formula: of 60 turns with cuts, the worst of 12 cuts is worse than every reply found today in 2%. The opponent's climbs find them already. Dropped.
 
 **The plans that the short games compare are nearly the same:** at the median the second differs from the first by one command exchanged, and in 40 to 50% of the turns both others do.
 
-Under test in games, over v052, from h1: f3 and f5 (each plan compared differs from the better ones by 3, or 5, commands of one or the other), r2 (random removals, and up to 400 climbs instead of 56), s6 (softened over 6 points), s6r (both).
+Under test in games, over v052, from h1: f3 and f5 (each plan compared differs from the better ones by 3, or 5, commands of one or the other), r2 (random removals, and up to 400 climbs instead of 56), c4 (4 cuts then 4).
 
 **Two networks of 512 units that see both sides** (run 51831245585) ran out of their time at 88,000 of 110,000 steps and left nothing; not run again, since 1,024 units of one side tell little more than 256 of both.
 
