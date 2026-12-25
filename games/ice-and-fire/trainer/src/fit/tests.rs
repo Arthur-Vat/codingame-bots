@@ -285,3 +285,25 @@ fn leaves_come_in_whole_groups() {
     mixed.remove(3);
     assert!(groups(&mixed).is_err());
 }
+
+#[test]
+fn a_share_of_the_records_keeps_searches_whole() {
+    let path = std::env::temp_dir().join(format!("thin-{}.bin", std::process::id()));
+    let (searches, _) = leaves(200, 3);
+    let games = samples::records(2000, 4);
+    let mut bytes = Vec::new();
+    let all: Vec<&Record> = games[..999]
+        .iter()
+        .chain(&searches)
+        .chain(&games[999..])
+        .collect();
+    all.iter().for_each(|record| record.write(&mut bytes));
+    std::fs::write(&path, bytes).unwrap();
+    assert!(read(&[&path], 1.0).unwrap().iter().eq(all));
+    let half = read(&[&path], 0.5).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    let whole = groups(&half).unwrap().len();
+    assert!((70..=130).contains(&whole), "{whole} searches of 200");
+    let rest = half.len() - whole * GROUP;
+    assert!((900..=1100).contains(&rest), "{rest} positions of 2000");
+}

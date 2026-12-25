@@ -52,6 +52,10 @@ struct Fit {
     /// The share of the later turns of its playout in a position's score.
     #[arg(long, default_value_t = 0.0)]
     later: f32,
+    /// The share of the positions that are read, drawn at random: more games in
+    /// the same memory.
+    #[arg(long, default_value_t = 1.0)]
+    thin: f32,
     /// The share of a step's positions that are leaves of searches (the bot's
     /// mode `playouts --leaves`), which only the teachers score.
     #[arg(long, default_value_t = Settings::default().leaves, requires = "teach")]
@@ -151,7 +155,7 @@ fn turns(text: &str) -> Result<(u8, u8), String> {
 
 fn fit(args: Fit) -> Result<(), String> {
     let clock = Instant::now();
-    let mut records = fit::read(&files(&args.data)?)?;
+    let mut records = fit::read(&files(&args.data)?, args.thin)?;
     if let Some((first, last)) = args.turns {
         records.retain(|record| (first..=last).contains(&record.turn));
     }
@@ -217,7 +221,7 @@ fn fit(args: Fit) -> Result<(), String> {
 }
 
 fn pack(args: Pack) -> Result<(), String> {
-    let records = fit::read(&files(&args.data)?)?;
+    let records = fit::read(&files(&args.data)?, 1.0)?;
     let some: Vec<_> = records
         .iter()
         .step_by((records.len() / 12_000).max(1))

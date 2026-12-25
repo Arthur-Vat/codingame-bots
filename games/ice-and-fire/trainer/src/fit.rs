@@ -93,16 +93,28 @@ impl Default for Settings {
     }
 }
 
-/// Reads the records of `paths`, in order.
-pub fn read(paths: &[impl AsRef<Path>]) -> Result<Vec<Record>, String> {
+/// Reads the records of `paths`, in order: all of them, or this share, drawn at
+/// random, so that more games fit in the memory. The positions of a playout
+/// share its result: half of them teach nearly as much. The leaves of a search
+/// stay or go together.
+pub fn read(paths: &[impl AsRef<Path>], share: f32) -> Result<Vec<Record>, String> {
     let mut records = Vec::new();
+    let mut rng = Rng::new(1);
+    let (mut leaves, mut kept) = (0, true);
     for path in paths {
         let name = path.as_ref().display();
         let bytes = std::fs::read(path).map_err(|err| format!("{name}: {err}"))?;
         let (chunks, []) = bytes.as_chunks::<BYTES>() else {
             return Err(format!("{name}: not whole records of {BYTES} bytes"));
         };
-        records.extend(chunks.iter().map(Record::read));
+        records.extend(chunks.iter().map(Record::read).filter(|record| {
+            let leaf = record.flags & flag::LEAF != 0;
+            if !leaf || leaves % GROUP == 0 {
+                kept = share >= 1.0 || (rng.unit() as f32) < share;
+            }
+            leaves += usize::from(leaf);
+            kept
+        }));
     }
     Ok(records)
 }
