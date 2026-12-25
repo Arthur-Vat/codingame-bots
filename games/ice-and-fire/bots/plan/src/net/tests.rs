@@ -3,7 +3,6 @@ use ice_and_fire_engine::{Command, League, State};
 use ice_and_fire_referee::League as RefereeLeague;
 
 use super::*;
-use crate::eval::eval;
 use crate::tests::position;
 
 /// Forgets the positions seen, so that the next sums are made from nothing.
@@ -164,8 +163,7 @@ fn a_finished_game_and_a_threat_outweigh_the_network() {
         x: 11,
         y: 11
     }));
-    assert_eq!(score(&won, 0), eval(&won, 0));
-    assert!(score(&won, 0) >= WIN / 2);
+    assert_eq!([score(&won, 0), score(&won, 1)], [WIN, -WIN]);
 }
 
 #[test]
@@ -188,8 +186,10 @@ fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
     }
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn the_hand_made_share_is_the_evaluation_without_its_threats() {
+    use crate::eval::whole::eval;
     let mut compared = 0;
     for state in games() {
         let me = state.to_act();

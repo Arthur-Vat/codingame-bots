@@ -73,7 +73,7 @@ pub struct Lean {
 }
 
 /// E120: the smallest time, in microseconds at CodinGame's time scale
-/// (multiplied by `CG_TIME_SCALE`), a `Think` leaf of a free-time deep step
+/// (multiplied by `CG_TIME_SCALE`), a leaf of the deep step
 /// gets; with less, the leaf is skipped.
 const MIN_THINK_US: f64 = 1000.0;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
