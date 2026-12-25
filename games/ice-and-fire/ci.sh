@@ -21,9 +21,9 @@
 #     (it never takes the enemy HQ);
 #   - the evaluation controls and the A/A test (fixed seeds), and a small
 #     league whose first place must be the bronze bot;
-#   - tests the plan bot's analysis mode and its unit types (`--features
-#     analysis`, the `analysis::` and `types::` tests), which the workspace's
-#     tests do not build;
+#   - runs the plan bot's tests with `--features analysis`: those of its
+#     analysis mode, of its unit types and strategy and of the whole hand-made
+#     evaluation, which the workspace's tests do not build, and the others;
 #   - measures the engine's speed: a report, not a check (ADR 0029, decision 7),
 #     which fails only if the measurement itself crashes; with
 #     GITHUB_STEP_SUMMARY set, the table goes to the job summary.
@@ -131,13 +131,15 @@ grep -q '^  1\. bronze ' target/cg/ice-and-fire-league.txt
 
 echo "== The plan bot's analysis mode"
 # The analysis mode is never in a bot, so only this step tests it, with the
-# analysis-gated tests of `types::` (ci.yml's lint job lints it).
+# other tests that need the feature (ci.yml's lint job lints it). No filter:
+# the plan bot's other tests take a second, and a filter would leave out any
+# new module's.
 scripts/annotate.sh run "Plan bot analysis mode" \
-  cargo test --release --locked -p ice-and-fire-bot-plan --features analysis -- analysis:: types:: \
+  cargo test --release --locked -p ice-and-fire-bot-plan --features analysis \
   | tee target/ice-and-fire-analysis-tests.txt
-# A filter that matches no test would pass silently.
+# A run of no test would pass silently.
 if ! grep -Eq '^test result: ok\. [1-9][0-9]* passed' target/ice-and-fire-analysis-tests.txt; then
-  echo "::error title=Plan bot analysis mode::no analysis:: or types:: test ran"
+  echo "::error title=Plan bot analysis mode::no test ran"
   exit 1
 fi
 

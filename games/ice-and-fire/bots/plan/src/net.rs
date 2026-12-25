@@ -20,13 +20,12 @@ mod weights;
 use std::cell::{Cell, RefCell};
 
 use ice_and_fire_engine::state::MAX_TURNS;
-use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
+use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
 
 use crate::eval::{
-    eval, eval_beside, eval_words, exposed_cut, movers_from, CutUnits, KEY_WORDS,
-    MARGIN_MOVER_LEVEL,
+    eval_beside, eval_words, exposed_cut, movers_from, CutUnits, KEY_WORDS, MARGIN_MOVER_LEVEL,
 };
 
 /// The bitboards read.
@@ -449,8 +448,10 @@ fn threatens_hq(state: &State, margin: i64) -> bool {
 /// ([`WIN_NOW`]) and its own that the other could take if it passed (`WIN / 2`
 /// less, as in `ice_and_fire_tactics::eval::evaluate`).
 pub fn score(state: &State, seat: usize) -> i64 {
-    if state.outcome().is_some() {
-        return eval(state, seat);
+    match state.outcome() {
+        Some(Outcome::Win(winner)) => return if winner == seat { WIN } else { -WIN },
+        Some(Outcome::Draw) => return 0,
+        None => {}
     }
     let key = mark(&eval_words(state, seat));
     let slot = (key as usize) & (SLOTS - 1);

@@ -5,7 +5,7 @@ use ice_and_fire_referee::League as RefereeLeague;
 use ice_and_fire_tactics::chain::cost_to;
 use ice_and_fire_tactics::eval::{evaluate, WIN};
 
-use crate::eval::eval;
+use crate::eval::whole::{eval, over, strong_units};
 
 use super::*;
 
@@ -373,7 +373,8 @@ fn unweighted(state: &State, seat: usize) -> i64 {
 
 #[test]
 fn weights_of_100_leave_the_evaluation_as_it_was() {
-    use crate::eval::{eval_with, TERMS, WEIGHTS};
+    use crate::eval::whole::eval_with;
+    use crate::eval::{TERMS, WEIGHTS};
     let mut seen = 0;
     for state in random_states(0..40) {
         for seat in 0..2 {
@@ -388,7 +389,8 @@ fn weights_of_100_leave_the_evaluation_as_it_was() {
 
 #[test]
 fn the_terms_add_up_to_the_evaluation_and_each_weight_scales_its_own() {
-    use crate::eval::{eval_with, TERMS};
+    use crate::eval::whole::eval_with;
+    use crate::eval::TERMS;
     use ice_and_fire_tactics::eval::WIN;
     let mut rng = Rng::new(116);
     for state in random_states(0..30) {

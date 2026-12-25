@@ -79,10 +79,10 @@
 //! - **Crowded units** (E141): v038 trains about 2 more level-1 units a game
 //!   than zasmu from game turn [`SPAWN_FROM`]. [`crowd`] charges each level-1
 //!   unit of a side on its active cells [`CROWD`] for each of the side's units
-//!   next to it, and [`over`] charges each beyond [`L1_FREE`] of them
+//!   next to it, and [`over_if_late`] charges each beyond [`L1_FREE`] of them
 //!   [`L1_OVER`], and [`crowd_back`] charges each level-1 unit at the back
 //!   of its land, next to a unit and with nothing to take or fear near it,
-//!   [`CROWD_BACK`]. [`over`] is on since E141 ([`L1_FREE`] 5, [`L1_OVER`]
+//!   [`CROWD_BACK`]. [`over_if_late`] is on since E141 ([`L1_FREE`] 5, [`L1_OVER`]
 //!   6); [`crowd`] and [`crowd_back`] are off, as all three are in v038.
 //! - **Claimed spots** (E141): from game turn [`SPAWN_FROM`] to
 //!   [`SPOT_UNTIL`], each mine spot on a side's active cells that the
@@ -98,10 +98,12 @@
 
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::reach_within_moving;
-use ice_and_fire_tactics::eval::{
-    can_take_hq_now, evaluate_with_movers, evaluate_with_parts, level_counts, margin_and_reach,
-    pressure, side_parts_with, WIN,
-};
+use ice_and_fire_tactics::eval::{level_counts, pressure, side_parts_with};
+
+#[cfg(test)]
+mod tests;
+#[cfg(feature = "analysis")]
+pub mod whole;
 
 /// E141: the game turn from which the switches that curb the level-1
 /// trainings count ([`CROWD`], [`CROWD_BACK`], [`L1_OVER`], and the generator's
@@ -970,17 +972,10 @@ fn on_active(state: &State, seat: usize) -> [i64; 3] {
     level_counts(state, state.units(seat) & state.active(seat))
 }
 
-/// What the level-2 and level-3 units of `seat` count beyond the shared
-/// evaluation: less [`LEVEL2_DISCOUNT`] each level 2 (E020), plus the
-/// upkeep of the turns beyond [`UPKEEP_TURNS`] (E036). The evaluation counts
-/// it from the counts it shares ([`strong_units_of`]); this is for the tests
-/// and the analysis.
-#[cfg(any(test, feature = "analysis"))]
-pub fn strong_units(state: &State, seat: usize) -> i64 {
-    strong_units_of(on_active(state, seat))
-}
-
-/// [`strong_units`] given the units on active cells by level.
+/// What the level-2 and level-3 units of a side on its active cells, whose
+/// counts by level are given, count beyond the shared evaluation: less
+/// [`LEVEL2_DISCOUNT`] each level 2 (E020), plus the upkeep of the turns
+/// beyond [`UPKEEP_TURNS`] (E036).
 fn strong_units_of([_, twos, threes]: [i64; 3]) -> i64 {
     let back = |level: usize| (3 - UPKEEP_TURNS[level]) * UPKEEP[level];
     -LEVEL2_DISCOUNT * twos + back(0) * twos + back(1) * threes
@@ -1243,19 +1238,8 @@ pub const L1_FREE: i64 = 4;
 /// E188's low corner.
 pub const L1_OVER: i64 = 4;
 
-/// What the level-1 units of `seat` beyond [`L1_FREE`] cost it (E141). The
-/// evaluation counts it from the counts it shares ([`over_if_late`]); this is
-/// for the tests and the analysis.
-#[cfg(any(test, feature = "analysis"))]
-pub(crate) fn over(state: &State, seat: usize) -> i64 {
-    if L1_OVER == 0 || state.game_turn() < SPAWN_FROM {
-        return 0;
-    }
-    over_of(on_active(state, seat))
-}
-
-/// [`over`] given the units on active cells by level: 0 before game turn
-/// [`SPAWN_FROM`].
+/// What the level-1 units of a side beyond [`L1_FREE`] cost it (E141), given
+/// its units on active cells by level: 0 before game turn [`SPAWN_FROM`].
 fn over_if_late(state: &State, counts: [i64; 3]) -> i64 {
     if L1_OVER == 0 || state.game_turn() < SPAWN_FROM {
         return 0;
@@ -1263,7 +1247,7 @@ fn over_if_late(state: &State, counts: [i64; 3]) -> i64 {
     over_of(counts)
 }
 
-/// [`over`] given the units on active cells by level.
+/// [`over_if_late`] given the units on active cells by level.
 fn over_of([ones, _, _]: [i64; 3]) -> i64 {
     L1_OVER * (ones - L1_FREE).max(0)
 }
@@ -1522,20 +1506,13 @@ fn l3_front(state: &State, seat: usize) -> i64 {
 /// The number of terms of the score that [`WEIGHTS`] weighs.
 pub const TERMS: usize = 17;
 
-/// E185: the side to act that can pay now for its chain of trainings to the
-/// other's HQ (`ice_and_fire_tactics::eval::can_take_hq_now`) wins this turn,
-/// so it counts this many points more, and the shared evaluation's threat on
-/// its own HQ (`WIN / 2`, which assumes it passes) is left out. `None`: v044,
-/// which counts such a chance only as a standing threat ([`standing`]).
-pub const WIN_FIRST: Option<i64> = Some(1000);
-
 /// The weight of each term of the score, in percent (E116): 100 is the
 /// evaluation as it was, `term * weight / 100` what a term counts. In order,
 /// each term being ours less theirs: the shared evaluation's five parts of
 /// material (`ice_and_fire_tactics::eval::side_parts`): gold, 3 × income,
 /// 4 × active cells, units by training cost, 10 × active towers; its
 /// pressure term; the standing threat ([`standing`]); the debt of a side
-/// that cannot pay its upkeep, twice; [`shape`]; [`strong_units`]; the idle
+/// that cannot pay its upkeep, twice; [`shape`]; [`strong_units_of`]; the idle
 /// units ([`idle`]); the threatened cells (`THREAT_QUARTERS * threats / 4`);
 /// the [`mines`]; the [`wall`]; the [`goal`]; the [`voronoi`] term; the
 /// [`flank`] term. The threat of losing the HQ (`-WIN / 2`) and the finished
@@ -1546,24 +1523,6 @@ pub const WEIGHTS: [i64; TERMS] = [
     82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 
-/// E176: the game turns, first and last, in which [`PHASE_WEIGHTS`] replace
-/// [`WEIGHTS`].
-pub const PHASE: (u32, u32) = (5, 15);
-/// E176: the weights of the game turns of [`PHASE`]; [`WEIGHTS`] in v044.
-pub const PHASE_WEIGHTS: [i64; TERMS] = [
-    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
-];
-/// Whether [`PHASE_WEIGHTS`] differ from [`WEIGHTS`].
-const PHASED: bool = {
-    let mut i = 0;
-    let mut differ = false;
-    while i < TERMS {
-        differ |= PHASE_WEIGHTS[i] != WEIGHTS[i];
-        i += 1;
-    }
-    differ
-};
-
 /// `term` at `weight` percent.
 fn scaled(term: i64, weight: i64) -> i64 {
     if weight == 100 {
@@ -1573,43 +1532,11 @@ fn scaled(term: i64, weight: i64) -> i64 {
     }
 }
 
-/// The score of `state` for `seat`, higher is better for it.
-pub fn eval(state: &State, seat: usize) -> i64 {
-    let (key, hash) = eval_key(state, seat);
-    let slot = (hash as usize) & (EVAL_SLOTS - 1);
-    let hit = EVAL_CACHE.with(|cache| {
-        let cache = cache.borrow();
-        let (k, v) = &cache[slot];
-        (*k == key).then_some(*v)
-    });
-    if let Some(value) = hit {
-        return value;
-    }
-    let turn = state.game_turn();
-    let weights = if PHASED && (PHASE.0..=PHASE.1).contains(&turn) {
-        &PHASE_WEIGHTS
-    } else {
-        &WEIGHTS
-    };
-    let value = eval_with(state, seat, weights);
-    EVAL_CACHE.with(|cache| cache.borrow_mut()[slot] = (key, value));
-    value
-}
-
-/// Slots of the cache of [`eval`], a power of two.
-pub(crate) const EVAL_SLOTS: usize = 1 << 12;
-/// Words of an [`eval`] key.
+/// Words of a position's key ([`eval_words`]).
 pub(crate) const KEY_WORDS: usize = 45;
 
-thread_local! {
-    /// [`eval`] by everything it reads of the position (an exact key, so a
-    /// hit is the value the evaluation would compute), one entry a slot.
-    static EVAL_CACHE: std::cell::RefCell<Vec<([u64; KEY_WORDS], i64)>> =
-        std::cell::RefCell::new(vec![([u64::MAX; KEY_WORDS], 0); EVAL_SLOTS]);
-}
-
-/// The exact key of `state` seen from `seat`, everything [`eval`] reads of
-/// the position.
+/// The exact key of `state` seen from `seat`: everything a score reads of the
+/// position.
 #[inline(always)]
 pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
     let mut k = [0u64; KEY_WORDS];
@@ -1648,87 +1575,6 @@ pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
     let outcome = outcome | crate::analysis::variant_code() << 8;
     k[44] = outcome;
     k
-}
-
-/// [`eval_words`] and its hash, for the slot of [`eval`]'s cache.
-pub(crate) fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
-    let k = eval_words(state, seat);
-    // The slot comes from the words that tell positions apart most (both
-    // sides' land and units, the buildings, gold and the rest): the sum of
-    // each times a constant of its own, which needs no word to wait for
-    // the one before.
-    let mut h: u64 = 0;
-    for &i in &HASHED {
-        h = h.wrapping_add(
-            k[i].wrapping_mul((2 * i as u64 + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15)),
-        );
-    }
-    h = (h ^ (h >> 31)).wrapping_mul(0x517c_c1b7_2722_0a95);
-    (k, h ^ (h >> 29))
-}
-
-/// The words of an [`eval`] key that its slot is taken from: each side's
-/// owned cells, active cells and units (words 0 to 17), the mines and the
-/// towers (27 to 32), the golds, the incomes and the seat (39 to 43).
-const HASHED: [usize; 29] = [
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 27, 28, 29, 30, 31, 32, 39, 40,
-    41, 42, 43,
-];
-
-/// [`eval`] with the term weights `w` rather than [`WEIGHTS`].
-#[inline(always)]
-pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
-    let movers = [
-        movers_from(state, seat, MARGIN_MOVER_LEVEL),
-        movers_from(state, 1 - seat, MARGIN_MOVER_LEVEL),
-    ];
-    // E124: with the same movers, each side's margin and the cells it can
-    // take come from one search.
-    let fused = MOVER_LEVEL == MARGIN_MOVER_LEVEL;
-    let mut reaches = [Bits::EMPTY; 2];
-    let counts = [on_active(state, seat), on_active(state, 1 - seat)];
-    let parts = [
-        side_parts_with(state, seat, counts[0]),
-        side_parts_with(state, 1 - seat, counts[1]),
-    ];
-    let (score, margins) = if fused {
-        evaluate_with_parts(state, seat, &parts, || {
-            let (ours, ours_reach) = margin_and_reach(state, seat, movers[0]);
-            let (theirs, theirs_reach) = margin_and_reach(state, 1 - seat, movers[1]);
-            reaches = [ours_reach, theirs_reach];
-            [ours, theirs]
-        })
-    } else {
-        evaluate_with_movers(state, seat, movers)
-    };
-    let standing_diff = standing(margins[0]) - standing(margins[1]);
-    if state.outcome().is_some() {
-        return score + standing_diff;
-    }
-    let score = match WIN_FIRST {
-        Some(points) if can_take_hq_now(state, state.to_act()) => {
-            // Without the threat on the HQ of the side to act, then the win.
-            let score = if seat == state.to_act() && score <= -WIN / 4 {
-                score + WIN / 2
-            } else {
-                score
-            };
-            if seat == state.to_act() {
-                score + points
-            } else {
-                score - points
-            }
-        }
-        _ => score,
-    };
-    let seen = Seen {
-        margins,
-        reaches,
-        movers,
-        counts,
-        parts,
-    };
-    terms(state, seat, w, score, &seen)
 }
 
 /// What the evaluation finds once for each side, `seat`'s first.
