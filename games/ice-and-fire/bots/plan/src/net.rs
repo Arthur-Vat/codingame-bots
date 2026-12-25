@@ -46,13 +46,13 @@ const GLOBALS: usize = 11;
 /// sees the mirror image of the other's map over the diagonal through the HQs
 /// (E223), so that the network knows which flank holds what, and scores a
 /// position as its mirror image.
-const HIDDEN: usize = 88;
+const HIDDEN: usize = 96;
 /// The same in the wide network.
-const WIDE: usize = 96;
+const WIDE: usize = 256;
 /// The sides from which the wide network, then the others, see a position: the
 /// side to act alone, or both, with the same weights in the first layer
 /// (E223).
-const VIEWS: [usize; 2] = [2, 1];
+const VIEWS: [usize; 2] = [1, 2];
 /// The bitboard that shows a side what each shows the other.
 #[rustfmt::skip]
 const EXCHANGED: [usize; PLANES] = [
