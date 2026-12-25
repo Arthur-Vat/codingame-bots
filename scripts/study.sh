@@ -393,27 +393,13 @@ run() {
     { echo "shard,games,playouts,positions" && sed -E "s/^([0-9]+) games, ([0-9]+) playouts, ([0-9]+) positions$/$shard,\\1,\\2,\\3/" "$base.md"; } >"$base.csv"
     ;;
   factors)
-    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
     rm -f "$base.csv" "$base.done"
-    local scale
-    scale="$(scripts/calibrate.sh ice-and-fire "$(nproc)" | sed -n 's/^TIME_SCALE=//p')"
-    [[ $scale =~ ^[0-9.]+$ ]] || die "no time scale"
-    cargo build --release --locked -p ice-and-fire-arena
-    rustc --edition 2021 -O -A warnings -o "$work/v052" games/ice-and-fire/releases/ice-and-fire-v052.rs
-    local way until pairs=0 lines
-    local ways=("4,150,2,6" "4,150,1,6" "4,150,0,6" "2,150,4,6" "1,150,4,6" "1,150,2,6" "1,150,1,6" "1,300,1,6"
-      "1,150,4,3" "1,150,2,3" "4,300,4,6" "1,80,4,6" "2,150,2,3" "4,150,6,6" "1,300,2,3" "1,400,0,6")
-    way="${ways[$((shard % 16))]}"
-    until=$((SECONDS + 60 * CHECKED[3]))
-    echo "shard,way,seed,p0,p1,p2,p3,p4" >"$work/pairs.csv"
-    while ((SECONDS < until)); do
-      lines="$(ROLL="$way" CG_FIXED_ITERS=800 target/release/ice-and-fire-arena match --bot roll="$target_dir/release/ice-and-fire-bot-plan" \
-        --bot v052="$work/v052" --pairs 20 --seed "$((CHECKED[1] * 100000 + shard * 1000 + pairs / 20))" --jobs "$(nproc)" --time-scale 100)"
-      grep -E "faults|answers" <<<"$lines" >>"$base.md"
-      sed -nE 's/^ *pairs by .*: \[(.*)\]$/\1/p' <<<"$lines" | tr -d ' ' | sed "s/^/$shard,${way//,/-},$((pairs / 20)),/" >>"$work/pairs.csv"
-      pairs=$((pairs + 20))
+    local bots=() bot
+    for bot in p3 va25 vb25 we wf wc wd g1; do
+      rustc +1.90.0 --edition 2021 -O -A warnings -o "$work/$bot" "scratch/$bot.rs"
+      bots+=("$work/$bot")
     done
-    cp "$work/pairs.csv" "$base.csv"
+    { lscpu | grep -E "Model name|L2|L3"; python3 scratch/tim.py "$base.csv" 6 "${bots[@]}"; } >"$base.md"
     ;;
   fit)
     fit_line "$((shard + 1))" "$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
