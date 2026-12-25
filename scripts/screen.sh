@@ -94,9 +94,9 @@ readonly WORD_RE='^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$'
 # An experiment's name for the report, such as E131.
 readonly EXPERIMENT_RE='^[A-Za-z0-9._-]{1,40}$'
 readonly MAX_VARIANTS=8
-# The runners of one run: all the machines the experiments may hold (ADR 0076).
-MAX_RUNNERS="$(scripts/machines.sh max)"
-readonly MAX_RUNNERS
+# The runners of one run (ADR 0078, decision 2). The experiments together may
+# hold more (scripts/machines.sh).
+readonly MAX_RUNNERS=14
 readonly MAX_PAIRS=8000
 readonly MAX_RUNNER_PAIRS=1000
 # The pairs a runner gets when the inputs name no number of runners.

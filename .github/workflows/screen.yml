@@ -25,7 +25,7 @@ run-name: "Screening ${{ inputs.experiment }} on ${{ inputs.runners || '14' }} m
 #   runners   runners for all the variants together, 1 to 14, at most 1,000
 #             pairs each; empty: one per 250 pairs, up to 14. They must fit
 #             beside the experiments in progress, which hold together at most
-#             14 machines (ADR 0076, scripts/machines.sh): otherwise the plan
+#             16 machines (ADR 0078, scripts/machines.sh): otherwise the plan
 #             refuses the run
 #   seed      a decimal u64; empty: the workflow run's id (ADR 0066). The same
 #             seed and number of pairs play the same games, however many
