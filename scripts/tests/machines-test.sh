@@ -67,17 +67,17 @@ fresh() { # a new empty stand-in, without any run
 }
 
 max="$(scripts/machines.sh max)"
-expect "max" "$max" 14
+expect "max" "$max" 16
 
 # ---- nothing in progress ----
 fresh
-check 14
+check 16
 expect "alone: status" "$status" 0
-contains "alone" "$output" "14 machines, beside 0 of 14"
-check 15
+contains "alone" "$output" "16 machines, beside 0 of 16"
+check 17
 expect "too many: status" "$status" 1
-contains "too many" "$output" "from 1 to 14"
-for bad in 0 +2 x "" "1 2" 014; do
+contains "too many" "$output" "from 1 to 16"
+for bad in 0 +2 x "" "1 2" 016; do
   check "$bad"
   expect "machines '$bad': status" "$status" 1
   contains "machines '$bad'" "$output" "::error title=Machines::"
@@ -87,55 +87,56 @@ done
 fresh
 runs screen.yml "$(run_json 400 in_progress "Screening E221 on 6 machines")" "$(run_json 300 completed "Screening E220 on 14 machines")"
 jobs 400 "Plan=completed" "Tools=in_progress"
-check 8
+check 10
 expect "beside a run being compiled: status" "$status" 0
-contains "it counts what it announced" "$output" "beside 6 of 14"
-check 9
+contains "it counts what it announced" "$output" "beside 6 of 16"
+check 11
 expect "one too many: status" "$status" 1
-contains "one too many: what is left" "$output" "with at most 8"
+contains "one too many: what is left" "$output" "with at most 10"
 
-runs study.yml "$(run_json 410 queued "Study oracle on 8 machines")"
+runs study.yml "$(run_json 410 queued "Study oracle on 10 machines")"
 jobs 410 "Plan=queued"
 check 1
 expect "none left: status" "$status" 1
-contains "none left" "$output" "hold 14 of 14"
+contains "none left" "$output" "hold 16 of 16"
 
 # A study with more parts than machines holds its machines; at its end, the
 # parts that are left.
 jobs 410 "Plan=completed" "Run (0)=completed" "Run (1)=in_progress" "Run (2)=queued" "Run (3)=queued" "Run (4)=queued" \
-  "Run (5)=queued" "Run (6)=queued" "Run (7)=queued" "Run (8)=queued" "Run (9)=queued"
+  "Run (5)=queued" "Run (6)=queued" "Run (7)=queued" "Run (8)=queued" "Run (9)=queued" \
+  "Run (10)=queued" "Run (11)=queued"
 check 1
-contains "more parts than machines" "$output" "hold 14 of 14"
+contains "more parts than machines" "$output" "hold 16 of 16"
 jobs 410 "Run (0)=completed" "Run (1)=completed" "Run (2)=in_progress" "Run (3)=in_progress" "Collect=queued"
-check 6
+check 8
 expect "a study that ends: status" "$status" 0
-contains "a study that ends" "$output" "beside 8 of 14"
+contains "a study that ends" "$output" "beside 8 of 16"
 # Parts of any name count, and a run whose parts were skipped holds none.
 jobs 410 "Run (0)=completed" "Train (0)=in_progress" "Train (1)=in_progress" "Train (2)=queued" "Collect=queued"
-check 5
-contains "parts of another name" "$output" "beside 9 of 14"
+check 7
+contains "parts of another name" "$output" "beside 9 of 16"
 # shellcheck disable=SC2016 # the workflow's own expression
 jobs 410 'Run (${{ matrix.shard }})=completed' "Collect=queued"
-check 8
-contains "skipped parts" "$output" "beside 6 of 14"
+check 10
+contains "skipped parts" "$output" "beside 6 of 16"
 # Parts that GitHub lists as one job until their number is known.
 # shellcheck disable=SC2016
 jobs 410 "Plan=in_progress" 'Run (${{ matrix.shard }})=queued'
 check 1
-contains "parts not listed one by one yet" "$output" "hold 14 of 14"
+contains "parts not listed one by one yet" "$output" "hold 16 of 16"
 jobs 410 "Run (0)=completed" "Run (1)=completed" "Run (2)=in_progress" "Run (3)=in_progress" "Collect=queued"
 # A screening that only sums up holds none.
 jobs 400 "Play (0)=completed" "Play (1)=completed" "Summary=in_progress"
-check 12
+check 14
 expect "only sums up: status" "$status" 0
 
 # ---- which runs count ----
 fresh
-runs study.yml "$(run_json 600 in_progress "Study oracle on 14 machines")" "$(run_json 500 in_progress "Study oracle on 14 machines")"
+runs study.yml "$(run_json 600 in_progress "Study oracle on 16 machines")" "$(run_json 500 in_progress "Study oracle on 16 machines")"
 jobs 600 "Plan=in_progress"
-check 14
+check 16
 expect "a newer run and this one: status" "$status" 0
-check 14 GITHUB_RUN_ATTEMPT=2
+check 16 GITHUB_RUN_ATTEMPT=2
 expect "started again, beside a newer run: status" "$status" 1
 # Titles without the number, or with text that only looks like it.
 for title in "Study" "Screening on 2 machines on x" "Screening on 200 machines"; do
@@ -146,7 +147,7 @@ for title in "Study" "Screening on 2 machines on x" "Screening on 200 machines";
 done
 runs study.yml "$(run_json 100 in_progress "Study")"
 jobs 100 "Run (0)=in_progress" "Run (1)=in_progress"
-check 12
+check 14
 expect "no number, two parts: status" "$status" 0
 
 # ---- GitHub does not answer ----

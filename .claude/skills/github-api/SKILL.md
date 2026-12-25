@@ -24,7 +24,7 @@ The session reaches GitHub through a proxy. GitHub's GraphQL API is refused, so 
 ## Checks
 
 - `gh api "repos/$R/commits/<sha>/check-runs?per_page=50" --jq '[.check_runs[] | "\(.name)=\(.conclusion // .status)"]'`. Runs cancelled by a newer run of the same workflow can be ignored.
-- To wait, poll every 25 to 30 seconds with a deadline; the `Game: bots (<game>)` job takes about 4 minutes, an SPRT's games from a few minutes to about half an hour at its cap of pairs, once its 8 runners are free ([ADR 0074](../../../docs/adr/0074-the-sprt-shares-its-pairs-between-runners.md)).
+- To wait, poll every 25 to 30 seconds with a deadline; the `Game: bots (<game>)` job takes about 4 minutes, an SPRT's games from a few minutes to about 40 minutes at its cap of pairs, once its runners are free ([ADR 0074](../../../docs/adr/0074-the-sprt-shares-its-pairs-between-runners.md)).
 - Read a failure from its job's annotations first: `gh api repos/$R/actions/runs/<run>/jobs --jq '.jobs[] | {name, conclusion, id}'`, then `gh api repos/$R/check-runs/<job id>/annotations`; CI reports every failing step there with an excerpt of its output (`scripts/annotate.sh`).
   - When more is needed, a job's log is readable since 2026-10-11: `gh api repos/$R/actions/jobs/<job id>/logs | tail -n 200` (the owner opened the environment's network to the hosts GitHub serves logs from, weighing a public repository and no secrets in the environment; to revisit if either changes).
   - An artifact downloads with `gh api repos/$R/actions/artifacts/<id>/zip > <file>` (ids from `actions/runs/<run>/artifacts`), into an empty folder. Workflows that Claude reads should still report results as annotations or commits: artifacts expire.
