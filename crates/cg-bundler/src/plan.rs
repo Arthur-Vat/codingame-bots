@@ -35,6 +35,7 @@ struct Package {
     manifest_path: PathBuf,
     targets: Vec<Target>,
     dependencies: Vec<Dependency>,
+    features: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -48,6 +49,7 @@ struct Target {
 struct Dependency {
     name: String,
     kind: Option<String>,
+    optional: bool,
     path: Option<PathBuf>,
     rename: Option<String>,
 }
@@ -113,6 +115,17 @@ fn collect_libraries(
     for dependency in &package.dependencies {
         if dependency.kind.is_some() {
             continue; // dev- and build-dependencies never reach the bot.
+        }
+        if dependency.optional {
+            // A bot is compiled without features: only a default one could
+            // bring this in, and no crate of a bot has any.
+            if package.features.contains_key("default") {
+                return Err(format!(
+                    "{} has default features and the optional dependency {:?}; the bundler does not tell whether they bring it in",
+                    package.name, dependency.name
+                ));
+            }
+            continue;
         }
         let Some(path) = &dependency.path else {
             return Err(format!(

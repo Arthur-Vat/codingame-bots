@@ -26,3 +26,23 @@ fn refuses_packages_that_are_not_bots_or_use_registry_crates() {
     let error = plan("no-such-package", None).unwrap_err();
     assert!(error.contains("no package"), "{error}");
 }
+
+/// A bot with one optional dependency, from a registry, and `features`.
+fn with_an_optional_dependency(features: &str) -> Result<Plan, String> {
+    let metadata = format!(
+        r#"{{"packages": [{{
+            "name": "bot", "manifest_path": "/bot/Cargo.toml", "features": {features},
+            "targets": [{{"name": "bot", "kind": ["bin"], "src_path": "/bot/src/main.rs"}}],
+            "dependencies": [{{"name": "clap", "kind": null, "optional": true, "path": null, "rename": null}}]
+        }}]}}"#
+    );
+    plan_from(&serde_json::from_str(&metadata).unwrap(), "bot")
+}
+
+#[test]
+fn an_optional_dependency_stays_out_unless_a_default_feature_may_bring_it() {
+    let plan = with_an_optional_dependency(r#"{"analysis": ["dep:clap"]}"#).unwrap();
+    assert!(plan.libraries.is_empty());
+    let error = with_an_optional_dependency(r#"{"default": ["dep:clap"]}"#).unwrap_err();
+    assert!(error.contains("default features"), "{error}");
+}
