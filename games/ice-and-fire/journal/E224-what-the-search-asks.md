@@ -57,7 +57,7 @@ Batch 17 of E223 (run 51817108706): taught by q52, q53, tf6 and wb1 with a share
 
 Teaching saves time, not error: these stop just short of their teachers. Half of the games does as well as all of them, and the networks stay 12 points off what their teachers say: what they lack is the means to represent it, not games.
 
-**How much could distilling bring?** The owner's question (2026-12-25): train a much larger network, then teach a small one with it. Before training one, its ceiling is measured in games: a bot with the mean of q51, q52 and q53 at full precision (error 0.4487, 0.4487, against v052's 0.4499, 0.4508; 146,600 characters, too slow and too large for CodinGame) plays v052 at the same number of tries, 800 a turn. What it wins is what a perfect student of these three would win.
+**How much could distilling bring?** The owner's question (2026-12-25): train a much larger network, then teach a small one with it. Before training one, its ceiling is measured in games: a bot with the mean of q51, q52 and q53 at full precision (error 0.4487, 0.4487, against v052's 0.4499, 0.4508; 146,600 characters, too slow and too large for CodinGame) plays v052 at the same number of tries, 800 a turn. What it wins is what a perfect student of these three would win. **+8.9 [+0.5, +17.3], 3,000 pairs, no fault.** So a perfect student of three networks of 512 units brings some 9 Elo: the error of a network that the bot can hold is no longer what costs most, and no very large teacher is trained for now.
 
 ## Networks that see both sides
 
@@ -134,21 +134,31 @@ The owner's question (2026-12-25): could a network, or rules, plan the search fr
 
 The position does not say which way is best. The ways do find plans of different worth, so choosing among the plans found looked like the thing to learn. But the judge fails a test: it does not see that twice the time finds better plans, though 40% more time is worth 13.0 ± 3.2 Elo in games. What it sees may not be strength, and nothing is to be taught by it before a judge passes.
 
-**Which judge sees that more time helps?** The plans found in 11, 22, 45, 90 and 180 ms, each valued by five judges: searches of the opponent's of 150 and 600 ms, 8 games of 6 half-turns, 6 of 12, and 6 whole games, all of 6 ms a turn. 1,313 turns of 117 games (mode `judges`), gain a turn over the plan of 45 ms, in %:
+**Which judge sees that more time helps?** The plans found in 11, 22, 45, 90 and 180 ms, each valued by five judges: searches of the opponent's of 150 and 600 ms, 8 games of 6 half-turns, 6 of 12, and 6 whole games, all of 6 ms a turn. 5,629 turns of 518 games (mode `judges`, run 51840657018, stopped once this was clear), gain a turn over the plan of 45 ms, in %:
 
 | Judge | 11 ms | 22 ms | 90 ms | 180 ms |
 |---|---|---|---|---|
-| Search of 150 ms | -1.31 [-1.80, -0.79] | -0.37 [-0.71, +0.03] | +0.08 [-0.30, +0.46] | +0.19 [-0.26, +0.60] |
-| Search of 600 ms | -1.35 [-1.91, -0.84] | -0.35 [-0.74, +0.09] | +0.06 [-0.35, +0.47] | +0.26 [-0.14, +0.66] |
-| Games of 6 half-turns | -1.76 [-2.86, -0.68] | -0.44 [-1.23, +0.33] | +0.41 [-0.44, +1.34] | +0.14 [-0.72, +1.11] |
-| Games of 12 half-turns | -1.09 [-2.44, +0.29] | -0.69 [-1.65, +0.38] | +1.00 [-0.12, +2.11] | +0.98 [-0.29, +2.19] |
-| Whole games | -1.42 [-2.85, +0.13] | -0.67 [-1.80, +0.48] | +0.61 [-0.60, +1.83] | +0.58 [-0.65, +1.75] |
+| Search of 150 ms | -1.39 [-1.63, -1.16] | -0.49 [-0.64, -0.33] | +0.21 [+0.05, +0.35] | +0.17 [+0.01, +0.33] |
+| Search of 600 ms | -1.38 [-1.63, -1.13] | -0.50 [-0.66, -0.33] | +0.15 [+0.00, +0.32] | +0.16 [+0.01, +0.31] |
+| Games of 6 half-turns | -1.25 [-1.76, -0.77] | -0.62 [-1.04, -0.24] | +0.48 [+0.08, +0.88] | +0.73 [+0.27, +1.18] |
+| Games of 12 half-turns | -1.75 [-2.38, -1.14] | -0.78 [-1.33, -0.26] | +0.36 [-0.17, +0.88] | +0.53 [-0.02, +1.07] |
+| Whole games | -1.49 [-2.18, -0.73] | -0.76 [-1.32, -0.18] | +0.69 [+0.09, +1.26] | +0.72 [+0.09, +1.30] |
 
-Every judge sees that 11 ms are too few. Past 45 ms the searches see almost nothing and the longer games perhaps a gain, but each interval holds 0. A larger measure decides (run 51840657018).
+All five order the times as games do. So the longer search was a fair judge after all: it had too few turns above to see so small a gain. Games see perhaps more of it, at three times the noise.
 
 ## A second judge of the plans
 
 A search ends with some 40 plans and plays the one with the best worst reply, or the best look-ahead. It knows more of each: every reply's value, what a pass brings, how the networks disagree, what the plan is made of. The six best plans of about 50,000 turns are being valued by games of 12 half-turns, three for each of two judges (branch `claude/ice-and-fire-e224-choices`, mode `choices`). If a model of these numbers chooses better than the search on games it did not see, it goes into a bot.
+
+On 21,423 turns of 1,501 games (run 51841512422, stopped there), win chance a turn over the plan played, in %:
+
+| Who chooses among the six plans | Gain |
+|---|---|
+| A linear model of these numbers, when it sees 1% or more | +0.13 [+0.04, +0.23], the best of 4 thresholds |
+| Boosted trees, the same | +0.05 [-0.06, +0.14] |
+| **Three of the games, valued by the other three** | **+8.34 [+7.99, +8.70]** |
+
+The search's own numbers hold nearly nothing more. Games played on hold a great deal, or seem to: those that choose and those that value are played by the same bot from the same position, so they may only share what that bot happens to do next, which another opponent would not. In games: the same bot, choosing among its six plans by games of a few tries a turn played on from each (`ROLL=GAMES,TRIES,HALF-TURNS`, branch `claude/ice-and-fire-e224-roll`), against v052 at 800 tries for both. It takes 0.3 s a turn at the median, so this too is a ceiling.
 
 ## The losses of v052 on CodinGame
 
