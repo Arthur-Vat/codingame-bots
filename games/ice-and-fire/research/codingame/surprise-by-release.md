@@ -21,11 +21,6 @@ The opponents differ from one release to the next (a release's ranking games, th
 | ice-and-fire-v037 | 1076 | 81% | 16595 | 14015 | 318 (2.3%) | 386 (2.8%) | 195 (1.2%) | 2810c73 | v037 (its tag) |
 | ice-and-fire-v038 | 195 | 87% | 3003 | 2502 | 50 (2.0%) | 64 (2.6%) | 43 (1.4%) | 2810c73 | v038 (its tag) |
 | ice-and-fire-v039 | 208 | 41% | 2744 | 2475 | 59 (2.4%) | 46 (1.9%) | 31 (1.1%) | 6e735f9, with its ranking games | v039 (its tag) |
-| ice-and-fire-v046 | 1724 | 67% | 27221 | 23252 | 510 (2.2%) | 605 (2.6%) | 303 (1.1%) | 7694940 | v046 (its tag) |
-| ice-and-fire-v047 | 293 | 67% | 4994 | 4233 | 369 (8.7%) | 83 (2.0%) | 1 (0.0%) | 7694940 | v047 (its tag) |
-| ice-and-fire-v048 | 158 | 29% | 1890 | 1746 | 93 (5.3%) | 40 (2.3%) | 3 (0.2%) | its ranking games | v048 (its tag) |
-| ice-and-fire-v049 | 182 | 24% | 2165 | 1995 | 115 (5.8%) | 34 (1.7%) | 1 (0.0%) | its ranking games | v049 (its tag) |
-| ice-and-fire-v050 | 159 | 18% | 1869 | 1749 | 132 (7.5%) | 29 (1.7%) | 4 (0.2%) | 7694940 | v050 (its tag) |
 
 *Games* are those with a judged ply (a game that ends before the middle game has none). *Data* is the commit of the data branch read; *Judge* the release whose search judged the plies: these four rows by main's build at 6a22ae3, whose search is v026's (the bot's mode `surprise` came after the tag `ice-and-fire-v026`, and v023 to v025 were judged by v026's search in the note too); from v027 on, each release by the build of its own tag.
 
@@ -36,7 +31,3 @@ v036's row reads 80 games, all against zasmu (the data branch holds 61 test game
 v037's row, added with v038's, reads 1,078 games: 61 of its ranking games against the league, 969 test games against zasmu and 48 replays (two games have no judged ply). v038's reads 195 games against zasmu (177 test games and 20 replays, none of its ranking games; two have no judged ply). The two read about the same: large misses 2.0% for v038 against 2.3%, foreseen large removals 2.6% against 2.8%, HQ threats not foreseen 1.4% against 1.2%, with 87% of v038's games lost against 81% of v037's, which include ranking games against weaker players.
 
 v039's row reads 208 games: its 160 ranking games against the league (submission 41913455, fetched into a copy of the data branch for [2026-12-04-v039-losses.md](2026-12-04-v039-losses.md)), and the collection's 30 test games and 20 replays against zasmu (two games have no judged ply). With most of its games against the league, it compares with v037's row more than v038's: large misses 2.4% against 2.3%, foreseen large removals 1.9% against 2.8%, HQ threats not foreseen 1.1% against 1.2%. Judged the same way, v038's 557 games (its 160 ranking games and the collection's 397; 551 with a judged ply) read 2.6%, 2.5% and 1.2%.
-
-The rows of v046 to v050 were added on 2026-12-25. v046's games are 1,418 test games, 234 ranking games and 77 replays, 1,520 of them against zasmu; v047's are 274 test games and 19 replays, all against zasmu; those of v048 to v050 are their ranking games against the league (submissions 42092663, 42094365 and 42098421, those of v048 and v049 fetched into copies of the data branch), v049's with 6 test games.
-
-From v047 on a network gives the score, and a miss is counted from 50 points of the release's own score, so the large misses do not compare with the rows above. Among the network's releases they are 5.3% to 8.7%, with no trend; for v050, 103 of 136 came when the score was already beyond 200 points either way. What compares is what happened on the board: an HQ threat the search had not foreseen fell from 1.1% of v046's plies to 0.2% or less.

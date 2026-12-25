@@ -13,10 +13,9 @@ use std::fmt::Write as _;
 use ice_and_fire_engine::{answer_line, Command, State};
 
 use super::read_bank;
-use crate::eval::whole::{eval, strong_units};
 use crate::eval::{
-    debt, exposed, goal, idle, mines, movers_from, shape, standing, voronoi, wall,
-    MARGIN_MOVER_LEVEL, THREAT_QUARTERS,
+    debt, eval, exposed, goal, idle, mines, movers_from, shape, standing, strong_units, voronoi,
+    wall, MARGIN_MOVER_LEVEL, THREAT_QUARTERS,
 };
 use crate::search::{think, Limit};
 use ice_and_fire_tactics::eval::evaluate_with_movers;
@@ -26,6 +25,7 @@ fn limit(tries: u64) -> Limit {
         soft: None,
         hard: None,
         max_evals: tries,
+        deep: None,
     }
 }
 
