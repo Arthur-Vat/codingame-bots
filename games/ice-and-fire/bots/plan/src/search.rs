@@ -924,10 +924,20 @@ impl Search {
             rated.truncate(lean.replies.max(1));
             leaves.push(rated.into_iter().map(|(_, after)| after).collect());
         }
-        let total: usize = leaves.iter().map(Vec::len).sum();
-        let tries = u128::from(full.max_evals) * FREE_TRIES_PCT / 100;
         let min_think =
             Duration::from_secs_f64(MIN_THINK_US / 1e6 * cg_core::time::time_scale().min(100.0));
+        // E223: with less time, fewer candidates, two at least.
+        if let Some(hard) = full.hard {
+            let room = hard.saturating_duration_since(Instant::now());
+            while leaves.len() > 2
+                && min_think * leaves.iter().map(Vec::len).sum::<usize>() as u32 > room
+            {
+                leaves.pop();
+            }
+        }
+        let candidates = &candidates[..leaves.len()];
+        let total: usize = leaves.iter().map(Vec::len).sum();
+        let tries = u128::from(full.max_evals) * FREE_TRIES_PCT / 100;
         let each = (tries / total.max(1) as u128).max(1) as u64;
         let line = if plans[today].end.game_turn() > LINE_UNTIL {
             0
