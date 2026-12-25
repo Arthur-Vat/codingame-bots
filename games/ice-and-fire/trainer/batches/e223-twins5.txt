@@ -1,4 +1,0 @@
-runs=51714087674,51674156736 --units 128 --steps 27500 --seed 1 --leak 0.05
-runs=51714087674,51674156736 --units 128 --steps 27500 --seed 1 --leak 0.3
-runs=51714087674,51674156736 --units 128 --steps 27500 --seed 1 --decay 0.01
-runs=51714087674,51674156736 --units 256 --steps 27500 --seed 1 --leak 0.3
