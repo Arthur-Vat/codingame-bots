@@ -62,8 +62,7 @@ fn a_network_learns_its_teachers_mean() {
     let teachers = [
         Weights::random(64, 11, Kind::default()),
         Weights::random(128, 12, Kind::default()),
-    ]
-    .map(Teacher::Twins);
+    ];
     let aims = taught(&records, &teachers, 3);
     let mean = |i: usize| (teachers[0].output(&records[i]) + teachers[1].output(&records[i])) / 2.0;
     assert!((0..100).all(|i| (aims[i] - mean(i)).abs() < 1e-6));

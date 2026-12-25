@@ -185,7 +185,7 @@ fn fit(args: Fit) -> Result<(), String> {
     let teachers = args
         .teach
         .iter()
-        .map(|path| fit::Teacher::load(path))
+        .map(|path| Weights::load(path))
         .collect::<Result<Vec<_>, _>>()?;
     let mut aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
     if args.later > 0.0 {
