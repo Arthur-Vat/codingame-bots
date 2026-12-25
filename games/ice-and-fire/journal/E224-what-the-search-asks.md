@@ -71,16 +71,17 @@ In v052, a large network of 512 units that sees both sides makes a try 18% longe
 
 91,101 games of v052's bot at CodinGame's time, each side drawing each of 32 settings at random (branch `claude/ice-and-fire-e223-factors`, run 51823851649). The Elo of a value over the bot's own, all settings fitted together, each ± 3.9 (95%). Of 58 values tried, some three would leave that range by luck alone.
 
-| Setting | v052 | Better | Worse |
+| Setting | v052 | Lower | Higher |
 |---|---|---|---|
 | **Share of the hand-made evaluation after turn 8** | 40% | **25%: +11.8** | 60%: -20.6 |
-| The same until turn 8 | 80% | | 50%: +0.1, 120%: +0.1 |
+| The same until turn 8 | 80% | 50%: +0.1 | 120%: +0.1 |
 | Turns a line looks ahead | 4 | 2: +4.7 | 6: -8.4 |
-| Cuts tried at the first step, and at the others | 8, 4 | 14: +4.0, 7: +4.3 | 4: -0.3, 2: +1.1 |
-| Climbs between two mendings | 2 | | 3: -7.2, never: -44.8 |
-| Replies remembered | 20 | | 14: -2.3, 9: -8.4 |
-| Climbs of the opponent for a reply | 2 | | 1: -8.6, 3: -4.9 |
-| Share of the time for climbs | 75% | | 50%: -1.9, 95%: -21.6 |
+| Cuts tried at the first step | 8 | 4: -0.3 | 14: +4.0 |
+| Cuts tried at the other steps | 4 | 2: +1.1 | 7: +4.3 |
+| Replies remembered | 20 | 14: -2.3, 9: -8.4 | |
+| Climbs of the opponent for its replies | 2 | 1: -8.6 | 3: -4.9 |
+| Share of the time for climbs | 75% | 50%: -1.9 | 95%: -21.6 |
+| A plan mended every so many climbs | 2 | | 3: -7.2, never: -44.8 |
 
 The rest is level or worse than v052's value, and the terms of the hand-made evaluation are each at their best as they are. 40% more time is worth 13.0 ± 3.2: a slower, better network is cheap. Better networks need less of the hand-made evaluation, and the trend goes on past the values tried, so five bots play v052, 2,000 pairs each: 25% (**hl25**), 12% (**hl12**) and none (**hl0**) after turn 8, none in the whole game (**hz**, 2,500 characters less), and **hs**, hl25 with a line of 2 turns, 14 cuts at the first step and 7 at the others.
 
