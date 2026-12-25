@@ -67,8 +67,9 @@ pub struct Shape {
     /// The output's.
     pub out: usize,
     pub bias: usize,
-    /// What is added when the side to act wins now, and when it is threatened:
-    /// only for the training, the bot scores those positions itself.
+    /// What is added when the side to act wins now, and when it is threatened.
+    /// The bot scores those positions itself and none is learnt: these two
+    /// only keep the outputs of such positions apart.
     pub decided: usize,
     pub len: usize,
 }

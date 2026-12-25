@@ -38,8 +38,8 @@ pub struct Record {
     pub numbers: [i16; NUMBERS],
     /// The search's score, in points, for the side to act.
     pub score: i16,
-    /// The start the game was played out from: its positions are trained on
-    /// together or kept aside together.
+    /// The search that drew the start of the game: the positions of its games
+    /// are trained on together or kept aside together.
     pub start: u32,
     pub turn: u8,
     pub flags: u8,

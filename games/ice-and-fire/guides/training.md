@@ -34,7 +34,11 @@ cargo build --release -p ice-and-fire-bot-plan --features analysis
 target/release/ice-and-fire-bot-plan playouts --out target/p/a.bin --seed 1 --minutes 1
 RUSTFLAGS="-C target-cpu=native" cargo run --release -p ice-and-fire-trainer -- \
   fit --data target/p --out target/a.net --steps 2000
+target/release/ice-and-fire-trainer pack --data target/p --source "E222, run ID" \
+  --out games/ice-and-fire/bots/plan/src/net/weights.rs wide.net a.net b.net
 ```
+
+`pack` takes the networks in the order in which the bot reads them: the one of 128 units first.
 
 ## When the network's inputs change
 

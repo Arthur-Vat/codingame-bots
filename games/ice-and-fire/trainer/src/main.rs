@@ -36,8 +36,9 @@ struct Fit {
     /// Units of the first layer: 64, 128 or 256.
     #[arg(long, default_value_t = 64)]
     units: usize,
-    /// The network to start from, in place of random weights.
-    #[arg(long)]
+    /// The network to start from, in place of random weights; it has its own
+    /// number of units.
+    #[arg(long, conflicts_with = "units")]
     init: Option<PathBuf>,
     /// Networks whose mean output is learnt, in place of scores and results.
     #[arg(long, value_delimiter = ',')]
@@ -174,6 +175,12 @@ fn pack(args: Pack) -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
+    // A thread that panics would leave the others waiting for it.
+    let report = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic| {
+        report(panic);
+        std::process::exit(101);
+    }));
     let done = match Cli::parse().command {
         Command::Fit(args) => fit(args),
         Command::Pack(args) => pack(args),

@@ -390,10 +390,12 @@ run() {
     if ((${#teach[@]})); then
       FIT_FLAGS+=(--teach "$(IFS=, && echo "${teach[*]}")")
     fi
-    # With all the instructions of the runner's processor, for the products.
-    (cd "$src" && CARGO_TARGET_DIR="$target_dir/native" RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-trainer)
+    # With all the instructions of the runner's processor, for the products:
+    # built outside target/, whose cache may be read on another processor.
+    local native="${RUNNER_TEMP:-/tmp}/ice-and-fire-trainer"
+    (cd "$src" && CARGO_TARGET_DIR="$native" RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-trainer)
     rm -f "$base.csv" "$base.net" "$base.done"
-    if ! timeout "$STUDY_MINUTES"m "$target_dir/native/release/ice-and-fire-trainer" fit --data "$work/data" --out "$base.net" \
+    if ! timeout "$STUDY_MINUTES"m "$native/release/ice-and-fire-trainer" fit --data "$work/data" --out "$base.net" \
       --threads "$(nproc)" "${FIT_FLAGS[@]}" 2>&1 | tee "$base.md"; then
       die "the training failed or ran out of time on shard $shard"
     fi
@@ -422,6 +424,10 @@ collect() {
   rm -f "$dest/$study.plans.tsv"
   for ((k = 0; k < shards; k++)); do
     file="$dir/$study-$k.csv"
+    # Also of a shard that failed, for its error.
+    if [[ -f $dir/$study-$k.md ]]; then
+      cp "$dir/$study-$k.md" "$dest/$study-$k.md"
+    fi
     if [[ ! -s $file ]]; then
       missing+=("$k")
       continue
@@ -450,9 +456,6 @@ collect() {
         die "shard $k's plan columns differ from the first shard's"
       fi
       tail -n +2 "$plans" >>"$dest/$study.plans.tsv"
-    fi
-    if [[ -f $dir/$study-$k.md ]]; then
-      cp "$dir/$study-$k.md" "$dest/$study-$k.md"
     fi
     if [[ -f $dir/$study-$k.net ]]; then
       cp "$dir/$study-$k.net" "$dest/$study-$k.net"

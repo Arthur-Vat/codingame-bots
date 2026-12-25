@@ -11,8 +11,8 @@
 //! at: half the time any of them, half the time those that its best plans
 //! lead to, so that the network learns the positions that searches score, not
 //! only those that games reach. Each is played out, both sides thinking
-//! `--tries` tries a turn, more or less. The positions of the first
-//! [`WINDOW`] turns are written with the score of their search and the result
+//! `--tries` tries a turn, more or less. Its positions, up to [`WINDOW`]
+//! turns after the start, are written with the score of their search and the result
 //! of the playout. A playout ends when both sides' searches name the same
 //! winner by `--sure` points, one turn after the other.
 
@@ -33,11 +33,12 @@ use super::{after_turn, net, then_reply, think, Limit, Reply};
 const LAST: u64 = 16;
 /// The starts drawn from one search.
 const STARTS: usize = 3;
-/// The turns of a playout whose positions are written.
+/// The turns after a start whose positions are written, besides its own.
 const WINDOW: u32 = 12;
 /// The tries of the searches whose best plans are drawn from.
 const CLOSE_TRIES: u64 = 600;
-/// A plan this many points off the best is drawn half as often as the best.
+/// A plan this many points off the best so far, below or above, is drawn half
+/// as often as one that equals it.
 const CLOSE: f64 = 30.0;
 /// The room a thread needs for the deepest search.
 const STACK: usize = 16 << 20;
@@ -232,8 +233,9 @@ pub fn run(args: &[String]) -> Result<String, String> {
             let mut rng = Rng::new(settings.seed.wrapping_shl(32) | game);
             let mut bytes = Vec::new();
             for start in starts(&settings, &mut rng) {
-                let id = played.fetch_add(1, Ordering::Relaxed) as u32;
-                for record in play_out(&settings, start, id, &mut rng) {
+                played.fetch_add(1, Ordering::Relaxed);
+                // One number for the starts of a search, which are alike.
+                for record in play_out(&settings, start, game as u32, &mut rng) {
                     record.write(&mut bytes);
                     written += 1;
                 }

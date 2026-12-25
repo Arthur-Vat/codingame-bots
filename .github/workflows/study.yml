@@ -175,7 +175,8 @@ jobs:
           save-if: ${{ strategy.job-index == 0 }}
       - name: Build and run the shard
         env:
-          GH_TOKEN: ${{ github.token }}
+          # Only `fit` reads other runs' files.
+          GH_TOKEN: ${{ needs.plan.outputs.study == 'fit' && github.token || '' }}
         run: scripts/annotate.sh run "Study $STUDY ($SHARD)" scripts/study.sh run "$STUDY" "$SHA" "$SHARD" "$SHARDS" "$ARGS"
       - name: Keep the shard's files
         if: ${{ !cancelled() }}

@@ -29,6 +29,20 @@ fn a_training_learns_the_same_each_time() {
 }
 
 #[test]
+fn a_short_training_forgets_its_random_start() {
+    let records = samples::records(4000, 16);
+    let start = Weights::random(64, 17);
+    let (_, aside) = split(&records);
+    let before = measure(&start.values, 64, &records, None, &aside, 2);
+    let settings = Settings {
+        mean: 0.9995,
+        ..settings(2)
+    };
+    let (_, after) = train(start, &records, None, &settings, |_| ()).expect("enough positions");
+    assert!(after.score < 0.6 * before.score, "{before} then {after}");
+}
+
+#[test]
 fn a_network_learns_its_teachers_mean() {
     let records = samples::records(4000, 10);
     let teachers = [Weights::random(64, 11), Weights::random(128, 12)];

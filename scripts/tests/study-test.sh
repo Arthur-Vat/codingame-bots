@@ -237,6 +237,11 @@ status=0
 output="$(cd "$repo" && SHARDS=1 scripts/study.sh collect fit "$tmp_dir/nets" "$tmp_dir/out8" 2>&1)" || status=$?
 expect "collect, a network: status" "$status" 0
 expect "collect, a network" "$(cat "$tmp_dir/out8/fit-0.net")" net
+# A shard that failed before its first row: its report holds the error.
+mkdir -p "$tmp_dir/failed"
+echo "no such run" >"$tmp_dir/failed/fit-0.md"
+(cd "$repo" && SHARDS=1 scripts/study.sh collect fit "$tmp_dir/failed" "$tmp_dir/out9" >/dev/null 2>&1) || true
+expect "collect, a failed shard's report" "$(cat "$tmp_dir/out9/fit-0.md")" "no such run"
 # Shards that wrote no plans: no plans file, no line in the README.
 mkdir -p "$tmp_dir/noplans"
 printf 'seed,seat\n1,0\n' >"$tmp_dir/noplans/oracle-0.csv"

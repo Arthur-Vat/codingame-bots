@@ -28,7 +28,8 @@ const ODDS: [[f32; 3]; 9] = [
     [1.33, -0.06, -0.12],
     [1.25, -0.14, -0.03],
 ];
-/// The games kept aside to measure the network: one start in this many.
+/// The games kept aside to measure the network: those of one search in this
+/// many.
 const ASIDE: u32 = 25;
 /// The most positions kept aside.
 const MEASURED: usize = 60_000;
@@ -112,7 +113,8 @@ fn cross_entropy(z: f32, won: f32) -> (f32, f32) {
 }
 
 /// The loss of the score of a position, in units of 300 points that flatten
-/// out, and its slope.
+/// out, and its slope. The score is learnt as 100 points a unit of output,
+/// while the bot reads 80 (as E222's networks were made).
 fn score_loss(z: f32, record: &Record) -> (f32, f32) {
     let flat = |x: f32| (x / 3.0).tanh();
     let off = flat(z) - flat(f32::from(record.score.clamp(-900, 900)) / 100.0);
@@ -323,8 +325,12 @@ pub fn train(
             let fall = 0.5 * (1.0 + turn.cos());
             let rate = settings.last_rate + (settings.rate - settings.last_rate) * fall;
             adam.step(&mut values, &first.0, batch as f32, rate, settings.decay);
+            // Less at first, so that a short training forgets its random start.
+            let keep = settings
+                .mean
+                .min((step as f32 + 1.0) / (step as f32 + 10.0));
             for (mean, value) in mean.iter_mut().zip(values.iter()) {
-                *mean = settings.mean * *mean + (1.0 - settings.mean) * value;
+                *mean = keep * *mean + (1.0 - keep) * value;
             }
             if (step + 1).is_multiple_of((settings.steps / 5).max(1)) {
                 say(&format!(
