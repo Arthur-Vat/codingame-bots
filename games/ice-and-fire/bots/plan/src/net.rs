@@ -268,16 +268,17 @@ impl<const H: usize> Last<H> {
 struct Lasts {
     wide: Last<WIDE>,
     others: [Last<HIDDEN>; NETS],
-    /// The mean of the networks' outputs less the first's when all were last
-    /// asked: it changes little between two leaves of the same reply.
-    gap: f32,
+    /// The mean of all the networks' outputs less that of the first one, the
+    /// first two, and so on, when all were last asked: they change little
+    /// between two leaves of the same reply.
+    gaps: [f32; NETS],
 }
 
 impl Lasts {
     const NONE: Lasts = Lasts {
         wide: Last::NONE,
         others: [Last::NONE; NETS],
-        gap: 0.0,
+        gaps: [0.0; NETS],
     };
 }
 
@@ -313,7 +314,7 @@ pub fn start() {
         lasts
             .borrow_mut()
             .iter_mut()
-            .for_each(|last| last.gap = 0.0)
+            .for_each(|last| last.gaps = [0.0; NETS])
     });
     SCORES.with(|scores| scores.borrow_mut().fill((0, 0, false)));
     follow(usize::MAX);
@@ -615,12 +616,12 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 }
 
 /// The mean of the networks' scores, in points, of `state`, the start of the
-/// turn of the side to act, for it; or what the first network's alone makes of
-/// it, and false, when `enough` says so of that.
+/// turn of the side to act, for it; or what the first networks make of it, and
+/// false, when `enough` says so of that for the points of [`SURE`].
 fn points(
     state: &State,
     (margins, reaches): ([i64; 2], [Bits; 2]),
-    enough: impl Fn(i64) -> bool,
+    enough: impl Fn(i64, i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
     let seen = (&planes(state, reaches), &globals(state, margins, reaches));
@@ -630,28 +631,30 @@ fn points(
     LASTS.with(|lasts| {
         let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
         NET.with(|(wide, nets)| {
-            let (mut sum, mut first) = (0.0, 0.0);
-            for (index, (net, last_seen)) in nets.iter().zip(&mut last.others).enumerate() {
-                sum += net.output(last_seen, seen, (me, at));
-                if index == 0 {
-                    first = sum;
-                    if enough(points(first + last.gap)) {
-                        return (points(first + last.gap), false);
-                    }
+            let mut sum = 0.0;
+            // The mean of the networks asked so far, after each.
+            let mut means = [0.0; NETS];
+            for (index, net) in nets.iter().enumerate() {
+                sum += net.output(&mut last.others[index], seen, (me, at));
+                means[index] = sum / (index + 1) as f32;
+                let guess = points(means[index] + last.gaps[index]);
+                if enough(guess, SURE[index]) {
+                    return (guess, false);
                 }
             }
             sum += wide.output(&mut last.wide, seen, (me, at));
             let mean = sum / (NETS + 1) as f32;
-            last.gap = mean - first;
+            last.gaps = means.map(|part| mean - part);
             (points(mean), true)
         })
     })
 }
 
-/// The points by which the first network's guess of the score must be out of
-/// the bounds of [`score_between`] for the others not to be asked: it is within
-/// 18 of the score nine times in ten, 24 nineteen in twenty.
-const SURE: i64 = 20;
+/// The points by which the guess of the score by the first network must be out
+/// of the bounds of [`score_between`] for the others not to be asked, then
+/// that by the first two, and so on: the first of two is within 18 of the score
+/// nine times in ten, 24 nineteen in twenty.
+const SURE: [i64; NETS] = [20];
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
@@ -661,7 +664,12 @@ pub fn score(state: &State, seat: usize) -> i64 {
 /// Whether the first network's guess `value` is far enough out of `low` and
 /// `high` to stand for the score.
 pub fn settles(value: i64, low: i64, high: i64) -> bool {
-    value <= low.saturating_sub(SURE) || value >= high.saturating_add(SURE)
+    settles_by(SURE[0], value, low, high)
+}
+
+/// Whether `value` is out of `low` and `high` by `sure` points or more.
+fn settles_by(sure: i64, value: i64, low: i64, high: i64) -> bool {
+    value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
 }
 
 /// The score for `seat` of `state`, the start of a turn: the networks', and
@@ -710,8 +718,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
             -points - beside
         }
     };
-    let (points, whole) = points(state, (margins, reaches), |points| {
-        settles(ours(points), low, high)
+    let (points, whole) = points(state, (margins, reaches), |points, sure| {
+        settles_by(sure, ours(points), low, high)
     });
     let value = ours(points);
     SCORES.with(|scores| scores.borrow_mut()[slot] = (key, value, whole));
