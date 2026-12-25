@@ -23,7 +23,7 @@ pub mod text;
 pub use bits::{Bits, CELLS, SIZE};
 pub use command::{answer_line, Command};
 pub use league::League;
-pub use state::{Outcome, State, HQ, MAX_TURNS};
+pub use state::{guarded, Land, Outcome, State, HQ, MAX_TURNS, UPKEEP};
 
 #[cfg(test)]
 mod tests;

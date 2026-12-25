@@ -86,10 +86,10 @@ impl Bits {
         (self.0[cell / LIMB] >> (cell % LIMB)) & 1 != 0
     }
 
-    /// Row `y` (below [`SIZE`]) as 12 bits, column 0 lowest.
+    /// The cells of row `y`, that of `x` 0 as the lowest bit.
     #[inline]
     pub(crate) fn row(self, y: usize) -> u64 {
-        (self.0[y / 4] >> (y % 4 * SIZE)) & ROW_0
+        self.0[SIZE * y / LIMB] >> (SIZE * y % LIMB) & ((1 << SIZE) - 1)
     }
 
     /// Adds `cell`.
