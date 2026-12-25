@@ -615,3 +615,29 @@ is not known: 4 and 10 times the time measure it.
 
 The examples exist: a playout's positions follow each other in the generator's files, half-turn by half-turn, so the turn played is the
 difference of two in a row, some 34 million of them. They were chosen with about 150 tries, much weaker than the bot's own turns.
+
+**Would it fit? On paper only (the owner's question).** Free: 26,395 characters. The two networks hold 82,432 weights in 26,826, so 5.2
+bits a weight, 3.07 weights a character. A policy may pack less well: the last column takes 6.5 bits. Outputs, for each cell: a unit
+coming from each of its 4 neighbours, a training of each of 3 levels, a tower, a mine; and one to end the turn. Only what the rules
+allow is scored, and a chain of trainings (a cut) is the sum of its parts. Code: 4,000 characters, a guess.
+
+| Design | Weights | Characters | At 6.5 bits | Left, code counted |
+|---|---|---|---|---|
+| A. A head on the value network's own units, 32 units | 6,290 | 2,050 | 2,560 | 20,350 |
+| B. The 5x5 cells around the action, 32 units | 14,097 | 4,590 | 5,750 | 17,810 |
+| C. B, and the value network's units as a summary of the board | 19,729 | 6,420 | 8,040 | 15,980 |
+| C with 64 units | 39,249 | 12,770 | 16,000 | 9,620 |
+| D. Three layers of 3x3 over the board, 32 channels | 34,025 | 11,070 | 13,870 | 11,320 |
+| D with 48 channels | 64,857 | 21,110 | 26,440 | 1,290 |
+
+B and C store the window's weights as the value network does, as sums of 8 products (a factor of the place in the window, a factor of
+the bitboard and unit). In memory the window's table is 80 KB, beside 2.5 MB for the value networks.
+
+Time, from counts on 6 recorded games: a step of a climb offers 7 actions at turns 1 to 4, 13 at 5 to 8, 24 at 9 to 14 and 29 after, on
+6, 10, 18 and 22 cells; a plan has 2 to 7 commands. C with 32 units then takes some 134,000 instructions to write a turn at turns 9 to 14
+(a climb: 8 million), or 2 to 3% of the turn to order every step of the climbs. Judging a proposal costs more than writing it: up to
+740,000 against all 20 replies. D costs about a million each time, so once a turn, not at every step.
+
+To try first: C with 32 units. A sees a cell only through 176 numbers made for the whole board; D cannot read the board again after each
+action, and the actions of a turn depend on each other (the gold, a chain that needs the cell before). What the 5x5 window misses is a cut
+of 5 to 7 trainings: the cut finder keeps offering those.
