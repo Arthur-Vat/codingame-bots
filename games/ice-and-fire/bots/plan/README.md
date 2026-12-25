@@ -23,7 +23,8 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 | `search/judge.rs` | `Judged`, `set_played`, `take`, `observe`: how the search scores a plan it did not find (analysis builds only) |
 | `actions.rs` | `Action`, `generate`, `generate_with`: the moves, trainings, buildings and macro actions; `guards`, `fall_back`, `rush`, `defend`, `spot_chains` |
 | `cuts.rs` | `cuts`: `ice_and_fire_tactics::cut::cuts` behind a cache |
-| `eval.rs` | The hand-made evaluation: `eval_beside`, the part added to the network's score; `eval` and `eval_with`, the whole, which only the tests and the analysis modes call; `WEIGHTS`, `TERMS`; `eval_words`, a position's key; one function a term, such as `threat_points`, `shape`, `strong_units`, `idle`, `stuck`, `mines`, `wall`, `cut_threat`, `kill_threat`; `reach`, `exposed`, `threatened` |
+| `eval.rs` | The hand-made evaluation: `eval_beside`, the part added to the network's score; `WEIGHTS`, `TERMS`; `eval_words`, a position's key; one function a term, such as `threat_points`, `shape`, `strong_units`, `idle`, `stuck`, `mines`, `wall`, `cut_threat`, `kill_threat`; `reach`, `exposed`, `threatened` |
+| `eval/whole.rs` | `eval`, `eval_with`: the hand-made evaluation as a whole, for the tests of its terms and the analysis modes (analysis builds only) |
 | `net.rs` | `score`, the learned evaluation that scores the search's leaves (E218): `planes` and `globals` (what the network reads), `Net` (its layers), `Last` and `follow` (the sums kept from one leaf to the next), `load` |
 | `net/weights.rs` | `WEIGHTS`, packed; written from a fit, never by hand |
 | `strategy.rs` | declares the three below: what the sides may fight for (analysis builds only) |
@@ -42,7 +43,7 @@ The search uses `actions`, `cuts` and `net`; `net` uses the key, the cut count a
 | Change | Where |
 | --- | --- |
 | What the network reads | `planes` or `globals` in `net.rs`, then a new fit: the weights hold for one set of inputs only. An input that reads something new of the position adds it to `eval::eval_words`, or the cache returns stale values. |
-| A term of the hand-made evaluation | `eval.rs`: its function and constants, its line in `eval_with`; then `analysis/terms.rs` (`raw`, `fixed`, `NAMES`) and `analysis/explain.rs` (`terms`, which does not list every term). The basic terms (gold, income, cells, units, towers, pressure) are computed in `ice_and_fire_tactics::eval` (`side_parts_with`, `pressure`) and only weighed in `eval.rs`. A new weighted term also changes `TERMS` and `WEIGHTS`. A term that reads something new adds it to `eval_words`, or the cache returns stale values. |
+| A term of the hand-made evaluation | `eval.rs`: its function and constants, its line in `terms`; then `analysis/terms.rs` (`raw`, `fixed`, `NAMES`) and `analysis/explain.rs` (`terms`, which does not list every term). The basic terms (gold, income, cells, units, towers, pressure) are computed in `ice_and_fire_tactics::eval` (`side_parts_with`, `pressure`) and only weighed in `eval.rs`. A new weighted term also changes `TERMS` and `WEIGHTS`. A term that reads something new adds it to `eval_words`, or the cache returns stale values. |
 | The root's candidate actions | `actions::generate_with` and `ROOT_CUTS` in `search.rs`; the blockers in `blockers_of` |
 | The opponent's reply search | `Search::replies`, `answers`, `remember`; `MEMORY_CAP`, `REPLY_*`, `RELATIVE_DAMAGE` |
 | Which plan is played | `Search::final_score`, `near_tie` (`NEAR_TIE`), `lean_step` (`LEAN_DEPTH`), `PREY_SHARE` |
@@ -52,9 +53,9 @@ The search uses `actions`, `cuts` and `net`; `net` uses the key, the cut count a
 
 ## Tests
 
-`src/tests.rs` (the bot and the search, declared in `main.rs`), and `tests.rs` under `src/net/`, `src/types/`, `src/strategy/`, `src/analysis/` and its `judge/`, `surprise/` and `typing/`. Those of `analysis/`, `types/` and `strategy/` need `--features analysis`:
+`src/tests.rs` (the bot and the search, declared in `main.rs`), and `tests.rs` under `src/net/`, `src/eval/`, `src/types/`, `src/strategy/`, `src/analysis/` and its `judge/`, `surprise/` and `typing/`. Those of `analysis/`, `types/`, `strategy/` and `eval/` need `--features analysis`:
 
 ```sh
 cargo test --release -p ice-and-fire-bot-plan
-cargo test --release -p ice-and-fire-bot-plan --features analysis -- analysis:: types:: strategy::
+cargo test --release -p ice-and-fire-bot-plan --features analysis
 ```
