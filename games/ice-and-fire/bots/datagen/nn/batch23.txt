@@ -1,0 +1,6 @@
+runs=51714087674,51674156736 fit=rust rt=3 rk=0.2 drop=1 lo=1 ema=0.9995 seed=2 h=64 b=1024 steps=110000 lr=0.003
+runs=51714087674,51674156736 fit=rust rt=3 rk=0.2 drop=1 lo=1 ema=0.9995 seed=2 h=64 b=1024 steps=110000 lr=0.0015
+runs=51714087674,51674156736 fit=rust rt=3 rk=0.2 drop=1 lo=1 ema=0.9995 seed=2 h=64 b=4096 steps=27500 lr=0.003
+runs=51714087674,51674156736 fit=rust rt=3 rk=0.2 drop=1 lo=1 ema=0.9995 seed=2 h=64 b=512 steps=110000 lr=0.0015
+runs=51714087674,51674156736 fit=rust rt=3 rk=0.2 drop=1 lo=1 ema=0.9995 seed=2 h=64 b=2048 steps=110000 lr=0.003
+runs=51714087674,51674156736 fit=rust rt=3 rk=0.2 drop=1 lo=1 ema=0.9995 seed=2 h=64 b=4096 steps=220000 lr=0.003
