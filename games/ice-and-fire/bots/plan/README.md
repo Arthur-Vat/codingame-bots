@@ -5,11 +5,11 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 ## One turn
 
 1. `main` calls `session::play` with `limit`. With `--features analysis`, `analysis::main_if_asked` runs first.
-2. `session::play` reads the input through `ice_and_fire_policy::io::turns` and `State::read`, and calls `search::think`.
+2. `session::play` reads the input as it is, unchecked (`State::trusted`), and calls `search::think`.
 3. `think` is `think_in` with the deep step (`LEAN_DEPTH`); the deep step's own searches run `think_in` without it.
 4. `think_in` returns a `lethal` move or chain if there is one.
 5. Else it loops, from the first turn on (a planned opening played the first turns up to v049, E221), over `Search::climb`, or `Search::forced` once no first action is left. A climb takes its actions from `actions::generate_with` (the root) or `generate`, adds `blockers`, and tries them in `Search::pass`, which scores with `Search::score`, `rate` and `value` (`net::score`).
-6. After a climb, `Search::answers` gets the opponent's replies (`Search::replies`: `chain_to`, `cuts::cuts`, `greedy_turn`, and climbs from its seat), and `remember` keeps them.
+6. After a climb, `Search::answers` gets the opponent's replies (`Search::replies`: `chain_to`, `cuts::cuts`, and climbs from its seat), and `remember` keeps them.
 7. The plan is chosen by `Search::final_score`; its replies are searched if they were not; `Search::near_tie` breaks near ties. Then, only when the climbs ended before their limit of time or tries (`ended_early` in `think_in`), `Search::lean_step` compares that choice with the best other plans by our next turn (`think_in` at each leaf).
 8. The chosen commands are applied again on a copy of the state, and `session::play` prints them with `answer_line` and a debug line on stderr.
 
@@ -38,7 +38,7 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 | `analysis.rs` | `main_if_asked`, `bank`, `read_bank`, `Position`, `plan` (analysis builds only) |
 | `analysis/*.rs` | one mode each: `explain`, `frontline` (mode `strategy`), `judge`, `speed`, `surprise`, `terms`, `typing` (`types`, `types-table`) |
 
-The search uses `actions`, `cuts` and `net`; `net` uses the key, the cut count and `eval_beside` of `eval`. `actions` uses the reach of `eval`. The engine, the greedy turn and the tactics (chains, cuts, the shared evaluation under `eval`) are other crates of the game.
+The search uses `actions`, `cuts` and `net`; `net` uses the key, the cut count and `eval_beside` of `eval`. `actions` uses the reach of `eval`. The engine and the tactics (chains, cuts, the shared evaluation under `eval`) are other crates of the game.
 
 ## To change X, look at Y
 

@@ -11,15 +11,13 @@
 
 use std::cell::RefCell;
 
-use ice_and_fire_engine::{Bits, Outcome, State};
+use ice_and_fire_engine::{Bits, State};
 use ice_and_fire_tactics::cut::Cut;
 
 /// Slots of the cache, one entry each.
 const SLOTS: usize = 1 << 10;
-/// Words of a key.
-const WORDS: usize = 40;
 
-type Entry = ([u64; WORDS], Vec<Cut>);
+type Entry = (Vec<[u64; 3]>, Vec<Cut>);
 
 thread_local! {
     static CACHE: RefCell<Vec<Option<Entry>>> = RefCell::new(vec![None; SLOTS]);
@@ -28,8 +26,11 @@ thread_local! {
 /// [`ice_and_fire_tactics::cut::cuts`], the same answer, from the cache when
 /// a position with the same key was searched.
 pub fn cuts(state: &State, max_len: usize, budget: i64, limit: usize) -> Vec<Cut> {
-    let (key, hash) = key(state, max_len, budget, limit);
-    let slot = (hash as usize) & (SLOTS - 1);
+    let key = key(state, [max_len as u64, budget as u64, limit as u64]);
+    let hash = key.as_flattened().iter().fold(0u64, |hash, word| {
+        (hash.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95)
+    });
+    let slot = (hash >> 40) as usize % SLOTS;
     let hit = CACHE.with(|c| match &c.borrow()[slot] {
         Some((k, found)) if *k == key => Some(found.clone()),
         _ => None,
@@ -42,45 +43,30 @@ pub fn cuts(state: &State, max_len: usize, budget: i64, limit: usize) -> Vec<Cut
     found
 }
 
-fn key(state: &State, max_len: usize, budget: i64, limit: usize) -> ([u64; WORDS], u64) {
+/// Everything the finder reads of `state`, and its `limits`.
+fn key(state: &State, limits: [u64; 3]) -> Vec<[u64; 3]> {
     let me = state.to_act();
     let opp = 1 - me;
     let stranded = state.units(me).and_not(state.active(me));
     let counted = state.units(opp) | stranded;
-    let mut k = [0u64; WORDS];
-    let mut i = 0;
-    let mut put = |b: Bits| {
-        k[i..i + 3].copy_from_slice(&b.words());
-        i += 3;
-    };
-    put(state.owned(opp));
-    put(state.active(opp));
-    put(state.units(opp));
-    for level in 1..=3u8 {
-        put(state.units_of_level(level) & counted);
-    }
-    put(state.mines());
-    put(state.towers());
-    put(state.owned(me));
-    put(state.active(me));
-    put(stranded);
-    put(state.map().valid);
-    k[36] = state.gold(me) as u64;
-    k[37] = state.income(me) as u64;
-    k[38] = budget as u64;
-    let outcome = match state.outcome() {
-        None => 0,
-        Some(Outcome::Draw) => 1,
-        Some(Outcome::Win(winner)) => 2 + winner as u64,
-    };
-    k[39] = me as u64
-        | (state.league() as u64) << 2
-        | outcome << 8
-        | (max_len as u64) << 16
-        | (limit as u64) << 32;
-    let mut h: u64 = 0;
-    for w in k {
-        h = (h.rotate_left(5) ^ w).wrapping_mul(0x517c_c1b7_2722_0a95);
-    }
-    (k, h ^ (h >> 29))
+    let [one, two, three] = [1, 2, 3].map(|level| state.units_of_level(level) & counted);
+    let cells = [
+        state.owned(opp),
+        state.active(opp),
+        state.units(opp),
+        one,
+        two,
+        three,
+        state.mines(),
+        state.towers(),
+        state.owned(me),
+        state.active(me),
+        state.map().valid,
+    ];
+    let over = u64::from(state.outcome().is_some());
+    let code = me as u64 | over << 1 | (state.league() as u64) << 2;
+    let mut key = cells.map(Bits::words).to_vec();
+    key.push([state.gold(me) as u64, state.income(me) as u64, code]);
+    key.push(limits);
+    key
 }

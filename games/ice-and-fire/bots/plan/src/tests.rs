@@ -6,8 +6,13 @@ use ice_and_fire_engine::{Bits, Command, League, Outcome, State, SIZE};
 use ice_and_fire_referee::map::generate;
 use ice_and_fire_referee::{IceAndFireReferee, League as RefereeLeague};
 
-use crate::actions::{generate as actions_of, Action};
+use crate::actions::{Action, MACRO_CUTS, MACRO_LENGTH};
 use crate::search::{think, Limit};
+
+/// The actions of `state`, with the macro cuts of a climb's later steps.
+fn actions_of(state: &State, out: &mut Vec<Action>) {
+    crate::actions::generate(state, out, (MACRO_LENGTH, MACRO_CUTS));
+}
 
 /// A limit with no deadline: only the number of plans scored ends the
 /// climbs, so a search is deterministic.
@@ -345,10 +350,10 @@ const MAP: &str = "O...........\n............\n............\n............\n.....
                    ............\n............\n............\n............\n............\n\
                    ...........X\n...........X\n";
 
-fn run(input: &str) -> Result<String, String> {
+fn run(input: &str) -> String {
     let mut output = Vec::new();
-    crate::session::play(&|_, _| evals(40), input.as_bytes(), &mut output)?;
-    Ok(String::from_utf8(output).expect("answers are ASCII"))
+    crate::session::play(&|_, _| evals(40), input.as_bytes(), &mut output);
+    String::from_utf8(output).expect("answers are ASCII")
 }
 
 /// One turn's input with the given building and unit lines.
@@ -377,7 +382,7 @@ fn every_answer_is_accepted_by_the_referee() {
         let initial = referee.initial_input(0);
         while let Some(&seat) = referee.players_to_act().first() {
             let input = format!("{initial}{}", referee.turn_input(seat));
-            let line = run(&input).unwrap().trim().to_string();
+            let line = run(&input).trim().to_string();
             assert_eq!(line.lines().count(), 1, "seed {seed}: {line:?}");
             let answers = [Answer {
                 seat,
@@ -405,52 +410,21 @@ fn plays_every_turn_until_the_input_ends() {
         turn(&buildings, &[]),
         turn(&buildings, &["0 1 1 1 0", "1 2 1 11 10"]),
     );
-    let output = run(&input).unwrap();
+    let output = run(&input);
     assert_eq!(output.lines().count(), 2, "{output}");
 }
 
 #[test]
-fn waits_on_a_turn_that_is_not_a_state() {
-    // No HQ among the buildings: the engine cannot read it, so the bot waits.
-    let input = format!("0\n{}", turn(&[], &[]));
-    assert_eq!(run(&input).unwrap(), "WAIT\n");
-    let input = format!("0\n{}", turn(&["0 0 5 5"], &[]));
-    assert_eq!(run(&input).unwrap(), "WAIT\n");
-}
-
-#[test]
 fn stops_cleanly_when_the_game_ends() {
-    assert_eq!(run("").unwrap(), "");
-    assert_eq!(run("0\n").unwrap(), "");
+    assert_eq!(run(""), "");
+    assert_eq!(run("0\n"), "");
 }
 
 #[test]
 fn accepts_windows_line_endings() {
     let input = format!("0\n{}", turn(&["0 0 0 0", "1 0 11 11"], &[])).replace('\n', "\r\n");
-    let output = run(&input).unwrap();
+    let output = run(&input);
     assert_eq!(output.lines().count(), 1, "{output}");
-}
-
-#[test]
-fn rejects_bad_counts_and_input_that_stops_mid_turn() {
-    let err = run("two\n").unwrap_err();
-    assert!(err.contains("mine spot count"), "{err}");
-    let err = run("100000\n").unwrap_err();
-    assert!(err.contains("mine spot count"), "{err}");
-    let input = format!("0\n20\n1\n20\n2\n{MAP}x\n");
-    let err = run(&input).unwrap_err();
-    assert!(err.contains("building count"), "{err}");
-    let err = run("1\n").unwrap_err();
-    assert!(err.contains("middle of a turn"), "{err}");
-    let err = run("0\n20\n1\n").unwrap_err();
-    assert!(err.contains("middle of a turn"), "{err}");
-}
-
-#[test]
-fn never_panics_on_garbage_that_has_the_right_shape() {
-    let junk = "a\nb\nc\nd\n".to_string() + &"?\n".repeat(12) + "0\n0\n";
-    let input = format!("0\n{junk}{junk}");
-    assert_eq!(run(&input).unwrap(), "WAIT\nWAIT\n");
 }
 
 #[cfg(feature = "analysis")]
@@ -496,11 +470,8 @@ fn a_cell_that_cuts_others_off_weakens_its_side() {
 /// the cache.
 #[test]
 fn the_cut_threat_finds_the_largest_cut_of_one_capture() {
-    use crate::eval::{exposed, exposed_cut, CutUnits, CUT_THREAT_QUARTERS, CUT_THREAT_UNIT_PCT};
+    use crate::eval::{exposed, exposed_cut, CUT_THREAT_QUARTERS};
     use ice_and_fire_engine::HQ;
-    if CUT_THREAT_QUARTERS == 0 || CUT_THREAT_UNIT_PCT != 0 {
-        return;
-    }
     let mut cuts = 0;
     for seed in 1..40 {
         for state in positions(seed, &PHASES) {
@@ -523,8 +494,7 @@ fn the_cut_threat_finds_the_largest_cut_of_one_capture() {
                     }
                 }
                 for _ in 0..2 {
-                    let units = CutUnits::of(&state, side);
-                    let found = exposed_cut(active, hq, cells, units);
+                    let found = exposed_cut(active, hq, cells);
                     assert_eq!(found, CUT_THREAT_QUARTERS * most, "seed {seed} side {side}");
                 }
                 cuts += usize::from(most > 0);
@@ -694,6 +664,24 @@ fn a_tower_guards_the_hq_against_a_chain_affordable_within_two_turns() {
     assert_eq!(towers_offered(&state), vec![(1, 0)]);
 }
 
+#[test]
+fn the_band_is_the_cells_two_rings_from_the_middle() {
+    // Two maps by turns, so that the kept band is never the wrong map's.
+    let maps: Vec<State> = (0..200).flat_map(|seed| positions(seed, &[])).collect();
+    for pair in maps.windows(2) {
+        for state in [&pair[1], &pair[0]] {
+            let rings = ice_and_fire_opening::solo::rings(state);
+            let mut expected = Bits::EMPTY;
+            for cell in state.map().valid.iter() {
+                if rings[cell] <= i64::from(crate::eval::GOAL_BAND) {
+                    expected.set(cell);
+                }
+            }
+            assert_eq!(crate::eval::band(state), expected);
+        }
+    }
+}
+
 /// Positions of random games, every third ply up to 90, on several maps.
 fn many_positions() -> Vec<State> {
     let plies: Vec<u32> = (1..30).map(|n| 3 * n).collect();
@@ -786,17 +774,8 @@ fn towers_are_offered_where_a_copy_of_the_state_says_they_guard() {
             if !after.apply(Command::BuildTower { x, y }) {
                 continue;
             }
-            // E068: a tower that would guard a frontier cell of ours not yet
-            // guarded is offered too.
-            let walls = crate::actions::WALL_TOWERS && {
-                let (front, guarded) = crate::eval::frontier(&state, me);
-                let zone = Bits::cell(cell) | Bits::cell(cell).neighbours();
-                !(zone & front.and_not(guarded)).is_empty()
-            };
-            let guards = walls
-                || crate::eval::threatened(&after, me) < threats
-                || (crate::actions::HQ_GUARD
-                    && chain <= state.gold(enemy) + 2 * state.income(enemy).max(0)
+            let guards = crate::eval::threatened(&after, me) < threats
+                || (chain <= state.gold(enemy) + 2 * state.income(enemy).max(0)
                     && cost_to(&after, enemy, false, HQ[me]) > chain);
             if guards {
                 want.push(Command::BuildTower { x, y });
@@ -863,11 +842,11 @@ fn a_side_that_can_pay_for_its_chain_to_the_enemy_hq_holds_a_threat() {
 
 #[test]
 fn the_cells_a_reply_enters_get_blockers() {
-    use crate::search::blockers_of;
+    use crate::search::blockers;
     use ice_and_fire_engine::Command;
     // E044: red's line from its HQ to (5, 0); a reply of blue's trains on
-    // (3, 0) and moves onto (4, 0): towers on those two, on their free
-    // neighbours with `neighbours`, and level-2 trainings on them.
+    // (3, 0), moves onto (4, 0) and trains on a neutral cell: towers on the
+    // first two.
     let rows = [
         "OOOOOO......",
         "............",
@@ -896,55 +875,33 @@ fn the_cells_a_reply_enters_get_blockers() {
             y: 7,
         },
     ];
-    let names = |settings| {
-        let mut out = Vec::new();
-        blockers_of(&state, std::iter::once(&reply[..]), settings, &mut out);
-        let mut names: Vec<String> = out
-            .iter()
-            .map(|action| ice_and_fire_engine::answer_line(action.commands()))
-            .collect();
-        names.sort();
-        names
-    };
-    assert_eq!(
-        names((true, false, None)),
-        ["BUILD TOWER 3 0", "BUILD TOWER 4 0"]
-    );
-    assert_eq!(
-        names((true, true, None)),
-        [
-            "BUILD TOWER 2 0",
-            "BUILD TOWER 3 0",
-            "BUILD TOWER 4 0",
-            "BUILD TOWER 5 0"
-        ]
-    );
-    assert_eq!(
-        names((false, false, Some(2))),
-        ["TRAIN 2 3 0", "TRAIN 2 4 0"]
-    );
-    assert!(names((false, false, None)).is_empty());
+    let reply = || std::iter::once(&reply[..]);
+    let mut out = Vec::new();
+    blockers(&state, reply(), &mut out);
+    let mut names: Vec<String> = out
+        .iter()
+        .map(|action| ice_and_fire_engine::answer_line(action.commands()))
+        .collect();
+    names.sort();
+    assert_eq!(names, ["BUILD TOWER 3 0", "BUILD TOWER 4 0"]);
+    // None without the gold of a tower.
+    let mut poor = Vec::new();
+    blockers(&position(rows, [14, 20], &[]), reply(), &mut poor);
+    assert!(poor.is_empty());
     // An action already offered is not offered twice.
     let mut out = vec![crate::actions::Action::One(Command::BuildTower {
         x: 3,
         y: 0,
     })];
-    blockers_of(
-        &state,
-        std::iter::once(&reply[..]),
-        (true, false, None),
-        &mut out,
-    );
+    blockers(&state, reply(), &mut out);
     assert_eq!(out.len(), 2);
 }
 
 #[test]
 fn no_training_is_offered_on_our_own_active_cells() {
-    use crate::actions::OWN_CELLS;
     use ice_and_fire_engine::SIZE;
-    // E045: with OWN_CELLS 2, the generator offers trainings only on cells
-    // that are not active for us; towers on our cells stay offered.
-    assert_eq!(OWN_CELLS, 2);
+    // E045: the generator offers trainings only on cells that are not active
+    // for us; towers on our cells stay offered.
     let state = position(CORRIDOR, [50, 20], &[]);
     let mut actions = Vec::new();
     actions_of(&state, &mut actions);
@@ -1039,8 +996,7 @@ fn a_tower_counts_wall_for_each_frontier_cell_it_guards() {
 #[test]
 fn step_and_guard_steps_into_a_neutral_cell_and_guards_the_cell_left() {
     // E070: a unit steps from a cell the enemy can reach into a neutral
-    // cell, then the cell it left gets a tower (1) or a level-1 unit (2).
-    use crate::actions::STEP_GUARD;
+    // cell, then the cell it left gets a tower.
     let mut found = 0;
     for state in many_positions() {
         let mut actions = Vec::new();
@@ -1050,19 +1006,13 @@ fn step_and_guard_steps_into_a_neutral_cell_and_guards_the_cell_left() {
             let Action::Many(commands) = action else {
                 continue;
             };
-            let [Command::Move { x, y, .. }, guard] = commands[..] else {
+            let [Command::Move { x, y, .. }, Command::BuildTower { x: gx, y: gy }] = commands[..]
+            else {
                 continue;
             };
             let to = usize::from(y) * SIZE + usize::from(x);
-            let (gx, gy) = match guard {
-                Command::BuildTower { x, y } if STEP_GUARD == 1 => (x, y),
-                Command::Train { level: 1, x, y } if STEP_GUARD == 2 => (x, y),
-                _ => continue,
-            };
             let from = usize::from(gy) * SIZE + usize::from(gx);
-            if crate::actions::FALL_BACK != 0
-                && (state.owned(me).test(to) || state.owned(1 - me).test(to))
-            {
+            if state.owned(me).test(to) || state.owned(1 - me).test(to) {
                 // E076's fall back and guard, checked by its own test.
                 continue;
             }
@@ -1077,15 +1027,14 @@ fn step_and_guard_steps_into_a_neutral_cell_and_guards_the_cell_left() {
             found += 1;
         }
     }
-    assert!(found > 0 || STEP_GUARD == 0, "no step and guard offered");
+    assert!(found > 0, "no step and guard offered");
 }
 
 #[test]
 fn the_opening_goal_counts_the_band_cells_each_side_holds() {
-    use crate::eval::{goal, GOAL, GOAL_CHOKE, GOAL_GUARD, GOAL_OWNED, GOAL_UNTIL};
+    use crate::eval::{goal, GOAL_BAND, GOAL_OWNED, GOAL_UNTIL};
     // E073 (v030): the goal is the band cells held, GOAL_OWNED each, the
     // side's less the enemy's, until GOAL_UNTIL.
-    assert_eq!((GOAL, GOAL_GUARD, GOAL_CHOKE), (0, 0, 0), "v030's goal");
     // Red reaches the middle along row 5; blue holds its corner.
     let rows = [
         "OOOO........",
@@ -1107,7 +1056,7 @@ fn the_opening_goal_counts_the_band_cells_each_side_holds() {
         state
             .active(seat)
             .iter()
-            .filter(|&c| rings[c] <= crate::eval::GOAL_BAND)
+            .filter(|&c| rings[c] <= i64::from(GOAL_BAND))
             .count() as i64
     };
     // Red's row 5 reaches cells of the band; blue's corner holds none.
@@ -1162,11 +1111,8 @@ fn the_weaker_flank_counts_until_flank_until() {
 
 #[test]
 fn fall_back_and_guard_steps_onto_an_owned_cell_and_guards_the_cell_left() {
-    // E076: a unit on a cell the enemy can reach steps onto an owned cell
-    // (back, along the border, or any, by FALL_BACK), then a tower goes on
-    // the cell it left.
-    use crate::actions::FALL_BACK;
-    use ice_and_fire_engine::HQ;
+    // E076: a unit on a cell the enemy can reach steps onto a cell of ours
+    // next to the enemy's land, then a tower goes on the cell it left.
     let mut found = 0;
     for state in many_positions() {
         let mut actions = Vec::new();
@@ -1184,22 +1130,9 @@ fn fall_back_and_guard_steps_onto_an_owned_cell_and_guards_the_cell_left() {
             if !state.owned(me).test(to) && !state.owned(1 - me).test(to) {
                 continue; // E070's step and guard
             }
-            assert_ne!(
-                std::hint::black_box(FALL_BACK),
-                0,
-                "a fall back offered with FALL_BACK 0"
-            );
             let from = usize::from(gy) * SIZE + usize::from(gx);
             assert!(crate::eval::reach(&state, 1 - me).test(from));
-            let map = state.map();
-            match FALL_BACK {
-                1 => assert!(
-                    state.owned(me).test(to)
-                        && map.distance(to, HQ[1 - me]) > map.distance(from, HQ[1 - me])
-                ),
-                2 => assert!(state.owned(me).test(to) && state.owned(1 - me).neighbours().test(to)),
-                _ => {}
-            }
+            assert!(state.owned(me).test(to) && state.owned(1 - me).neighbours().test(to));
             let mut after = state.clone();
             assert!(
                 after.apply(commands[0]) && after.apply(commands[1]),
@@ -1209,190 +1142,7 @@ fn fall_back_and_guard_steps_onto_an_owned_cell_and_guards_the_cell_left() {
             found += 1;
         }
     }
-    assert!(found > 0 || FALL_BACK == 0, "no fall back offered");
-}
-
-#[test]
-fn the_rush_trains_a_line_from_the_cell_nearest_the_enemy_hq() {
-    // E076: chains of level-1 trainings into neutral cells, each next to
-    // the one before, starting next to our active land.
-    use crate::actions::RUSH_LENGTH;
-    let mut found = 0;
-    for state in many_positions() {
-        let mut actions = Vec::new();
-        actions_of(&state, &mut actions);
-        let me = state.to_act();
-        let neutral = state
-            .map()
-            .valid
-            .and_not(state.owned(me) | state.owned(1 - me));
-        for action in &actions {
-            let Action::Many(commands) = action else {
-                continue;
-            };
-            let cells: Option<Vec<usize>> = commands
-                .iter()
-                .map(|c| match *c {
-                    Command::Train { level: 1, x, y } => {
-                        Some(usize::from(y) * SIZE + usize::from(x))
-                    }
-                    _ => None,
-                })
-                .collect();
-            let Some(cells) = cells else {
-                continue;
-            };
-            if !cells.iter().all(|&c| neutral.test(c)) {
-                continue; // a cut or the lethal chain
-            }
-            // E076's defence chains are up to 3 long when RUSH_LENGTH is 0.
-            let longest = std::hint::black_box(RUSH_LENGTH).max(if crate::actions::RUSH_DEFEND {
-                3
-            } else {
-                0
-            });
-            assert!(cells.len() >= 2 && cells.len() <= longest, "{commands:?}");
-            assert!(state.active(me).neighbours().test(cells[0]));
-            for pair in cells.windows(2) {
-                assert!(Bits::cell(pair[0]).neighbours().test(pair[1]));
-            }
-            let mut after = state.clone();
-            for &c in commands {
-                assert!(after.apply(c), "{commands:?}");
-            }
-            found += 1;
-        }
-    }
-    assert!(found > 0 || RUSH_LENGTH == 0, "no rush offered");
-}
-
-#[test]
-fn the_rush_heads_for_chokes_then_band_cells_no_unit_of_ours_claims() {
-    // E076, RUSH_GOAL (the owner's choice, 2026-11-20): the goals are the
-    // middle chokes we do not hold that none of our units claims (no
-    // farther from it than our nearest trainable cell and nearer than
-    // every enemy unit), else the band cells alike, the nearest first.
-    use crate::actions::{rush_goals, RUSH_STARTS};
-    let mut found = 0;
-    for state in many_positions() {
-        let me = state.to_act();
-        let map = state.map();
-        let neutral = map.valid.and_not(state.owned(me) | state.owned(1 - me));
-        let trainable: Vec<usize> =
-            (state.active(me).neighbours() & neutral & state.enterable(me, 1))
-                .iter()
-                .collect();
-        if trainable.is_empty() {
-            continue;
-        }
-        let (band, chokes) = crate::eval::goal_zones(&state);
-        let reach = |goal: usize| {
-            trainable
-                .iter()
-                .map(|&c| map.distance(c, goal))
-                .min()
-                .unwrap()
-        };
-        let claimed = |goal: usize| {
-            state.units(me).iter().any(|u| {
-                let d = map.distance(u, goal);
-                d <= reach(goal)
-                    && state
-                        .units(1 - me)
-                        .iter()
-                        .all(|e| d < map.distance(e, goal))
-            })
-        };
-        let lost = |goal: usize| {
-            crate::actions::RUSH_SKIP_ENEMY
-                && (state.owned(1 - me).test(goal)
-                    || state
-                        .units(1 - me)
-                        .iter()
-                        .any(|e| map.distance(e, goal) < reach(goal)))
-        };
-        let goals = rush_goals(&state, &trainable);
-        assert!(goals.len() <= RUSH_STARTS);
-        let open_chokes: Vec<usize> = chokes
-            .and_not(state.owned(me))
-            .iter()
-            .filter(|&g| reach(g) != u8::MAX && !claimed(g) && !lost(g))
-            .collect();
-        for (i, &goal) in goals.iter().enumerate() {
-            assert!(!state.owned(me).test(goal) && !claimed(goal) && !lost(goal));
-            if open_chokes.is_empty() {
-                assert!(band.test(goal));
-            } else {
-                assert!(chokes.test(goal));
-            }
-            if i > 0 {
-                assert!(reach(goals[i - 1]) <= reach(goal));
-            }
-            found += 1;
-        }
-    }
-    assert!(found > 0, "no goal found");
-}
-
-#[test]
-fn a_leapfrog_steps_a_unit_onto_the_rush_start_and_trains_beyond_it() {
-    // E076, RUSH_LEAP: a movable unit next to a rush chain's first cell steps
-    // onto it, then level-1 trainings follow the chain from there.
-    use crate::actions::RUSH_LEAP;
-    let mut found = 0;
-    for state in many_positions() {
-        let mut actions = Vec::new();
-        actions_of(&state, &mut actions);
-        let me = state.to_act();
-        let neutral = state
-            .map()
-            .valid
-            .and_not(state.owned(me) | state.owned(1 - me));
-        for action in &actions {
-            let Action::Many(commands) = action else {
-                continue;
-            };
-            let Some((Command::Move { x, y, .. }, rest)) = commands.split_first() else {
-                continue;
-            };
-            if rest.is_empty()
-                || !rest
-                    .iter()
-                    .all(|c| matches!(c, Command::Train { level: 1, .. }))
-            {
-                continue;
-            }
-            let start = usize::from(*y) * SIZE + usize::from(*x);
-            let cells: Vec<usize> = rest
-                .iter()
-                .filter_map(|c| match *c {
-                    Command::Train { x, y, .. } => Some(usize::from(y) * SIZE + usize::from(x)),
-                    _ => None,
-                })
-                .collect();
-            if !neutral.test(start) || !cells.iter().all(|&c| neutral.test(c)) {
-                continue; // another macro action (E070 guards a cell of ours)
-            }
-            assert!(
-                std::hint::black_box(RUSH_LEAP),
-                "a leapfrog offered with RUSH_LEAP off"
-            );
-            let mut last = start;
-            for &cell in &cells {
-                assert!(Bits::cell(last).neighbours().test(cell), "{commands:?}");
-                last = cell;
-            }
-            let mut after = state.clone();
-            for &c in commands {
-                assert!(after.apply(c), "{commands:?}");
-            }
-            found += 1;
-        }
-    }
-    assert!(
-        found > 0 || !RUSH_LEAP || crate::actions::RUSH_LENGTH == 0,
-        "no leapfrog offered"
-    );
+    assert!(found > 0, "no fall back offered");
 }
 
 #[cfg(feature = "analysis")]
@@ -1427,44 +1177,6 @@ fn the_land_term_counts_the_cells_nearer_each_side() {
         checked += 1;
     }
     assert!(checked > 0);
-}
-
-#[test]
-fn the_contested_centre_cells_are_those_the_enemy_can_grab() {
-    // E076, RUSH_DEFEND: chokes and band cells the enemy reaches before our
-    // land (not owned by either side), or ours that its next turn can take.
-    use crate::actions::{contested, RUSH_STARTS};
-    let mut found = 0;
-    for state in many_positions() {
-        let me = state.to_act();
-        let map = state.map();
-        let (band, chokes) = crate::eval::goal_zones(&state);
-        let reach = crate::eval::reach(&state, 1 - me);
-        let from_land = |c: usize| {
-            state
-                .active(me)
-                .iter()
-                .map(|a| map.distance(a, c))
-                .min()
-                .unwrap_or(u8::MAX)
-        };
-        let cells = contested(&state);
-        assert!(cells.len() <= 2 * RUSH_STARTS);
-        for &c in &cells {
-            assert!(band.test(c) || chokes.test(c));
-            if state.owned(me).test(c) {
-                assert!(state.active(me).test(c) && reach.test(c));
-            } else {
-                assert!(!state.owned(1 - me).test(c));
-                assert!(state
-                    .units(1 - me)
-                    .iter()
-                    .any(|e| map.distance(e, c) < from_land(c)));
-            }
-            found += 1;
-        }
-    }
-    assert!(found > 0, "no contested cell");
 }
 
 #[cfg(feature = "analysis")]
@@ -1635,8 +1347,8 @@ fn position_with_towers(
 #[test]
 fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     use crate::eval::stuck_with;
-    // E121: step 1, from game turn 9, up to 3 steps, guard on.
-    let on = (1, 9, 3, true, 0);
+    // E121: step 1, from game turn 9, up to 3 steps.
+    let on = (1, 9, 3);
     // (11, 10) is free: a unit on (11, 9) is next to it and pays nothing; one
     // on (11, 8) is 2 steps from it (1); one on (11, 7) is 3 (2).
     let at = |y| position(CORRIDOR, [0, 20], &[(0, 1, 1, 11, y)]);
@@ -1644,9 +1356,8 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     assert_eq!(stuck_with(&at(8), 0, on), 1);
     assert_eq!(stuck_with(&at(7), 0, on), 2);
     assert_eq!(stuck_with(&at(5), 0, on), 2);
-    // Before the game turn it counts, and off, it costs nothing.
-    assert_eq!(stuck_with(&at(7), 0, (1, 11, 3, true, 0)), 0);
-    assert_eq!(stuck_with(&at(7), 0, (0, 9, 3, true, 0)), 0);
+    // Before the game turn it counts, it costs nothing.
+    assert_eq!(stuck_with(&at(7), 0, (1, 11, 3)), 0);
     // A unit of level 2 is not counted.
     let two = position(CORRIDOR, [0, 20], &[(0, 1, 2, 11, 7)]);
     assert_eq!(stuck_with(&two, 0, on), 0);
@@ -1659,24 +1370,10 @@ fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
     let tower = ["1 2 11 9"];
     let barred = position_with_towers(rows, &tower, &[(0, 1, 1, 11, 8)]);
     assert_eq!(stuck_with(&barred, 0, on), 2);
-    assert_eq!(stuck_with(&barred, 0, (2, 9, 3, true, 0)), 4);
+    assert_eq!(stuck_with(&barred, 0, (2, 9, 3)), 4);
     // Without the tower, the cell is an enemy's to take.
     let open = position_with_towers(rows, &[], &[(0, 1, 1, 11, 8)]);
     assert_eq!(stuck_with(&open, 0, on), 0);
-
-    // An enemy unit within 2 steps of the unit: it guards, unless the guard
-    // exemption is off. The enemy's unit on (11, 10) is 2 steps from (11, 8).
-    let guarding = position_with_towers(rows, &tower, &[(0, 1, 1, 11, 8), (1, 2, 1, 11, 10)]);
-    assert_eq!(stuck_with(&guarding, 0, on), 0);
-    assert_eq!(stuck_with(&guarding, 0, (1, 9, 3, false, 0)), 2);
-
-    // Parking: a unit of the side to act next to a takeable cell that could
-    // still move pays `park`; with parking off it pays nothing, and a unit 2
-    // steps away pays only its distance.
-    let parked = (1, 9, 3, true, 3);
-    assert_eq!(stuck_with(&at(9), 0, parked), 3);
-    assert_eq!(stuck_with(&at(9), 0, on), 0);
-    assert_eq!(stuck_with(&at(8), 0, parked), 1);
 }
 
 /// Red holds 4 cells of the top row, blue the corner: nothing is exposed.
@@ -1696,64 +1393,10 @@ pub(crate) const FAR: [&str; 12] = [
 ];
 
 #[test]
-fn a_dead_end_training_leads_nowhere() {
-    use crate::actions::dead_end;
-    // E141: (3, 0) is a neutral pocket between our cells with a wall below,
-    // so a unit trained there has nothing to take next; (7, 0) has (8, 0)
-    // beside it; a cell of ours is never a dead end.
-    let rows = [
-        "OOO.OOO.....",
-        "######......",
-        "............",
-        "............",
-        "............",
-        "............",
-        "............",
-        "............",
-        "............",
-        "............",
-        "...........X",
-        "...........X",
-    ];
-    let state = position(rows, [50, 20], &[]);
-    let level1 = state.enterable(0, 1);
-    let cell = |x: usize, y: usize| y * SIZE + x;
-    assert!(dead_end(&state, 0, level1, cell(3, 0)));
-    assert!(!dead_end(&state, 0, level1, cell(7, 0)));
-    assert!(!dead_end(&state, 0, level1, cell(1, 0)));
-}
-
-#[test]
-fn the_costliest_spots_keep_ties() {
-    use crate::actions::{costliest, spot_costs};
-    use ice_and_fire_tactics::chain::UNREACHABLE;
-    let mut costs = [0; ice_and_fire_engine::CELLS];
-    costs[3] = 30;
-    costs[7] = 50;
-    costs[9] = 50;
-    costs[11] = UNREACHABLE;
-    let spots = |cells: &[usize]| {
-        let mut bits = Bits::EMPTY;
-        for &c in cells {
-            bits.set(c);
-        }
-        bits
-    };
-    assert_eq!(costliest(spots(&[3, 7, 9]), &costs), spots(&[7, 9]));
-    assert_eq!(costliest(spots(&[3, 7, 11]), &costs), spots(&[11]));
-    assert_eq!(costliest(Bits::EMPTY, &costs), Bits::EMPTY);
-    // Blue's chains reach (2, 0) for less gold than (1, 0).
-    let state = position_with_spots("2\n1 0\n2 0\n", FAR, [50, 20], &[]);
-    let costs = spot_costs(&state, 1);
-    assert!(costs[2] < costs[1]);
-}
-
-#[test]
 fn the_generator_offers_mines_only_on_the_costliest_spot() {
-    use crate::actions::{generate, Action};
     let mines = |state: &State| {
         let mut out = Vec::new();
-        generate(state, &mut out);
+        actions_of(state, &mut out);
         let mut cells: Vec<(u8, u8)> = out
             .iter()
             .filter_map(|a| match a {
@@ -1770,10 +1413,17 @@ fn the_generator_offers_mines_only_on_the_costliest_spot() {
     // With one free spot, that spot.
     let one = position_with_spots("1\n2 0\n", FAR, [50, 20], &[]);
     assert_eq!(mines(&one), vec![(2, 0)]);
+    // Blue's chains reach (3, 0) and (2, 1) for the same gold, (1, 0) for more
+    // and (3, 1) for less: a tie keeps both.
+    let mut rows = FAR;
+    rows[1] = "OOOO........";
+    let tie = position_with_spots("3\n3 0\n2 1\n3 1\n", rows, [50, 20], &[]);
+    assert_eq!(mines(&tie), vec![(2, 1), (3, 0)]);
 }
 
 /// Red's land: the four left cells of the two top rows, nothing to take; the
 /// top row may carry more.
+#[cfg(feature = "analysis")]
 fn closed_land(top: &'static str) -> [&'static str; 12] {
     let mut rows = ["############"; 12];
     rows[0] = top;
@@ -1859,33 +1509,6 @@ fn a_spot_of_ours_out_of_reach_is_claimed() {
     assert_eq!(claimed_spots(&free, 1, Bits::EMPTY), Bits::EMPTY);
     // SPOT_CLAIM is 0 (v038): no value, whatever the state.
     assert_eq!(spot_claim(&free, 0, Bits::EMPTY), 0);
-}
-
-#[test]
-fn an_unclaimed_spot_two_trainings_away_is_offered_as_a_chain() {
-    use crate::actions::{spot_chains, Action};
-    use ice_and_fire_engine::Command;
-    // Our land is (0..4, 0) and (0..4, 1); the spot (5, 1) is neutral, two
-    // trainings from (3, 1).
-    let land = closed_land("OOOO........");
-    let mut rows = land;
-    rows[1] = "OOOO........";
-    let state = position_at(10, "1\n5 1\n", rows, [30, 20], &[]);
-    let mut out = Vec::new();
-    spot_chains(&state, 30, 2, &mut out);
-    let ends_on_spot = |a: &Action| match a {
-        Action::Many(c) => {
-            c.len() == 2 && matches!(c.last(), Some(Command::Train { x: 5, y: 1, .. }))
-        }
-        _ => false,
-    };
-    assert!(out.iter().any(ends_on_spot), "{} actions", out.len());
-    // One training allowed, or 10 gold: none.
-    out.clear();
-    spot_chains(&state, 30, 1, &mut out);
-    assert!(out.is_empty(), "{} actions", out.len());
-    spot_chains(&state, 10, 2, &mut out);
-    assert!(out.is_empty(), "{} actions", out.len());
 }
 
 #[test]

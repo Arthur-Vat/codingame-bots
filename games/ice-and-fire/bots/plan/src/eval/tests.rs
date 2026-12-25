@@ -331,7 +331,7 @@ fn an_enemy_unit_of_level_two_moves_toward_our_hq() {
     let (ours, theirs) = (exposed(&state, 0), exposed(&state, 1));
     let expected = bot_shared(&state, 0) + shape(&state, 0) + strong_units(&state, 0)
         - strong_units(&state, 1)
-        + threat_points(&state, 0, ours, theirs)
+        + threat_points(ours, theirs)
         + crate::eval::goal(&state, 0)
         + crate::eval::whole::flank(&state, 0)
         + cut_threat(&state, 0, ours, theirs)
@@ -414,8 +414,8 @@ fn a_unit_far_from_land_to_take_costs_its_side() {
 #[test]
 fn level_one_units_beyond_four_cost_four_each_from_game_turn_eight() {
     use crate::eval::whole::over;
+    use crate::eval::whole::SPAWN_FROM;
     use crate::eval::whole::{L1_FREE, L1_OVER};
-    use crate::eval::SPAWN_FROM;
     // E141: beyond five, six each from game turn 9; E189: beyond four, four
     // each from game turn 8.
     assert_eq!((L1_FREE, L1_OVER, SPAWN_FROM), (4, 4, 8));
