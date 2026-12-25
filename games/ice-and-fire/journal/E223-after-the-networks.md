@@ -168,7 +168,19 @@ Until now it counts for 40%, and 80% up to turn 8:
 Without it, one network loses 49.5 ± 14.9: the search still needs it, and idea 7 is dropped.
 Between 20 and 40% the two pairs of bots disagree (-15.1 and +9.2, each ± 15), together -3
 ± 10: the best share is not known, and the +41.4 is the best of eight variants, so it may
-flatter. Next: tf6 alone and beside te0.
+flatter.
+
+**The network with the least error, alone and beside te0** (run 51781553122, 2,000 pairs each, no
+fault). tf6 has 256 units, the results and a weight decay of 0.01; both networks keep their 88
+most useful pairs of units:
+
+| Variant | Networks | Elo over v051 [95%] | Characters |
+|---|---|---|---|
+| x1 | te0, tf6 | **+51.3 [+40.8, +61.8]** | 91,130 |
+| x0 | tf6 alone | **+32.2 [+21.8, +42.8]** | 75,194 |
+
+The best so far. The second network is worth 19.1 ± 14.9 here, and tf6 alone no more than te0
+alone, for an error 0.004 lower.
 
 **A larger weight decay** lowers the error much, in trainings of 27,500 steps:
 
@@ -193,6 +205,19 @@ against a control that went on with every turn. Error on the two sets, by turn:
 | 12 to 17 | 0.2623, 0.2763 | 0.2627, 0.2762 |
 
 A small gain early, none from turn 9 on. Not tried in games.
+
+**A short training taught by the best networks** (27,500 steps, a quarter of a full training;
+taught by tf6, th0, th1, te0 and te3 with a share of the results; run 51785099619). Error on the
+two sets:
+
+| Network | Starts from | Error | Before |
+|---|---|---|---|
+| wa0 | tf6 | 0.4521, 0.4519 | 0.4520, 0.4515 |
+| wa1 | te0 | 0.4539, 0.4543 | 0.4554, 0.4558 |
+| wa2 | nothing, decay 0.03 | 0.4556, 0.4555 | |
+
+Going on from a good network changes it little. A new one gets in 22 minutes the error that te0
+got in a full training of about 80: with good teachers a short training is enough to try ideas.
 
 **Agreement with other networks does not foresee strength either.** How often a bot's networks
 choose the same plan of three as the mean of seven others followed the strength of twelve
@@ -335,3 +360,23 @@ Run 51759197918, over v051, 2,000 pairs each:
 The timeouts, from cut searches with much gold to spend, cost about 3 Elo and do not
 explain the rest. As in E064 and E167, one more threat makes the play more careful
 without making it better. Dropped.
+
+## The same bot in fewer characters
+
+The owner asked for characters, to hold more networks. x1 goes from 91,130 characters to 78,418
+with the same answers in 16 games of itself (702 turns at 400 tries a turn) and in 2 to 3% less time:
+
+| Change | Characters |
+|---|---|
+| The game's text is trusted, not checked: words are read as they come | -4,024 |
+| The weights are read as the digits that the characters are, not as bytes made of them | -953 |
+| Switches off for good, with the code behind them (actions, evaluation, search), and what the engine, the chains and the cuts did twice | -7,366 |
+| A shorter key for the cache of the cuts, no cache of the joints | -369 |
+
+The bot no longer answers `WAIT` to a turn that does not read as a state; CodinGame never sent one.
+Not worth their time: one key for all the caches (no character saved, 5.8 ± 2.1% slower) and ordered maps in place
+of the hashed ones (-409 characters, 5.0 ± 3.0% slower).
+
+What the parts still there do, over 335 turns of whole games against v051: the climbs end before
+their time, at their cap or out of first actions, in 85% of the turns; the deep step then changes the
+plan in 38% of all turns, and the choice between near ties in 29%.
