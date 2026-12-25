@@ -139,8 +139,23 @@ useful pairs of units kept (run 51774075635, 2,000 pairs each, no fault):
 The taught one learned the mean of ten networks and no results. Alone it is level with v051,
 where a network of its size that learned from games lost 36.8; its search is about 5% faster,
 which explains 2 or 3 of these points. The pair with the lowest error is the weakest of the
-four. **So far, teaching a wide network is worth more than a lower error.** Next (u0 to u3):
-taught networks alone, by two and by three.
+four. **So far, teaching a wide network is worth more than a lower error.**
+
+**Taught by the results too** (run 51777384937, 2,000 pairs each, three timeouts of ours in
+16,000 games). te0 and te3 learned the mean of eight networks and, beside it, the results
+(`--beside 3`); t5's network and u2's first two learned from the teachers alone:
+
+| Variant | Networks | Elo over v051 [95%] | Characters |
+|---|---|---|---|
+| u3 | te3, te0: 256 and 256, both with the results | **+32.2 [+21.6, +42.9]** | 94,330 |
+| u0 | te0 alone | **+30.0 [+19.4, +40.5]** | 77,242 |
+| u1 | tc5, te0: without, with | +19.7 [+9.3, +30.1] | 90,746 |
+| u2 | tc5, tc4, te2: without, without, with 128 | +5.2 [-5.1, +15.5] | 90,490 |
+
+Alone, te0 beats t5's network by 21.7 ± 14.7. The results are the main difference, not the
+only one: the teachers are eight in place of ten, and the seeds differ. A second network
+beside te0 adds little: +2.2 ± 15.0. Next (w0 to w3): te3 alone, and less of the hand-made
+evaluation.
 
 **A larger weight decay** lowers the error much, in trainings of 27,500 steps:
 
@@ -150,6 +165,25 @@ taught networks alone, by two and by three.
 | 256 units | 0.4589, 0.4596 | 0.4567, 0.4575 | 0.4555, 0.4555 | |
 
 At 0.03 a short training equals a full one at 0.0001 (0.4562 and 0.4565 with 256 units).
+At 0.3 it is too much: 0.4617, 0.4620 with 128 units. 512 units trained as short, without
+more decay, do no better than 256: 0.4592, 0.4587.
+
+**A network for each phase** (idea 1), each going on from the same network for 27,500 steps,
+against a control that went on with every turn. Error on the two sets, by turn:
+
+| Turns | Specialist | Control |
+|---|---|---|
+| 5 to 6 | 0.5486, 0.5429 | 0.5502, 0.5445 |
+| 7 to 8 | 0.5372, 0.5395 | 0.5414, 0.5431 |
+| 9 to 11 | 0.4573, 0.4538 | 0.4575, 0.4533 |
+| 12 to 17 | 0.2623, 0.2763 | 0.2627, 0.2762 |
+
+A small gain early, none from turn 9 on. Not tried in games.
+
+**Agreement with other networks does not foresee strength either.** How often a bot's networks
+choose the same plan of three as the mean of seven others followed the strength of twelve
+bots closely (correlation 0.90). On the four bots above, unseen, it failed: it foresaw -1
+for u0, 18 for u1, 21 for u2 and 9 for u3. Only games tell.
 
 ## What limits the networks
 
@@ -177,10 +211,28 @@ Agreed with the owner on 2026-12-25:
 4. **Games that start from CodinGame positions.** All the positions learnt so far come from the
    bot's games against itself. It may help the ranking without showing against v051.
 5. **Games at a quarter of the time as a first screening,** if they rank the bots of known
-   strength as whole games do: the error on the results does not.
+   strength as whole games do: the error on the results does not. Done, below: they do not.
 6. **The timeouts on CodinGame.** Done, below: nothing to change in the bot.
 7. **A search without the hand-made evaluation,** 9% of its instructions, once the networks
    can do without it.
+
+## Games at a quarter of the time do not rank bots
+
+Seven bots of known strength over v051, with a quarter of the time in both bots, on one
+machine:
+
+| Bot | Networks | Quarter of the time [95%] | Pairs | Whole time |
+|---|---|---|---|---|
+| s24 | 1 | +26.9 [+9.6, +44.4] | 750 | -12.7 |
+| s19 | 1 | +20.9 [+3.6, +38.3] | 750 | -24.7 |
+| s18 | 1 | +8.8 [-7.5, +25.1] | 750 | -15.5 |
+| y1 | 2 | +6.3 [-14.5, +27.1] | 500 | +0.7 |
+| s20 | 1 | +2.3 [-15.3, +19.9] | 750 | -35.7 |
+| y2 | 3 | -6.9 [-28.0, +14.1] | 500 | +3.3 |
+| y0 | 1 | -19.5 [-35.7, -3.4] | 750 | -36.8 |
+
+The correlation is 0.19. Bots with one network, which search faster than v051 with its three,
+gain the most from short turns, so a first screening this way would choose wrongly.
 
 ## Our timeouts on CodinGame
 
