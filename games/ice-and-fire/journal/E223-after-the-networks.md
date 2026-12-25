@@ -709,4 +709,4 @@ would save some 2% of the time. The judgement is what limits the bot, and thirte
 of the same training will not help it. *Tried now:* a second output, only while training (`--land SHARE`), predicts from the first layer how much of each
 area of 3 by 3 cells the side to act wins or loses within 3 turns, read from the later positions of the same playout. The game's result
 says little of a position (one bit, mostly luck); this says 16 things of it, of what the features should see. The network in the bot keeps its
-size and its time. Batch 15 (`e223-twins15.txt`): shares 3 and 10, each beside the two controls of batch 14.
+size and its time. Batch 15 (`e223-twins15.txt`): shares 3 and 9, each beside the two controls of batch 14.
