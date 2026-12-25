@@ -483,8 +483,40 @@ loss of a pair on recorded positions did not foretell the order (wb3 with tf6 ha
 
 Batch 11 (run 51792761051) trains on games played by te0 and tf6's bot, half of them from CodinGame positions, beside the
 old ones, with one control on the old games alone (55,000 steps each, the same teachers). On the positions of the mean
-error's table they are level: xb1 (new and old games) 0.4531 and 0.4541, xb2 (the control) 0.4533 and 0.4537. Four pairs
-play it out against d0: f0 (xb0, tf6), f1 (xb1, tf6), f2 (the control xb2, tf6), f3 (wb1, xb1).
+error's table they are level: xb1 (new and old games) 0.4531 and 0.4541, xb2 (the control) 0.4533 and 0.4537. The others:
+xb0 0.4535 and 0.4538, xb3 (all 110,000 steps) 0.4533 and 0.4537, xb4 (from tf6, 27,500 steps) 0.4523 and 0.4527; tf6 is at
+0.4520 and 0.4515. Four pairs against d0 (run 51797558804, 2,000 pairs each, no fault):
+
+| Variant | Networks | Elo over d0 [95%] |
+|---|---|---|
+| f1 | xb1, tf6 | +5.2 [-5.1, +15.5] |
+| f0 | xb0, tf6 | +4.3 [-6.1, +14.8] |
+| f2 | the control xb2, tf6 | +3.0 [-7.3, +13.2] |
+| f3 | wb1, xb1 | -2.4 [-13.0, +8.1] |
+
+The control does as well: games by a better bot, and from CodinGame positions, teach nothing more here.
+
+## How far the networks can still go
+
+The mean of thirteen networks of the last batches has an error of 0.4509 and 0.4514 (n0 and n40; the best five alone 0.4504 and
+0.4508), d0's two 0.4512 and 0.4512. The gap between one network and its pair, 0.0008, was worth some ten Elo. So more
+networks, or longer training of this design on these games, can give a few points at most: what is missing for +80 must come
+from the search.
+
+## The look-ahead spends its time on the leading plan
+
+The deep step gives the same time to every leaf: six plans, the two worst replies to each. A plan's value is its worst leaf, so once a
+plan is below the best one its other leaf tells nothing. Now each plan has its worst reply searched, then the next leaf is
+always the next worst reply to the plan that leads. And 400 ms more for the deep step were worth +41.5. Five variants
+on d0:
+
+| Variant | Plans | Leaves beside the first of each | A leaf starts from the plan of the nearest leaf before |
+|---|---|---|---|
+| h0 | 6 | 6 (the same time per leaf as before) | no |
+| h1 | 6 | 2 (half as much time again per leaf) | no |
+| h2 | 6 | 6 | yes |
+| h3 | 6 | 2 | yes |
+| h4 | 10 | 4 | no |
 
 ## Where the machines' time goes
 
