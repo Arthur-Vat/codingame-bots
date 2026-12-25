@@ -102,15 +102,20 @@ const RESERVE_US: f64 = 0.0;
 /// many plans (0 for the deep step of E119 instead), games of each, half-turns
 /// of a game, each by a turn search of the side to act; the value is the win
 /// chance that a last search of the side to act then gives.
-const ON: (usize, usize, u32) = (3, 1, 2);
+const ON: (usize, usize, u32) = (3, 1, 1);
 /// E224: the time kept for these games, as a share of the turn's; the climbs
 /// stop that long before the end of the turn.
-const ON_TIME: f64 = 0.45;
+const ON_TIME: f64 = 0.32;
 /// E224: with `CG_FIXED_ITERS`, the tries of each of their searches, in
 /// percent of the turn's.
 const ON_TRIES_PCT: u64 = 19;
 /// E224: what the search's own score weighs beside one game, in percent.
-const ON_PRIOR: i64 = 0;
+const ON_PRIOR: i64 = 50;
+/// E224: what the search before a game's last weighs in its value, in percent.
+const ON_MEAN: i64 = 30;
+/// E224: one climb in this many mends in these games' searches; as
+/// [`MEND_EVERY`], 0 for none.
+const ON_MEND: usize = 0;
 /// E224: the smallest time, in microseconds at CodinGame's time scale, of a
 /// search in these games; with less, no further round of games starts.
 const ON_LEAST_US: f64 = 500.0;
@@ -1073,7 +1078,7 @@ impl Search {
             }
             for (rank, &index) in candidates.iter().enumerate() {
                 let mut state = after_turn(&plans[index].end);
-                let mut score = 0;
+                let (mut score, mut before) = (0, 0);
                 for turn in 0..=turns {
                     match state.outcome() {
                         Some(Outcome::Win(winner)) => {
@@ -1083,6 +1088,7 @@ impl Search {
                         None => {}
                     }
                     if state.outcome().is_some() || score.abs() >= WIN / 4 {
+                        before = score;
                         left -= turns + 1 - turn;
                         break;
                     }
@@ -1117,12 +1123,14 @@ impl Search {
                     let ours = state.to_act() == self.me;
                     found.push((turn, state.clone(), start));
                     let value = thought.score.unwrap_or(0);
+                    before = score;
                     score = if ours { value } else { -value };
                     if turn < turns {
                         state.apply_and_end_turn(&thought.commands);
                     }
                 }
-                sums[rank] += chance(score);
+                let part = if turns > 0 { ON_MEAN as f64 / 100.0 } else { 0.0 };
+                sums[rank] += chance(score) * (1.0 - part) + chance(before) * part;
             }
         }
         let mut best = 0;
@@ -1305,9 +1313,13 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
     let mut incumbent: Option<i64> = None;
     // E220: the plan mended last and its next command to take out.
     let mut place = (0, 0);
+    let mend_every = if lean.is_some() { MEND_EVERY } else { ON_MEND };
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         let mend =
-            if thought.climbs > MEND_EVERY - 1 && thought.climbs % MEND_EVERY == MEND_EVERY - 1 {
+            if mend_every > 0
+                && thought.climbs >= mend_every
+                && thought.climbs % mend_every == mend_every - 1
+            {
                 search.mended(state, &plans, &memory, &mut place)
             } else {
                 None
