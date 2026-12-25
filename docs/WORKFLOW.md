@@ -39,7 +39,7 @@ The rules are in [ADR 0012](adr/0012-evaluation.md).
    - the game and the bot;
    - the variants as `NAME=REF` (names are letters, digits, `_` and `-`) and the baseline release;
    - the pairs of each variant (400 by default, at most 8,000);
-   - the runners for all of them, one per 250 pairs, up to 14, less when other experiments run (left empty, the run counts as 14 until its games start: [ADR 0076](adr/0076-experiments-leave-machines-free.md));
+   - the runners for all of them: `auto`, as for a judgement, takes the free machines and counts them again every 5 minutes, five times ([ADR 0080](adr/0080-fixed-size-runs-grow-with-the-free-machines.md); other runs count it as 14 machines for the few minutes it builds its bots, and for some seconds as 0 between a lone scout's end and the next wave, so one machine too many can be held); a number, one per 250 pairs up to 14, is refused when they do not all fit beside the other experiments (left empty, the run counts as 14 until its games start: [ADR 0076](adr/0076-experiments-leave-machines-free.md));
    - a seed (empty: the workflow run's id, so that a screening plays maps of its own, [ADR 0066](adr/0066-fresh-maps-for-each-sprt.md));
    - `arena` (empty for whole games; `early` for games cut by the game's early arena, such as Ice and Fire's duels judged at turn 12);
    - `experiment`, its name for the report, such as E131.
