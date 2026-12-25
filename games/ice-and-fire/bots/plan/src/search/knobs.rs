@@ -272,7 +272,8 @@ fn with(way: usize, again: bool) -> [i64; ALL.len()] {
 fn ask(state: &State, knobs: [i64; ALL.len()], ms: f64) -> super::Thought {
     KNOBS.with(|cell| cell.set(knobs));
     let now = Instant::now();
-    let budget = Duration::from_secs_f64(ms / 1000.0 * knob!("time") as f64 / 100.0);
+    let scale = cg_core::time::time_scale();
+    let budget = Duration::from_secs_f64(ms / 1000.0 * scale * knob!("time") as f64 / 100.0);
     let limit = Limit {
         soft: Some(now + budget.mul_f64(knob!("soft") as f64 / 100.0)),
         hard: Some(now + budget),
@@ -342,7 +343,8 @@ fn compared(number: u64, seed: u64, judge: f64) -> String {
 }
 
 /// `shares --out FILE --seed N --minutes M [--threads T] [--judge MS]`.
-pub fn shares(args: &[String]) -> Result<String, String> {
+/// `choices` has the same options.
+pub fn shares(args: &[String], choices: bool) -> Result<String, String> {
     let of = |name: &str, or: f64| -> Result<f64, String> {
         let Some(at) = args.iter().position(|arg| arg == name) else {
             return Ok(or);
@@ -362,6 +364,9 @@ pub fn shares(args: &[String]) -> Result<String, String> {
         }
     }
     head.push('\n');
+    if choices {
+        head = COLUMNS.to_string();
+    }
     let file = Mutex::new(std::fs::File::create(path).map_err(|err| format!("{path}: {err}"))?);
     file.lock().expect("lock").write_all(head.as_bytes()).expect("write");
     let games = AtomicU64::new(0);
@@ -372,7 +377,8 @@ pub fn shares(args: &[String]) -> Result<String, String> {
                 .spawn_scoped(scope, || {
                     net::load();
                     while Instant::now() < end {
-                        let lines = compared(games.fetch_add(1, Ordering::Relaxed), seed, judge);
+                        let play = if choices { chosen } else { compared };
+                        let lines = play(games.fetch_add(1, Ordering::Relaxed), seed, judge);
                         file.lock().expect("lock").write_all(lines.as_bytes()).expect("write");
                     }
                 })
@@ -381,3 +387,72 @@ pub fn shares(args: &[String]) -> Result<String, String> {
     });
     Ok(format!("{} games\n", games.into_inner()))
 }
+
+/// What `state` is worth to the side not to act, in win chances, by its
+/// opponent's search of `ms` milliseconds.
+fn judged(next: &State, me: usize, again: bool, ms: f64) -> f64 {
+    match next.outcome() {
+        Some(Outcome::Win(winner)) => f64::from(u8::from(winner == me)),
+        Some(Outcome::Draw) => 0.5,
+        None => {
+            let theirs = ask(next, with(0, again), ms).score.unwrap_or(0);
+            1.0 / (1.0 + (theirs as f64 / 80.0).exp())
+        }
+    }
+}
+
+/// As [`compared`], but at half of the turns the plans that the search could
+/// have played ([`super::Choice`]), a line each, judged twice.
+fn chosen(number: u64, seed: u64, judge: f64) -> String {
+    let mut rng = Rng::new(seed.wrapping_shl(32) | number);
+    let map = referee::map::generate(rng.next_u64(), referee::League::Bronze);
+    let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+    let mut out = String::new();
+    while state.outcome().is_none() {
+        let me = state.to_act();
+        let turn = state.game_turn();
+        let watched = turn > 1 && rng.below(2) == 0;
+        super::WATCH.with(|watch| watch.set(watched));
+        let first = ask(&state, with(0, false), if turn == 1 { 200.0 } else { 45.0 });
+        super::WATCH.with(|watch| watch.set(false));
+        let score = first.score.unwrap_or(0);
+        let choices = super::CHOICES.with(|log| std::mem::take(&mut *log.borrow_mut()));
+        if watched && score.abs() < 300 && choices.len() > 1 {
+            for (rank, choice) in choices.iter().enumerate() {
+                let mut next = state.clone();
+                next.play_turn(&choice.commands);
+                let values = [false, true].map(|again| judged(&next, me, again, judge));
+                let count = |wanted: fn(&Command) -> bool| {
+                    choice.commands.iter().filter(|command| wanted(command)).count()
+                };
+                let at = |i: usize| {
+                    let last = choice.values.last().copied().unwrap_or(choice.passed);
+                    choice.values.get(i).copied().unwrap_or(last)
+                };
+                let mean = choice.values.iter().sum::<i64>() as f64 / choice.values.len().max(1) as f64;
+                out += &format!(
+                    "{number},{turn},{me},{rank},{},{},{},{},{},{},{},{},{mean:.1},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{:.4},{:.4}\n",
+                    u8::from(choice.today), u8::from(choice.played), choice.age, choice.score,
+                    at(0), at(1), at(2), at(4),
+                    choice.values.len(), choice.passed, choice.credit, choice.own,
+                    choice.deep.map_or(String::new(), |deep| deep.to_string()), choice.leaves,
+                    choice.doubt, choice.beside,
+                    count(|c| matches!(c, Command::Move { .. })),
+                    count(|c| matches!(c, Command::Train { level: 1, .. })),
+                    count(|c| matches!(c, Command::Train { level: 2.., .. })),
+                    count(|c| matches!(c, Command::BuildTower { .. } | Command::BuildMine { .. })),
+                    choice.end.gold(me), choice.end.income(me),
+                    values[0], values[1]
+                );
+            }
+        }
+        if score.abs() >= 450 {
+            break;
+        }
+        state.play_turn(&first.commands);
+    }
+    out
+}
+
+/// The columns of [`choices`].
+const COLUMNS: &str = "game,turn,seat,rank,today,played,age,score,worst,second,third,fifth,mean,replies,passed,credit,own,deep,leaves,doubt,beside,moves,ones,strong,builds,gold,income,judge0,judge1\n";

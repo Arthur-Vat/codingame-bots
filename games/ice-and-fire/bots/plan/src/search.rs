@@ -298,6 +298,37 @@ fn later(state: &State, commands: &[Command], opponent: bool) -> bool {
     }
 }
 
+/// Scratch (E224): what the search knew of a plan it could have played.
+pub(crate) struct Choice {
+    pub commands: Vec<Command>,
+    pub end: State,
+    /// The search's choice before the deep step.
+    pub today: bool,
+    pub played: bool,
+    /// Its number among the plans found, from the last.
+    pub age: usize,
+    pub score: i64,
+    /// Its value after each reply known, the worst first.
+    pub values: Vec<i64>,
+    /// Its value if the opponent passes.
+    pub passed: i64,
+    pub credit: i64,
+    pub own: usize,
+    /// The deep step's value and its leaves searched.
+    pub deep: Option<i64>,
+    pub leaves: usize,
+    /// The first network's guess after the worst reply, less the networks' mean.
+    pub doubt: i64,
+    pub beside: i64,
+}
+
+thread_local! {
+    /// Whether to fill [`CHOICES`].
+    pub(crate) static WATCH: Cell<bool> = const { Cell::new(false) };
+    pub(crate) static CHOICES: std::cell::RefCell<Vec<Choice>> = const { std::cell::RefCell::new(Vec::new()) };
+    static DEEP: std::cell::RefCell<Vec<(usize, Option<i64>, usize)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
 /// A new search's `salt`.
 fn salt() -> u64 {
     SEARCHES.with(|searches| {
@@ -1020,6 +1051,9 @@ impl Search {
             done[next] += 1;
             deep[next] = Some(deep[next].map_or(value, |deep| deep.min(value)));
         }
+        DEEP.with(|log| {
+            *log.borrow_mut() = (0..candidates.len()).map(|i| (candidates[i], deep[i], done[i])).collect();
+        });
         // Unless the search's choice was checked, nothing is compared.
         deep[0]?;
         lead(&deep).map(|rank| candidates[rank])
@@ -1332,6 +1366,9 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
             }
         }
     }
+    let root = lean.is_some();
+    let before = best.map(|(_, index)| index);
+    DEEP.with(|log| log.borrow_mut().clear());
     if let Some(lean) = lean.filter(|_| ended_early) {
         let today = best.map(|(_, index)| index);
         let chosen = search.lean_step(&plans, &scores, &memory, (today, lean), limit);
@@ -1343,6 +1380,52 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
     // turn's own search is the one recorded.
     #[cfg(feature = "analysis")]
     judge::observe(&search, state, &memory, best);
+    if root && WATCH.with(Cell::get) {
+        let mut order: Vec<usize> = (0..plans.len())
+            .filter(|&i| scores[i].is_some() && plans[i].own.is_some() && plans[i].end.outcome().is_none())
+            .collect();
+        let picked = best.map(|(_, index)| index);
+        let first = |i: usize| !(Some(i) == picked || Some(i) == before);
+        order.sort_by_key(|&i| (first(i), std::cmp::Reverse(scores[i])));
+        order.truncate(6);
+        let deep = DEEP.with(|log| log.borrow().clone());
+        let choices = order
+            .into_iter()
+            .map(|i| {
+                let plan = &plans[i];
+                let mut seen: Vec<&[Command]> = Vec::new();
+                let mut values: Vec<(i64, State)> = Vec::new();
+                for reply in memory.iter().chain(plan.own.iter().flatten()) {
+                    if !seen.contains(&reply.commands.as_slice()) {
+                        seen.push(&reply.commands);
+                        let after = after_reply(&plan.end, &reply.commands);
+                        values.push((net::score(&after, me), after));
+                    }
+                }
+                values.sort_by_key(|(value, _)| *value);
+                let passed = after_reply(&plan.end, &[]);
+                let worst = values.first().map_or(&passed, |(_, state)| state);
+                let found = deep.iter().find(|(index, _, _)| *index == i);
+                Choice {
+                    commands: plan.commands.clone(),
+                    end: plan.end.clone(),
+                    today: before == Some(i),
+                    played: picked == Some(i),
+                    age: plans.len() - 1 - i,
+                    score: scores[i].unwrap_or(0),
+                    passed: net::score(&passed, me),
+                    credit: search.credit(&plan.end),
+                    own: plan.own.as_ref().map_or(0, Vec::len),
+                    deep: found.and_then(|(_, deep, _)| *deep),
+                    leaves: found.map_or(0, |(_, _, done)| *done),
+                    doubt: net::doubt(worst, me),
+                    beside: net::beside(worst, me),
+                    values: values.into_iter().map(|(value, _)| value).collect(),
+                }
+            })
+            .collect();
+        CHOICES.with(|log| *log.borrow_mut() = choices);
+    }
     thought.score = best.map(|(score, _)| score);
     if let Some((_, index)) = best {
         // Each command is checked once more, in order, on a scratch copy.

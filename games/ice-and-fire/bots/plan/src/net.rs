@@ -662,6 +662,39 @@ pub fn score(state: &State, seat: usize) -> i64 {
     score_between(state, seat, i64::MIN, i64::MAX).0
 }
 
+/// Scratch (E224): the first network's score of `state` for `seat` less the mean of all.
+pub fn doubt(state: &State, seat: usize) -> i64 {
+    if state.outcome().is_some() {
+        return 0;
+    }
+    let me = state.to_act();
+    LASTS.with(|lasts| lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me].gaps = [0.0; NETS]);
+    let first = Cell::new(0);
+    let (mean, _) = points(state, margins_and_reaches(state), |guess, _| {
+        first.set(guess);
+        false
+    });
+    if me == seat {
+        first.get() - mean
+    } else {
+        mean - first.get()
+    }
+}
+
+/// Scratch (E224): the hand-made part of the score of `state` for `seat`, in full.
+pub fn beside(state: &State, seat: usize) -> i64 {
+    if state.outcome().is_some() {
+        return 0;
+    }
+    let (margins, reaches) = margins_and_reaches(state);
+    let value = eval_beside(state, state.to_act(), margins, reaches);
+    if state.to_act() == seat {
+        value
+    } else {
+        -value
+    }
+}
+
 /// Whether the first network's guess `value` is far enough out of `low` and
 /// `high` to stand for the score.
 pub fn settles(value: i64, low: i64, high: i64) -> bool {
