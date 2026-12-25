@@ -101,7 +101,7 @@ no fault):
 | twice the time | +29.8 [+20.2, +39.4] |
 | twice the time, and twice the caps on what a turn may try | +31.2 [+21.4, +41.0] |
 
-So a search twice as fast is worth about 30, and more tries within the caps add nothing.
+So a search twice as fast is worth about 30, and the caps are not what holds it back.
 
 ## What more time for the look-ahead alone is worth
 
