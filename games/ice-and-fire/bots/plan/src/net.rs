@@ -525,7 +525,7 @@ fn points(
 /// The points by which the first network's guess of the score must be out of
 /// the bounds of [`score_between`] for the others not to be asked: it is within
 /// 18 of the score nine times in ten, 24 nineteen in twenty.
-const SURE: i64 = 20;
+const SURE: i64 = 10;
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
