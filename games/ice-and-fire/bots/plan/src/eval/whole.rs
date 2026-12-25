@@ -45,8 +45,8 @@
 //! - **Claimed spots** (E141): from game turn [`SPAWN_FROM`] to
 //!   [`SPOT_UNTIL`], each mine spot on a side's active cells that the
 //!   enemy cannot take at its next turn counts [`SPOT_CLAIM`] for it
-//!   ([`spot_claim`]), so that units are trained to take unclaimed spots
-//!   (offered as chains by `actions::SPOT_REACH`); off (v038).
+//!   ([`spot_claim`]), so that units are trained to take unclaimed spots; off
+//!   (v038).
 
 use ice_and_fire_tactics::eval::{
     can_take_hq_now, evaluate_with_movers, evaluate_with_parts, margin_and_reach, WIN,
@@ -54,6 +54,11 @@ use ice_and_fire_tactics::eval::{
 
 use super::*;
 use ice_and_fire_engine::{CELLS, HQ, SIZE};
+
+/// E141: the game turn from which the terms that curb the level-1 trainings
+/// count ([`CROWD`], [`CROWD_BACK`], [`L1_OVER`]): 9 before E189. E189: 8, with
+/// the rest of E188's low corner.
+pub const SPAWN_FROM: u32 = 8;
 
 /// E185: the side to act that can pay now for its chain of trainings to the
 /// other's HQ (`ice_and_fire_tactics::eval::can_take_hq_now`) wins this turn,
@@ -495,7 +500,7 @@ pub const CUT_THREAT_IDLE_PCT: i64 = 0;
 /// `ours` and `theirs` are the active cells of each side that the other can
 /// take at its next turn.
 pub(crate) fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
-    if CUT_THREAT_QUARTERS == 0 && CUT_THREAT_UNIT_PCT == 0 {
+    if CUT_THREAT_QUARTERS == 0 {
         return 0;
     }
     let share = |side: usize| {
@@ -510,22 +515,12 @@ pub(crate) fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -
     let gain = if share(seat) == 0 {
         0
     } else {
-        exposed_cut(
-            state.active(enemy),
-            HQ[enemy],
-            theirs,
-            CutUnits::of(state, enemy),
-        )
+        exposed_cut(state.active(enemy), HQ[enemy], theirs)
     };
     let loss = if share(enemy) == 0 {
         0
     } else {
-        exposed_cut(
-            state.active(seat),
-            HQ[seat],
-            ours,
-            CutUnits::of(state, seat),
-        )
+        exposed_cut(state.active(seat), HQ[seat], ours)
     };
     (gain * share(seat) - loss * share(enemy)) / 400
 }
@@ -786,8 +781,8 @@ pub(crate) fn crowd_back(state: &State, seat: usize) -> i64 {
 /// or without a mine, that the enemy cannot take at its next turn. A
 /// training that takes an unclaimed spot then scores, and building a mine
 /// on a spot changes nothing here (the owner, 2026-12-04: "training units
-/// to reach unclaimed mine spots that could be reached easily", with
-/// [`crate::actions::SPOT_REACH`]); 0 for nothing (v038). E111 counted free
+/// to reach unclaimed mine spots that could be reached easily"); 0 for
+/// nothing (v038). E111 counted free
 /// spots until game turn 14 (level).
 pub const SPOT_CLAIM: i64 = 0;
 
@@ -973,7 +968,7 @@ fn terms(state: &State, seat: usize, w: &[i64; TERMS], score: i64, seen: &Seen) 
         )
         + scaled(-idle(state, seat) + idle(state, 1 - seat), w[10])
         + scaled(
-            threat_points(state, seat, ours, theirs)
+            threat_points(ours, theirs)
                 + if fused {
                     killable_relief(state, seat, &movers, &reaches)
                 } else {

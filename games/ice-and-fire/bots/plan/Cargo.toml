@@ -14,7 +14,6 @@ cg-core.workspace = true
 cg-pack.workspace = true
 ice-and-fire-engine.workspace = true
 ice-and-fire-opening.workspace = true
-ice-and-fire-policy.workspace = true
 ice-and-fire-tactics.workspace = true
 # The playouts of the analysis mode: their maps, and the records they write.
 ice-and-fire-referee = { workspace = true, optional = true }
@@ -27,6 +26,7 @@ analysis = ["dep:ice-and-fire-referee", "dep:ice-and-fire-trainer"]
 
 # Used by the tests only: the bot is played in-process against the referee.
 [dev-dependencies]
+ice-and-fire-policy.workspace = true
 cg-arena.workspace = true
 cg-packer.workspace = true
 ice-and-fire-referee.workspace = true

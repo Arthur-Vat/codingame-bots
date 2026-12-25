@@ -1,6 +1,7 @@
 use ice_and_fire_engine::{League, Outcome, State, CELLS, SIZE};
 
 use super::*;
+use crate::eval::unit_cost;
 use crate::test_util::{heavy, random_positions, ready_to_win, unit_value, won_state, Position};
 
 fn train(level: u8, x: u8, y: u8) -> Command {
@@ -34,6 +35,37 @@ fn dead_end() -> State {
         units: &[(1, 1, 1, 4, 0), (1, 2, 2, 5, 0)],
     }
     .state()
+}
+
+/// A cut that joins our inactive land again counts the income of a mine there:
+/// 4, and 1 for each cell.
+#[test]
+fn a_cut_that_joins_our_mine_again_earns_its_income() {
+    let column = "#X##########";
+    let state = Position {
+        rows: [
+            "OXo#########",
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            "#XXXXXXXXXXX",
+        ],
+        gold: [10, 0],
+        buildings: &[(0, 1, 2, 0)],
+        units: &[],
+    }
+    .state();
+    let found = cuts(&state, 1, 10, 9);
+    assert_eq!(found, [measure(&state, &[train(1, 1, 0)])]);
+    // Our cells (1, 0) and (2, 0), the mine's, less the upkeep of the unit.
+    assert_eq!((found[0].income, found[0].cells, found[0].score), (5, 1, 3));
 }
 
 fn apply_all(state: &State, commands: &[Command]) -> State {
@@ -353,4 +385,213 @@ fn the_cuts_are_those_of_the_plain_search() {
         }
     }
     assert!(total > 100, "{total} cuts");
+}
+
+#[test]
+fn the_cuts_are_those_of_the_rules_on_whole_states() {
+    let mut found = 0;
+    for (seed, league) in (0..60).zip(
+        [League::Bronze, League::Wood1, League::Wood2, League::Wood3]
+            .into_iter()
+            .cycle(),
+    ) {
+        for state in random_positions(seed, league, &[6, 13, 20, 27, 34, 41]) {
+            for max_len in [1, 3, 5] {
+                // More than the gold held, too: such trainings are refused.
+                for budget in [state.gold(state.to_act()), 35, 60] {
+                    let (cuts, nodes) = search(&state, max_len, budget, usize::MAX);
+                    let (wanted, simulated) = plain(&state, max_len, budget);
+                    assert_eq!(cuts, wanted, "seed {seed}, length {max_len}, {budget} gold");
+                    assert_eq!(nodes, simulated);
+                    found += cuts.len();
+                }
+            }
+        }
+    }
+    assert!(found > 1000, "{found} cuts only");
+}
+
+/// What a side holds that a cut can take from it.
+#[derive(Clone, Copy)]
+struct Holdings {
+    cells: i64,
+    units: i64,
+    buildings: i64,
+}
+
+/// The active cells of `seat`, the training cost of its units on them, and its
+/// mines and towers on them.
+fn holdings(state: &State, seat: usize) -> Holdings {
+    let active = state.active(seat);
+    let units = state.units(seat) & active;
+    let value = unit_cost(state, units);
+    Holdings {
+        cells: i64::from(active.count()),
+        units: value,
+        buildings: i64::from(((state.mines() | state.towers()) & active).count()),
+    }
+}
+
+/// A cut that [`Plain`] found.
+#[derive(Clone, Copy)]
+struct PlainFound {
+    start: usize,
+    len: usize,
+    cost: i64,
+    cells: i64,
+    units: i64,
+    buildings: i64,
+    income: i64,
+    score: i64,
+}
+
+/// [`cuts`] as it was before E223: each training is carried out by the rules
+/// on a copy of the state, and what it takes counted again.
+struct Plain {
+    me: usize,
+    /// The opponent's cells and the cells next to them, on the original state.
+    zone: Bits,
+    before: Holdings,
+    income: i64,
+    max_len: usize,
+    budget: i64,
+    nodes: usize,
+    path: Vec<Command>,
+    /// The cuts found, in the order found.
+    found: Vec<PlainFound>,
+    /// The commands of the cuts found, one chain after another.
+    chains: Vec<Command>,
+    index: HashMap<Key, usize>,
+}
+
+/// The words of a set of cells, to key a map by.
+type Key = [u64; 3];
+
+/// `key` with `cell` added.
+fn with_cell(mut key: Key, cell: usize) -> Key {
+    key[cell / 64] |= 1 << (cell % 64);
+    key
+}
+
+impl Plain {
+    /// Extends the chain `self.path` (its last cell is `last`, the cells of
+    /// `taken` in all, `cost` gold) on `scratch`. False when the node limit
+    /// ends the search.
+    fn descend(&mut self, scratch: &State, last: Option<usize>, taken: Key, cost: i64) -> bool {
+        let me = self.me;
+        let options = match last {
+            None => scratch.near_active(me),
+            Some(cell) => Bits::around(cell),
+        } & self.zone;
+        let options = options.and_not(scratch.owned(me));
+        let enter = scratch.trainable_by_level(me);
+        for cell in options.iter() {
+            let Some(index) = enter.iter().position(|bits| bits.test(cell)) else {
+                continue;
+            };
+            let level = index as u8 + 1;
+            let price = 10 * i64::from(level);
+            if cost + price > self.budget {
+                continue;
+            }
+            if self.nodes >= MAX_NODES {
+                return false;
+            }
+            self.nodes += 1;
+            let mut next = scratch.clone();
+            let command = Command::Train {
+                level,
+                x: (cell % SIZE) as u8,
+                y: (cell / SIZE) as u8,
+            };
+            if !next.apply(command) {
+                continue;
+            }
+            self.path.push(command);
+            let set = with_cell(taken, cell);
+            self.record(&next, set, cost + price);
+            let deeper = self.path.len() < self.max_len && next.outcome().is_none();
+            let go_on = !deeper || self.descend(&next, Some(cell), set, cost + price);
+            self.path.pop();
+            if !go_on {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Keeps the chain `self.path` as a cut if `after`, the state it leads
+    /// to, shows a gain.
+    fn record(&mut self, after: &State, set: Key, cost: i64) {
+        let opp = 1 - self.me;
+        let now = holdings(after, opp);
+        let cells = self.before.cells - now.cells;
+        let units = self.before.units - now.units;
+        if cells <= 0 && units <= 0 {
+            return;
+        }
+        let buildings = self.before.buildings - now.buildings;
+        let income = after.income(self.me) - self.income;
+        let won = after.outcome() == Some(Outcome::Win(self.me));
+        let score = if won {
+            i64::MAX / 2
+        } else {
+            3 * cells + units + 10 * buildings + 2 * income - cost
+        };
+        // One look-up for both cases: the index this set holds, or the one
+        // it gets.
+        let next = self.found.len();
+        let at = *self.index.entry(set).or_insert(next);
+        if at < next && cost >= self.found[at].cost {
+            return;
+        }
+        let cut = PlainFound {
+            start: self.chains.len(),
+            len: self.path.len(),
+            cost,
+            cells,
+            units,
+            buildings,
+            income,
+            score,
+        };
+        self.chains.extend_from_slice(&self.path);
+        if at < next {
+            self.found[at] = cut;
+        } else {
+            self.found.push(cut);
+        }
+    }
+}
+
+/// The cuts of [`Plain`], best first, all of them, and the trainings simulated.
+fn plain(state: &State, max_len: usize, budget: i64) -> (Vec<Cut>, usize) {
+    let me = state.to_act();
+    let opp = 1 - me;
+    let mut run = Plain {
+        me,
+        zone: state.owned(opp) | state.owned(opp).neighbours(),
+        before: holdings(state, opp),
+        income: state.income(me),
+        max_len,
+        budget,
+        nodes: 0,
+        path: Vec::new(),
+        found: Vec::new(),
+        chains: Vec::new(),
+        index: HashMap::default(),
+    };
+    run.descend(state, None, [0; 3], 0);
+    let mut found = run.found;
+    found.sort_by(|a, b| b.score.cmp(&a.score).then(a.cost.cmp(&b.cost)));
+    let cut = |cut: PlainFound| Cut {
+        commands: run.chains[cut.start..cut.start + cut.len].to_vec(),
+        cost: cut.cost,
+        cells: cut.cells,
+        units: cut.units,
+        buildings: cut.buildings,
+        income: cut.income,
+        score: cut.score,
+    };
+    (found.into_iter().map(cut).collect(), run.nodes)
 }

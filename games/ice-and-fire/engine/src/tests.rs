@@ -160,6 +160,35 @@ fn read_rebuilds_the_state_a_referee_sent_to_either_seat() {
 }
 
 #[test]
+fn the_trusted_words_give_the_state_read() {
+    let mut rng = Rng::new(6);
+    let mut compared = 0;
+    for seed in 0..40 {
+        let mut pair = Pair::new(seed, League::Bronze);
+        while pair.referee.outcome().is_none() {
+            let seat = pair.state.to_act();
+            let (initial, turn) = (pair.initial(), pair.referee.turn_input(seat));
+            let game_turn = pair.referee.game_turn();
+            let read = State::read(&initial, &turn, League::Bronze, game_turn);
+            let read = read.unwrap_or_else(|error| panic!("{seed}: {error}"));
+            let mut words = turn.split_whitespace().map(str::to_string);
+            let trusted = State::trusted(read.map.spots, game_turn, &mut words);
+            assert_eq!(words.next(), None, "{seed}");
+            assert_same_position(&trusted, &pair.state, &format!("{seed}"));
+            assert_eq!(trusted.map.void, read.map.void, "{seed}");
+            assert_eq!(trusted.map.spots, read.map.spots, "{seed}");
+            assert_eq!(trusted.next_id, read.next_id, "{seed}");
+            assert_eq!(trusted.unit_id, read.unit_id, "{seed}");
+            assert_eq!(trusted.marked, read.marked, "{seed}");
+            assert_eq!(trusted.income_exact, read.income_exact, "{seed}");
+            compared += 1;
+            pair.step(&mut rng);
+        }
+    }
+    assert!(compared > 1_000, "{compared}");
+}
+
+#[test]
 fn a_state_read_plays_on_like_the_original() {
     let mut rng = Rng::new(6);
     for seed in 0..30 {
@@ -1154,6 +1183,78 @@ fn applying_and_ending_the_turn_is_each_command_then_the_end() {
         }
     }
     assert!(checked > 1_000, "{checked} turns checked");
+}
+
+#[test]
+fn a_cell_looked_at_alone_can_be_entered_as_on_the_whole_board() {
+    let mut rng = Rng::new(53);
+    let mut commands = Vec::new();
+    let mut of = [0u32; 2];
+    for league in LEAGUES {
+        for seed in 0..5 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                for seat in 0..2 {
+                    let all = state.enterable_by_level(seat);
+                    for (level, enterable) in (1..).zip(all) {
+                        for cell in 0..CELLS {
+                            let alone = state.can_enter(seat, level, cell);
+                            assert_eq!(
+                                alone,
+                                enterable.test(cell),
+                                "{league:?}, seed {seed}, seat {seat}, level {level}, cell {cell}"
+                            );
+                            of[usize::from(alone)] += 1;
+                        }
+                    }
+                }
+                state.random_turn(&mut rng, &mut commands);
+                state.apply_and_end_turn(&commands);
+            }
+        }
+    }
+    assert!(of.iter().all(|&count| count > 100_000), "{of:?}");
+}
+
+#[test]
+fn a_land_that_gains_and_loses_cells_is_the_land_flooded_again() {
+    use crate::state::{flood, Land};
+    let mut rng = Rng::new(59);
+    let (mut gains, mut losses, mut splits) = (0, 0, 0);
+    for walk in 0..200 {
+        let hq = HQ[walk % 2];
+        let own = Bits::cell(hq);
+        let mut land = Land { own, active: own };
+        for _ in 0..400 {
+            // `gain` takes a cell next to an active one; `lose` any cell but
+            // the HQ, joined to it or not. More gains than losses while the
+            // land is small, so that it grows and winds.
+            let near = land.active.neighbours().and_not(land.own);
+            let lost = land.own.and_not(own);
+            let gaining = rng.below(CELLS as u64) as u32 > land.own.count();
+            let from = if gaining { near } else { lost };
+            let Some(cell) = from
+                .iter()
+                .nth(rng.below(u64::from(from.count().max(1))) as usize)
+            else {
+                continue;
+            };
+            if gaining {
+                land.gain(cell);
+                gains += 1;
+            } else {
+                let before = land.active.count();
+                land.lose(cell, hq);
+                losses += 1;
+                splits += u32::from(land.active.count() + 1 < before);
+            }
+            assert_eq!(land.active, flood(land.own, hq), "walk {walk}, cell {cell}");
+        }
+    }
+    assert!(
+        gains > 10_000 && losses > 10_000 && splits > 1_000,
+        "{gains} {losses} {splits}"
+    );
 }
 
 #[test]

@@ -53,15 +53,17 @@
 #           networks (games/ice-and-fire/guides/training.md). ARGS: --seed N
 #           (1 to 1000000: another for each run, or its games come again),
 #           --minutes M (1 to 60 a shard), --tries N (1 to 10000) and --sure N
-#           (1 to 10000), the last two as the mode's own defaults. The
+#           (1 to 10000), the last two as the mode's own defaults; --starts
+#           FILE, a .bank.gz under games/ice-and-fire/ at SHA, with --share N
+#           (1 to 100): N games in a hundred begin from its positions. The
 #           positions, too large to commit, go to target/study/data, which the
 #           workflow keeps for 30 days as the artifacts data-SHARD.
 #   fit     Trainings of networks, one a shard. ARGS: --batch FILE, a .txt
 #           under games/ice-and-fire/ at SHA, whose line SHARD (from 0) says
 #           what to train: `runs=ID[,ID...]`, the runs of `playouts` to learn
 #           from, then flags of `ice-and-fire-trainer fit`: --units, --steps,
-#           --batch, --rate, --last-rate, --mean, --seed, --init NET and
-#           --teach NET[,NET...], where NET is RUN/SHARD, a network of an
+#           --batch, --rate, --last-rate, --mean, --decay, --seed, --init NET
+#           and --teach NET[,NET...], alone or with --beside, where NET is RUN/SHARD, a network of an
 #           earlier `fit`, read from its branch claude/study/RUN. Writes the
 #           network too, STUDY-SHARD.net. Needs GH_TOKEN (permission actions:
 #           read) and GITHUB_REPOSITORY for the positions.
@@ -204,7 +206,14 @@ playouts_args() {
     --seed) in_range "playouts: $flag" "$value" 1000000 ;;
     --minutes) in_range "playouts: $flag" "$value" 60 ;;
     --tries | --sure) in_range "playouts: $flag" "$value" 10000 ;;
-    *) die "playouts: unknown argument '$flag' (allowed: --seed, --minutes, --tries, --sure)" ;;
+    --share) in_range "playouts: $flag" "$value" 100 ;;
+    --starts)
+      if ! [[ $value =~ ^games/ice-and-fire/[A-Za-z0-9][A-Za-z0-9_./-]{0,199}\.bank\.gz$ ]] || [[ $value == *..* ]]; then
+        die "playouts: --starts must be a .bank.gz file of games/ice-and-fire/"
+      fi
+      git cat-file -e "$sha:$value" 2>/dev/null || die "playouts: no $value at ${sha:0:7}"
+      ;;
+    *) die "playouts: unknown argument '$flag' (allowed: --seed, --minutes, --tries, --sure, --starts, --share)" ;;
     esac
   done
   [[ $seen == *" --seed "* && $seen == *" --minutes "* ]] || die "playouts: --seed and --minutes are needed"
@@ -251,8 +260,9 @@ fit_line() {
     [[ $seen != *" $flag "* ]] || die "$at: $flag is given twice"
     seen+="$flag "
     case "$flag" in
-    --units) [[ $value =~ ^(64|128|256)$ ]] || die "$at: --units must be 64, 128 or 256" ;;
+    --units) [[ $value =~ ^(64|128|256|512)$ ]] || die "$at: --units must be 64, 128, 256 or 512" ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
+    --beside | --decay) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
     --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
     --init)
       [[ $value =~ ^$net$ ]] || die "$at: --init must be RUN/SHARD"
@@ -268,6 +278,7 @@ fit_line() {
     esac
     FIT_FLAGS+=("$flag" "$value")
   done
+  [[ -n $FIT_TEACH || $seen != *" --beside "* ]] || die "$at: --beside needs --teach"
   [[ -z $FIT_INIT || $seen != *" --units "* ]] || die "$at: --units comes from the network of --init"
 }
 
@@ -363,6 +374,9 @@ run() {
     for ((at = 0; at < ${#CHECKED[@]}; at += 2)); do
       if [[ ${CHECKED[at]} == --seed ]]; then
         flags+=(--seed "$((CHECKED[at + 1] * 100 + shard))")
+      elif [[ ${CHECKED[at]} == --starts ]]; then
+        git show "$sha:${CHECKED[at + 1]}" | gunzip >"$work/starts.bank"
+        flags+=(--starts "$work/starts.bank")
       else
         flags+=("${CHECKED[at]}" "${CHECKED[at + 1]}")
       fi

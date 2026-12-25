@@ -33,21 +33,14 @@ pub struct Reach {
 /// cells first reached at each of the next costs, and the search stops at
 /// `target`.
 pub fn cost_to(state: &State, seat: usize, moves: bool, target: usize) -> i64 {
-    cost_to_moving(state, seat, movers(state, seat, moves), target)
+    cost_to_within(state, seat, moves, target, UNREACHABLE)
 }
 
 /// [`cost_to`] where the units of `seat` on the cells `movers` (whether or
 /// not `seat` is to act) each step first onto every neighbour their level
 /// may enter, at no cost, as in [`reach_within_moving`].
 pub fn cost_to_moving(state: &State, seat: usize, movers: Bits, target: usize) -> i64 {
-    let mut cost = UNREACHABLE;
-    flood_from(state, seat, movers, |step, new| {
-        if new.test(target) {
-            cost = 10 * step as i64;
-        }
-        cost != UNREACHABLE
-    });
-    cost
+    cost_to_moving_within(state, seat, movers, target, UNREACHABLE)
 }
 
 /// [`cost_to_moving`] when it is at most `limit`, else [`UNREACHABLE`]: the
@@ -60,17 +53,7 @@ pub fn cost_to_moving_within(
     target: usize,
     limit: i64,
 ) -> i64 {
-    let mut cost = UNREACHABLE;
-    flood_from(state, seat, movers, |step, new| {
-        if 10 * step as i64 > limit {
-            return true;
-        }
-        if new.test(target) {
-            cost = 10 * step as i64;
-        }
-        cost != UNREACHABLE
-    });
-    cost
+    reach_and_cost(state, seat, movers, -1, target, limit).1
 }
 
 /// [`reach_within_moving`]`(state, seat, movers, budget)` and
@@ -121,15 +104,7 @@ pub fn reach_within(state: &State, seat: usize, moves: bool, budget: i64) -> Bit
 /// at no cost, as [`Reach::new`] lets the movable units of the player to act
 /// do.
 pub fn reach_within_moving(state: &State, seat: usize, movers: Bits, budget: i64) -> Bits {
-    let mut reached = Bits::EMPTY;
-    flood_from(state, seat, movers, |step, new| {
-        if 10 * step as i64 > budget {
-            return true;
-        }
-        reached |= new;
-        false
-    });
-    reached.and_not(state.active(seat))
+    reach_and_cost(state, seat, movers, budget, 0, -1).0
 }
 
 /// The least gold for `seat` to take each cell by a chain of trainings
@@ -155,21 +130,13 @@ pub fn costs_moving(state: &State, seat: usize, movers: Bits) -> [i64; CELLS] {
 /// the neighbour of the layer a step of its price back with the lowest
 /// index, which is the first one `Reach::new` settles.
 fn first_step(state: &State, seat: usize, goal: usize, limit: i64) -> Option<usize> {
-    const LAYERS: usize = 40;
-    if limit / 10 >= LAYERS as i64 {
-        let reach = Reach::new(state, seat, false);
-        if reach.cost[goal] == UNREACHABLE || reach.cost[goal] > limit {
-            return None;
-        }
-        return reach.path(goal).first().copied();
-    }
-    let mut layers = [Bits::EMPTY; LAYERS];
+    let mut layers = Vec::new();
     let mut found = None;
     flood_from(state, seat, Bits::EMPTY, |step, new| {
         if 10 * step as i64 > limit {
             return true;
         }
-        layers[step] = new;
+        layers.push(new);
         if new.test(goal) {
             found = Some(step);
         }
@@ -209,27 +176,22 @@ fn flood_from(
     movers: Bits,
     mut visit: impl FnMut(usize, Bits) -> bool,
 ) {
-    let max = state.league().max_level();
+    let enterable = state.trainable_by_level(seat);
+    // The cells first reached at the cost of `step` steps, one more, two more
+    // and three more; each step moves them one place down.
+    let (mut now, mut one, mut two, mut three) =
+        (state.active(seat), Bits::EMPTY, Bits::EMPTY, Bits::EMPTY);
+    for (level, cells) in (1..).zip(enterable) {
+        let these = movers & state.units(seat) & state.units_of_level(level);
+        now |= these.neighbours() & cells;
+    }
     // `entry[l - 1]`: the cells whose cheapest level to enter is `l`.
-    let mut entry = [Bits::EMPTY; 3];
-    let mut enterable = [Bits::EMPTY; 3];
     let mut seen = Bits::EMPTY;
-    let by_level = state.enterable_by_level(seat);
-    for level in 1..=max {
-        let bits = by_level[usize::from(level) - 1];
-        enterable[usize::from(level) - 1] = bits;
-        entry[usize::from(level) - 1] = bits.and_not(seen);
-        seen |= bits;
-    }
-    // `open[c]`: cells first reached at the cost of `step + c` steps; each
-    // step moves them one place down.
-    let mut open = [state.active(seat), Bits::EMPTY, Bits::EMPTY, Bits::EMPTY];
-    let moving = movers & state.units(seat);
-    for level in 1..=max {
-        let these = moving & state.units_of_level(level);
-        open[0] |= these.neighbours() & enterable[usize::from(level) - 1];
-    }
-    let [mut now, mut one, mut two, mut three] = open;
+    let entry = enterable.map(|cells| {
+        let new = cells.and_not(seen);
+        seen |= cells;
+        new
+    });
     let mut done = Bits::EMPTY;
     for step in 0.. {
         let new = now.and_not(done);
@@ -359,7 +321,10 @@ pub struct Chain {
 
 /// The lowest level at which `seat` may enter `cell` in `state`.
 fn lowest_level(state: &State, seat: usize, cell: usize) -> Option<u8> {
-    (1..=state.league().max_level()).find(|&level| state.can_enter(seat, level, cell))
+    let mut levels = (1..).zip(state.trainable_by_level(seat));
+    levels
+        .find(|(_, cells)| cells.test(cell))
+        .map(|(level, _)| level)
 }
 
 /// Trains, one cell at a time with the costs replanned after each training,
@@ -471,10 +436,10 @@ pub fn chain_to(state: &State, target: usize, budget: i64) -> Option<Chain> {
         return None;
     }
     let mut best = attempt(state, me, &[target], budget);
-    let first = Reach::new(state, me, false);
+    let first = costs_moving(state, me, Bits::EMPTY);
     let mut towers: Vec<usize> = (state.towers() & state.owned(1 - me))
         .iter()
-        .filter(|&tower| tower != target && first.cost[tower] != UNREACHABLE)
+        .filter(|&tower| tower != target && first[tower] != UNREACHABLE)
         .collect();
     towers.sort_by_key(|&tower| (state.map().distance(tower, target), tower));
     towers.truncate(MAX_TOWER_VARIANTS);

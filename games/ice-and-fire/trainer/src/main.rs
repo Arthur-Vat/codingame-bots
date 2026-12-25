@@ -33,7 +33,7 @@ struct Fit {
     /// The network's file.
     #[arg(long)]
     out: PathBuf,
-    /// Units of the first layer: 64, 128 or 256.
+    /// Units of the first layer: 64, 128, 256 or 512.
     #[arg(long, default_value_t = 64)]
     units: usize,
     /// The network to start from, in place of random weights; it has its own
@@ -43,6 +43,12 @@ struct Fit {
     /// Networks whose mean output is learnt, in place of scores and results.
     #[arg(long, value_delimiter = ',')]
     teach: Vec<PathBuf>,
+    /// The share of the results beside the teachers' mean; without teachers it is 3.
+    #[arg(long, default_value_t = Settings::default().beside, requires = "teach")]
+    beside: f32,
+    /// The share of themselves, times the rate, that the weights lose each step.
+    #[arg(long, default_value_t = Settings::default().decay)]
+    decay: f32,
     #[arg(long, default_value_t = Settings::default().steps)]
     steps: usize,
     /// Positions a step.
@@ -80,7 +86,8 @@ struct Pack {
     #[arg(long, default_value_t = 0.0025)]
     step: f32,
     /// The networks, in the order in which the bot reads them; `FILE:STEP`
-    /// for another step than `--step`.
+    /// for another step than `--step`, `FILE:STEP:PAIRS` to keep that many pairs
+    /// of units.
     #[arg(required = true)]
     networks: Vec<String>,
 }
@@ -123,14 +130,16 @@ fn fit(args: Fit) -> Result<(), String> {
         rate: args.rate,
         last_rate: args.last_rate,
         mean: args.mean,
+        beside: args.beside,
+        decay: args.decay,
         seed: args.seed,
         threads,
         ..Settings::default()
     };
     let start = match &args.init {
         Some(path) => Weights::load(path)?,
-        None if [64, 128, 256].contains(&args.units) => Weights::random(args.units, args.seed),
-        None => return Err(format!("--units {}: 64, 128 or 256", args.units)),
+        None if [64, 128, 256, 512].contains(&args.units) => Weights::random(args.units, args.seed),
+        None => return Err(format!("--units {}: 64, 128, 256 or 512", args.units)),
     };
     let teachers = args
         .teach
@@ -153,23 +162,27 @@ fn pack(args: Pack) -> Result<(), String> {
         .step_by((records.len() / 12_000).max(1))
         .copied()
         .collect();
-    let mut all = Vec::new();
+    let mut all = pack::Writer::default();
     for name in &args.networks {
-        let (path, step) = match name.rsplit_once(':') {
-            Some((path, step)) => (path, step.parse().map_err(|_| format!("{name}: bad step"))?),
-            None => (name.as_str(), args.step),
+        let mut parts = name.split(':');
+        let path = parts.next().unwrap_or_default();
+        let step = match parts.next() {
+            Some(step) => step.parse().map_err(|_| format!("{name}: bad step"))?,
+            None => args.step,
         };
         let net = Weights::load(path.as_ref())?;
-        let (bytes, rounded) = pack::bytes(&net, step, &some)?;
+        let count = match parts.next() {
+            Some(count) => count.parse().map_err(|_| format!("{name}: bad count"))?,
+            None => net.units / 2,
+        };
+        let rounded = pack::write(&net, step, count, &some, &mut all)?;
         let blur = pack::blur(&net, &rounded, &some);
         println!(
-            "{path}: {} units, {} bytes, {blur:.2} points off",
-            net.units,
-            bytes.len()
+            "{path}: {count} pairs of {}, {blur:.2} points off",
+            net.units / 2
         );
-        all.extend(bytes);
     }
-    let module = pack::module(&all, &args.source)?;
+    let module = pack::module(&all.finish(), &args.source);
     println!("{} characters", module.encode_utf16().count());
     std::fs::write(&args.out, module).map_err(|err| format!("{}: {err}", args.out.display()))
 }

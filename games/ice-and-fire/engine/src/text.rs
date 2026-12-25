@@ -282,13 +282,100 @@ impl State {
                 .checked_add(1)
                 .ok_or_else(|| format!("unit id {largest_id} is out of range"))?;
         }
-        state.movable = state.units[seat];
+        Ok(state.checked(seat))
+    }
+
+    /// The state of a turn that a bot is sent, from its `words`; `spots` are
+    /// those of the initial input. It trusts them, in a fifth of the code of
+    /// [`State::read`]: from a text that no referee writes it makes any state,
+    /// or panics.
+    pub fn trusted(spots: Bits, game_turn: u32, words: &mut impl Iterator<Item = String>) -> State {
+        let [gold, income, other_gold, other_income] = [(); 4].map(|()| number(words));
+        let mut void = Bits::EMPTY;
+        let mut own = [Bits::EMPTY; 2];
+        let mut active = own;
+        for y in 0..SIZE {
+            for (x, symbol) in words.next().unwrap_or_default().bytes().enumerate() {
+                let cell = y * SIZE + x;
+                if symbol == b'#' {
+                    void.set(cell);
+                } else if symbol != b'.' {
+                    let owner = usize::from(symbol | 32 == b'x');
+                    own[owner].set(cell);
+                    if symbol < b'a' {
+                        active[owner].set(cell);
+                    }
+                }
+            }
+        }
+        let seat = usize::from(!own[0].test(HQ[0]));
+        let mut state = State {
+            map: MapData::shared(void, spots),
+            league: League::Bronze,
+            own: [own[seat], own[1 - seat]],
+            active: [active[seat], active[1 - seat]],
+            mine: Bits::EMPTY,
+            tower: Bits::EMPTY,
+            units: [Bits::EMPTY; 2],
+            level: [Bits::EMPTY; 3],
+            movable: Bits::EMPTY,
+            unit_id: [0; CELLS],
+            gold: [gold, other_gold],
+            income: [income, other_income],
+            to_act: seat,
+            game_turn,
+            next_id: 1,
+            outcome: None,
+            marked: false,
+            income_exact: [false; 2],
+        };
+        if seat == 1 {
+            state.gold.swap(0, 1);
+            state.income.swap(0, 1);
+        }
+        for _ in 0..number(words) {
+            number(words);
+            let kind = number(words);
+            let cell = cell(words);
+            if kind == MINE_TYPE {
+                state.mine.set(cell);
+            } else if kind == TOWER_TYPE {
+                state.tower.set(cell);
+            }
+        }
+        for _ in 0..number(words) {
+            let owner = number(words) as usize ^ seat;
+            let id = number(words) as u32;
+            let level = number(words) as usize;
+            let cell = cell(words);
+            state.units[owner].set(cell);
+            state.level[level - 1].set(cell);
+            state.unit_id[cell] = id;
+            state.next_id = state.next_id.max(id + 1);
+        }
+        state.checked(seat)
+    }
+
+    /// The state with what follows from the rest of it, `seat` to act.
+    fn checked(mut self, seat: usize) -> State {
+        self.movable = self.units[seat];
         // The marks as given are kept; the engine trusts them from here
         // only if they are the cells joined to each HQ.
-        state.marked = state.active == [flood(state.own[0], HQ[0]), flood(state.own[1], HQ[1])];
-        state.income_exact = [0, 1].map(|seat| state.income[seat] == state.income_of(seat));
-        Ok(state)
+        self.marked = self.active == [0, 1].map(|seat| flood(self.own[seat], HQ[seat]));
+        self.income_exact = [0, 1].map(|seat| self.income[seat] == self.income_of(seat));
+        self
     }
+}
+
+/// The next number of `words`.
+pub fn number(words: &mut impl Iterator<Item = String>) -> i64 {
+    words.next().map_or(0, |word| word.parse().unwrap_or(0))
+}
+
+/// The cell of the next two numbers of `words`, x and y.
+pub fn cell(words: &mut impl Iterator<Item = String>) -> usize {
+    let x = number(words) as usize;
+    x + SIZE * number(words) as usize
 }
 
 /// The next line of the text, or an error naming what was expected.
