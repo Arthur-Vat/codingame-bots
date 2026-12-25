@@ -585,6 +585,70 @@ test('on a wide screen a card beside the board counts each player’s figures an
   await expect(hq).not.toHaveAttribute('src', oldHq);
 });
 
+// How many of the cards' clocks the message covers, and the room between two neighbour figures of a
+// card when each has four digits; null when no message is shown.
+const MEASURE = `(() => {
+  const toast = document.querySelector('.toast')?.getBoundingClientRect();
+  if (!toast) return null;
+  const box = (element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect();
+  };
+  const covered = [...document.querySelectorAll('.seat-card .clock')].map(box).filter((at) =>
+    at.left < toast.right && at.right > toast.left && at.top < toast.bottom && at.bottom > toast.top);
+  const gaps = [...document.querySelectorAll('.seat-card')].flatMap((card) => {
+    const row = [...card.querySelectorAll('.figures dd')].map((figure) => {
+      const text = figure.textContent;
+      figure.textContent = '1234';
+      const at = box(figure);
+      figure.textContent = text;
+      return at;
+    });
+    return row.slice(1).map((at, i) => at.left - row[i].right);
+  });
+  return { covered: covered.length, gaps };
+})()`;
+
+test('on a wide screen a message leaves the cards’ clocks in view, and long figures stay apart', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const sizes = [
+    { width: 1280, height: 760 },
+    { width: 1366, height: 650 },
+    { width: 1440, height: 900 },
+    { width: 1536, height: 960 },
+    { width: 1912, height: 852 },
+  ];
+  await page.setViewportSize(sizes[0]!);
+  await open(page, '/#/game/ice-and-fire');
+  const dialog = page.getByRole('dialog', { name: 'Game setup' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog
+    .getByRole('group', { name: 'Mode' })
+    .getByRole('button', { name: 'Bot vs bot' })
+    .click();
+  await dialog.getByLabel(/^Red \(moves first\)/).selectOption('ice-and-fire-bronze');
+  await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
+  await dialog.getByLabel(/^Think time/).fill('0');
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByTestId('playback')).toBeVisible({ timeout: 180_000 });
+
+  // The message stays 2.6 s: every size is measured at once, with four digits in each figure.
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('.toast')).toBeVisible();
+  for (const size of sizes) {
+    const name = `${size.width}x${size.height}`;
+    await page.setViewportSize(size);
+    const found = await page.evaluate<{ covered: number; gaps: number[] } | null>(MEASURE);
+    expect(found, `${name}: the message is shown`).not.toBeNull();
+    expect(found!.covered, `${name}: clocks under the message`).toBe(0);
+    expect(found!.gaps, name).toHaveLength(6);
+    expect(Math.min(...found!.gaps), `${name}: between two figures`).toBeGreaterThanOrEqual(5);
+  }
+});
+
 test('the board still fits 360 px wide with other themes chosen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await openRecord(page);

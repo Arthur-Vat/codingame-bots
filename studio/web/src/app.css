@@ -3674,9 +3674,9 @@ html {
     grid-row: 1;
   }
 
-  /* The message shows between the two cards, over nothing. */
+  /* The message shows between the two cards, at the middle of the board's height. */
   html:has(.game.play:not([hidden])) .toast {
-    top: 50%;
+    top: calc(16px + var(--notice, 0px) + var(--board) / 2);
     right: auto;
     left: calc((var(--rail) + 100vw - var(--board) - var(--side) - 32px) / 2);
     max-width: var(--cards);
@@ -3843,7 +3843,7 @@ html {
 
   .figures dd {
     margin: 0;
-    font-size: 18px;
+    font-size: clamp(18px, var(--cards) * 0.07, 21px);
     font-weight: 700;
     line-height: 1.2;
   }
@@ -3892,10 +3892,6 @@ html {
 @media (min-width: 1500px) and (min-aspect-ratio: 8/5) and (min-height: 720px) {
   .game.play .player .who b {
     font-size: 18px;
-  }
-
-  .figures dd {
-    font-size: 21px;
   }
 }
 
