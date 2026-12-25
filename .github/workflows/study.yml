@@ -20,9 +20,9 @@ run-name: "Study ${{ inputs.study }} on ${{ inputs.machines }} machines"
 #   shards  parts, 1 to 60 (default 8), each a job of its own. Cut the work in
 #           parts of about 20 minutes when it can be, so that machines come
 #           free often (ADR 0076)
-#   machines  shards run at once, 1 to 14 (default 14; never more than there
+#   machines  shards run at once, 1 to 16 (default 16; never more than there
 #           are shards). They must fit beside the experiments in progress,
-#           which hold together at most 14 (scripts/machines.sh): otherwise
+#           which hold together at most 16 (scripts/machines.sh): otherwise
 #           the plan refuses the run
 #
 # Started by a session, for example:
@@ -65,10 +65,10 @@ on:
         required: false
         default: "8"
       machines:
-        description: "Parts run at once, 1 to 14; refused when the experiments in progress leave fewer"
+        description: "Parts run at once, 1 to 16; refused when the experiments in progress leave fewer"
         type: string
         required: false
-        default: "14"
+        default: "16"
 
 permissions:
   contents: read

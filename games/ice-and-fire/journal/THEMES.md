@@ -259,7 +259,7 @@ Noise and method:
 
 Up to E222; "no entry" means none was found.
 
-1. A network taught by the mean of several others is worth two that learned alone ([E222](E222-own-games.md)); taught by better teachers, or trained longer: not settled. The opponent's actions that are rarely chosen tried last: +5.6 [-8.7, +19.8] and +9.7 [-4.3, +23.8] on one machine, not settled either.
+1. A network taught by the mean of two others is worth those two (1,000 pairs) ([E222](E222-own-games.md)); taught by better teachers, or trained longer: not settled. The opponent's actions that are rarely chosen tried last: +5.6 [−8.7, +19.8] and +9.7 [−4.3, +23.8] on one machine, not settled either.
 2. Around the network, 32 search settings ([E220](E220-network-from-the-start.md)) then those of the deep step, the memory and the time left over ([E221](E221-time-left-over.md)) were measured at once in games that draw them all: the near ones look spent.
 3. The ranking fit to the teacher: never screened ([E155](E155-teacher-fit.md)).
 4. Speed by another method: an evaluation that floods less, or fewer positions searched ([E191](E191-faster-core.md)). The second half is partly taken up: fewer macro cuts in a climb lost ([E197](E197-approx-speed.md)), skipping replies did not gain ([E200](E200-weak-plans.md)), a better order of replies shipped, 7.0% fewer instructions ([E215](E215-killer-first.md)). No entry for flooding less in the hand-made evaluation.

@@ -7,12 +7,12 @@ hypothesis: "Networks fitted on `ice-and-fire-v050`'s own games, averaged with o
 short: "The mean of three networks, one of them wide and one taught by others, asked only when the first is not sure, beats `ice-and-fire-v050`"
 change: "Three networks in place of one: n19_4 (128 units in its first layer), n19_5 (taught by the mean of two others) and n18_2, the wide one packed in larger steps; the first is asked alone, the others only when it is not sure; four turns played out in the first two turns; the hand-made share doubled up to turn 8, without the nine terms that earned nothing; scores remembered by plan and reply."
 release: ice-and-fire-v051
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +78.0 [+47.1, +110.2]
+pairs: 240
+full_time: +78.0 [+47.1, +110.2]
 screening: "+83.1 [+74.3, +92.0] over 3,000 pairs (m3r), then +79.8 [+74.4, +85.1] over 8,000"
-decision: pending
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -205,7 +205,8 @@ The search only needs to know whether a plan is better than the best so far. Aft
 each reply, the smaller network is asked first; when its score, corrected by the gap
 between it and the mean at the last leaf of the same reply, is more than `SURE` points
 out of the bounds, the others are not asked. A plan's score is exact but for the
-replies left out that way: of 15,066 final scores, 103 were above the exact worst, by 36
+replies left out that way, or, when it is well below the bound, the smaller network's
+guess alone: of 15,066 final scores, 103 were above the exact worst, by 36
 points at most (12 games). At 600 tries on 16 positions of the speed
 bank, with n18_2 and n19_2 packed small (`m2`):
 
@@ -256,7 +257,8 @@ Three networks asked lazily, the wide n19_4, the taught n19_5 and n18_2:
 
 **Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51747162010), the bot of
 `m3r` once ported gains **+79.8 [+74.4, +85.1]** over v050, with 1 timeout against 2.
-The campaign's goal, +80, is within the interval.
+The campaign's goal, +80, is within the interval. The SPRT accepts it at +78.0
+[+47.1, +110.2] over 240 pairs, no fault (run 51749280923, the first on 4 machines).
 
 The nine terms of the hand-made evaluation that earned nothing are now in `eval/whole.rs`,
 for the analysis tools only.

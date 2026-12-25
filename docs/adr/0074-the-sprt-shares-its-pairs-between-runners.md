@@ -1,6 +1,6 @@
 # 0074. The runners of an SPRT share its pairs
 
-- Status: accepted (owner, 2026-12-23)
+- Status: accepted (owner, 2026-12-23); decision 8 superseded for A Code of Ice and Fire by [0079](0079-ice-and-fire-sprt-on-four-machines.md)
 - Date: 2026-12-23
 - Supersedes: [0049](0049-parallel-evaluations-and-nightly-league.md) decision 1, for how an SPRT's pairs are split between runners
 - Scope: framework

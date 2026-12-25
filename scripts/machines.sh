@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Keeps machines free for pull requests while experiments run (ADR 0076). The
-# screenings (screen.yml) and the studies (study.yml) hold together at most
-# MACHINES of the account's concurrent jobs. A run says how many it uses, and
-# its plan refuses to start when they do not fit beside the runs in progress:
+# Keeps machines free for pull requests while experiments run (ADR 0076, ADR
+# 0078). The screenings (screen.yml) and the studies (study.yml) hold together
+# at most MACHINES of the account's concurrent jobs. A run says how many it
+# uses, and its plan refuses to start when they do not fit beside the runs in progress:
 # start it again once they end, or with fewer.
 #
 # Usage:
@@ -22,8 +22,8 @@
 # Exit status: 0; 1 for a refused run; 2 for a usage error.
 set -euo pipefail
 
-# 20 jobs run at once on the account's plan; 6 are left free.
-readonly MACHINES=14
+# 20 jobs run at once on the account's plan; 4 are left free.
+readonly MACHINES=16
 readonly WORKFLOWS="screen.yml study.yml"
 
 usage() {
