@@ -95,7 +95,8 @@ search proposes with a network alone (A), 9,686 with 40% of the hand-made evalua
 | **n18_2** | **0.4585** | **0.4587** | goes on from n17_3, on three runs' games |
 | n18_3 | 0.4607 | 0.4600 | goes on from n16_2 |
 | n18_4 | 0.4609 | 0.4611 | n18_0 with 96 units instead of 64 |
-| n18_6 | 0.4634 | 0.4638 | n18_0 taught by the search's score alone |
+| n18_5 | 0.4622 | 0.4632 | n18_0 with eight more bitboards |
+| n18_6 | 0.4634 | 0.4638 | n18_0 with the search's score weighing 1, not 0.2, beside 3 for the result |
 | n18_7 | 0.4604 | 0.4615 | from scratch, on two runs' games |
 | n16_2+n17_3 | 0.4588 | 0.4595 | round 7's mean |
 | n16_2+n18_2 | 0.4581 | 0.4585 | |
@@ -111,6 +112,26 @@ in the first two turns and without the nine idle terms:
 | t3 | +52.7 [+42.2, +63.3] | n16_2+n18_2+n18_7 | 93,381 |
 
 The third network adds nothing that shows, for 11,300 characters.
+
+## Round 8: which networks, and how far ahead
+
+Run 51705814561, 43,978 games, around n16_2+n17_3 without the nine idle terms and with
+four turns played out in the first two turns:
+
+| Setting | Base | Tried: Elo |
+|---|---|---|
+| networks | n16_2+n17_3 | n16_2+n18_2 -3.6 ± 7.9; n16_2+n18_0 -8.2 ± 7.9; n16_2+n18_6 -11.5 ± 7.8; n18_0 alone -25.8 ± 7.8; n18_6 alone -34.4 ± 7.9 |
+| hand-made evaluation | 40% | 70%: -2.7 ± 4.5 |
+| the same up to turn 8 | as it is | half: -6.1 ± 5.6; double: +5.6 ± 5.6 |
+| the same from turn 13 | as it is | none: -8.9 ± 5.6; double: -13.8 ± 5.6 |
+| turns played out in the first turns | 4 | 8: -13.6 ± 5.6; 16: -20.6 ± 5.6 |
+
+- **Relying more on the search's score does not help:** -6.0 ± 5.5 Elo for n18_6 over
+  its twin n18_0 (-8.7 ± 7.9 alone, -3.3 ± 7.9 averaged with n16_2). The owner had tied two ideas to
+  this answer (fewer but stronger games, a position labelled by several games): both
+  are left aside.
+- n18_2 had the lowest error of all, and its mean with n16_2 plays no better than that
+  of n17_3: differences of 0.001 in that error say nothing of the games.
 
 Making the two networks cheaper gave nothing: they take 28% of the bot's
 instructions. Finding the changed cells once for both removes 3.2% of all of them, and
