@@ -88,7 +88,7 @@ const LINE: u32 = 4;
 const MORE_LEAVES: usize = 6;
 /// E223: whether a leaf's search starts from the plan found at the nearest
 /// leaf before it.
-const SEED: bool = false;
+const SEED: bool = true;
 /// The last game turn on which the deep step plays [`LINE`] turns out.
 const LINE_UNTIL: u32 = 2;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
