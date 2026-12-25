@@ -38,6 +38,40 @@ characters, and v050 leaves 17,247.
   one network, or the mean of two or three; 40, 90 or 140% of the hand-made
   evaluation; near ties within 7 or 13 points; 6 or 4 deep candidates.
 
+## Round 6: two networks beat one
+
+68,810 games, against one network, 40% of the hand-made evaluation, near ties
+within 7 points and 6 deep candidates (`± ` is the 95% interval):
+
+| Setting | Tried | Elo |
+|---|---|---|
+| Network | n17_3 alone | +1.5 ± 5.1 |
+| | mean of n16_2 and n17_3 | **+21.8 ± 5.1** |
+| | mean of n16_2, n16_1 and n17_3 | +12.7 ± 5.1 |
+| Hand-made evaluation | 90% | +2.8 ± 4.5 |
+| | 140% | -11.7 ± 4.5 |
+| Near tie | 13 points | -1.4 ± 3.6 |
+| Deep candidates | 4 | +2.6 ± 3.6 |
+
+## What limits the network
+
+- **Not the number of positions.** Run 51606075449 holds about 41 million, in 2.8
+  million games, for 29,955 weights. n16_2's error is the same on 60,000 positions
+  it was trained on (0.3583 ± 0.0048) as on 60,000 of games kept aside (0.3579 ±
+  0.0108). In E221 the best of three networks saw this run alone, the worst six.
+- **Mostly luck.** Of 418 pairs of playouts that start from one position and part
+  on the next one, 34.4 ± 4.6% end differently; the mean of n16_2 and n17_3
+  expects 35.5%. Pairs that part later end differently less often (29.0 to 29.6%,
+  expected 41%), but they share part of their game, so they understate the luck.
+- **One game says little of a plan.** Playouts of two plans of one turn end
+  differently in 36% of 36,476 pairs, about as often as playouts of the same
+  position. The network rates the winner higher in 71.7% of those.
+- **Width was not settled.** E219 and E220 found wider networks within 0.003 of
+  the others in error, and record no games of them. Averaging n16_2 with n17_3 lowers
+  the error by about as little (0.4600 for n17_3 alone, 0.4588 for the mean) and
+  gains 22 Elo. Batch 19 trains 128 units and three seeds of 64 on the same games,
+  to be compared in games.
+
 ## The first turns are hardly searched
 
 Median over v050's 160 ranking games on CodinGame (submission 42098421):
@@ -52,7 +86,9 @@ Median over v050's 160 ranking games on CodinGame (submission 42098421):
 The search forces each first action once, finds no new reply, and stops. v049's
 planned opening hid it. Round 7 gives that time to whole turns played out by both
 sides after the deep step's leaves, and to more candidates. In v049, from turn 4
-on, playing turns out found nothing (E221: -2.1 ± 3.4).
+on, playing turns out found nothing (E221: -2.1 ± 3.4). A first look on one
+machine (4,666 games) shows no gain either: -16.9, -18.0 and -11.4 ± 20 for 1, 2
+and 4 turns.
 
 ## Our timeouts on CodinGame
 
