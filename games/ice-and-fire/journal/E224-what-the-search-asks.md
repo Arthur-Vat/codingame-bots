@@ -38,9 +38,9 @@ Batch 17 of E223 (run 51817108706): taught by q52, q53, tf6 and wb1 with a share
 | Network | n0 | n40 |
 |---|---|---|
 | 512 units, the games of q52 | 0.4517 | 0.4513 |
-| 512 units, half on newer games | 0.4510 | 0.4517 |
+| 512 units, half of these games (E223's correction) | 0.4510 | 0.4517 |
 | the mean of these two | 0.4505 | 0.4507 |
 | 256 units | 0.4522 | 0.4529 |
 | *q52, a teacher, trained in full on results alone* | *0.4501* | *0.4500* |
 
-Teaching saves time, not error: these stop just short of their teachers. A network must learn something its teachers do not know to pass them.
+Teaching saves time, not error: these stop just short of their teachers. Half of the games does as well as all of them, and the networks stay 12 points off what their teachers say: what they lack is the means to represent it, not games.
