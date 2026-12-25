@@ -617,27 +617,44 @@ The examples exist: a playout's positions follow each other in the generator's f
 difference of two in a row, some 34 million of them. They were chosen with about 150 tries, much weaker than the bot's own turns.
 
 **Would it fit? On paper only (the owner's question).** Free: 26,395 characters. The two networks hold 82,432 weights in 26,826, so 5.2
-bits a weight, 3.07 weights a character. A policy may pack less well: the last column takes 6.5 bits. Outputs, for each cell: a unit
-coming from each of its 4 neighbours, a training of each of 3 levels, a tower, a mine; and one to end the turn. Only what the rules
-allow is scored, and a chain of trainings (a cut) is the sum of its parts. Code: 4,000 characters, a guess.
+bits a weight, 3.07 weights a character. A policy may pack less well: the fourth column takes 6.5 bits. Code: 4,000 characters, a guess.
 
 | Design | Weights | Characters | At 6.5 bits | Left, code counted |
 |---|---|---|---|---|
-| A. A head on the value network's own units, 32 units | 6,290 | 2,050 | 2,560 | 20,350 |
-| B. The 5x5 cells around the action, 32 units | 14,097 | 4,590 | 5,750 | 17,810 |
-| C. B, and the value network's units as a summary of the board | 19,729 | 6,420 | 8,040 | 15,980 |
-| C with 64 units | 39,249 | 12,770 | 16,000 | 9,620 |
-| D. Three layers of 3x3 over the board, 32 channels | 34,025 | 11,070 | 13,870 | 11,320 |
-| D with 48 channels | 64,857 | 21,110 | 26,440 | 1,290 |
+| A. A head on the value network's own units, 32 units | 6,383 | 2,080 | 2,600 | 20,320 |
+| B. The 5x5 cells around the action, 32 units | 14,647 | 4,770 | 5,970 | 17,630 |
+| C. B, and the value network's units as a summary of the board | 20,279 | 6,600 | 8,270 | 15,800 |
+| C with 64 units | 40,343 | 13,130 | 16,440 | 9,270 |
+| D. Three layers of 3x3 over the board, 32 channels | 34,639 | 11,270 | 14,120 | 11,120 |
+| D with 48 channels | 65,775 | 21,410 | 26,810 | 990 |
 
 B and C store the window's weights as the value network does, as sums of 8 products (a factor of the place in the window, a factor of
-the bitboard and unit). In memory the window's table is 80 KB, beside 2.5 MB for the value networks.
+the bitboard and unit), and read two bitboards more: our units that can still move, and the cells already used. In memory the window's
+table is about 80 KB, beside 2.5 MB for the value networks.
 
-Time, from counts on 6 recorded games: a step of a climb offers 7 actions at turns 1 to 4, 13 at 5 to 8, 24 at 9 to 14 and 29 after, on
-6, 10, 18 and 22 cells; a plan has 2 to 7 commands. C with 32 units then takes some 134,000 instructions to write a turn at turns 9 to 14
-(a climb: 8 million), or 2 to 3% of the turn to order every step of the climbs. Judging a proposal costs more than writing it: up to
-740,000 against all 20 replies. D costs about a million each time, so once a turn, not at every step.
+**The output.** One number for each cell and action (144 x 9) would take 42,768 weights, 13,900 characters. Shared by all cells, as the
+window allows, 9 numbers take 297 weights, about 100 characters:
+
+| Output of a window | Serves |
+|---|---|
+| Entered from each of its 4 sides | a move: this number at the cell entered, plus the next one at the cell left |
+| Left by its unit | the same |
+| Trained on | a training: the level is always the lowest that may enter |
+| Tower; mine | a building |
+| Start of a cut | a cut or a chain, with 5 weights for what the finder knows of it (cells, units, buildings, income, cost) |
+
+One more number, from the summary of the board, ends the turn. A softmax runs over the actions the rules allow and that end; the action drawn is
+played, the board read again, and so on: the state carries what was done before, no memory is needed. A teacher's turn has no order, so
+all its actions still to play share the target equally, and the end is the target once none is left. A turn is drawn from these odds, and the next
+ones from what is left, so that no two are the same. Independent odds for each cell, read once a turn, were set aside: with gold for
+one training and two good cells, they say both or neither. A gain in points in place of odds would order the climbs' tries, but it is what the
+climbs see already: it cannot favour an action that pays only with the next.
+
+**Time**, from counts on 6 recorded games: a step of a climb offers 7 actions at turns 1 to 4, 13 at 5 to 8, 24 at 9 to 14 and 29 after, on
+6, 10, 18 and 22 cells; a plan has 2 to 7 commands. C with 32 units then takes about 265,000 instructions to write a turn at turns 9 to 14,
+the reading of the board at each step included; judging it takes 37,000 to 745,000 (1 to 20 replies). A climb takes 8 million. Ordering
+every step of the climbs would take 4 to 5% of the turn. D costs about a million each time, so once a turn, not at every step.
 
 To try first: C with 32 units. A sees a cell only through 176 numbers made for the whole board; D cannot read the board again after each
 action, and the actions of a turn depend on each other (the gold, a chain that needs the cell before). What the 5x5 window misses is a cut
-of 5 to 7 trainings: the cut finder keeps offering those.
+of 5 to 7 trainings: the cut finder keeps offering those. The same network, the sides swapped, can write the opponent's replies too.
