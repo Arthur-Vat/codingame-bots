@@ -49,6 +49,9 @@ struct Fit {
     /// The share of the results beside the teachers' mean; without teachers it is 3.
     #[arg(long, default_value_t = Settings::default().beside, requires = "teach")]
     beside: f32,
+    /// The share of the later turns of its playout in a position's score.
+    #[arg(long, default_value_t = 0.0)]
+    later: f32,
     /// The share of its slope that a unit out of 0 to 1 learns by.
     #[arg(long, default_value_t = Settings::default().leak)]
     leak: f32,
@@ -163,7 +166,18 @@ fn fit(args: Fit) -> Result<(), String> {
         .iter()
         .map(|path| fit::Teacher::load(path))
         .collect::<Result<Vec<_>, _>>()?;
-    let aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
+    let mut aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
+    if args.later > 0.0 {
+        if let Some(aims) = &mut aims {
+            fit::later(aims, &records, args.later);
+        } else {
+            let mut labels = fit::scores(&records);
+            fit::later(&mut labels, &records, args.later);
+            for (record, label) in records.iter_mut().zip(labels) {
+                record.score = (100.0 * label).round() as i16;
+            }
+        }
+    }
     let (net, measure) = fit::train(start, &records, aims.as_deref(), &settings, |line| {
         println!("{line}")
     })?;

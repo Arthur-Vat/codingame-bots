@@ -93,3 +93,39 @@ fn the_slopes_are_those_of_the_losses() {
         }
     }
 }
+
+#[test]
+fn a_label_takes_its_share_of_the_later_turns() {
+    let some = samples::records(1, 16)[0];
+    let record = |start: u32, turn: u8, blue: bool, score: i16| {
+        let mut record = some;
+        record.start = start;
+        record.turn = turn;
+        record.flags = if blue { flag::BLUE } else { 0 };
+        record.score = score;
+        record
+    };
+    // Two playouts of a start, the second from the same turn, then another's.
+    let records = [
+        record(7, 5, false, 100),
+        record(7, 5, true, -300),
+        record(7, 6, false, 0),
+        record(7, 5, false, 200),
+        record(8, 6, false, -50),
+    ];
+    let flat = |x: f32| (x / 3.0).tanh();
+    let mut labels = scores(&records);
+    later(&mut labels, &records, 0.0);
+    for (label, record) in labels.iter().zip(&records) {
+        assert!((100.0 * label - f32::from(record.score)).abs() < 0.01);
+    }
+    later(&mut labels, &records, 0.5);
+    let second = 0.5 * flat(-3.0);
+    let first = 0.5 * flat(1.0) - 0.5 * second;
+    for (label, wanted) in labels
+        .iter()
+        .zip([first, second, 0.0, flat(2.0), flat(-0.5)])
+    {
+        assert!((flat(*label) - wanted).abs() < 1e-4, "{label}, {wanted}");
+    }
+}

@@ -115,6 +115,42 @@ impl Teacher {
     }
 }
 
+/// The scores of `records` in the network's units, for `later`.
+pub fn scores(records: &[Record]) -> Vec<f32> {
+    let score = |record: &Record| f32::from(record.score.clamp(-900, 900)) / 100.0;
+    records.iter().map(score).collect()
+}
+
+/// Mixes each label with those of the later turns of its playout, on the
+/// flattened scale: `share` of the next turn's, itself so mixed, for the side to
+/// act. What a position leads to is less biased than what its search found, and
+/// blurred by less luck than the result (Sutton's TD(lambda), 1988). The label
+/// of a position where an HQ can fall, which teachers never learnt, is its
+/// search's score.
+pub fn later(labels: &mut [f32], records: &[Record], share: f32) {
+    let flat = |x: f32| (x / 3.0).tanh();
+    let side = |record: &Record| record.flags & flag::BLUE;
+    let at = |record: &Record| 2 * u32::from(record.turn) + u32::from(side(record));
+    let scores = scores(records);
+    let mut next: Option<(&Record, f32)> = None;
+    for ((label, record), score) in labels.iter_mut().zip(records).zip(scores).rev() {
+        let mut mixed = flat(if record.decided() { score } else { *label });
+        // The records of a playout follow each other, from its first turn on.
+        if let Some((after, value)) =
+            next.filter(|(after, _)| after.start == record.start && at(after) > at(record))
+        {
+            let value = if side(after) == side(record) {
+                value
+            } else {
+                -value
+            };
+            mixed = (1.0 - share) * mixed + share * value;
+        }
+        next = Some((record, mixed));
+        *label = 3.0 * mixed.clamp(-0.9999, 0.9999).atanh();
+    }
+}
+
 /// The mean output of `teachers` for each record.
 pub fn taught(records: &[Record], teachers: &[Teacher], threads: usize) -> Vec<f32> {
     let mut out = vec![0.0; records.len()];
