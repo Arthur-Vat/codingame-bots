@@ -55,6 +55,13 @@ struct Fit {
     /// The share of its slope that a unit out of 0 to 1 learns by.
     #[arg(long, default_value_t = Settings::default().leak)]
     leak: f32,
+    /// The share, beside the score's loss, of that of the land each area's side
+    /// wins or loses a few turns later, which only the training predicts.
+    #[arg(long, default_value_t = Settings::default().land)]
+    land: f32,
+    /// How many turns later.
+    #[arg(long, default_value_t = Settings::default().ahead)]
+    ahead: u8,
     /// The share of themselves, times the rate, that the weights lose each step.
     #[arg(long, default_value_t = Settings::default().decay)]
     decay: f32,
@@ -151,6 +158,8 @@ fn fit(args: Fit) -> Result<(), String> {
         mean: args.mean,
         beside: args.beside,
         leak: args.leak,
+        land: args.land,
+        ahead: args.ahead,
         decay: args.decay,
         seed: args.seed,
         threads,

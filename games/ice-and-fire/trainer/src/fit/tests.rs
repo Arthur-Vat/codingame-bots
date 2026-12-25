@@ -129,3 +129,61 @@ fn a_label_takes_its_share_of_the_later_turns() {
         assert!((flat(*label) - wanted).abs() < 1e-4, "{label}, {wanted}");
     }
 }
+
+/// The land of an area is read at the last turn within reach, with the same
+/// side to act, of the same playout.
+#[test]
+fn the_land_after_is_that_of_the_same_side_a_few_turns_later() {
+    let mut records = samples::records(8, 4);
+    for (i, record) in records.iter_mut().enumerate() {
+        record.start = 0;
+        record.turn = 5 + i as u8 / 2;
+        record.flags = if i % 2 == 0 { 0 } else { flag::BLUE };
+        record.boards[2] = [0; 18];
+        record.boards[3] = [0; 18];
+    }
+    // The side to act takes the cells 0 and 1 (area 0) at turn 6, 12 (area 0) at 7
+    // and 143 (area 15) at 8; the other takes 3 (area 1) at 7.
+    let cell = |board: &mut [u8; 18], cell: usize| board[cell / 8] |= 1 << (cell % 8);
+    for (i, record) in records.iter_mut().enumerate() {
+        let turn = i / 2;
+        for (from, seat, at) in [(1, 2, 0), (1, 2, 1), (2, 2, 12), (3, 2, 143), (2, 3, 3)] {
+            if turn >= from {
+                cell(&mut record.boards[seat], at);
+            }
+        }
+    }
+    let mut two = [0.0; AREAS];
+    (two[0], two[1]) = (3.0 / 9.0, -1.0 / 9.0);
+    assert_eq!(land_after(&records, 0, 2), Some(two));
+    let mut three = two;
+    three[15] = 1.0 / 9.0;
+    assert_eq!(land_after(&records, 0, 3), Some(three));
+    // The last one there is, when the playout ends sooner.
+    assert_eq!(land_after(&records, 1, 9), Some(three));
+    assert_eq!(land_after(&records, 6, 3), None);
+    records[2].start = 1;
+    assert_eq!(land_after(&records, 0, 3), None);
+}
+
+/// A training that also predicts the land gives a network of the usual size.
+#[test]
+fn the_weights_that_predict_the_land_are_dropped() {
+    let records = samples::records(4000, 11);
+    let settings = Settings {
+        steps: 20,
+        batch: 64,
+        land: 3.0,
+        ..Settings::default()
+    };
+    let start = Weights::random(64, 1);
+    let size = start.values.len();
+    let (with, _) = train(start.clone(), &records, None, &settings, |_| ()).expect("positions");
+    assert_eq!(with.values.len(), size);
+    let without = Settings {
+        land: 0.0,
+        ..settings
+    };
+    let (without, _) = train(start, &records, None, &without, |_| ()).expect("positions");
+    assert_ne!(with, without);
+}

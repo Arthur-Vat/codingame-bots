@@ -32,7 +32,7 @@ pub struct Record {
     /// of the other; the active ones, of both; the occupant's number, bit by
     /// bit (1 to 3 a unit's level, 4 a tower, 5 a mine); what the side to act
     /// can take at its next turn, then the other.
-    boards: [[u8; BOARD]; BOARDS],
+    pub(crate) boards: [[u8; BOARD]; BOARDS],
     /// Both sides' gold, income, margin and largest loss to one cut, the side
     /// to act first.
     pub numbers: [i16; NUMBERS],

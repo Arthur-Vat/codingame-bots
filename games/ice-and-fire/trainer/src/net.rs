@@ -33,6 +33,8 @@ pub const CELLS: usize = 144;
 pub const BIASES: usize = 8;
 /// The first layer's rows.
 const ROWS: usize = PLANES * RANKS;
+/// The areas of 3 by 3 cells whose land a training can also predict.
+pub const AREAS: usize = 16;
 /// The first bytes of a network's file.
 const MAGIC: &[u8; 8] = b"IAFNET02";
 
@@ -404,13 +406,65 @@ pub(crate) fn forward<const H: usize>(values: &[f32], record: &Record) -> Pass<H
     pass
 }
 
+/// The weights that predict the land, only while training, after those of a
+/// network of `h` pairs of units: a row of `h` for each area, then its bias.
+pub(crate) const fn land_len(h: usize) -> usize {
+    AREAS * (h + 1)
+}
+
+/// The mirror image of an area over the diagonal through the HQs.
+fn mirror_area(area: usize) -> usize {
+    area % 4 * 4 + area / 4
+}
+
+/// The slopes in the first layer's units of `share` times the mean square
+/// distance between the land predicted for each area and `aims`; adds the
+/// gradient of the predicting weights. A twin sees each area's mirror image.
+fn predict_land<const H: usize>(
+    values: &[f32],
+    from: usize,
+    first: &[[f32; H]; 2],
+    (aims, share): (&[f32; AREAS], f32),
+    gradient: &mut [f32],
+) -> [[f32; H]; 2] {
+    let units = first.map(|side| side.map(|unit| unit.clamp(0.0, 1.0)));
+    let weights = rows::<H>(values, from, AREAS);
+    let bias = from + AREAS * H;
+    let mut slopes = [[0f32; H]; 2];
+    for (area, aim) in aims.iter().enumerate() {
+        let seen = [area, mirror_area(area)];
+        let mut out = 0.0;
+        for (units, at) in units.iter().zip(seen) {
+            out += dot(units, &weights[at]) + values[bias + at];
+        }
+        let slope = share * 2.0 * (out - aim) / AREAS as f32;
+        for ((units, slopes), at) in units.iter().zip(&mut slopes).zip(seen) {
+            add(slopes, slope, &weights[at]);
+            add::<H>(row_mut(gradient, from + at * H), slope, units);
+            gradient[bias + at] += slope;
+        }
+    }
+    // As in `back`: a unit out of 0 to 1 learns nothing.
+    for (slopes, first) in slopes.iter_mut().zip(first) {
+        for (slope, unit) in slopes.iter_mut().zip(first) {
+            if *unit <= 0.0 || *unit >= 1.0 {
+                *slope = 0.0;
+            }
+        }
+    }
+    slopes
+}
+
 /// Adds to `gradient` that of the sum over `records` of `loss`, which gives
 /// the loss of the record of an index from the network's output and its slope
-/// there; returns the sum.
+/// there; returns the sum. `land` gives what each area's land becomes after the
+/// record of an index, if known, and the share of that in the gradient, whose
+/// weights then follow the network's.
 pub(crate) fn accumulate<const H: usize>(
     values: &[f32],
     records: &[&Record; BLOCK],
     loss: impl Fn(usize, f32) -> (f32, f32),
+    land: impl Fn(usize) -> Option<([f32; AREAS], f32)>,
     gradient: &mut [f32],
     leak: f32,
 ) -> f32 {
@@ -431,6 +485,9 @@ pub(crate) fn accumulate<const H: usize>(
         let (value, slope) = loss(index, pass.out);
         total += value;
         if slope != 0.0 {
+            if let Some((aims, share)) = land(index) {
+                *slopes = predict_land(values, shape.len, &pass.first, (&aims, share), gradient);
+            }
             pass.back(
                 values,
                 &shape,
@@ -477,7 +534,7 @@ pub(crate) fn accumulate<const H: usize>(
 
 impl<const H: usize> Pass<H> {
     /// Adds to `gradient` the part of the layers after the bitboards, for a
-    /// loss of this slope in the output; gives the slopes in the units. A unit
+    /// loss of this slope in the output; adds the slopes in the units to `slopes`. A unit
     /// out of 0 to 1 has the share `leak` of its slope when a step would bring it
     /// back: without, it learns nothing.
     fn back(
@@ -520,11 +577,11 @@ impl<const H: usize> Pass<H> {
             }
             for ((slope, unit), row) in slopes[side].iter_mut().zip(self.first[side]).zip(dense) {
                 if unit > 0.0 && unit < 1.0 {
-                    *slope = dot(row, &both);
+                    *slope += dot(row, &both);
                 } else if leak > 0.0 {
                     let back = dot(row, &both);
                     if (back > 0.0) == (unit >= 1.0) {
-                        *slope = leak * back;
+                        *slope += leak * back;
                     }
                 }
             }

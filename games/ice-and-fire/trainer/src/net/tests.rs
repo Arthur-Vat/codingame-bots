@@ -13,7 +13,7 @@ fn check_gradient<const H: usize>() {
         (off * off, 2.0 * off)
     };
     let mut gradient = vec![0.0; weights.len()];
-    let total = accumulate::<H>(&weights, &block, loss, &mut gradient, 0.0);
+    let total = accumulate::<H>(&weights, &block, loss, |_| None, &mut gradient, 0.0);
     let sum = |values: &[f32]| -> f64 {
         let out = |i: usize| f64::from(forward::<H>(values, block[i]).out);
         (0..BLOCK).map(|i| (out(i) - i as f64 / 40.0).powi(2)).sum()
@@ -62,6 +62,86 @@ fn check_gradient<const H: usize>() {
 fn the_gradient_is_the_slope_of_the_loss() {
     check_gradient::<32>();
     check_gradient::<64>();
+}
+
+/// The same for the land predicted beside: the slope of both losses, along the
+/// gradient of the first layer and along that of the predicting weights.
+/// The first layer's factors are `scale` times random ones.
+fn check_land(scale: f32, step: f64, off: f64) {
+    const H: usize = 32;
+    let records = samples::records(BLOCK, 5);
+    let block: [&Record; BLOCK] = std::array::from_fn(|i| &records[i]);
+    let size = Shape::new(H).len;
+    let mut weights = Weights::random(2 * H, 6).values;
+    let factors = Shape::new(H).base;
+    weights[..factors].iter_mut().for_each(|x| *x *= scale);
+    let mut rng = Rng::new(3);
+    weights.extend((0..land_len(H)).map(|_| rng.unit() as f32 / 10.0 - 0.05));
+    let aims = |i: usize| -> [f32; AREAS] {
+        std::array::from_fn(|area| ((i * 7 + area * 5) % 11) as f32 / 11.0 - 0.5)
+    };
+    // A slope other than 0, which is what a decided position has.
+    let loss = |_: usize, z: f32| (0.01 * z, 0.01);
+    let land = |i: usize| (!i.is_multiple_of(4)).then(|| (aims(i), 6.0));
+    let mut gradient = vec![0.0; weights.len()];
+    accumulate::<H>(&weights, &block, loss, land, &mut gradient, 0.0);
+    let sum = |values: &[f32]| -> f64 {
+        let mut sum = 0.0;
+        for (i, record) in block.iter().enumerate() {
+            let pass = forward::<H>(values, record);
+            sum += 0.01 * f64::from(pass.out);
+            let Some((aims, share)) = land(i) else {
+                continue;
+            };
+            for (area, aim) in aims.iter().enumerate() {
+                let mut out = 0.0;
+                for (units, at) in pass.first.iter().zip([area, mirror_area(area)]) {
+                    let row = &values[size + at * H..][..H];
+                    let units = units.iter().map(|unit| unit.clamp(0.0, 1.0));
+                    out += units
+                        .zip(row)
+                        .map(|(unit, weight)| unit * weight)
+                        .sum::<f32>();
+                    out += values[size + AREAS * H + at];
+                }
+                sum += f64::from(share * (out - aim).powi(2)) / AREAS as f64;
+            }
+        }
+        sum
+    };
+    let shape = Shape::new(H);
+    for (from, to) in [
+        (0, shape.dense),
+        (size, size + AREAS * H),
+        (size + AREAS * H, weights.len()),
+    ] {
+        let part = &gradient[from..to];
+        let length = part
+            .iter()
+            .map(|x| f64::from(*x).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        assert!(length > 0.0);
+        let moved = |sign: f64| {
+            let mut values = weights.clone();
+            for (value, slope) in values[from..to].iter_mut().zip(part) {
+                *value += (sign * step / length * f64::from(*slope)) as f32;
+            }
+            sum(&values)
+        };
+        let slope = (moved(1.0) - moved(-1.0)) / (2.0 * step);
+        assert!(
+            (slope / length - 1.0).abs() < off,
+            "from {from}: slope {slope}, gradient {length}"
+        );
+    }
+}
+
+#[test]
+fn the_gradient_of_the_land_is_the_slope_of_its_loss() {
+    // No unit is near a bend of its clip, then many are, and the step is short.
+    check_land(0.05, 1e-3, 1e-3);
+    check_land(1.0, 1e-4, 0.02);
 }
 
 #[test]
