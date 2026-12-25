@@ -26,7 +26,7 @@ pub const DENSE: usize = 32;
 /// The pairs of twins there.
 pub const PAIRS: usize = DENSE / 2;
 /// The parts of a cell's weights.
-pub const RANKS: usize = 8;
+pub const RANKS: usize = 16;
 /// The cells of the map.
 pub const CELLS: usize = 144;
 /// The output's bias goes from one entry to the next every two turns from 4 on.
