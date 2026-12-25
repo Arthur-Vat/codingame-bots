@@ -11,7 +11,7 @@
 //! raises the score of the plan, until none does or the time is up. The score
 //! of a plan is the worst evaluation of the state after it, our turn ended,
 //! over the replies of the opponent in a memory (its lethal chain, its best
-//! cuts, bronze's greedy turn and its own plan, the same climb from its seat
+//! cuts and its own plan, the same climb from its seat
 //! with up to 300 tries (E019), each answered by the plan). After a climb
 //! the opponent's replies to the plan are added to the memory and the plan is
 //! searched again against them; when that teaches nothing new, the next climb
