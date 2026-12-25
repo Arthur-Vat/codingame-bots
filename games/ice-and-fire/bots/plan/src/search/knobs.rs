@@ -241,3 +241,143 @@ pub fn run(args: &[String]) -> Result<String, String> {
     });
     Ok(format!("{} games\n", games.into_inner()))
 }
+
+/// The ways to spend a turn that `shares` compares: a name and the settings
+/// changed. The second changes nothing that matters, to show what chance does.
+const WAYS: [(&str, &[(&str, i64)]); 6] = [
+    ("today", &[]),
+    ("placebo", &[("stuck", 102)]),
+    ("plans", &[("climb_share", 95), ("skip_weak", 12)]),
+    ("replies", &[("reply_climbs", 3), ("reply_cuts", 6)]),
+    ("ahead", &[("climb_share", 50), ("more_leaves", 12)]),
+    ("twice", &[("time", 200)]),
+];
+
+fn with(way: usize, again: bool) -> [i64; ALL.len()] {
+    let mut knobs = defaults();
+    let mut set = |name: &str, value: i64| {
+        let at = ALL.iter().position(|(other, _)| *other == name);
+        knobs[at.expect("setting")] = value;
+    };
+    for &(name, value) in WAYS[way].1 {
+        set(name, value);
+    }
+    if again {
+        set("wall", 102);
+    }
+    knobs
+}
+
+/// What `state`'s side answers with `knobs` in `ms` milliseconds.
+fn ask(state: &State, knobs: [i64; ALL.len()], ms: f64) -> super::Thought {
+    KNOBS.with(|cell| cell.set(knobs));
+    let now = Instant::now();
+    let budget = Duration::from_secs_f64(ms / 1000.0 * knob!("time") as f64 / 100.0);
+    let limit = Limit {
+        soft: Some(now + budget.mul_f64(knob!("soft") as f64 / 100.0)),
+        hard: Some(now + budget),
+        max_evals: u64::MAX,
+    };
+    think(state, limit)
+}
+
+/// A game between two bots of today's settings; at half of its turns, every
+/// way of [`WAYS`] twice, each plan judged by a search of the opponent's of
+/// `judge` ms, one judge for each time.
+fn compared(number: u64, seed: u64, judge: f64) -> String {
+    let mut rng = Rng::new(seed.wrapping_shl(32) | number);
+    let map = referee::map::generate(rng.next_u64(), referee::League::Bronze);
+    let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+    let mut out = String::new();
+    while state.outcome().is_none() {
+        let me = state.to_act();
+        let turn = state.game_turn();
+        let first = ask(&state, with(0, false), if turn == 1 { 200.0 } else { 45.0 });
+        let score = first.score.unwrap_or(0);
+        if turn > 1 && score.abs() < 300 && rng.below(2) == 0 {
+            let front = |side: usize| {
+                (state.active(side) & state.active(1 - side).neighbours()).count()
+            };
+            let ([m0, m1], [rx, ry]) = net::margins_and_reaches(&state);
+            let cut = |side: usize, reach: ice_and_fire_engine::Bits| {
+                let active = state.active(side);
+                crate::eval::exposed_cut(active, ice_and_fire_engine::HQ[side], reach & active)
+            };
+            out += &format!(
+                "{number},{turn},{me},{score},{},{},{},{},{m0},{m1},{},{},{},{},{}",
+                state.gold(me), state.gold(1 - me), front(me), front(1 - me),
+                cut(me, ry), cut(1 - me, rx),
+                first.climbs, first.plans, first.evals
+            );
+            for again in [false, true] {
+                let mut seen: Vec<(Vec<Command>, f64)> = Vec::new();
+                for way in 0..WAYS.len() {
+                    let commands = ask(&state, with(way, again), 45.0).commands;
+                    let at = seen.iter().position(|(other, _)| *other == commands);
+                    let at = at.unwrap_or_else(|| {
+                        let mut next = state.clone();
+                        next.play_turn(&commands);
+                        let value = match next.outcome() {
+                            Some(Outcome::Win(winner)) => f64::from(u8::from(winner == me)),
+                            Some(Outcome::Draw) => 0.5,
+                            None => {
+                                let theirs = ask(&next, with(0, again), judge).score.unwrap_or(0);
+                                1.0 / (1.0 + (theirs as f64 / 80.0).exp())
+                            }
+                        };
+                        seen.push((commands, value));
+                        seen.len() - 1
+                    });
+                    out += &format!(",{at},{:.4}", seen[at].1);
+                }
+            }
+            out.push('\n');
+        }
+        if score.abs() >= 450 {
+            break;
+        }
+        state.play_turn(&first.commands);
+    }
+    out
+}
+
+/// `shares --out FILE --seed N --minutes M [--threads T] [--judge MS]`.
+pub fn shares(args: &[String]) -> Result<String, String> {
+    let of = |name: &str, or: f64| -> Result<f64, String> {
+        let Some(at) = args.iter().position(|arg| arg == name) else {
+            return Ok(or);
+        };
+        let text = args.get(at + 1).ok_or(format!("{name} needs a value"))?;
+        text.parse().map_err(|_| format!("bad {name}"))
+    };
+    let at = args.iter().position(|arg| arg == "--out").ok_or("shares needs --out FILE")?;
+    let path = args.get(at + 1).ok_or("shares needs --out FILE")?;
+    let (seed, minutes) = (of("--seed", 1.0)? as u64, of("--minutes", 1.0)?);
+    let (threads, judge) = (of("--threads", 4.0)? as usize, of("--judge", 150.0)?);
+    let end = Instant::now() + Duration::from_secs_f64(minutes * 60.0);
+    let mut head = "game,turn,seat,score,gold,their_gold,front,their_front,margin,their_margin,cut,their_cut,climbs,plans,tries".to_string();
+    for again in 0..2 {
+        for (name, _) in WAYS {
+            head += &format!(",{name}_plan{again},{name}_{again}");
+        }
+    }
+    head.push('\n');
+    let file = Mutex::new(std::fs::File::create(path).map_err(|err| format!("{path}: {err}"))?);
+    file.lock().expect("lock").write_all(head.as_bytes()).expect("write");
+    let games = AtomicU64::new(0);
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            std::thread::Builder::new()
+                .stack_size(16 << 20)
+                .spawn_scoped(scope, || {
+                    net::load();
+                    while Instant::now() < end {
+                        let lines = compared(games.fetch_add(1, Ordering::Relaxed), seed, judge);
+                        file.lock().expect("lock").write_all(lines.as_bytes()).expect("write");
+                    }
+                })
+                .expect("thread");
+        }
+    });
+    Ok(format!("{} games\n", games.into_inner()))
+}

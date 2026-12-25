@@ -609,7 +609,7 @@ fn threatens_hq(state: &State, margin: i64) -> bool {
 /// The margins and the reaches that the networks read, of the side to act and
 /// of the other ([`margin_and_reach`], with the movers of
 /// [`MARGIN_MOVER_LEVEL`]).
-fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
+pub(crate) fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
     let me = state.to_act();
     let [(ours, rx), (theirs, ry)] = [me, 1 - me]
         .map(|side| margin_and_reach(state, side, movers_from(state, side, MARGIN_MOVER_LEVEL)));

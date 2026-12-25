@@ -619,6 +619,18 @@ pub fn main_if_asked() {
             }
         }
     }
+    if args.first().map(String::as_str) == Some("shares") {
+        match crate::search::knobs::shares(&args[1..]) {
+            Ok(text) => {
+                print!("{text}");
+                std::process::exit(0);
+            }
+            Err(err) => {
+                eprintln!("plan shares: {err}");
+                std::process::exit(1);
+            }
+        }
+    }
     if args.first().map(String::as_str) == Some("factors") {
         match crate::search::knobs::run(&args[1..]) {
             Ok(text) => {
