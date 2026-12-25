@@ -509,7 +509,7 @@ only long training of that size (55,000 steps, taught by 16 networks) had an err
 overfits) and the games (`e223-twins13.txt`). *Labels that take a share of the later turns:* a position learns its search's score,
 which is biased, and its game's result, which is mostly luck. The scores of the next turns of the same playout lie between
 the two (`--later`, `e223-twins14.txt`): shares of 0.4 and 0.7, with teachers and without, each beside a training that
-differs in nothing else.
+differs in nothing else. E219 found no gain from it in short fits of its first network, at a share of 0.8.
 
 ## The look-ahead spends its time on the leading plan
 
@@ -553,12 +553,26 @@ the longer search found one. Such a false alarm rules a good plan out, or the se
 
 Small numbers, and the turns differ from one line to the next, but only the time cures it. Four variants on d0, 6 plans each:
 
-| Variant | More leaves | Starts from | A lost leaf gets |
-|---|---|---|---|
-| i0 | 6 | nothing | 3 times more |
-| i1 | 6 | the plan | 3 times more |
-| i2 | 6 | the plan and the replies | 3 times more |
-| i3 | 2 | the plan and the replies | twice more |
+| Variant | More leaves | Starts from | A lost leaf gets | Elo over d0, 2,000 pairs |
+|---|---|---|---|---|
+| i0 | 6 | nothing | 3 times more | -0.7 [-10.3, +8.9] |
+| i1 | 6 | the plan | 3 times more | +8.2 [-1.5, +17.9] |
+| i2 | 6 | the plan and the replies | 3 times more | +9.2 [-0.5, +18.9] |
+| i3 | 2 | the plan and the replies | twice more | +2.4 [-7.2, +12.0] |
+
+Run 51800271498, no fault. Not established: the best two of four, and h2 and h3, which start from the plan too, were under zero. i1
+and i2 play again on new maps, 4,000 pairs each (run 51802704172).
+
+**What the look-ahead chooses, and what it could.** i2 on 28 recorded games: after each look-ahead, the three worst leaves of each
+candidate were searched for 25 ms each, and the lowest taken as the plan's true value (586 turns, values flattened over 300
+points, intervals over games). The look-ahead's choice is worth +3.6 [+1.6, +6.1] points more than the search's own. The best
+candidate by that long search is worth 7.7 [5.2, 10.1] more still, an upper bound since it picks among noisy values: nothing at
+turns 1 to 4, 5.4 at 5 to 8, 12.0 at 9 to 14, 9.8 after. Choosing by a mean of the deep value and the plan's own score adds nothing at any
+share of the deep value from 0.5 up (-0.1 to 0.0): not played.
+
+It lacks time where it matters: it did not run in 11 of the 148 turns 9 to 14, and had 18 ms at the median there, under 2.9 in a tenth of
+the turns, against 33 at turns 5 to 8. Four variants of i2 against d0, 2,000 pairs each: 12 ms (j0) or 18 ms (j1) kept for it
+in every turn, 36 climbs at most in place of 56 (j2), and 36 climbs with 12 ms kept (j3).
 
 **Where d0's instructions go** (callgrind, one recorded game, 600 tries a turn): the networks 30%, the rules 23%, chains and
 cuts 16%, the hand-made evaluation 7%, copies of positions 7%, the climbs and the actions 4%, the rest 13%. Networks twice as
