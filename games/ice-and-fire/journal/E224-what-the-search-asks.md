@@ -169,9 +169,26 @@ The search's own numbers hold nearly nothing more. Games played on hold a great 
 | 1 game, 150 tries, 12 half-turns | +38.6 [+26.5, +50.8] | 1,520 |
 | 4 games, 50 tries, 12 half-turns | -30.2 [-42.1, -18.4] | 1,660 |
 
-Run 51846276806, stopped after its first eight parts, and 300 pairs here. The largest gain of a search since the networks came: short games by a good search beat longer ones, and games by a poor one mislead. A policy network that only plays fast would thus not do for them. Two questions: what it costs at least (sixteen combinations of games, tries, half-turns and plans), and whether it holds against bots that do not play as ours do (v049).
+Run 51846276806, stopped after its first eight parts, and 300 pairs here. Short games by a good search beat longer ones, and games by a poor one mislead.
 
-One game of 2 half-turns on 3 plans keeps most of it: +92.5 [+67.5, +118.4], 400 pairs here, at twice v052's time. So the bot now does it within its own 45 ms (branch `claude/ice-and-fire-e224-on312` and five others): the climbs stop earlier, and the games take the place of the deep step of E119. The first search of a game starts from the worst reply already found for that plan, the others from what the nearest game found.
+**These numbers flatter the games: they were given their time on top.** The control, run too late: v052 itself gains +55.1 [+7.7, +104.6] at 1,600 tries, +75.6 [+19.6, +135.8] and +76.5 [+15.0, +143.1] at 2,400, +88.7 [+23.4, +160.9] at 5,000 (60 or 70 pairs each). Beside the time taken, against v052 at 800 tries (runs 51846276806 and 51849035643, the second stopped halfway):
+
+| Bot | Time over v052's | Elo [95%] |
+|---|---|---|
+| v052, 1,600 tries | 1.7 | +55 |
+| v052, 2,400 tries | 2.3 to 2.4 | +76 |
+| v052, 5,000 tries | 3.9 | +89 |
+| 1 game of 1 half-turn, 150 tries, 6 plans | 2.0 | +104.1 [+90.1, +118.5] |
+| 1 game of 2 | 2.4 | +110.6 [+99.2, +122.1] |
+| **1 game of 1, 300 tries** | 2.8 | **+159.4 [+145.0, +174.3]** |
+| 4 games of 0 | 3.0 | +100.2 [+85.4, +115.4] |
+| 4 games of 1 | 4.8 | +130.2 [+116.0, +144.9] |
+| 2 games of 4 | 5.7 | +94.5 [+74.3, +115.4] |
+| 4 games of 2 | 6.8 | +119.9 [+98.6, +142.1] |
+
+At equal time they lead v052 when both have nearly three times CodinGame's: v052 stops gaining, they do not. Against v049, which has other networks, 1 game of 2 half-turns on 3 plans takes +294.6 [+263.8, +329.8] where v052 takes +226.3 [+197.8, +257.6] on the same maps: some of the gain, not all, comes from an opponent that thinks alike.
+
+**In the bot's own 45 ms** (branch `claude/ice-and-fire-e224-non312` and five others, run 51850401471): the climbs stop earlier, and the games take the place of the deep step of E119. The first search of a game starts from the worst reply already found for that plan, the others from what the nearest game found. First results: they lose.
 
 ## The losses of v052 on CodinGame
 
