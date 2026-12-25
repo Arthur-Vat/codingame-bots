@@ -153,7 +153,7 @@ pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
-pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
+pub(crate) const MAX_CLIMBS: usize = 400;
 
 /// E220: from the third climb on, one climb in this many mends the best plan
 /// so far ([`Search::mended`]); 0 for none (v048).
@@ -162,7 +162,7 @@ pub(crate) const MEND_EVERY: usize = 2;
 /// the climbs that mend start from one of this many best plans without one to
 /// three of its commands, at random; so do those left once every first action
 /// was forced. 0 for none.
-const RUIN: usize = 0;
+const RUIN: usize = 2;
 /// E200: a new plan whose score against the memory is no more than the best
 /// final score of the plans whose replies were searched, less this margin in
 /// points, has its own replies left unsearched, and its first action banned
