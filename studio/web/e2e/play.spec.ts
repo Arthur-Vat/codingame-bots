@@ -708,23 +708,95 @@ test('the game page fits the window, and its panel is as tall as the strips and 
     const fit = await pageHeights(page);
     expect(fit.scroll, `${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(fit.inner);
     const squares = await board(page).boundingBox();
-    // The panel right of the board runs from the top of the opponent's strip, above the board, to
-    // the bottom of ours, under it.
     const panel = await page.locator('.side-right').boundingBox();
     const top = await page.getByTestId('player-1').boundingBox();
     const bottom = await page.getByTestId('player-0').boundingBox();
+    const name = `${viewport.width}x${viewport.height}`;
     expect(squares).not.toBeNull();
     expect(panel).not.toBeNull();
-    expect(top!.y + top!.height).toBeLessThanOrEqual(squares!.y);
-    expect(bottom!.y).toBeGreaterThanOrEqual(squares!.y + squares!.height);
-    expect(Math.abs(panel!.y - top!.y)).toBeLessThanOrEqual(1);
-    expect(Math.abs(panel!.y + panel!.height - (bottom!.y + bottom!.height))).toBeLessThanOrEqual(
-      1,
-    );
-    expect(Math.abs(squares!.width - squares!.height)).toBeLessThanOrEqual(1);
+    if (viewport.width >= 1280) {
+      // A wide screen: the players' cards are left of the board, the opponent's at its top and ours
+      // at its foot, and the board has all the height but the page's padding.
+      const row = await page.locator('.game.play .board-row').boundingBox();
+      for (const card of [top!, bottom!]) {
+        expect(card.x + card.width, name).toBeLessThanOrEqual(row!.x);
+        expect(card.x, name).toBeGreaterThanOrEqual(76);
+      }
+      expect(Math.abs(top!.y - row!.y), name).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(bottom!.y + bottom!.height - (row!.y + row!.height)),
+        name,
+      ).toBeLessThanOrEqual(1);
+      expect(top!.y + top!.height, name).toBeLessThan(bottom!.y);
+      expect(row!.height, name).toBeGreaterThanOrEqual(viewport.height - 34);
+      expect(panel!.x, name).toBeGreaterThanOrEqual(row!.x + row!.width);
+    } else {
+      expect(top!.y + top!.height, name).toBeLessThanOrEqual(squares!.y);
+      expect(bottom!.y, name).toBeGreaterThanOrEqual(squares!.y + squares!.height);
+    }
+    // The panel right of the board runs from the top of the opponent's part to the foot of ours.
+    expect(Math.abs(panel!.y - top!.y), name).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(panel!.y + panel!.height - (bottom!.y + bottom!.height)),
+      name,
+    ).toBeLessThanOrEqual(1);
+    expect(Math.abs(squares!.width - squares!.height), name).toBeLessThanOrEqual(1);
     // It uses the room: the board is more than the old 640 px where the window is tall enough.
     if (viewport.height === 970) expect(squares!.height).toBeGreaterThan(640);
   }
+});
+
+test('on a wide screen nothing covers the board nor another part of a card, and a squarer window keeps the strips', async ({
+  page,
+}) => {
+  const last = frame({ marks: [[4, 4, 0]], points: [5, 3], winner: 0 });
+  await mockApi(
+    page,
+    session({
+      status: 'over',
+      to_act: [],
+      turns: [answer(0, '4 4')],
+      frames: [frame(), last],
+      human_moves: [],
+      result: { winner: 0, end: { kind: 'finished' } },
+    }),
+  );
+  await page.goto('/#/game/uttt/ab12');
+  const row = page.locator('.game.play .board-row');
+  const bounds = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  for (const viewport of [
+    { width: 1920, height: 1080 },
+    { width: 1440, height: 900 },
+    { width: 1366, height: 650 },
+    { width: 1280, height: 760 },
+    { width: 1280, height: 520 },
+  ]) {
+    const name = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize(viewport);
+    // A game is saved once a page.
+    await page.reload();
+    await expect(row).toBeVisible();
+    const left = (await row.boundingBox())!.x;
+    for (const seat of [0, 1]) {
+      const card = `[data-testid="player-${seat}"]`;
+      const id = await bounds(`${card} .id`);
+      const clock = await bounds(`${card} .clock`);
+      expect(id.y + id.height, `${name}, seat ${seat}`).toBeLessThanOrEqual(clock.y);
+    }
+    // A message shows a few seconds beside the board, in the cards' column.
+    await page.getByRole('button', { name: 'Save' }).click();
+    const toast = page.locator('.toast');
+    await expect(toast).toBeVisible();
+    const box = (await toast.boundingBox())!;
+    expect(box.x, name).toBeGreaterThanOrEqual(76);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(left);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const strip = await bounds('[data-testid="player-1"]');
+  const squares = (await row.boundingBox())!;
+  expect(strip.y + strip.height).toBeLessThanOrEqual(squares.y);
+  expect(squares.height).toBeGreaterThan(560);
 });
 
 test('in a narrower window the board still fits the window’s height', async ({ page }) => {

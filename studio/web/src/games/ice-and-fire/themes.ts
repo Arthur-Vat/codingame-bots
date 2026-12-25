@@ -10,9 +10,21 @@ export interface PieceTheme {
   label: string;
 }
 
+/**
+ * The colours of a player's card: the main colour of the side's ground, a text to read on it, and
+ * the end (black or white) away from the text, towards which the figures' part of the card goes.
+ */
+export interface CardColours {
+  ground: string;
+  ink: string;
+  away: string;
+}
+
 export interface BoardTheme {
   id: string;
   label: string;
+  /** The players' cards on this board. */
+  card: Record<'fire' | 'ice', CardColours>;
   /** The tiles are mirrored left-right on about half the cells, so the texture does not repeat. */
   mirror: boolean;
 }
@@ -28,13 +40,69 @@ export const PIECE_THEMES: readonly PieceTheme[] = [
 ];
 
 export const BOARD_THEMES: readonly BoardTheme[] = [
-  { id: 'scandinavian', label: 'Scandinavian', mirror: false },
-  { id: 'storybook', label: 'Storybook', mirror: true },
-  { id: 'lava', label: 'Lava and glacier', mirror: true },
-  { id: 'watercolour', label: 'Watercolour paper', mirror: true },
-  { id: 'japanese', label: 'Japanese', mirror: true },
-  { id: 'bauhaus', label: 'Bauhaus', mirror: false },
-  { id: 'deco', label: 'Art deco', mirror: false },
+  {
+    id: 'scandinavian',
+    label: 'Scandinavian',
+    card: {
+      fire: { ground: '#d9a690', ink: '#33170d', away: '#ffffff' },
+      ice: { ground: '#a9bccd', ink: '#12273a', away: '#ffffff' },
+    },
+    mirror: false,
+  },
+  {
+    id: 'storybook',
+    label: 'Storybook',
+    card: {
+      fire: { ground: '#cf6c45', ink: '#190802', away: '#ffffff' },
+      ice: { ground: '#8fbeea', ink: '#0b2540', away: '#ffffff' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'lava',
+    label: 'Lava and glacier',
+    card: {
+      fire: { ground: '#401810', ink: '#ffe9dc', away: '#000000' },
+      ice: { ground: '#255082', ink: '#eef6ff', away: '#000000' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'watercolour',
+    label: 'Watercolour paper',
+    card: {
+      fire: { ground: '#e59d88', ink: '#33150d', away: '#ffffff' },
+      ice: { ground: '#9fb8d1', ink: '#14263a', away: '#ffffff' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'japanese',
+    label: 'Japanese',
+    card: {
+      fire: { ground: '#c8412b', ink: '#fffaf0', away: '#000000' },
+      ice: { ground: '#2c4f86', ink: '#fff6e6', away: '#000000' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'bauhaus',
+    label: 'Bauhaus',
+    card: {
+      fire: { ground: '#f2bfae', ink: '#1c1a17', away: '#ffffff' },
+      ice: { ground: '#b9cde8', ink: '#1c1a17', away: '#ffffff' },
+    },
+    mirror: false,
+  },
+  {
+    id: 'deco',
+    label: 'Art deco',
+    card: {
+      fire: { ground: '#6b1a12', ink: '#f6e2a8', away: '#000000' },
+      ice: { ground: '#13305c', ink: '#f6e2a8', away: '#000000' },
+    },
+    mirror: false,
+  },
 ];
 
 export const DEFAULT_PIECES = 'lava';

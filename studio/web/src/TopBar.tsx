@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
 import type { GameSummary } from './api';
 import { engineKind } from './engine/detect';
 import { currentTab } from './gameTabs';
 import type { Route, ShownTab } from './route';
 import { ThemePicker } from './ThemePicker';
+import { BoardIcon, HistoryIcon, PlayIcon } from './Icons';
 
 /** The mark: nine small squares, the centre one in the accent colour (the favicon is the same). */
 function LogoMark() {
@@ -24,14 +26,15 @@ function LogoMark() {
   );
 }
 
-const TABS: { tab: ShownTab; label: string }[] = [
-  { tab: 'play', label: 'Play' },
-  { tab: 'history', label: 'History' },
+const TABS: { tab: ShownTab; label: string; Icon: () => ReactNode }[] = [
+  { tab: 'play', label: 'Play', Icon: PlayIcon },
+  { tab: 'history', label: 'History', Icon: HistoryIcon },
 ];
 
 /**
  * The top bar: brand, navigation, and on a game's page the game as a crumb with its two tabs and
- * its themes.
+ * its themes. On a wide screen it is a rail at the left, with an icon over each name, so that the
+ * board has the window's whole height (app.css).
  * `tabs` holds where each tab's link leads (what the tab showed last); the board loses no height
  * to them.
  */
@@ -60,18 +63,20 @@ export function TopBar({
       </a>
       <nav className="nav" aria-label="Main">
         <a href="#/" aria-current={route.page === 'home' ? 'page' : undefined}>
+          <BoardIcon />
           Games
         </a>
       </nav>
       {gameName !== null && <span className="crumb">{gameName}</span>}
       {route.page === 'game' && tabs !== null && (
         <nav className="nav tabs" aria-label="Game">
-          {TABS.map(({ tab, label }) => (
+          {TABS.map(({ tab, label, Icon }) => (
             <a
               key={tab}
               href={tabs[tab]}
               aria-current={currentTab(route) === tab ? 'page' : undefined}
             >
+              <Icon />
               {label}
             </a>
           ))}
