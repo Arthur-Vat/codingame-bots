@@ -38,6 +38,7 @@ export function ThemePicker({ gameId }: { gameId: string }) {
         onClick={() => setOpen(!open)}
       >
         <PaletteIcon />
+        <span className="rail-only">Theme</span>
       </button>
       {/* Outside the top bar, whose blurred background would hold a fixed sheet inside it. */}
       {open && createPortal(<Gallery id={id} gameId={gameId} onClose={close} />, document.body)}

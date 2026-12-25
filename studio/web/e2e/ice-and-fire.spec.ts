@@ -441,6 +441,25 @@ test('a phone held sideways shows the whole map beside the turn, and an upright 
     await page.setViewportSize(viewport);
     for (const seat of [0, 1]) {
       const strip = page.getByTestId(`player-${seat}`);
+      if (viewport.width >= 1280) {
+        // A wide window has cards beside the board: the name, the clock, the figures and the
+        // pieces, one under the other, none cut nor over another.
+        const card = (await strip.boundingBox())!;
+        let foot = card.y;
+        for (const part of ['.id', '.clock', '.figures', '.army']) {
+          const box = (await strip.locator(part).boundingBox())!;
+          expect(box.y, `${name}, ${part}`).toBeGreaterThanOrEqual(foot);
+          expect(box.x, `${name}, ${part}`).toBeGreaterThanOrEqual(card.x);
+          expect(box.x + box.width, `${name}, ${part}`).toBeLessThanOrEqual(card.x + card.width);
+          foot = box.y + box.height;
+        }
+        expect(foot, name).toBeLessThanOrEqual(card.y + card.height);
+        for (const cell of await strip.locator('.figures dt, .figures dd').all()) {
+          expect(await cell.evaluate(whole), `${name}, the figures`).toBe(true);
+        }
+        expect(await strip.locator('.clock').evaluate(whole), `${name}, the clock`).toBe(true);
+        continue;
+      }
       const [card, id, stats, clock] = await Promise.all(
         [strip, strip.locator('.id'), strip.locator('.stats'), strip.locator('.clock')].map(
           (each) => each.boundingBox(),
@@ -506,6 +525,64 @@ test('a phone held sideways shows the whole map beside the turn, and an upright 
   ]) {
     await figures(viewport);
   }
+});
+
+test('on a wide screen a card beside the board counts each player’s figures and pieces, in the chosen themes', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1366, height: 650 });
+  const panel = await twoHumans(page);
+  const red = page.getByTestId('player-0');
+  const blue = page.getByTestId('player-1');
+  await expect(red.locator('.figures > div')).toHaveText([
+    /^Gold\d+$/,
+    'Income+1',
+    'Upkeep0',
+    /^Power\d+$/,
+  ]);
+  await expect(red.locator('.army li')).toHaveCount(5);
+  await expect(red.locator('.army li').first()).toHaveText('Level 1 units: 0');
+  // The strip's own chips are not there twice.
+  await expect(red.locator('.stats')).toBeHidden();
+
+  // Red lists a training: its card counts the unit and what it costs at once, and Blue's does not.
+  const map = page.getByRole('application', { name: /^Turn editor map/ });
+  const box = (await map.boundingBox())!;
+  const cell = box.width / 12;
+  await page.mouse.click(box.x + cell * 1.5, box.y + cell * 0.5);
+  await page
+    .getByRole('button', { name: /^(Train )?level 1/i })
+    .first()
+    .click();
+  await expect(red.locator('.army li').first()).toHaveText('Level 1 units: 1');
+  await expect(red.locator('.figures > div').nth(2)).toHaveText('Upkeep1');
+  await expect(blue.locator('.army li').first()).toHaveText('Level 1 units: 0');
+  await expect(panel).toBeVisible();
+
+  // The gallery leaves the cards in view, and each choice shows on them.
+  const banner = red.locator('.banner');
+  const hq = banner.locator('img');
+  const oldTile = await banner.getAttribute('style');
+  const oldHq = (await hq.getAttribute('src'))!;
+  await page.getByRole('button', { name: 'Theme' }).click();
+  const gallery = page.getByRole('dialog', { name: 'Theme' });
+  const right = (await gallery.boundingBox())!.x;
+  for (const card of [red, blue]) {
+    const place = (await card.boundingBox())!;
+    expect(place.x + place.width).toBeLessThanOrEqual(right);
+  }
+  await gallery
+    .getByRole('group', { name: 'Board' })
+    .getByRole('button', { name: 'Art deco' })
+    .click();
+  await expect(red).toHaveCSS('background-color', 'rgb(107, 26, 18)');
+  await expect(banner).not.toHaveAttribute('style', oldTile!);
+  await gallery
+    .getByRole('group', { name: 'Pieces' })
+    .getByRole('button', { name: 'Japanese print' })
+    .click();
+  await expect(hq).not.toHaveAttribute('src', oldHq);
 });
 
 test('the board still fits 360 px wide with other themes chosen', async ({ page }) => {

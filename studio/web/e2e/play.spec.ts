@@ -708,20 +708,39 @@ test('the game page fits the window, and its panel is as tall as the strips and 
     const fit = await pageHeights(page);
     expect(fit.scroll, `${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(fit.inner);
     const squares = await board(page).boundingBox();
-    // The panel right of the board runs from the top of the opponent's strip, above the board, to
-    // the bottom of ours, under it.
     const panel = await page.locator('.side-right').boundingBox();
     const top = await page.getByTestId('player-1').boundingBox();
     const bottom = await page.getByTestId('player-0').boundingBox();
+    const name = `${viewport.width}x${viewport.height}`;
     expect(squares).not.toBeNull();
     expect(panel).not.toBeNull();
-    expect(top!.y + top!.height).toBeLessThanOrEqual(squares!.y);
-    expect(bottom!.y).toBeGreaterThanOrEqual(squares!.y + squares!.height);
-    expect(Math.abs(panel!.y - top!.y)).toBeLessThanOrEqual(1);
-    expect(Math.abs(panel!.y + panel!.height - (bottom!.y + bottom!.height))).toBeLessThanOrEqual(
-      1,
-    );
-    expect(Math.abs(squares!.width - squares!.height)).toBeLessThanOrEqual(1);
+    if (viewport.width >= 1280) {
+      // A wide screen: the players' cards are left of the board, the opponent's at its top and ours
+      // at its foot, and the board has all the height but the page's padding.
+      const row = await page.locator('.game.play .board-row').boundingBox();
+      for (const card of [top!, bottom!]) {
+        expect(card.x + card.width, name).toBeLessThanOrEqual(row!.x);
+        expect(card.x, name).toBeGreaterThanOrEqual(76);
+      }
+      expect(Math.abs(top!.y - row!.y), name).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(bottom!.y + bottom!.height - (row!.y + row!.height)),
+        name,
+      ).toBeLessThanOrEqual(1);
+      expect(top!.y + top!.height, name).toBeLessThan(bottom!.y);
+      expect(row!.height, name).toBeGreaterThanOrEqual(viewport.height - 34);
+      expect(panel!.x, name).toBeGreaterThanOrEqual(row!.x + row!.width);
+    } else {
+      expect(top!.y + top!.height, name).toBeLessThanOrEqual(squares!.y);
+      expect(bottom!.y, name).toBeGreaterThanOrEqual(squares!.y + squares!.height);
+    }
+    // The panel right of the board runs from the top of the opponent's part to the foot of ours.
+    expect(Math.abs(panel!.y - top!.y), name).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(panel!.y + panel!.height - (bottom!.y + bottom!.height)),
+      name,
+    ).toBeLessThanOrEqual(1);
+    expect(Math.abs(squares!.width - squares!.height), name).toBeLessThanOrEqual(1);
     // It uses the room: the board is more than the old 640 px where the window is tall enough.
     if (viewport.height === 970) expect(squares!.height).toBeGreaterThan(640);
   }

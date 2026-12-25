@@ -99,6 +99,20 @@ export const ExportIcon = () => (
   </Line>
 );
 
+/** The games: four squares. */
+export const BoardIcon = () => (
+  <Line>
+    <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
+  </Line>
+);
+
+/** The history: a clock turned back. */
+export const HistoryIcon = () => (
+  <Line>
+    <path d="M12 7.5V12l3 2M3.5 12A8.5 8.5 0 1 0 6.5 5.5L4 8M4 4v4h4" />
+  </Line>
+);
+
 export const PaletteIcon = () => (
   <Line>
     <path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1.5-1-1.8-1-3 0-.9.8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.3 17 3 12 3z" />
