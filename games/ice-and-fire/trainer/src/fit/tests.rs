@@ -1,0 +1,80 @@
+use super::*;
+use crate::samples;
+
+fn settings(threads: usize) -> Settings {
+    Settings {
+        steps: 60,
+        batch: 256,
+        mean: 0.9,
+        threads,
+        ..Settings::default()
+    }
+}
+
+#[test]
+fn a_training_learns_the_same_each_time() {
+    let records = samples::records(4000, 8);
+    let start = Weights::random(64, 9);
+    let (_, aside) = split(&records);
+    let before = measure(&start.values, 64, &records, None, &aside, 2);
+    let mut lines = Vec::new();
+    let run = |say: &mut dyn FnMut(&str)| {
+        train(start.clone(), &records, None, &settings(2), say).expect("enough positions")
+    };
+    let (net, after) = run(&mut |line| lines.push(line.to_string()));
+    assert!(after.score < 0.6 * before.score, "{before} then {after}");
+    assert!(after.result < before.result, "{before} then {after}");
+    assert_eq!(lines.len(), 6, "{lines:?}");
+    assert_eq!(run(&mut |_| ()).0, net);
+}
+
+#[test]
+fn a_network_learns_its_teachers_mean() {
+    let records = samples::records(4000, 10);
+    let teachers = [Weights::random(64, 11), Weights::random(128, 12)];
+    let aims = taught(&records, &teachers, 3);
+    let mean = |i: usize| (teachers[0].output(&records[i]) + teachers[1].output(&records[i])) / 2.0;
+    assert!((0..100).all(|i| (aims[i] - mean(i)).abs() < 1e-6));
+    let start = Weights::random(64, 13);
+    let (_, aside) = split(&records);
+    let before = measure(&start.values, 64, &records, Some(&aims), &aside, 1);
+    let (_, after) =
+        train(start, &records, Some(&aims), &settings(2), |_| ()).expect("enough positions");
+    let points = |measure: Measure| measure.from_teachers.expect("teachers");
+    assert!(
+        points(after) < 0.6 * points(before),
+        "{before} then {after}"
+    );
+}
+
+#[test]
+fn a_start_is_trained_on_or_kept_aside_whole() {
+    let records = samples::records(4000, 14);
+    let (train, aside) = split(&records);
+    assert_eq!(train.len() + aside.len(), records.len());
+    assert!(aside.len() >= records.len() / 30, "{}", aside.len());
+    let start = |i: &u32| records[*i as usize].start;
+    assert!(aside.iter().all(|i| start(i) % ASIDE == 0));
+    assert!(train.iter().all(|i| start(i) % ASIDE != 0));
+}
+
+#[test]
+fn the_slopes_are_those_of_the_losses() {
+    let settings = Settings::default();
+    for record in samples::records(100, 15) {
+        for z in [-3.1, -0.7, 0.2, 1.9f32] {
+            let losses: [&dyn Fn(f32) -> (f32, f32); 2] =
+                [&|z| loss(z, &record, &settings), &|z| {
+                    taught_loss(z, &record, 0.4)
+                }];
+            for loss in losses {
+                let slope = (loss(z + 0.01).0 - loss(z - 0.01).0) / 0.02;
+                assert!(
+                    (slope - loss(z).1).abs() < 0.02,
+                    "{z}: {slope}, {:?}",
+                    loss(z)
+                );
+            }
+        }
+    }
+}

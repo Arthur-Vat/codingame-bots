@@ -1,0 +1,267 @@
+//! The mode `playouts`: positions of the bot's own games for the training of
+//! its networks (`ice-and-fire-trainer`, `games/ice-and-fire/guides/training.md`).
+//!
+//! ```sh
+//! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
+//!   playouts --out FILE.bin --seed N --minutes M [--threads T] [--tries 150] [--sure 200]
+//! ```
+//!
+//! On a map of its own, the bot plays both sides up to a turn drawn from 1 to
+//! [`LAST`]. There, a search draws up to [`STARTS`] of the positions it looks
+//! at: half the time any of them, half the time those that its best plans
+//! lead to, so that the network learns the positions that searches score, not
+//! only those that games reach. Each is played out, both sides thinking
+//! `--tries` tries a turn, more or less. The positions of the first
+//! [`WINDOW`] turns are written with the score of their search and the result
+//! of the playout. A playout ends when both sides' searches name the same
+//! winner by `--sure` points, one turn after the other.
+
+use std::cell::RefCell;
+use std::io::Write as _;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use cg_core::rng::Rng;
+use ice_and_fire_engine::{League, Outcome, State};
+use ice_and_fire_referee as referee;
+use ice_and_fire_trainer::record::Record;
+
+use super::{net, then_reply, think, Limit, Reply};
+
+/// The last turn a start is drawn from; half the starts are of turns 1 to 6.
+const LAST: u64 = 16;
+/// The starts drawn from one search.
+const STARTS: usize = 3;
+/// The turns of a playout whose positions are written.
+const WINDOW: u32 = 12;
+/// The tries of the searches whose best plans are drawn from.
+const CLOSE_TRIES: u64 = 600;
+/// A plan this many points off the best is drawn half as often as the best.
+const CLOSE: f64 = 30.0;
+/// The room a thread needs for the deepest search.
+const STACK: usize = 16 << 20;
+
+/// The leaves drawn from a search.
+struct Draw {
+    rng: Rng,
+    /// Whether only the leaves of the plans near the best are drawn.
+    close: bool,
+    /// Each with the weight of all the leaves offered to it.
+    kept: [(f64, Option<State>); STARTS],
+}
+
+thread_local! {
+    /// The draw in progress in this thread, if any.
+    static DRAW: RefCell<Option<Draw>> = const { RefCell::new(None) };
+}
+
+impl Draw {
+    /// Offers a leaf of this weight to each of the starts.
+    fn offer(&mut self, weight: f64, leaf: impl Fn() -> State) {
+        for (sum, kept) in &mut self.kept {
+            *sum += weight;
+            if self.rng.unit() * *sum < weight {
+                *kept = Some(leaf());
+            }
+        }
+    }
+}
+
+/// A leaf that the search asks the score of.
+pub fn see(leaf: &State) {
+    DRAW.with(|draw| match draw.borrow_mut().as_mut() {
+        Some(draw) if !draw.close => draw.offer(1.0, || leaf.clone()),
+        _ => {}
+    });
+}
+
+/// A plan of `me` whose turn ends in `turn`, worth `worst` after the worst of
+/// the replies of `memory` when the score to beat is `bound`.
+pub(super) fn offer(turn: &State, memory: &[Reply], me: usize, worst: i64, bound: i64) {
+    // Out of the cell while the leaves are scored again.
+    let Some(mut draw) = DRAW.with(RefCell::take) else {
+        return;
+    };
+    if draw.close {
+        let off = if bound < -1_000_000 {
+            0
+        } else {
+            worst.saturating_sub(bound)
+        };
+        let off = off.clamp(-10_000, 10_000) as f64 / CLOSE;
+        draw.offer(1.0 / (1.0 + off * off), || {
+            let leaves = memory.iter().map(|reply| then_reply(turn, &reply.commands));
+            let worst = leaves.min_by_key(|leaf| net::score(leaf, me));
+            worst.unwrap_or_else(|| turn.clone())
+        });
+    }
+    DRAW.with(|cell| *cell.borrow_mut() = Some(draw));
+}
+
+/// How to make the playouts.
+struct Settings {
+    seed: u64,
+    tries: u64,
+    sure: i64,
+}
+
+/// A search of `tries` tries, with no time limit.
+fn limit(tries: u64) -> Limit {
+    Limit {
+        soft: None,
+        hard: None,
+        max_evals: tries,
+    }
+}
+
+/// Between 0.6 and 1.4 times `tries`, so that no two playouts are the same.
+fn about(tries: u64, rng: &mut Rng) -> Limit {
+    limit((tries as f64 * (0.6 + 0.8 * rng.unit())) as u64)
+}
+
+/// Up to [`STARTS`] positions to play out, from game `game` of the run.
+fn starts(settings: &Settings, rng: &mut Rng) -> Vec<State> {
+    let map = referee::map::generate(rng.next_u64(), referee::League::Bronze);
+    let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+    let from = if rng.below(2) == 0 {
+        1 + rng.below(6)
+    } else {
+        7 + rng.below(LAST - 6)
+    };
+    let side = rng.below(2) as usize;
+    // Three games in ten begin with worse turns, for other lines of play.
+    let loose = rng.below(10) < 3;
+    while u64::from(state.game_turn()) < from || state.to_act() != side {
+        let early = loose && state.game_turn() <= 3;
+        let tries = if early { 20 } else { settings.tries };
+        state.play_turn(&think(&state, about(tries, rng)).commands);
+        if state.outcome().is_some() {
+            return Vec::new();
+        }
+    }
+    let close = rng.below(2) == 0;
+    let draw = Draw {
+        rng: Rng::new(rng.next_u64()),
+        close,
+        kept: [const { (0.0, None) }; STARTS],
+    };
+    DRAW.with(|cell| *cell.borrow_mut() = Some(draw));
+    let tries = if close {
+        limit(CLOSE_TRIES)
+    } else {
+        about(settings.tries, rng)
+    };
+    think(&state, tries);
+    let drawn = DRAW.with(RefCell::take);
+    let kept = drawn.into_iter().flat_map(|draw| draw.kept);
+    kept.filter_map(|(_, leaf)| leaf)
+        .filter(|leaf| leaf.outcome().is_none())
+        .collect()
+}
+
+/// Plays `state` out and returns its records.
+fn play_out(settings: &Settings, mut state: State, start: u32, rng: &mut Rng) -> Vec<Record> {
+    let last = state.game_turn() + WINDOW;
+    let mut rows: Vec<(usize, Record)> = Vec::new();
+    // The winner named by the last search, if it was sure.
+    let mut sure = None;
+    let winner = loop {
+        match state.outcome() {
+            Some(Outcome::Win(winner)) => break Some(winner),
+            Some(Outcome::Draw) => break None,
+            None => {}
+        }
+        let me = state.to_act();
+        let thought = think(&state, about(settings.tries, rng));
+        if let Some(score) = thought.score {
+            if state.game_turn() <= last {
+                let known = net::known::known(&state);
+                rows.push((me, Record::new(&state, &known, score, start)));
+            }
+            let named = (score.abs() >= settings.sure).then(|| if score > 0 { me } else { 1 - me });
+            if named.is_some() && named == sure {
+                break named;
+            }
+            sure = named;
+        }
+        state.play_turn(&thought.commands);
+    };
+    for (me, record) in &mut rows {
+        record.result = winner.map_or(0, |winner| if winner == *me { 1 } else { -1 });
+    }
+    rows.into_iter().map(|(_, record)| record).collect()
+}
+
+/// Runs the mode with its arguments; returns its report.
+pub fn run(args: &[String]) -> Result<String, String> {
+    let mut out = None;
+    let mut seed = None;
+    let mut minutes = None;
+    let mut threads = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    let (mut tries, mut sure) = (150u64, 200i64);
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        let value = args.next().ok_or_else(|| format!("{arg} needs a value"))?;
+        let bad = || format!("bad {arg}");
+        match arg.as_str() {
+            "--out" => out = Some(value.clone()),
+            "--seed" => seed = Some(value.parse::<u64>().map_err(|_| bad())?),
+            "--minutes" => minutes = Some(value.parse::<f64>().map_err(|_| bad())?),
+            "--threads" => threads = value.parse::<usize>().map_err(|_| bad())?.max(1),
+            "--tries" => tries = value.parse::<u64>().map_err(|_| bad())?.max(1),
+            "--sure" => sure = value.parse::<i64>().map_err(|_| bad())?.max(1),
+            other => return Err(format!("unknown argument {other}")),
+        }
+    }
+    let path = out.ok_or("playouts needs --out FILE")?;
+    let seed = seed.ok_or("playouts needs --seed N")?;
+    let minutes = minutes.ok_or("playouts needs --minutes M")?;
+    let settings = Settings { seed, tries, sure };
+    let end = Instant::now() + Duration::from_secs_f64(minutes * 60.0);
+    let file = std::fs::File::create(&path).map_err(|err| format!("{path}: {err}"))?;
+    let file = Mutex::new(std::io::BufWriter::new(file));
+    let (games, played) = (AtomicU64::new(0), AtomicU64::new(0));
+    let work = || -> Result<u64, String> {
+        let mut written = 0;
+        while Instant::now() < end {
+            let game = games.fetch_add(1, Ordering::Relaxed);
+            let mut rng = Rng::new(settings.seed.wrapping_shl(32) | game);
+            let mut bytes = Vec::new();
+            for start in starts(&settings, &mut rng) {
+                let id = played.fetch_add(1, Ordering::Relaxed) as u32;
+                for record in play_out(&settings, start, id, &mut rng) {
+                    record.write(&mut bytes);
+                    written += 1;
+                }
+            }
+            let mut file = file.lock().map_err(|_| "a thread panicked")?;
+            file.write_all(&bytes)
+                .map_err(|err| format!("{path}: {err}"))?;
+        }
+        Ok(written)
+    };
+    let mut positions = 0;
+    std::thread::scope(|scope| -> Result<(), String> {
+        let spawn = |_| {
+            std::thread::Builder::new()
+                .stack_size(STACK)
+                .spawn_scoped(scope, work)
+        };
+        let handles: Vec<_> = (0..threads).map(spawn).collect();
+        for handle in handles {
+            let handle = handle.map_err(|err| err.to_string())?;
+            positions += handle.join().map_err(|_| "a thread panicked")??;
+        }
+        Ok(())
+    })?;
+    let mut file = file.into_inner().map_err(|_| "a thread panicked")?;
+    file.flush().map_err(|err| format!("{path}: {err}"))?;
+    let (games, played) = (games.into_inner(), played.into_inner());
+    Ok(format!(
+        "{games} games, {played} playouts, {positions} positions\n"
+    ))
+}
+
+#[cfg(test)]
+mod tests;

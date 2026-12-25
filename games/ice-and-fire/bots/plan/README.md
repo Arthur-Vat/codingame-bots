@@ -21,12 +21,14 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 | `session.rs` | `play`: the loop over turns |
 | `search.rs` | `think`, `think_in`, `lethal`; `Search` with `climb`, `pass`, `replies`, `answers`, `final_score`, `near_tie`, `lean_step`; `Limit`, `Thought`, `Plan`, `Reply`, `Lean`; `remember`; the search's constants |
 | `search/judge.rs` | `Judged`, `set_played`, `take`, `observe`: how the search scores a plan it did not find (analysis builds only) |
+| `search/playouts.rs` | `run`: positions of the bot's own games, for the training ([guide](../../guides/training.md)); `see` and `offer` take them from the search (analysis builds only) |
 | `actions.rs` | `Action`, `generate`, `generate_with`: the moves, trainings, buildings and macro actions; `guards`, `fall_back`, `rush`, `defend`, `spot_chains` |
 | `cuts.rs` | `cuts`: `ice_and_fire_tactics::cut::cuts` behind a cache |
 | `eval.rs` | The hand-made evaluation: `eval_beside`, the part added to the network's score; `WEIGHTS`, `TERMS`; `eval_words`, a position's key; one function a term, such as `threat_points`, `shape`, `strong_units`, `idle`, `stuck`, `mines`, `wall`, `cut_threat`, `kill_threat`; `reach`, `exposed`, `threatened` |
 | `eval/whole.rs` | `eval`, `eval_with`: the hand-made evaluation as a whole, for the tests of its terms and the analysis modes (analysis builds only) |
 | `net.rs` | `score`, the learned evaluation that scores the search's leaves (E218): `planes` and `globals` (what the network reads), `Net` (its layers), `Last` and `follow` (the sums kept from one leaf to the next), `load` |
-| `net/weights.rs` | `WEIGHTS`, packed; written from a fit, never by hand |
+| `net/known.rs` | `known`: what the training must know of a position besides its state (analysis builds only) |
+| `net/weights.rs` | `WEIGHTS`, packed; written by `ice-and-fire-trainer pack`, never by hand |
 | `strategy.rs` | declares the three below: what the sides may fight for (analysis builds only) |
 | `strategy/objectives.rs` | `Objective`, `objectives`, `counted` |
 | `strategy/race.rs` | `Race`, `race`: who reaches each objective first |
@@ -42,7 +44,7 @@ The search uses `actions`, `cuts` and `net`; `net` uses the key, the cut count a
 
 | Change | Where |
 | --- | --- |
-| What the network reads | `planes` or `globals` in `net.rs`, then a new fit: the weights hold for one set of inputs only. An input that reads something new of the position adds it to `eval::eval_words`, or the cache returns stale values. |
+| What the network reads | `planes` or `globals` in `net.rs`, and the same in [`inputs.rs`](../../trainer/src/inputs.rs), then a [new fit](../../guides/training.md): the weights hold for one set of inputs only. An input that reads something new of the position adds it to `eval::eval_words`, or the cache returns stale values. |
 | A term of the hand-made evaluation | `eval.rs`: its function and constants, its line in `terms`; then `analysis/terms.rs` (`raw`, `fixed`, `NAMES`) and `analysis/explain.rs` (`terms`, which does not list every term). The basic terms (gold, income, cells, units, towers, pressure) are computed in `ice_and_fire_tactics::eval` (`side_parts_with`, `pressure`) and only weighed in `eval.rs`. A new weighted term also changes `TERMS` and `WEIGHTS`. A term that reads something new adds it to `eval_words`, or the cache returns stale values. |
 | The root's candidate actions | `actions::generate_with` and `ROOT_CUTS` in `search.rs`; the blockers in `blockers_of` |
 | The opponent's reply search | `Search::replies`, `answers`, `remember`; `MEMORY_CAP`, `REPLY_*`, `RELATIVE_DAMAGE` |

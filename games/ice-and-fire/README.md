@@ -45,6 +45,7 @@ Each idea is an experiment with its own page in the [journal](journal/README.md)
 | All the bots, and what each is for | [guides/bots.md](guides/bots.md) |
 | Playing and testing bots here | [guides/arena.md](guides/arena.md) |
 | Studying recorded games | [guides/reviews.md](guides/reviews.md) |
+| Training the bot's networks | [guides/training.md](guides/training.md) |
 | Speed, and comparing it | [guides/speed.md](guides/speed.md) |
 | Checking the rules and the clock on CodinGame | [guides/codingame.md](guides/codingame.md) |
 | Sources, open questions, baseline numbers | [guides/facts.md](guides/facts.md) |

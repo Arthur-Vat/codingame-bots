@@ -21,7 +21,12 @@
 //!   terms --positions FILE [--every K]
 //! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
 //!   types-table --json FILE --out FILE
+//! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
+//!   playouts --out FILE.bin --seed N --minutes M
 //! ```
+//!
+//! `playouts` (the [`crate::search::playouts`] module) writes positions of
+//! the bot's own games for the training of its networks.
 //!
 //! `types` and `types-table` (the [`typing`] module) print the unit types of
 //! a bank's positions with the kind of action played, and write the table of
@@ -610,6 +615,18 @@ pub fn main_if_asked() {
             }
             Err(err) => {
                 eprintln!("plan types-table: {err}");
+                std::process::exit(2);
+            }
+        }
+    }
+    if args.first().map(String::as_str) == Some("playouts") {
+        match crate::search::playouts::run(&args[1..]) {
+            Ok(text) => {
+                print!("{text}");
+                std::process::exit(0);
+            }
+            Err(err) => {
+                eprintln!("plan playouts: {err}");
                 std::process::exit(2);
             }
         }

@@ -1,0 +1,188 @@
+//! `ice-and-fire-trainer`: fits the plan bot's networks and packs them
+//! (`games/ice-and-fire/guides/training.md`). Run with `--help`.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::time::Instant;
+
+use clap::{Args, Parser, Subcommand};
+use ice_and_fire_trainer::fit::{self, Settings};
+use ice_and_fire_trainer::net::Weights;
+use ice_and_fire_trainer::pack;
+
+#[derive(Parser)]
+#[command(about = "Fits the small networks that A Code of Ice and Fire's plan bot reads")]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Fits a network on the positions of playouts.
+    Fit(Fit),
+    /// Writes networks as the bot's module `net/weights.rs`.
+    Pack(Pack),
+}
+
+#[derive(Args)]
+struct Fit {
+    /// Files of positions, or folders whose `.bin` files are read.
+    #[arg(long, required = true, num_args = 1..)]
+    data: Vec<PathBuf>,
+    /// The network's file.
+    #[arg(long)]
+    out: PathBuf,
+    /// Units of the first layer: 64, 128 or 256.
+    #[arg(long, default_value_t = 64)]
+    units: usize,
+    /// The network to start from, in place of random weights.
+    #[arg(long)]
+    init: Option<PathBuf>,
+    /// Networks whose mean output is learnt, in place of scores and results.
+    #[arg(long, value_delimiter = ',')]
+    teach: Vec<PathBuf>,
+    #[arg(long, default_value_t = Settings::default().steps)]
+    steps: usize,
+    /// Positions a step.
+    #[arg(long, default_value_t = Settings::default().batch)]
+    batch: usize,
+    /// The learning rate at the first step.
+    #[arg(long, default_value_t = Settings::default().rate)]
+    rate: f32,
+    /// The learning rate at the last step.
+    #[arg(long, default_value_t = Settings::default().last_rate)]
+    last_rate: f32,
+    /// The share of the mean of the weights that each step keeps.
+    #[arg(long, default_value_t = Settings::default().mean)]
+    mean: f32,
+    #[arg(long, default_value_t = Settings::default().seed)]
+    seed: u64,
+    /// Threads, all the processors' by default.
+    #[arg(long)]
+    threads: Option<usize>,
+}
+
+#[derive(Args)]
+struct Pack {
+    /// Files of positions, or folders: a few thousand positions are drawn, to
+    /// choose how finely each weight is kept.
+    #[arg(long, required = true, num_args = 1..)]
+    data: Vec<PathBuf>,
+    /// The module to write.
+    #[arg(long)]
+    out: PathBuf,
+    /// Where the networks come from, for the module's first line.
+    #[arg(long)]
+    source: String,
+    /// The step to which the weights are rounded; larger takes less room.
+    #[arg(long, default_value_t = 0.0025)]
+    step: f32,
+    /// The networks, in the order in which the bot reads them; `FILE:STEP`
+    /// for another step than `--step`.
+    #[arg(required = true)]
+    networks: Vec<String>,
+}
+
+/// The files of `paths`, the `.bin` ones of the folders in the order of their
+/// names.
+fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
+    let mut out = Vec::new();
+    for path in paths {
+        if !path.is_dir() {
+            out.push(path.clone());
+            continue;
+        }
+        let entries =
+            std::fs::read_dir(path).map_err(|err| format!("{}: {err}", path.display()))?;
+        let mut found: Vec<PathBuf> = entries
+            .filter_map(|entry| Some(entry.ok()?.path()))
+            .filter(|path| path.is_dir() || path.extension().is_some_and(|end| end == "bin"))
+            .collect();
+        found.sort();
+        out.extend(files(&found)?);
+    }
+    Ok(out)
+}
+
+fn fit(args: Fit) -> Result<(), String> {
+    let clock = Instant::now();
+    let records = fit::read(&files(&args.data)?)?;
+    println!(
+        "{} positions read in {:.0} s",
+        records.len(),
+        clock.elapsed().as_secs_f32()
+    );
+    let threads = args
+        .threads
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, std::num::NonZero::get));
+    let settings = Settings {
+        steps: args.steps,
+        batch: args.batch,
+        rate: args.rate,
+        last_rate: args.last_rate,
+        mean: args.mean,
+        seed: args.seed,
+        threads,
+        ..Settings::default()
+    };
+    let start = match &args.init {
+        Some(path) => Weights::load(path)?,
+        None if [64, 128, 256].contains(&args.units) => Weights::random(args.units, args.seed),
+        None => return Err(format!("--units {}: 64, 128 or 256", args.units)),
+    };
+    let teachers = args
+        .teach
+        .iter()
+        .map(|path| Weights::load(path))
+        .collect::<Result<Vec<_>, _>>()?;
+    let aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
+    let (net, measure) = fit::train(start, &records, aims.as_deref(), &settings, |line| {
+        println!("{line}")
+    })?;
+    net.save(&args.out)?;
+    println!("{measure}, in {:.0} s", clock.elapsed().as_secs_f32());
+    Ok(())
+}
+
+fn pack(args: Pack) -> Result<(), String> {
+    let records = fit::read(&files(&args.data)?)?;
+    let some: Vec<_> = records
+        .iter()
+        .step_by((records.len() / 12_000).max(1))
+        .copied()
+        .collect();
+    let mut all = Vec::new();
+    for name in &args.networks {
+        let (path, step) = match name.rsplit_once(':') {
+            Some((path, step)) => (path, step.parse().map_err(|_| format!("{name}: bad step"))?),
+            None => (name.as_str(), args.step),
+        };
+        let net = Weights::load(path.as_ref())?;
+        let (bytes, rounded) = pack::bytes(&net, step, &some)?;
+        let blur = pack::blur(&net, &rounded, &some);
+        println!(
+            "{path}: {} units, {} bytes, {blur:.2} points off",
+            net.units,
+            bytes.len()
+        );
+        all.extend(bytes);
+    }
+    let module = pack::module(&all, &args.source)?;
+    println!("{} characters", module.encode_utf16().count());
+    std::fs::write(&args.out, module).map_err(|err| format!("{}: {err}", args.out.display()))
+}
+
+fn main() -> ExitCode {
+    let done = match Cli::parse().command {
+        Command::Fit(args) => fit(args),
+        Command::Pack(args) => pack(args),
+    };
+    match done {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("ice-and-fire-trainer: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}

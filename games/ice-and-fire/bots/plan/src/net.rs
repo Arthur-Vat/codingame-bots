@@ -17,6 +17,9 @@
 #[allow(clippy::invisible_characters)]
 mod weights;
 
+#[cfg(feature = "analysis")]
+pub mod known;
+
 use std::cell::{Cell, RefCell};
 
 use ice_and_fire_engine::state::MAX_TURNS;
@@ -453,6 +456,8 @@ pub fn score(state: &State, seat: usize) -> i64 {
         Some(Outcome::Draw) => return 0,
         None => {}
     }
+    #[cfg(feature = "analysis")]
+    crate::search::playouts::see(state);
     let key = mark(&eval_words(state, seat));
     let slot = (key as usize) & (SLOTS - 1);
     let known = SCORES.with(|scores| {
