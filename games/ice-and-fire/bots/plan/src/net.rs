@@ -45,9 +45,9 @@ const GLOBALS: usize = 11;
 /// sees the mirror image of the other's map over the diagonal through the HQs
 /// (E223), so that the network knows which flank holds what, and scores a
 /// position as its mirror image.
-const HIDDEN: usize = 64;
+const HIDDEN: usize = 88;
 /// The same in the wide network.
-const WIDE: usize = 128;
+const WIDE: usize = 88;
 /// The pairs of the second layer, whose twins have the same weights with the
 /// first layer's twins swapped.
 const DENSE: usize = 16;
