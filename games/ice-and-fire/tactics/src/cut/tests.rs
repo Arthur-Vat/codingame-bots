@@ -37,6 +37,37 @@ fn dead_end() -> State {
     .state()
 }
 
+/// A cut that joins our inactive land again counts the income of a mine there:
+/// 4, and 1 for each cell.
+#[test]
+fn a_cut_that_joins_our_mine_again_earns_its_income() {
+    let column = "#X##########";
+    let state = Position {
+        rows: [
+            "OXo#########",
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            column,
+            "#XXXXXXXXXXX",
+        ],
+        gold: [10, 0],
+        buildings: &[(0, 1, 2, 0)],
+        units: &[],
+    }
+    .state();
+    let found = cuts(&state, 1, 10, 9);
+    assert_eq!(found, [measure(&state, &[train(1, 1, 0)])]);
+    // Our cells (1, 0) and (2, 0), the mine's, less the upkeep of the unit.
+    assert_eq!((found[0].income, found[0].cells, found[0].score), (5, 1, 3));
+}
+
 fn apply_all(state: &State, commands: &[Command]) -> State {
     let mut after = state.clone();
     for (index, &command) in commands.iter().enumerate() {
