@@ -165,7 +165,8 @@ evaluation.
 | 256 units | 0.4589, 0.4596 | 0.4567, 0.4575 | 0.4555, 0.4555 | |
 
 At 0.03 a short training equals a full one at 0.0001 (0.4562 and 0.4565 with 256 units).
-At 0.3 it is too much: 0.4617, 0.4620 with 128 units. 512 units trained as short, without
+Trained in full, 256 units at 0.01 (tf6) reach 0.4520, 0.4515, the least error of one network so
+far (te0: 0.4554, 0.4558); 128 units at 0.01 0.4557, 0.4563. At 0.3 it is too much: 0.4617, 0.4620 with 128 units. 512 units trained as short, without
 more decay, do no better than 256: 0.4592, 0.4587.
 
 **A network for each phase** (idea 1), each going on from the same network for 27,500 steps,
@@ -209,7 +210,10 @@ Agreed with the owner on 2026-12-25:
 2. **512 units, of which the useful ones are kept,** with and without a stronger decay.
 3. **More games, played by the best new bot,** against the overfit of the wide networks.
 4. **Games that start from CodinGame positions.** All the positions learnt so far come from the
-   bot's games against itself. It may help the ranking without showing against v051.
+   bot's games against itself. It may help the ranking without showing against v051. The
+   playouts take such positions since (`--starts`), 43,239 of them, of turns 1 to 16, from games
+   of the four strongest players; they skip the first turns, so the same machine writes about
+   half as many positions again.
 5. **Games at a quarter of the time as a first screening,** if they rank the bots of known
    strength as whole games do: the error on the results does not. Done, below: they do not.
 6. **The timeouts on CodinGame.** Done, below: nothing to change in the bot.
