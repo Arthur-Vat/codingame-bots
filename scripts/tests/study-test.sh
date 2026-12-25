@@ -55,6 +55,7 @@ echo 'runs=51714087674 --rate 3' >"$batches/rate.txt"
 echo 'runs=51714087674 --teach n16_2' >"$batches/teach.txt"
 echo 'runs=51714087674 --out x.net' >"$batches/flag.txt"
 echo 'runs=51714087674 --seed 1 --seed 2' >"$batches/twice.txt"
+echo 'runs=51714087674 --units 128 --init 51714087674/0' >"$batches/both.txt"
 printf 'runs=51714087674 --seed 1\n\nruns=51714087674 --seed 2\n' >"$batches/empty-line.txt"
 git_in add -A
 git_in commit -q -m oracle
@@ -166,6 +167,7 @@ bad "fit, a rate of 3" "--rate must be" "--batch $j/rate.txt" STUDY=fit SHARDS=1
 bad "fit, a teacher by name" "--teach must be" "--batch $j/teach.txt" STUDY=fit SHARDS=1
 bad "fit, another flag" "unknown flag '--out'" "--batch $j/flag.txt" STUDY=fit SHARDS=1
 bad "fit, a flag twice" "--seed is given twice" "--batch $j/twice.txt" STUDY=fit SHARDS=1
+bad "fit, units with a start" "--units comes from the network of --init" "--batch $j/both.txt" STUDY=fit SHARDS=1
 bad "fit, an empty line" "line 2 of the batch must begin with runs=" "--batch $j/empty-line.txt" STUDY=fit SHARDS=1
 
 # ---- run checks its own inputs ----

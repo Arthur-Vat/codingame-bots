@@ -5,7 +5,7 @@ How to make a network for the plan bot: play games, fit, pack, compare. What eac
 ## The steps
 
 1. **Playouts.** The bot plays both sides on random maps. From turns 1 to 16 a search draws positions it looks at, each is played out, and the positions of its next 12 turns are written with their search's score and the game's winner. The mode is `playouts` of the plan bot's analysis build ([source](../bots/plan/src/search/playouts.rs)).
-2. **Fit.** `ice-and-fire-trainer fit` ([trainer](../trainer/)) learns the score and the winner, or, with `--teach`, the mean of earlier networks. It keeps one start in 25 aside and prints the error on those. The error follows the number of positions seen, not the number of steps.
+2. **Fit.** `ice-and-fire-trainer fit` ([trainer](../trainer/)) learns the score and the winner, or, with `--teach`, the mean of earlier networks. It keeps one search in 25 aside, with all its starts, and prints the error on those. The error follows the number of positions seen, not the number of steps.
 3. **Pack.** `ice-and-fire-trainer pack` rounds the networks, packs them into characters and writes the bot's `src/net/weights.rs`.
 4. **Compare in games,** with a screening ([workflow](../../../docs/WORKFLOW.md)). The error only sorts out bad fits: differences of 0.001 say nothing of the games ([E222](../journal/E222-own-games.md)).
 

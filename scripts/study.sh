@@ -268,6 +268,7 @@ fit_line() {
     esac
     FIT_FLAGS+=("$flag" "$value")
   done
+  [[ -z $FIT_INIT || $seen != *" --units "* ]] || die "$at: --units comes from the network of --init"
 }
 
 # Writes the network NET (RUN/SHARD) of an earlier fit to FILE, from the branch
