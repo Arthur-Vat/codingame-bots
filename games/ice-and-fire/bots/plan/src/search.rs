@@ -158,6 +158,10 @@ pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
 /// E220: from the third climb on, one climb in this many mends the best plan
 /// so far ([`Search::mended`]); 0 for none (v048).
 pub(crate) const MEND_EVERY: usize = 2;
+/// E224: what the climbs raise is the worst reply softened over this many
+/// points, less than the worst by more as other replies are nearly as bad: with
+/// two threats, answering one is then a gain. 0 for the worst itself.
+const SOFT: f64 = 0.0;
 /// E224: once [`Search::mended`] has taken out each command of the best plan,
 /// the climbs that mend start from one of this many best plans without one to
 /// three of its commands, at random; so do those left once every first action
@@ -483,10 +487,15 @@ impl Search {
     /// points at most (E222).
     fn score(&mut self, end: &State, memory: &[Reply], bound: i64) -> i64 {
         self.evals += 1;
-        self.rate(end, memory, bound)
+        self.rate_by(end, memory, bound, SOFT)
     }
 
     fn rate(&self, end: &State, memory: &[Reply], bound: i64) -> i64 {
+        self.rate_by(end, memory, bound, 0.0)
+    }
+
+    /// [`Self::score`], the worst reply softened over `soft` points ([`SOFT`]).
+    fn rate_by(&self, end: &State, memory: &[Reply], bound: i64, soft: f64) -> i64 {
         if end.outcome() == Some(Outcome::Win(self.me)) {
             return WIN;
         }
@@ -498,7 +507,7 @@ impl Search {
             return value.saturating_add(credit);
         }
         let bound = bound.saturating_sub(credit);
-        let mut worst = i64::MAX;
+        let (mut worst, mut level, mut sum) = (i64::MAX, i64::MAX, 0.0);
         let mut turn = None;
         let plan = self.salt ^ net::mark(&eval_words(end, self.me));
         let first = self.killer.get().min(memory.len() - 1);
@@ -517,14 +526,19 @@ impl Search {
                 RATINGS.with(|ratings| ratings.borrow_mut()[slot] = (key, value, whole));
             }
             worst = worst.min(value);
-            if worst <= bound {
+            level = worst;
+            if soft > 0.0 && worst > -WIN / 4 {
+                sum += (-(value.min(2000) as f64) / soft).exp();
+                level = (-soft * sum.ln()) as i64;
+            }
+            if level <= bound {
                 self.killer.set(index);
                 break;
             }
         }
         #[cfg(feature = "analysis")]
         playouts::offer(end, memory, self.me, worst, bound);
-        worst.saturating_add(credit)
+        level.saturating_add(credit)
     }
 
     /// [`PREY_SHARE`]% of the training cost of the root's opponent units
