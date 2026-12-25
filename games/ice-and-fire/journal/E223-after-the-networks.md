@@ -108,3 +108,21 @@ So a search twice as fast is worth about 30, and the caps are not what holds it 
 The deep step always run, with 100 or 400 ms more for it alone, over v051 (run
 51755409839, 800 pairs each, no fault): **+10.4 [-4.9, +25.8]** and **+41.5 [+25.8,
 +57.2]**. Not a bot to submit: a measure of what a faster search could bring.
+
+## A last check against doubles
+
+A double is a move or a training on the enemy's land or next to it, then the best cut from
+there, touching it or not: what the search missed in several of the cuts above. `dbl`
+checks the plan about to be played against the opponent's doubles, up to three plans a
+turn; 8 of the 17 cuts are then foreseen. `strkl` also offers doubles to our own climbs.
+Run 51759197918, over v051, 2,000 pairs each:
+
+| Variant | Elo over v051 [95%] | Timeouts in 4,000 games |
+|---|---|---|
+| `dbl` | -7.6 [-16.1, +0.8] | 34 |
+| `dbll`, with the rare actions tried last | -3.6 [-13.6, +6.3] | 38 |
+| `strkl`, with doubles offered to us too | -2.6 [-12.5, +7.3] | 30 |
+
+The timeouts, from cut searches with much gold to spend, cost about 3 Elo and do not
+explain the rest. As in E064 and E167, one more threat makes the play more careful
+without making it better. Dropped.
