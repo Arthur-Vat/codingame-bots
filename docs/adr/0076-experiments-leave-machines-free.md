@@ -1,6 +1,6 @@
 # 0076. Experiments hold at most 14 machines together, in parts of about 20 minutes
 
-- Status: accepted (owner, 2026-12-24)
+- Status: accepted (owner, 2026-12-24); decision 1 superseded by [0078](0078-experiments-hold-sixteen-machines.md), decision 2 by [0080](0080-fixed-size-runs-grow-with-the-free-machines.md) for fixed-size runs started with `auto`
 - Date: 2026-12-24
 - Supersedes: [0073](0073-campaigns-judged-by-a-fixed-size-run.md) decision 5
 - Scope: framework

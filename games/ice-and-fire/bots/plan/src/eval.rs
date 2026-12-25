@@ -750,14 +750,14 @@ pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
 
 /// E220: `whole::eval` of a game that goes on, without its two threats on the HQs,
 /// from the margins and the reaches of both sides, `seat`'s first, found by
-/// the network ([`crate::net::score`], which adds the threats itself).
+/// [`crate::net::score_between`], which adds the threats itself.
 pub(crate) fn eval_beside(
     state: &State,
     seat: usize,
     margins: [i64; 2],
     reaches: [Bits; 2],
 ) -> i64 {
-    // The terms that earned something beside the network (E221's round 3):
+    // The terms that earned something beside the network (E222's round 7):
     // not the towers, the standing threat, the debt, the shape, the idle
     // units, the mines, the level-1 units over the limit, the threats of cuts
     // and of kills.

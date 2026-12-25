@@ -1,0 +1,383 @@
+//! Trains a network: Adam on mini-batches drawn at random, spread over
+//! threads.
+//!
+//! Without teachers, a position learns the score that its search found and,
+//! when its game was won or lost, the result. With teachers, it learns the
+//! mean of their outputs, which luck blurs less (E222).
+
+use std::path::Path;
+use std::sync::{Barrier, Mutex, RwLock};
+use std::time::Instant;
+
+use cg_core::rng::Rng;
+
+use crate::net::{accumulate, forward, with_units, Shape, Weights, BLOCK};
+use crate::record::{flag, Record, BYTES};
+
+/// The log odds of a win, from the network's output, by game turn from 6 to
+/// 14 and after: the slope, the offset, and what blue adds and red loses.
+/// Logistic fits of the results of playouts on their search's score (E219).
+const ODDS: [[f32; 3]; 9] = [
+    [2.78, 0.44, -0.23],
+    [2.45, 0.24, -0.20],
+    [2.25, 0.04, -0.22],
+    [1.99, -0.03, -0.22],
+    [1.79, -0.09, -0.21],
+    [1.62, -0.10, -0.18],
+    [1.45, -0.09, -0.16],
+    [1.33, -0.06, -0.12],
+    [1.25, -0.14, -0.03],
+];
+/// The games kept aside to measure the network: those of one search in this
+/// many.
+const ASIDE: u32 = 25;
+/// The most positions kept aside.
+const MEASURED: usize = 60_000;
+
+/// How to train.
+#[derive(Clone, Debug)]
+pub struct Settings {
+    pub steps: usize,
+    /// Positions a step.
+    pub batch: usize,
+    /// The step's size at first; it falls along a cosine to `last_rate`.
+    pub rate: f32,
+    pub last_rate: f32,
+    /// The weights lose this share of themselves, times the rate, each step.
+    pub decay: f32,
+    /// The weights kept are a mean of the last steps': the share of the mean
+    /// that each step keeps.
+    pub mean: f32,
+    /// The weights of the loss of the result and of that of the score, for
+    /// the positions of won and lost games.
+    pub result: f32,
+    pub score: f32,
+    pub seed: u64,
+    pub threads: usize,
+}
+
+impl Default for Settings {
+    /// Those of E222's networks.
+    fn default() -> Settings {
+        Settings {
+            steps: 110_000,
+            batch: 4096,
+            rate: 0.003,
+            last_rate: 0.0,
+            decay: 1e-4,
+            mean: 0.9995,
+            result: 3.0,
+            score: 0.2,
+            seed: 1,
+            threads: 1,
+        }
+    }
+}
+
+/// Reads the records of `paths`, in order.
+pub fn read(paths: &[impl AsRef<Path>]) -> Result<Vec<Record>, String> {
+    let mut records = Vec::new();
+    for path in paths {
+        let name = path.as_ref().display();
+        let bytes = std::fs::read(path).map_err(|err| format!("{name}: {err}"))?;
+        let (chunks, []) = bytes.as_chunks::<BYTES>() else {
+            return Err(format!("{name}: not whole records of {BYTES} bytes"));
+        };
+        records.extend(chunks.iter().map(Record::read));
+    }
+    Ok(records)
+}
+
+/// The mean output of `teachers` for each record.
+pub fn taught(records: &[Record], teachers: &[Weights], threads: usize) -> Vec<f32> {
+    let mut out = vec![0.0; records.len()];
+    let size = records.len().div_ceil(threads.max(1)).max(1);
+    std::thread::scope(|scope| {
+        for (records, out) in records.chunks(size).zip(out.chunks_mut(size)) {
+            scope.spawn(move || {
+                for (record, out) in records.iter().zip(out) {
+                    let sum: f32 = teachers.iter().map(|net| net.output(record)).sum();
+                    *out = sum / teachers.len() as f32;
+                }
+            });
+        }
+    });
+    out
+}
+
+/// The loss of the output `z` against the result (1 won, 0 lost), and its
+/// slope, `z` being the log odds.
+fn cross_entropy(z: f32, won: f32) -> (f32, f32) {
+    let value = z.max(0.0) - z * won + (-z.abs()).exp().ln_1p();
+    (value, 1.0 / (1.0 + (-z).exp()) - won)
+}
+
+/// The loss of the score of a position, in units of 300 points that flatten
+/// out, and its slope. The score is learnt as 100 points a unit of output,
+/// while the bot reads 80 (as E222's networks were made).
+fn score_loss(z: f32, record: &Record) -> (f32, f32) {
+    let flat = |x: f32| (x / 3.0).tanh();
+    let off = flat(z) - flat(f32::from(record.score.clamp(-900, 900)) / 100.0);
+    (10.0 * off * off, 20.0 * off * (1.0 - flat(z).powi(2)) / 3.0)
+}
+
+/// The loss of the output `z` for `record`, and its slope.
+fn loss(z: f32, record: &Record, settings: &Settings) -> (f32, f32) {
+    if record.decided() {
+        return (0.0, 0.0);
+    }
+    let (value, slope) = score_loss(z, record);
+    if record.result == 0 {
+        return (value, slope);
+    }
+    let [k, offset, blue] = ODDS[usize::from(record.turn).saturating_sub(6).min(8)];
+    let seat = if record.flags & flag::BLUE != 0 {
+        blue
+    } else {
+        -blue
+    };
+    let won = if record.result > 0 { 1.0 } else { 0.0 };
+    let (lost, steep) = cross_entropy(k * z + offset + seat, won);
+    (
+        settings.score * value + settings.result * lost,
+        settings.score * slope + settings.result * k * steep,
+    )
+}
+
+/// The loss of the output `z` against the teachers' mean `aim`, and its slope.
+fn taught_loss(z: f32, record: &Record, aim: f32) -> (f32, f32) {
+    let off = z - aim;
+    if record.decided() {
+        (0.0, 0.0)
+    } else if off.abs() < 1.0 {
+        (off * off / 2.0, off)
+    } else {
+        (off.abs() - 0.5, off.signum())
+    }
+}
+
+/// How a network does on the positions kept aside.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Measure {
+    /// The mean loss of the score (lower is better).
+    pub score: f64,
+    /// The mean cross-entropy of the results of won and lost games.
+    pub result: f64,
+    /// The root mean square distance to the teachers' mean, in points.
+    pub from_teachers: Option<f64>,
+}
+
+impl std::fmt::Display for Measure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "score {:.4} result {:.4}", self.score, self.result)?;
+        if let Some(points) = self.from_teachers {
+            write!(f, " from the teachers {points:.2} points")?;
+        }
+        Ok(())
+    }
+}
+
+/// The records trained on and those kept aside to measure the network, by
+/// their index.
+fn split(records: &[Record]) -> (Vec<u32>, Vec<u32>) {
+    let (mut aside, train): (Vec<u32>, Vec<u32>) =
+        (0..records.len() as u32).partition(|&i| records[i as usize].start.is_multiple_of(ASIDE));
+    let mut rng = Rng::new(0);
+    rng.shuffle(&mut aside);
+    aside.truncate(MEASURED);
+    (train, aside)
+}
+
+fn measure(
+    weights: &[f32],
+    units: usize,
+    records: &[Record],
+    aims: Option<&[f32]>,
+    aside: &[u32],
+    threads: usize,
+) -> Measure {
+    let sums = Mutex::new([0f64; 5]);
+    std::thread::scope(|scope| {
+        for part in aside.chunks(aside.len().div_ceil(threads).max(1)) {
+            let sums = &sums;
+            scope.spawn(move || {
+                let mut mine = [0f64; 5];
+                for &i in part {
+                    let record = &records[i as usize];
+                    if record.decided() {
+                        continue;
+                    }
+                    let z = with_units!(units, H => forward::<H>(weights, record).out);
+                    mine[0] += 1.0;
+                    mine[1] += f64::from(score_loss(z, record).0);
+                    if record.result != 0 {
+                        let won = if record.result > 0 { 1.0 } else { 0.0 };
+                        mine[2] += 1.0;
+                        mine[3] += f64::from(cross_entropy(2.0 * z, won).0);
+                    }
+                    if let Some(aims) = aims {
+                        mine[4] += f64::from(z - aims[i as usize]).powi(2);
+                    }
+                }
+                let mut sums = sums.lock().expect("a measuring thread panicked");
+                for (sum, mine) in sums.iter_mut().zip(mine) {
+                    *sum += mine;
+                }
+            });
+        }
+    });
+    let [count, score, played, result, off] = sums.into_inner().expect("a thread panicked");
+    Measure {
+        score: score / count.max(1.0),
+        result: result / played.max(1.0),
+        from_teachers: aims.map(|_| (off / count.max(1.0)).sqrt() * 80.0),
+    }
+}
+
+/// Trains `weights` on `records`, toward `aims` (the teachers' means) when
+/// there are any; gives a line of progress to `say` five times. The result
+/// depends on the number of threads, which each draw their share of a batch,
+/// not on their timing.
+pub fn train(
+    mut weights: Weights,
+    records: &[Record],
+    aims: Option<&[f32]>,
+    settings: &Settings,
+    mut say: impl FnMut(&str),
+) -> Result<(Weights, Measure), String> {
+    let units = weights.units;
+    let count = Shape::new(units).len;
+    let (train, aside) = split(records);
+    if train.is_empty() || aside.is_empty() {
+        return Err("too few positions".to_string());
+    }
+    say(&format!(
+        "{} positions to train on, {} kept aside, {units} units, {count} weights",
+        train.len(),
+        aside.len()
+    ));
+    let threads = settings.threads.max(1);
+    let blocks = settings.batch.div_ceil(threads * BLOCK).max(1);
+    let batch = blocks * threads * BLOCK;
+    let measured = |values: &[f32]| measure(values, units, records, aims, &aside, threads);
+    let clock = Instant::now();
+    let mut mean = weights.values.clone();
+    let mut adam = Adam::new(count);
+    let shared = RwLock::new(std::mem::take(&mut weights.values));
+    let gradients: Vec<Mutex<(Vec<f32>, f32)>> = (0..threads)
+        .map(|_| Mutex::new((vec![0.0; count], 0.0)))
+        .collect();
+    let gate = Barrier::new(threads + 1);
+    std::thread::scope(|scope| {
+        for (thread, gradient) in gradients.iter().enumerate() {
+            let (shared, gate, train) = (&shared, &gate, &train);
+            scope.spawn(move || {
+                let seed = settings.seed.wrapping_mul(1_000_003) + thread as u64;
+                let mut rng = Rng::new(seed);
+                for _ in 0..settings.steps {
+                    gate.wait();
+                    {
+                        let values = shared.read().expect("the main thread panicked");
+                        let mut own = gradient.lock().expect("the main thread panicked");
+                        let (gradient, total) = &mut *own;
+                        gradient.fill(0.0);
+                        *total = 0.0;
+                        for _ in 0..blocks {
+                            let drawn: [usize; BLOCK] = std::array::from_fn(|_| {
+                                train[rng.below(train.len() as u64) as usize] as usize
+                            });
+                            let some = drawn.map(|i| &records[i]);
+                            let judge = |i: usize, z: f32| match aims {
+                                Some(aims) => taught_loss(z, some[i], aims[drawn[i]]),
+                                None => loss(z, some[i], settings),
+                            };
+                            *total += with_units!(units, H =>
+                                accumulate::<H>(&values, &some, judge, gradient));
+                        }
+                    }
+                    gate.wait();
+                }
+            });
+        }
+        let mut average = 0.0;
+        for step in 0..settings.steps {
+            gate.wait();
+            gate.wait();
+            let mut values = shared.write().expect("a training thread panicked");
+            let mut parts: Vec<_> = gradients
+                .iter()
+                .map(|part| part.lock().expect("a training thread panicked"))
+                .collect();
+            let (first, rest) = parts.split_first_mut().expect("a thread at least");
+            for part in rest {
+                for (sum, value) in first.0.iter_mut().zip(&part.0) {
+                    *sum += value;
+                }
+                first.1 += part.1;
+            }
+            let seen = first.1 / batch as f32;
+            average = if step == 0 {
+                seen
+            } else {
+                0.995 * average + 0.005 * seen
+            };
+            let turn = std::f32::consts::PI * step as f32 / settings.steps as f32;
+            let fall = 0.5 * (1.0 + turn.cos());
+            let rate = settings.last_rate + (settings.rate - settings.last_rate) * fall;
+            adam.step(&mut values, &first.0, batch as f32, rate, settings.decay);
+            // Less at first, so that a short training forgets its random start.
+            let keep = settings
+                .mean
+                .min((step as f32 + 1.0) / (step as f32 + 10.0));
+            for (mean, value) in mean.iter_mut().zip(values.iter()) {
+                *mean = keep * *mean + (1.0 - keep) * value;
+            }
+            if (step + 1).is_multiple_of((settings.steps / 5).max(1)) {
+                say(&format!(
+                    "step {} after {:.0} s: loss {average:.4}, aside {}",
+                    step + 1,
+                    clock.elapsed().as_secs_f32(),
+                    measured(&values)
+                ));
+            }
+        }
+    });
+    let measure = measured(&mean);
+    weights.values = mean;
+    Ok((weights, measure))
+}
+
+/// Adam's moments (Kingma and Ba, 2015), with the decay of the weights apart
+/// (Loshchilov and Hutter, 2019).
+struct Adam {
+    first: Vec<f32>,
+    second: Vec<f32>,
+    steps: i32,
+}
+
+impl Adam {
+    fn new(count: usize) -> Adam {
+        Adam {
+            first: vec![0.0; count],
+            second: vec![0.0; count],
+            steps: 0,
+        }
+    }
+
+    /// One step down the gradient `sum / batch`.
+    fn step(&mut self, values: &mut [f32], sum: &[f32], batch: f32, rate: f32, decay: f32) {
+        self.steps += 1;
+        let first = 1.0 / (1.0 - 0.9f32.powi(self.steps));
+        let second = 1.0 / (1.0 - 0.999f32.powi(self.steps));
+        let moments = self.first.iter_mut().zip(&mut self.second);
+        for ((value, sum), (m, v)) in values.iter_mut().zip(sum).zip(moments) {
+            let slope = sum / batch;
+            *m = 0.9 * *m + 0.1 * slope;
+            *v = 0.999 * *v + 0.001 * slope * slope;
+            *value -= rate * (*m * first / ((*v * second).sqrt() + 1e-8) + decay * *value);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

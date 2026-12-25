@@ -17,6 +17,9 @@
 #[allow(clippy::invisible_characters)]
 mod weights;
 
+#[cfg(feature = "analysis")]
+pub mod known;
+
 use std::cell::{Cell, RefCell};
 
 use ice_and_fire_engine::state::MAX_TURNS;
@@ -49,8 +52,10 @@ const DENSE: usize = 32;
 const RANKS: usize = 8;
 /// The cells of a map up to its symmetry over the diagonal through the HQs.
 const ORBITS: usize = SIZE * (SIZE + 1) / 2;
-/// 1 in the fixed point of the first layer's sums: they stay under half of
-/// what 16 bits hold (at 512, v047's reached 29,008 of 32,768).
+/// 1 in the fixed point of the first layer's sums. The largest seen is
+/// 20,385 of the 32,767 that 16 bits hold, in the wide network at turn 30 of
+/// a game of the search; 6,200 in the others (E222). A sum past the end
+/// would wrap and misjudge its position.
 const ONE: f32 = 256.0;
 /// What a position is worth when the side to act can take the HQ now (E185).
 const WIN_NOW: i64 = 1000;
@@ -69,7 +74,7 @@ struct Row<const H: usize>([i16; H]);
 /// The weights, decoded, of a network with `H` units in its first layer.
 struct Net<const H: usize> {
     /// The first layer's, for each bitboard and orbit of cells: a table of
-    /// half a megabyte, whose reads are a good part of a score's time.
+    /// half a megabyte, or one in the wide network, whose reads are a good part of a score's time.
     cells: Vec<Row<H>>,
     /// The orbit of each cell as each seat sees it, seat 1 from the other
     /// corner.
@@ -209,7 +214,7 @@ thread_local! {
     static SCORES: RefCell<Vec<(u64, i64, bool)>> = RefCell::new(vec![(0, 0, false); SLOTS]);
 }
 
-/// Decodes the weights (a few milliseconds), for the first turn's time.
+/// Decodes the weights (about 10 ms for the three networks), for the first turn's time.
 pub fn load() {
     NET.with(|_| ());
 }
@@ -551,6 +556,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
         Some(Outcome::Draw) => return (0, true),
         None => {}
     }
+    #[cfg(feature = "analysis")]
+    crate::search::playouts::see(state);
     let key = mark(&eval_words(state, seat));
     let slot = (key as usize) & (SLOTS - 1);
     let (k, value, whole) = SCORES.with(|scores| scores.borrow()[slot]);

@@ -12,7 +12,7 @@ run-name: "Study ${{ inputs.study }} on ${{ inputs.machines }} machines"
 # written to GitHub.
 #
 # Inputs (all text, checked by `plan` before anything is built):
-#   study   one of the studies in scripts/study.sh (today: oracle)
+#   study   one of the studies in scripts/study.sh (oracle, playouts, fit)
 #   ref     a commit SHA (7 to 40 hex digits), a branch or a tag of this
 #           repository, whose tree holds the study's code
 #   args    the study's arguments, separated by spaces, checked by the
@@ -20,9 +20,9 @@ run-name: "Study ${{ inputs.study }} on ${{ inputs.machines }} machines"
 #   shards  parts, 1 to 60 (default 8), each a job of its own. Cut the work in
 #           parts of about 20 minutes when it can be, so that machines come
 #           free often (ADR 0076)
-#   machines  shards run at once, 1 to 14 (default 14; never more than there
+#   machines  shards run at once, 1 to 16 (default 16; never more than there
 #           are shards). They must fit beside the experiments in progress,
-#           which hold together at most 14 (scripts/machines.sh): otherwise
+#           which hold together at most 16 (scripts/machines.sh): otherwise
 #           the plan refuses the run
 #
 # Started by a session, for example:
@@ -33,7 +33,9 @@ run-name: "Study ${{ inputs.study }} on ${{ inputs.machines }} machines"
 # study's code.
 #
 # plan:    checks the inputs, resolves the ref and makes the matrix.
-# run:     one job per shard, `machines` of them at once.
+# run:     one job per shard, `machines` of them at once. Positions for the
+#          training of networks (the study playouts) are too large to commit:
+#          they are kept for 30 days as artifacts, which the study fit reads.
 # collect: gathers the shards' files and commits them to claude/study/<run id>.
 # A shard stops its study after 300 minutes, so that its rows so far are still
 # uploaded; collect reports it as partial. The claude/study/<run id> branches
@@ -45,7 +47,7 @@ on:
   workflow_dispatch:
     inputs:
       study:
-        description: "Study, one of scripts/study.sh's list (oracle)"
+        description: "Study, one of scripts/study.sh's list (oracle, playouts, fit)"
         type: string
         required: true
       ref:
@@ -63,10 +65,10 @@ on:
         required: false
         default: "8"
       machines:
-        description: "Parts run at once, 1 to 14; refused when the experiments in progress leave fewer"
+        description: "Parts run at once, 1 to 16; refused when the experiments in progress leave fewer"
         type: string
         required: false
-        default: "14"
+        default: "16"
 
 permissions:
   contents: read
@@ -136,6 +138,10 @@ jobs:
     runs-on: ubuntu-latest
     # GitHub's limit is 360 minutes.
     timeout-minutes: 330
+    permissions:
+      contents: read
+      # The study fit downloads the positions of earlier runs.
+      actions: read
     strategy:
       fail-fast: false
       max-parallel: ${{ fromJSON(needs.plan.outputs.machines) }}
@@ -168,6 +174,9 @@ jobs:
           key: study
           save-if: ${{ strategy.job-index == 0 }}
       - name: Build and run the shard
+        env:
+          # Only `fit` reads other runs' files.
+          GH_TOKEN: ${{ needs.plan.outputs.study == 'fit' && github.token || '' }}
         run: scripts/annotate.sh run "Study $STUDY ($SHARD)" scripts/study.sh run "$STUDY" "$SHA" "$SHARD" "$SHARDS" "$ARGS"
       - name: Keep the shard's files
         if: ${{ !cancelled() }}
@@ -177,6 +186,14 @@ jobs:
           path: target/study/out/
           if-no-files-found: ignore
           retention-days: 7
+      - name: Keep the shard's positions
+        if: ${{ !cancelled() && env.STUDY == 'playouts' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: data-${{ matrix.shard }}
+          path: target/study/data/
+          if-no-files-found: ignore
+          retention-days: 30
 
   collect:
     name: Collect

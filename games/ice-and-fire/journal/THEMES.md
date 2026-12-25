@@ -218,6 +218,8 @@ Failed or small:
 | Fit to the deep teacher's values (teacher +84.1 [+68.0, +100.6]) | −11.9, −11.9, −23.9; ranking fit not screened | [E155](E155-teacher-fit.md) |
 | Small network on the 13 terms, offline | 0.623 of pairs ranked as the teacher against 0.605; not built | [E183](E183-eval-network.md) |
 | Network on the board, fitted on search scores | +57.0 [+32.0, +82.6] | [E218](E218-learned-evaluation.md) |
+| A network taught by the mean of two, alone, over `v050` | +55.7 [+41.1, +70.5]; a wider one that learned alone +13.2 [−1.8, +28.3] | [E222](E222-own-games.md) |
+| Three networks with the others asked only when the first is not sure, over `v050` | +83.1 [+74.3, +92.0] | [E222](E222-own-games.md) |
 
 From the entries:
 
@@ -255,9 +257,9 @@ Noise and method:
 
 ### Named as a next step, not taken up
 
-Up to E221; "no entry" means none was found.
+Up to E222; "no entry" means none was found.
 
-1. The mean of two networks (a little better at predicting results, never played), and a larger share of the hand-made evaluation (+17 to +19 on one machine, nothing in a screening): not settled ([E221](E221-time-left-over.md)). A wider network, or one with more inputs, in the room the opening left.
+1. A network taught by the mean of two others is worth those two (1,000 pairs) ([E222](E222-own-games.md)); taught by better teachers, or trained longer: not settled. The opponent's actions that are rarely chosen tried last: +5.6 [−8.7, +19.8] and +9.7 [−4.3, +23.8] on one machine, not settled either.
 2. Around the network, 32 search settings ([E220](E220-network-from-the-start.md)) then those of the deep step, the memory and the time left over ([E221](E221-time-left-over.md)) were measured at once in games that draw them all: the near ones look spent.
 3. The ranking fit to the teacher: never screened ([E155](E155-teacher-fit.md)).
 4. Speed by another method: an evaluation that floods less, or fewer positions searched ([E191](E191-faster-core.md)). The second half is partly taken up: fewer macro cuts in a climb lost ([E197](E197-approx-speed.md)), skipping replies did not gain ([E200](E200-weak-plans.md)), a better order of replies shipped, 7.0% fewer instructions ([E215](E215-killer-first.md)). No entry for flooding less in the hand-made evaluation.

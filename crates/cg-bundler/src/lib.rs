@@ -40,7 +40,8 @@
 //!   ignores the marked item when the feature is off, so a wrong drop of a
 //!   plain line can only stop the bundle from compiling.
 //! - A bot may only depend on workspace crates, and those crates may only
-//!   depend on other workspace crates: CodinGame offers no crates.io.
+//!   depend on other workspace crates: CodinGame offers no crates.io. An
+//!   optional dependency (of `analysis`) is left out of the bundle.
 //! - Code refers to other workspace crates by their crate name (`cg_core::`)
 //!   and to its own crate with `crate::` or `$crate::`.
 //!

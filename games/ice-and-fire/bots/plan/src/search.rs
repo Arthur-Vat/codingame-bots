@@ -49,6 +49,8 @@ use crate::net;
 
 #[cfg(feature = "analysis")]
 pub mod judge;
+#[cfg(feature = "analysis")]
+pub mod playouts;
 
 /// How many times the caps below are multiplied: 1 at CodinGame's limits.
 /// A teacher (E117) thinks `THINK_SCALE` times longer and scales its caps
@@ -491,8 +493,11 @@ impl Search {
     /// the prey it removed (E145). The replies are tried in the memory's
     /// order, after the one that refuted the plan rated before
     /// ([`KILLER_FIRST`]), and the scoring stops once the score is no more
-    /// than `bound`, so a result above `bound` is exact and any other is an
-    /// upper bound.
+    /// than `bound`, so a result that is no more than `bound` is an upper
+    /// bound. One above it is exact but for the replies that the first
+    /// network alone puts far above the worst ([`net::settles`]), which are
+    /// left out: of 15,066 final scores, 103 were above the exact worst, by 36
+    /// points at most (E222).
     fn score(&mut self, end: &State, memory: &[Reply], bound: i64) -> i64 {
         self.evals += 1;
         self.rate(end, memory, bound)
@@ -538,6 +543,8 @@ impl Search {
                 break;
             }
         }
+        #[cfg(feature = "analysis")]
+        playouts::offer(end, memory, self.me, worst, bound);
         worst.saturating_add(credit)
     }
 

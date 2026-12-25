@@ -29,7 +29,8 @@
 #
 # collect: DIR holds the shards' files (as `run` names them). Writes to OUT:
 # STUDY.csv (every shard's rows under one header), STUDY.plans.tsv (likewise,
-# when the shards wrote plans), STUDY-SHARD.md for each shard, and README.md
+# when the shards wrote plans), STUDY-SHARD.md for each shard, STUDY-SHARD.net
+# for each that wrote a network, and README.md
 # (the study, its inputs from the environment: REF, SHA,
 # ARGS, SHARDS, RUN_ID, and the shards whole, partial and missing). A
 # `::notice` gives the rows; a `::warning` names each partial shard (rows
@@ -48,6 +49,22 @@
 #           Each shard runs on all the runner's processors and, when the
 #           solver at SHA can, also writes the best plans it found,
 #           STUDY-SHARD.plans.tsv.
+#   playouts  Positions of the plan bot's own games, for the training of its
+#           networks (games/ice-and-fire/guides/training.md). ARGS: --seed N
+#           (1 to 1000000: another for each run, or its games come again),
+#           --minutes M (1 to 60 a shard), --tries N (1 to 10000) and --sure N
+#           (1 to 10000), the last two as the mode's own defaults. The
+#           positions, too large to commit, go to target/study/data, which the
+#           workflow keeps for 30 days as the artifacts data-SHARD.
+#   fit     Trainings of networks, one a shard. ARGS: --batch FILE, a .txt
+#           under games/ice-and-fire/ at SHA, whose line SHARD (from 0) says
+#           what to train: `runs=ID[,ID...]`, the runs of `playouts` to learn
+#           from, then flags of `ice-and-fire-trainer fit`: --units, --steps,
+#           --batch, --rate, --last-rate, --mean, --seed, --init NET and
+#           --teach NET[,NET...], where NET is RUN/SHARD, a network of an
+#           earlier `fit`, read from its branch claude/study/RUN. Writes the
+#           network too, STUDY-SHARD.net. Needs GH_TOKEN (permission actions:
+#           read) and GITHUB_REPOSITORY for the positions.
 #
 # Exit status: 0 on success; 1 for a bad input of `plan`, a failed `run` or a
 # missing shard in `collect`; 2 for a usage error.
@@ -55,7 +72,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-readonly STUDIES="oracle"
+readonly STUDIES="oracle playouts fit"
 # More shards than machines: they run in turn, in parts of about 20 minutes
 # (ADR 0076).
 readonly MAX_SHARDS=60
@@ -165,6 +182,108 @@ oracle_args() {
   CHECKED=(--suite "$suite" "${kept[@]}")
 }
 
+# Checks that $2, the value of $1, is a whole number from 1 to $3.
+in_range() { # in_range <flag> <value> <most>
+  if ! [[ $2 =~ ^[1-9][0-9]{0,8}$ ]] || (($2 > $3)); then
+    die "$1 must be a number from 1 to $3"
+  fi
+}
+
+# As oracle_args, for the study `playouts`.
+playouts_args() {
+  local sha="$1"
+  shift
+  local words=("$@") seen=" " flag value i
+  ((${#words[@]} % 2 == 0)) || die "playouts: arguments come as --flag value pairs"
+  for ((i = 0; i < ${#words[@]}; i += 2)); do
+    flag="${words[i]}"
+    value="${words[i + 1]}"
+    [[ $seen != *" $flag "* ]] || die "playouts: $flag is given twice"
+    seen+="$flag "
+    case "$flag" in
+    --seed) in_range "playouts: $flag" "$value" 1000000 ;;
+    --minutes) in_range "playouts: $flag" "$value" 60 ;;
+    --tries | --sure) in_range "playouts: $flag" "$value" 10000 ;;
+    *) die "playouts: unknown argument '$flag' (allowed: --seed, --minutes, --tries, --sure)" ;;
+    esac
+  done
+  [[ $seen == *" --seed "* && $seen == *" --minutes "* ]] || die "playouts: --seed and --minutes are needed"
+  git cat-file -e "$sha:games/ice-and-fire/bots/plan/src/search/playouts.rs" 2>/dev/null ||
+    die "playouts: the plan bot has no playouts at ${sha:0:7}"
+  CHECKED=("${words[@]}")
+}
+
+# As oracle_args, for the study `fit`: the batch and each of its lines.
+fit_args() {
+  local sha="$1" line count=0
+  shift
+  if [[ $# -ne 2 || $1 != --batch ]]; then die "fit: the arguments are --batch FILE"; fi
+  if ! [[ $2 =~ ^games/ice-and-fire/[A-Za-z0-9][A-Za-z0-9_./-]{0,199}\.txt$ ]] || [[ $2 == *..* ]]; then
+    die "fit: --batch must be a .txt under games/ice-and-fire/"
+  fi
+  [[ "$(git cat-file -t "$sha:$2" 2>/dev/null)" == blob ]] || die "fit: $2 does not exist at ${sha:0:7}"
+  git cat-file -e "$sha:games/ice-and-fire/trainer/Cargo.toml" 2>/dev/null ||
+    die "fit: games/ice-and-fire/trainer does not exist at ${sha:0:7}"
+  while IFS= read -r line || [[ -n $line ]]; do
+    count=$((count + 1))
+    fit_line "$count" "$line"
+  done < <(git show "$sha:$2")
+  FIT_LINES=$count
+  CHECKED=("$@")
+}
+
+# Checks line $1 (from 1) of a batch, $2, and sets FIT_RUNS to its runs, FIT_FLAGS
+# to its flags without the networks, and FIT_INIT and FIT_TEACH to these.
+FIT_LINES=0 FIT_RUNS=() FIT_FLAGS=() FIT_INIT="" FIT_TEACH=""
+fit_line() {
+  local at="fit: line $1 of the batch" words=() flag value i seen=" "
+  local net='[1-9][0-9]{5,14}/[0-9]{1,2}'
+  read -r -a words <<<"$2" || true
+  [[ ${words[0]:-} =~ ^runs=[1-9][0-9]{5,14}(,[1-9][0-9]{5,14}){0,9}$ ]] ||
+    die "$at must begin with runs=ID[,ID...]"
+  read -r -a FIT_RUNS <<<"$(tr ',' ' ' <<<"${words[0]#runs=}")"
+  words=("${words[@]:1}")
+  ((${#words[@]} % 2 == 0)) || die "$at: flags come as --flag value pairs"
+  FIT_FLAGS=() FIT_INIT="" FIT_TEACH=""
+  for ((i = 0; i < ${#words[@]}; i += 2)); do
+    flag="${words[i]}"
+    value="${words[i + 1]}"
+    [[ $seen != *" $flag "* ]] || die "$at: $flag is given twice"
+    seen+="$flag "
+    case "$flag" in
+    --units) [[ $value =~ ^(64|128|256)$ ]] || die "$at: --units must be 64, 128 or 256" ;;
+    --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
+    --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
+    --init)
+      [[ $value =~ ^$net$ ]] || die "$at: --init must be RUN/SHARD"
+      FIT_INIT="$value"
+      continue
+      ;;
+    --teach)
+      [[ $value =~ ^$net(,$net){0,15}$ ]] || die "$at: --teach must be RUN/SHARD[,RUN/SHARD...]"
+      FIT_TEACH="$value"
+      continue
+      ;;
+    *) die "$at: unknown flag '$flag'" ;;
+    esac
+    FIT_FLAGS+=("$flag" "$value")
+  done
+  [[ -z $FIT_INIT || $seen != *" --units "* ]] || die "$at: --units comes from the network of --init"
+}
+
+# Writes the network NET (RUN/SHARD) of an earlier fit to FILE, from the branch
+# where its collect job committed it.
+fetch_net() { # fetch_net NET FILE
+  local run="${1%/*}" shard="${1#*/}" ref
+  for ref in "refs/remotes/origin/claude/study/$run" "refs/heads/claude/study/$run"; do
+    if git cat-file -e "$ref:study/$run/fit-$shard.net" 2>/dev/null; then
+      git show "$ref:study/$run/fit-$shard.net" >"$2"
+      return 0
+    fi
+  done
+  die "fit: no network $1 (study/$run/fit-$shard.net on the branch claude/study/$run)"
+}
+
 plan() {
   local study="${STUDY:-}" ref="${REF:-}" args="${ARGS:-}" shards="${SHARDS:-}" sha words=()
   [[ " $STUDIES " == *" $study "* ]] || die "study must be one of: $STUDIES"
@@ -178,6 +297,9 @@ plan() {
   [[ $args =~ ^[A-Za-z0-9\ ,/._=-]*$ ]] || die "args may hold only letters, digits, spaces and , / . _ = -"
   read -r -a words <<<"$args" || true
   "${study}_args" "$sha" "${words[@]}"
+  if [[ $study == fit ]] && ((shards > FIT_LINES)); then
+    die "fit: $shards shards for the $FIT_LINES trainings of the batch"
+  fi
   emit "matrix=$(seq 0 $((shards - 1)) | jq -sc .)"
   emit "study=$study"
   emit "ref=$ref"
@@ -232,6 +354,56 @@ run() {
       die "the oracle failed or ran out of time on shard $shard; its rows so far are kept"
     fi
     ;;
+  playouts)
+    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
+    rm -f "$base.csv" "$base.done"
+    mkdir -p "$work/data"
+    # Each shard has a seed of its own, so that no two play the same games.
+    local flags=() at
+    for ((at = 0; at < ${#CHECKED[@]}; at += 2)); do
+      if [[ ${CHECKED[at]} == --seed ]]; then
+        flags+=(--seed "$((CHECKED[at + 1] * 100 + shard))")
+      else
+        flags+=("${CHECKED[at]}" "${CHECKED[at + 1]}")
+      fi
+    done
+    "$target_dir/release/ice-and-fire-bot-plan" playouts --out "$work/data/playouts-$shard.bin" \
+      --threads "$(nproc)" "${flags[@]}" >"$base.md"
+    # `N games, N playouts, N positions`
+    { echo "shard,games,playouts,positions" && sed -E "s/^([0-9]+) games, ([0-9]+) playouts, ([0-9]+) positions$/$shard,\\1,\\2,\\3/" "$base.md"; } >"$base.csv"
+    ;;
+  fit)
+    fit_line "$((shard + 1))" "$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
+    local from net teach=()
+    rm -rf "$work/data" "$work/nets"
+    mkdir -p "$work/nets"
+    for from in "${FIT_RUNS[@]}"; do
+      gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'data-*' --dir "$work/data/$from"
+    done
+    if [[ -n $FIT_INIT ]]; then
+      fetch_net "$FIT_INIT" "$work/nets/init.net"
+      FIT_FLAGS+=(--init "$work/nets/init.net")
+    fi
+    for net in ${FIT_TEACH//,/ }; do
+      fetch_net "$net" "$work/nets/${net/\//-}.net"
+      teach+=("$work/nets/${net/\//-}.net")
+    done
+    if ((${#teach[@]})); then
+      FIT_FLAGS+=(--teach "$(IFS=, && echo "${teach[*]}")")
+    fi
+    # With all the instructions of the runner's processor, for the products:
+    # built outside target/, whose cache may be read on another processor.
+    local native="${RUNNER_TEMP:-/tmp}/ice-and-fire-trainer"
+    (cd "$src" && CARGO_TARGET_DIR="$native" RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-trainer)
+    rm -f "$base.csv" "$base.net" "$base.done"
+    if ! timeout "$STUDY_MINUTES"m "$native/release/ice-and-fire-trainer" fit --data "$work/data" --out "$base.net" \
+      --threads "$(nproc)" "${FIT_FLAGS[@]}" 2>&1 | tee "$base.md"; then
+      die "the training failed or ran out of time on shard $shard"
+    fi
+    # The last line: `score S result R[ from the teachers T points], in N s`
+    { echo "shard,score,result,teachers,seconds" &&
+      tail -n 1 "$base.md" | sed -E "s/^score ([0-9.]+) result ([0-9.]+)( from the teachers ([0-9.]+) points)?, in ([0-9]+) s$/$shard,\\1,\\2,\\4,\\5/"; } >"$base.csv"
+    ;;
   esac
   # The mark of a whole shard: `collect` reports a shard without it as
   # partial.
@@ -253,6 +425,10 @@ collect() {
   rm -f "$dest/$study.plans.tsv"
   for ((k = 0; k < shards; k++)); do
     file="$dir/$study-$k.csv"
+    # Also of a shard that failed, for its error.
+    if [[ -f $dir/$study-$k.md ]]; then
+      cp "$dir/$study-$k.md" "$dest/$study-$k.md"
+    fi
     if [[ ! -s $file ]]; then
       missing+=("$k")
       continue
@@ -282,8 +458,8 @@ collect() {
       fi
       tail -n +2 "$plans" >>"$dest/$study.plans.tsv"
     fi
-    if [[ -f $dir/$study-$k.md ]]; then
-      cp "$dir/$study-$k.md" "$dest/$study-$k.md"
+    if [[ -f $dir/$study-$k.net ]]; then
+      cp "$dir/$study-$k.net" "$dest/$study-$k.net"
     fi
   done
   {

@@ -48,13 +48,13 @@ CodinGame has a public REST API for coding agents at `https://www.codingame.com/
 
 ## The collection's token
 
-The scheduled workflow `codingame-collect.yml` ([ADR 0058](adr/0058-codingame-collection-on-github-actions.md)) uses a token that is the owner's, with the scopes `challenge:read challenge:play` (it cannot submit), lasting one year, stored as the secret `CODINGAME_TOKEN` of the GitHub environment `codingame`. Sessions never hold it. Setup, once:
+The workflow `codingame-collect.yml` ([ADR 0058](adr/0058-codingame-collection-on-github-actions.md)) uses a token that is the owner's, with the scopes `challenge:read challenge:play` (it cannot submit), lasting one year, stored as the secret `CODINGAME_TOKEN` of the GitHub environment `codingame`. Sessions never hold it. Setup, once:
 
 1. In GitHub: Settings, Environments, New environment, name `codingame`; under Deployment branches choose Selected branches, and add `main`. This keeps the secret from any run on another branch.
 2. On your own computer, in a clone: `scripts/codingame-token.sh` (needs bash, curl and jq; `gh` is optional). Open the link it prints, check the code, choose a lifetime of **one year** on the page and approve. With `gh` installed and logged in, it offers (y/N) to set the secret itself; without, it writes `codingame-token.txt` (mode 600): paste its content as a new secret named `CODINGAME_TOKEN` in the environment `codingame`, then delete the file.
-3. Dispatch a trial run: `gh workflow run codingame-collect.yml -f max_games=2` (Actions, CodinGame collection, Run workflow, `max_games` 2). Check its job summary and the data branch `claude/codingame-games`.
+3. Dispatch a trial run: `gh workflow run codingame-collect.yml -f test_games=true -f max_games=2` (Actions, CodinGame collection, Run workflow, `test_games` checked, `max_games` 2). Check its job summary and the data branch `claude/codingame-games`.
 
-Renewal: a month before the token ends (the date is in `HANDOFF.md`), or when a run fails with "CodinGame refused the token", run the helper again; the new secret replaces the old one. To stop, disable the workflow in the Actions page; if GitHub disables its schedule after a quiet period, re-enable it there. A change to the workflow, to any workflow that names the environment `codingame`, or to `scripts/codingame.sh` gets the deep review tier.
+Renewal: a month before the token ends (the date is in `HANDOFF.md`), or when a run fails with "CodinGame refused the token", run the helper again; the new secret replaces the old one. It runs only when started; to prevent that too, disable the workflow in the Actions page. A change to the workflow, to any workflow that names the environment `codingame`, or to `scripts/codingame.sh` gets the deep review tier.
 
 ## Compilation mode
 

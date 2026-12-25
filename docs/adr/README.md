@@ -59,10 +59,10 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0055](0055-pin-rust-in-the-repository.md) | Pin CodinGame's Rust in the repository | Accepted |
 | [0056](0056-codingame-game-analysis.md) | Game analysis: CodinGame games recorded, rebuilt and analysed by a generic framework | Accepted; decision 6 completed by 0057 |
 | [0057](0057-daily-collection-of-codingame-games.md) | Daily collection of CodinGame games against the top players | Accepted; decisions 1 and 5 superseded by 0058; decision 2 superseded by 0061 |
-| [0058](0058-codingame-collection-on-github-actions.md) | The daily collection of CodinGame games runs on GitHub Actions | Accepted; decision 1 completed by 0059 |
-| [0059](0059-collection-follows-the-newest-release.md) | The CodinGame collection follows the newest release | Accepted |
+| [0058](0058-codingame-collection-on-github-actions.md) | The daily collection of CodinGame games runs on GitHub Actions | Accepted; decision 1 completed by 0059, superseded by 0077 for the schedule |
+| [0059](0059-collection-follows-the-newest-release.md) | The CodinGame collection follows the newest release | Accepted; decision 2 superseded by 0077 |
 | [0060](0060-probe-submissions.md) | Probe submissions: an experiment's bot judged on CodinGame | Accepted |
-| [0061](0061-daily-collection-against-zasmu.md) | The daily collection plays zasmu only | Accepted; decision 2 superseded by 0063; decision 1 completed by 0067 |
+| [0061](0061-daily-collection-against-zasmu.md) | The daily collection plays zasmu only | Accepted; decision 2 superseded by 0063; decision 1 completed by 0067; decisions 1, 3 and 4 superseded by 0077 for the daily games |
 | [0062](0062-small-gains-wait-for-the-next-release.md) | Small gains wait for the next release | Accepted; decision 4 superseded in part by 0072 |
 | [0063](0063-fresh-maps-and-copies-left-out.md) | Fresh maps for the daily collection, and copies left out of analyses | Accepted |
 | [0065](0065-archive-finished-branches.md) | Finished branches archived into one branch, then deleted, by hand | Accepted |
@@ -73,9 +73,12 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0071](0071-one-conversation-per-topic.md) | One conversation per topic, and a one-page handoff | Accepted |
 | [0072](0072-results-once-tables-generated.md) | Results are written once, in the journal entry, and the tables are generated | Accepted; decision 2 superseded in part by 0075 |
 | [0073](0073-campaigns-judged-by-a-fixed-size-run.md) | A campaign is judged by one fixed-size run, played in shared blocks | Accepted; decision 5 superseded by 0076 |
-| [0074](0074-the-sprt-shares-its-pairs-between-runners.md) | The runners of an SPRT share its pairs | Accepted |
+| [0074](0074-the-sprt-shares-its-pairs-between-runners.md) | The runners of an SPRT share its pairs | Accepted; decision 8 superseded for A Code of Ice and Fire by 0079 |
 | [0075](0075-one-page-readmes-details-in-guides.md) | A README is one page for people, and the details are in guides | Accepted |
-| [0076](0076-experiments-leave-machines-free.md) | Experiments hold at most 14 machines together, in parts of about 20 minutes | Accepted |
+| [0076](0076-experiments-leave-machines-free.md) | Experiments hold at most 14 machines together, in parts of about 20 minutes | Accepted; decision 1 superseded by 0078, decision 2 by 0080 for fixed-size runs started with `auto` |
+| [0077](0077-codingame-games-collected-by-hand.md) | CodinGame games are collected by hand, after each submission | Accepted |
+| [0078](0078-experiments-hold-sixteen-machines.md) | Experiments hold sixteen machines together | Accepted |
+| [0080](0080-fixed-size-runs-grow-with-the-free-machines.md) | A fixed-size run grows with the free machines | Accepted |
 
 ## Ultimate Tic-Tac-Toe (`uttt`)
 
@@ -94,3 +97,4 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0048](0048-ice-and-fire-codingame-speed.md) | A Code of Ice and Fire: evaluations at CodinGame's speed and real limit, calibrated on each machine | Accepted; the tolerance's formula in decision 1 superseded by 0064; decision 1's workload and speed completed by 0070 |
 | [0064](0064-ice-and-fire-tolerance-floor.md) | A Code of Ice and Fire: a floor of 6 ms on the calibrated tolerance | Accepted |
 | [0070](0070-ice-and-fire-frozen-calibration-workload.md) | A Code of Ice and Fire: a frozen calibration workload, measured on CodinGame | Accepted |
+| [0079](0079-ice-and-fire-sprt-on-four-machines.md) | A Code of Ice and Fire's SPRT plays on four machines | Accepted |

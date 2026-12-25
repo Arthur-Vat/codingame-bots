@@ -1,18 +1,18 @@
 ---
 id: E222
 date: 2026-12-24
-pull_request: "none yet"
+pull_request: "#538"
 parent: ice-and-fire-v050
-hypothesis: "A network fitted on `ice-and-fire-v050`'s own games, alone or averaged with another, and a larger share of the hand-made evaluation beside it, beat `ice-and-fire-v050`."
-short: "A network fitted on `ice-and-fire-v050`'s own games, and a larger share of the hand-made evaluation, beat it"
-change: "To be chosen from the measures below."
-release: none
-sprt: pending
-elo: none
-pairs: none
-full_time: none
-screening: none
-decision: pending
+hypothesis: "Networks fitted on `ice-and-fire-v050`'s own games, averaged with one another, beat `ice-and-fire-v050`."
+short: "The mean of three networks, one of them wide and one taught by others, asked only when the first is not sure, beats `ice-and-fire-v050`"
+change: "Three networks in place of one: n19_4 (128 units in its first layer), n19_5 (taught by the mean of two others) and n18_2, the wide one packed in larger steps; the first is asked alone, the others only when it is not sure; four turns played out in the first two turns; the hand-made share doubled up to turn 8, without the nine terms that earned nothing; scores remembered by plan and reply."
+release: ice-and-fire-v051
+sprt: accepted
+elo: +78.0 [+47.1, +110.2]
+pairs: 240
+full_time: +78.0 [+47.1, +110.2]
+screening: "+83.1 [+74.3, +92.0] over 3,000 pairs (m3r), then +79.8 [+74.4, +85.1] over 8,000"
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -204,8 +204,10 @@ n19_4, n19_5), which score each position once before the training rather than at
 The search only needs to know whether a plan is better than the best so far. After
 each reply, the smaller network is asked first; when its score, corrected by the gap
 between it and the mean at the last leaf of the same reply, is more than `SURE` points
-out of the bounds, the others are not asked. The plans kept, and the last comparisons
-between plans, still have the exact mean. At 600 tries on 16 positions of the speed
+out of the bounds, the others are not asked. A plan's score is exact but for the
+replies left out that way, or, when it is well below the bound, the smaller network's
+guess alone: of 15,066 final scores, 103 were above the exact worst, by 36
+points at most (12 games). At 600 tries on 16 positions of the speed
 bank, with n18_2 and n19_2 packed small (`m2`):
 
 | `SURE` | Leaves where the wide network is spared | Instructions |
@@ -243,6 +245,49 @@ actions of the climbs before (44% to 69%). The score was remembered by position,
 each reply was still played to find it. It is now remembered by the plan's end and the
 reply (variant `rated`): 7.9% fewer instructions at 4,000 tries, and the same moves in 16
 games with exact scores.
+
+## The taught network with two others
+
+Three networks asked lazily, the wide n19_4, the taught n19_5 and n18_2:
+
+| Variant | Elo over v050 [95%] | Pairs | Run |
+|---|---|---|---|
+| m3t | +70.6 [+59.9, +81.5] | 2,000 | 51731690704 |
+| m3r: m3t with the scores remembered by plan and reply, and the early share doubled | +83.1 [+74.3, +92.0] | 3,000 | 51733512352 |
+
+**Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51747162010), the bot of
+`m3r` once ported gains **+79.8 [+74.4, +85.1]** over v050, with 1 timeout against 2.
+The campaign's goal, +80, is within the interval. The SPRT accepts it at +78.0
+[+47.1, +110.2] over 240 pairs, no fault (run 51749280923, the first on 4 machines).
+
+The nine terms of the hand-made evaluation that earned nothing are now in `eval/whole.rs`,
+for the analysis tools only.
+
+## Which actions the climbs try
+
+On 60 positions of the speed bank, at 5,000 tries: 68% of the tries are the opponent's, in
+the climbs that look for its replies. 48% of those are actions the climb has not tried yet,
+of which 3.6% are chosen. As the first action of a climb, some kinds nearly never are:
+
+| New action of the opponent, turns 10 to 14 | Tries | Chosen first |
+|---|---|---|
+| Level 1 trained on neutral land | 30,153 | 0.03% |
+| Level-1 unit moved to a cell of its own | 26,987 | 0.45% |
+| Tower | 11,711 | 0.41% |
+| Level-1 unit moved to neutral land | 13,864 | 6.7% |
+| Level 1 on the other's land | 2,472 | 3.0% |
+
+Tried after all others (variant `later`), with the confirming pass leaving out actions
+whose last gain is below -40 (chosen 0.3% of the time), the opponent makes 32% fewer
+tries. The time a climb takes falls less, by about 8%: most of it goes to rating each
+better plan of ours against the 14 replies remembered. Leaving out the replies far from
+the worst is no shortcut: with those more than 40 points above it left out, the worst
+one is missed in 17% of the plans.
+
+Played on one machine over the bot of `m3r`, 1,000 pairs each: `later` +5.6 [-8.7, +19.8],
+then +9.7 [-4.3, +23.8] on other maps; `later3`, with a third search for the opponent's
+replies in the time saved, +8.0 [-6.2, +22.2]. None shows a gain, so the release goes
+without; a larger match will tell.
 
 ## What limits the network
 
@@ -335,3 +380,10 @@ To try here, since each changes the bot: the deep step checks the clock before i
 rates the candidates' replies, not after; the network's cache holds a place for
 each of the 20 replies remembered. The rule that only plans whose replies were
 searched reach the deep step needs a test.
+
+## Left by E222's review
+
+- The wide network's sums reached 20,385 of the 32,767 that 16 bits hold (40 pairs
+  against v050 at 400 tries): enough room, but not a proven bound, and the bot's test
+  only sees quiet positions. A check for each new network, on positions of the search.
+- Start-up takes 14 ms, against 5 for v050; the first turn has 800.

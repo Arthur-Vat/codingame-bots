@@ -20,9 +20,9 @@
 //! best plan and goes on from there (E220). The plan that scores best against the whole memory and
 //! its own replies (E027) is played; a plan whose replies the time cut is
 //! checked against them first, before the hard limit. Cuts are chains of up
-//! to 7 trainings (E220). The evaluation is a small network fitted on the
-//! scores of the search itself and on the results of games ([`net`], E218,
-//! E219), with a share of the hand-made one before it ([`eval`], E220).
+//! to 7 trainings (E220). The evaluation is the mean of three small networks
+//! fitted on the scores of the search itself and on the results of games
+//! ([`net`], E218, E219, E222), with a share of the hand-made one before it ([`eval`], E220).
 //!
 //! The input never names the league, so the bot plays with all the rules
 //! (Bronze). Each command sent was accepted by the engine, in order, on a

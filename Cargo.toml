@@ -52,6 +52,7 @@ ice-and-fire-policy = { path = "games/ice-and-fire/policy" }
 ice-and-fire-tactics = { path = "games/ice-and-fire/tactics" }
 ice-and-fire-referee = { path = "games/ice-and-fire/referee" }
 ice-and-fire-studio = { path = "games/ice-and-fire/studio" }
+ice-and-fire-trainer = { path = "games/ice-and-fire/trainer" }
 studio-core = { path = "studio/core" }
 studio-game = { path = "studio/game" }
 uttt-analysis = { path = "games/uttt/analysis" }

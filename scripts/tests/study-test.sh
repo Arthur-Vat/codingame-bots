@@ -41,6 +41,22 @@ git_in add -A
 git_in commit -q -m "no oracle"
 bare="$(git_in rev-parse HEAD)"
 touch "$repo/games/ice-and-fire/opening/examples/oracle.rs"
+mkdir -p "$repo/games/ice-and-fire/bots/plan/src/search" "$repo/games/ice-and-fire/trainer"
+touch "$repo/games/ice-and-fire/bots/plan/src/search/playouts.rs" "$repo/games/ice-and-fire/trainer/Cargo.toml"
+batches="$repo/games/ice-and-fire/journal"
+mkdir -p "$batches"
+cat >"$batches/good.txt" <<'EOF'
+runs=51714087674,51674156736 --units 128 --steps 110000 --batch 4096 --rate 0.003 --mean 0.9995 --seed 2
+runs=51714087674 --init 51740192210/0 --teach 51740192210/0,51724744750/12 --last-rate 0.0001
+EOF
+echo '--units 64' >"$batches/no-runs.txt"
+echo 'runs=51714087674 --units 96' >"$batches/units.txt"
+echo 'runs=51714087674 --rate 3' >"$batches/rate.txt"
+echo 'runs=51714087674 --teach n16_2' >"$batches/teach.txt"
+echo 'runs=51714087674 --out x.net' >"$batches/flag.txt"
+echo 'runs=51714087674 --seed 1 --seed 2' >"$batches/twice.txt"
+echo 'runs=51714087674 --units 128 --init 51714087674/0' >"$batches/both.txt"
+printf 'runs=51714087674 --seed 1\n\nruns=51714087674 --seed 2\n' >"$batches/empty-line.txt"
 git_in add -A
 git_in commit -q -m oracle
 first="$(git_in rev-parse HEAD)"
@@ -126,6 +142,34 @@ bad "plans that are a folder" "does not exist" "--from games/ice-and-fire/resear
 bad "missing plans" "does not exist" "--from games/ice-and-fire/research/plans/run-2.tsv"
 bad "a line break in the arguments" "args may hold only" $'--player a\n::error::x'
 
+# ---- the training's studies ----
+j=games/ice-and-fire/journal
+run "--seed 7 --minutes 20 --tries 150 --sure 200" STUDY=playouts
+expect "playouts: status" "$status" 0
+contains "playouts" "$output" "args=--seed 7 --minutes 20 --tries 150 --sure 200"
+bad "playouts without a seed" "--seed and --minutes are needed" "--minutes 20" STUDY=playouts
+bad "playouts, 61 minutes" "--minutes must be a number from 1 to 60" "--seed 7 --minutes 61" STUDY=playouts
+bad "playouts, seed 0" "--seed must be" "--seed 0 --minutes 20" STUDY=playouts
+bad "playouts, another flag" "unknown argument '--out'" "--seed 7 --minutes 20 --out x" STUDY=playouts
+bad "playouts missing at the ref" "has no playouts" "--seed 7 --minutes 20" STUDY=playouts REF="$bare"
+run "--batch $j/good.txt" STUDY=fit SHARDS=2
+expect "fit: status" "$status" 0
+contains "fit" "$output" "args=--batch $j/good.txt"
+expect "fit: matrix" "$(sed -n 's/^matrix=//p' <<<"$output")" "[0,1]"
+bad "fit, more shards than trainings" "3 shards for the 2 trainings" "--batch $j/good.txt" STUDY=fit SHARDS=3
+bad "fit without a batch" "the arguments are --batch FILE" "" STUDY=fit
+bad "fit, a missing batch" "does not exist" "--batch $j/none.txt" STUDY=fit
+bad "fit, a batch outside the game" "--batch must be" "--batch games/uttt/x.txt" STUDY=fit
+bad "fit, no trainer at the ref" "does not exist" "--batch $j/good.txt" STUDY=fit REF="$bare"
+bad "fit, a line without runs" "line 1 of the batch must begin with runs=" "--batch $j/no-runs.txt" STUDY=fit SHARDS=1
+bad "fit, 96 units" "--units must be" "--batch $j/units.txt" STUDY=fit SHARDS=1
+bad "fit, a rate of 3" "--rate must be" "--batch $j/rate.txt" STUDY=fit SHARDS=1
+bad "fit, a teacher by name" "--teach must be" "--batch $j/teach.txt" STUDY=fit SHARDS=1
+bad "fit, another flag" "unknown flag '--out'" "--batch $j/flag.txt" STUDY=fit SHARDS=1
+bad "fit, a flag twice" "--seed is given twice" "--batch $j/twice.txt" STUDY=fit SHARDS=1
+bad "fit, units with a start" "--units comes from the network of --init" "--batch $j/both.txt" STUDY=fit SHARDS=1
+bad "fit, an empty line" "line 2 of the batch must begin with runs=" "--batch $j/empty-line.txt" STUDY=fit SHARDS=1
+
 # ---- run checks its own inputs ----
 status=0
 output="$(cd "$repo" && scripts/study.sh run oracle "$first" 2 2 "" 2>&1)" || status=$?
@@ -186,6 +230,20 @@ printf 'other\tplan\n4\tWAIT\n' >"$results/oracle-1.plans.tsv"
 collect "$results" "$tmp_dir/out6"
 expect "collect, other plan columns: status" "$status" 1
 contains "collect, other plan columns" "$output" "shard 1's plan columns differ"
+# A shard's network is kept.
+mkdir -p "$tmp_dir/nets"
+printf 'shard,score\n0,0.5\n' >"$tmp_dir/nets/fit-0.csv"
+touch "$tmp_dir/nets/fit-0.done"
+echo net >"$tmp_dir/nets/fit-0.net"
+status=0
+output="$(cd "$repo" && SHARDS=1 scripts/study.sh collect fit "$tmp_dir/nets" "$tmp_dir/out8" 2>&1)" || status=$?
+expect "collect, a network: status" "$status" 0
+expect "collect, a network" "$(cat "$tmp_dir/out8/fit-0.net")" net
+# A shard that failed before its first row: its report holds the error.
+mkdir -p "$tmp_dir/failed"
+echo "no such run" >"$tmp_dir/failed/fit-0.md"
+(cd "$repo" && SHARDS=1 scripts/study.sh collect fit "$tmp_dir/failed" "$tmp_dir/out9" >/dev/null 2>&1) || true
+expect "collect, a failed shard's report" "$(cat "$tmp_dir/out9/fit-0.md")" "no such run"
 # Shards that wrote no plans: no plans file, no line in the README.
 mkdir -p "$tmp_dir/noplans"
 printf 'seed,seat\n1,0\n' >"$tmp_dir/noplans/oracle-0.csv"
