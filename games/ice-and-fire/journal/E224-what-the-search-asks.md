@@ -57,6 +57,8 @@ Batch 17 of E223 (run 51817108706): taught by q52, q53, tf6 and wb1 with a share
 
 Teaching saves time, not error: these stop just short of their teachers. Half of the games does as well as all of them, and the networks stay 12 points off what their teachers say: what they lack is the means to represent it, not games.
 
+**How much could distilling bring?** The owner's question (2026-12-25): train a much larger network, then teach a small one with it. Before training one, its ceiling is measured in games: a bot with the mean of q51, q52 and q53 at full precision (error 0.4487, 0.4487, against v052's 0.4499, 0.4508; 146,600 characters, too slow and too large for CodinGame) plays v052 at the same number of tries, 800 a turn. What it wins is what a perfect student of these three would win.
+
 ## Networks that see both sides
 
 The first layer reads the position as the side to act sees it, and a second time as the other side does, with the same weights (`--both`): twice the units for a few more weights in the second layer. Taught, 55,000 steps (batch 18 of E223, run 51816388365), against the same training from one side:
