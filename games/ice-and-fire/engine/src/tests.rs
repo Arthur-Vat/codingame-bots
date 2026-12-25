@@ -1186,6 +1186,78 @@ fn applying_and_ending_the_turn_is_each_command_then_the_end() {
 }
 
 #[test]
+fn a_cell_looked_at_alone_can_be_entered_as_on_the_whole_board() {
+    let mut rng = Rng::new(53);
+    let mut commands = Vec::new();
+    let mut of = [0u32; 2];
+    for league in LEAGUES {
+        for seed in 0..5 {
+            let mut state = Pair::new(seed, league).state;
+            while state.outcome().is_none() {
+                for seat in 0..2 {
+                    let all = state.enterable_by_level(seat);
+                    for (level, enterable) in (1..).zip(all) {
+                        for cell in 0..CELLS {
+                            let alone = state.can_enter(seat, level, cell);
+                            assert_eq!(
+                                alone,
+                                enterable.test(cell),
+                                "{league:?}, seed {seed}, seat {seat}, level {level}, cell {cell}"
+                            );
+                            of[usize::from(alone)] += 1;
+                        }
+                    }
+                }
+                state.random_turn(&mut rng, &mut commands);
+                state.apply_and_end_turn(&commands);
+            }
+        }
+    }
+    assert!(of.iter().all(|&count| count > 100_000), "{of:?}");
+}
+
+#[test]
+fn a_land_that_gains_and_loses_cells_is_the_land_flooded_again() {
+    use crate::state::{flood, Land};
+    let mut rng = Rng::new(59);
+    let (mut gains, mut losses, mut splits) = (0, 0, 0);
+    for walk in 0..200 {
+        let hq = HQ[walk % 2];
+        let own = Bits::cell(hq);
+        let mut land = Land { own, active: own };
+        for _ in 0..400 {
+            // `gain` takes a cell next to an active one; `lose` any cell but
+            // the HQ, joined to it or not. More gains than losses while the
+            // land is small, so that it grows and winds.
+            let near = land.active.neighbours().and_not(land.own);
+            let lost = land.own.and_not(own);
+            let gaining = rng.below(CELLS as u64) as u32 > land.own.count();
+            let from = if gaining { near } else { lost };
+            let Some(cell) = from
+                .iter()
+                .nth(rng.below(u64::from(from.count().max(1))) as usize)
+            else {
+                continue;
+            };
+            if gaining {
+                land.gain(cell);
+                gains += 1;
+            } else {
+                let before = land.active.count();
+                land.lose(cell, hq);
+                losses += 1;
+                splits += u32::from(land.active.count() + 1 < before);
+            }
+            assert_eq!(land.active, flood(land.own, hq), "walk {walk}, cell {cell}");
+        }
+    }
+    assert!(
+        gains > 10_000 && losses > 10_000 && splits > 1_000,
+        "{gains} {losses} {splits}"
+    );
+}
+
+#[test]
 fn a_move_steps_to_the_first_enterable_neighbour_nearest_its_target() {
     // `apply` goes to a neighbour aimed at without weighing the others: the
     // step must still be the plain one, the first neighbour in the seat's
