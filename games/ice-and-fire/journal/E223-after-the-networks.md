@@ -794,7 +794,40 @@ k2, with wb1 and tf6, had +61.9 [+54.4, +69.5]. p1 is the best of three, so its 
 *Two attempts to make the large network cheaper,* neither with a gain that shows on a busy machine: its sums in parts that fit the registers of SSE2 (the same answers in
 1,298 turns; p1b, p3b), and its weights in 8 bits in place of 16, for a table half as large.
 
-## Squared units, first of three
+## Two bots above +80
 
-Batch 16 (run 51814753690), the short training that is not taught: 0.4598 on n0 and 0.4617 on n40, against 0.4584 and 0.4596 for tw1, the same training without the square: no
-gain. The two taught networks are still training.
+On new maps, 4,000 pairs each over `ice-and-fire-v051` (run 51817659180; two timeouts of p3b):
+
+| Variant | Networks | Characters | Elo over v051 [95%] |
+|---|---|---|---|
+| **p3b** | wb1, then q53 (all its 256 pairs) | 84,702 | **+98.4 [+90.7, +106.3]** |
+| p1b | wb1, then q52 (160 pairs) | 85,741 | +83.4 [+75.8, +91.0] |
+
+p2, with the same large network as p3b after tf6 in place of wb1, had +72.2 [+61.4, +83.3]: not explained. p3 is p3b without the sums in parts, with the same answers and in
+the same time: it goes to the judgement (8,000 pairs). In p3, wb1's guess is within 11 points of the score nine times in ten, and within 16 nineteen times in twenty.
+
+*How to weigh the two* (error on n0 and n40, wb1 and q52): half each 0.4499, 0.4502; a quarter for wb1 0.4496, 0.4497; q52 alone 0.4501, 0.4500. Played as r1 (a third for wb1), with r2 (all of
+q52's pairs, 92,268 characters) and r4 (the large network asked less often, `SURE` 12), against p1b itself.
+
+## Squared units gained nothing
+
+Batch 16 (run 51814753690), error on n0 and n40:
+
+| Training | Without | Squared |
+|---|---|---|
+| Taught, seeds 31 and 32 | 0.4533, 0.4537 | 0.4531, 0.4532 and 0.4535, 0.4538 |
+| Not taught, 27,500 steps | 0.4584, 0.4596 | 0.4598, 0.4617 |
+
+## One set of weights for both sides halves the weights
+
+Batch 18 (run 51816388365), short trainings that are not taught, error on n0 and n40:
+
+| Units | From one side | From both sides (twice the time a position) |
+|---|---|---|
+| 128 | 0.4611, 0.4617 | **0.4574, 0.4592** |
+| 256 | 0.4584, 0.4596 | 0.4576, 0.4577 |
+
+So 128 units that look at both sides judge as well as 256 that look at one, in the same time and with half the weights. The bot can read such networks (branch
+`claude/ice-and-fire-e223-assembled`, constant `VIEWS`; a test gives the trainer's outputs). Not in the release: no such network is trained in full yet.
+
+*In training:* the same in full and taught; 1,024 units (batch 19); a second layer of 32 pairs, and weights of 16 parts (batch 20), against 0.4555 and 0.4555.
