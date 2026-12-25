@@ -378,8 +378,16 @@ run() {
     rm -rf "$work/data" "$work/nets"
     mkdir -p "$work/nets"
     for from in "${FIT_RUNS[@]}"; do
-      gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'data-*' --dir "$work/data/$from"
+      gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'study-*' --dir "$work/old/$from"
     done
+    # E223, this branch only: the playouts of E222's scratch pipeline, in its format.
+    python3 -m venv "$work/venv" && "$work/venv/bin/pip" install -q numpy
+    mkdir -p "$work/data"
+    while read -r old; do
+      "$work/venv/bin/python" "$src/games/ice-and-fire/trainer/convert.py" "$old" "$work/data/$(tr / - <<<"${old#"$work/old/"}")"
+      rm "$old"
+    done < <(find "$work/old" -name 'data-*.bin' | sort)
+    du -sh "$work/data" && df -h .
     if [[ -n $FIT_INIT ]]; then
       fetch_net "$FIT_INIT" "$work/nets/init.net"
       FIT_FLAGS+=(--init "$work/nets/init.net")
