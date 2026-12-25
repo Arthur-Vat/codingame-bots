@@ -38,7 +38,7 @@ const PLANES: usize = 51;
 /// The numbers read besides them.
 const GLOBALS: usize = 11;
 /// The units of the first layer.
-const HIDDEN: usize = 64;
+const HIDDEN: usize = 128;
 /// The units of the second.
 const DENSE: usize = 32;
 /// The parts of a cell's weights: a weight is the sum over them of a factor
