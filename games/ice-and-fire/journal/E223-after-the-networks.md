@@ -50,8 +50,9 @@ are not worth their machines. Two that say the same:
 
 `later` (E222, "Which actions the climbs try") was measured three times, against the
 same bot without it: +5.6 [-8.7, +19.8] and +9.7 [-4.3, +23.8] on one machine, and c1l
-less c1 here, +10.1 [-4.4, +24.6]. Together +8.5 [+0.2, +16.7]: probably a small gain,
-to be stacked with others.
+less c1 here, +10.1 [-4.4, +24.6]: together +8.5 [+0.2, +16.7]. A fourth look, `fitl`
+less `fit` below, gave -1.9 [-15, +11]: the four together +5.6 [-1.4, +12.6], not
+established.
 
 ## Networks of twins (being trained)
 
@@ -80,6 +81,13 @@ against those four (157 games, 57 lost), every loss a captured HQ:
   tries: its chains of trainings always touch.
 - On 22% of v051's turns 8 to 16 the look-ahead was skipped with 3 to 12 ms left: it needs
   about 12 ms, or does nothing.
+
+## A look-ahead that fits the time left
+
+With less than 12 ms left, `fit` compares fewer plans, two at least, in place of skipping
+the deep step; `fitl` adds the rare actions tried last. No gain over v051 (run
+51756759166, 2,000 pairs each): `fit` +1.4 [-7.3, +10.0], `fitl` -0.5 [-10.5, +9.5]; two
+timeouts for `fit` and three for v051 in 8,000 games. Dropped.
 
 ## What more time for the look-ahead is worth
 
