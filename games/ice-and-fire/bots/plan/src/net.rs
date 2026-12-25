@@ -661,7 +661,7 @@ fn points(
 /// of the bounds of [`score_between`] for the others not to be asked, then
 /// that by the first two, and so on: the first of two is within 18 of the score
 /// nine times in ten, 24 nineteen in twenty.
-const SURE: [i64; NETS] = [20];
+const SURE: [i64; NETS] = [12];
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
