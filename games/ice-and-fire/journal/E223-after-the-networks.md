@@ -50,5 +50,5 @@ are not worth their machines. Two that say the same:
 
 `later` (E222, "Which actions the climbs try") was measured three times, against the
 same bot without it: +5.6 [-8.7, +19.8] and +9.7 [-4.3, +23.8] on one machine, and c1l
-less c1 here, +10.1 [-4.4, +24.7]. Together +8.5 [+0.2, +16.7]: probably a small gain,
+less c1 here, +10.1 [-4.4, +24.6]. Together +8.5 [+0.2, +16.7]: probably a small gain,
 to be stacked with others.
