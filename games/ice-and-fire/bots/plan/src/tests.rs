@@ -223,6 +223,8 @@ fn does_not_play_when_the_game_is_over() {
 #[test]
 fn the_search_respects_its_deadline_on_a_heavy_position() {
     let budget = Duration::from_millis(40);
+    // As `main` does, before the first turn's clock starts.
+    crate::net::load();
     for gold in [10, 30, 50] {
         let state = heavy(gold);
         let start = Instant::now();

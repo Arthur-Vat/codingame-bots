@@ -15,7 +15,8 @@
 //! guarded.
 
 use ice_and_fire_engine::{Bits, Command, Outcome, State, CELLS, SIZE};
-use ice_and_fire_tactics::cut::{holdings, Cut};
+use ice_and_fire_tactics::cut::Cut;
+use ice_and_fire_tactics::eval::unit_cost;
 
 /// Which of the player's units may move once before a chain of trainings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -230,6 +231,25 @@ pub fn walls_spending(
     found.sort_by(|a, b| b.score.cmp(&a.score).then(a.cost.cmp(&b.cost)));
     found.truncate(limit);
     found
+}
+
+/// What a side holds that a wall can take from it.
+#[derive(Clone, Copy)]
+struct Holdings {
+    cells: i64,
+    units: i64,
+    buildings: i64,
+}
+
+/// The active cells of `seat`, the training cost of its units on them, and its
+/// mines and towers on them.
+fn holdings(state: &State, seat: usize) -> Holdings {
+    let active = state.active(seat);
+    Holdings {
+        cells: i64::from(active.count()),
+        units: unit_cost(state, state.units(seat) & active),
+        buildings: i64::from(((state.mines() | state.towers()) & active).count()),
+    }
 }
 
 /// The walls for the player to act: at most `limit` cuts, best score first,
