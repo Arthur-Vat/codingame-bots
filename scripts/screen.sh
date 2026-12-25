@@ -406,6 +406,7 @@ calibrate() {
   TIME_SCALE="${SPRT_TIME_SCALE:-$TIME_SCALE}"
   TIME_TOLERANCE_MS="${SPRT_TIME_TOLERANCE_MS:-$TIME_TOLERANCE_MS}"
   CALIBRATION_BIN="$WORK/bin/calibration" calibrate_settings "$game" "$WORK/calibration"
+  TIME_TOLERANCE_MS=900 # a measure of the value of time: no bot is told
   arena_options >"$WORK/options"
   settings="$(describe_settings); machine speed ${MACHINE_SPEED:-none}"
   if [[ ${ARENA:-} == early ]]; then
