@@ -460,3 +460,18 @@ to it; more climbs do nothing. A better pair comes first: four of them, with the
 The networks of batch 10 (run 51782181774), on the positions of the mean error's table: wb1 has a
 loss of 0.4704, wb0 0.4715, wb2 0.4735, and **wb3, taught with `--beside 9`, 0.4692**, the least of any
 single network (tf6: 0.4711). With tf6, wb3 is at 0.4684.
+
+## Four pairs of the newest networks
+
+Against y3 (the smaller bot without the old planner's turn in the opponent's replies, networks te0 and tf6; run
+51793617046, 2,000 pairs each). The first network of each pair is one of batch 10's.
+
+| Variant | Networks | Elo over y3 [95%] |
+|---|---|---|
+| **d0** | wb1, tf6 | **+13.7 [+3.6, +23.9]** |
+| d3 | wb0, wb3 | +7.1 [-3.4, +17.6] |
+| d2 | wb1, wb3 | +4.2 [-6.4, +14.7] |
+| d1 | wb3, tf6 | +0.3 [-10.3, +11.0] |
+
+The best of four, so its gain is flattered: d0 is played next against `ice-and-fire-v051` on fresh maps, 4,000 pairs. The
+loss of a pair on recorded positions did not foretell the order (wb3 with tf6 has the least).
