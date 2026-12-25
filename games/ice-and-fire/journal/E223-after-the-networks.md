@@ -20,7 +20,8 @@ cg_rank: not reported
 
 - **The bot: p3.** wb1 (256 units, 88 of its 128 pairs) is asked first and settles most evaluations; q53 (512 units, all its 256 pairs) is asked for the others.
   How these were trained: `games/ice-and-fire/trainer/batches/e223-twins10.txt` (its second line, run 51782181774) and `e223-twins13.txt` (its third, run 51801075662). wb1 was taught by networks of an older format, which this
-  trainer no longer reads.
+  trainer no longer reads. **q53 learned 20 million positions, not 42:** its batch also names a run of newer games, 51782327350, which the scratch trainer's script
+  silently left out, as in every batch that names it.
 - **What gained,** each over the bot before it: the networks of pairs taught by many others, a look-ahead that spends its time on the leading plan and starts from what it found nearby, and above all the large network, which took the bot from +62 to +98 over v051 (4,000 pairs each).
 - **What was wrong until then:** "the networks have reached their limit" (below). Short trainings had hidden that size was the limit.
 - **What did not gain:** more networks, more climbs, doubles, squared units, predicting the land, weighing the two networks differently.
@@ -504,7 +505,9 @@ xb0 0.4535 and 0.4538, xb3 (all 110,000 steps) 0.4533 and 0.4537, xb4 (from tf6,
 | f2 | the control xb2, tf6 | +3.0 [-7.3, +13.2] |
 | f3 | wb1, xb1 | -2.4 [-13.0, +8.1] |
 
-The control does as well: games by a better bot, and from CodinGame positions, teach nothing more here.
+**Corrected on 2026-12-25:** xb0, xb1, xb3 and xb4 never read the new games. They were stored under a name that the scratch script did not ask for, and it did not say so; the
+logs count 20 to 23 million positions, against 42 for the control. So this compares half of the old games with all of them, and half does as well. What the games of a better bot
+teach is still unknown.
 
 ## How far the networks can still go
 
@@ -760,7 +763,7 @@ Batch 13 (run 51801075662, 110,000 steps, not taught). Error on pairs of plans, 
 | wb1 and tf6, the bot's two | 0.4512 | 0.4512 |
 | the mean of thirteen networks | 0.4509 | 0.4514 |
 | **q52, 512 units, decay 0.03** | **0.4501** | **0.4500** |
-| **q53, 512 units, decay 0.1, half on newer games** | **0.4501** | **0.4511** |
+| **q53, 512 units, decay 0.1, half of these games** | **0.4501** | **0.4511** |
 | q51, 512 units, decay 0.1 | 0.4509 | 0.4502 |
 | tf6 and q52 | 0.4495 | 0.4491 |
 | q52 and q53 | 0.4487 | 0.4491 |
