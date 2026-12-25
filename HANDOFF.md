@@ -15,7 +15,9 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 - **E219, v048:** still to run, its report against v046 and v045 (ADR 0073 decision 2): `g2` = 1d70bc191 and v047 = 18cacef51, 4,000 pairs each, seed 21901, from `claude/ice-and-fire-e219-variants`.
 - **E221, v050** (#532): judged +80.2 [+74.8, +85.7] over v049, SPRT accepted, 2nd of 106 on CodinGame, score 36.72 (recorded in E222's branch). Its ADR 0073 report against v048 and v047 is still to run.
-- **E222, next:** on the bot's own games (run 51674156736), eight trainings (51684541850, `batch18.txt`) and round 6 (51684584340: means of networks, share of the hand-made evaluation). Also `e222-clock` (105273602, local): the review's two speed remarks.
+- **E222, next** (`claude/ice-and-fire-e222-own-games`, its entry holds round 6): the mean of two networks beats one (+21.8 ± 5.1). Running: eight trainings (51684541850, `batch18.txt`, by 02:15 UTC on 2026-12-25), round 7 (51693083395), then `batch19.txt` on `claude/ice-and-fire-e222-width` (one wide network against the mean of narrow ones). Also `e222-clock` (105273602, local).
+- **The owner's condition, 2026-12-25** (labels less ruled by luck): "I'd try the last two next if relying more on the search's score helps". So compare in games batch 18's line 6 (`rk=1`) with line 0 (0.2); if it gains, generate fewer but stronger games, and label a position with the mean of several games.
+- **Slimming, asked by the owner, 2026-12-25:** `claude/ice-and-fire-slim` (a562435a3), 8,006 characters less, same moves; its own pull request once #532 is merged.
 - **Scratch, never to be merged:** `claude/ice-and-fire-e220-factors`, the generator, the trainer and the settings' games (`games/ice-and-fire/bots/datagen/`), run by the study `net` (`study.yml`; artifacts kept 7 days). To clean and bring to `main` in their own pull request.
 
 **Rules the owner set:** the SPRT stays on 8 runners; records-only changes travel with the next experiment's pull request (2026-12-23).
