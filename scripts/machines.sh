@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Keeps machines free for pull requests while experiments run (ADR 0076, ADR
 # 0078). The screenings (screen.yml) and the studies (study.yml) hold together
-# at most MACHINES of the account's concurrent jobs. A run says how many it uses, and
-# its plan refuses to start when they do not fit beside the runs in progress:
+# at most MACHINES of the account's concurrent jobs. A run says how many it
+# uses, and its plan refuses to start when they do not fit beside the runs in progress:
 # start it again once they end, or with fewer.
 #
 # Usage:
