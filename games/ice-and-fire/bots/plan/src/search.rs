@@ -161,7 +161,7 @@ pub(crate) const MEND_EVERY: usize = 2;
 /// E224: what the climbs raise is the worst reply softened over this many
 /// points, less than the worst by more as other replies are nearly as bad: with
 /// two threats, answering one is then a gain. 0 for the worst itself.
-const SOFT: f64 = 0.0;
+const SOFT: f64 = 6.0;
 /// E224: once [`Search::mended`] has taken out each command of the best plan,
 /// the climbs that mend start from one of this many best plans without one to
 /// three of its commands, at random; so do those left once every first action
