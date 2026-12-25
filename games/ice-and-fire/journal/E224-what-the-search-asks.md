@@ -81,6 +81,19 @@ So 256 units that see both sides judge as well as 512 that see one (q53, v052's 
 
 In v052, a large network of 512 units that sees both sides makes a try 18% longer than q53 does (measured with q53 itself and weights of 0 for the other side), which should cost some 7 Elo. Two of them are being trained in full (`e224-both.txt`): one on results alone, one taught by q51, q52 and q53.
 
+Smaller ones (`e224-both2.txt`, run 51833857794): 128 units on results alone, in full, 0.4519 and 0.4530 (n0 and n40), and taught 0.4522 and 0.4527, both under the 256 units of one side that v052 asks first (0.4529 and 0.4535). Pairs, whole:
+
+| First, then second | n0 | n40 |
+|---|---|---|
+| wb1, q53 (v052) | 0.4499 | 0.4508 |
+| wb1, bf0 (va) | 0.4494 | 0.4499 |
+| 128 of both sides, bf0 (we) | 0.4493 | 0.4500 |
+| 128 of both sides, q53 (wf) | 0.4492 | 0.4504 |
+| **bf0, q53 (wc)** | **0.4482** | **0.4489** |
+| **bf0, q52 (wd)** | **0.4483** | **0.4485** |
+
+A pair of wc's kind errs as little as the best three of before. A try takes it 24% longer than v052's, 11% for we and wf. The 1,024 units of one side, in full: 0.4491 and 0.4481 alone, against 0.4501 and 0.4511 for the 512 of q53: twice the units for little.
+
 ## The search's settings, all drawn at once
 
 91,101 games of v052's bot at CodinGame's time, each side drawing each of 32 settings at random (branch `claude/ice-and-fire-e223-factors`, run 51823851649). The Elo of a value over the bot's own, all settings fitted together, each ± 3.9 (95%). Of 58 values tried, some three would leave that range by luck alone.
@@ -188,7 +201,18 @@ Run 51846276806, stopped after its first eight parts, and 300 pairs here. Short 
 
 At equal time they lead v052 when both have nearly three times CodinGame's: v052 stops gaining, they do not. Against v049, which has other networks, 1 game of 2 half-turns on 3 plans takes +294.6 [+263.8, +329.8] where v052 takes +226.3 [+197.8, +257.6] on the same maps: some of the gain, not all, comes from an opponent that thinks alike.
 
-**In the bot's own 45 ms** (branch `claude/ice-and-fire-e224-non312` and five others, run 51850401471): the climbs stop earlier, and the games take the place of the deep step of E119. The first search of a game starts from the worst reply already found for that plan, the others from what the nearest game found. First results: they lose.
+**In the bot's own 45 ms** (branch `claude/ice-and-fire-e224-non312` and five others, run 51850401471): the climbs stop earlier, and the games take the place of the deep step of E119. The first search of a game starts from the worst reply already found for that plan, the others from what the nearest game found. 1,000 pairs each, no fault:
+
+| Plans, half-turns, share of the time | Elo over v052 [95%] |
+|---|---|
+| **4 plans, 1 half-turn, 45%** | **+11.5 [-3.1, +26.1]** |
+| 3 plans, 2 half-turns, 30% | -16.7 [-31.6, -1.8] |
+| 3 plans, 2 half-turns, 45% | -20.9 [-35.8, -6.0] |
+| 3 plans, 2 half-turns, 60% | -57.5 [-72.7, -42.5] |
+| 3 plans, 4 half-turns, 55% | -104.9 [-121.3, -88.8] |
+| 6 plans, 2 half-turns, 60% | -155.1 [-172.6, -138.4] |
+
+The time is what lacks: each half-turn more takes it from the searches of the others. The shortest game that still holds a search of the opponent's and one of ours is the one to tune: games that draw 26 settings at random at equal time, the deep step of v052 among them (branch `claude/ice-and-fire-e224-tune`, run 51852703452).
 
 ## The losses of v052 on CodinGame
 
