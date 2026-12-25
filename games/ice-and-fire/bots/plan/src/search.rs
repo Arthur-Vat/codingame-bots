@@ -179,7 +179,7 @@ pub(crate) const SKIP_WEAK: i64 = 30;
 /// `CUT_LENGTH` and `MACRO_CUTS` there too, E199 7 and 8. In the CodinGame games, zasmu
 /// made the cuts that only 6 or 7 trainings reach about twice as often as
 /// we did.
-pub const ROOT_CUTS: (usize, usize) = (7, 8);
+pub const ROOT_CUTS: (usize, usize) = (7, 4);
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// E207: the opponent's climbs in a reply search, each from a first action
