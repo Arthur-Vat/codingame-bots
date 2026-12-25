@@ -258,7 +258,10 @@ run() {
     (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-datagen)
     local gen="${CHECKED[3]}" seed="${CHECKED[5]}" data="$src/games/ice-and-fire/bots/datagen/nn/play.net"
     if [[ -f $data ]]; then export CG_PLAY="$data,$data,-"; fi
-    if ((seed >= 700)); then # playouts of E222's bot: the mean of two networks, without the nine terms
+    if ((seed >= 800)); then # playouts of E222's bot with three networks, its hand-made share doubled early
+      data="${data%/*}/n19_5.net+${data%/*}/n18_2.net+${data%/*}/n19_1.net"
+      CG_LATE=16 CG_HANDOVER=1 CG_NEAR=600:40:50 CG_KNOBS=0=20,20=40,32=2,3=7,4=30,12=7,13=3,70=1,72=200 "$target_dir/release/ice-and-fire-datagen" early "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" "$data" 150 | tee "$base.md"
+    elif ((seed >= 700)); then # playouts of E222's bot: the mean of two networks, without the nine terms
       data="${data%/*}/n16_2.net+${data%/*}/n18_2.net"
       CG_LATE=16 CG_HANDOVER=1 CG_NEAR=600:40:50 CG_KNOBS=0=20,20=40,32=2,3=7,4=30,12=7,13=3,70=1 "$target_dir/release/ice-and-fire-datagen" early "$work/out/data-$shard.bin" "$((seed * 100 + shard))" "$((gen * 60))" "$(nproc)" "$data" 150 | tee "$base.md"
     elif ((seed >= 600)); then # playouts of E221's bot, from starts of turns 1 to 16, half of them close to its best plans
