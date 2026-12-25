@@ -6,7 +6,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Waiting for the owner
 
-- Nothing. The owner dropped the project audit's open decisions and keeps the merge settings on GitHub as they are (2026-12-25).
+- The merge of #536 (experiments hold 16 machines, not 14; ADR 0078), reviewed. The owner dropped the project audit's open decisions and keeps the merge settings on GitHub as they are (2026-12-25).
 
 ## In progress
 
@@ -14,9 +14,10 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 - **E219, v048:** still to run, its report against v046 and v045 (ADR 0073 decision 2): `g2` = 1d70bc191 and v047 = 18cacef51, 4,000 pairs each, seed 21901, from `claude/ice-and-fire-e219-variants`.
 - **E221, v050** (#532, merged): 2nd of 106 on CodinGame, score 36.72 (recorded in E222's branch). Its ADR 0073 report against v048 and v047 is still to run.
-- **E222, next** (`claude/ice-and-fire-e222-own-games`, which holds the bot and every result; variants on `claude/ice-and-fire-e222-variants`): three networks, the wide n19_4, n18_2 and the taught n19_5, asked only as far as needed, give +83.1 [+74.3, +92.0] over v050 on 3,000 pairs (`m3r`, `037140d5e`; the clean port is `b474e4f95`). Next: its judgement of 8,000 pairs when machines free up (about 07:00 UTC on 2026-12-25), unless `later` (rare actions tried last) or the new networks beat it before; then v051, its pull request, the SPRT, the submission. Running: eight trainings on the newest games (51724744750, by 07:00), three taught networks (51731599637, by 08:45; GitHub stopped the machine of the first, started again alone), new playouts by the three-network bot (51735349539, 24 parts on 3 machines).
+- **E222, next** (`claude/ice-and-fire-e222-own-games`): the mean of three networks gives +83.1 [+74.3, +92.0] over v050 on 3,000 pairs. Reviewed, frozen as v051 (`4139af071`, only in this machine's worktree `w-rel` until its pull request). Next: its judgement of 8,000 pairs (it needs 8 free machines at once), the pull request, the SPRT, the submission. `later` (rare actions tried last), +5.6 and +9.7 on one machine, not established, waits for the release after.
+- **Training, faster** (the owner, 2026-12-25: "mainly" the training's speed): `claude/ice-and-fire-training` holds the Rust trainer (`games/ice-and-fire/trainer`), the bot's mode `playouts` and the studies `playouts` and `fit`, all tried on GitHub; its pull request is to be opened. Runs on scratch branch `claude/ice-and-fire-e222-fit`: 51740192210 (Rust against Python, same data), 51742492180 (smaller batches, fewer or more steps: a quarter of the positions is worse), then `batch24.txt` (taught by eight networks; in Python these ran out of memory).
 - **The owner's condition, 2026-12-25** ("I'd try the last two next if relying more on the search's score helps") is answered: it does not (-6.0 ± 5.5). Fewer but stronger games, and labels averaged over several games, are left aside.
-- **Scratch, never to be merged:** `claude/ice-and-fire-e220-factors`, the generator, the trainer and the settings' games (`games/ice-and-fire/bots/datagen/`), run by the study `net` (`study.yml`; artifacts kept 7 days). To clean and bring to `main` in their own pull request.
+- **Scratch, never to be merged:** `claude/ice-and-fire-e220-factors` and `-e222-teach`, the Python generator and trainer (`games/ice-and-fire/bots/datagen/`); artifacts kept 7 days. To archive once the training's pull request is merged.
 
 **Rules the owner set:** the SPRT stays on 8 runners; records-only changes travel with the next experiment's pull request (2026-12-23).
 
