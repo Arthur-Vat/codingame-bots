@@ -12,7 +12,9 @@
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 
-use ice_and_fire_engine::{Bits, Command, Outcome, State, SIZE};
+use ice_and_fire_engine::{guarded, Bits, Command, Land, State, HQ, SIZE, UPKEEP};
+
+use crate::eval::unit_cost;
 
 /// Most trainings simulated by one call of [`cuts`], to bound its time.
 pub const MAX_NODES: usize = 20_000;
@@ -69,27 +71,6 @@ impl std::hash::Hasher for FxHasher {
     }
 }
 
-/// What a side holds that a cut can take from it.
-#[derive(Clone, Copy)]
-pub struct Holdings {
-    pub cells: i64,
-    pub units: i64,
-    pub buildings: i64,
-}
-
-/// The active cells of `seat`, the training cost of its units on them, and its
-/// mines and towers on them.
-pub fn holdings(state: &State, seat: usize) -> Holdings {
-    let active = state.active(seat);
-    let units = state.units(seat) & active;
-    let value = crate::eval::unit_cost(state, units);
-    Holdings {
-        cells: i64::from(active.count()),
-        units: value,
-        buildings: i64::from(((state.mines() | state.towers()) & active).count()),
-    }
-}
-
 /// A [`Cut`] as the search keeps it: its commands are those of
 /// `Search::chains` from `start`, so that only the cuts returned are built.
 #[derive(Clone, Copy)]
@@ -104,12 +85,21 @@ struct Found {
     score: i64,
 }
 
-/// The search: what it measures against, and what it found.
-struct Search {
+/// The search: what it measures against, and what it found. A chain changes
+/// nothing but who holds the cells it takes, so the two lands ([`Land`]) tell
+/// its states apart and the rest is read from the original state.
+struct Search<'a> {
+    state: &'a State,
     me: usize,
-    /// The opponent's cells and the cells next to them, on the original state.
+    /// Both sides' lands on the original state, ours first.
+    lands: [Land; 2],
+    /// The opponent's cells and the cells next to them there.
     zone: Bits,
-    before: Holdings,
+    /// The cells a level may enter but for the towers' protection.
+    open: [Bits; 3],
+    /// The opponent's towers.
+    towers: Bits,
+    /// What our income by the rules is above the one the state shows.
     income: i64,
     max_len: usize,
     budget: i64,
@@ -119,62 +109,59 @@ struct Search {
     found: Vec<Found>,
     /// The commands of the cuts found, one chain after another.
     chains: Vec<Command>,
-    /// For each set of cells (a [`Key`]) the index in `found` of its cut.
+    /// For each set of cells the index in `found` of its cut.
     /// Only looked up, never iterated, so the output does not depend on its
     /// order. Its hasher has no random keys: the default one asks the system
     /// for random numbers, which the studio's browser engine does not give
     /// (its WASI has no `random_get`), so a bot using it crashed there.
-    index: HashMap<Key, usize, BuildHasherDefault<FxHasher>>,
+    index: HashMap<[u64; 3], usize, BuildHasherDefault<FxHasher>>,
 }
 
-/// The words of a set of cells, to key a map by.
-type Key = [u64; 3];
-
-/// `key` with `cell` added.
-fn with_cell(mut key: Key, cell: usize) -> Key {
-    key[cell / 64] |= 1 << (cell % 64);
-    key
-}
-
-impl Search {
-    /// Extends the chain `self.path` (its last cell is `last`, the cells of
-    /// `taken` in all, `cost` gold) on `scratch`. False when the node limit
+impl Search<'_> {
+    /// Extends the chain `self.path`, which led to `lands` (its last cell is
+    /// `last`) for `cost` gold and `upkeep` a turn. False when the node limit
     /// ends the search.
-    fn descend(&mut self, scratch: &State, last: Option<usize>, taken: Key, cost: i64) -> bool {
-        let me = self.me;
+    fn descend(&mut self, lands: [Land; 2], last: Option<usize>, cost: i64, upkeep: i64) -> bool {
+        let [mine, theirs] = lands;
         let options = match last {
-            None => scratch.near_active(me),
+            None => mine.active | mine.active.neighbours(),
             Some(cell) => Bits::around(cell),
         } & self.zone;
-        let options = options.and_not(scratch.owned(me));
-        let enter = scratch.trainable_by_level(me);
-        for cell in options.iter() {
-            let Some(index) = enter.iter().position(|bits| bits.test(cell)) else {
+        let levels = usize::from(self.state.league().max_level());
+        for cell in options.and_not(mine.own).iter() {
+            let blocked = guarded(theirs.active, self.towers & theirs.own, cell);
+            let Some(index) =
+                (0..levels).find(|&index| self.open[index].test(cell) && (index == 2 || !blocked))
+            else {
                 continue;
             };
             let level = index as u8 + 1;
-            let price = 10 * i64::from(level);
-            if cost + price > self.budget {
+            let cost = cost + 10 * i64::from(level);
+            if cost > self.budget {
                 continue;
             }
             if self.nodes >= MAX_NODES {
                 return false;
             }
             self.nodes += 1;
-            let mut next = scratch.clone();
-            let command = Command::Train {
+            if cost > self.state.gold(self.me) {
+                continue;
+            }
+            let upkeep = upkeep + UPKEEP[index];
+            let hq = HQ[1 - self.me];
+            let mut next = lands;
+            next[0].gain(cell);
+            if theirs.own.test(cell) {
+                next[1].lose(cell, hq);
+            }
+            self.path.push(Command::Train {
                 level,
                 x: (cell % SIZE) as u8,
                 y: (cell / SIZE) as u8,
-            };
-            if !next.apply(command) {
-                continue;
-            }
-            self.path.push(command);
-            let set = with_cell(taken, cell);
-            self.record(&next, set, cost + price);
-            let deeper = self.path.len() < self.max_len && next.outcome().is_none();
-            let go_on = !deeper || self.descend(&next, Some(cell), set, cost + price);
+            });
+            self.record(&next, cell == hq, cost, upkeep);
+            let deeper = self.path.len() < self.max_len && cell != hq;
+            let go_on = !deeper || self.descend(next, Some(cell), cost, upkeep);
             self.path.pop();
             if !go_on {
                 return false;
@@ -183,19 +170,28 @@ impl Search {
         true
     }
 
-    /// Keeps the chain `self.path` as a cut if `after`, the state it leads
-    /// to, shows a gain.
-    fn record(&mut self, after: &State, set: Key, cost: i64) {
-        let opp = 1 - self.me;
-        let now = holdings(after, opp);
-        let cells = self.before.cells - now.cells;
-        let units = self.before.units - now.units;
-        if cells <= 0 && units <= 0 {
+    /// Keeps the chain `self.path` as a cut if `lands`, those it leads to,
+    /// show a gain.
+    fn record(&mut self, lands: &[Land; 2], won: bool, cost: i64, upkeep: i64) {
+        let lost = self.lands[1].active.and_not(lands[1].active);
+        if lost.is_empty() {
             return;
         }
-        let buildings = self.before.buildings - now.buildings;
-        let income = after.income(self.me) - self.income;
-        let won = after.outcome() == Some(Outcome::Win(self.me));
+        let state = self.state;
+        let units = unit_cost(state, lost & state.units(1 - self.me));
+        let cells = i64::from(lost.count());
+        let buildings = i64::from((lost & (state.mines() | state.towers())).count());
+        // The cells taken, then ours that they join to our land again.
+        let taken = lands[0].own.and_not(self.lands[0].own);
+        let mut income = self.income + self.path.len() as i64 - upkeep;
+        let joined = lands[0].active.and_not(self.lands[0].active).and_not(taken);
+        if !joined.is_empty() {
+            income += i64::from(joined.count()) + 4 * i64::from((joined & state.mines()).count());
+            for (level, upkeep) in (1..).zip(UPKEEP) {
+                let paid = joined & state.units(self.me) & state.units_of_level(level);
+                income -= upkeep * i64::from(paid.count());
+            }
+        }
         let score = if won {
             i64::MAX / 2
         } else {
@@ -204,7 +200,7 @@ impl Search {
         // One look-up for both cases: the index this set holds, or the one
         // it gets.
         let next = self.found.len();
-        let at = *self.index.entry(set).or_insert(next);
+        let at = *self.index.entry(taken.words()).or_insert(next);
         if at < next && cost >= self.found[at].cost {
             return;
         }
@@ -248,11 +244,15 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
     }
     let me = state.to_act();
     let opp = 1 - me;
+    let lands = [state.land(me), state.land(opp)];
     let mut run = Search {
+        state,
         me,
-        zone: state.owned(opp) | state.owned(opp).neighbours(),
-        before: holdings(state, opp),
-        income: state.income(me),
+        lands,
+        zone: lands[1].own | lands[1].own.neighbours(),
+        open: state.open_by_level(me),
+        towers: state.towers(),
+        income: state.income_of(me) - state.income(me),
         max_len,
         budget,
         nodes: 0,
@@ -261,7 +261,7 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
         chains: Vec::new(),
         index: HashMap::default(),
     };
-    run.descend(state, None, [0; 3], 0);
+    run.descend(lands, None, 0, 0);
     let nodes = run.nodes;
     let mut found = run.found;
     // The sort is stable: the first found stays first on a tie.
