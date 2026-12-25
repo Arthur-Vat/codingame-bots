@@ -224,24 +224,31 @@ fn most_cut(active: Bits, root: usize, mut left: Bits) -> i64 {
     let mut most = 0;
     let mut seen = Bits::cell(root);
     while !left.is_empty() {
-        let layer = (seen.neighbours() & active).and_not(seen);
+        let beyond = active.and_not(seen);
+        // One of the cells beyond is the one taken.
+        if beyond.count() <= most + 1 {
+            break;
+        }
+        let layer = seen.neighbours() & beyond;
         if layer.is_empty() {
             for v in left.iter() {
-                most = most.max(active.and_not(seen | Bits::cell(v)).count());
+                most = most.max(beyond.and_not(Bits::cell(v)).count());
             }
             break;
         }
         for v in (layer & left).iter() {
             let rest = active.and_not(Bits::cell(v));
+            // Nothing is cut off once every cell next to `v` is reached.
+            let next_to = Bits::around(v) & rest;
             let mut region = seen;
-            loop {
+            while !next_to.and_not(region).is_empty() {
                 let next = (region | region.neighbours()) & rest;
                 if next == region {
+                    most = most.max(rest.and_not(region).count());
                     break;
                 }
                 region = next;
             }
-            most = most.max(rest.and_not(region).count());
         }
         left = left.and_not(layer);
         seen |= layer;

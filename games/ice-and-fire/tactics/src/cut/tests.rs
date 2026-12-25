@@ -1,6 +1,7 @@
 use ice_and_fire_engine::{League, Outcome, State, CELLS, SIZE};
 
 use super::*;
+use crate::eval::unit_cost;
 use crate::test_util::{heavy, random_positions, ready_to_win, unit_value, won_state, Position};
 
 fn train(level: u8, x: u8, y: u8) -> Command {
@@ -400,6 +401,19 @@ fn holdings(state: &State, seat: usize) -> Holdings {
     }
 }
 
+/// A cut that [`Plain`] found.
+#[derive(Clone, Copy)]
+struct PlainFound {
+    start: usize,
+    len: usize,
+    cost: i64,
+    cells: i64,
+    units: i64,
+    buildings: i64,
+    income: i64,
+    score: i64,
+}
+
 /// [`cuts`] as it was before E223: each training is carried out by the rules
 /// on a copy of the state, and what it takes counted again.
 struct Plain {
@@ -413,7 +427,7 @@ struct Plain {
     nodes: usize,
     path: Vec<Command>,
     /// The cuts found, in the order found.
-    found: Vec<Found>,
+    found: Vec<PlainFound>,
     /// The commands of the cuts found, one chain after another.
     chains: Vec<Command>,
     index: HashMap<Key, usize>,
@@ -500,7 +514,7 @@ impl Plain {
         if at < next && cost >= self.found[at].cost {
             return;
         }
-        let cut = Found {
+        let cut = PlainFound {
             start: self.chains.len(),
             len: self.path.len(),
             cost,
@@ -539,7 +553,7 @@ fn plain(state: &State, max_len: usize, budget: i64) -> (Vec<Cut>, usize) {
     run.descend(state, None, [0; 3], 0);
     let mut found = run.found;
     found.sort_by(|a, b| b.score.cmp(&a.score).then(a.cost.cmp(&b.cost)));
-    let cut = |cut: Found| Cut {
+    let cut = |cut: PlainFound| Cut {
         commands: run.chains[cut.start..cut.start + cut.len].to_vec(),
         cost: cut.cost,
         cells: cut.cells,

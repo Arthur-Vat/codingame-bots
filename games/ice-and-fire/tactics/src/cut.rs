@@ -9,15 +9,17 @@
 //! depth-first search over the chains of trainings that stay on the enemy's
 //! territory and the cells next to it.
 
+use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 
 use ice_and_fire_engine::{guarded, Bits, Command, Land, State, HQ, SIZE, UPKEEP};
 
-use crate::eval::unit_cost;
-
 /// Most trainings simulated by one call of [`cuts`], to bound its time.
 pub const MAX_NODES: usize = 20_000;
+
+/// How many cuts a search has room for at first.
+const ROOM: usize = 56;
 
 /// A short chain of trainings that removes opponent cells from its HQ's territory.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -77,30 +79,38 @@ impl std::hash::Hasher for FxHasher {
 struct Found {
     start: usize,
     len: usize,
-    cost: i64,
-    cells: i64,
-    units: i64,
-    buildings: i64,
-    income: i64,
+    after: Lead,
     score: i64,
 }
 
-/// The search: what it measures against, and what it found. A chain changes
-/// nothing but who holds the cells it takes, so the two lands ([`Land`]) tell
-/// its states apart and the rest is read from the original state.
+/// What a chain leads to. It changes nothing but who holds the cells it
+/// takes, so the two lands ([`Land`]), ours first, tell the states of a
+/// search apart; the rest is what each training added so far.
+#[derive(Clone, Copy)]
+struct Lead {
+    lands: [Land; 2],
+    /// The gold paid.
+    cost: i64,
+    /// What the opponent lost ([`Cut`]).
+    cells: i64,
+    units: i64,
+    buildings: i64,
+    /// Our income since the start.
+    income: i64,
+}
+
+/// The search: what it reads of the state, and what it found.
 struct Search<'a> {
     state: &'a State,
     me: usize,
-    /// Both sides' lands on the original state, ours first.
-    lands: [Land; 2],
+    /// Our cells before the first training.
+    own: Bits,
     /// The opponent's cells and the cells next to them there.
     zone: Bits,
     /// The cells a level may enter but for the towers' protection.
     open: [Bits; 3],
     /// The opponent's towers.
     towers: Bits,
-    /// What our income by the rules is above the one the state shows.
-    income: i64,
     max_len: usize,
     budget: i64,
     nodes: usize,
@@ -118,11 +128,10 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
-    /// Extends the chain `self.path`, which led to `lands` (its last cell is
-    /// `last`) for `cost` gold and `upkeep` a turn. False when the node limit
-    /// ends the search.
-    fn descend(&mut self, lands: [Land; 2], last: Option<usize>, cost: i64, upkeep: i64) -> bool {
-        let [mine, theirs] = lands;
+    /// Extends the chain `self.path`, which leads to `from` (its last cell is
+    /// `last`). False when the node limit ends the search.
+    fn descend(&mut self, from: &Lead, last: Option<usize>) -> bool {
+        let [mine, theirs] = from.lands;
         let options = match last {
             None => mine.active | mine.active.neighbours(),
             Some(cell) => Bits::around(cell),
@@ -136,7 +145,7 @@ impl Search<'_> {
                 continue;
             };
             let level = index as u8 + 1;
-            let cost = cost + 10 * i64::from(level);
+            let cost = from.cost + 10 * i64::from(level);
             if cost > self.budget {
                 continue;
             }
@@ -147,21 +156,32 @@ impl Search<'_> {
             if cost > self.state.gold(self.me) {
                 continue;
             }
-            let upkeep = upkeep + UPKEEP[index];
             let hq = HQ[1 - self.me];
-            let mut next = lands;
-            next[0].gain(cell);
+            let mut next = *from;
+            next.cost = cost;
+            next.lands[0].gain(cell);
+            next.income += 1 - UPKEEP[index];
+            let joined = next.lands[0].active.and_not(mine.active | Bits::cell(cell));
+            if !joined.is_empty() {
+                next.income += self.income_on(joined);
+            }
             if theirs.own.test(cell) {
-                next[1].lose(cell, hq);
+                next.lands[1].lose(cell, hq);
+                for lost in theirs.active.and_not(next.lands[1].active).iter() {
+                    let (units, buildings) = self.worth(lost);
+                    next.cells += 1;
+                    next.units += units;
+                    next.buildings += buildings;
+                }
             }
             self.path.push(Command::Train {
                 level,
                 x: (cell % SIZE) as u8,
                 y: (cell / SIZE) as u8,
             });
-            self.record(&next, cell == hq, cost, upkeep);
+            self.record(next, cell == hq);
             let deeper = self.path.len() < self.max_len && cell != hq;
-            let go_on = !deeper || self.descend(next, Some(cell), cost, upkeep);
+            let go_on = !deeper || self.descend(&next, Some(cell));
             self.path.pop();
             if !go_on {
                 return false;
@@ -170,48 +190,51 @@ impl Search<'_> {
         true
     }
 
-    /// Keeps the chain `self.path` as a cut if `lands`, those it leads to,
-    /// show a gain.
-    fn record(&mut self, lands: &[Land; 2], won: bool, cost: i64, upkeep: i64) {
-        let lost = self.lands[1].active.and_not(lands[1].active);
-        if lost.is_empty() {
-            return;
-        }
+    /// The income of our cells `joined`, active again.
+    fn income_on(&self, joined: Bits) -> i64 {
         let state = self.state;
-        let units = unit_cost(state, lost & state.units(1 - self.me));
-        let cells = i64::from(lost.count());
-        let buildings = i64::from((lost & (state.mines() | state.towers())).count());
-        // The cells taken, then ours that they join to our land again.
-        let taken = lands[0].own.and_not(self.lands[0].own);
-        let mut income = self.income + self.path.len() as i64 - upkeep;
-        let joined = lands[0].active.and_not(self.lands[0].active).and_not(taken);
-        if !joined.is_empty() {
-            income += i64::from(joined.count()) + 4 * i64::from((joined & state.mines()).count());
-            for (level, upkeep) in (1..).zip(UPKEEP) {
-                let paid = joined & state.units(self.me) & state.units_of_level(level);
-                income -= upkeep * i64::from(paid.count());
-            }
+        let mut income =
+            i64::from(joined.count()) + 4 * i64::from((joined & state.mines()).count());
+        for (level, upkeep) in (1..).zip(UPKEEP) {
+            let paid = joined & state.units(self.me) & state.units_of_level(level);
+            income -= upkeep * i64::from(paid.count());
+        }
+        income
+    }
+
+    /// The training cost of the opponent's unit on `cell`, and how many mines
+    /// and towers are there.
+    fn worth(&self, cell: usize) -> (i64, i64) {
+        let state = self.state;
+        let level = |level: u8| state.units_of_level(level).test(cell);
+        let cost = (1..=3).find(|&l| level(l)).map_or(0, |l| 10 * i64::from(l));
+        let building = state.mines().test(cell) || state.towers().test(cell);
+        (cost, i64::from(building))
+    }
+
+    /// Keeps the chain `self.path` as a cut if `after`, what it leads to,
+    /// shows a gain.
+    fn record(&mut self, after: Lead, won: bool) {
+        if after.cells == 0 {
+            return;
         }
         let score = if won {
             i64::MAX / 2
         } else {
-            3 * cells + units + 10 * buildings + 2 * income - cost
+            3 * after.cells + after.units + 10 * after.buildings + 2 * after.income - after.cost
         };
         // One look-up for both cases: the index this set holds, or the one
         // it gets.
         let next = self.found.len();
+        let taken = after.lands[0].own.and_not(self.own);
         let at = *self.index.entry(taken.words()).or_insert(next);
-        if at < next && cost >= self.found[at].cost {
+        if at < next && after.cost >= self.found[at].after.cost {
             return;
         }
         let cut = Found {
             start: self.chains.len(),
             len: self.path.len(),
-            cost,
-            cells,
-            units,
-            buildings,
-            income,
+            after,
             score,
         };
         self.chains.extend_from_slice(&self.path);
@@ -244,43 +267,66 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
     }
     let me = state.to_act();
     let opp = 1 - me;
-    let lands = [state.land(me), state.land(opp)];
+    let start = Lead {
+        lands: [state.land(me), state.land(opp)],
+        cost: 0,
+        cells: 0,
+        units: 0,
+        buildings: 0,
+        income: state.income_of(me) - state.income(me),
+    };
+    let [mine, theirs] = start.lands.map(|land| land.own);
+    // Room for most searches at once: growing costs more than looking.
+    let mut index = HashMap::default();
+    index.reserve(ROOM);
     let mut run = Search {
         state,
         me,
-        lands,
-        zone: lands[1].own | lands[1].own.neighbours(),
+        own: mine,
+        zone: theirs | theirs.neighbours(),
         open: state.open_by_level(me),
         towers: state.towers(),
-        income: state.income_of(me) - state.income(me),
         max_len,
         budget,
         nodes: 0,
-        path: Vec::new(),
-        found: Vec::new(),
-        chains: Vec::new(),
-        index: HashMap::default(),
+        path: Vec::with_capacity(max_len),
+        found: Vec::with_capacity(ROOM),
+        chains: Vec::with_capacity(4 * ROOM),
+        index,
     };
-    run.descend(lands, None, 0, 0);
-    let nodes = run.nodes;
-    let mut found = run.found;
-    // The sort is stable: the first found stays first on a tie.
-    found.sort_by(|a, b| b.score.cmp(&a.score).then(a.cost.cmp(&b.cost)));
-    found.truncate(limit);
-    let chains = run.chains;
-    let found = found
-        .into_iter()
-        .map(|cut| Cut {
-            commands: chains[cut.start..cut.start + cut.len].to_vec(),
-            cost: cut.cost,
-            cells: cut.cells,
-            units: cut.units,
-            buildings: cut.buildings,
-            income: cut.income,
-            score: cut.score,
-        })
-        .collect();
-    (found, nodes)
+    run.descend(&start, None);
+    let Search {
+        nodes,
+        found,
+        chains,
+        ..
+    } = run;
+    // The first found comes first on a tie.
+    let key = |&at: &usize| (Reverse(found[at].score), found[at].after.cost, at);
+    let mut best: Vec<usize> = (0..found.len()).collect();
+    if limit < best.len() {
+        best.select_nth_unstable_by_key(limit, key);
+        best.truncate(limit);
+    }
+    best.sort_unstable_by_key(key);
+    let cut = |at: usize| {
+        let Found {
+            start,
+            len,
+            after,
+            score,
+        } = found[at];
+        Cut {
+            commands: chains[start..start + len].to_vec(),
+            cost: after.cost,
+            cells: after.cells,
+            units: after.units,
+            buildings: after.buildings,
+            income: after.income,
+            score,
+        }
+    };
+    (best.into_iter().map(cut).collect(), nodes)
 }
 
 #[cfg(test)]
