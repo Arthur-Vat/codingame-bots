@@ -44,17 +44,18 @@ mod actions;
 mod analysis;
 mod cuts;
 mod eval;
-mod mines;
 mod net;
 mod search;
 mod session;
+#[cfg(feature = "analysis")]
 mod strategy;
+#[cfg(feature = "analysis")]
 mod types;
 
 use std::io;
 use std::time::{Duration, Instant};
 
-use crate::search::{Limit, DEEP, DEEP_MS};
+use crate::search::Limit;
 
 /// The time of a turn at CodinGame's limits, milliseconds: 50 ms, less a
 /// margin for the input, the output and a busy machine; 40 before E055,
@@ -87,7 +88,6 @@ fn limit(start: Instant, turn: u32) -> Limit {
         return Limit {
             soft: None,
             hard: None,
-            deep: None,
             max_evals,
         };
     }
@@ -105,16 +105,9 @@ fn limit(start: Instant, turn: u32) -> Limit {
         BUDGET_MS
     };
     let budget = Duration::from_secs_f64(ms / 1000.0 * scale);
-    // A deep turn (E118) ends at DEEP_MS of CodinGame's time scale, after
-    // today's search at its own budget.
-    let deep = DEEP.map(|_| {
-        let scale = cg_core::time::time_scale().min(100.0);
-        start + Duration::from_secs_f64(DEEP_MS / 1000.0 * scale)
-    });
     Limit {
         soft: Some(start + budget.mul_f64(SOFT_SHARE)),
         hard: Some(start + budget),
-        deep,
         max_evals: u64::MAX,
     }
 }

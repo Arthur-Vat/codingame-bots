@@ -1527,6 +1527,7 @@ pub const TERMS: usize = 17;
 /// so it counts this many points more, and the shared evaluation's threat on
 /// its own HQ (`WIN / 2`, which assumes it passes) is left out. `None`: v044,
 /// which counts such a chance only as a standing threat ([`standing`]).
+#[allow(dead_code)] // read by `eval_with`
 pub const WIN_FIRST: Option<i64> = Some(1000);
 
 /// The weight of each term of the score, in percent (E116): 100 is the
@@ -1546,24 +1547,6 @@ pub const WEIGHTS: [i64; TERMS] = [
     82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
 ];
 
-/// E176: the game turns, first and last, in which [`PHASE_WEIGHTS`] replace
-/// [`WEIGHTS`].
-pub const PHASE: (u32, u32) = (5, 15);
-/// E176: the weights of the game turns of [`PHASE`]; [`WEIGHTS`] in v044.
-pub const PHASE_WEIGHTS: [i64; TERMS] = [
-    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
-];
-/// Whether [`PHASE_WEIGHTS`] differ from [`WEIGHTS`].
-const PHASED: bool = {
-    let mut i = 0;
-    let mut differ = false;
-    while i < TERMS {
-        differ |= PHASE_WEIGHTS[i] != WEIGHTS[i];
-        i += 1;
-    }
-    differ
-};
-
 /// `term` at `weight` percent.
 fn scaled(term: i64, weight: i64) -> i64 {
     if weight == 100 {
@@ -1573,43 +1556,19 @@ fn scaled(term: i64, weight: i64) -> i64 {
     }
 }
 
-/// The score of `state` for `seat`, higher is better for it.
+/// The hand-made evaluation of `state` for `seat`, higher is better for it:
+/// the bot's before the network (E218). Since E222 the bot reads
+/// [`eval_beside`] alone, and only the tests and the analysis tools call this.
+#[allow(dead_code)]
 pub fn eval(state: &State, seat: usize) -> i64 {
-    let (key, hash) = eval_key(state, seat);
-    let slot = (hash as usize) & (EVAL_SLOTS - 1);
-    let hit = EVAL_CACHE.with(|cache| {
-        let cache = cache.borrow();
-        let (k, v) = &cache[slot];
-        (*k == key).then_some(*v)
-    });
-    if let Some(value) = hit {
-        return value;
-    }
-    let turn = state.game_turn();
-    let weights = if PHASED && (PHASE.0..=PHASE.1).contains(&turn) {
-        &PHASE_WEIGHTS
-    } else {
-        &WEIGHTS
-    };
-    let value = eval_with(state, seat, weights);
-    EVAL_CACHE.with(|cache| cache.borrow_mut()[slot] = (key, value));
-    value
+    eval_with(state, seat, &WEIGHTS)
 }
 
-/// Slots of the cache of [`eval`], a power of two.
-pub(crate) const EVAL_SLOTS: usize = 1 << 12;
-/// Words of an [`eval`] key.
+/// Words of a position's key ([`eval_words`]).
 pub(crate) const KEY_WORDS: usize = 45;
 
-thread_local! {
-    /// [`eval`] by everything it reads of the position (an exact key, so a
-    /// hit is the value the evaluation would compute), one entry a slot.
-    static EVAL_CACHE: std::cell::RefCell<Vec<([u64; KEY_WORDS], i64)>> =
-        std::cell::RefCell::new(vec![([u64::MAX; KEY_WORDS], 0); EVAL_SLOTS]);
-}
-
-/// The exact key of `state` seen from `seat`, everything [`eval`] reads of
-/// the position.
+/// The exact key of `state` seen from `seat`: everything a score reads of the
+/// position.
 #[inline(always)]
 pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
     let mut k = [0u64; KEY_WORDS];
@@ -1650,33 +1609,8 @@ pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
     k
 }
 
-/// [`eval_words`] and its hash, for the slot of [`eval`]'s cache.
-pub(crate) fn eval_key(state: &State, seat: usize) -> ([u64; KEY_WORDS], u64) {
-    let k = eval_words(state, seat);
-    // The slot comes from the words that tell positions apart most (both
-    // sides' land and units, the buildings, gold and the rest): the sum of
-    // each times a constant of its own, which needs no word to wait for
-    // the one before.
-    let mut h: u64 = 0;
-    for &i in &HASHED {
-        h = h.wrapping_add(
-            k[i].wrapping_mul((2 * i as u64 + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15)),
-        );
-    }
-    h = (h ^ (h >> 31)).wrapping_mul(0x517c_c1b7_2722_0a95);
-    (k, h ^ (h >> 29))
-}
-
-/// The words of an [`eval`] key that its slot is taken from: each side's
-/// owned cells, active cells and units (words 0 to 17), the mines and the
-/// towers (27 to 32), the golds, the incomes and the seat (39 to 43).
-const HASHED: [usize; 29] = [
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 27, 28, 29, 30, 31, 32, 39, 40,
-    41, 42, 43,
-];
-
 /// [`eval`] with the term weights `w` rather than [`WEIGHTS`].
-#[inline(always)]
+#[allow(dead_code)] // as `eval`
 pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     let movers = [
         movers_from(state, seat, MARGIN_MOVER_LEVEL),

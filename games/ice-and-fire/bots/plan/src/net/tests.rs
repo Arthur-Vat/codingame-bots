@@ -3,7 +3,7 @@ use ice_and_fire_engine::{Command, League, State};
 use ice_and_fire_referee::League as RefereeLeague;
 
 use super::*;
-use crate::eval::eval_key;
+use crate::eval::eval;
 use crate::tests::position;
 
 /// Forgets the positions seen, so that the next sums are made from nothing.
@@ -172,7 +172,7 @@ fn a_finished_game_and_a_threat_outweigh_the_network() {
 fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
     let mut seen = std::collections::HashSet::new();
     for state in games() {
-        let key = eval_key(&state, 0).0;
+        let key = eval_words(&state, 0);
         seen.insert(mark(&key));
         // One bit, then the same bit of two words: what a sum of the words
         // each times a constant would confuse for the highest bits.

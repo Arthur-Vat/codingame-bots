@@ -22,7 +22,6 @@ fn evals(max_evals: u64) -> Limit {
         soft: None,
         hard: None,
         max_evals,
-        deep: None,
     }
 }
 
@@ -283,7 +282,6 @@ fn the_search_respects_its_deadline_on_a_heavy_position() {
             soft: Some(start + budget.mul_f64(0.75)),
             hard: Some(start + budget),
             max_evals: u64::MAX,
-            deep: None,
         };
         let thought = think(&state, limit);
         let elapsed = start.elapsed();
@@ -1418,36 +1416,6 @@ fn a_tower_counts_wall_for_each_frontier_cell_it_guards() {
 }
 
 #[test]
-fn the_strike_reserve_keeps_a_strike_affordable_next_turn() {
-    // E069: when the reserve holds at the start of the turn, the plan played
-    // wins or leaves our chain to the enemy HQ affordable within
-    // STRIKE_TURNS turns of income.
-    use crate::search::{strike_reserve, strike_within, STRIKE_TURNS};
-    let mut checked = 0;
-    for state in many_positions() {
-        if state.outcome().is_some() || !strike_reserve(&state) {
-            continue;
-        }
-        let thought = think(&state, evals(300));
-        let mut end = state.clone();
-        for &command in &thought.commands {
-            assert!(end.apply(command), "{command:?} refused");
-        }
-        let me = state.to_act();
-        assert!(
-            end.outcome() == Some(Outcome::Win(me)) || strike_within(&end, me, STRIKE_TURNS),
-            "{:?}",
-            thought.commands
-        );
-        checked += 1;
-    }
-    assert!(
-        checked > 0 || STRIKE_TURNS == 0,
-        "no position with a reserve"
-    );
-}
-
-#[test]
 fn step_and_guard_steps_into_a_neutral_cell_and_guards_the_cell_left() {
     // E070: a unit steps from a cell the enemy can reach into a neutral
     // cell, then the cell it left gets a tower (1) or a level-1 unit (2).
@@ -2212,51 +2180,6 @@ fn the_generator_offers_mines_only_on_the_costliest_spot() {
     assert_eq!(mines(&one), vec![(2, 0)]);
 }
 
-#[test]
-fn the_mine_spot_is_the_costliest_safe_one() {
-    use crate::mines::{costliest_safe, tower_to_mine};
-    let state = position_with_spots("2\n1 0\n2 0\n", FAR, [50, 20], &[]);
-    assert_eq!(costliest_safe(&state), Some(1));
-    // A tower that guards nothing becomes a mine on that spot; a plan that
-    // would not apply after the change is left as it was.
-    let plan = [Command::BuildTower { x: 3, y: 0 }];
-    assert_eq!(
-        tower_to_mine(&state, &plan),
-        vec![Command::BuildMine { x: 1, y: 0 }]
-    );
-    // With gold for one building only, the swap still applies.
-    let poor = position_with_spots("2\n1 0\n2 0\n", FAR, [15, 20], &[]);
-    assert_eq!(
-        tower_to_mine(&poor, &[Command::BuildTower { x: 3, y: 0 }]),
-        vec![Command::BuildMine { x: 1, y: 0 }]
-    );
-    // A tower that guards the corridor's end is kept.
-    let corridor = position_with_spots("1\n5 0\n", CORRIDOR, [50, 20], &[]);
-    let guard = [Command::BuildTower { x: 11, y: 9 }];
-    assert_eq!(tower_to_mine(&corridor, &guard), guard.to_vec());
-}
-
-#[test]
-fn both_sides_protect_well_when_nothing_is_exposed_and_no_strike_is_paid() {
-    use crate::mines::{invest, ready};
-    let state = position_at(10, "1\n1 0\n", FAR, [50, 20], &[]);
-    assert!(ready(&state));
-    // The corridor's end is exposed; a rich side pays its chain.
-    assert!(!ready(&position_at(
-        10,
-        "1\n5 0\n",
-        CORRIDOR,
-        [50, 20],
-        &[]
-    )));
-    assert!(!ready(&position_at(10, "1\n1 0\n", FAR, [500, 20], &[])));
-    assert!(!ready(&position_at(10, "1\n1 0\n", FAR, [50, 500], &[])));
-    // INVEST is 0 (v038): no mine, whatever the state.
-    let (after, mines) = invest(&state);
-    assert!(mines.is_empty());
-    assert_eq!(after.gold(0), state.gold(0));
-}
-
 /// Red's land: the four left cells of the two top rows, nothing to take; the
 /// top row may carry more.
 fn closed_land(top: &'static str) -> [&'static str; 12] {
@@ -2322,111 +2245,6 @@ fn a_level_one_unit_on_the_front_or_next_to_a_takeable_cell_is_not_crowded() {
         &[(0, 1, 1, 1, 0), (0, 2, 1, 2, 0)],
     );
     assert_eq!(crowded_back(&state, 0), Bits::cell(1));
-}
-
-#[test]
-fn the_land_is_even_and_safe_within_the_margin_with_nothing_exposed_and_no_strike() {
-    use crate::mines::{even_and_safe, spend};
-    let state = position_at(10, "1\n1 0\n", FAR, [50, 20], &[]);
-    assert!(even_and_safe(&state));
-    // Blue's strike is paid.
-    assert!(!even_and_safe(&position_at(
-        10,
-        "1\n1 0\n",
-        FAR,
-        [50, 500],
-        &[]
-    )));
-    // Our own gold does not matter.
-    assert!(even_and_safe(&position_at(
-        10,
-        "1\n1 0\n",
-        FAR,
-        [500, 20],
-        &[]
-    )));
-    // Red leads by 21 - 1 active cells.
-    assert!(!even_and_safe(&position_at(
-        10,
-        "1\n5 0\n",
-        CORRIDOR,
-        [50, 20],
-        &[]
-    )));
-    // EVEN is 0 (v038): no mine, whatever the state.
-    let (after, mines) = spend(&state);
-    assert!(mines.is_empty());
-    assert_eq!(after.gold(0), state.gold(0));
-}
-
-#[test]
-fn the_worst_cut_counts_the_cells_the_enemy_takes_or_cuts_off() {
-    use crate::mines::{best_cut, worst_cut};
-    // Blue is far away behind void: nothing to cut either way.
-    let state = position_at(10, "1\n1 0\n", FAR, [50, 20], &[]);
-    assert_eq!(worst_cut(&state), 0);
-    assert_eq!(best_cut(&state), 0);
-}
-
-#[test]
-fn one_unit_is_trained_toward_an_unclaimed_spot_before_the_search() {
-    use crate::mines::{seed, seed_within};
-    use ice_and_fire_engine::Command;
-    // Our land is (0..4, 0) and (0..4, 1), our only unit on (1, 0) far from
-    // the neutral spot (6, 1), two steps beyond the trainable (4, 1).
-    let mut rows = closed_land("OOOO........");
-    rows[1] = "OOOO........";
-    let state = position_at(10, "1\n6 1\n", rows, [30, 20], &[(0, 1, 1, 1, 0)]);
-    let (after, units) = seed_within(&state, 1);
-    assert_eq!(units.len(), 1);
-    assert!(matches!(
-        units[0],
-        Command::Train {
-            level: 1,
-            x: 4,
-            y: 1
-        }
-    ));
-    assert_eq!(after.gold(0), state.gold(0) - 10);
-    // A unit of ours on (3, 1) already heads for it: none.
-    let near = position_at(10, "1\n6 1\n", rows, [30, 20], &[(0, 1, 1, 3, 1)]);
-    assert!(seed_within(&near, 1).1.is_empty());
-    // A second unit needs another spot.
-    assert_eq!(seed_within(&state, 2).1.len(), 1);
-    // SPOT_SEED is 0 (v038): no unit, whatever the state.
-    let (after, units) = seed(&state);
-    assert!(units.is_empty());
-    assert_eq!(after.gold(0), state.gold(0));
-}
-
-#[test]
-fn a_second_unit_is_trained_only_with_room_of_its_own() {
-    use crate::mines::seed_within;
-    use ice_and_fire_engine::Command;
-    // Our land is an L, (0..4, 0) and (0, 0..4); the open land around it is
-    // unclaimed, with spots (6, 0) and (0, 6) far apart, and blue is far
-    // away.
-    let mut rows = ["############"; 12];
-    rows[0] = "OOOO........";
-    for row in rows.iter_mut().take(4).skip(1) {
-        *row = "O...........";
-    }
-    for row in rows.iter_mut().take(9).skip(4) {
-        *row = "............";
-    }
-    rows[11] = "###########X";
-    let state = position_at(10, "2\n6 0\n0 6\n", rows, [30, 20], &[]);
-    let (_, units) = seed_within(&state, 2);
-    assert_eq!(units.len(), 2);
-    assert!(matches!(units[0], Command::Train { level: 1, .. }));
-    assert!(matches!(units[1], Command::Train { level: 1, .. }));
-    // On a narrow strip with two spots side by side, one unit only.
-    let mut rows = ["############"; 12];
-    rows[0] = "OO.....#####";
-    rows[1] = "OO.....#####";
-    rows[11] = "###########X";
-    let narrow = position_at(10, "2\n4 0\n4 1\n", rows, [30, 20], &[]);
-    assert_eq!(seed_within(&narrow, 2).1.len(), 1);
 }
 
 #[test]
