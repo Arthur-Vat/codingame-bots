@@ -639,7 +639,7 @@ fn points(
                 sum += net.output(&mut last.others[index], seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
                 let guess = points(means[index] + last.gaps[index]);
-                if enough(guess, knob!("sure")) {
+                if enough(guess, knob!("sure", "in_sure")) {
                     return (guess, false);
                 }
             }
@@ -665,7 +665,7 @@ pub fn score(state: &State, seat: usize) -> i64 {
 /// Whether the first network's guess `value` is far enough out of `low` and
 /// `high` to stand for the score.
 pub fn settles(value: i64, low: i64, high: i64) -> bool {
-    settles_by(knob!("sure"), value, low, high)
+    settles_by(knob!("sure", "in_sure"), value, low, high)
 }
 
 /// Whether `value` is out of `low` and `high` by `sure` points or more.
