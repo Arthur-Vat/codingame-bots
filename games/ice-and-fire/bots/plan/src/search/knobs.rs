@@ -564,11 +564,11 @@ pub fn judges(number: u64, seed: u64) -> String {
 
 thread_local! {
     /// Scratch (E224): the plan is chosen by games played on from each: how
-    /// many, the tries of a turn in them, their half-turns. From the
-    /// environment, `ROLL=GAMES,TRIES,TURNS`.
-    pub static ROLL: Cell<Option<(u64, u64, u32)>> = Cell::new(std::env::var("ROLL").ok().and_then(|text| {
+    /// many, the tries of a turn in them, their half-turns, the plans. From the
+    /// environment, `ROLL=GAMES,TRIES,TURNS,PLANS`.
+    pub static ROLL: Cell<Option<(u64, u64, u32, usize)>> = Cell::new(std::env::var("ROLL").ok().and_then(|text| {
         let mut parts = text.split(',').map(|part| part.parse::<u64>().ok());
-        Some((parts.next()??, parts.next()??, parts.next()?? as u32))
+        Some((parts.next()??, parts.next()??, parts.next()?? as u32, parts.next()?? as usize))
     }));
 }
 
@@ -576,7 +576,7 @@ thread_local! {
 pub fn rolled(
     state: &State,
     choices: Vec<super::Choice>,
-    (games, tries, turns): (u64, u64, u32),
+    (games, tries, turns, plans): (u64, u64, u32, usize),
 ) -> Option<Vec<Command>> {
     if choices.len() < 2 || choices.iter().any(|choice| choice.score.abs() >= 450) {
         return None;
@@ -586,6 +586,7 @@ pub fn rolled(
     // The plan the search chose first: it wins the ties.
     let mut order: Vec<usize> = (0..choices.len()).collect();
     order.sort_by_key(|&i| !choices[i].played);
+    order.truncate(plans);
     let mut seen: Vec<(State, f64)> = Vec::new();
     for i in order {
         let mut next = state.clone();

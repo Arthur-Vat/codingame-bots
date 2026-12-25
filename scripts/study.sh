@@ -400,8 +400,10 @@ run() {
     [[ $scale =~ ^[0-9.]+$ ]] || die "no time scale"
     cargo build --release --locked -p ice-and-fire-arena
     rustc --edition 2021 -O -A warnings -o "$work/v052" games/ice-and-fire/releases/ice-and-fire-v052.rs
-    local ways=("4,150,12" "4,50,12" "1,150,12" "4,150,4") way until pairs=0 lines
-    way="${ways[$((shard % 4))]}"
+    local way until pairs=0 lines
+    local ways=("4,150,2,6" "4,150,1,6" "4,150,0,6" "2,150,4,6" "1,150,4,6" "1,150,2,6" "1,150,1,6" "1,300,1,6"
+      "1,150,4,3" "1,150,2,3" "4,300,4,6" "1,80,4,6" "2,150,2,3" "4,150,6,6" "1,300,2,3" "1,400,0,6")
+    way="${ways[$((shard % 16))]}"
     until=$((SECONDS + 60 * CHECKED[3]))
     echo "shard,way,seed,p0,p1,p2,p3,p4" >"$work/pairs.csv"
     while ((SECONDS < until)); do
