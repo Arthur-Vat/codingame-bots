@@ -649,8 +649,8 @@ fn points(
                     return (guess, false);
                 }
             }
-            sum += wide.output::<PART>(&mut last.wide, seen, (me, at));
-            let mean = sum / (NETS + 1) as f32;
+            sum += 2.0 * wide.output::<PART>(&mut last.wide, seen, (me, at));
+            let mean = sum / (NETS + 2) as f32;
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)
         })
