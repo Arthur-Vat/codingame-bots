@@ -75,8 +75,9 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0073](0073-campaigns-judged-by-a-fixed-size-run.md) | A campaign is judged by one fixed-size run, played in shared blocks | Accepted; decision 5 superseded by 0076 |
 | [0074](0074-the-sprt-shares-its-pairs-between-runners.md) | The runners of an SPRT share its pairs | Accepted |
 | [0075](0075-one-page-readmes-details-in-guides.md) | A README is one page for people, and the details are in guides | Accepted |
-| [0076](0076-experiments-leave-machines-free.md) | Experiments hold at most 14 machines together, in parts of about 20 minutes | Accepted |
+| [0076](0076-experiments-leave-machines-free.md) | Experiments hold at most 14 machines together, in parts of about 20 minutes | Accepted; decision 1 superseded by 0078 |
 | [0077](0077-codingame-games-collected-by-hand.md) | CodinGame games are collected by hand, after each submission | Accepted |
+| [0078](0078-experiments-hold-sixteen-machines.md) | Experiments hold sixteen machines together | Accepted |
 
 ## Ultimate Tic-Tac-Toe (`uttt`)
 
