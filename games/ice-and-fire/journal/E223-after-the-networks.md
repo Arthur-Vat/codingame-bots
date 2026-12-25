@@ -139,6 +139,23 @@ So 32 million positions are enough for 128 units, not for 256, whose overfit is 
 as what they gain over 128. That would explain why a larger weight decay and the mean of two
 networks both help. Wider networks need more games, or a stronger decay.
 
+## Next ideas
+
+Agreed with the owner on 2026-12-25:
+
+1. **A network for each phase:** one for turns 1 to 8, one for the rest, each going on from the
+   same network. Only one is asked, so it costs characters and no time.
+2. **512 units, of which the useful ones are kept,** with and without a stronger decay.
+3. **More games, played by the best new bot,** against the overfit of the wide networks.
+4. **Games that start from CodinGame positions.** All the positions learnt so far come from the
+   bot's games against itself. It may help the ranking without showing against v051.
+5. **Games at a quarter of the time as a first screening,** if they rank the bots of known
+   strength as whole games do: the error on the results does not.
+6. **The timeouts on CodinGame:** 10 in 480 ranking games for v048 to v050, none in 320 for
+   v044 and v047.
+7. **A search without the hand-made evaluation,** 9% of its instructions, once the networks
+   can do without it.
+
 ## Packing the networks closer
 
 A general coder packed the weights: bytes, each foreseen from the one a row before. A coder that knows the layout does better (`Writer` in the trainer's `pack.rs`, `Reader` in the bot's `net.rs`): it writes a number's count of binary digits, then the digits, and foresees the size from those of the row and of the column so far. For the same numbers, a network of 256 units with one of 128 takes 38,002 characters instead of 41,982 (-9.5%).
