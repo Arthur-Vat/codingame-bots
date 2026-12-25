@@ -48,6 +48,7 @@ Held:
 - No mine in the opening, and land above income: +31.0 [+13.1, +49.1] ([E034](E034-expansion-opening.md)).
 - A purchase horizon of 18: +19.7 [+6.9, +32.7] ([E056](E056-opening-spend-v023.md)). The peak is sharp: 17 did not gain and 19 lost.
 - The search takes over at game turn 7: +32.7 [+14.8, +50.7] ([E067](E067-turn-seven.md)).
+- With a network, the search plays from the first turn and the planned opening is gone: about +19 over a search from turn 2 (screened +83.2 against +63.8 over v049, [E221](E221-time-left-over.md)).
 - Blue's opening ties picked per map by a greedy playout: +12.9 [+3.3, +22.4] ([E133](E133-tie-pick.md)). Mirroring them always was not established, −2.4 [−12.1, +7.3] ([E130](E130-hq-spot.md)).
 
 Failed:
@@ -254,10 +255,10 @@ Noise and method:
 
 ### Named as a next step, not taken up
 
-Up to E220; "no entry" means none was found.
+Up to E221; "no entry" means none was found.
 
-1. A network fitted beside the hand-made evaluation, 40% of which is now added to its score ([E220](E220-network-from-the-start.md)); more inputs or units in it.
-2. Around the network, 32 search settings were measured at once in games that draw them all ([E220](E220-network-from-the-start.md)): the near ones look spent; depth was not among them.
+1. The mean of two networks (a little better at predicting results, never played), and a larger share of the hand-made evaluation (+17 to +19 on one machine, nothing in a screening): not settled ([E221](E221-time-left-over.md)). A wider network, or one with more inputs, in the room the opening left.
+2. Around the network, 32 search settings ([E220](E220-network-from-the-start.md)) then those of the deep step, the memory and the time left over ([E221](E221-time-left-over.md)) were measured at once in games that draw them all: the near ones look spent.
 3. The ranking fit to the teacher: never screened ([E155](E155-teacher-fit.md)).
 4. Speed by another method: an evaluation that floods less, or fewer positions searched ([E191](E191-faster-core.md)). The second half is partly taken up: fewer macro cuts in a climb lost ([E197](E197-approx-speed.md)), skipping replies did not gain ([E200](E200-weak-plans.md)), a better order of replies shipped, 7.0% fewer instructions ([E215](E215-killer-first.md)). No entry for flooding less in the hand-made evaluation.
 5. A better guess of which cut the opponent will choose ([E064](E064-wider-cuts.md)). Tried since as tie-breaks: a soft worst case and the climb's weight ([E154](E154-soft-worst.md): +3.2 [−5.0, +11.4] and +0.4 [−7.6, +8.5]), and another opponent style ([E208](E208-reply-breadth.md), level with its base in [E209](E209-transfer.md)). Weights for every kind of reply, fitted offline, were judged not stable enough and not screened ([veto study](../research/codingame/2026-12-14-veto-and-reply-weights.md)).

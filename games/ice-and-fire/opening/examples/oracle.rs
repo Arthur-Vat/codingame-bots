@@ -110,7 +110,7 @@ const OBJECTIVE: Objective = Objective {
     order: Order::Sum,
 };
 
-/// v029's opening weights (`opening_of` in the plan bot).
+/// v029's opening weights (`opening_of` in its plan bot).
 fn sets() -> Vec<Params> {
     solo::SETS
         .iter()

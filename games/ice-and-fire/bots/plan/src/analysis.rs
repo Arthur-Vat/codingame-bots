@@ -84,7 +84,6 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use ice_and_fire_engine::{Command, League, State, HQ};
-use ice_and_fire_opening::planned::Planned;
 use ice_and_fire_tactics::chain::{cost_to, UNREACHABLE};
 use ice_and_fire_tactics::eval::evaluate;
 
@@ -262,34 +261,10 @@ fn towers_built(commands: &[Command]) -> usize {
         .count()
 }
 
-/// The state of `position` and an opening that is over for it, as it is
-/// by the middle game, so that the search plays.
-pub fn ready(position: &Position) -> Result<(State, Planned), String> {
-    let state = position.state()?;
-    // The opening ends for good once the player can pay a chain to an enemy
-    // cell: shown a copy of the position with ample gold, it is over.
-    let rich_turn = match position.turn.split_once('\n') {
-        Some((_, rest)) => format!("100000\n{rest}"),
-        None => return Err(format!("{}: an empty turn", position.name)),
-    };
-    let rich = State::read(
-        &position.initial,
-        &rich_turn,
-        League::Bronze,
-        position.game_turn,
-    )?;
-    let mut opening = crate::opening();
-    if opening.playing(&rich) {
-        return Err(format!("{}: the opening does not end", position.name));
-    }
-    Ok((state, opening))
-}
-
 /// The plan the search chooses for the player to act in `position`, with
-/// `variant` and `tries` tries, the opening being over (as it is by the
-/// middle game).
+/// `variant` and `tries` tries.
 pub fn plan(position: &Position, variant: Variant, tries: u64) -> Result<Vec<Command>, String> {
-    let (state, mut opening) = ready(position)?;
+    let state = position.state()?;
     set_variant(variant);
     let limit = Limit {
         soft: None,
@@ -297,7 +272,7 @@ pub fn plan(position: &Position, variant: Variant, tries: u64) -> Result<Vec<Com
         max_evals: tries,
         deep: None,
     };
-    let thought = think(&state, limit, &mut opening);
+    let thought = think(&state, limit);
     set_variant(Variant::Full);
     Ok(thought.commands)
 }

@@ -10,7 +10,7 @@
 
 use std::fmt::Write as _;
 
-use super::{read_bank, ready};
+use super::read_bank;
 use crate::actions::xy;
 use crate::strategy::objectives::{objectives, Kind};
 use crate::strategy::race::{race, Arrival, How};
@@ -53,8 +53,8 @@ pub fn run(args: &[String]) -> Result<String, String> {
         "name\tply\tgame_turn\tseat\tcell\tkind\tvalue\theld\tours_turns\tours_how\ttheirs_turns\ttheirs_how\tmargin\trole\n",
     );
     for position in read_bank(&text)? {
-        let (state, _) = match ready(&position) {
-            Ok(ready) => ready,
+        let state = match position.state() {
+            Ok(state) => state,
             Err(err) => {
                 eprintln!("left out: {err}");
                 continue;

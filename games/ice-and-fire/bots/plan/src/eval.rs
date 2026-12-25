@@ -63,10 +63,10 @@
 //!   we about 50%) and keeps its upkeep low. Each active cell of a side next
 //!   to an enemy cell that is one of its active towers or next to one counts
 //!   [`WALL`] more ([`wall`]).
-//! - **The opening's goal** (E073): the opening chooses its plans by the
-//!   share of the contested band they claim (cells within [`GOAL_BAND`]
-//!   rings of the frontline, `ice_and_fire_opening::solo::rings`), and the
-//!   search takes over at game turn 7 without it. Until game turn
+//! - **The opening's goal** (E073): the planned opening, which played the
+//!   first turns up to v049, chose its plans by the share of the contested
+//!   band they claim (cells within [`GOAL_BAND`] rings of the frontline,
+//!   `ice_and_fire_opening::solo::rings`); this keeps it in the search. Until game turn
 //!   [`GOAL_UNTIL`], band cells near a side's land, held by it, guarded by
 //!   its towers, and the middle chokes it holds count for it ([`goal`]).
 //! - **Both flanks** (E095): in v032's CodinGame games we hold as much land
@@ -75,7 +75,7 @@
 //!   Until game turn [`FLANK_UNTIL`], a side's active cells on its weaker
 //!   flank, up to [`FLANK_CAP`], count [`FLANK`] each for it ([`flank`]):
 //!   off, since it lost the screening at every weight tried (4, 8, 16);
-//!   E095's opening order holds both flanks instead.
+//!   E095's opening order held both flanks instead, up to v049.
 //! - **Crowded units** (E141): v038 trains about 2 more level-1 units a game
 //!   than zasmu from game turn [`SPAWN_FROM`]. [`crowd`] charges each level-1
 //!   unit of a side on its active cells [`CROWD`] for each of the side's units

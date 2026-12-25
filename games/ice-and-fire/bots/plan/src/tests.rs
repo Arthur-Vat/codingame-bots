@@ -15,12 +15,6 @@ fn eval100(state: &State, seat: usize) -> i64 {
     crate::eval::eval_with(state, seat, &[100; crate::eval::TERMS])
 }
 
-/// The bot's opening, new for each call, with narrow beams: the tests'
-/// limits have no deadline.
-fn opening() -> ice_and_fire_opening::planned::Planned {
-    crate::opening_of(2)
-}
-
 /// A limit with no deadline: only the number of plans scored ends the
 /// climbs, so a search is deterministic.
 fn evals(max_evals: u64) -> Limit {
@@ -204,7 +198,7 @@ fn every_command_is_accepted_in_order() {
     let mut checked = 0;
     for seed in 0..14 {
         for state in positions(seed, &PHASES) {
-            let thought = think(&state, evals(100), &mut opening());
+            let thought = think(&state, evals(100));
             let mut scratch = state.clone();
             for &command in &thought.commands {
                 assert!(scratch.apply(command), "seed {seed}: {command:?} refused");
@@ -237,7 +231,7 @@ fn every_action_generated_is_a_command_of_the_rules() {
 fn plays_a_chain_of_trainings_that_takes_the_enemy_hq() {
     // 25 gold pay two level 1 trainings: (11, 10), then the HQ.
     let state = position(CORRIDOR, [25, 20], &[]);
-    let thought = think(&state, evals(50), &mut opening());
+    let thought = think(&state, evals(50));
     let mut scratch = state.clone();
     for &command in &thought.commands {
         assert!(scratch.apply(command));
@@ -251,7 +245,7 @@ fn a_unit_next_to_the_enemy_hq_steps_in() {
     let mut rows = CORRIDOR;
     rows[10] = "###########O";
     let state = position(rows, [0, 20], &[(0, 1, 1, 11, 10)]);
-    let thought = think(&state, evals(50), &mut opening());
+    let thought = think(&state, evals(50));
     assert_eq!(
         thought.commands,
         vec![Command::Move {
@@ -276,7 +270,7 @@ fn does_not_play_when_the_game_is_over() {
         y: 11
     }));
     assert!(state.outcome().is_some());
-    assert!(think(&state, evals(50), &mut opening()).commands.is_empty());
+    assert!(think(&state, evals(50)).commands.is_empty());
 }
 
 #[test]
@@ -291,7 +285,7 @@ fn the_search_respects_its_deadline_on_a_heavy_position() {
             max_evals: u64::MAX,
             deep: None,
         };
-        let thought = think(&state, limit, &mut opening());
+        let thought = think(&state, limit);
         let elapsed = start.elapsed();
         // Tests run unoptimised: one try of an action may take a while, so
         // the margin is generous. The arena measures the real answers.
@@ -311,8 +305,8 @@ fn the_search_respects_its_deadline_on_a_heavy_position() {
 fn the_same_input_gives_the_same_answer() {
     for seed in 0..6 {
         for state in positions(seed, &PHASES) {
-            let a = think(&state, evals(150), &mut opening());
-            let b = think(&state, evals(150), &mut opening());
+            let a = think(&state, evals(150));
+            let b = think(&state, evals(150));
             assert_eq!(a.commands, b.commands, "seed {seed}");
             assert_eq!((a.climbs, a.evals, a.memory), (b.climbs, b.evals, b.memory));
         }
@@ -324,12 +318,12 @@ fn a_search_with_more_room_climbs_again_with_a_memory() {
     // On a middle-game position the first climb's plan gets replies, which
     // the next climb plays against.
     let state = &positions(3, &[30])[1];
-    let thought = think(state, evals(5_000), &mut opening());
+    let thought = think(state, evals(5_000));
     assert!(thought.climbs >= 2, "{} climbs", thought.climbs);
     assert!(thought.memory >= 1);
     assert!(thought.memory <= crate::search::MEMORY_CAP);
     // And a tight limit still answers, with the first climb cut short.
-    let short = think(state, evals(5), &mut opening());
+    let short = think(state, evals(5));
     assert_eq!(short.climbs, 1);
     assert_eq!(short.memory, 0);
     // E027: that plan, found as the tries ran out, gets its own replies
@@ -345,7 +339,7 @@ fn a_search_that_learns_nothing_new_climbs_from_other_first_actions() {
     // later climbs find other plans. The position is seed 2's (seed 3's
     // until E023, whose evaluation ends a climb there on an empty plan).
     let state = &positions(2, &[30])[1];
-    let thought = think(state, evals(1_000_000), &mut opening());
+    let thought = think(state, evals(1_000_000));
     assert_eq!(thought.climbs, crate::search::MAX_CLIMBS);
     assert!(thought.plans > 8, "{} plans", thought.plans);
     assert!(thought.memory <= crate::search::MEMORY_CAP);
@@ -358,8 +352,7 @@ fn a_search_that_learns_nothing_new_climbs_from_other_first_actions() {
 #[test]
 fn takes_a_cheap_gain_the_hill_climb_must_find() {
     // Room to spread and gold for trainings, the enemy near enough that the
-    // middle game has begun and the plan search plays, not the opening: the plan is not empty and
-    // spends gold on territory. Red's cells close a loop when it grows, so
+    // middle game has begun: the plan is not empty and spends gold on territory. Red's cells close a loop when it grows, so
     // a new cell adds no joint to its shape and is a strict gain with or
     // without a threat (a thin line's new cell scores 0: +4 for the cell,
     // -4 for its joint).
@@ -382,7 +375,7 @@ fn takes_a_cheap_gain_the_hill_climb_must_find() {
         &[],
     );
     assert!(ice_and_fire_opening::middle::reached(&state));
-    let thought = think(&state, evals(500), &mut opening());
+    let thought = think(&state, evals(500));
     assert!(!thought.commands.is_empty());
     assert!(thought
         .commands
@@ -413,7 +406,7 @@ const MAP: &str = "O...........\n............\n............\n............\n.....
 
 fn run(input: &str) -> Result<String, String> {
     let mut output = Vec::new();
-    crate::session::play(&|_, _| evals(40), opening(), input.as_bytes(), &mut output)?;
+    crate::session::play(&|_, _| evals(40), input.as_bytes(), &mut output)?;
     Ok(String::from_utf8(output).expect("answers are ASCII"))
 }
 
@@ -1107,7 +1100,7 @@ fn climbs_out_of_first_actions_go_on_from_the_others() {
         if state.outcome().is_some() {
             continue;
         }
-        let thought = think(&state, evals(400), &mut opening());
+        let thought = think(&state, evals(400));
         forced += thought.forced;
         let mut scratch = state.clone();
         for &command in &thought.commands {
@@ -1115,41 +1108,6 @@ fn climbs_out_of_first_actions_go_on_from_the_others() {
         }
     }
     assert!(forced > 0, "no position reached the forced climbs");
-}
-
-#[test]
-fn the_opening_builds_no_mine() {
-    // E034: on the referee's maps, both seats play the bot's turns from the
-    // start (opening then middle game, a few tries a turn); no command of
-    // a turn the opening played is a mine.
-    for seed in 1..=4 {
-        let map = generate(seed, RefereeLeague::Bronze);
-        let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
-        let mut openings = [opening(), opening()];
-        let mut opening_turns = 0;
-        for _ in 0..24 {
-            if state.outcome().is_some() {
-                break;
-            }
-            let seat = state.to_act();
-            let thought = think(&state, evals(50), &mut openings[seat]);
-            let commands = thought.commands;
-            if thought.opening {
-                opening_turns += 1;
-                assert!(
-                    !commands
-                        .iter()
-                        .any(|c| matches!(c, Command::BuildMine { .. })),
-                    "seed {seed}: the opening built a mine: {commands:?}"
-                );
-            }
-            state.play_turn(&commands);
-        }
-        assert!(
-            opening_turns >= 4,
-            "seed {seed}: {opening_turns} opening turns"
-        );
-    }
 }
 
 #[test]
@@ -1317,19 +1275,6 @@ fn no_training_is_offered_on_our_own_active_cells() {
 }
 
 #[test]
-fn the_opening_buys_units_that_pay_back_by_turn_16() {
-    use ice_and_fire_opening::econ::unit_return;
-    // E056: the opening's purchases must pay back by game turn 18 (15 in
-    // v023), by turn 16 since E189. A unit trained at game turn 4 that
-    // takes one new cell pays back by turn 16, not by turn 15; one trained
-    // at turn 6 does not by turn 16.
-    assert_eq!(crate::OPENING_HORIZON, 16);
-    assert!(unit_return(16 - 4, 1) > 0);
-    assert!(unit_return(15 - 4, 1) <= 0);
-    assert!(unit_return(16 - 6, 1) <= 0);
-}
-
-#[test]
 fn a_safe_mine_counts_more_early_in_the_middle_game() {
     use crate::eval::{threatened, EARLY_MINE_BONUS, EARLY_MINE_PER_CELLS, EARLY_MINE_TURN};
     // E058: until game turn 15 a safe mine counts 6 more than E033's bonus,
@@ -1398,90 +1343,50 @@ fn a_unit_far_from_land_to_take_costs_its_side() {
 }
 
 #[test]
-fn the_search_takes_over_when_the_opening_would_keep_its_gold() {
-    use crate::search::{HANDOVER_GOLD, HANDOVER_IDLE, HANDOVER_IDLE_FROM};
-    // E067: on the referee's maps, from the hand-over's first turn, no turn
-    // that the opening played keeps the gold of a training without buying,
-    // and once the search has played, the opening never plays again.
-    if !HANDOVER_IDLE {
-        return;
-    }
-    let mut handed = 0;
-    for seed in 1..=6 {
+fn the_first_turn_is_searched_within_its_time() {
+    // E221: the first turn's 800 ms go to the search, on the clock.
+    for seed in 1..=2 {
         let map = generate(seed, RefereeLeague::Bronze);
         let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
-        let mut openings = [opening(), opening()];
-        let mut searched = [false; 2];
-        for _ in 0..24 {
-            if state.outcome().is_some() {
-                break;
-            }
-            let seat = state.to_act();
-            let thought = think(&state, evals(50), &mut openings[seat]);
-            let buys = thought.commands.iter().any(|c| {
-                matches!(
-                    c,
-                    Command::Train { .. } | Command::BuildMine { .. } | Command::BuildTower { .. }
-                )
-            });
-            if thought.opening {
-                assert!(!searched[seat], "seed {seed}: the opening played again");
-                let rich = state.gold(seat) >= HANDOVER_GOLD;
-                let late = state.game_turn() >= HANDOVER_IDLE_FROM;
-                assert!(buys || !rich || !late, "seed {seed}: gold kept");
-            } else {
-                if !searched[seat] && !crate::tests::middle(&state) {
-                    handed += 1;
-                }
-                searched[seat] = true;
+        for ply in 0..2 {
+            let start = Instant::now();
+            let limit = crate::limit(start, 1);
+            let budget = limit.hard.unwrap() - start;
+            let thought = think(&state, limit);
+            let elapsed = start.elapsed();
+            // The margin of `the_search_respects_its_deadline_on_a_heavy_position`.
+            assert!(
+                elapsed < budget + Duration::from_millis(150),
+                "seed {seed}, ply {ply}: {elapsed:?}"
+            );
+            assert!(thought.evals > 0 && !thought.commands.is_empty());
+            let mut scratch = state.clone();
+            for &command in &thought.commands {
+                assert!(scratch.apply(command), "{command:?} refused");
             }
             state.play_turn(&thought.commands);
         }
     }
-    assert!(handed > 0, "no hand-over before the middle game");
-}
-
-/// Whether the middle game has begun for the player to act.
-fn middle(state: &State) -> bool {
-    ice_and_fire_opening::middle::reached(state)
 }
 
 #[test]
-fn the_search_plays_from_game_turn_four() {
-    use crate::search::HANDOVER_TURN;
-    // E067: on the referee's maps the opening plays no turn from game turn
-    // 7 on (6 since E189, 4 since E220), even before the middle game, and every
-    // earlier turn of the opening's while it has not ended; some game reaches
-    // turn 4 before its middle game, so the rule does change who plays.
-    assert_eq!(HANDOVER_TURN, Some(4));
-    let mut handed = 0;
+fn the_search_plays_from_the_first_turn() {
+    // E221: no planned opening is left (it played until game turn 3 since
+    // E220): on the referee's maps both sides' first turns are searched, and
+    // something is played on each.
     for seed in 1..=6 {
         let map = generate(seed, RefereeLeague::Bronze);
         let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
-        let mut openings = [opening(), opening()];
-        let mut searched = [false; 2];
-        for _ in 0..24 {
-            if state.outcome().is_some() {
-                break;
-            }
-            let seat = state.to_act();
-            let early = state.game_turn() < 4;
-            let before_middle = !middle(&state);
-            let thought = think(&state, evals(50), &mut openings[seat]);
-            if thought.opening {
-                assert!(early, "seed {seed}: the opening played turn 4 or later");
-                assert!(!searched[seat], "seed {seed}: the opening played again");
-            } else {
-                if !searched[seat] && before_middle {
-                    assert!(!early, "seed {seed}: the search played too soon");
-                    handed += 1;
-                }
-                searched[seat] = true;
-            }
+        for ply in 0..6 {
+            let thought = think(&state, evals(50));
+            assert!(thought.evals > 0, "seed {seed}, ply {ply}: no search");
+            assert!(
+                !thought.commands.is_empty(),
+                "seed {seed}, ply {ply}: nothing played"
+            );
             state.play_turn(&thought.commands);
         }
     }
-    assert!(handed > 0, "no hand-over before the middle game");
 }
 
 #[test]
@@ -1523,10 +1428,7 @@ fn the_strike_reserve_keeps_a_strike_affordable_next_turn() {
         if state.outcome().is_some() || !strike_reserve(&state) {
             continue;
         }
-        let thought = think(&state, evals(300), &mut opening());
-        if thought.opening {
-            continue;
-        }
+        let thought = think(&state, evals(300));
         let mut end = state.clone();
         for &command in &thought.commands {
             assert!(end.apply(command), "{command:?} refused");

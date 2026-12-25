@@ -765,9 +765,7 @@ fn the_search_plays_a_guide_that_starts_its_first_climb() {
         max_evals: 200,
         deep: None,
     };
-    let mut opening = crate::opening_of(2);
-    opening.end();
-    let thought = think_with(&state, limit, &mut opening, Some(layer));
+    let thought = think_with(&state, limit, Some(layer));
     // The first climb starts with the guide; a later plan with the same
     // step (offered as a piece at every step) may come first on a tie.
     assert!(thought.climbs >= 1);

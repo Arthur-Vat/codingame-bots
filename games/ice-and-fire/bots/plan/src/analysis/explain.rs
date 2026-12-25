@@ -1,5 +1,5 @@
 //! `explain --positions FILE [--tries N] [--cell X,Y]`: for each position,
-//! the search's plan (at `--tries` tries, its opening over), and for each
+//! the search's plan (at `--tries` tries), and for each
 //! level-1 training of the plan (or only the one on `--cell`), what the
 //! hand-made evaluation (not the network that plays since E218) gains by it: the plan's end state against the same plan
 //! without that training, each term of the evaluation (`eval::terms`), at
@@ -12,7 +12,7 @@ use std::fmt::Write as _;
 
 use ice_and_fire_engine::{answer_line, Command, State};
 
-use super::{read_bank, ready};
+use super::read_bank;
 use crate::eval::{
     debt, eval, exposed, goal, idle, mines, movers_from, shape, standing, strong_units, voronoi,
     wall, MARGIN_MOVER_LEVEL, THREAT_QUARTERS,
@@ -41,9 +41,7 @@ fn after(state: &State, plan: &[Command], answer: bool, tries: u64) -> State {
     }
     s.end_turn();
     if s.outcome().is_none() {
-        let mut opening = crate::opening();
-        opening.end();
-        for c in think(&s, limit(tries), &mut opening).commands {
+        for c in think(&s, limit(tries)).commands {
             s.apply(c);
         }
         s.end_turn();
@@ -84,15 +82,15 @@ pub fn run(args: &[String]) -> Result<String, String> {
     let mut out = String::new();
     let mut header = false;
     for position in read_bank(&text)? {
-        let (state, mut opening) = match ready(&position) {
-            Ok(ready) => ready,
+        let state = match position.state() {
+            Ok(state) => state,
             Err(err) => {
                 eprintln!("left out: {err}");
                 continue;
             }
         };
         let seat = state.to_act();
-        let plan = think(&state, limit(tries), &mut opening).commands;
+        let plan = think(&state, limit(tries)).commands;
         for (i, command) in plan.iter().enumerate() {
             let Command::Train { level: 1, x, y } = *command else {
                 continue;

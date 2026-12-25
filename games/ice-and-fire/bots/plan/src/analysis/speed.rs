@@ -15,7 +15,7 @@ use std::time::Instant;
 
 use ice_and_fire_engine::answer_line;
 
-use super::{read_bank, ready, Position};
+use super::{read_bank, Position};
 use crate::search::{think, Limit};
 
 /// What the search did on one position.
@@ -35,7 +35,7 @@ pub struct Timed {
 pub fn time(position: &Position, tries: u64, reps: u32) -> Result<Timed, String> {
     let mut best: Option<Timed> = None;
     for _ in 0..reps.max(1) {
-        let (state, mut opening) = ready(position)?;
+        let state = position.state()?;
         let limit = Limit {
             soft: None,
             hard: None,
@@ -43,7 +43,7 @@ pub fn time(position: &Position, tries: u64, reps: u32) -> Result<Timed, String>
             deep: None,
         };
         let start = Instant::now();
-        let thought = think(&state, limit, &mut opening);
+        let thought = think(&state, limit);
         let micros = start.elapsed().as_secs_f64() * 1e6;
         if best.as_ref().is_none_or(|b| micros < b.micros) {
             best = Some(Timed {

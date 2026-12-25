@@ -145,6 +145,9 @@ On #527 at `5032807` (run 51604206951): accepted against v048 after 160 pairs,
 +119.6 [+83.9, +158.0], 213 wins and 107 losses, no fault. An SPRT that ends
 early overstates the gain; the 8,000 pairs above are the better measure.
 
+Played again at `4ea2cc9`, once E219 was merged and `main` taken in (run
+51625152671): accepted after 160 pairs, +137.0 [+100.1, +177.0], no fault.
+
 Six test games on CodinGame before the submission: 4 won (1 of 2 against
 zasmu, 1 of 2 against Yizhi1026, 2 of 2 against FrancoisB), no timeout.
 

@@ -155,7 +155,9 @@ struct Last {
 }
 
 /// The slots of [`LASTS`] for each side to act: one a reply of the memory,
-/// whose leaves differ by our plan's changes alone, the last for the others.
+/// whose leaves differ by our plan's changes alone, the last for the others:
+/// the replies past it too, since the memory holds 20 (E221), which costs time
+/// only.
 const PLACES: usize = 16;
 
 /// The slots of [`SCORES`], a power of two.

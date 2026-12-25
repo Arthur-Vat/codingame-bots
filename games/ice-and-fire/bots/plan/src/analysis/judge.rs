@@ -3,8 +3,7 @@
 //! the search scores a candidate plan (`search::judge`).
 //!
 //! The search runs as the bot's does, with `--tries` tries and no deadline,
-//! so a run repeats on any machine, and with the opening over (as `bank`
-//! and `speed` have it: `ready`). One line a position:
+//! so a run repeats on any machine. One line a position:
 //!
 //! ```text
 //! NAME<TAB>PLY<TAB>ours=COMMANDS<TAB>ours_score=N<TAB>played_score=N<TAB>same=yes|first|no
@@ -21,7 +20,7 @@ use std::fmt::Write as _;
 use ice_and_fire_engine::{answer_line, Command};
 use ice_and_fire_tactics::eval::WIN;
 
-use super::{read_bank, ready, Position};
+use super::{read_bank, Position};
 use crate::net::score;
 use crate::search::judge::{set_played, take};
 use crate::search::{think, Limit};
@@ -93,7 +92,7 @@ pub struct Judgement {
 
 /// Judges `position` with `tries` tries.
 pub fn judge(position: &Position, tries: u64) -> Result<Judgement, String> {
-    let (state, mut opening) = ready(position)?;
+    let state = position.state()?;
     let played = position.played.as_deref().map(commands_of);
     set_played(played.clone());
     let limit = Limit {
@@ -102,7 +101,7 @@ pub fn judge(position: &Position, tries: u64) -> Result<Judgement, String> {
         max_evals: tries,
         deep: None,
     };
-    let thought = think(&state, limit, &mut opening);
+    let thought = think(&state, limit);
     let (ours_score, played_score) = match take() {
         Some(judged) => (judged.ours, judged.played),
         // The search stopped before its final choice: a lethal plan, which
