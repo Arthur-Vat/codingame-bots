@@ -389,7 +389,10 @@ impl<const H: usize> Pass<H> {
             add(&mut sums[1], 1.0, &cells[mirror(cell)]);
         });
         for (first, sums) in self.first.iter_mut().zip(&sums) {
-            add_eight(first, sums, factors.each_ref());
+            let eights = factors.as_chunks::<8>().0;
+            for (sums, factors) in sums.as_chunks::<8>().0.iter().zip(eights) {
+                add_eight(first, sums, factors.each_ref());
+            }
         }
         self.sums[plane] = sums;
     }
