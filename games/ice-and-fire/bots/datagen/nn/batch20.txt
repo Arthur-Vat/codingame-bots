@@ -1,0 +1,8 @@
+runs=51714087674 arch=bits ev=0 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=200 h=64 lr=0.003 ema=0.9995 seed=1
+runs=51714087674 arch=bits ev=0 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=200 h=64 lr=0.001 ema=0.9999 lrend=0.1 init=games/ice-and-fire/bots/datagen/nn/n18_2.npz
+runs=51714087674,51674156736,51606075449 arch=bits ev=0 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=200 h=64 lr=0.001 ema=0.9999 lrend=0.1 init=games/ice-and-fire/bots/datagen/nn/n18_2.npz
+runs=51714087674,51674156736 arch=bits ev=0 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=200 h=64 lr=0.003 ema=0.9995 seed=2
+runs=51714087674,51674156736 arch=bits ev=0 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=200 h=64 lr=0.001 ema=0.9999 lrend=0.1 init=games/ice-and-fire/bots/datagen/nn/n19_1.npz
+runs=51714087674,51674156736 arch=bits ev=0 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=200 h=128 lr=0.003 ema=0.9995 seed=1
+runs=51714087674,51674156736 arch=bits ev=0 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=200 h=128 lr=0.003 ema=0.9995 seed=2
+runs=51714087674,51674156736,51606075449 arch=bits ev=0 d=32 r=8 drop=1 b=4096 rt=3 rhi=99 lo=1 steps=110000 rk=0.2 minutes=200 h=128 lr=0.001 ema=0.9999 lrend=0.1 init=games/ice-and-fire/bots/datagen/nn/n19_2.npz
