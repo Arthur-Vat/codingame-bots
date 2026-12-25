@@ -277,6 +277,39 @@ The error on the results, over that of wb1 (0.4529 on n0, 0.4535 on n40): 48 pai
 
 Under test in games, over v052 on the same maps, with k6 and k7: h6 and h7 with 18% of the time in the short games instead of 32%.
 
+## Other ways to climb
+
+The owner asked (2026-12-25) whether something other than a greedy climb would do better. Measured before any game: on 75 positions from turn 6 of six recorded games, each way gets the same time and the same replies (those the turn's search found); the score is the plan's worst reply, differences cut at 60 points.
+
+| Way, 12 ms | Points over today's [95%] |
+|---|---|
+| Beam search, 4 partial plans, then 8 | -8.1 ± 4.9 |
+| Simulated annealing (add, remove, exchange) | -7.2 ± 4.9 |
+| Restarts alone, no mending | -5.5 ± 3.3 |
+| Two good plans joined, one climb in two | about -3 |
+| Mending, then one to three commands out at random, from the 2 best plans | +2.0 ± 1.8 (better in 19%, worse in 4%) |
+
+Today's way ends about 10 points under the best plan known (8 with 36 ms: it runs out of first actions and of commands to take out, and stops). E127 had found better-scored plans the same way with no gain in games: they beat the few replies known. The short games now search the opponent's turn after the plans they compare.
+
+**The worst reply alone hides half answers:** with two threats as bad, answering one gains nothing. A climb on the worst reply softened (`-s ln sum exp(-v / s)`, which still stops early) over today's, the plan's score being its worst reply, then its worst with a fresh search of replies:
+
+| Softened over | 5 ms | 5 ms, fresh replies | 12 ms | 12 ms, fresh replies |
+|---|---|---|---|---|
+| 2 points | +6.1 ± 4.1 | +3.9 ± 4.7 | -1.3 ± 2.4 | -0.3 ± 3.4 |
+| 5 points | +4.9 ± 3.0 | +3.7 ± 4.3 | -0.8 ± 2.5 | +1.6 ± 3.2 |
+| 10 points | +5.9 ± 3.7 | +4.0 ± 4.5 | +0.9 ± 3.0 | +0.7 ± 3.2 |
+| 20 points | +0.2 ± 4.5 | +1.4 ± 5.0 | -1.6 ± 2.2 | +3.3 ± 3.3 |
+
+It helps where the time is short, as in the searches of the short games (about 2.4 ms each).
+
+**The opponent's cuts ranked by the networks** instead of the formula: of 60 turns with cuts, the worst of 12 cuts is worse than every reply found today in 2%. The opponent's climbs find them already. Dropped.
+
+**The plans that the short games compare are nearly the same:** at the median the second differs from the first by one command exchanged, and in 40 to 50% of the turns both others do.
+
+Under test in games, over v052, from h1: f3 and f5 (each plan compared differs from the better ones by 3, or 5, commands of one or the other), r2 (random removals, and up to 400 climbs instead of 56), s6 (softened over 6 points), s6r (both).
+
+**Two networks of 512 units that see both sides** (run 51831245585) ran out of their time at 88,000 of 110,000 steps and left nothing; not run again, since 1,024 units of one side tell little more than 256 of both.
+
 ## The losses of v052 on CodinGame
 
 `codingame-surprise` on the 160 ranking games, judged by v052's own search: 143 of 1,786 normal plies (8.0%) end 50 points or more below the worst reply modeled, 39 (2.2%) lose ten cells or more as foreseen, 2 threats on our HQ were not foreseen. The scale of the score changed with the networks, so the row does not compare with those of older releases.
