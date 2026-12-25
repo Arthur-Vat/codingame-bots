@@ -66,6 +66,11 @@ const POINTS: f32 = 80.0;
 /// network's score ([`eval_beside`]); 0 for none (v047, v048).
 const HAND: i64 = 40;
 
+/// Added to a number and taken away again, rounds it to a multiple of 1/128.
+/// The units' values and the second layer's weights, of multiples of 1/1024,
+/// are so coarse that its sums are exact, whichever units changed before.
+const ROUND: f32 = 98_304.0;
+
 /// The weights of a cell of a bitboard for the first layer's pairs, aligned
 /// so that SSE2 adds them straight from memory.
 #[derive(Clone, Copy)]
@@ -197,7 +202,10 @@ impl<const H: usize> Net<H> {
         let ones: [f32; H] = std::array::from_fn(|i| ONE * 0.5f32.powi(halvings[i] as i32));
         let of_plane = reader.rows(PLANES * RANKS, H);
         let of_cell = reader.rows(RANKS, CELLS);
-        let dense = reader.rows(H, 2 * DENSE);
+        let mut dense = reader.rows(H, 2 * DENSE);
+        for weight in &mut dense {
+            *weight = (*weight * 1024.0).round() / 1024.0;
+        }
         let dense_numbers = reader.rows(GLOBALS, DENSE);
         let globals = reader.rows(GLOBALS, H);
         let base = reader.rows(1, H);
@@ -241,12 +249,17 @@ struct Last<const H: usize> {
     planes: [Bits; PLANES],
     /// The units', then their twins'.
     sums: [[i16; H]; 2],
+    /// The values of both, and what the second layer sums from them.
+    units: [[f32; H]; 2],
+    dense: [Sums; 2],
 }
 
 impl<const H: usize> Last<H> {
     const NONE: Last<H> = Last {
         planes: [Bits::EMPTY; PLANES],
         sums: [[0; H]; 2],
+        units: [[0.0; H]; 2],
+        dense: [[[0.0; 4]; DENSE / 4]; 2],
     };
 }
 
@@ -502,23 +515,34 @@ impl<const H: usize> Net<H> {
         for (number, row) in numbers.iter().zip(&self.dense_numbers) {
             shared = add_input(shared, *number, row);
         }
-        // The second layer's units, then their twins.
-        let mut dense = [shared; 2];
-        for (side, sums) in last.sums.iter().enumerate() {
-            let [mut own, mut twins] = [dense[side], dense[1 - side]];
-            let units = sums.iter().zip(&self.steps).zip(&base);
-            for (((sum, step), base), [same, across]) in units.zip(&self.dense) {
-                let unit = (f32::from(*sum) * step + base).clamp(0.0, 1.0);
-                own = add_input(own, unit, same);
-                twins = add_input(twins, unit, across);
+        // The second layer's units, then their twins, change with those of the
+        // first, few of which do: most stay at 0 or 1.
+        for side in 0..2 {
+            let units: [f32; H] = std::array::from_fn(|i| {
+                let unit = f32::from(last.sums[side][i]) * self.steps[i] + base[i];
+                unit.clamp(0.0, 1.0) + ROUND - ROUND
+            });
+            let [mut own, mut twins] = [last.dense[side], last.dense[1 - side]];
+            let four = units.as_chunks::<4>().0.iter();
+            for (at, (new, old)) in four.zip(last.units[side].as_chunks::<4>().0).enumerate() {
+                if new.map(f32::to_bits) != old.map(f32::to_bits) {
+                    for i in 0..4 {
+                        let [same, across] = &self.dense[4 * at + i];
+                        if new[i] != old[i] {
+                            own = add_input(own, new[i] - old[i], same);
+                            twins = add_input(twins, new[i] - old[i], across);
+                        }
+                    }
+                }
             }
-            (dense[side], dense[1 - side]) = (own, twins);
+            (last.dense[side], last.dense[1 - side]) = (own, twins);
+            last.units[side] = units;
         }
         let mut output = 0f32;
-        for units in dense {
-            for (four, weights) in units.iter().zip(&self.out) {
-                for (unit, weight) in four.iter().zip(weights) {
-                    output += unit.max(0.0) * weight;
+        for units in &last.dense {
+            for ((four, given), weights) in units.iter().zip(&shared).zip(&self.out) {
+                for ((unit, given), weight) in four.iter().zip(given).zip(weights) {
+                    output += (unit + given).max(0.0) * weight;
                 }
             }
         }

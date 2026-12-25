@@ -275,6 +275,27 @@ fn the_training_reads_what_the_network_reads() {
     assert!(blue > 10, "{blue}");
 }
 
+/// The second layer's sums, kept from position to position, are those that a
+/// network which saw nothing before finds: none of it is rounded away.
+#[test]
+fn the_second_layer_s_sums_are_exact() {
+    NET.with(|(net, _)| {
+        let mut lasts = [Last::NONE; 2];
+        for state in games() {
+            let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
+            let me = state.to_act();
+            let (margins, reaches) = margins_and_reaches(&state);
+            let planes = planes(&state, reaches);
+            let numbers = globals(&state, margins, reaches);
+            let seen = (&planes, &numbers);
+            let kept = net.output(&mut lasts[me], seen, (me, at));
+            let mut fresh = Last::NONE;
+            assert_eq!(net.output(&mut fresh, seen, (me, at)), kept);
+            assert_eq!(fresh.dense, lasts[me].dense);
+        }
+    });
+}
+
 /// A network of the training, once packed, gives here the output it has there.
 #[cfg(feature = "analysis")]
 #[test]
