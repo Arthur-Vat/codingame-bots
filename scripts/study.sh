@@ -399,6 +399,10 @@ run() {
       "$work/convert" "$old" "$work/data/$(tr / - <<<"${old#"$work/old/"}")"
       rm "$old"
     done < <(find "$work/old" -name 'data-*.bin' | sort)
+    # Those of the study `playouts`, already in the trainer's format.
+    while read -r old; do
+      mv "$old" "$work/data/$(tr / - <<<"${old#"$work/old/"}")"
+    done < <(find "$work/old" -name 'playouts-*.bin' | sort)
     du -sh "$work/data" && df -h .
     if [[ -n $FIT_INIT ]]; then
       fetch_net "$FIT_INIT" "$work/nets/init.net"
