@@ -153,7 +153,7 @@ fn a_weight_out_of_range_is_an_error() {
     assert_eq!(part(&mut [60.0], 1, &[9], &mut out), Ok(()));
 }
 
-/// Units that stay at 0 or at 1, the three made here and seven others of this
+/// Units that stay at 0 or at 1, the three made here and six others of this
 /// random network, are left out, and the output stays the same.
 #[test]
 fn units_that_never_change_are_left_out() {
@@ -164,11 +164,11 @@ fn units_that_never_change_are_left_out() {
         net.values[shape.base + k] = base;
     }
     let mut pruned = net.clone();
-    let kept = prune(&mut pruned, &records, 22);
-    assert_eq!(kept.len(), 22);
+    let kept = prune(&mut pruned, &records, 23);
+    assert_eq!(kept.len(), 23);
     assert!([3, 17, 30].iter().all(|k| !kept.contains(k)));
-    assert!(blur(&net, &pruned, &records) < 0.001);
-    // Two more are not free.
-    prune(&mut pruned, &records, 20);
+    assert!(blur(&net, &pruned, &records) < 0.0001);
+    // The next ones are not free.
+    prune(&mut pruned, &records, 21);
     assert!(blur(&net, &pruned, &records) > 0.001);
 }
