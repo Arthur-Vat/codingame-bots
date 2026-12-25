@@ -244,6 +244,39 @@ each reply was still played to find it. It is now remembered by the plan's end a
 reply (variant `rated`): 7.9% fewer instructions at 4,000 tries, and the same moves in 16
 games with exact scores.
 
+## The taught network with two others
+
+Three networks asked lazily, the wide n19_4, the taught n19_5 and n18_2:
+
+| Variant | Elo over v050 [95%] | Pairs | Run |
+|---|---|---|---|
+| m3t | +70.6 [+59.9, +81.5] | 2,000 | 51731690704 |
+| m3r: m3t with the scores remembered by plan and reply, and the early share doubled | +83.1 [+74.3, +92.0] | 3,000 | 51733512352 |
+
+The nine terms of the hand-made evaluation that earned nothing are now in `eval/whole.rs`,
+for the analysis tools only.
+
+## Which actions the climbs try
+
+On 60 positions of the speed bank, at 5,000 tries: 68% of the tries are the opponent's, in
+the climbs that look for its replies. 48% of those are actions the climb has not tried yet,
+of which 3.6% are chosen. As the first action of a climb, some kinds nearly never are:
+
+| New action of the opponent, turns 10 to 14 | Tries | Chosen first |
+|---|---|---|
+| Level 1 trained on neutral land | 30,153 | 0.03% |
+| Level-1 unit moved to a cell of its own | 26,987 | 0.45% |
+| Tower | 11,711 | 0.41% |
+| Level-1 unit moved to neutral land | 13,864 | 6.7% |
+| Level 1 on the other's land | 2,472 | 3.0% |
+
+Tried after all others (variant `later`), with the confirming pass leaving out actions
+whose last gain is below -40 (chosen 0.3% of the time), the opponent makes 32% fewer
+tries. The time a climb takes falls less, by about 8%: most of it goes to rating each
+better plan of ours against the 14 replies remembered. Leaving out the replies far from
+the worst is no shortcut: with those more than 40 points above it left out, the worst
+one is missed in 17% of the plans.
+
 ## What limits the network
 
 - **Not the number of positions.** Run 51606075449 holds about 41 million, in 2.8
