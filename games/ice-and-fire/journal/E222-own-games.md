@@ -148,6 +148,8 @@ The error on the pairs of plans, as above:
 |---|---|---|---|
 | n19_0 | 0.4616 | 0.4624 | 128 units, one run of playouts; its 64-unit twin n18_0 has 0.4610 and 0.4616 |
 | n19_1 | 0.4599 | 0.4618 | 64 units, one run of playouts, another seed |
+| n19_3 | 0.4613 | 0.4625 | 64 units, one run of playouts, a third seed |
+| n19_4 | 0.4620 | 0.4625 | 128 units with one in five left out at random (the owner's idea), one run; its twin without is n19_0 |
 | n19_2 | 0.4593 | 0.4604 | 128 units, two runs of playouts; its 64-unit twin n18_7 has 0.4604 and 0.4615 |
 | n18_2+n19_2 | 0.4575 | 0.4582 | the lowest mean so far; n16_2+n18_2 has 0.4581 and 0.4585 |
 
@@ -166,8 +168,31 @@ result so far, but not one that can be told from t2's.
 of them silent. Each network at its own width plays the same games (12 games, the same
 weights), with 3% fewer instructions and a file 1,500 characters smaller. Weights
 packed in steps about three times as large cost the wide network nothing on a sample of positions
-(loss 0.4326 against 0.4324) and save 6,900 characters. Variant `m3`, n19_2+n18_2+n19_1:
-99,111 characters.
+(loss 0.4326 against 0.4324) and save 6,900 characters. Variant `m3`, n19_2+n18_2+n19_1
+in 99,111 characters: +55.2 [+46.7, +63.8] (run 51722270902, 3,000 pairs). A third
+network adds nothing again: the mean is worth about +55, whatever is averaged.
+
+## The other networks asked only when the first is not sure
+
+The search only needs to know whether a plan is better than the best so far. After
+each reply, the smaller network is asked first; when its score, corrected by the gap
+between it and the mean at the last leaf of the same reply, is more than `SURE` points
+out of the bounds, the others are not asked. The plans kept, and the last comparisons
+between plans, still have the exact mean. At 600 tries on 16 positions of the speed
+bank, with n18_2 and n19_2 packed small (`m2`):
+
+| `SURE` | Leaves where the wide network is spared | Instructions |
+|---|---|---|
+| none (`m2`) | 0% | 100% |
+| 40, no correction | 50% | 90.5% |
+| 30 | 57% | 93.8% |
+| 20 | 63% | 90.4% |
+| 10 | 72% | 88.1% |
+
+The searches differ, so that the instructions compare only roughly. Corrected, the
+guess is within 5 points of the mean half of the time and within 18 nine times in ten.
+The gap and the scores kept are forgotten at each turn, so that an answer depends on
+its position alone (a test holds that).
 
 ## What limits the network
 
