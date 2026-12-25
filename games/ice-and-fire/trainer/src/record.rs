@@ -88,6 +88,23 @@ impl Record {
         Record { boards, ..*self }
     }
 
+    /// The same position as the other side sees it, the map turned so that its
+    /// own HQ is where the side to act has its own here. Its score, its result
+    /// and what its HQ risks stay those of the side to act.
+    pub fn exchanged(&self) -> Record {
+        let [valid, spots, ox, oy, active, b0, b1, b2, rx, ry] = self.boards.map(|mut board| {
+            board.reverse();
+            board.map(u8::reverse_bits)
+        });
+        let [gx, gy, ix, iy, mx, my, cx, cy] = self.numbers;
+        Record {
+            boards: [valid, spots, oy, ox, active, b0, b1, b2, ry, rx],
+            numbers: [gy, gx, iy, ix, my, mx, cy, cx],
+            flags: self.flags ^ flag::BLUE,
+            ..*self
+        }
+    }
+
     /// The record of `state`, the start of a turn, without a result yet.
     pub fn new(state: &State, known: &Known, score: i64, start: u32) -> Record {
         let me = state.to_act();

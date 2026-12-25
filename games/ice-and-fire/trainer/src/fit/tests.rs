@@ -14,9 +14,16 @@ fn settings(threads: usize) -> Settings {
 #[test]
 fn a_training_learns_the_same_each_time() {
     let records = samples::records(4000, 8);
-    let start = Weights::random(64, 9);
+    let start = Weights::random(64, 9, Kind::default());
     let (_, aside) = split(&records);
-    let before = measure(&start.values, (64, false), &records, None, &aside, 2);
+    let before = measure(
+        &start.values,
+        (64, Kind::default()),
+        &records,
+        None,
+        &aside,
+        2,
+    );
     let mut lines = Vec::new();
     let run = |say: &mut dyn FnMut(&str)| {
         train(start.clone(), &records, None, &settings(2), say).expect("enough positions")
@@ -31,9 +38,16 @@ fn a_training_learns_the_same_each_time() {
 #[test]
 fn a_short_training_forgets_its_random_start() {
     let records = samples::records(4000, 16);
-    let start = Weights::random(64, 17);
+    let start = Weights::random(64, 17, Kind::default());
     let (_, aside) = split(&records);
-    let before = measure(&start.values, (64, false), &records, None, &aside, 2);
+    let before = measure(
+        &start.values,
+        (64, Kind::default()),
+        &records,
+        None,
+        &aside,
+        2,
+    );
     let settings = Settings {
         mean: 0.9995,
         ..settings(2)
@@ -45,13 +59,24 @@ fn a_short_training_forgets_its_random_start() {
 #[test]
 fn a_network_learns_its_teachers_mean() {
     let records = samples::records(4000, 10);
-    let teachers = [Weights::random(64, 11), Weights::random(128, 12)].map(Teacher::Twins);
+    let teachers = [
+        Weights::random(64, 11, Kind::default()),
+        Weights::random(128, 12, Kind::default()),
+    ]
+    .map(Teacher::Twins);
     let aims = taught(&records, &teachers, 3);
     let mean = |i: usize| (teachers[0].output(&records[i]) + teachers[1].output(&records[i])) / 2.0;
     assert!((0..100).all(|i| (aims[i] - mean(i)).abs() < 1e-6));
-    let start = Weights::random(64, 13);
+    let start = Weights::random(64, 13, Kind::default());
     let (_, aside) = split(&records);
-    let before = measure(&start.values, (64, false), &records, Some(&aims), &aside, 1);
+    let before = measure(
+        &start.values,
+        (64, Kind::default()),
+        &records,
+        Some(&aims),
+        &aside,
+        1,
+    );
     let (_, after) =
         train(start, &records, Some(&aims), &settings(2), |_| ()).expect("enough positions");
     let points = |measure: Measure| measure.from_teachers.expect("teachers");
@@ -176,7 +201,7 @@ fn the_weights_that_predict_the_land_are_dropped() {
         land: 3.0,
         ..Settings::default()
     };
-    let start = Weights::random(64, 1);
+    let start = Weights::random(64, 1, Kind::default());
     let size = start.values.len();
     let (with, _) = train(start.clone(), &records, None, &settings, |_| ()).expect("positions");
     assert_eq!(with.values.len(), size);

@@ -104,7 +104,10 @@ fn a_reader_reads_the_numbers_written() {
 #[test]
 fn the_module_holds_the_rounded_networks() {
     let records = samples::records(500, 16);
-    let nets = [Weights::random(128, 17), Weights::random(64, 18)];
+    let nets = [
+        Weights::random(128, 17, Kind::default()),
+        Weights::random(64, 18, Kind::default()),
+    ];
     let mut writer = Writer::default();
     let mut rounded = Vec::new();
     for net in &nets {
@@ -158,7 +161,7 @@ fn a_weight_out_of_range_is_an_error() {
 #[test]
 fn units_that_never_change_are_left_out() {
     let records = samples::records(200, 19);
-    let mut net = Weights::random(64, 20);
+    let mut net = Weights::random(64, 20, Kind::default());
     let shape = Shape::new(PAIRS * 2);
     for (k, base) in [(3, 50.0), (17, -50.0), (30, 50.0)] {
         net.values[shape.base + k] = base;

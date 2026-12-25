@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use clap::{Args, Parser, Subcommand};
 use ice_and_fire_trainer::fit::{self, Settings};
-use ice_and_fire_trainer::net::Weights;
+use ice_and_fire_trainer::net::{Kind, Weights};
 use ice_and_fire_trainer::pack;
 
 #[derive(Parser)]
@@ -58,6 +58,9 @@ struct Fit {
     /// The units of the first layer are squared.
     #[arg(long, action = clap::ArgAction::Set, default_value_t = false, conflicts_with = "init")]
     squared: bool,
+    /// The first layer sees the position from both sides, with the same weights.
+    #[arg(long, action = clap::ArgAction::Set, default_value_t = false, conflicts_with = "init")]
+    both: bool,
     /// The share, beside the score's loss, of that of the land each area's side
     /// wins or loses a few turns later, which only the training predicts.
     #[arg(long, default_value_t = Settings::default().land)]
@@ -168,12 +171,17 @@ fn fit(args: Fit) -> Result<(), String> {
         threads,
         ..Settings::default()
     };
-    let mut start = match &args.init {
+    let kind = Kind {
+        squared: args.squared,
+        both: args.both,
+    };
+    let start = match &args.init {
         Some(path) => Weights::load(path)?,
-        None if [64, 128, 256, 512].contains(&args.units) => Weights::random(args.units, args.seed),
+        None if [64, 128, 256, 512].contains(&args.units) => {
+            Weights::random(args.units, args.seed, kind)
+        }
         None => return Err(format!("--units {}: 64, 128, 256 or 512", args.units)),
     };
-    start.squared |= args.squared;
     let teachers = args
         .teach
         .iter()

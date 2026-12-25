@@ -262,7 +262,7 @@ fit_line() {
     --turns) [[ $value =~ ^[1-9][0-9]?-[1-9][0-9]?$ ]] || die "$at: --turns must be FIRST-LAST" ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
     --beside | --leak | --decay | --later | --land) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
-    --squared) [[ $value =~ ^(true|false)$ ]] || die "$at: --squared must be true or false" ;;
+    --squared | --both) [[ $value =~ ^(true|false)$ ]] || die "$at: $flag must be true or false" ;;
     --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
     --init)
       [[ $value =~ ^$net$ ]] || die "$at: --init must be RUN/SHARD"
