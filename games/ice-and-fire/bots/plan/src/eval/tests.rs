@@ -8,11 +8,13 @@ use super::whole::{eval_with, strong_units, WIN_FIRST};
 use super::TERMS;
 use crate::tests::{position, position_at, position_with_spots, CORRIDOR, FAR};
 
+#[cfg(feature = "analysis")]
 /// The shared evaluation as the bot reads it: its margins count the moves
 /// of the units of at least `MARGIN_MOVER_LEVEL` (E043), and the standing
 /// threat on each HQ (E042) is added.
 fn bot_shared(state: &State, seat: usize) -> i64 {
-    use crate::eval::{standing, MARGIN_MOVER_LEVEL};
+    use crate::eval::whole::standing;
+    use crate::eval::MARGIN_MOVER_LEVEL;
     use ice_and_fire_engine::Bits;
     let movers = |side: usize| {
         let mut bits = Bits::EMPTY;
@@ -34,10 +36,11 @@ fn bot_shared(state: &State, seat: usize) -> i64 {
     score + standing(margins[0]) - standing(margins[1])
 }
 
+#[cfg(feature = "analysis")]
 /// The standing threat term of `seat`'s score (E042): its own less the
 /// enemy's.
 fn standing_term(state: &State, seat: usize) -> i64 {
-    use crate::eval::standing;
+    use crate::eval::whole::standing;
     use ice_and_fire_tactics::eval::margin;
     standing(margin(state, seat)) - standing(margin(state, 1 - seat))
 }
@@ -65,6 +68,7 @@ fn win_first_term(state: &State, seat: usize) -> i64 {
     }
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_level_two_unit_counts_less_than_its_cost() {
     // E020: red's level-2 unit counts LEVEL2_DISCOUNT less than the shared
@@ -86,11 +90,12 @@ fn a_level_two_unit_counts_less_than_its_cost() {
     ];
     for (level, discount) in [(1, 0), (2, crate::eval::LEVEL2_DISCOUNT)] {
         let state = position(rows, [30, 20], &[(0, 1, level, 2, 0)]);
-        let shared = bot_shared(&state, 0) + crate::eval::shape(&state, 0);
+        let shared = bot_shared(&state, 0) + crate::eval::whole::shape(&state, 0);
         assert_eq!(eval100(&state, 0), shared - discount);
     }
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_level_three_unit_is_charged_one_turn_of_upkeep() {
     use crate::eval::{LEVEL2_DISCOUNT, UPKEEP_TURNS};
@@ -118,7 +123,8 @@ fn a_level_three_unit_is_charged_one_turn_of_upkeep() {
     assert_eq!(strong_units(&units(3), 0), 2 * 20);
     // Each side's term counts for it and against the other.
     let state = units(3);
-    let shared = ice_and_fire_tactics::eval::evaluate(&state, 0) + crate::eval::shape(&state, 0);
+    let shared =
+        ice_and_fire_tactics::eval::evaluate(&state, 0) + crate::eval::whole::shape(&state, 0);
     assert_eq!(eval100(&state, 0) - shared, 2 * 20);
     assert_eq!(eval100(&state, 1) + shared, -2 * 20);
     // Only units on active cells pay upkeep (RULES.md, "Income"), so a
@@ -130,6 +136,7 @@ fn a_level_three_unit_is_charged_one_turn_of_upkeep() {
     assert_eq!(strong_units(&state, 0), 0);
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_side_that_cannot_pay_its_upkeep_counts_its_units_as_lost() {
     // Red holds 3 cells and a level 3 unit: income 3 - 20 = -17, and 5 gold
@@ -153,24 +160,25 @@ fn a_side_that_cannot_pay_its_upkeep_counts_its_units_as_lost() {
     let back = 2 * 20;
     let state = position(rows, [5, 20], &[(0, 1, 3, 2, 0)]);
     assert_eq!(state.income(0), -17);
-    let shared = bot_shared(&state, 0) + crate::eval::shape(&state, 0);
+    let shared = bot_shared(&state, 0) + crate::eval::whole::shape(&state, 0);
     assert_eq!(eval100(&state, 0), shared - 2 * 30 + back);
     // With the gold to pay it, nothing is taken.
     let state = position(rows, [17, 20], &[(0, 1, 3, 2, 0)]);
-    let shared = bot_shared(&state, 0) + crate::eval::shape(&state, 0);
+    let shared = bot_shared(&state, 0) + crate::eval::whole::shape(&state, 0);
     assert_eq!(eval100(&state, 0), shared + back);
     // Blue's debt counts for red; so does the discount of its level-2 unit
     // (E020).
     rows[0] = "O...........";
     let state = position(rows, [5, 0], &[(1, 1, 2, 11, 10)]);
     assert_eq!(state.income(1), 2 - 4);
-    let shared = bot_shared(&state, 0) + crate::eval::shape(&state, 0);
+    let shared = bot_shared(&state, 0) + crate::eval::whole::shape(&state, 0);
     assert_eq!(
         eval100(&state, 0),
         shared + 2 * 20 + crate::eval::LEVEL2_DISCOUNT
     );
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn cells_the_enemy_can_take_next_turn_count_less() {
     use crate::eval::threatened;
@@ -188,10 +196,10 @@ fn cells_the_enemy_can_take_next_turn_count_less() {
     // 0.25 of a cell's value of 7; E037: 5/4). Red's standing threat on
     // blue's HQ counts too (E042), and the opening's goal (E073).
     let shared = ice_and_fire_tactics::eval::evaluate(&state, 0)
-        + crate::eval::shape(&state, 0)
+        + crate::eval::whole::shape(&state, 0)
         + standing_term(&state, 0)
         + crate::eval::goal(&state, 0)
-        + crate::eval::flank(&state, 0);
+        + crate::eval::whole::flank(&state, 0);
     assert_eq!(
         eval100(&state, 0),
         shared + crate::eval::THREAT_QUARTERS * (1 - 2) / 4
@@ -215,12 +223,14 @@ fn cells_the_enemy_can_take_next_turn_count_less() {
     assert_eq!((threatened(&state, 0), threatened(&state, 1)), (0, 0));
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_mine_counts_more_with_a_larger_territory() {
-    use crate::eval::{mine_bonus, threatened};
+    use crate::eval::threatened;
+    use crate::eval::whole::mine_bonus;
     // E033: a mine counts one more than its income for every
     // MINE_PER_CELLS active cells of its side: 4 in E033, 3 since E189.
-    assert_eq!(crate::eval::MINE_PER_CELLS, 3);
+    assert_eq!(crate::eval::whole::MINE_PER_CELLS, 3);
     assert_eq!(
         [2, 3, 4, 21, 36, 48].map(mine_bonus),
         [0, 1, 1, 7, 12, 16],
@@ -231,10 +241,10 @@ fn a_mine_counts_more_with_a_larger_territory() {
     let own = |state: &State, seat: usize| {
         eval100(state, seat)
             - ice_and_fire_tactics::eval::evaluate(state, seat)
-            - crate::eval::shape(state, seat)
+            - crate::eval::whole::shape(state, seat)
             - standing_term(state, seat)
             - crate::eval::goal(state, seat)
-            - crate::eval::flank(state, seat)
+            - crate::eval::whole::flank(state, seat)
             - win_first_term(state, seat)
     };
     // Red holds 21 cells of the corridor and blue its HQ alone. Blue (20
@@ -263,7 +273,7 @@ fn a_mine_counts_more_with_a_larger_territory() {
     assert_eq!((threatened(&state, 0), threatened(&state, 1)), (1, 1));
     assert_eq!(
         own(&state, 0),
-        (7 + 4) * crate::eval::MINE_EXPOSED_SHARE / 100
+        (7 + 4) * crate::eval::whole::MINE_EXPOSED_SHARE / 100
     );
     // On a territory of 2 cells E033's bonus is nothing: the mine counts
     // only E058's 4 early in the game.
@@ -286,9 +296,11 @@ fn a_mine_counts_more_with_a_larger_territory() {
     assert_eq!(own(&state, 0), 4);
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn an_enemy_unit_of_level_two_moves_toward_our_hq() {
-    use crate::eval::{cut_threat, exposed, kill_threat, shape, threat_points};
+    use crate::eval::whole::{cut_threat, kill_threat, shape};
+    use crate::eval::{exposed, threat_points};
     use ice_and_fire_engine::{Bits, SIZE};
     use ice_and_fire_tactics::eval::{margin, margin_moving};
     // E043: blue's level-2 unit on (6, 11) steps first onto red's (5, 11),
@@ -321,26 +333,28 @@ fn an_enemy_unit_of_level_two_moves_toward_our_hq() {
         - strong_units(&state, 1)
         + threat_points(&state, 0, ours, theirs)
         + crate::eval::goal(&state, 0)
-        + crate::eval::flank(&state, 0)
+        + crate::eval::whole::flank(&state, 0)
         + cut_threat(&state, 0, ours, theirs)
         + kill_threat(&state, 0, ours, theirs);
     assert_eq!(eval100(&state, 0), expected);
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_safe_mine_counts_more_early_in_the_middle_game() {
-    use crate::eval::{threatened, EARLY_MINE_BONUS, EARLY_MINE_PER_CELLS, EARLY_MINE_TURN};
+    use crate::eval::threatened;
+    use crate::eval::whole::{EARLY_MINE_BONUS, EARLY_MINE_PER_CELLS, EARLY_MINE_TURN};
     // E058: until game turn 15 a safe mine counts 6 more than E033's bonus,
     // 4 since E189.
     assert_eq!((EARLY_MINE_TURN, EARLY_MINE_BONUS), (15, 4));
-    assert_eq!(EARLY_MINE_PER_CELLS, crate::eval::MINE_PER_CELLS);
+    assert_eq!(EARLY_MINE_PER_CELLS, crate::eval::whole::MINE_PER_CELLS);
     // As in `a_mine_counts_more_with_a_larger_territory`: a mine on (5, 0),
     // out of blue's reach, with red's 21 cells: 21 / 3 + 4 = 11 until game
     // turn 15, E033's 21 / 3 = 7 alone from turn 16.
     let own = |state: &State, seat: usize| {
         eval100(state, seat)
             - ice_and_fire_tactics::eval::evaluate(state, seat)
-            - crate::eval::shape(state, seat)
+            - crate::eval::whole::shape(state, seat)
             - standing_term(state, seat)
             - win_first_term(state, seat)
     };
@@ -378,9 +392,10 @@ fn a_safe_mine_counts_more_early_in_the_middle_game() {
     }
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_unit_far_from_land_to_take_costs_its_side() {
-    use crate::eval::{IDLE_CAP, IDLE_LEVEL, IDLE_STEP};
+    use crate::eval::whole::{IDLE_CAP, IDLE_LEVEL, IDLE_STEP};
     // E060: each unit costs its side 2 for every step beyond the first to
     // the nearest cell that is not its side's, counted up to 4 steps; 1 up
     // to 3 steps since E189.
@@ -395,10 +410,12 @@ fn a_unit_far_from_land_to_take_costs_its_side() {
     assert_eq!(eval100(&near, 1) - eval100(&far, 1), -(3 - 2));
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn level_one_units_beyond_four_cost_four_each_from_game_turn_eight() {
     use crate::eval::whole::over;
-    use crate::eval::{L1_FREE, L1_OVER, SPAWN_FROM};
+    use crate::eval::whole::{L1_FREE, L1_OVER};
+    use crate::eval::SPAWN_FROM;
     // E141: beyond five, six each from game turn 9; E189: beyond four, four
     // each from game turn 8.
     assert_eq!((L1_FREE, L1_OVER, SPAWN_FROM), (4, 4, 8));
