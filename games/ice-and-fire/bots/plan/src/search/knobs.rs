@@ -14,7 +14,7 @@ use super::{net, think, Limit};
 use crate::knob;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 51] = [
+pub const ALL: [(&str, &[i64]); 52] = [
     ("time", &[100, 140]),
     ("on_time", &[25, 10, 17, 33]),
     ("on_plans", &[3, 0, 2, 4, 5]),
@@ -23,6 +23,7 @@ pub const ALL: [(&str, &[i64]); 51] = [
     ("on_prior", &[75, 40, 150]),
     ("on_mean", &[30, 0, 60]),
     ("on_first", &[100, 150, 67]),
+    ("on_memory", &[0, 20, 6]),
     ("on_drop", &[1000, 3, 8, 16]),
     ("on_stay", &[0, 10, 25]),
     ("on_only", &[0, 1]),

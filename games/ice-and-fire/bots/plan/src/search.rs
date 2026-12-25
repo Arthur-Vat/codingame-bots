@@ -1044,6 +1044,7 @@ impl Search {
         plans: &[Plan],
         scores: &[Option<i64>],
         today: Option<usize>,
+        memory: &[Reply],
         full: Limit,
     ) -> Option<usize> {
         let today = today?;
@@ -1136,6 +1137,10 @@ impl Search {
                             start.commands.clone_from(&near.commands);
                         }
                         start.memory.clone_from(&near.memory);
+                    }
+                    if turn == 1 && start.memory.is_empty() && knob!("on_memory") > 0 {
+                        // Our turn: the opponent's replies that this turn's search knows.
+                        start.memory.extend(memory.iter().take(knob!("on_memory") as usize).cloned());
                     }
                     let thought = think_in(state, limit, None, &mut start);
                     let ours = state.to_act() == self.me;
@@ -1500,7 +1505,7 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
     if let Some(lean) = lean.filter(|_| ended_early) {
         let today = best.map(|(_, index)| index);
         let chosen = if knob!("on_plans") > 0 {
-            search.play_on(&plans, &scores, today, limit)
+            search.play_on(&plans, &scores, today, &memory, limit)
         } else {
             search.lean_step(&plans, &scores, &memory, (today, lean), limit)
         };
