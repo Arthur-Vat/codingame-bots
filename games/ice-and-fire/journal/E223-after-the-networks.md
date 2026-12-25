@@ -51,8 +51,9 @@ are not worth their machines. Two that say the same:
 `later` (E222, "Which actions the climbs try") was measured three times, against the
 same bot without it: +5.6 [-8.7, +19.8] and +9.7 [-4.3, +23.8] on one machine, and c1l
 less c1 here, +10.1 [-4.4, +24.6]: together +8.5 [+0.2, +16.7]. A fourth look, `fitl`
-less `fit` below, gave -1.9 [-15, +11]: the four together +5.6 [-1.4, +12.6], not
-established.
+less `fit` below, gave -1.9 [-15, +11]. A fifth, `l51` over v051 itself (run 51753887083,
+2,000 pairs): +10.9 [+1.0, +20.9]. The five together: +7.4 [+1.6, +13.1], a small gain, to
+be stacked.
 
 ## Networks of twins (being trained)
 
@@ -89,7 +90,20 @@ the deep step; `fitl` adds the rare actions tried last. No gain over v051 (run
 51756759166, 2,000 pairs each): `fit` +1.4 [-7.3, +10.0], `fitl` -0.5 [-10.5, +9.5]; two
 timeouts for `fit` and three for v051 in 8,000 games. Dropped.
 
-## What more time for the look-ahead is worth
+## What more time is worth
+
+v051 with another time for its whole turn, over v051 (run 51753887083, 2,000 pairs each,
+no fault):
+
+| Variant | Elo over v051 [95%] |
+|---|---|
+| half the time | -52.2 [-62.4, -42.0] |
+| twice the time | +29.8 [+20.2, +39.4] |
+| twice the time, and twice the caps on what a turn may try | +31.2 [+21.4, +41.0] |
+
+So a search twice as fast is worth about 30, and more tries within the caps add nothing.
+
+## What more time for the look-ahead alone is worth
 
 The deep step always run, with 100 or 400 ms more for it alone, over v051 (run
 51755409839, 800 pairs each, no fault): **+10.4 [-4.9, +25.8]** and **+41.5 [+25.8,
