@@ -52,6 +52,8 @@ pub struct Settings {
     /// the positions of won and lost games.
     pub result: f32,
     pub score: f32,
+    /// The same share of the results when networks teach.
+    pub beside: f32,
     pub seed: u64,
     pub threads: usize,
 }
@@ -68,6 +70,7 @@ impl Default for Settings {
             mean: 0.9995,
             result: 3.0,
             score: 0.2,
+            beside: 0.0,
             seed: 1,
             threads: 1,
         }
@@ -142,14 +145,11 @@ fn score_loss(z: f32, record: &Record) -> (f32, f32) {
     (10.0 * off * off, 20.0 * off * (1.0 - flat(z).powi(2)) / 3.0)
 }
 
-/// The loss of the output `z` for `record`, and its slope.
-fn loss(z: f32, record: &Record, settings: &Settings) -> (f32, f32) {
-    if record.decided() {
-        return (0.0, 0.0);
-    }
-    let (value, slope) = score_loss(z, record);
+/// The loss of the output `z` against the result of `record`'s game, and its
+/// slope; none when it was a draw.
+fn result_loss(z: f32, record: &Record) -> Option<(f32, f32)> {
     if record.result == 0 {
-        return (value, slope);
+        return None;
     }
     let [k, offset, blue] = ODDS[usize::from(record.turn).saturating_sub(6).min(8)];
     let seat = if record.flags & flag::BLUE != 0 {
@@ -159,22 +159,38 @@ fn loss(z: f32, record: &Record, settings: &Settings) -> (f32, f32) {
     };
     let won = if record.result > 0 { 1.0 } else { 0.0 };
     let (lost, steep) = cross_entropy(k * z + offset + seat, won);
-    (
-        settings.score * value + settings.result * lost,
-        settings.score * slope + settings.result * k * steep,
-    )
+    Some((lost, k * steep))
 }
 
-/// The loss of the output `z` against the teachers' mean `aim`, and its slope.
-fn taught_loss(z: f32, record: &Record, aim: f32) -> (f32, f32) {
-    let off = z - aim;
+/// The loss of the output `z` for `record`, and its slope.
+fn loss(z: f32, record: &Record, settings: &Settings) -> (f32, f32) {
     if record.decided() {
-        (0.0, 0.0)
-    } else if off.abs() < 1.0 {
+        return (0.0, 0.0);
+    }
+    let (value, slope) = score_loss(z, record);
+    match result_loss(z, record) {
+        None => (value, slope),
+        Some((lost, steep)) => (
+            settings.score * value + settings.result * lost,
+            settings.score * slope + settings.result * steep,
+        ),
+    }
+}
+
+/// The loss of the output `z` against the teachers' mean `aim`, with `beside`
+/// times that of the result, and its slope.
+fn taught_loss(z: f32, record: &Record, aim: f32, beside: f32) -> (f32, f32) {
+    if record.decided() {
+        return (0.0, 0.0);
+    }
+    let off = z - aim;
+    let (value, slope) = if off.abs() < 1.0 {
         (off * off / 2.0, off)
     } else {
         (off.abs() - 0.5, off.signum())
-    }
+    };
+    let (lost, steep) = result_loss(z, record).unwrap_or_default();
+    (value + beside * lost, slope + beside * steep)
 }
 
 /// How a network does on the positions kept aside.
@@ -309,7 +325,9 @@ pub fn train(
                             });
                             let some = drawn.map(|i| &records[i]);
                             let judge = |i: usize, z: f32| match aims {
-                                Some(aims) => taught_loss(z, some[i], aims[drawn[i]]),
+                                Some(aims) => {
+                                    taught_loss(z, some[i], aims[drawn[i]], settings.beside)
+                                }
                                 None => loss(z, some[i], settings),
                             };
                             *total += with_units!(units, H =>

@@ -43,6 +43,9 @@ struct Fit {
     /// Networks whose mean output is learnt, in place of scores and results.
     #[arg(long, value_delimiter = ',')]
     teach: Vec<PathBuf>,
+    /// The share of the results beside the teachers' mean; without teachers it is 3.
+    #[arg(long, default_value_t = Settings::default().beside, requires = "teach")]
+    beside: f32,
     #[arg(long, default_value_t = Settings::default().steps)]
     steps: usize,
     /// Positions a step.
@@ -123,6 +126,7 @@ fn fit(args: Fit) -> Result<(), String> {
         rate: args.rate,
         last_rate: args.last_rate,
         mean: args.mean,
+        beside: args.beside,
         seed: args.seed,
         threads,
         ..Settings::default()

@@ -253,6 +253,7 @@ fit_line() {
     case "$flag" in
     --units) [[ $value =~ ^(64|128|256)$ ]] || die "$at: --units must be 64, 128 or 256" ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
+    --beside) [[ $value =~ ^[0-9](\.[0-9]{1,3})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
     --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
     --init)
       [[ $value =~ ^$net$ ]] || die "$at: --init must be RUN/SHARD"
