@@ -133,7 +133,7 @@ const STEPPED: usize = 3;
 const STEPPED_US: f64 = 2500.0;
 /// E223: pairs of a training and a cut that need not touch, offered to our own
 /// climbs at the turn's root.
-const STRIKES: usize = 0;
+const STRIKES: usize = 4;
 /// Most climbs in one turn: 32 before E199.
 pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
 
