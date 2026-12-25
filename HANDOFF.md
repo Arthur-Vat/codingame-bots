@@ -6,7 +6,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Waiting for the owner
 
-- **The studio's new layout on a computer** (#541, the owner chose layout A and the "Banner" cards) and a one-line fix of its setup menu (#542): in review on 2026-12-25; each merge needs the owner's approval.
+- **The studio's new layout on a computer** (#541, the owner chose layout A and the "Banner" cards; reviewed) and **v051's rank in the README** (#543, reviewed): each merge needs the owner's approval.
 - Dropped or settled, not to be raised again: the project audit's open decisions, the merge settings on GitHub (2026-12-25).
 
 ## In progress
@@ -15,8 +15,8 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 - **E219, owed:** v047 (18cacef51) against v045, 4,000 pairs, seed 21901, from `claude/ice-and-fire-e219-variants`; v048's is run 51760524291, +139.4 [+131.8, +147.1], to record.
 - **E221, v050** (#532, merged): 2nd of 106 on CodinGame, score 36.72 (recorded in E222's branch). Its ADR 0073 report against v048 and v047 is still to run.
-- **E222, v051** (#538, merged): 1st of 106 in Legend, score 38.01 (submission 42101256). Its rank is on `claude/ice-and-fire-e223-newest-networks`, for E223's pull request. The collection of its games runs (51751596125). The goal for the next release is +80 again, submission included (the owner, 2026-12-25).
-- **E223, next** (entry on `claude/ice-and-fire-e223-newest-networks`, results and ideas in it). **Best so far: d0 (ab5824a08), +62.7 [+55.1, +70.3] over v051:** the smaller bot (`-e223-smaller`, 38bb37a64, 74,154 characters) with the networks wb1 and tf6 (branch `-e223-twins`). More networks, new games and longer trainings add nothing: the networks are at their ceiling. **In screening:** the look-ahead's time on the leading plan, h0 to h4 against d0 (branches `-e223-deeper`, `-e223lead-variants`). `later` (rare actions tried last, +7.4 [+1.6, +13.1]) is in it. The release's pull request must leave out the scratch parts (`trainer/src/old.rs`, `trainer/convert.rs`, `study.sh`'s old playouts, `cg.bank.gz`) and say which bot tests went with the removed code.
+- **E222, v051** (#538, merged): 1st of 106 in Legend, score 38.01 (submission 42101256). Its rank is #543. The collection of its games runs (51751596125). The goal for the next release is +80 again, submission included (the owner, 2026-12-25).
+- **E223, next** (entry on `claude/ice-and-fire-e223-newest-networks`, results and ideas in it). **Best so far: d0 (ab5824a08), +62.7 [+55.1, +70.3] over v051:** the smaller bot (`-e223-smaller`, 38bb37a64, 74,154 characters) with the networks wb1 and tf6 (branch `-e223-twins`). More networks, new games and longer trainings add nothing: the networks are at their ceiling. **Running:** a lost leaf of the look-ahead searched longer, i0 to i3 against d0 (51800271498; `-e223-deeper`, `-e223lost-variants`); three full trainings of 512 units (batch 13), then labels that use the later turns (batch 14). `later` (rare actions tried last, +7.4 [+1.6, +13.1]) is in it. The release's pull request must leave out the scratch parts (`trainer/src/old.rs`, `trainer/convert.rs`, `study.sh`'s old playouts, `cg.bank.gz`) and say which bot tests went with the removed code.
 - **Use of GitHub's 20 machines** (the owner, 2026-12-25, after hearing of GitHub's terms): no cap, "reduce only if it is ineficcient", "make sure that everything is oriented towards iterating fast on the release". So: run all day what serves the next release, stop what no longer does. While machines train, look for gains apart from the network. `claude/background-studies` (games that fill idle machines) stays set aside.
 - **Judgements that grow with the free machines:** merged (#540, ADR 0080): dispatch `screen.yml` with `runners=auto`.
 - **Training in Rust:** merged (#539): `study.yml`, `games/ice-and-fire/guides/training.md`.
