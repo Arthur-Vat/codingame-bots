@@ -54,7 +54,18 @@ The first layer reads the position as the side to act sees it, and a second time
 | From one side (xb2) | 0.4533 | 0.4537 |
 | **From both sides** | **0.4513** | **0.4512** |
 
-A gain of 0.002, about what going from 256 to 512 units gave. In v052, a large network of 512 units that sees both sides makes a try 18% longer than q53 does (measured with q53 itself and weights of 0 for the other side), which should cost some 7 Elo. Two of them are being trained in full (`e224-both.txt`): one on results alone, one taught by q51, q52 and q53.
+A gain of 0.002, about what going from 256 to 512 units gave. The other three of the batch are not taught (they learn from the search's scores and the results alone); error on n0 and n40, beside trainings of E223 with the same steps and weight decay:
+
+| Not taught | From one side | From both sides |
+|---|---|---|
+| 128 units, 27,500 steps | 0.4611, 0.4617 | **0.4574, 0.4592** |
+| 256 units, 27,500 steps | 0.4589, 0.4596 | **0.4576, 0.4577** |
+| 256 units, 110,000 steps, decay 0.03 (bf0) | | **0.4496, 0.4500** |
+| 512 units, 110,000 steps, decay 0.03 (q52) | 0.4501, 0.4500 | in training |
+
+So 256 units that see both sides judge as well as 512 that see one (q53, v052's large network: 0.4501, 0.4511), for half the weights of the first layer. With wb1, v052's small network (0.4529, 0.4535 alone), bf0 is at 0.4494, 0.4499, and q53 at 0.4499, 0.4508. Two bots of it with wb1, over v052, 2,000 pairs each: **va** keeps its 128 pairs (78,731 characters, a try 4 to 8% longer), **vb** 96 of them, packed more coarsely (74,867 characters, about as fast).
+
+In v052, a large network of 512 units that sees both sides makes a try 18% longer than q53 does (measured with q53 itself and weights of 0 for the other side), which should cost some 7 Elo. Two of them are being trained in full (`e224-both.txt`): one on results alone, one taught by q51, q52 and q53.
 
 ## The losses of v052 on CodinGame
 
