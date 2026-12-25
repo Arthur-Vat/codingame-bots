@@ -664,6 +664,24 @@ fn a_tower_guards_the_hq_against_a_chain_affordable_within_two_turns() {
     assert_eq!(towers_offered(&state), vec![(1, 0)]);
 }
 
+#[test]
+fn the_band_is_the_cells_two_rings_from_the_middle() {
+    // Two maps by turns, so that the kept band is never the wrong map's.
+    let maps: Vec<State> = (0..200).flat_map(|seed| positions(seed, &[])).collect();
+    for pair in maps.windows(2) {
+        for state in [&pair[1], &pair[0]] {
+            let rings = ice_and_fire_opening::solo::rings(state);
+            let mut expected = Bits::EMPTY;
+            for cell in state.map().valid.iter() {
+                if rings[cell] <= i64::from(crate::eval::GOAL_BAND) {
+                    expected.set(cell);
+                }
+            }
+            assert_eq!(crate::eval::band(state), expected);
+        }
+    }
+}
+
 /// Positions of random games, every third ply up to 90, on several maps.
 fn many_positions() -> Vec<State> {
     let plies: Vec<u32> = (1..30).map(|n| 3 * n).collect();
@@ -1405,6 +1423,7 @@ fn the_generator_offers_mines_only_on_the_costliest_spot() {
 
 /// Red's land: the four left cells of the two top rows, nothing to take; the
 /// top row may carry more.
+#[cfg(feature = "analysis")]
 fn closed_land(top: &'static str) -> [&'static str; 12] {
     let mut rows = ["############"; 12];
     rows[0] = top;

@@ -55,6 +55,11 @@ use ice_and_fire_tactics::eval::{
 use super::*;
 use ice_and_fire_engine::{CELLS, HQ, SIZE};
 
+/// E141: the game turn from which the terms that curb the level-1 trainings
+/// count ([`CROWD`], [`CROWD_BACK`], [`L1_OVER`]): 9 before E189. E189: 8, with
+/// the rest of E188's low corner.
+pub const SPAWN_FROM: u32 = 8;
+
 /// E185: the side to act that can pay now for its chain of trainings to the
 /// other's HQ (`ice_and_fire_tactics::eval::can_take_hq_now`) wins this turn,
 /// so it counts this many points more, and the shared evaluation's threat on

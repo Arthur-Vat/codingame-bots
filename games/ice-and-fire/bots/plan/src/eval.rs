@@ -64,11 +64,6 @@ mod tests;
 #[cfg(feature = "analysis")]
 pub mod whole;
 
-/// E141: the game turn from which the switches that curb the level-1
-/// trainings count ([`CROWD`], [`CROWD_BACK`], [`L1_OVER`], and the generator's
-/// `DEAD_END`): 9 before E189. E189: 8, with the rest of E188's low corner.
-pub const SPAWN_FROM: u32 = 8;
-
 /// The lowest level of a unit whose moves count in [`exposed`] (E037): 1 to
 /// 3, or 4 for none (v016). Level 2 won the screening.
 pub const MOVER_LEVEL: u8 = 2;

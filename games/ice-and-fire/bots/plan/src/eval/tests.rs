@@ -414,8 +414,8 @@ fn a_unit_far_from_land_to_take_costs_its_side() {
 #[test]
 fn level_one_units_beyond_four_cost_four_each_from_game_turn_eight() {
     use crate::eval::whole::over;
+    use crate::eval::whole::SPAWN_FROM;
     use crate::eval::whole::{L1_FREE, L1_OVER};
-    use crate::eval::SPAWN_FROM;
     // E141: beyond five, six each from game turn 9; E189: beyond four, four
     // each from game turn 8.
     assert_eq!((L1_FREE, L1_OVER, SPAWN_FROM), (4, 4, 8));

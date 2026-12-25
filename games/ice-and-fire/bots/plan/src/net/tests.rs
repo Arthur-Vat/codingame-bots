@@ -296,10 +296,10 @@ fn the_second_layer_s_sums_are_exact() {
     });
 }
 
-/// A network of the training, once packed, gives here the output it has there.
+/// The mean squares of the output of a random network of `units` units in the
+/// training, and of what the bot's differs by once `H` pairs are packed.
 #[cfg(feature = "analysis")]
-#[test]
-fn a_packed_network_gives_the_training_s_output() {
+fn off_once_packed<const H: usize>(units: usize, seed: u64) -> (f32, f32) {
     use ice_and_fire_trainer::{net::Weights, pack, record::Record};
     let states = games();
     let known: Vec<_> = states.iter().map(known::known).collect();
@@ -309,15 +309,9 @@ fn a_packed_network_gives_the_training_s_output() {
         .map(|(state, known)| Record::new(state, known, 0, 0))
         .collect();
     let mut writer = pack::Writer::default();
-    let rounded = pack::write(
-        &Weights::random(2 * HIDDEN, 3),
-        0.0025,
-        HIDDEN,
-        &records,
-        &mut writer,
-    )
-    .unwrap();
-    let net: Net<HIDDEN> = Net::new(&mut Reader::new(&writer.finish()));
+    let random = Weights::random(units, seed);
+    let rounded = pack::write(&random, 0.0025, H, &records, &mut writer).unwrap();
+    let net: Net<H> = Net::new(&mut Reader::new(&writer.finish()));
     // One for each side to act, as in `LASTS`.
     let mut lasts = [Last::NONE; 2];
     let (mut told, mut off, mut spread) = (0, 0.0, 0.0);
@@ -336,7 +330,25 @@ fn a_packed_network_gives_the_training_s_output() {
         spread += expected.powi(2);
         told += 1;
     }
-    // The first layer's weights are rounded once more here.
-    assert!(off < 0.0001 * spread, "{off} {spread}");
     assert!(told > 50, "{told}");
+    (spread / told as f32, off / told as f32)
+}
+
+/// A network of the training, once packed, gives here the output it has there.
+#[cfg(feature = "analysis")]
+#[test]
+fn a_packed_network_gives_the_training_s_output() {
+    // The first layer's weights are rounded once more here.
+    let (spread, off) = off_once_packed::<64>(128, 3);
+    assert!(off < 0.0001 * spread, "{off} {spread}");
+    // So are those of networks that lose units on the way: by less than a tenth
+    // of a point, however small a random network's output is.
+    for seed in 3..6 {
+        for (_, off) in [
+            off_once_packed::<HIDDEN>(256, seed),
+            off_once_packed::<WIDE>(256, seed),
+        ] {
+            assert!(off.sqrt() * POINTS < 0.1, "seed {seed}: {off}");
+        }
+    }
 }
