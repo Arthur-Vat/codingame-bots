@@ -464,10 +464,8 @@ mod eval {
     pub const CUT_THREAT_QUARTERS: i64 = 4;
     /// The most that a capture of one cell of `exposed` cuts off from `root`
     /// in `active` (the land of the side whose HQ is `root`), the captured cell
-    /// left out, in quarters of a point: [`CUT_THREAT_QUARTERS`] a cell and
-    /// [`CUT_THREAT_UNIT_PCT`]% of the training cost of `units` on them; by the
-    /// floods of [`weakness_joints`], each territory, set of joints and units
-    /// searched once ([`CUTS`]).
+    /// left out, in quarters of a point: [`CUT_THREAT_QUARTERS`] a cell; each
+    /// territory and set of joints flooded once ([`CUTS`]).
     pub fn exposed_cut(active: Bits, root: usize, exposed: Bits) -> i64 {
         if !active.test(root) {
             return 0;
@@ -930,8 +928,8 @@ mod net {
 
     /// The weights, decoded, of a network with `H` pairs of units in its first layer.
     struct Net<const H: usize> {
-        /// The first layer's, for each bitboard and cell: a table of almost a
-        /// megabyte, whose reads are a good part of a score's time.
+        /// The first layer's, for each bitboard and cell: a table of 1.3 MB with
+        /// 88 pairs and 3.8 MB with 256, whose reads are a good part of a score's time.
         cells: Vec<Row<H>>,
         /// What a step of each unit's sum is worth.
         steps: [f32; H],
@@ -2023,8 +2021,7 @@ mod search {
         /// evaluation after a reply, or with an empty memory the evaluation once
         /// our turn has ended and before the opponent plays, plus the credit for
         /// the prey it removed (E145). The replies are tried in the memory's
-        /// order, after the one that refuted the plan rated before
-        /// ([`KILLER_FIRST`]), and the scoring stops once the score is no more
+        /// order, after the one that refuted the plan rated before, and the scoring stops once the score is no more
         /// than `bound`, so a result that is no more than `bound` is an upper
         /// bound. One above it is exact but for the replies that the first
         /// network alone puts far above the worst ([`net::settles`]), which are

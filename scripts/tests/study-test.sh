@@ -53,6 +53,7 @@ echo '--units 64' >"$batches/no-runs.txt"
 echo 'runs=51714087674 --units 96' >"$batches/units.txt"
 echo 'runs=51714087674 --rate 3' >"$batches/rate.txt"
 echo 'runs=51714087674 --teach n16_2' >"$batches/teach.txt"
+echo 'runs=51714087674 --beside 3' >"$batches/beside.txt"
 echo 'runs=51714087674 --out x.net' >"$batches/flag.txt"
 echo 'runs=51714087674 --seed 1 --seed 2' >"$batches/twice.txt"
 echo 'runs=51714087674 --units 128 --init 51714087674/0' >"$batches/both.txt"
@@ -172,6 +173,7 @@ bad "fit, a line without runs" "line 1 of the batch must begin with runs=" "--ba
 bad "fit, 96 units" "--units must be" "--batch $j/units.txt" STUDY=fit SHARDS=1
 bad "fit, a rate of 3" "--rate must be" "--batch $j/rate.txt" STUDY=fit SHARDS=1
 bad "fit, a teacher by name" "--teach must be" "--batch $j/teach.txt" STUDY=fit SHARDS=1
+bad "fit, results beside no teacher" "--beside needs --teach" "--batch $j/beside.txt" STUDY=fit SHARDS=1
 bad "fit, another flag" "unknown flag '--out'" "--batch $j/flag.txt" STUDY=fit SHARDS=1
 bad "fit, a flag twice" "--seed is given twice" "--batch $j/twice.txt" STUDY=fit SHARDS=1
 bad "fit, units with a start" "--units comes from the network of --init" "--batch $j/both.txt" STUDY=fit SHARDS=1

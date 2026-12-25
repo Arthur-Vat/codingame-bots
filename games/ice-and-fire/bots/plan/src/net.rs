@@ -80,8 +80,8 @@ struct Row<const H: usize>([i16; H]);
 
 /// The weights, decoded, of a network with `H` pairs of units in its first layer.
 struct Net<const H: usize> {
-    /// The first layer's, for each bitboard and cell: a table of almost a
-    /// megabyte, whose reads are a good part of a score's time.
+    /// The first layer's, for each bitboard and cell: a table of 1.3 MB with
+    /// 88 pairs and 3.8 MB with 256, whose reads are a good part of a score's time.
     cells: Vec<Row<H>>,
     /// What a step of each unit's sum is worth.
     steps: [f32; H],

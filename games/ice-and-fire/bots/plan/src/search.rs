@@ -446,8 +446,7 @@ impl Search {
     /// evaluation after a reply, or with an empty memory the evaluation once
     /// our turn has ended and before the opponent plays, plus the credit for
     /// the prey it removed (E145). The replies are tried in the memory's
-    /// order, after the one that refuted the plan rated before
-    /// ([`KILLER_FIRST`]), and the scoring stops once the score is no more
+    /// order, after the one that refuted the plan rated before, and the scoring stops once the score is no more
     /// than `bound`, so a result that is no more than `bound` is an upper
     /// bound. One above it is exact but for the replies that the first
     /// network alone puts far above the worst ([`net::settles`]), which are

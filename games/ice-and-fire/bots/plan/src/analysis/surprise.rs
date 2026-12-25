@@ -6,8 +6,8 @@
 //! deadline). The played plan's score is the worst evaluation, from the
 //! side that played it, at its next start of turn, over the replies the
 //! search models: its final memory of replies and the plan's own replies
-//! (a chain to the HQ, the best cuts, a greedy turn and the opponent's own
-//! climb; `search::judge`). That is what the search **expected**. The
+//! (a chain to the HQ, the best cuts and the opponent's own climbs;
+//! `search::judge`). That is what the search **expected**. The
 //! opponent's real reply is applied the same way (`search::after_reply`:
 //! the end of our turn, the reply's commands the rules accept, the end of
 //! its turn) and evaluated from the same side: what **happened**. One line

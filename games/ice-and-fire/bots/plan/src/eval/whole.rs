@@ -45,8 +45,8 @@
 //! - **Claimed spots** (E141): from game turn [`SPAWN_FROM`] to
 //!   [`SPOT_UNTIL`], each mine spot on a side's active cells that the
 //!   enemy cannot take at its next turn counts [`SPOT_CLAIM`] for it
-//!   ([`spot_claim`]), so that units are trained to take unclaimed spots
-//!   (offered as chains by `actions::SPOT_REACH`); off (v038).
+//!   ([`spot_claim`]), so that units are trained to take unclaimed spots; off
+//!   (v038).
 
 use ice_and_fire_tactics::eval::{
     can_take_hq_now, evaluate_with_movers, evaluate_with_parts, margin_and_reach, WIN,
@@ -781,8 +781,8 @@ pub(crate) fn crowd_back(state: &State, seat: usize) -> i64 {
 /// or without a mine, that the enemy cannot take at its next turn. A
 /// training that takes an unclaimed spot then scores, and building a mine
 /// on a spot changes nothing here (the owner, 2026-12-04: "training units
-/// to reach unclaimed mine spots that could be reached easily", with
-/// [`crate::actions::SPOT_REACH`]); 0 for nothing (v038). E111 counted free
+/// to reach unclaimed mine spots that could be reached easily"); 0 for
+/// nothing (v038). E111 counted free
 /// spots until game turn 14 (level).
 pub const SPOT_CLAIM: i64 = 0;
 

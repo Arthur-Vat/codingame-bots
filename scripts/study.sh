@@ -53,15 +53,17 @@
 #           networks (games/ice-and-fire/guides/training.md). ARGS: --seed N
 #           (1 to 1000000: another for each run, or its games come again),
 #           --minutes M (1 to 60 a shard), --tries N (1 to 10000) and --sure N
-#           (1 to 10000), the last two as the mode's own defaults. The
+#           (1 to 10000), the last two as the mode's own defaults; --starts
+#           FILE, a .bank.gz under games/ice-and-fire/ at SHA, with --share N
+#           (1 to 100): N games in a hundred begin from its positions. The
 #           positions, too large to commit, go to target/study/data, which the
 #           workflow keeps for 30 days as the artifacts data-SHARD.
 #   fit     Trainings of networks, one a shard. ARGS: --batch FILE, a .txt
 #           under games/ice-and-fire/ at SHA, whose line SHARD (from 0) says
 #           what to train: `runs=ID[,ID...]`, the runs of `playouts` to learn
 #           from, then flags of `ice-and-fire-trainer fit`: --units, --steps,
-#           --batch, --rate, --last-rate, --mean, --seed, --init NET and
-#           --teach NET[,NET...], where NET is RUN/SHARD, a network of an
+#           --batch, --rate, --last-rate, --mean, --decay, --seed, --init NET
+#           and --teach NET[,NET...], alone or with --beside, where NET is RUN/SHARD, a network of an
 #           earlier `fit`, read from its branch claude/study/RUN. Writes the
 #           network too, STUDY-SHARD.net. Needs GH_TOKEN (permission actions:
 #           read) and GITHUB_REPOSITORY for the positions.
@@ -276,6 +278,7 @@ fit_line() {
     esac
     FIT_FLAGS+=("$flag" "$value")
   done
+  [[ -n $FIT_TEACH || $seen != *" --beside "* ]] || die "$at: --beside needs --teach"
   [[ -z $FIT_INIT || $seen != *" --units "* ]] || die "$at: --units comes from the network of --init"
 }
 

@@ -5,7 +5,7 @@ pull_request: "#544"
 parent: ice-and-fire-v051
 hypothesis: "One large network, trained in full with a strong decay and asked only when a small one is not sure, beats `ice-and-fire-v051`'s mean of three small ones."
 short: "A network of 512 units that tells the two flanks apart, asked only when a small one is not sure, beats `ice-and-fire-v051`"
-change: "Networks of pairs of units, one of which sees the mirrored map: wb1 (256 units, taught) asked first, then q53 (512 units); the look-ahead always runs, on the leading plan first; faster engine and cut finder; 6,600 characters less."
+change: "Networks of pairs of units, one of which sees the mirrored map: wb1 (256 units, taught) asked first, then q53 (512 units); the look-ahead spends its time on the leading plan; faster engine and cut finder; 13,680 characters less than v051."
 release: ice-and-fire-v052
 sprt: pending
 elo: none
@@ -21,7 +21,7 @@ cg_rank: not reported
 - **The bot: p3.** wb1 (256 units, 88 of its 128 pairs) is asked first and settles most evaluations; q53 (512 units, all its 256 pairs) is asked for the others.
   How these were trained: `games/ice-and-fire/trainer/batches/e223-twins10.txt` (its second line, run 51782181774) and `e223-twins13.txt` (its third, run 51801075662). wb1 was taught by networks of an older format, which this
   trainer no longer reads.
-- **What gained,** each over the bot before it: the networks of pairs taught by many others, a look-ahead that has time left in every turn, and above all the large network, which took the bot from +62 to +98 over v051 (4,000 pairs each).
+- **What gained,** each over the bot before it: the networks of pairs taught by many others, a look-ahead that spends its time on the leading plan and starts from what it found nearby, and above all the large network, which took the bot from +62 to +98 over v051 (4,000 pairs each).
 - **What was wrong until then:** "the networks have reached their limit" (below). Short trainings had hidden that size was the limit.
 - **What did not gain:** more networks, more climbs, doubles, squared units, predicting the land, weighing the two networks differently.
 - *Read below in order of time:* each section says what was known then.

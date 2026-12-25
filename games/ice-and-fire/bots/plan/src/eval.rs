@@ -179,10 +179,8 @@ fn slot_of(active: Bits, other: Bits, seat: usize, slots: usize) -> usize {
 pub const CUT_THREAT_QUARTERS: i64 = 4;
 /// The most that a capture of one cell of `exposed` cuts off from `root`
 /// in `active` (the land of the side whose HQ is `root`), the captured cell
-/// left out, in quarters of a point: [`CUT_THREAT_QUARTERS`] a cell and
-/// [`CUT_THREAT_UNIT_PCT`]% of the training cost of `units` on them; by the
-/// floods of [`weakness_joints`], each territory, set of joints and units
-/// searched once ([`CUTS`]).
+/// left out, in quarters of a point: [`CUT_THREAT_QUARTERS`] a cell; each
+/// territory and set of joints flooded once ([`CUTS`]).
 pub fn exposed_cut(active: Bits, root: usize, exposed: Bits) -> i64 {
     if !active.test(root) {
         return 0;
