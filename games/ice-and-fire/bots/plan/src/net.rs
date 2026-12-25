@@ -36,7 +36,7 @@ use crate::search::MEMORY_CAP;
 /// search plays the plan that the score overrates most, and each network
 /// overrates others. One has [`WIDE`] pairs of units, the first packed, and
 /// these others have [`HIDDEN`].
-const NETS: usize = 1;
+const NETS: usize = 0;
 /// The bitboards read.
 const PLANES: usize = 51;
 /// The numbers read besides them.
@@ -47,7 +47,7 @@ const GLOBALS: usize = 11;
 /// position as its mirror image.
 const HIDDEN: usize = 64;
 /// The same in the wide network.
-const WIDE: usize = 128;
+const WIDE: usize = 88;
 /// The pairs of the second layer, whose twins have the same weights with the
 /// first layer's twins swapped.
 const DENSE: usize = 16;
