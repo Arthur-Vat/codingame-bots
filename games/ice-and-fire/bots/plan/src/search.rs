@@ -205,7 +205,7 @@ const VERIFY: bool = true;
 struct Reply {
     commands: Vec<Command>,
     /// The [`key`] of its commands.
-    key: u64,
+    hash: u64,
     damage: i64,
 }
 
@@ -492,7 +492,7 @@ impl Search {
         let order = std::iter::once(first).chain((0..memory.len()).filter(|&i| i != first));
         for index in order {
             let reply = &memory[index];
-            let key = (plan ^ reply.key).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+            let key = (plan ^ reply.hash).wrapping_mul(0x9e37_79b9_7f4a_7c15);
             let slot = (key >> 32) as usize % RATED;
             let (known, mut value, whole) = RATINGS.with(|ratings| ratings.borrow()[slot]);
             if known != key || !(whole || net::settles(value, bound, worst)) {
@@ -718,10 +718,9 @@ impl Search {
             .into_iter()
             .map(|commands| {
                 let damage = self.value(&then_reply(&turn, &commands)) - base;
-                let key = key(&commands);
                 Reply {
+                    hash: key(&commands),
                     commands,
-                    key,
                     damage,
                 }
             })
