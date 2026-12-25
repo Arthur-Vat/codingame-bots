@@ -710,3 +710,8 @@ of the same training will not help it. *Tried now:* a second output, only while 
 area of 3 by 3 cells the side to act wins or loses within 3 turns, read from the later positions of the same playout. The game's result
 says little of a position (one bit, mostly luck); this says 16 things of it, of what the features should see. The network in the bot keeps its
 size and its time. Batch 15 (`e223-twins15.txt`): shares 3 and 9, each beside the two controls of batch 14.
+
+## Reports owed on the earlier releases
+
+ADR 0073 asks for games against the releases before the one a campaign started from; they judge nothing. Against `ice-and-fire-v045`, 4,000 pairs each, no fault:
+v047 +88.3 [+80.9, +95.8] (run 51809698307), v048 +139.4 [+131.8, +147.1] (run 51760524291). The difference, 51, is what v048 has over v047.
