@@ -46,6 +46,12 @@ struct Fit {
     /// The share of the results beside the teachers' mean; without teachers it is 3.
     #[arg(long, default_value_t = Settings::default().beside, requires = "teach")]
     beside: f32,
+    /// The share of its slope that a unit out of 0 to 1 learns by.
+    #[arg(long, default_value_t = Settings::default().leak)]
+    leak: f32,
+    /// The share of themselves, times the rate, that the weights lose each step.
+    #[arg(long, default_value_t = Settings::default().decay)]
+    decay: f32,
     #[arg(long, default_value_t = Settings::default().steps)]
     steps: usize,
     /// Positions a step.
@@ -127,6 +133,8 @@ fn fit(args: Fit) -> Result<(), String> {
         last_rate: args.last_rate,
         mean: args.mean,
         beside: args.beside,
+        leak: args.leak,
+        decay: args.decay,
         seed: args.seed,
         threads,
         ..Settings::default()

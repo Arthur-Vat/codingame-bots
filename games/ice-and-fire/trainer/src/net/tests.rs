@@ -13,7 +13,7 @@ fn check_gradient<const H: usize>() {
         (off * off, 2.0 * off)
     };
     let mut gradient = vec![0.0; weights.len()];
-    let total = accumulate::<H>(&weights, &block, loss, &mut gradient);
+    let total = accumulate::<H>(&weights, &block, loss, &mut gradient, 0.0);
     let sum = |values: &[f32]| -> f64 {
         let out = |i: usize| f64::from(forward::<H>(values, block[i]).out);
         (0..BLOCK).map(|i| (out(i) - i as f64 / 40.0).powi(2)).sum()

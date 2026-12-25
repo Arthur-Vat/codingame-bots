@@ -54,6 +54,8 @@ pub struct Settings {
     pub score: f32,
     /// The same share of the results when networks teach.
     pub beside: f32,
+    /// The share of its slope that a unit out of 0 to 1 learns by.
+    pub leak: f32,
     pub seed: u64,
     pub threads: usize,
 }
@@ -71,6 +73,7 @@ impl Default for Settings {
             result: 3.0,
             score: 0.2,
             beside: 0.0,
+            leak: 0.0,
             seed: 1,
             threads: 1,
         }
@@ -331,7 +334,7 @@ pub fn train(
                                 None => loss(z, some[i], settings),
                             };
                             *total += with_units!(units, H =>
-                                accumulate::<H>(&values, &some, judge, gradient));
+                                accumulate::<H>(&values, &some, judge, gradient, settings.leak));
                         }
                     }
                     gate.wait();
