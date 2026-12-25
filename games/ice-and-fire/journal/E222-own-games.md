@@ -72,8 +72,8 @@ within 7 points and 6 deep candidates (`± ` is the 95% interval):
   gains 22 Elo. Batch 19 trains on the same games, to be compared in games: 128
   units, three seeds of 64, 128 units with a fifth of them left out at random at
   each step (dropout, a cheap way to average within one network), and 64 units
-  taught by the mean of n16_2 and n17_3 instead of by the results, which would give
-  the mean for the room of one network.
+  taught by the mean of n16_2 and n17_3 as well as by the results, which could give
+  the mean's strength for the room of one network.
 
 ## The first turns are hardly searched
 
