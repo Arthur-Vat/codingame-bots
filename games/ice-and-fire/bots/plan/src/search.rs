@@ -54,7 +54,7 @@ pub mod playouts;
 /// How many times the caps below are multiplied: 1 at CodinGame's limits.
 /// A teacher (E117) thinks `THINK_SCALE` times longer and scales its caps
 /// with it, since at CodinGame's caps most of its turns end at a cap.
-const CAP_SCALE: usize = 1;
+const CAP_SCALE: usize = 4;
 /// Cells added to the opponent's cuts in its replies, beyond our own
 /// `CUT_LENGTH` (E117's teacher): 0 before E211.
 const REPLY_CUT_EXTRA: usize = 2;
@@ -114,7 +114,7 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 /// search of ours, with the time left divided by the leaves left. 2
 /// candidates before E220, 3 before E221.
 pub const LEAN_DEPTH: Lean = Lean {
-    candidates: 6,
+    candidates: 16,
     replies: 99,
 };
 /// E152: the near ties of today's choice. A plan whose score (its worst
