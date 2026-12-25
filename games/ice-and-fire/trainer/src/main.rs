@@ -55,6 +55,9 @@ struct Fit {
     /// The share of its slope that a unit out of 0 to 1 learns by.
     #[arg(long, default_value_t = Settings::default().leak)]
     leak: f32,
+    /// The units of the first layer are squared.
+    #[arg(long, action = clap::ArgAction::Set, default_value_t = false, conflicts_with = "init")]
+    squared: bool,
     /// The share, beside the score's loss, of that of the land each area's side
     /// wins or loses a few turns later, which only the training predicts.
     #[arg(long, default_value_t = Settings::default().land)]
@@ -165,11 +168,12 @@ fn fit(args: Fit) -> Result<(), String> {
         threads,
         ..Settings::default()
     };
-    let start = match &args.init {
+    let mut start = match &args.init {
         Some(path) => Weights::load(path)?,
         None if [64, 128, 256, 512].contains(&args.units) => Weights::random(args.units, args.seed),
         None => return Err(format!("--units {}: 64, 128, 256 or 512", args.units)),
     };
+    start.squared |= args.squared;
     let teachers = args
         .teach
         .iter()

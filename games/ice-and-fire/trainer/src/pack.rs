@@ -147,7 +147,7 @@ fn sizes(net: &Weights, records: &[Record]) -> Sizes {
     let mut largest = vec![0f32; pairs];
     for record in records {
         with_units!(net.units, H => {
-            let pass = forward::<H>(&net.values, record);
+            let pass = forward::<H>(&net.values, net.squared, record);
             for side in 0..2 {
                 let mut units = vec![0f32; pairs];
                 for (x, row) in pass.sums(side).zip(net.values.chunks_exact(pairs)) {
@@ -219,7 +219,7 @@ fn prune(net: &mut Weights, records: &[Record], count: usize) -> Vec<usize> {
     let mut sums = vec![[0f64; 2]; pairs];
     for record in records {
         with_units!(net.units, H => {
-            let pass = forward::<H>(&net.values, record);
+            let pass = forward::<H>(&net.values, net.squared, record);
             for side in 0..2 {
                 for (sum, x) in sums.iter_mut().zip(pass.inputs(side)) {
                     let x = f64::from(x);

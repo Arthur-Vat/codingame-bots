@@ -37,6 +37,31 @@ const ROWS: usize = PLANES * RANKS;
 pub const AREAS: usize = 16;
 /// The first bytes of a network's file.
 const MAGIC: &[u8; 8] = b"IAFNET02";
+/// Those of one whose units are squared.
+const SQUARED: &[u8; 8] = b"IAFNET03";
+
+/// What a unit of the first layer gives, from its sum `x`: between 0 and 1, or
+/// the square of that (as in Ultimate Tic-Tac-Toe's networks), which tells apart
+/// how many of the things it looks for are there, and pairs of them.
+#[inline(always)]
+fn unit(x: f32, squared: bool) -> f32 {
+    let x = x.clamp(0.0, 1.0);
+    if squared {
+        x * x
+    } else {
+        x
+    }
+}
+
+/// The slope of [`unit`] where `x` is between 0 and 1.
+#[inline(always)]
+fn bend(x: f32, squared: bool) -> f32 {
+    if squared {
+        2.0 * x.clamp(0.0, 1.0)
+    } else {
+        1.0
+    }
+}
 
 /// Runs the body with `H` the number of pairs of units, known when compiling.
 macro_rules! with_units {
@@ -119,6 +144,8 @@ impl Shape {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Weights {
     pub units: usize,
+    /// Whether the units of the first layer are squared.
+    pub squared: bool,
     pub values: Vec<f32>,
 }
 
@@ -153,11 +180,15 @@ impl Weights {
         }
         values[shape.decided] = 4.0;
         values[shape.decided + 1] = -4.0;
-        Weights { units, values }
+        Weights {
+            units,
+            squared: false,
+            values,
+        }
     }
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        let mut bytes = MAGIC.to_vec();
+        let mut bytes = if self.squared { SQUARED } else { MAGIC }.to_vec();
         bytes.extend((self.units as u32).to_le_bytes());
         bytes.extend(self.values.iter().flat_map(|value| value.to_le_bytes()));
         std::fs::write(path, bytes).map_err(|err| format!("{}: {err}", path.display()))
@@ -166,8 +197,9 @@ impl Weights {
     pub fn load(path: &Path) -> Result<Weights, String> {
         let name = path.display();
         let bytes = std::fs::read(path).map_err(|err| format!("{name}: {err}"))?;
+        let squared = bytes.starts_with(SQUARED);
         let rest = bytes
-            .strip_prefix(MAGIC)
+            .strip_prefix(if squared { SQUARED } else { MAGIC })
             .ok_or(format!("{name}: not a network's file"))?;
         let (numbers, []) = rest.as_chunks::<4>() else {
             return Err(format!("{name}: cut short"));
@@ -179,6 +211,7 @@ impl Weights {
         }
         Ok(Weights {
             units,
+            squared,
             values: values
                 .iter()
                 .map(|bytes| f32::from_le_bytes(*bytes))
@@ -188,7 +221,7 @@ impl Weights {
 
     /// The network's output for `record`.
     pub fn output(&self, record: &Record) -> f32 {
-        with_units!(self.units, H => forward::<H>(&self.values, record).out)
+        with_units!(self.units, H => forward::<H>(&self.values, self.squared, record).out)
     }
 }
 
@@ -282,12 +315,13 @@ pub(crate) struct Pass<const H: usize> {
     second: [[f32; PAIRS]; 2],
     /// The entry of the bias, and the share of the next one.
     bias: (usize, f32),
+    squared: bool,
     pub out: f32,
 }
 
 impl<const H: usize> Pass<H> {
     /// The inputs, and the first layer without the bitboards.
-    fn new(values: &[f32], shape: &Shape, record: &Record) -> Pass<H> {
+    fn new(values: &[f32], shape: &Shape, squared: bool, record: &Record) -> Pass<H> {
         let numbers = inputs::numbers(record);
         let mut first = rows::<H>(values, shape.base, 1)[0];
         for (number, row) in numbers.iter().zip(rows(values, shape.numbers, GLOBALS)) {
@@ -301,6 +335,7 @@ impl<const H: usize> Pass<H> {
             first: [first; 2],
             second: [[0.0; PAIRS]; 2],
             bias: (phase as usize, phase.fract()),
+            squared,
             out: 0.0,
         }
     }
@@ -330,8 +365,8 @@ impl<const H: usize> Pass<H> {
             } else {
                 (&mut other, &mut one)
             };
-            for (unit, row) in first.iter().zip(rows::<DENSE>(values, shape.dense, H)) {
-                let input = unit.clamp(0.0, 1.0);
+            for (sum, row) in first.iter().zip(rows::<DENSE>(values, shape.dense, H)) {
+                let input = unit(*sum, self.squared);
                 if input != 0.0 {
                     let [same, across] = halves(row);
                     add(own, input, same);
@@ -367,7 +402,7 @@ impl<const H: usize> Pass<H> {
 
     /// What the second layer reads from those units, then the numbers.
     pub(crate) fn inputs(&self, side: usize) -> impl Iterator<Item = f32> + '_ {
-        let units = self.first[side].iter().map(|unit| unit.clamp(0.0, 1.0));
+        let units = self.first[side].iter().map(|sum| unit(*sum, self.squared));
         units.chain(self.numbers)
     }
 }
@@ -394,11 +429,11 @@ fn factors_of<const H: usize>(factors: &[[f32; H]], plane: usize) -> &[[f32; H];
     &factors.as_chunks().0[plane]
 }
 
-pub(crate) fn forward<const H: usize>(values: &[f32], record: &Record) -> Pass<H> {
+pub(crate) fn forward<const H: usize>(values: &[f32], squared: bool, record: &Record) -> Pass<H> {
     let shape = Shape::new(H);
     let cells = rows::<RANKS>(values, shape.cells, CELLS);
     let factors = rows::<H>(values, shape.planes, ROWS);
-    let mut pass = Pass::new(values, &shape, record);
+    let mut pass = Pass::new(values, &shape, squared, record);
     for plane in 0..PLANES {
         pass.see(plane, cells, factors_of(factors, plane));
     }
@@ -423,11 +458,11 @@ fn mirror_area(area: usize) -> usize {
 fn predict_land<const H: usize>(
     values: &[f32],
     from: usize,
-    first: &[[f32; H]; 2],
+    (first, squared): (&[[f32; H]; 2], bool),
     (aims, share): (&[f32; AREAS], f32),
     gradient: &mut [f32],
 ) -> [[f32; H]; 2] {
-    let units = first.map(|side| side.map(|unit| unit.clamp(0.0, 1.0)));
+    let units = first.map(|side| side.map(|sum| unit(sum, squared)));
     let weights = rows::<H>(values, from, AREAS);
     let bias = from + AREAS * H;
     let mut slopes = [[0f32; H]; 2];
@@ -449,6 +484,8 @@ fn predict_land<const H: usize>(
         for (slope, unit) in slopes.iter_mut().zip(first) {
             if *unit <= 0.0 || *unit >= 1.0 {
                 *slope = 0.0;
+            } else {
+                *slope *= bend(*unit, squared);
             }
         }
     }
@@ -461,7 +498,7 @@ fn predict_land<const H: usize>(
 /// record of an index, if known, and the share of that in the gradient, whose
 /// weights then follow the network's.
 pub(crate) fn accumulate<const H: usize>(
-    values: &[f32],
+    (values, squared): (&[f32], bool),
     records: &[&Record; BLOCK],
     loss: impl Fn(usize, f32) -> (f32, f32),
     land: impl Fn(usize) -> Option<([f32; AREAS], f32)>,
@@ -471,7 +508,7 @@ pub(crate) fn accumulate<const H: usize>(
     let shape = Shape::new(H);
     let cells = rows::<RANKS>(values, shape.cells, CELLS);
     let factors = rows::<H>(values, shape.planes, ROWS);
-    let mut passes = records.map(|record| Pass::<H>::new(values, &shape, record));
+    let mut passes = records.map(|record| Pass::<H>::new(values, &shape, squared, record));
     for plane in 0..PLANES {
         for pass in &mut passes {
             pass.see(plane, cells, factors_of(factors, plane));
@@ -486,7 +523,13 @@ pub(crate) fn accumulate<const H: usize>(
         total += value;
         if slope != 0.0 {
             if let Some((aims, share)) = land(index) {
-                *slopes = predict_land(values, shape.len, &pass.first, (&aims, share), gradient);
+                *slopes = predict_land(
+                    values,
+                    shape.len,
+                    (&pass.first, squared),
+                    (&aims, share),
+                    gradient,
+                );
             }
             pass.back(
                 values,
@@ -569,15 +612,15 @@ impl<const H: usize> Pass<H> {
             both[..PAIRS].copy_from_slice(&second[side]);
             both[PAIRS..].copy_from_slice(&second[1 - side]);
             let rows = rows_mut::<DENSE>(gradient, shape.dense, H);
-            for (unit, row) in self.first[side].iter().zip(rows) {
-                let input = unit.clamp(0.0, 1.0);
+            for (sum, row) in self.first[side].iter().zip(rows) {
+                let input = unit(*sum, self.squared);
                 if input != 0.0 {
                     add(row, input, &both);
                 }
             }
             for ((slope, unit), row) in slopes[side].iter_mut().zip(self.first[side]).zip(dense) {
                 if unit > 0.0 && unit < 1.0 {
-                    *slope += dot(row, &both);
+                    *slope += dot(row, &both) * bend(unit, self.squared);
                 } else if leak > 0.0 {
                     let back = dot(row, &both);
                     if (back > 0.0) == (unit >= 1.0) {

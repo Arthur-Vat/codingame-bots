@@ -16,7 +16,7 @@ fn a_training_learns_the_same_each_time() {
     let records = samples::records(4000, 8);
     let start = Weights::random(64, 9);
     let (_, aside) = split(&records);
-    let before = measure(&start.values, 64, &records, None, &aside, 2);
+    let before = measure(&start.values, (64, false), &records, None, &aside, 2);
     let mut lines = Vec::new();
     let run = |say: &mut dyn FnMut(&str)| {
         train(start.clone(), &records, None, &settings(2), say).expect("enough positions")
@@ -33,7 +33,7 @@ fn a_short_training_forgets_its_random_start() {
     let records = samples::records(4000, 16);
     let start = Weights::random(64, 17);
     let (_, aside) = split(&records);
-    let before = measure(&start.values, 64, &records, None, &aside, 2);
+    let before = measure(&start.values, (64, false), &records, None, &aside, 2);
     let settings = Settings {
         mean: 0.9995,
         ..settings(2)
@@ -51,7 +51,7 @@ fn a_network_learns_its_teachers_mean() {
     assert!((0..100).all(|i| (aims[i] - mean(i)).abs() < 1e-6));
     let start = Weights::random(64, 13);
     let (_, aside) = split(&records);
-    let before = measure(&start.values, 64, &records, Some(&aims), &aside, 1);
+    let before = measure(&start.values, (64, false), &records, Some(&aims), &aside, 1);
     let (_, after) =
         train(start, &records, Some(&aims), &settings(2), |_| ()).expect("enough positions");
     let points = |measure: Measure| measure.from_teachers.expect("teachers");

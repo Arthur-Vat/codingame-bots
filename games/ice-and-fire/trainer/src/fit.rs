@@ -314,7 +314,7 @@ fn split(records: &[Record]) -> (Vec<u32>, Vec<u32>) {
 
 fn measure(
     weights: &[f32],
-    units: usize,
+    (units, squared): (usize, bool),
     records: &[Record],
     aims: Option<&[f32]>,
     aside: &[u32],
@@ -331,7 +331,7 @@ fn measure(
                     if record.decided() {
                         continue;
                     }
-                    let z = with_units!(units, H => forward::<H>(weights, record).out);
+                    let z = with_units!(units, H => forward::<H>(weights, squared, record).out);
                     mine[0] += 1.0;
                     mine[1] += f64::from(score_loss(z, record).0);
                     if record.result != 0 {
@@ -369,7 +369,7 @@ pub fn train(
     settings: &Settings,
     mut say: impl FnMut(&str),
 ) -> Result<(Weights, Measure), String> {
-    let units = weights.units;
+    let (units, squared) = (weights.units, weights.squared);
     let size = Shape::new(units / 2).len;
     // The weights that predict the land start at 0 and are dropped at the end.
     let predicts = settings.land > 0.0;
@@ -387,7 +387,8 @@ pub fn train(
     let threads = settings.threads.max(1);
     let blocks = settings.batch.div_ceil(threads * BLOCK).max(1);
     let batch = blocks * threads * BLOCK;
-    let measured = |values: &[f32]| measure(values, units, records, aims, &aside, threads);
+    let measured =
+        |values: &[f32]| measure(values, (units, squared), records, aims, &aside, threads);
     let clock = Instant::now();
     let mut mean = weights.values.clone();
     let mut adam = Adam::new(count);
@@ -429,8 +430,7 @@ pub fn train(
                                 };
                                 aims.map(|aims| (aims, settings.land))
                             };
-                            *total += with_units!(units, H => accumulate::<H>(
-                                &values, &some, judge, land, gradient, settings.leak));
+                            *total += with_units!(units, H => accumulate::<H>((&values, squared), &some, judge, land, gradient, settings.leak));
                         }
                     }
                     gate.wait();

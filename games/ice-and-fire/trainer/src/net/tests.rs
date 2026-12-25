@@ -3,7 +3,7 @@ use crate::samples;
 
 /// The slope of a sum of losses along the gradient of each part of the
 /// weights is the gradient's length there, by finite differences.
-fn check_gradient<const H: usize>() {
+fn check_gradient<const H: usize>(squared: bool) {
     let records = samples::records(BLOCK, 5);
     let block: [&Record; BLOCK] = std::array::from_fn(|i| &records[i]);
     let weights = Weights::random(2 * H, 6).values;
@@ -13,9 +13,16 @@ fn check_gradient<const H: usize>() {
         (off * off, 2.0 * off)
     };
     let mut gradient = vec![0.0; weights.len()];
-    let total = accumulate::<H>(&weights, &block, loss, |_| None, &mut gradient, 0.0);
+    let total = accumulate::<H>(
+        (&weights, squared),
+        &block,
+        loss,
+        |_| None,
+        &mut gradient,
+        0.0,
+    );
     let sum = |values: &[f32]| -> f64 {
-        let out = |i: usize| f64::from(forward::<H>(values, block[i]).out);
+        let out = |i: usize| f64::from(forward::<H>(values, squared, block[i]).out);
         (0..BLOCK).map(|i| (out(i) - i as f64 / 40.0).powi(2)).sum()
     };
     assert!((f64::from(total) - sum(&weights)).abs() < 1e-3);
@@ -60,14 +67,15 @@ fn check_gradient<const H: usize>() {
 
 #[test]
 fn the_gradient_is_the_slope_of_the_loss() {
-    check_gradient::<32>();
-    check_gradient::<64>();
+    check_gradient::<32>(false);
+    check_gradient::<64>(false);
+    check_gradient::<32>(true);
 }
 
 /// The same for the land predicted beside: the slope of both losses, along the
 /// gradient of the first layer and along that of the predicting weights.
 /// The first layer's factors are `scale` times random ones.
-fn check_land(scale: f32, step: f64, off: f64) {
+fn check_land(squared: bool, scale: f32, step: f64, off: f64) {
     const H: usize = 32;
     let records = samples::records(BLOCK, 5);
     let block: [&Record; BLOCK] = std::array::from_fn(|i| &records[i]);
@@ -84,11 +92,11 @@ fn check_land(scale: f32, step: f64, off: f64) {
     let loss = |_: usize, z: f32| (0.01 * z, 0.01);
     let land = |i: usize| (!i.is_multiple_of(4)).then(|| (aims(i), 6.0));
     let mut gradient = vec![0.0; weights.len()];
-    accumulate::<H>(&weights, &block, loss, land, &mut gradient, 0.0);
+    accumulate::<H>((&weights, squared), &block, loss, land, &mut gradient, 0.0);
     let sum = |values: &[f32]| -> f64 {
         let mut sum = 0.0;
         for (i, record) in block.iter().enumerate() {
-            let pass = forward::<H>(values, record);
+            let pass = forward::<H>(values, squared, record);
             sum += 0.01 * f64::from(pass.out);
             let Some((aims, share)) = land(i) else {
                 continue;
@@ -97,7 +105,7 @@ fn check_land(scale: f32, step: f64, off: f64) {
                 let mut out = 0.0;
                 for (units, at) in pass.first.iter().zip([area, mirror_area(area)]) {
                     let row = &values[size + at * H..][..H];
-                    let units = units.iter().map(|unit| unit.clamp(0.0, 1.0));
+                    let units = units.iter().map(|sum| unit(*sum, squared));
                     out += units
                         .zip(row)
                         .map(|(unit, weight)| unit * weight)
@@ -140,16 +148,21 @@ fn check_land(scale: f32, step: f64, off: f64) {
 #[test]
 fn the_gradient_of_the_land_is_the_slope_of_its_loss() {
     // No unit is near a bend of its clip, then many are, and the step is short.
-    check_land(0.05, 1e-3, 1e-3);
-    check_land(1.0, 1e-4, 0.02);
+    for squared in [false, true] {
+        check_land(squared, 0.05, 1e-4, 1e-3);
+        check_land(squared, 1.0, 1e-4, 0.02);
+    }
 }
 
 #[test]
 fn a_network_read_back_is_the_same() {
     let path = std::env::temp_dir().join(format!("iaf-net-{}.net", std::process::id()));
-    let net = Weights::random(64, 7);
-    net.save(&path).expect("a file");
-    assert_eq!(Weights::load(&path), Ok(net));
+    let mut net = Weights::random(64, 7);
+    for squared in [false, true] {
+        net.squared = squared;
+        net.save(&path).expect("a file");
+        assert_eq!(Weights::load(&path).as_ref(), Ok(&net));
+    }
     std::fs::write(&path, b"IAFNET02\x40\0\0\0\0\0\0\0").expect("a file");
     let error = Weights::load(&path).expect_err("one weight only");
     assert!(error.ends_with("64 units, 1 weights"), "{error}");
@@ -166,7 +179,7 @@ fn a_position_and_its_mirror_image_have_the_same_score() {
         let mirrored = record.mirrored(mirror);
         let (one, other) = (net.output(&record), net.output(&mirrored));
         assert!((one - other).abs() < 1e-4, "{one} {other}");
-        let pass = forward::<32>(&net.values, &record);
+        let pass = forward::<32>(&net.values, false, &record);
         told += usize::from(pass.first[0] != pass.first[1]);
     }
     assert!(told > 0, "the twins see the same map");
