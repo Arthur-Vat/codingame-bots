@@ -97,6 +97,24 @@ In v052, a large network of 512 units that sees both sides makes a try 18% longe
 
 The rest is level or worse than v052's value, and the terms of the hand-made evaluation are each at their best as they are. 40% more time is worth 13.0 ± 3.2: a slower, better network is cheap. Better networks need less of the hand-made evaluation, and the trend goes on past the values tried, so five bots play v052, 2,000 pairs each: 25% (**hl25**), 12% (**hl12**) and none (**hl0**) after turn 8, none in the whole game (**hz**, 2,500 characters less), and **hs**, hl25 with a line of 2 turns, 14 cuts at the first step and 7 at the others.
 
+## Seven bots over v052
+
+Run 51834422252, 2,000 pairs each, new maps; one timeout each of hl12 and vb, four of v052:
+
+| Bot | Change | Elo over v052 [95%] |
+|---|---|---|
+| **va** | bf0, all its pairs, in place of q53 | **+10.9 [+0.5, +21.4]** |
+| **vb** | bf0, 96 of its 128 pairs, packed more coarsely | **+10.9 [+0.5, +21.4]** |
+| hl25 | the hand-made evaluation at 25% after turn 8 | +4.2 [-5.5, +13.8] |
+| hs | hl25, a line of 2 turns, more cuts tried | -2.1 [-12.0, +7.8] |
+| hl12 | at 12% | -13.9 [-23.5, -4.4] |
+| hl0 | at nothing after turn 8 | -23.0 [-32.5, -13.5] |
+| hz | no hand-made evaluation at all | -42.4 [-53.1, -31.9] |
+
+- **Networks that see both sides play better too**, with 6,000 to 10,000 characters less than v052. The two results are equal by chance: the bots, the machines and the faults differ. vb's room allows a larger network or one more.
+- **The hand-made evaluation still earns its place.** Its best share is near 25 to 40%, not under: the trend of the settings' study does not go on. 25% is kept for the next bot with new networks, to be tried there again.
+- **The three small gains do not add up** (hs under hl25, within the noise): dropped.
+
 ## Should the position say where the time goes?
 
 The owner's question (2026-12-25): could a network, or rules, plan the search from the position, for instance more on our turn or more on the opponent's replies? On 3,823 turns of 262 self-play games (branch `claude/ice-and-fire-e224-ways`), the same position was searched six ways, twice each. Each plan was then judged by a search of the opponent's of 150 ms, one for each time. Win chance a turn over v052's way, in %:
@@ -112,7 +130,23 @@ The owner's question (2026-12-25): could a network, or rules, plan the search fr
 | The same with the placebo alone: chance | +0.02 [-0.02, +0.07] | |
 | Told by a model of the position (trees on 13 numbers), on games it did not see | -0.04 [-0.15, +0.06] | 81% |
 
-The position does not say which way is best. The ways do find plans of different worth, so choosing among the plans found looked like the thing to learn. But the judge fails a test: it does not see that twice the time finds better plans, though 40% more time is worth 13.0 ± 3.2 Elo in games. What it sees may not be strength, and nothing is to be taught by it before a judge passes. Being measured: the plans of 11, 22, 45, 90 and 180 ms, valued by searches of 150 and 600 ms, by games of 6 and 12 half-turns and by whole games (mode `judges` of that branch).
+The position does not say which way is best. The ways do find plans of different worth, so choosing among the plans found looked like the thing to learn. But the judge fails a test: it does not see that twice the time finds better plans, though 40% more time is worth 13.0 ± 3.2 Elo in games. What it sees may not be strength, and nothing is to be taught by it before a judge passes.
+
+**Which judge sees that more time helps?** The plans found in 11, 22, 45, 90 and 180 ms, each valued by five judges: searches of the opponent's of 150 and 600 ms, 8 games of 6 half-turns, 6 of 12, and 6 whole games, all of 6 ms a turn. The first 1,009 turns (mode `judges`), gain a turn over the plan of 45 ms, in %:
+
+| Judge | 11 ms | 22 ms | 90 ms | 180 ms |
+|---|---|---|---|---|
+| Search of 150 ms | -1.28 [-1.87, -0.72] | -0.39 [-0.77, +0.03] | +0.04 [-0.37, +0.46] | -0.04 [-0.47, +0.38] |
+| Search of 600 ms | -1.33 [-1.97, -0.75] | -0.36 [-0.74, +0.06] | +0.02 [-0.44, +0.44] | +0.06 [-0.34, +0.49] |
+| Games of 6 half-turns | -1.67 [-2.84, -0.52] | -0.20 [-1.08, +0.72] | +0.49 [-0.59, +1.63] | +0.66 [-0.39, +1.72] |
+| **Games of 12 half-turns** | -1.11 [-2.64, +0.58] | -0.61 [-1.82, +0.64] | **+1.40 [+0.27, +2.65]** | +1.29 [-0.16, +2.77] |
+| Whole games | -1.50 [-3.08, +0.22] | -0.97 [-2.30, +0.22] | +0.69 [-0.78, +2.01] | +1.02 [-0.46, +2.48] |
+
+A longer search sees nothing past 45 ms, however long it is; games played on do. A larger measure runs (51840657018).
+
+## A second judge of the plans
+
+A search ends with some 40 plans and plays the one with the best worst reply, or the best look-ahead. It knows more of each: every reply's value, what a pass brings, how the networks disagree, what the plan is made of. The six best plans of about 50,000 turns are being valued by games of 12 half-turns, three for each of two judges (branch `claude/ice-and-fire-e224-choices`, mode `choices`). If a model of these numbers chooses better than the search on games it did not see, it goes into a bot.
 
 ## The losses of v052 on CodinGame
 
