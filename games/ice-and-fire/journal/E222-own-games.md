@@ -139,6 +139,26 @@ the second layer in whole numbers its branches, but neither changes the time of
 a search on 60 positions of the speed bank (new over old 1.00 and 1.01, about ± 0.02
 over 20 rounds in turn on a busy machine).
 
+## Wide networks
+
+Run 51701898019, on v050's own playouts, 128 units in the first layer instead of 64.
+The error on the pairs of plans, as above:
+
+| Network | n0 | n40 | What it is |
+|---|---|---|---|
+| n19_0 | 0.4616 | 0.4624 | 128 units, one run of playouts; its 64-unit twin n18_0 has 0.4610 and 0.4616 |
+| n19_2 | 0.4593 | 0.4604 | 128 units, two runs of playouts; its 64-unit twin n18_7 has 0.4604 and 0.4615 |
+| n18_2+n19_2 | 0.4575 | 0.4582 | the lowest mean so far; n16_2+n18_2 has 0.4581 and 0.4585 |
+
+In games, with the settings of t2 (run 51717723920, 1,000 pairs):
+
+| Variant | Elo over v050 [95%] | Networks | Characters |
+|---|---|---|---|
+| w128 | +13.2 [-1.8, +28.3] | n19_2 alone | 84,742 |
+
+A network twice as wide alone is far from the mean of two of 64 units (t2, +50.4), at
+about the same size in the file.
+
 ## What limits the network
 
 - **Not the number of positions.** Run 51606075449 holds about 41 million, in 2.8
