@@ -1,7 +1,7 @@
 ---
 id: E222
 date: 2026-12-24
-pull_request: "none yet"
+pull_request: "#538"
 parent: ice-and-fire-v050
 hypothesis: "Networks fitted on `ice-and-fire-v050`'s own games, averaged with one another, beat `ice-and-fire-v050`."
 short: "The mean of three networks, one of them wide and one taught by others, asked only when the first is not sure, beats `ice-and-fire-v050`"
@@ -11,7 +11,7 @@ sprt: pending
 elo: none
 pairs: none
 full_time: none
-screening: "+83.1 [+74.3, +92.0] over 3,000 pairs (m3r)"
+screening: "+83.1 [+74.3, +92.0] over 3,000 pairs (m3r), then +79.8 [+74.4, +85.1] over 8,000"
 decision: pending
 cg_rank: not reported
 ---
@@ -253,6 +253,10 @@ Three networks asked lazily, the wide n19_4, the taught n19_5 and n18_2:
 |---|---|---|---|
 | m3t | +70.6 [+59.9, +81.5] | 2,000 | 51731690704 |
 | m3r: m3t with the scores remembered by plan and reply, and the early share doubled | +83.1 [+74.3, +92.0] | 3,000 | 51733512352 |
+
+**Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51747162010), the bot of
+`m3r` once ported gains **+79.8 [+74.4, +85.1]** over v050, with 1 timeout against 2.
+The campaign's goal, +80, is within the interval.
 
 The nine terms of the hand-made evaluation that earned nothing are now in `eval/whole.rs`,
 for the analysis tools only.
