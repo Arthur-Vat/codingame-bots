@@ -113,6 +113,9 @@ const ON_TRIES_PCT: u64 = 19;
 const ON_PRIOR: i64 = 50;
 /// E224: what the search before a game's last weighs in its value, in percent.
 const ON_MEAN: i64 = 30;
+/// E224: how many commands, of one or the other, tell each of these plans from
+/// the better ones; the best left make up the number when too few do. 0 for any.
+const ON_FAR: usize = 0;
 /// E224: one climb in this many mends in these games' searches; as
 /// [`MEND_EVERY`], 0 for none.
 const ON_MEND: usize = 0;
@@ -1056,11 +1059,22 @@ impl Search {
         // Plans that end in the same position are one.
         let mut candidates: Vec<usize> = Vec::new();
         let mut ends = Vec::new();
-        for index in lean_candidates(plans, scores, today, plans.len()) {
-            let end = eval_words(&plans[index].end, 0);
-            if candidates.len() < most && !ends.contains(&end) {
-                ends.push(end);
-                candidates.push(index);
+        let order = lean_candidates(plans, scores, today, plans.len());
+        for far in [ON_FAR, 0] {
+            for &index in &order {
+                let plan = &plans[index];
+                let end = eval_words(&plan.end, 0);
+                let near = |&other: &usize| {
+                    let (a, b) = (&plan.commands, &plans[other].commands);
+                    let only = |a: &[Command], b: &[Command]| {
+                        a.iter().filter(|command| !b.contains(command)).count()
+                    };
+                    only(a, b) + only(b, a) < far
+                };
+                if candidates.len() < most && !ends.contains(&end) && !candidates.iter().any(near) {
+                    ends.push(end);
+                    candidates.push(index);
+                }
             }
         }
         if candidates.len() < 2 {
@@ -1112,7 +1126,8 @@ impl Search {
                         start.commands.clone_from(&own[game].commands);
                     }
                     let near = found.iter().filter(|(depth, ..)| *depth == turn);
-                    if let Some((_, _, near)) = near.min_by_key(|(_, other, _)| apart(other, &state))
+                    if let Some((_, _, near)) =
+                        near.min_by_key(|(_, other, _)| apart(other, &state))
                     {
                         if start.commands.is_empty() {
                             start.commands.clone_from(&near.commands);
@@ -1129,7 +1144,11 @@ impl Search {
                         state.apply_and_end_turn(&thought.commands);
                     }
                 }
-                let part = if turns > 0 { ON_MEAN as f64 / 100.0 } else { 0.0 };
+                let part = if turns > 0 {
+                    ON_MEAN as f64 / 100.0
+                } else {
+                    0.0
+                };
                 sums[rank] += chance(score) * (1.0 - part) + chance(before) * part;
             }
         }
@@ -1315,15 +1334,14 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
     let mut place = (0, 0);
     let mend_every = if lean.is_some() { MEND_EVERY } else { ON_MEND };
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
-        let mend =
-            if mend_every > 0
-                && thought.climbs >= mend_every
-                && thought.climbs % mend_every == mend_every - 1
-            {
-                search.mended(state, &plans, &memory, &mut place)
-            } else {
-                None
-            };
+        let mend = if mend_every > 0
+            && thought.climbs >= mend_every
+            && thought.climbs % mend_every == mend_every - 1
+        {
+            search.mended(state, &plans, &memory, &mut place)
+        } else {
+            None
+        };
         let mending = mend.is_some();
         let plan = if let Some(plan) = mend {
             plan
