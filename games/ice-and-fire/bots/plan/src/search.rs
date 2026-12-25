@@ -1167,7 +1167,12 @@ pub fn think(state: &State, limit: Limit) -> Thought {
     net::start();
     RATINGS.with(|ratings| ratings.borrow_mut().fill((0, 0, false)));
     SEARCHES.with(|searches| searches.set(0));
-    think_in(
+    let rolling = knobs::ROLL.with(Cell::get);
+    let watched = WATCH.with(Cell::get);
+    if rolling.is_some() {
+        WATCH.with(|watch| watch.set(true));
+    }
+    let mut thought = think_in(
         state,
         limit,
         Some(Lean {
@@ -1175,7 +1180,17 @@ pub fn think(state: &State, limit: Limit) -> Thought {
             ..LEAN_DEPTH
         }),
         &mut Start::default(),
-    )
+    );
+    if let Some(roll) = rolling {
+        WATCH.with(|watch| watch.set(watched));
+        knobs::ROLL.with(|cell| cell.set(None));
+        let choices = CHOICES.with(|log| std::mem::take(&mut *log.borrow_mut()));
+        if let Some(commands) = knobs::rolled(state, choices, roll) {
+            thought.commands = commands;
+        }
+        knobs::ROLL.with(|cell| cell.set(rolling));
+    }
+    thought
 }
 
 /// [`think`], with the deep step `lean`: `None` inside the deep step's own

@@ -561,3 +561,78 @@ pub fn judges(number: u64, seed: u64) -> String {
     }
     out
 }
+
+thread_local! {
+    /// Scratch (E224): the plan is chosen by games played on from each: how
+    /// many, the tries of a turn in them, their half-turns. From the
+    /// environment, `ROLL=GAMES,TRIES,TURNS`.
+    pub static ROLL: Cell<Option<(u64, u64, u32)>> = Cell::new(std::env::var("ROLL").ok().and_then(|text| {
+        let mut parts = text.split(',').map(|part| part.parse::<u64>().ok());
+        Some((parts.next()??, parts.next()??, parts.next()?? as u32))
+    }));
+}
+
+/// The commands of the plan of `choices` whose games end best for the side to act.
+pub fn rolled(
+    state: &State,
+    choices: Vec<super::Choice>,
+    (games, tries, turns): (u64, u64, u32),
+) -> Option<Vec<Command>> {
+    if choices.len() < 2 || choices.iter().any(|choice| choice.score.abs() >= 450) {
+        return None;
+    }
+    let me = state.to_act();
+    let mut best: Option<(f64, usize)> = None;
+    // The plan the search chose first: it wins the ties.
+    let mut order: Vec<usize> = (0..choices.len()).collect();
+    order.sort_by_key(|&i| !choices[i].played);
+    let mut seen: Vec<(State, f64)> = Vec::new();
+    for i in order {
+        let mut next = state.clone();
+        next.play_turn(&choices[i].commands);
+        let known = seen.iter().find(|(other, _)| super::eval_words(other, 0) == super::eval_words(&next, 0));
+        let value = known.map_or_else(
+            || (0..games).map(|game| tried_out(&next, me, turns, tries, game)).sum::<f64>(),
+            |(_, value)| *value,
+        );
+        seen.push((next, value));
+        if best.is_none_or(|(top, _)| value > top + 1e-9) {
+            best = Some((value, i));
+        }
+    }
+    KNOBS.with(|cell| cell.set(defaults()));
+    // As the search plays them: each accepted in order.
+    let mut scratch = state.clone();
+    let commands = &choices[best?.1].commands;
+    Some(commands.iter().copied().filter(|&command| scratch.apply(command)).collect())
+}
+
+/// [`played_out`] with `tries` a turn in place of a time.
+fn tried_out(state: &State, me: usize, turns: u32, tries: u64, salt: u64) -> f64 {
+    let mut state = state.clone();
+    let mut knobs = defaults();
+    let at = |wanted: &str| ALL.iter().position(|(name, _)| *name == wanted).expect("setting");
+    knobs[at("wall")] = 80 + 7 * (salt % 7) as i64;
+    knobs[at("stuck")] = 80 + 11 * (salt / 7 % 5) as i64;
+    KNOBS.with(|cell| cell.set(knobs));
+    let limit = Limit { soft: None, hard: None, max_evals: tries };
+    let mut last = 0.0;
+    for turn in 0..=turns {
+        match state.outcome() {
+            Some(Outcome::Win(winner)) => return f64::from(u8::from(winner == me)),
+            Some(Outcome::Draw) => return 0.5,
+            None => {}
+        }
+        let thought = think(&state, limit);
+        let score = thought.score.unwrap_or(0);
+        let ours = if state.to_act() == me { score } else { -score };
+        if score.abs() >= 450 {
+            return f64::from(u8::from(ours > 0));
+        }
+        last = 1.0 / (1.0 + (-ours as f64 / 80.0).exp());
+        if turn < turns {
+            state.play_turn(&thought.commands);
+        }
+    }
+    last
+}

@@ -398,10 +398,20 @@ run() {
     local scale
     scale="$(scripts/calibrate.sh ice-and-fire "$(nproc)" | sed -n 's/^TIME_SCALE=//p')"
     [[ $scale =~ ^[0-9.]+$ ]] || die "no time scale"
-    CG_TIME_SCALE="$scale" "$target_dir/release/ice-and-fire-bot-plan" choices --judge 0 --out "$work/games.csv" \
-      --seed "$((CHECKED[1] * 100 + shard))" --minutes "${CHECKED[3]}" --threads "$(nproc)" >"$base.md"
-    echo "time scale $scale" >>"$base.md"
-    { head -n 1 "$work/games.csv" | sed "s/^/shard,/" && tail -n +2 "$work/games.csv" | sed "s/^/$shard,/"; } >"$base.csv"
+    cargo build --release --locked -p ice-and-fire-arena
+    rustc --edition 2021 -O -A warnings -o "$work/v052" games/ice-and-fire/releases/ice-and-fire-v052.rs
+    local ways=("4,150,12" "4,50,12" "1,150,12" "4,150,4") way until pairs=0 lines
+    way="${ways[$((shard % 4))]}"
+    until=$((SECONDS + 60 * CHECKED[3]))
+    echo "shard,way,seed,p0,p1,p2,p3,p4" >"$work/pairs.csv"
+    while ((SECONDS < until)); do
+      lines="$(ROLL="$way" CG_FIXED_ITERS=800 target/release/ice-and-fire-arena match --bot roll="$target_dir/release/ice-and-fire-bot-plan" \
+        --bot v052="$work/v052" --pairs 20 --seed "$((CHECKED[1] * 100000 + shard * 1000 + pairs / 20))" --jobs "$(nproc)" --time-scale 100)"
+      grep -E "faults|answers" <<<"$lines" >>"$base.md"
+      sed -nE 's/^ *pairs by .*: \[(.*)\]$/\1/p' <<<"$lines" | tr -d ' ' | sed "s/^/$shard,${way//,/-},$((pairs / 20)),/" >>"$work/pairs.csv"
+      pairs=$((pairs + 20))
+    done
+    cp "$work/pairs.csv" "$base.csv"
     ;;
   fit)
     fit_line "$((shard + 1))" "$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
