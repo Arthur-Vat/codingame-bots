@@ -7,8 +7,7 @@ use std::time::Instant;
 use ice_and_fire_engine::{answer_line, League, State};
 use ice_and_fire_policy::io::turns;
 
-use crate::search::{think, think_with, Limit};
-use crate::strategy::{self, Memory};
+use crate::search::{think, Limit};
 
 /// Plays turns of a Bronze game until the input ends. `limit` gives the
 /// search's limits from the instant the turn's first line arrived and the
@@ -19,27 +18,19 @@ pub fn play(
     input: impl BufRead,
     output: impl Write,
 ) -> Result<(), String> {
-    // The roles of the strategic layer, kept between turns; the layer does nothing unless `strategy::STRATEGY` is set (E077).
-    let mut roles = Memory::default();
     turns(
         input,
         output,
         |initial, text, turn, start| match State::read(initial, text, League::Bronze, turn) {
             Ok(state) => {
-                let layer = strategy::guide(&state, &mut roles);
-                let thought = match layer {
-                    Some(guide) => think_with(&state, limit(start, turn), Some(guide)),
-                    None => think(&state, limit(start, turn)),
-                };
+                let thought = think(&state, limit(start, turn));
                 eprintln!(
-                    "turn {turn}: climbs {} tries {} memory {} checks {} forced {} strategic {} {} {:?}",
+                    "turn {turn}: climbs {} tries {} memory {} checks {} forced {} {:?}",
                     thought.climbs,
                     thought.evals,
                     thought.memory,
                     thought.checks,
                     thought.forced,
-                    u8::from(thought.strategic),
-                    thought.pieces,
                     start.elapsed()
                 );
                 answer_line(&thought.commands)

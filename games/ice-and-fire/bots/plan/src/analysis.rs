@@ -14,8 +14,6 @@
 //! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
 //!   explain --positions FILE [--tries 1000] [--cell X,Y]
 //! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
-//!   guide --positions FILE [--tries 1000] [--guard 0|1|2] [--fill-behind] [--safe-step] [--back-only]
-//! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
 //!   surprise --positions FILE [--tries 600]
 //! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
 //!   types --positions FILE
@@ -67,7 +65,6 @@
 
 pub mod explain;
 pub mod frontline;
-pub mod guide;
 pub mod judge;
 pub mod speed;
 pub mod surprise;
@@ -270,7 +267,6 @@ pub fn plan(position: &Position, variant: Variant, tries: u64) -> Result<Vec<Com
         soft: None,
         hard: None,
         max_evals: tries,
-        deep: None,
     };
     let thought = think(&state, limit);
     set_variant(Variant::Full);
@@ -578,18 +574,6 @@ pub fn main_if_asked() {
             }
             Err(err) => {
                 eprintln!("plan explain: {err}");
-                std::process::exit(2);
-            }
-        }
-    }
-    if args.first().map(String::as_str) == Some("guide") {
-        match guide::run(&args[1..]) {
-            Ok(text) => {
-                print!("{text}");
-                std::process::exit(0);
-            }
-            Err(err) => {
-                eprintln!("plan guide: {err}");
                 std::process::exit(2);
             }
         }

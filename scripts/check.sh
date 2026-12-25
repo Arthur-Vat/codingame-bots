@@ -17,7 +17,7 @@
 #                and checked
 #   ice-and-fire or framework
 #                the plan bot's analysis mode and unit types, built with its
-#                feature "analysis" (the `analysis::` and `types::` tests, the
+#                feature "analysis" (the `analysis::`, `types::` and `strategy::` tests, the
 #                filter of games/ice-and-fire/ci.sh, in a debug build)
 #   studio       cargo test of the packages under studio/ and games/*/studio/
 #   studio or framework
@@ -250,7 +250,7 @@ for game in ${games[@]+"${games[@]}"}; do
   [[ $game == ice-and-fire ]] && plan_analysis=true
 done
 if [[ $plan_analysis == true ]]; then
-  step "cargo test, plan bot analysis" cargo test --locked -p ice-and-fire-bot-plan --features analysis -- analysis:: types::
+  step "cargo test, plan bot analysis" cargo test --locked -p ice-and-fire-bot-plan --features analysis -- analysis:: types:: strategy::
 fi
 
 if [[ $studio == true || $framework == true ]]; then
