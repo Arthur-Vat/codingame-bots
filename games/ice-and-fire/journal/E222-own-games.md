@@ -229,7 +229,20 @@ In games, 1,600 pairs each (run 51726853308):
 | gap20 | +59.9 [+47.9, +72.0] | n19_2+n18_2, `SURE` 20 | w128p +58.7 |
 | m3g | +71.3 [+59.5, +83.3] | n19_2+n18_2+n19_1, `SURE` 20 | m3 +55.2 |
 
-With three networks it gains 16 ± 15 Elo; with two, nothing that shows (1 ± 14).
+With three networks it gains 16 ± 15 Elo; with two, nothing that shows (1 ± 14). Two
+more with three networks, n19_4+n18_2+n19_1, 2,500 pairs each (run 51729338329): `m3d`
++54.2 [+45.0, +63.5], and `m3h`, the same with twice the hand-made share up to turn 8,
++62.5 [+53.1, +72.1]. The +71.3 was partly luck: all these bots are near +60. The hand-made
+share early gains 8 ± 13 here and 5.6 ± 5.6 in round 8, and is kept.
+
+## Replies played again for a known score
+
+At 6,000 tries on 16 positions, 74% of the scores the search asks for are known already:
+it rates its earlier plans again against the same replies (95% known), and tries again
+actions of the climbs before (44% to 69%). The score was remembered by position, so that
+each reply was still played to find it. It is now remembered by the plan's end and the
+reply (variant `rated`): 7.9% fewer instructions at 4,000 tries, and the same moves in 16
+games with exact scores.
 
 ## What limits the network
 
