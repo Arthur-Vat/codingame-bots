@@ -32,13 +32,13 @@ use crate::search::MEMORY_CAP;
 /// The networks: a position's score is the mean of theirs (E222), since the
 /// search plays the plan that the score overrates most, and each network
 /// overrates others.
-const NETS: usize = 2;
+const NETS: usize = 1;
 /// The bitboards read.
 const PLANES: usize = 51;
 /// The numbers read besides them.
 const GLOBALS: usize = 11;
 /// The units of the first layer.
-const HIDDEN: usize = 64;
+const HIDDEN: usize = 128;
 /// The units of the second.
 const DENSE: usize = 32;
 /// The parts of a cell's weights: a weight is the sum over them of a factor
