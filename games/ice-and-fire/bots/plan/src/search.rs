@@ -133,7 +133,7 @@ const STEPPED: usize = 3;
 const STEPPED_US: f64 = 2500.0;
 /// E223: the least score of the second part of a double for it to be offered to
 /// our own climbs at the turn's root; `i64::MAX` offers none.
-const STRIKE: i64 = i64::MAX;
+const STRIKE: i64 = 10;
 /// Most climbs in one turn: 32 before E199.
 pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
 
