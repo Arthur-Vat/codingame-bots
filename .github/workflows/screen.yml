@@ -1,6 +1,6 @@
 name: Screening
 # scripts/machines.sh reads the number at the end.
-run-name: "Screening ${{ inputs.experiment }} on ${{ inputs.runners || '14' }} machines"
+run-name: "Screening ${{ inputs.experiment }} on ${{ inputs.runners == 'auto' && '14' || inputs.runners || '14' }} machines"
 
 # Fixed-size runs: variants of one bot, each played a number of pairs against a
 # release, the pairs shared out between runners in blocks (ADR 0073;
@@ -26,7 +26,10 @@ run-name: "Screening ${{ inputs.experiment }} on ${{ inputs.runners || '14' }} m
 #             pairs each; empty: one per 250 pairs, up to 14. They must fit
 #             beside the experiments in progress, which hold together at most
 #             16 machines (ADR 0078, scripts/machines.sh): otherwise the plan
-#             refuses the run
+#             refuses the run. Or `auto`: it starts on the machines free now
+#             (up to 14, refused when none is), takes others as they come, and
+#             the rule of 1,000 pairs does not apply. It is also refused above
+#             800 blocks and above 16,000 pairs for all the variants together
 #   seed      a decimal u64; empty: the workflow run's id (ADR 0066). The same
 #             seed and number of pairs play the same games, however many
 #             runners there are
@@ -59,6 +62,20 @@ run-name: "Screening ${{ inputs.experiment }} on ${{ inputs.runners || '14' }} m
 # bundle:  bundles and compiles one variant, once.
 # play:    one runner: calibrates itself, then claims and plays blocks until
 #          none is left. It needs no Rust toolchain.
+# With `auto`, the runners come in waves 0 to 5 (screen.sh says how):
+# scout-k:   runner 100*k, which claims for 300 seconds and tells how many
+#            pairs are free then (scout-5 does not stop there).
+# play:      wave 0's other runners; joiners-k: those of wave k. They, and
+#            scout-5, claim for 300 minutes at most: their jobs then end and
+#            keep their games before the limit of 330 cancels them.
+# recount-k: counts the free machines and sizes wave k; it follows scout-(k-1)
+#            when that one ends well with pairs left. When GitHub does not say
+#            what is free, or when recount-k fails, the wave is its scout
+#            alone. When a scout fails, no wave follows: the runners there
+#            finish the pairs, and if there are none, the pairs left are
+#            reported missing.
+# A playing job's name reads `Play (N)` once GitHub knows its number, which
+# scripts/machines.sh counts; before that it must not look like one.
 # summary: counts a block that two runners played once, adds each variant's
 #          games up with the arena's `sum` and reports.
 
@@ -88,7 +105,7 @@ on:
         required: false
         default: "400"
       runners:
-        description: "Runners in all, 1 to 14, at most 1000 pairs each; empty: one per 250 pairs"
+        description: "Runners in all, 1 to 14, at most 1000 pairs each; empty: one per 250 pairs; auto: the free ones"
         type: string
         required: false
         default: ""
@@ -138,6 +155,7 @@ jobs:
     outputs:
       variants: ${{ steps.plan.outputs.variants }}
       runners: ${{ steps.plan.outputs.runners }}
+      scout: ${{ steps.plan.outputs.scout }}
       machines: ${{ steps.machines.outputs.machines }}
       blocks: ${{ steps.plan.outputs.blocks }}
       # The jobs after this one refuse to run in another attempt: the claims
@@ -156,6 +174,14 @@ jobs:
         with:
           # Every branch and tag, to resolve the refs of the variants.
           fetch-depth: 0
+      - name: Count the free machines
+        id: free
+        if: ${{ inputs.runners == 'auto' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          free="$(scripts/machines.sh free)"
+          echo "free=$free" >>"$GITHUB_OUTPUT"
       - name: Check the inputs and plan the blocks
         id: plan
         env:
@@ -167,6 +193,7 @@ jobs:
           BASELINE: ${{ inputs.baseline }}
           PAIRS: ${{ inputs.pairs }}
           RUNNERS: ${{ inputs.runners }}
+          FREE: ${{ steps.free.outputs.free }}
           SEED: ${{ inputs.seed }}
           ARENA: ${{ inputs.arena }}
           RUNS_ON: ${{ inputs.runs_on }}
@@ -177,8 +204,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUNNERS_JSON: ${{ steps.plan.outputs.runners }}
+          SCOUT: ${{ steps.plan.outputs.scout }}
         run: |
           machines="$(jq length <<<"$RUNNERS_JSON")"
+          if [[ -n $SCOUT ]]; then machines=$((machines + 1)); fi
           scripts/machines.sh check "$machines"
           echo "machines=$machines" >>"$GITHUB_OUTPUT"
 
@@ -248,6 +277,8 @@ jobs:
   play:
     name: "Play (${{ matrix.runner }})"
     needs: [plan, tools, bundle]
+    # Empty when the first wave is its scout alone.
+    if: ${{ needs.plan.outputs.runners != '[]' }}
     runs-on: ${{ needs.plan.outputs.runs_on }}
     # GitHub's limit is 360 minutes.
     timeout-minutes: 330
@@ -260,7 +291,9 @@ jobs:
       SEED: ${{ needs.plan.outputs.seed }}
       ARENA: ${{ needs.plan.outputs.arena }}
       RUNNER: ${{ matrix.runner }}
-    steps:
+      CLAIM_SECONDS: ${{ inputs.runners == 'auto' && '18000' || '' }}
+    # The steps of every playing job: they read the runner's number in RUNNER.
+    steps: &play_steps
       - name: Refuse a partial re-run
         env:
           PLAN_ATTEMPT: ${{ needs.plan.outputs.attempt }}
@@ -287,6 +320,7 @@ jobs:
       - name: Calibrate
         run: scripts/annotate.sh run "Screening, runner $RUNNER" scripts/screen.sh calibrate "$GAME" "$SEED" "$RUNNER"
       - name: Claim blocks and play them
+        id: claim
         # A JavaScript action, since only actions get the tokens of the
         # artifact client.
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -303,7 +337,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: screen-results-${{ github.run_attempt }}-${{ matrix.runner }}
+          name: screen-results-${{ github.run_attempt }}-${{ env.RUNNER }}
           path: |
             target/screen/results/*.jsonl
             target/screen/results/*.settings
@@ -311,10 +345,310 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  scout-0:
+    name: ${{ format('Play ({0})', needs.plan.outputs.scout) }}
+    needs: [plan, tools, bundle]
+    if: ${{ inputs.runners == 'auto' }}
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 330
+    outputs:
+      left: ${{ steps.claim.outputs.left }}
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ needs.plan.outputs.scout }}
+      STINT_SECONDS: 300
+    steps: *play_steps
+
+  recount-1:
+    name: Recount 1
+    needs: scout-0
+    if: ${{ needs.scout-0.result == 'success' && fromJSON(needs.scout-0.outputs.left || '0') > 0 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The experiments in progress and their jobs.
+      actions: read
+    outputs:
+      scout: ${{ steps.recount.outputs.scout }}
+      joiners: ${{ steps.recount.outputs.joiners }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Size wave 1
+        id: recount
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAVE: 1
+          LEFT: ${{ needs.scout-0.outputs.left }}
+        run: scripts/screen.sh recount
+
+  scout-1:
+    name: ${{ format('Play ({0})', needs.recount-1.outputs.scout || '100') }}
+    needs: [plan, tools, bundle, recount-1]
+    if: ${{ !cancelled() && needs.tools.result == 'success' && needs.bundle.result == 'success' && needs.recount-1.result != 'skipped' }}
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 330
+    outputs:
+      left: ${{ steps.claim.outputs.left }}
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ needs.recount-1.outputs.scout || '100' }}
+      STINT_SECONDS: 300
+    steps: *play_steps
+
+  joiners-1:
+    name: ${{ format('Play ({0})', matrix.runner) }}
+    needs: [plan, tools, bundle, recount-1]
+    if: ${{ !cancelled() && needs.tools.result == 'success' && needs.bundle.result == 'success' && needs.recount-1.result == 'success' && needs.recount-1.outputs.joiners != '[]' }}
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.recount-1.outputs.joiners) }}
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ matrix.runner }}
+      CLAIM_SECONDS: 18000
+    steps: *play_steps
+
+  recount-2:
+    name: Recount 2
+    needs: scout-1
+    if: ${{ !cancelled() && needs.scout-1.result == 'success' && fromJSON(needs.scout-1.outputs.left || '0') > 0 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The experiments in progress and their jobs.
+      actions: read
+    outputs:
+      scout: ${{ steps.recount.outputs.scout }}
+      joiners: ${{ steps.recount.outputs.joiners }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Size wave 2
+        id: recount
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAVE: 2
+          LEFT: ${{ needs.scout-1.outputs.left }}
+        run: scripts/screen.sh recount
+
+  scout-2:
+    name: ${{ format('Play ({0})', needs.recount-2.outputs.scout || '200') }}
+    needs: [plan, tools, bundle, recount-2]
+    if: ${{ !cancelled() && needs.tools.result == 'success' && needs.bundle.result == 'success' && needs.recount-2.result != 'skipped' }}
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 330
+    outputs:
+      left: ${{ steps.claim.outputs.left }}
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ needs.recount-2.outputs.scout || '200' }}
+      STINT_SECONDS: 300
+    steps: *play_steps
+
+  joiners-2:
+    name: ${{ format('Play ({0})', matrix.runner) }}
+    needs: [plan, tools, bundle, recount-2]
+    if: ${{ !cancelled() && needs.tools.result == 'success' && needs.bundle.result == 'success' && needs.recount-2.result == 'success' && needs.recount-2.outputs.joiners != '[]' }}
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.recount-2.outputs.joiners) }}
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ matrix.runner }}
+      CLAIM_SECONDS: 18000
+    steps: *play_steps
+
+  recount-3:
+    name: Recount 3
+    needs: scout-2
+    if: ${{ !cancelled() && needs.scout-2.result == 'success' && fromJSON(needs.scout-2.outputs.left || '0') > 0 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The experiments in progress and their jobs.
+      actions: read
+    outputs:
+      scout: ${{ steps.recount.outputs.scout }}
+      joiners: ${{ steps.recount.outputs.joiners }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Size wave 3
+        id: recount
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAVE: 3
+          LEFT: ${{ needs.scout-2.outputs.left }}
+        run: scripts/screen.sh recount
+
+  scout-3:
+    name: ${{ format('Play ({0})', needs.recount-3.outputs.scout || '300') }}
+    needs: [plan, tools, bundle, recount-3]
+    if: ${{ !cancelled() && needs.tools.result == 'success' && needs.bundle.result == 'success' && needs.recount-3.result != 'skipped' }}
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 330
+    outputs:
+      left: ${{ steps.claim.outputs.left }}
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ needs.recount-3.outputs.scout || '300' }}
+      STINT_SECONDS: 300
+    steps: *play_steps
+
+  joiners-3:
+    name: ${{ format('Play ({0})', matrix.runner) }}
+    needs: [plan, tools, bundle, recount-3]
+    if: ${{ !cancelled() && needs.tools.result == 'success' && needs.bundle.result == 'success' && needs.recount-3.result == 'success' && needs.recount-3.outputs.joiners != '[]' }}
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.recount-3.outputs.joiners) }}
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ matrix.runner }}
+      CLAIM_SECONDS: 18000
+    steps: *play_steps
+
+  recount-4:
+    name: Recount 4
+    needs: scout-3
+    if: ${{ !cancelled() && needs.scout-3.result == 'success' && fromJSON(needs.scout-3.outputs.left || '0') > 0 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The experiments in progress and their jobs.
+      actions: read
+    outputs:
+      scout: ${{ steps.recount.outputs.scout }}
+      joiners: ${{ steps.recount.outputs.joiners }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Size wave 4
+        id: recount
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAVE: 4
+          LEFT: ${{ needs.scout-3.outputs.left }}
+        run: scripts/screen.sh recount
+
+  scout-4:
+    name: ${{ format('Play ({0})', needs.recount-4.outputs.scout || '400') }}
+    needs: [plan, tools, bundle, recount-4]
+    if: ${{ !cancelled() && needs.tools.result == 'success' && needs.bundle.result == 'success' && needs.recount-4.result != 'skipped' }}
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 330
+    outputs:
+      left: ${{ steps.claim.outputs.left }}
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ needs.recount-4.outputs.scout || '400' }}
+      STINT_SECONDS: 300
+    steps: *play_steps
+
+  joiners-4:
+    name: ${{ format('Play ({0})', matrix.runner) }}
+    needs: [plan, tools, bundle, recount-4]
+    if: ${{ !cancelled() && needs.tools.result == 'success' && needs.bundle.result == 'success' && needs.recount-4.result == 'success' && needs.recount-4.outputs.joiners != '[]' }}
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.recount-4.outputs.joiners) }}
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ matrix.runner }}
+      CLAIM_SECONDS: 18000
+    steps: *play_steps
+
+  recount-5:
+    name: Recount 5
+    needs: scout-4
+    if: ${{ !cancelled() && needs.scout-4.result == 'success' && fromJSON(needs.scout-4.outputs.left || '0') > 0 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The experiments in progress and their jobs.
+      actions: read
+    outputs:
+      scout: ${{ steps.recount.outputs.scout }}
+      joiners: ${{ steps.recount.outputs.joiners }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Size wave 5
+        id: recount
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAVE: 5
+          LEFT: ${{ needs.scout-4.outputs.left }}
+        run: scripts/screen.sh recount
+
+  scout-5:
+    name: ${{ format('Play ({0})', needs.recount-5.outputs.scout || '500') }}
+    needs: [plan, tools, bundle, recount-5]
+    if: ${{ !cancelled() && needs.tools.result == 'success' && needs.bundle.result == 'success' && needs.recount-5.result != 'skipped' }}
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 330
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ needs.recount-5.outputs.scout || '500' }}
+      CLAIM_SECONDS: 18000
+    steps: *play_steps
+
+  joiners-5:
+    name: ${{ format('Play ({0})', matrix.runner) }}
+    needs: [plan, tools, bundle, recount-5]
+    if: ${{ !cancelled() && needs.tools.result == 'success' && needs.bundle.result == 'success' && needs.recount-5.result == 'success' && needs.recount-5.outputs.joiners != '[]' }}
+    runs-on: ${{ needs.plan.outputs.runs_on }}
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.recount-5.outputs.joiners) }}
+    env:
+      GAME: ${{ needs.plan.outputs.game }}
+      SEED: ${{ needs.plan.outputs.seed }}
+      ARENA: ${{ needs.plan.outputs.arena }}
+      RUNNER: ${{ matrix.runner }}
+      CLAIM_SECONDS: 18000
+    steps: *play_steps
+
   summary:
     name: Summary
-    needs: [plan, tools, play]
-    if: ${{ !cancelled() && needs.play.result != 'skipped' }}
+    needs: [plan, tools, play, scout-0, scout-1, joiners-1, scout-2, joiners-2, scout-3, joiners-3, scout-4, joiners-4, scout-5, joiners-5]
+    # Wave 0 has `play`, its scout or both.
+    if: ${{ !cancelled() && (needs.play.result != 'skipped' || needs.scout-0.result != 'skipped') }}
     # The arena is the one compiled for the runners that play.
     runs-on: ${{ needs.plan.outputs.runs_on }}
     timeout-minutes: 30
@@ -336,6 +670,7 @@ jobs:
           GAME: ${{ needs.plan.outputs.game }}
           VARIANTS: ${{ needs.plan.outputs.variants }}
           RUNNERS_JSON: ${{ needs.plan.outputs.runners }}
+          SCOUT: ${{ needs.plan.outputs.scout }}
           PAIRS: ${{ needs.plan.outputs.pairs }}
           SEED: ${{ needs.plan.outputs.seed }}
           RUNS_ON: ${{ needs.plan.outputs.runs_on }}
@@ -343,4 +678,7 @@ jobs:
           EXPERIMENT: ${{ inputs.experiment }}
         run: |
           mkdir -p target/screen/results
-          RUNNERS="$(jq length <<<"$RUNNERS_JSON")" scripts/screen.sh summary "$GAME" target/screen/results
+          runners="$(jq length <<<"$RUNNERS_JSON")"
+          # A run that grew has runners of every wave, numbered below 600.
+          if [[ -n $SCOUT ]]; then runners=600; fi
+          RUNNERS="$runners" scripts/screen.sh summary "$GAME" target/screen/results
