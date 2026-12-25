@@ -115,7 +115,7 @@ pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199.
-pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
+pub(crate) const MAX_CLIMBS: usize = 400 * CAP_SCALE;
 
 /// E220: from the third climb on, one climb in this many mends the best plan
 /// so far ([`Search::mended`]); 0 for none (v048).
@@ -855,174 +855,6 @@ impl Search {
         near_choice(scores, &searched, (top, index), near, |i| mean(&plans[i]))
     }
 
-    /// The deep step (E119): the index of the plan to play among `plans`, or
-    /// `None` to keep the search's choice, `today`. The candidates are that
-    /// choice, then the best scored others, `lean.candidates` in all. A
-    /// candidate's leaves are the states after its `lean.replies` most
-    /// damaging replies (the memory's and its own, by the evaluation after
-    /// each from our seat); its deep score is the worst leaf, and only a
-    /// candidate with all its leaves done is compared. The leaves share the
-    /// time to `full.hard` evenly, each taking the time left divided by the
-    /// leaves left; with no clock, [`FREE_TRIES_PCT`]% of the tries. On a tie
-    /// the search's choice wins, then the earlier candidate.
-    fn lean_step(
-        &self,
-        plans: &[Plan],
-        scores: &[Option<i64>],
-        memory: &[Reply],
-        (today, lean): (Option<usize>, Lean),
-        full: Limit,
-    ) -> Option<usize> {
-        let today = today?;
-        // E122: the deep step's own hard limit, LEAN_MARGIN_US before the turn's.
-        let margin =
-            Duration::from_secs_f64(LEAN_MARGIN_US / 1e6 * cg_core::time::time_scale().min(100.0));
-        let full = Limit {
-            hard: full
-                .hard
-                .map(|hard| hard.checked_sub(margin).unwrap_or(hard)),
-            ..full
-        };
-        let candidates = lean_candidates(plans, scores, today, lean.candidates);
-        // Rating the replies takes a good part of a millisecond.
-        if full.hard.is_some_and(|hard| Instant::now() >= hard) {
-            return None;
-        }
-        // Each candidate's leaves, the worst for it first.
-        let mut leaves: Vec<Vec<State>> = Vec::new();
-        for &index in &candidates {
-            let plan = &plans[index];
-            let mut rated: Vec<(i64, State)> = Vec::new();
-            if plan.end.outcome().is_none() {
-                let mut seen: Vec<&[Command]> = Vec::new();
-                let own = plan.own.iter().flatten();
-                for reply in memory.iter().chain(own) {
-                    if !seen.contains(&reply.commands.as_slice()) {
-                        seen.push(&reply.commands);
-                        let after = after_reply(&plan.end, &reply.commands);
-                        rated.push((self.value(&after), after));
-                    }
-                }
-            }
-            // Stable: the memory's order on a tie.
-            rated.sort_by_key(|(damage, _)| *damage);
-            rated.truncate(lean.replies.max(1));
-            leaves.push(rated.into_iter().map(|(_, after)| after).collect());
-        }
-        let total: usize = leaves.iter().map(Vec::len).sum();
-        let tries = u128::from(full.max_evals) * FREE_TRIES_PCT / 100;
-        let min_think =
-            Duration::from_secs_f64(MIN_THINK_US / 1e6 * cg_core::time::time_scale().min(100.0));
-        let each = (tries / total.max(1) as u128).max(1) as u64;
-        let line = if plans[today].end.game_turn() > LINE_UNTIL {
-            0
-        } else {
-            let fits = |line: &u32| {
-                full.hard.is_none_or(|hard| {
-                    hard.saturating_duration_since(Instant::now())
-                        >= min_think * (2 * line + 1) * total as u32
-                })
-            };
-            (1..=LINE).rev().find(fits).unwrap_or(0)
-        };
-        let mut left = total;
-        let mut best: Option<(i64, bool, usize)> = None;
-        for (rank, &index) in candidates.iter().enumerate() {
-            let mut deep = if leaves[rank].is_empty() {
-                self.final_score(&plans[index], memory)
-            } else {
-                i64::MAX
-            };
-            // Whether the time left gives each leaf a whole turn search
-            // (E120).
-            let fits = |left: usize| {
-                full.hard.is_none_or(|hard| {
-                    hard.saturating_duration_since(Instant::now())
-                        .div_f64(left.max(1) as f64)
-                        >= min_think
-                })
-            };
-            let mut complete = true;
-            if !leaves[rank].is_empty() && !fits(left) {
-                if rank == 0 {
-                    // Today's choice cannot be checked: nothing is compared.
-                    return None;
-                } else {
-                    left -= leaves[rank].len();
-                    continue;
-                }
-            }
-            for leaf in &leaves[rank] {
-                if full.hard.is_some_and(|hard| Instant::now() >= hard) {
-                    return best.map(|(_, _, rank)| candidates[rank]);
-                }
-                if !fits(left) {
-                    complete = false;
-                    left -= 1;
-                    continue;
-                }
-                // `lean_leaf` sets the soft limit.
-                let mut leaf_limit = Limit {
-                    soft: None,
-                    hard: None,
-                    max_evals: each,
-                };
-                if let Some(hard) = full.hard {
-                    let now = Instant::now();
-                    let room = hard
-                        .saturating_duration_since(now)
-                        .div_f64(left.max(1) as f64);
-                    leaf_limit.hard = Some(now + room);
-                    leaf_limit.max_evals = u64::MAX;
-                }
-                let value = self.lean_leaf(leaf, line, leaf_limit);
-                left -= 1;
-                deep = deep.min(value);
-            }
-            if !complete {
-                if rank == 0 {
-                    // Today's choice cannot be checked: nothing is compared.
-                    return None;
-                }
-                continue;
-            }
-            let key = (deep, index == today, std::cmp::Reverse(rank));
-            let better = best.is_none_or(|(d, t, r)| key > (d, t, std::cmp::Reverse(r)));
-            if better {
-                best = Some((deep, index == today, rank));
-            }
-        }
-        best.map(|(_, _, rank)| candidates[rank])
-    }
-
-    /// The value of the leaf `state`, the start of our next turn, within
-    /// `limit`: the score of the plan that a whole turn search of ours finds,
-    /// once both sides have played `line` turns, each by such a search in an
-    /// even share of what is left of `limit`.
-    fn lean_leaf(&self, state: &State, line: u32, limit: Limit) -> i64 {
-        let searches = 2 * line + 1;
-        let mut state = state.clone();
-        for left in (1..=searches).rev() {
-            if state.outcome().is_some() {
-                break;
-            }
-            let now = Instant::now();
-            let share = limit
-                .hard
-                .map(|hard| hard.saturating_duration_since(now) / left);
-            let limit = Limit {
-                soft: share.map(|share| now + share.mul_f64(0.6)),
-                hard: share.map(|share| now + share),
-                max_evals: (limit.max_evals / u64::from(searches)).max(1),
-            };
-            let thought = think_in(&state, limit, None);
-            if left == 1 {
-                return thought.score.unwrap_or_else(|| self.value(&state));
-            }
-            state.apply_and_end_turn(&thought.commands);
-        }
-        self.value(&state)
-    }
 }
 
 /// The replies already found for a plan that ends in the same position as
@@ -1033,26 +865,6 @@ fn known_answers(plans: &[Plan], end: &State) -> Option<Vec<Reply>> {
         .iter()
         .find(|p| p.own.is_some() && eval_words(&p.end, 0) == eval_words(end, 0))
         .and_then(|p| p.own.clone())
-}
-
-/// The plans that the deep step compares, `most` at most: the search's choice
-/// `today`, then the others by score, best first. A plan whose own replies
-/// were not searched is not among them ([`SKIP_WEAK`]): its score is known
-/// against the memory alone.
-fn lean_candidates(
-    plans: &[Plan],
-    scores: &[Option<i64>],
-    today: usize,
-    most: usize,
-) -> Vec<usize> {
-    let mut order: Vec<usize> = (0..plans.len())
-        .filter(|&index| index != today && scores[index].is_some() && plans[index].own.is_some())
-        .collect();
-    order.sort_by_key(|&index| std::cmp::Reverse(scores[index]));
-    std::iter::once(today)
-        .chain(order)
-        .take(most.max(1))
-        .collect()
 }
 
 /// Adds the replies `found` that the memory does not hold, then keeps the
@@ -1076,12 +888,12 @@ pub fn think(state: &State, limit: Limit) -> Thought {
     net::start();
     RATINGS.with(|ratings| ratings.borrow_mut().fill((0, 0, false)));
     SEARCHES.with(|searches| searches.set(0));
-    think_in(state, limit, Some(LEAN_DEPTH))
+    think_in(state, limit)
 }
 
 /// [`think`], with the deep step `lean`: `None` inside the deep step's own
 /// searches, never recursive.
-fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
+fn think_in(state: &State, limit: Limit) -> Thought {
     let me = state.to_act();
     let mut thought = Thought::default();
     if state.outcome().is_some() {
@@ -1194,8 +1006,6 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
             }
         }
     }
-    // E120: whether today's search ended before its limits.
-    let ended_early = !search.spent();
     thought.forced = usize::from(exhausted);
     thought.evals = search.evals;
     thought.memory = memory.len();
@@ -1245,13 +1055,6 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
             if let Some(other) = search.near_tie(&plans, &scores, &memory, (top, index), NEAR_TIE) {
                 best = Some((scores[other].unwrap_or(i64::MIN), other));
             }
-        }
-    }
-    if let Some(lean) = lean.filter(|_| ended_early) {
-        let today = best.map(|(_, index)| index);
-        let chosen = search.lean_step(&plans, &scores, &memory, (today, lean), limit);
-        if let Some(index) = chosen {
-            best = Some((scores[index].unwrap_or(i64::MIN), index));
         }
     }
     // After the deep step, whose leaf searches observe theirs first: the
