@@ -105,7 +105,7 @@ const RESERVE_US: f64 = 0.0;
 const ON: (usize, usize, u32) = (3, 1, 2);
 /// E224: the time kept for these games, as a share of the turn's; the climbs
 /// stop that long before the end of the turn.
-const ON_TIME: f64 = 0.45;
+const ON_TIME: f64 = 0.6;
 /// E224: with `CG_FIXED_ITERS`, the tries of each of their searches, in
 /// percent of the turn's.
 const ON_TRIES_PCT: u64 = 19;
