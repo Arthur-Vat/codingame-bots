@@ -736,3 +736,28 @@ sides exchanged. At the same time an evaluation, that is half the weights to lea
 *More things to predict while training only,* if the land's prediction lowers the error: the cells the opponent takes in its next turn; gold and income a few
 turns later; in how many turns an HQ falls. *Kept in the bot:* the score's likely error, to give the look-ahead's time to the plans it judges worst (not
 to lower scores, which gained nothing in E222); a direct line from the bitboards to the score, which could take over the hand-made evaluation and its 9% of the time.
+
+v050, v051 and k2 against `ice-and-fire-v049`, 4,000 pairs each on the same maps (run 51812394054; one timeout, of v051): v050 +76.4 [+68.9, +84.0], v051 +156.2
+[+148.0, +164.6], **k2 +232.3 [+223.2, +241.6]**. So k2's gain over v051 shows against an older release too: 76 there.
+
+## Networks of 512 units, trained in full
+
+Batch 13 (run 51801075662, 110,000 steps, not taught). Error on pairs of plans, lower is better:
+
+| Network | n0 | n40 |
+|---|---|---|
+| tf6, 256 units | 0.4520 | 0.4515 |
+| wb1 and tf6, the bot's two | 0.4512 | 0.4512 |
+| the mean of thirteen networks | 0.4509 | 0.4514 |
+| **q52, 512 units, decay 0.03** | **0.4501** | **0.4500** |
+| **q53, 512 units, decay 0.1, half on newer games** | **0.4501** | **0.4511** |
+| tf6 and q52 | 0.4495 | 0.4491 |
+| q52 and q53 | 0.4487 | 0.4491 |
+
+One large network does better than thirteen smaller ones, so "how far the networks can still go" above was wrong: the size was the limit, once the decay is strong
+enough and the training long enough. The short trainings of 512 units had hidden it (0.4592), and so had the one of 55,000 steps.
+
+*In the bot:* a strong decay leaves small weights, which a step of 0.004 rounds too much (q52: 6 points off, q53: 12). With 0.002, q52 keeps 160 of its 256 pairs
+of units at 5.1 points off, in 25,900 characters; q53 needs all of its pairs (5.9 points off, 24,900). tf6 is asked first and settles most evaluations, so that a try takes only some
+10% longer with q52 and 20 to 27% with q53. Three bots of k2 are played over v051: p0 (q52 after tf6), p1 (q52 after wb1), p2 (q53 after tf6). Batch 17 trains
+three more networks taught by these two, one of them of 256 units.
