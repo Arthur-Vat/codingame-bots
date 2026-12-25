@@ -37,7 +37,7 @@ use crate::search::MEMORY_CAP;
 /// search plays the plan that the score overrates most, and each network
 /// overrates others. One has [`WIDE`] pairs of units, the first packed, and
 /// these others have [`HIDDEN`].
-const NETS: usize = 1;
+const NETS: usize = 2;
 /// The bitboards read.
 const PLANES: usize = 51;
 /// The numbers read besides them.
@@ -654,7 +654,7 @@ fn points(
 /// of the bounds of [`score_between`] for the others not to be asked, then
 /// that by the first two, and so on: the first of two is within 18 of the score
 /// nine times in ten, 24 nineteen in twenty.
-const SURE: [i64; NETS] = [20];
+const SURE: [i64; NETS] = [23, 12];
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
