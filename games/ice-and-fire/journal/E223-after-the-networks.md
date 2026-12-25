@@ -793,3 +793,8 @@ k2, with wb1 and tf6, had +61.9 [+54.4, +69.5]. p1 is the best of three, so its 
 
 *Two attempts to make the large network cheaper,* neither with a gain that shows on a busy machine: its sums in parts that fit the registers of SSE2 (the same answers in
 1,298 turns; p1b, p3b), and its weights in 8 bits in place of 16, for a table half as large.
+
+## Squared units, first of three
+
+Batch 16 (run 51814753690), the short training that is not taught: 0.4598 on n0 and 0.4617 on n40, against 0.4584 and 0.4596 for tw1, the same training without the square: no
+gain. The two taught networks are still training.
