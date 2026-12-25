@@ -226,9 +226,3 @@ it up again: screen t2bs on two new seeds, then the SPRT, preferably on top
 of whatever the early-game work releases. Kept for that: the switches in
 `strategy.rs`, the analysis mode `guide` (`--guard`, `--back-only`,
 `--fill-behind`, `--safe-step`) and `ice-and-fire-review bank --all-plies`.
-
-**2026-12-25:** the bot's file needs the room, so the strategic turn, its
-switches and the mode `guide` left `main`. Their last version is in the tag
-`ice-and-fire-v050` (`games/ice-and-fire/bots/plan/src/strategy.rs`,
-`strategy/turn.rs`, `analysis/guide.rs`); the objectives, the race and the roles
-stay, for the analysis mode `strategy`.
