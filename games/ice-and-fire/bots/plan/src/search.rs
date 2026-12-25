@@ -1298,7 +1298,7 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
     };
     let mut climbs_until = at(knob!("climb_share") as f64 / 100.0);
     if let (Some(soft), Some(hard), true) = (climbs_until, limit.hard, lean.is_some()) {
-        {
+        if knob!("on_plans") > 0 {
             let kept = (hard - limit.soft.unwrap_or(soft))
                 .mul_f64(knob!("on_time") as f64 / (100.0 - knob!("soft") as f64));
             let margin = LEAN_MARGIN_US / 1e6 * cg_core::time::time_scale().min(100.0);
@@ -1415,7 +1415,7 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
         }
     }
     // E120: whether today's search ended before its limits.
-    let ended_early = true;
+    let ended_early = knob!("on_plans") > 0 || !search.spent();
     thought.forced = usize::from(exhausted);
     thought.evals = search.evals;
     thought.memory = memory.len();

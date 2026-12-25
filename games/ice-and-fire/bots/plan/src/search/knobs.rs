@@ -16,10 +16,10 @@ use crate::knob;
 /// Every setting: its name, the bot's value, then the others tried.
 pub const ALL: [(&str, &[i64]); 48] = [
     ("time", &[100, 140]),
-    ("on_time", &[45, 25, 35, 60, 75]),
-    ("on_plans", &[3, 2, 4, 6]),
-    ("on_games", &[1, 2, 3]),
-    ("on_turns", &[2, 1, 3, 4, 0]),
+    ("on_time", &[45, 20, 32, 60]),
+    ("on_plans", &[3, 0, 2, 4, 6]),
+    ("on_games", &[1, 2]),
+    ("on_turns", &[1, 0, 2, 3]),
     ("on_prior", &[0, 50, 100]),
     ("on_seed", &[1, 0]),
     ("on_mean", &[0, 30, 50]),
