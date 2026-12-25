@@ -11,6 +11,16 @@
 // the arena ended well: the summary reports the pairs that are missing, and
 // counts one copy of a block that two runners played.
 //
+// In a run that grows (`runners` auto), runner 100*k is the scout of wave k: it
+// is given STINT_SECONDS. It claims the smallest free block each time, so that
+// it ends soon after its time, stops claiming that long after it began, finishes
+// what it holds, and writes `left=N` to GITHUB_OUTPUT: the pairs no runner had
+// claimed then.
+//
+// The other runners of such a run are given CLAIM_SECONDS: they claim as usual,
+// stop claiming that long after they began to play, and finish what they hold,
+// so that the job ends, and keeps its games, before GitHub cancels it.
+//
 // A claim that GitHub does not answer after the client's own retries ends this
 // runner's claims: it finishes what it holds and then fails, while the others
 // go on. So does an arena that finishes no game for HUNG_SECONDS (900).
@@ -18,7 +28,8 @@
 //   node scripts/screen-queue.cjs
 // Environment: VARIANTS and BLOCKS (the plan's JSON), BASELINE_NAME, RUNNER,
 // RUN_ATTEMPT, SCREEN_WORK (target/screen, as screen.sh lays it out),
-// ARTIFACT_LIB (or DRY_DIR), and optionally POLL_MS (200) and SETTLE_MS (500).
+// ARTIFACT_LIB (or DRY_DIR), and optionally STINT_SECONDS (none), CLAIM_SECONDS
+// (none), POLL_MS (200) and SETTLE_MS (500).
 'use strict';
 
 const fs = require('node:fs');
@@ -44,6 +55,9 @@ async function run(env = process.env) {
   const blocks = JSON.parse(env.BLOCKS);
   const runner = Number(env.RUNNER);
   const rank = Math.floor(runner / variants.length);
+  const stint = Number(env.STINT_SECONDS || 0);
+  const seconds = stint || Number(env.CLAIM_SECONDS || 0);
+  const deadline = seconds > 0 ? Date.now() + seconds * 1000 : Infinity;
   const options = fs.readFileSync(path.join(work, 'options'), 'utf8').trim().split(/\s+/);
   const claims = new Claims({
     store: openStore(env),
@@ -53,7 +67,8 @@ async function run(env = process.env) {
     runner,
     dir: path.join(work, 'claim'),
     settle: env.SETTLE_MS,
-    choose: (free) => nextBlock(free, blocks, rank),
+    // The blocks are in order of size: the last free one is the smallest.
+    choose: (free) => (stint > 0 ? free[free.length - 1] : nextBlock(free, blocks, rank)),
   });
   const bot = (name) => ['--bot', `${name}=${path.join(work, 'bin', name)}`];
   fs.mkdirSync(results, { recursive: true });
@@ -61,6 +76,7 @@ async function run(env = process.env) {
   let failure = null;
   let pairs = 0;
   const claim = async (variant) => {
+    if (Date.now() >= deadline) return null;
     try {
       const block = await claims.claim(variant);
       if (block === null) return null;
@@ -102,18 +118,28 @@ async function run(env = process.env) {
     console.log(`Runner ${runner}: played ${pairs} pairs of ${name}.`);
   };
 
+  const pairsLeft = () => variants.map((_, index) => claims.pairsLeft(index));
   let variant = runner % variants.length;
-  while (!failure) {
+  while (!failure && Date.now() < deadline) {
     pairs = 0;
     const block = await claim(variant);
     if (block) await play(variant, block);
     if (failure) break;
-    const left = variants.map((_, index) => claims.pairsLeft(index));
+    const left = pairsLeft();
     variant = left.indexOf(Math.max(...left));
     if (left[variant] === 0) break;
   }
   if (failure) throw failure;
-  console.log(`Runner ${runner}: every block is taken.`);
+  if (stint > 0) {
+    await claims.refresh();
+    const free = pairsLeft().reduce((sum, pairs) => sum + pairs, 0);
+    if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `left=${free}\n`);
+    console.log(`Runner ${runner}: stops claiming, ${free} pairs are free.`);
+  } else if (Date.now() >= deadline) {
+    console.log(`Runner ${runner}: its time to claim is over.`);
+  } else {
+    console.log(`Runner ${runner}: every block is taken.`);
+  }
 }
 
 module.exports = guarded(run);

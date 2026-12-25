@@ -3,7 +3,9 @@
 # validation of the dispatch inputs by `plan` (names, refs, baseline, pairs,
 # runners, seed, limits) and its blocks, in a stand-in repository with branches
 # and a tag; runners sharing the blocks, with a stand-in arena and files for
-# the claims; and the table of `summary`. Needs git, jq and node.
+# the claims; and the table of `summary`. For a run that grows (`auto`): its
+# plan, runners that stop at their time, `recount` and the workflow's shape.
+# Needs git, jq and node.
 # Usage: scripts/tests/screen-test.sh
 set -euo pipefail
 
@@ -13,7 +15,7 @@ tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY GITHUB_RUN_ID EXPERIMENT ARENA
 export SETTLE_MS=0
-unset GAME BOT VARIANTS BASELINE PAIRS RUNNERS SEED RUNS_ON BLOCKS
+unset GAME BOT VARIANTS BASELINE PAIRS RUNNERS SEED RUNS_ON BLOCKS FREE STINT_SECONDS CLAIM_SECONDS WAVE LEFT SCOUT
 
 checks=0
 failures=0
@@ -116,6 +118,44 @@ checks=$((checks + 1))
 # Two variants share the runners: each one's blocks are cut for half of them.
 run "a=$first b=$work" PAIRS=7000 RUNNERS=14
 expect "blocks of two variants" "$(jq -c '.[0]' <<<"$(plan_value blocks)")" "[0,500]"
+
+# ---- a run that grows: the plan ----
+run "a=$first" PAIRS=8000 RUNNERS=auto FREE=0
+expect "auto, none free: status" "$status" 1
+contains "auto, none free" "$output" "::error title=Screening::no machine is free"
+for case in "1 []" "5 [1,2,3,4]" "16 [1,2,3,4,5,6,7,8,9,10,11,12,13]"; do
+  run "a=$first" PAIRS=8000 RUNNERS=auto FREE="${case%% *}"
+  expect "auto, ${case%% *} free: status" "$status" 0
+  expect "auto, ${case%% *} free: joiners" "$(plan_value runners)" "${case#* }"
+  expect "auto, ${case%% *} free: scout" "$(plan_value scout)" 0
+done
+expect "auto: blocks of at most 50 pairs" "$(jq '[.[][1]] | max' <<<"$(plan_value blocks)")" 50
+checks=$((checks + 1))
+blocks_ok 8000 || fail "auto: blocks $(plan_value blocks)"
+# However many are free, the same blocks; no limit of pairs a runner.
+auto_blocks="$(plan_value blocks)"
+run "a=$first" PAIRS=8000 RUNNERS=auto FREE=1
+expect "auto: blocks whatever is free" "$(plan_value blocks)" "$auto_blocks"
+run "a=$first b=$work" PAIRS=8000 RUNNERS=auto FREE=2
+expect "auto, 16000 pairs on 2 runners: status" "$status" 0
+bad "auto, too many claims" "more than 800 blocks" "a=$first b=$first c=$first d=$first e=$first" PAIRS=8000 RUNNERS=auto FREE=14
+bad "auto, above 16000 pairs" "at most 16000 pairs in all" "a=$first b=$work c=v1" PAIRS=5334 RUNNERS=auto FREE=14
+bad "auto without the count" "FREE must be" "a=$first" RUNNERS=auto
+bad "auto, a bad count" "FREE must be" "a=$first" RUNNERS=auto FREE=x
+bad "another word" "runners must be" "a=$first" RUNNERS=AUTO FREE=3
+# Other values: the same lines as before, whatever FREE says, and no scout.
+run "a=$first b=$work" PAIRS=40 RUNNERS=3 FREE=1
+expect "not auto: the plan's output" "$output" "variants=[{\"variant\":\"a\",\"sha\":\"$first\"},{\"variant\":\"b\",\"sha\":\"$work\"}]
+runners=[0,1,2]
+blocks=[[0,10],[10,7],[17,5],[22,5],[27,5],[32,5],[37,3]]
+game=toy
+bot=plan
+baseline=games/toy/releases/toy-v002.rs
+baseline_name=toy-v002
+pairs=40
+seed=7
+arena=
+runs_on=ubuntu-latest"
 
 # ---- the runners by default, and the machines ----
 run "a=$first" PAIRS=250
@@ -443,6 +483,173 @@ while read -r block; do
   claimed=$((claimed + $(jq ".[$block][1]" <<<"$blocks")))
 done < <(find "$claims" -name 'screen-claim-1-0-*' | sed 's/.*-0-\([0-9]*\)-0$/\1/')
 expect "no answer: what was claimed is played and kept" "$(played a | wc -l)" "$claimed"
+
+# ---- a scout stops at its time, and another runner finishes ----
+fresh scout
+run "a=$first b=$work" PAIRS=300 RUNNERS=auto FREE=2
+variants="$(plan_value variants)"
+blocks="$(plan_value blocks)"
+: >"$tmp_dir/scout-output"
+status=0
+GITHUB_OUTPUT="$tmp_dir/scout-output" STINT_SECONDS=1 queue 100 20 || status=$?
+expect "scout: status" "$status" 0
+scouted="$(cat "$share/results/"*-100.jsonl | jq -r 'select(.swapped) | .pair' | wc -l)"
+left="$(sed -n 's/^left=//p' "$tmp_dir/scout-output")"
+checks=$((checks + 1))
+((scouted > 0 && scouted < 600)) || fail "scout: played $scouted pairs"
+expect "scout: the pairs left" "$left" "$((600 - scouted))"
+contains "scout: it says why it ended" "$(cat "$tmp_dir/queue-100.log")" "stops claiming, $left pairs are free"
+# The smallest free block first: the last one of the plan.
+checks=$((checks + 1))
+[[ -d $claims/screen-claim-1-0-$(($(jq length <<<"$blocks") - 1))-100 ]] || fail "scout: not the smallest block first"
+status=0
+queue 101 1 || status=$?
+expect "after the scout: status" "$status" 0
+for name in a b; do
+  expect "after the scout: every pair of $name once" "$(played "$name" | tr '\n' ' ')" "$(seq 0 299 | tr '\n' ' ')"
+done
+status=0
+output="$(cd "$repo" && VARIANTS="$variants" RUNNERS=600 PAIRS=300 SEED=7 scripts/screen.sh summary toy "$share/results" 2>&1)" || status=$?
+expect "after the scout: the summary's status" "$status" 0
+expect "after the scout: 300 pairs counted, twice" "$(grep -c '| 300 of 300 |' <<<"$output")" 2
+contains "runners of 3 digits" "$output" "| a | 101 |"
+# ---- a runner of a run that grows stops claiming at its time ----
+fresh limited
+run "a=$first b=$work" PAIRS=300 RUNNERS=auto FREE=2
+: >"$tmp_dir/limited-output"
+status=0
+GITHUB_OUTPUT="$tmp_dir/limited-output" CLAIM_SECONDS=1 queue 101 20 || status=$?
+expect "time to claim: status" "$status" 0
+limited="$(cat "$share/results/"*-101.jsonl | jq -r 'select(.swapped) | .pair' | wc -l)"
+checks=$((checks + 1))
+((limited > 0 && limited < 600)) || fail "time to claim: played $limited pairs"
+contains "time to claim: it says why it ended" "$(cat "$tmp_dir/queue-101.log")" "its time to claim is over"
+expect "time to claim: not a scout, no output" "$(cat "$tmp_dir/limited-output")" ""
+# The usual choice of blocks, not the scout's smallest one.
+checks=$((checks + 1))
+[[ ! -d $claims/screen-claim-1-1-$(($(jq length <<<"$blocks") - 1))-101 ]] || fail "time to claim: took the smallest block"
+claimed=0
+while read -r block; do
+  claimed=$((claimed + $(jq ".[$block][1]" <<<"$blocks")))
+done < <(find "$claims" -name 'screen-claim-1-*-101' | sed 's/.*-\([0-9]*\)-101$/\1/')
+expect "time to claim: what was claimed is played and kept" "$limited" "$claimed"
+
+# The copy of the lower number counts, 99 before 100 before 101.
+mkdir -p "$tmp_dir/digits"
+for runner in 101 99; do
+  printf '{"pair":0,"swapped":%s,"from":%d}\n' false "$((runner == 101 ? 2 : 1))" true "$((runner == 101 ? 2 : 1))" >"$tmp_dir/digits/a-$runner.jsonl"
+done
+output="$(cd "$repo" && VARIANTS="[{\"variant\":\"a\",\"sha\":\"$first\"}]" RUNNERS=600 PAIRS=1 scripts/screen.sh summary toy "$tmp_dir/digits" 2>&1)" || true
+contains "lower number first" "$output" "copies of runner 2: 0"
+
+# ---- recount: the size of a wave ----
+mkdir -p "$tmp_dir/bin"
+cat >"$tmp_dir/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+case "${2%%\?*}" in
+*/screen.yml/runs) cat "$STUB/runs.json" ;;
+*/study.yml/runs) echo '{"workflow_runs": []}' ;;
+*/runs/500/jobs) cat "$STUB/own.json" ;;
+*/jobs) echo '{"jobs": []}' ;;
+*) exit 1 ;;
+esac
+STUB
+chmod +x "$tmp_dir/bin/gh"
+recount() { # recount <wave> <left> <others' machines> <own parts>: sets output, status
+  local others='[]'
+  (($3 == 0)) || others="[{\"id\":600,\"status\":\"in_progress\",\"display_title\":\"S on $3 machines\"}]"
+  echo "{\"workflow_runs\":$others}" >"$tmp_dir/runs.json"
+  jq -nc --argjson n "$4" '{jobs: [range($n) | {name: "Play (\(.))", status: "in_progress"}]}' >"$tmp_dir/own.json"
+  status=0
+  output="$(cd "$repo" && env PATH="$tmp_dir/bin:$PATH" STUB="$tmp_dir" GH_TOKEN=t GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=500 \
+    WAVE="$1" LEFT="$2" scripts/screen.sh recount 2>/dev/null)" || status=$?
+}
+size() { # size: the runners of the wave that recount decided, its scout included
+  echo "$(($(plan_value joiners | jq length) + 1))"
+}
+recount 1 8000 0 0
+expect "recount, all free" "$(plan_value scout) $(plan_value joiners)" "100 [101,102,103,104,105,106,107,108,109,110,111,112,113]"
+recount 2 8000 11 0
+expect "recount, 5 free" "$(plan_value scout) $(plan_value joiners)" "200 [201,202,203,204]"
+recount 3 8000 0 10
+expect "recount, 10 parts of its own" "$(size)" 4
+recount 3 8000 8 5
+expect "recount, others and its own" "$(size)" 3
+recount 4 201 0 0
+expect "recount, 201 pairs left" "$(size)" 3
+recount 5 1 0 0
+expect "recount, one pair left" "$(plan_value scout) $(plan_value joiners)" "500 []"
+recount 1 8000 16 0
+expect "recount, nothing free: the scout's place" "$(plan_value scout) $(plan_value joiners)" "100 []"
+recount 1 8000 0 14
+expect "recount, 14 parts: at least one" "$(size)" 1
+for bad in "0 10" "6 10" "1 0" "1 x" "x 10"; do
+  recount "${bad% *}" "${bad#* }" 0 0
+  expect "recount '$bad': status" "$status" 1
+done
+echo '<html>' >"$tmp_dir/runs.json"
+status=0
+output="$(cd "$repo" && env PATH="$tmp_dir/bin:$PATH" STUB="$tmp_dir" GH_TOKEN=t GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=500 \
+  WAVE=1 LEFT=8000 scripts/screen.sh recount 2>&1)" || status=$?
+expect "recount without GitHub's answer: status" "$status" 0
+expect "recount without GitHub's answer: the scout alone" "$(plan_value scout) $(plan_value joiners)" "100 []"
+contains "recount without GitHub's answer: said" "$output" "::warning title=Recount 1::"
+contains "recount without GitHub's answer: why" "$output" "Machines: GitHub did not list"
+checks=$((checks + 1))
+[[ $output != *::error* ]] || fail "recount without GitHub's answer: an error annotation: $output"
+
+# ---- the workflow's shape ----
+workflow="$repo_root/.github/workflows/screen.yml"
+job_text() { # job_text <job>: its lines
+  awk -v job="  $1:" '$0 == job { on = 1; next } /^  [^ #]/ { on = 0 } on' "$workflow"
+}
+jobs="$(sed -n '/^jobs:$/,$ s/^  \([a-z][a-z0-9-]*\):$/\1/p' "$workflow")"
+needs=" $(job_text summary | sed -n 's/^    needs: \[\(.*\)\]$/\1/p' | tr -d ','  ) "
+playing=0
+for job in $jobs; do
+  text="$(job_text "$job")"
+  if [[ $text == *'play_steps'* ]]; then
+    playing=$((playing + 1))
+    contains "summary needs $job" "$needs" " $job "
+  fi
+  if [[ $job == recount-* ]]; then
+    contains "$job's name is not a part's" "$text" "name: Recount ${job#*-}"
+  fi
+  if [[ $job == plan || $job == recount-* ]]; then
+    contains "$job reads the runs" "$text" "actions: read"
+  else
+    checks=$((checks + 1))
+    [[ $text != *permissions:* ]] || fail "$job: has permissions of its own"
+  fi
+  # The scouts but the last stop at their time.
+  stint=""
+  [[ $job != scout-[0-4] ]] || stint="      STINT_SECONDS: 300"
+  expect "$job: stint" "$(grep STINT_SECONDS <<<"$text" || true)" "$stint"
+  # Every other runner of a run that grows stops claiming before its job's end.
+  claim=""
+  case $job in
+  play) claim="      CLAIM_SECONDS: \${{ inputs.runners == 'auto' && '18000' || '' }}" ;;
+  joiners-* | scout-5) claim="      CLAIM_SECONDS: 18000" ;;
+  esac
+  expect "$job: time to claim" "$(grep CLAIM_SECONDS <<<"$text" || true)" "$claim"
+  # A recount that fails does not stop the growth: what depends on it says for
+  # itself when it runs, or GitHub skips it after any failed job before it.
+  if [[ $job =~ ^(scout|joiners)-[1-5]$ || $job =~ ^recount-[2-5]$ ]]; then
+    contains "$job runs after a failed recount" "$text" "    if: \${{ !cancelled() && "
+  fi
+  if [[ $job =~ ^scout-([1-5])$ ]]; then
+    k="${BASH_REMATCH[1]}"
+    contains "$job without its recount's answer" "$text" "RUNNER: \${{ needs.recount-$k.outputs.scout || '${k}00' }}"
+    contains "$job after a failed recount" "$text" "needs.recount-$k.result != 'skipped'"
+  fi
+  if [[ $job =~ ^joiners-([1-5])$ ]]; then
+    contains "$job only with its recount's answer" "$text" "needs.recount-${BASH_REMATCH[1]}.result == 'success'"
+  fi
+done
+expect "playing jobs" "$playing" 12
+expect "permissions in all" "$(grep -c 'actions: read' "$workflow")" 6
+expect "no write permission" "$(grep -cE ': write$' "$workflow")" 0
+expect "one refusal of a partial re-run, shared" "$(grep -c 'name: Refuse a partial re-run' "$workflow")" 1
 
 # ---- summary, with a stand-in arena ----
 for runner in 0 1; do
