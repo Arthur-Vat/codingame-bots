@@ -76,7 +76,8 @@
 #                 nnue_weights.rs (the example includes it), crates/cg-arena,
 #                 cg-core, cg-pack and cg-search
 #   ice-and-fire  games/ice-and-fire/{early,engine,opening,policy,referee,
-#                 tactics}/ and bots/plan/, crates/cg-arena, cg-core and cg-pack
+#                 tactics,trainer}/ and bots/plan/, crates/cg-arena, cg-core,
+#                 cg-pack and cg-packer
 #   both          the root Cargo.toml and Cargo.lock, rust-toolchain(.toml),
 #                 .cargo/, scripts/speed-compare.sh and
 #                 .github/workflows/speed.yml
@@ -396,7 +397,8 @@ mode_speed() {
       games/ice-and-fire/early/* | games/ice-and-fire/engine/* | \
         games/ice-and-fire/opening/* | games/ice-and-fire/policy/* | \
         games/ice-and-fire/referee/* | games/ice-and-fire/tactics/* | \
-        games/ice-and-fire/bots/plan/*)
+        games/ice-and-fire/trainer/* | games/ice-and-fire/bots/plan/* | \
+        crates/cg-packer/*)
         flag_game ice-and-fire
         ;;
     esac

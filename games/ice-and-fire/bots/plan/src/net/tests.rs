@@ -247,3 +247,30 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms()
     );
     assert!(compared > 50, "{compared} positions compared");
 }
+
+/// The training reads the same bitboards and numbers of a position as the
+/// network does here, and the packed weights are of the same shape.
+#[cfg(feature = "analysis")]
+#[test]
+fn the_training_reads_what_the_network_reads() {
+    use ice_and_fire_trainer::{inputs, record::Record};
+    let turned = |bits: Bits| {
+        let cells = bits.iter().map(|cell| CELLS - 1 - cell);
+        cells.fold(Bits::EMPTY, |all, cell| all | Bits::cell(cell))
+    };
+    let mut blue = 0;
+    for state in games() {
+        let known = known::known(&state);
+        let record = Record::new(&state, &known, 0, 0);
+        let mut expected = planes(&state, known.reaches);
+        if state.to_act() == 1 {
+            blue += 1;
+            expected = expected.map(turned);
+        }
+        assert_eq!(inputs::planes(&record), expected.map(Bits::words));
+        let numbers = globals(&state, known.margins, known.reaches);
+        assert_eq!(inputs::numbers(&record), numbers);
+        assert_eq!(known.wins, takes_hq_now(&state, known.margins[0]));
+    }
+    assert!(blue > 10, "{blue}");
+}

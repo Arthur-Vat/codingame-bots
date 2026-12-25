@@ -21,6 +21,7 @@ What each file and folder holds.
 | [early/](../early/) | `ice-and-fire-early`: early-game measures of a map and a side, and the [zasmu-likeness score](../research/codingame/2026-11-19-zasmu-likeness.md) |
 | [arena/](../arena/) | `ice-and-fire-arena` and `ice-and-fire-arena-early` ([guide](arena.md)) |
 | [review/](../review/) | `ice-and-fire-review`: studies of recorded and CodinGame games ([guide](reviews.md)) |
+| [trainer/](../trainer/) | `ice-and-fire-trainer`: fits the plan bot's networks and packs them ([guide](training.md)) |
 | [openings/](../openings/README.md) | Opening suites: the top players' positions, to compare a bot from the same starts |
 | [capabilities/](../capabilities/README.md) | Capability tests drawn from CodinGame games, and the releases' scores |
 | [studio/](../studio/) | `ice-and-fire-studio`: the studio's adapter ([below](#studio)) |

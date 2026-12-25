@@ -49,6 +49,8 @@ use crate::net;
 
 #[cfg(feature = "analysis")]
 pub mod judge;
+#[cfg(feature = "analysis")]
+pub mod playouts;
 
 /// How many times the caps below are multiplied: 1 at CodinGame's limits.
 /// A teacher (E117) thinks `THINK_SCALE` times longer and scales its caps
@@ -512,6 +514,8 @@ impl Search {
                 break;
             }
         }
+        #[cfg(feature = "analysis")]
+        playouts::offer(end, memory, self.me, worst, bound);
         worst.saturating_add(credit)
     }
 

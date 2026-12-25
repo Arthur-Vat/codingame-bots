@@ -17,6 +17,9 @@
 #[allow(clippy::invisible_characters)]
 mod weights;
 
+#[cfg(feature = "analysis")]
+pub mod known;
+
 use std::cell::{Cell, RefCell};
 
 use ice_and_fire_engine::state::MAX_TURNS;
@@ -553,6 +556,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
         Some(Outcome::Draw) => return (0, true),
         None => {}
     }
+    #[cfg(feature = "analysis")]
+    crate::search::playouts::see(state);
     let key = mark(&eval_words(state, seat));
     let slot = (key as usize) & (SLOTS - 1);
     let (k, value, whole) = SCORES.with(|scores| scores.borrow()[slot]);

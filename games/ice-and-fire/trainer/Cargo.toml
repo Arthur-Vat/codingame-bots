@@ -1,0 +1,22 @@
+[package]
+name = "ice-and-fire-trainer"
+description = "Fits the small networks that A Code of Ice and Fire's plan bot reads (guides/training.md)."
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+cg-core.workspace = true
+cg-packer.workspace = true
+clap.workspace = true
+ice-and-fire-engine.workspace = true
+
+[dev-dependencies]
+cg-pack.workspace = true
+
+[lints]
+workspace = true
