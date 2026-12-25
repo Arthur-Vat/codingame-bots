@@ -2,7 +2,7 @@
 # Checks the collection workflow's safety rules (ADR 0058, decision 2) on
 # .github/workflows/codingame-collect.yml, after checking the check itself on
 # small workflows, and tests scripts/codingame-summary.sh on a stand-in data
-# branch. The rules: the triggers are schedule and workflow_dispatch only;
+# branch. The rules: the only trigger is workflow_dispatch (ADR 0077);
 # the job uses the environment codingame, the permission contents: write
 # only, a time limit and a concurrency group that does not cancel; the secret
 # is named once, in the env of the one step that writes it to a file; the only
@@ -40,9 +40,9 @@ problems() { # problems <workflow>
   local f="$1" triggers t secret_lines n name_line next_step step_name
   # The keys of the top-level `on:` block.
   triggers="$(awk '/^on:/ { on = 1; next } /^[^[:space:]#]/ { on = 0 } on && /^  [a-z_]+:/ { sub(/^  /, ""); sub(/:.*/, ""); print }' "$f" | sort | tr '\n' ' ')"
-  [[ $triggers == "schedule workflow_dispatch " ]] || echo "triggers are '$triggers', not schedule and workflow_dispatch only"
+  [[ $triggers == "workflow_dispatch " ]] || echo "triggers are '$triggers', not workflow_dispatch only"
   grep -qE '^on:[[:space:]]*[a-z\[]' "$f" && echo "the on: line holds triggers in one line"
-  for t in pull_request pull_request_target workflow_run issue_comment push; do
+  for t in schedule pull_request pull_request_target workflow_run issue_comment push; do
     [[ " $triggers" != *" $t "* ]] || echo "trigger $t"
   done
   grep -qE '^    environment: codingame[[:space:]]*$' "$f" || echo "no environment: codingame"
@@ -101,6 +101,7 @@ bad() { # bad <name> <sed script> <expected fragment>: a mutation of the real wo
 
 same "the workflow has no problem" "" "$(problems "$good")"
 
+bad schedule 's/^  workflow_dispatch:/  schedule:\n    - cron: "17 *\/3 * * *"\n  workflow_dispatch:/' "trigger schedule"
 bad pr 's/^  workflow_dispatch:/  pull_request:\n  workflow_dispatch:/' "pull_request"
 bad prt 's/^  workflow_dispatch:/  pull_request_target:\n  workflow_dispatch:/' "pull_request_target"
 bad push 's/^  workflow_dispatch:/  push:\n  workflow_dispatch:/' "push"
@@ -166,7 +167,7 @@ batch_step="$(step_of "Fetch our games and play")"
 contains "the candidate batch: the file" "$batch_step" '--candidate "$RUNNER_TEMP/candidate.rs" --candidate-name "$CAND_NAME"'
 contains "the candidate batch: 250 maps" "$batch_step" "--games-per-opponent 250"
 contains "the candidate batch: its name" "$batch_step" '--name "$day-$release-$CAND_NAME-$OPPONENT"'
-contains "scheduled runs pass --candidate-of-the-day" "$batch_step" "--candidate-of-the-day"
+contains "runs with test games pass --candidate-of-the-day" "$batch_step" "--candidate-of-the-day"
 contains "without a candidate: 500 games" "$batch_step" "--games-per-opponent 500"
 contains "the candidate name reaches the batch step by env" "$batch_step" "CAND_NAME: "
 lacks "the batch step does not use the inputs in its script" "$batch_step" '${{ inputs.candidate'
@@ -178,11 +179,17 @@ jobs: {}
 EOF2
 contains "an on: with a trigger on its line" "$(problems "$tmp_dir/one-line.yml")" "the on: line holds triggers in one line"
 
-# The Release workflow starts the collection for the game it plays (ADR 0059):
-# its COLLECTED_GAME is the collection's GAME, a game with releases.
+# Test games are played only when asked for (ADR 0077): the input is off by
+# default, and the step ends after the fetch, before any replay or batch.
+same "test_games is off by default" "false" "$(awk '/^      test_games:/ { on = 1; next } /^      [a-z_]+:/ { on = 0 } on && /^        default:/ { print $2 }' "$good")"
+contains "test_games reaches the step by env" "$batch_step" 'TEST_GAMES: ${{ inputs.test_games }}'
+before_play="${batch_step%%args=(replay*}"
+contains "the step stops before the replays" "$before_play" 'if [ "$PLAY" = true ] && [ "$TEST_GAMES" != true ] && [ -z "$CAND_NAME" ]; then'
+lacks "nothing is played before that" "$before_play" "args=("
+
+# No other workflow starts the collection (ADR 0077), and its game has releases.
+same "no other workflow starts the collection" "" "$(grep -lE 'codingame-collect\.yml' .github/workflows/*.yml | grep -vx '.github/workflows/codingame-collect.yml' | xargs -r grep -hE '^[^#]*(gh (workflow|api)|uses:).*codingame-collect\.yml' || true)"
 collect_game="$(sed -n 's/^  GAME: *"\{0,1\}\([a-z0-9-]*\)"\{0,1\} *$/\1/p' .github/workflows/codingame-collect.yml | head -n 1)"
-release_game="$(sed -n 's/^  COLLECTED_GAME: *"\{0,1\}\([a-z0-9-]*\)"\{0,1\} *$/\1/p' .github/workflows/release.yml | head -n 1)"
-same "the Release workflow's COLLECTED_GAME is the collection's GAME" "$collect_game" "$release_game"
 same "the collected game has releases" yes "$([[ -n $collect_game && -d games/$collect_game/releases ]] && echo yes || echo no)"
 
 # --- scripts/codingame-summary.sh ---------------------------------------------
