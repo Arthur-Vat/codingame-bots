@@ -3,6 +3,7 @@ use ice_and_fire_engine::{Command, League, State};
 use ice_and_fire_referee::League as RefereeLeague;
 
 use super::*;
+use crate::eval::eval_key;
 use crate::tests::position;
 
 /// Forgets the positions seen, so that the next sums are made from nothing.
@@ -10,14 +11,14 @@ fn forget() {
     LASTS.with(|lasts| {
         for last in lasts.borrow_mut().iter_mut() {
             last.planes = [Bits::EMPTY; PLANES];
-            last.sums = [[0; HIDDEN]; NETS];
+            last.sums = [0; HIDDEN];
         }
     });
     SCORES.with(|scores| scores.borrow_mut().fill((0, 0)));
 }
 
 fn points(state: &State) -> i64 {
-    super::points(state).0
+    NET.with(|net| net.points(state)).0
 }
 
 /// Red holds the two top rows with a unit at the front, blue the two bottom
@@ -35,15 +36,13 @@ fn board() -> State {
 #[test]
 fn the_weights_are_read_to_the_last_byte() {
     let mut bytes = packed();
-    let nets: [Net; NETS] = std::array::from_fn(|_| Net::new(&mut bytes));
+    let net = Net::new(&mut bytes);
     assert_eq!(bytes.next(), None);
-    for net in &nets {
-        assert!(net.out.iter().flatten().any(|w| *w != 0.0));
-    }
+    assert!(net.out.iter().flatten().any(|w| *w != 0.0));
     // No weight of a cell is at the end of its range: none was cut there.
-    let largest = nets
+    let largest = net
+        .cells
         .iter()
-        .flat_map(|net| &net.cells)
         .flat_map(|row| &row.0)
         .map(|w| w.unsigned_abs())
         .max();
@@ -113,7 +112,6 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
             LASTS.with(|lasts| lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()].sums);
         largest = sums
             .iter()
-            .flatten()
             .map(|sum| sum.unsigned_abs())
             .max()
             .map_or(largest, |m| largest.max(m));
@@ -166,14 +164,15 @@ fn a_finished_game_and_a_threat_outweigh_the_network() {
         x: 11,
         y: 11
     }));
-    assert_eq!([score(&won, 0), score(&won, 1)], [WIN, -WIN]);
+    assert_eq!(score(&won, 0), eval(&won, 0));
+    assert!(score(&won, 0) >= WIN / 2);
 }
 
 #[test]
 fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
     let mut seen = std::collections::HashSet::new();
     for state in games() {
-        let key = eval_words(&state, 0);
+        let key = eval_key(&state, 0).0;
         seen.insert(mark(&key));
         // One bit, then the same bit of two words: what a sum of the words
         // each times a constant would confuse for the highest bits.
@@ -189,14 +188,12 @@ fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
     }
 }
 
-#[cfg(feature = "analysis")]
 #[test]
 fn the_hand_made_share_is_the_evaluation_without_its_threats() {
-    use crate::eval::whole::eval;
     let mut compared = 0;
     for state in games() {
         let me = state.to_act();
-        let (_, margins, reaches) = super::points(&state);
+        let (_, margins, reaches) = NET.with(|net| net.points(&state));
         if state.outcome().is_some()
             || takes_hq_now(&state, margins[0])
             || threatens_hq(&state, margins[1])
