@@ -29,8 +29,10 @@
 # takes others as they come, in up to 6 waves (0 to 5). Wave k is its scout,
 # runner 100*k, and its joiners, runners 100*k+1 and on. A scout claims for
 # STINT_SECONDS only (the workflow gives the last one no limit); when it ends
-# with pairs still free, `recount` sizes the next wave. Joiners play until no
-# block is free.
+# with pairs still free, `recount` sizes the next wave. Joiners, and the last
+# scout, play until no block is free, but claim for 300 minutes at most
+# (CLAIM_SECONDS), so that their jobs end, and keep their games, before
+# GitHub's limit; the pairs left then are reported missing.
 #
 # plan: checks the dispatch inputs, which are untrusted text, given in the
 # environment: GAME, BOT, VARIANTS (space separated NAME=REF, 1 to 8: NAME is
@@ -41,7 +43,8 @@
 # all, at most 1,000 pairs a runner; empty for one per 250 pairs, up to 14;
 # or `auto`: the first wave has as many as FREE, the machines free now
 # (scripts/machines.sh free), up to 14, and none free is a bad input; blocks are
-# cut as for 14 runners, none above 50 pairs, and they may number 800 in all),
+# cut as for 14 runners, none above 50 pairs, and they may number 800 in all;
+# the pairs of all the variants may number 16,000),
 # SEED (a decimal u64; empty for the workflow run's id, GITHUB_RUN_ID, so that
 # the run plays maps of its own, ADR 0066; outside a run, the game's SEED in
 # evaluation.env), ARENA (empty for whole games with the game's arena, or
@@ -128,6 +131,8 @@ readonly MIN_BLOCK_PAIRS=5
 # 1,000 artifacts of a run at most), and the pairs a runner added is worth.
 readonly AUTO_BLOCK_PAIRS=50
 readonly AUTO_MAX_BLOCKS=800
+# The pairs of all its variants: two judgements. More would outlast the jobs.
+readonly AUTO_MAX_PAIRS=16000
 readonly AUTO_WAVE_PAIRS=100
 
 usage() {
@@ -268,6 +273,9 @@ plan() {
   if [[ -n $auto ]] && (($(jq length <<<"$list") * ${#items[@]} > AUTO_MAX_BLOCKS)); then
     die "${#items[@]} x $pairs pairs need more than $AUTO_MAX_BLOCKS blocks: give fewer variants or pairs"
   fi
+  if [[ -n $auto ]] && ((all > AUTO_MAX_PAIRS)); then
+    die "auto plays at most $AUTO_MAX_PAIRS pairs in all: ${#items[@]} x $pairs are too many; give fewer variants or pairs"
+  fi
 
   emit "variants=$(printf '%s\n' "${rows[@]}" | jq -Rnc '[inputs | split(" ") | {variant: .[0], sha: .[1]}]')"
   emit "runners=$(jq -nc --argjson first "$first" --argjson n "$runners" '[range($first; $n)]')"
@@ -305,13 +313,17 @@ blocks() {
 }
 
 recount() {
-  local wave="${WAVE:-}" left="${LEFT:-}" free own size most
+  local wave="${WAVE:-}" left="${LEFT:-}" free own size most log
   [[ $wave =~ ^[1-5]$ ]] || die "WAVE must be a wave from 1 to 5"
   [[ $left =~ ^[1-9][0-9]{0,5}$ ]] || die "LEFT must be the pairs still free"
-  if ! free="$(scripts/machines.sh free mine)" || ! own="$(scripts/machines.sh parts)"; then
+  log="$(mktemp)"
+  if ! free="$(scripts/machines.sh free mine 2>>"$log")" || ! own="$(scripts/machines.sh parts 2>>"$log")"; then
     echo "::warning title=Recount $wave::GitHub did not answer: this wave is its scout alone" >&2
     free=0 own=0
   fi
+  # The run goes on: what machines.sh calls an error is not one here.
+  sed 's/^::error title=Machines::/Machines: /' "$log" >&2
+  rm -f "$log"
   size=$(((left + AUTO_WAVE_PAIRS - 1) / AUTO_WAVE_PAIRS))
   most=$((MAX_RUNNERS - own))
   ((size <= most)) || size=$most

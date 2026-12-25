@@ -17,6 +17,10 @@
 // what it holds, and writes `left=N` to GITHUB_OUTPUT: the pairs no runner had
 // claimed then.
 //
+// The other runners of such a run are given CLAIM_SECONDS: they claim as usual,
+// stop claiming that long after they began to play, and finish what they hold,
+// so that the job ends, and keeps its games, before GitHub cancels it.
+//
 // A claim that GitHub does not answer after the client's own retries ends this
 // runner's claims: it finishes what it holds and then fails, while the others
 // go on. So does an arena that finishes no game for HUNG_SECONDS (900).
@@ -24,8 +28,8 @@
 //   node scripts/screen-queue.cjs
 // Environment: VARIANTS and BLOCKS (the plan's JSON), BASELINE_NAME, RUNNER,
 // RUN_ATTEMPT, SCREEN_WORK (target/screen, as screen.sh lays it out),
-// ARTIFACT_LIB (or DRY_DIR), and optionally STINT_SECONDS (none), POLL_MS (200)
-// and SETTLE_MS (500).
+// ARTIFACT_LIB (or DRY_DIR), and optionally STINT_SECONDS (none), CLAIM_SECONDS
+// (none), POLL_MS (200) and SETTLE_MS (500).
 'use strict';
 
 const fs = require('node:fs');
@@ -52,7 +56,8 @@ async function run(env = process.env) {
   const runner = Number(env.RUNNER);
   const rank = Math.floor(runner / variants.length);
   const stint = Number(env.STINT_SECONDS || 0);
-  const deadline = stint > 0 ? Date.now() + stint * 1000 : Infinity;
+  const seconds = stint || Number(env.CLAIM_SECONDS || 0);
+  const deadline = seconds > 0 ? Date.now() + seconds * 1000 : Infinity;
   const options = fs.readFileSync(path.join(work, 'options'), 'utf8').trim().split(/\s+/);
   const claims = new Claims({
     store: openStore(env),
@@ -130,6 +135,8 @@ async function run(env = process.env) {
     const free = pairsLeft().reduce((sum, pairs) => sum + pairs, 0);
     if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `left=${free}\n`);
     console.log(`Runner ${runner}: stops claiming, ${free} pairs are free.`);
+  } else if (Date.now() >= deadline) {
+    console.log(`Runner ${runner}: its time to claim is over.`);
   } else {
     console.log(`Runner ${runner}: every block is taken.`);
   }

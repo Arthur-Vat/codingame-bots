@@ -4,7 +4,7 @@
 # runners, seed, limits) and its blocks, in a stand-in repository with branches
 # and a tag; runners sharing the blocks, with a stand-in arena and files for
 # the claims; and the table of `summary`. For a run that grows (`auto`): its
-# plan, a scout that stops at its time, `recount` and the workflow's shape.
+# plan, runners that stop at their time, `recount` and the workflow's shape.
 # Needs git, jq and node.
 # Usage: scripts/tests/screen-test.sh
 set -euo pipefail
@@ -15,7 +15,7 @@ tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 unset GITHUB_OUTPUT GITHUB_STEP_SUMMARY GITHUB_RUN_ID EXPERIMENT ARENA
 export SETTLE_MS=0
-unset GAME BOT VARIANTS BASELINE PAIRS RUNNERS SEED RUNS_ON BLOCKS FREE STINT_SECONDS WAVE LEFT SCOUT
+unset GAME BOT VARIANTS BASELINE PAIRS RUNNERS SEED RUNS_ON BLOCKS FREE STINT_SECONDS CLAIM_SECONDS WAVE LEFT SCOUT
 
 checks=0
 failures=0
@@ -139,6 +139,7 @@ expect "auto: blocks whatever is free" "$(plan_value blocks)" "$auto_blocks"
 run "a=$first b=$work" PAIRS=8000 RUNNERS=auto FREE=2
 expect "auto, 16000 pairs on 2 runners: status" "$status" 0
 bad "auto, too many claims" "more than 800 blocks" "a=$first b=$first c=$first d=$first e=$first" PAIRS=8000 RUNNERS=auto FREE=14
+bad "auto, above 16000 pairs" "at most 16000 pairs in all" "a=$first b=$work c=v1" PAIRS=5334 RUNNERS=auto FREE=14
 bad "auto without the count" "FREE must be" "a=$first" RUNNERS=auto
 bad "auto, a bad count" "FREE must be" "a=$first" RUNNERS=auto FREE=x
 bad "another word" "runners must be" "a=$first" RUNNERS=AUTO FREE=3
@@ -512,6 +513,27 @@ output="$(cd "$repo" && VARIANTS="$variants" RUNNERS=600 PAIRS=300 SEED=7 script
 expect "after the scout: the summary's status" "$status" 0
 expect "after the scout: 300 pairs counted, twice" "$(grep -c '| 300 of 300 |' <<<"$output")" 2
 contains "runners of 3 digits" "$output" "| a | 101 |"
+# ---- a runner of a run that grows stops claiming at its time ----
+fresh limited
+run "a=$first b=$work" PAIRS=300 RUNNERS=auto FREE=2
+: >"$tmp_dir/limited-output"
+status=0
+GITHUB_OUTPUT="$tmp_dir/limited-output" CLAIM_SECONDS=1 queue 101 20 || status=$?
+expect "time to claim: status" "$status" 0
+limited="$(cat "$share/results/"*-101.jsonl | jq -r 'select(.swapped) | .pair' | wc -l)"
+checks=$((checks + 1))
+((limited > 0 && limited < 600)) || fail "time to claim: played $limited pairs"
+contains "time to claim: it says why it ended" "$(cat "$tmp_dir/queue-101.log")" "its time to claim is over"
+expect "time to claim: not a scout, no output" "$(cat "$tmp_dir/limited-output")" ""
+# The usual choice of blocks, not the scout's smallest one.
+checks=$((checks + 1))
+[[ ! -d $claims/screen-claim-1-1-$(($(jq length <<<"$blocks") - 1))-101 ]] || fail "time to claim: took the smallest block"
+claimed=0
+while read -r block; do
+  claimed=$((claimed + $(jq ".[$block][1]" <<<"$blocks")))
+done < <(find "$claims" -name 'screen-claim-1-*-101' | sed 's/.*-\([0-9]*\)-101$/\1/')
+expect "time to claim: what was claimed is played and kept" "$limited" "$claimed"
+
 # The copy of the lower number counts, 99 before 100 before 101.
 mkdir -p "$tmp_dir/digits"
 for runner in 101 99; do
@@ -572,6 +594,9 @@ output="$(cd "$repo" && env PATH="$tmp_dir/bin:$PATH" STUB="$tmp_dir" GH_TOKEN=t
 expect "recount without GitHub's answer: status" "$status" 0
 expect "recount without GitHub's answer: the scout alone" "$(plan_value scout) $(plan_value joiners)" "100 []"
 contains "recount without GitHub's answer: said" "$output" "::warning title=Recount 1::"
+contains "recount without GitHub's answer: why" "$output" "Machines: GitHub did not list"
+checks=$((checks + 1))
+[[ $output != *::error* ]] || fail "recount without GitHub's answer: an error annotation: $output"
 
 # ---- the workflow's shape ----
 workflow="$repo_root/.github/workflows/screen.yml"
@@ -600,6 +625,26 @@ for job in $jobs; do
   stint=""
   [[ $job != scout-[0-4] ]] || stint="      STINT_SECONDS: 300"
   expect "$job: stint" "$(grep STINT_SECONDS <<<"$text" || true)" "$stint"
+  # Every other runner of a run that grows stops claiming before its job's end.
+  claim=""
+  case $job in
+  play) claim="      CLAIM_SECONDS: \${{ inputs.runners == 'auto' && '18000' || '' }}" ;;
+  joiners-* | scout-5) claim="      CLAIM_SECONDS: 18000" ;;
+  esac
+  expect "$job: time to claim" "$(grep CLAIM_SECONDS <<<"$text" || true)" "$claim"
+  # A recount that fails does not stop the growth: what depends on it says for
+  # itself when it runs, or GitHub skips it after any failed job before it.
+  if [[ $job =~ ^(scout|joiners)-[1-5]$ || $job =~ ^recount-[2-5]$ ]]; then
+    contains "$job runs after a failed recount" "$text" "    if: \${{ !cancelled() && "
+  fi
+  if [[ $job =~ ^scout-([1-5])$ ]]; then
+    k="${BASH_REMATCH[1]}"
+    contains "$job without its recount's answer" "$text" "RUNNER: \${{ needs.recount-$k.outputs.scout || '${k}00' }}"
+    contains "$job after a failed recount" "$text" "needs.recount-$k.result != 'skipped'"
+  fi
+  if [[ $job =~ ^joiners-([1-5])$ ]]; then
+    contains "$job only with its recount's answer" "$text" "needs.recount-${BASH_REMATCH[1]}.result == 'success'"
+  fi
 done
 expect "playing jobs" "$playing" 12
 expect "permissions in all" "$(grep -c 'actions: read' "$workflow")" 6
