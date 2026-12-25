@@ -157,13 +157,22 @@ fn packed() -> impl Iterator<Item = u8> {
         .into_iter()
 }
 
-/// The first layer's sums of a position seen before.
+/// The first layer's sums of a position that a network saw before.
 #[derive(Clone)]
-struct Last {
+struct Last<const H: usize> {
     planes: [Bits; PLANES],
-    wide: [i16; WIDE],
-    sums: [[i16; HIDDEN]; NETS],
+    sums: [i16; H],
 }
+
+impl<const H: usize> Last<H> {
+    const NONE: Last<H> = Last {
+        planes: [Bits::EMPTY; PLANES],
+        sums: [0; H],
+    };
+}
+
+/// The same for each network.
+type Lasts = (Last<WIDE>, [Last<HIDDEN>; NETS]);
 
 /// The slots of [`LASTS`] for each side to act: one a reply of the memory
 /// (`MEMORY_CAP`), whose leaves differ by our plan's changes alone, and the
@@ -178,13 +187,12 @@ thread_local! {
         let mut bytes = packed();
         (Net::new(&mut bytes), std::array::from_fn(|_| Net::new(&mut bytes)))
     };
-    static LASTS: RefCell<Vec<Last>> = RefCell::new(vec![
-        Last { planes: [Bits::EMPTY; PLANES], wide: [0; WIDE], sums: [[0; HIDDEN]; NETS] };
-        2 * PLACES
-    ]);
+    static LASTS: RefCell<Vec<Lasts>> =
+        RefCell::new(vec![(Last::NONE, [Last::NONE; NETS]); 2 * PLACES]);
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
-    /// Scores by the [`mark`] of the position, one entry a slot.
-    static SCORES: RefCell<Vec<(u64, i64)>> = RefCell::new(vec![(0, 0); SLOTS]);
+    /// Scores by the [`mark`] of the position, one entry a slot, and whether
+    /// all the networks were asked.
+    static SCORES: RefCell<Vec<(u64, i64, bool)>> = RefCell::new(vec![(0, 0, false); SLOTS]);
 }
 
 /// Decodes the weights (a few milliseconds), for the first turn's time.
@@ -332,19 +340,23 @@ fn add_input(mut sums: Sums, input: f32, row: &Sums) -> Sums {
 
 impl<const H: usize> Net<H> {
     /// The network's output for the bitboards `new` and the numbers
-    /// `numbers`, `sums` being its first layer's for the bitboards `old`:
-    /// they become those of `new`. `at` is the place of the turn in the bias.
+    /// `numbers`, from the position `last`, which becomes this one. `at` is
+    /// the place of the turn in the bias.
     fn output(
         &self,
-        (old, new): (&[Bits; PLANES], &[Bits; PLANES]),
-        numbers: &[f32; GLOBALS],
-        kept: &mut [i16; H],
+        last: &mut Last<H>,
+        (new, numbers): (&[Bits; PLANES], &[f32; GLOBALS]),
         (me, at): (usize, f32),
     ) -> f32 {
         let orbit = &self.orbit[me];
         // A copy that the compiler keeps in registers.
-        let mut sums = *kept;
-        for ((old, new), rows) in old.iter().zip(new).zip(self.cells.chunks_exact(ORBITS)) {
+        let mut sums = last.sums;
+        for ((old, new), rows) in last
+            .planes
+            .iter()
+            .zip(new)
+            .zip(self.cells.chunks_exact(ORBITS))
+        {
             for_each(new.and_not(*old), |cell| {
                 for (sum, weight) in sums.iter_mut().zip(&rows[usize::from(orbit[cell])].0) {
                     *sum = sum.wrapping_add(*weight);
@@ -356,10 +368,11 @@ impl<const H: usize> Net<H> {
                 }
             });
         }
-        *kept = sums;
+        last.sums = sums;
+        last.planes = *new;
         let mut hidden = self.base;
-        for (unit, sum) in hidden.iter_mut().zip(kept) {
-            *unit += f32::from(*sum) / ONE;
+        for (unit, sum) in hidden.iter_mut().zip(sums) {
+            *unit += f32::from(sum) / ONE;
         }
         for (number, row) in numbers.iter().zip(&self.globals) {
             for (unit, weight) in hidden.iter_mut().zip(row) {
@@ -384,39 +397,7 @@ impl<const H: usize> Net<H> {
     }
 }
 
-/// The networks' score, in points, of `state`, the start of the turn of the
-/// side to act, for it, and the margins and the reaches of that side and of
-/// the other that they read ([`margin_and_reach`], with the movers of
-/// [`MARGIN_MOVER_LEVEL`]).
-fn points(state: &State) -> (i64, [i64; 2], [Bits; 2]) {
-    let me = state.to_act();
-    let [(ours, rx), (theirs, ry)] = [me, 1 - me]
-        .map(|side| margin_and_reach(state, side, movers_from(state, side, MARGIN_MOVER_LEVEL)));
-    let reaches = [rx, ry];
-    let numbers = globals(state, [ours, theirs], reaches);
-    let new = planes(state, reaches);
-    // The bias goes from one entry to the next every two turns from 4 on.
-    let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
-    let output = LASTS.with(|lasts| {
-        let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
-        let seen = (&last.planes, &new);
-        let output = NET.with(|(wide, nets)| {
-            nets.iter().zip(&mut last.sums).fold(
-                wide.output(seen, &numbers, &mut last.wide, (me, at)),
-                |sum, (net, sums)| sum + net.output(seen, &numbers, sums, (me, at)),
-            )
-        });
-        last.planes = new;
-        output
-    });
-    (
-        (output / (NETS + 1) as f32 * POINTS) as i64,
-        [ours, theirs],
-        reaches,
-    )
-}
-
-// The two threats are answered from the margins of [`points`] where
+// The two threats are answered from the margins of [`margins_and_reaches`] where
 // these settle them. A margin is the side's gold and income less its cheapest
 // chain to the other HQ, its movers of level 2 or 3 stepping first. Letting
 // its level-1 units on active cells step too takes at most 10 gold off that
@@ -470,40 +451,95 @@ fn threatens_hq(state: &State, margin: i64) -> bool {
     answer
 }
 
+/// The margins and the reaches that the networks read, of the side to act and
+/// of the other ([`margin_and_reach`], with the movers of
+/// [`MARGIN_MOVER_LEVEL`]).
+fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
+    let me = state.to_act();
+    let [(ours, rx), (theirs, ry)] = [me, 1 - me]
+        .map(|side| margin_and_reach(state, side, movers_from(state, side, MARGIN_MOVER_LEVEL)));
+    ([ours, theirs], [rx, ry])
+}
+
+/// The mean of the networks' scores, in points, of `state`, the start of the
+/// turn of the side to act, for it; or the first network's alone, and false,
+/// when `enough` says so of it.
+fn points(
+    state: &State,
+    (margins, reaches): ([i64; 2], [Bits; 2]),
+    enough: impl Fn(i64) -> bool,
+) -> (i64, bool) {
+    let me = state.to_act();
+    let seen = (&planes(state, reaches), &globals(state, margins, reaches));
+    // The bias goes from one entry to the next every two turns from 4 on.
+    let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
+    let mean = |sum: f32, count: usize| (sum / count as f32 * POINTS) as i64;
+    LASTS.with(|lasts| {
+        let (last_wide, lasts) = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
+        NET.with(|(wide, nets)| {
+            let mut sum = 0.0;
+            for (index, (net, last)) in nets.iter().zip(lasts).enumerate() {
+                sum += net.output(last, seen, (me, at));
+                if index == 0 && enough(mean(sum, 1)) {
+                    return (mean(sum, 1), false);
+                }
+            }
+            sum += wide.output(last_wide, seen, (me, at));
+            (mean(sum, NETS + 1), true)
+        })
+    })
+}
+
+/// The points by which the first network's score must be out of the bounds of
+/// [`score_between`] for the others not to be asked.
+const SURE: i64 = 40;
+
+/// [`score_between`] without bounds.
+pub fn score(state: &State, seat: usize) -> i64 {
+    score_between(state, seat, i64::MIN, i64::MAX)
+}
+
 /// The score for `seat` of `state`, the start of a turn: the networks', and
 /// the two threats they do not see, the HQ that the side to act can take now
 /// ([`WIN_NOW`]) and its own that the other could take if it passed (`WIN / 2`
-/// less, as in `ice_and_fire_tactics::eval::evaluate`).
-pub fn score(state: &State, seat: usize) -> i64 {
+/// less, as in `ice_and_fire_tactics::eval::evaluate`). When one network says
+/// that it is far below `low` or above `high`, that network's score stands for
+/// the mean of all: the search only needs to know on which side it is (E222).
+pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> i64 {
     match state.outcome() {
         Some(Outcome::Win(winner)) => return if winner == seat { WIN } else { -WIN },
         Some(Outcome::Draw) => return 0,
         None => {}
     }
+    let far = |value: i64| value <= low.saturating_sub(SURE) || value >= high.saturating_add(SURE);
     let key = mark(&eval_words(state, seat));
     let slot = (key as usize) & (SLOTS - 1);
-    let known = SCORES.with(|scores| {
-        let (k, value) = scores.borrow()[slot];
-        (k == key).then_some(value)
-    });
-    if let Some(value) = known {
+    let (k, value, whole) = SCORES.with(|scores| scores.borrow()[slot]);
+    if k == key && (whole || far(value)) {
         return value;
     }
     let me = state.to_act();
-    let (mut value, margins, reaches) = points(state);
-    if HAND != 0 {
-        value += eval_beside(state, me, margins, reaches) * HAND / 100;
-    }
+    let (margins, reaches) = margins_and_reaches(state);
     let [ours, theirs] = margins;
+    let mut beside = 0;
+    if HAND != 0 {
+        beside += eval_beside(state, me, margins, reaches) * HAND / 100;
+    }
     if takes_hq_now(state, ours) {
-        value += WIN_NOW;
+        beside += WIN_NOW;
     } else if threatens_hq(state, theirs) {
-        value -= WIN / 2;
+        beside -= WIN / 2;
     }
-    if me != seat {
-        value = -value;
-    }
-    SCORES.with(|scores| scores.borrow_mut()[slot] = (key, value));
+    let ours = |points: i64| {
+        if me == seat {
+            points + beside
+        } else {
+            -points - beside
+        }
+    };
+    let (points, whole) = points(state, (margins, reaches), |points| far(ours(points)));
+    let value = ours(points);
+    SCORES.with(|scores| scores.borrow_mut()[slot] = (key, value, whole));
     value
 }
 

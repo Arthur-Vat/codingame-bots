@@ -449,7 +449,9 @@ impl Search {
         let credit = self.credit(end);
         if memory.is_empty() {
             net::follow(usize::MAX);
-            return self.value(&after_turn(end)).saturating_add(credit);
+            let bound = bound.saturating_sub(credit);
+            return net::score_between(&after_turn(end), self.me, bound, i64::MAX)
+                .saturating_add(credit);
         }
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
@@ -460,7 +462,8 @@ impl Search {
                 std::iter::once(first).chain((0..memory.len()).filter(move |&i| i != first));
             for index in order {
                 net::follow(index);
-                worst = worst.min(self.value(&then_reply(&turn, &memory[index].commands)));
+                let after = then_reply(&turn, &memory[index].commands);
+                worst = worst.min(net::score_between(&after, self.me, bound, worst));
                 if worst <= bound {
                     self.killer.set(index);
                     break;
@@ -469,7 +472,8 @@ impl Search {
         } else {
             for (index, reply) in memory.iter().enumerate() {
                 net::follow(index);
-                worst = worst.min(self.value(&then_reply(&turn, &reply.commands)));
+                let after = then_reply(&turn, &reply.commands);
+                worst = worst.min(net::score_between(&after, self.me, bound, worst));
                 if worst <= bound {
                     break;
                 }

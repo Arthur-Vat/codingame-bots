@@ -8,17 +8,13 @@ use crate::tests::position;
 /// Forgets the positions seen, so that the next sums are made from nothing.
 fn forget() {
     LASTS.with(|lasts| {
-        for last in lasts.borrow_mut().iter_mut() {
-            last.planes = [Bits::EMPTY; PLANES];
-            last.wide = [0; WIDE];
-            last.sums = [[0; HIDDEN]; NETS];
-        }
+        lasts.borrow_mut().fill((Last::NONE, [Last::NONE; NETS]));
     });
-    SCORES.with(|scores| scores.borrow_mut().fill((0, 0)));
+    SCORES.with(|scores| scores.borrow_mut().fill((0, 0, false)));
 }
 
 fn points(state: &State) -> i64 {
-    super::points(state).0
+    super::points(state, margins_and_reaches(state), |_| false).0
 }
 
 /// Red holds the two top rows with a unit at the front, blue the two bottom
@@ -109,14 +105,11 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
     let mut largest = 0;
     for state in games() {
         points(&state);
-        let sums =
-            LASTS.with(|lasts| lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()].sums);
-        largest = sums
-            .iter()
-            .flatten()
-            .map(|sum| sum.unsigned_abs())
-            .max()
-            .map_or(largest, |m| largest.max(m));
+        LASTS.with(|lasts| {
+            let (wide, others) = &lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()];
+            let sums = others.iter().flat_map(|last| &last.sums).chain(&wide.sums);
+            largest = largest.max(sums.map(|sum| sum.unsigned_abs()).max().unwrap());
+        });
     }
     assert!(largest > 256 && largest < 16_000, "{largest}");
 }
@@ -128,6 +121,28 @@ fn a_score_is_the_opposite_for_the_other_seat() {
     assert_eq!(score(&state, 0), -score(&state, 1));
     // Again, from the scores kept.
     assert_eq!(score(&state, 0), -score(&state, 1));
+}
+
+#[test]
+fn a_score_out_of_its_bounds_may_be_one_networks() {
+    let mut alone = 0;
+    for state in games() {
+        if state.outcome().is_some() {
+            continue;
+        }
+        forget();
+        let whole = score(&state, 0);
+        // A score kept from one network answers only for the bounds it is
+        // far from.
+        for (low, high) in [(whole + 100, i64::MAX), (i64::MIN, whole - 100)] {
+            forget();
+            let value = score_between(&state, 0, low, high);
+            alone += usize::from(value != whole);
+            assert!(value == whole || value <= low - SURE || value >= high.saturating_add(SURE));
+            assert_eq!(score(&state, 0), whole);
+        }
+    }
+    assert!(alone > 100, "{alone}");
 }
 
 #[test]
@@ -196,7 +211,7 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats() {
     let mut compared = 0;
     for state in games() {
         let me = state.to_act();
-        let (_, margins, reaches) = super::points(&state);
+        let (margins, reaches) = margins_and_reaches(&state);
         if state.outcome().is_some()
             || takes_hq_now(&state, margins[0])
             || threatens_hq(&state, margins[1])
