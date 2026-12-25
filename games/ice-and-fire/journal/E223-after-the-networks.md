@@ -13,7 +13,7 @@ pairs: 320
 full_time: +75.0 [+48.5, +102.4]
 screening: "p3b +98.4 [+90.7, +106.3] over 4,000 pairs; then p3, the same answers, +93.9 [+88.5, +99.4] over 8,000 (judgement)"
 decision: promoted
-cg_rank: not reported
+cg_rank: "Legend, 1st of 106 (1st of 958 overall), score 38.66, ranking ended 2026-12-25: submitted through the API on the owner's approval (submission 42106222, SHA-256 bcd48b974916cb4428f5c3acf960339c3a31926c51e9bca2f7ae6606e6dd3890); 126 of its 160 ranking games won"
 ---
 
 ## In short
@@ -864,3 +864,18 @@ The second layer of 32 pairs gives 0.4541 and 0.4560 (run 51819235677): no clear
 
 The search's settings were last tuned for networks four times smaller, with more tries a turn. As in E220, games in which each side draws every setting at random measure 32 of
 them at once (branch `claude/ice-and-fire-e223-factors`, 32 parts of 19 minutes at CodinGame's time). For the release after this one.
+
+## On CodinGame
+
+1st of 106 in Legend with a score of 38.66, the highest of our releases; zasmu is 2nd with 37.14, testing_llm 3rd with 36.94. Of its 160 ranking games v052 won 126:
+
+| Against | Won | Lost |
+|---|---|---|
+| FrancoisB | 30 | 0 |
+| Yizhi1026 | 21 | 0 |
+| testing_llm | 14 | 6 |
+| Miek93 | 19 | 12 |
+| zasmu | 13 | 16 |
+| the 18 others | 29 | 0 |
+
+One game is lost by a timeout. zasmu and Miek93 take 28 of the 34 losses.
