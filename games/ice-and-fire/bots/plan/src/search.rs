@@ -53,7 +53,7 @@ pub mod judge;
 /// How many times the caps below are multiplied: 1 at CodinGame's limits.
 /// A teacher (E117) thinks `THINK_SCALE` times longer and scales its caps
 /// with it, since at CodinGame's caps most of its turns end at a cap.
-const CAP_SCALE: usize = 1;
+const CAP_SCALE: usize = 2;
 /// Cells added to the opponent's cuts in its replies, beyond our own
 /// `CUT_LENGTH` (E117's teacher): 0 before E211.
 const REPLY_CUT_EXTRA: usize = 2;
