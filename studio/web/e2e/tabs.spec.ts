@@ -119,11 +119,16 @@ test('the tabs fit the top bar and the page does not scroll sideways', async ({ 
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/#/game/uttt/history');
     await expect(tab(page, 'History')).toBeVisible();
-    const sizes = await page.evaluate<{ scroll: number; inner: number; top: number }>(
-      '({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth, top: document.querySelector("header.top").getBoundingClientRect().height })',
+    const sizes = await page.evaluate<{ scroll: number; inner: number; top: number; side: number }>(
+      '({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth, top: document.querySelector("header.top").getBoundingClientRect().height, side: document.querySelector("header.top").getBoundingClientRect().width })',
     );
     expect(sizes.scroll, `${width}`).toBeLessThanOrEqual(sizes.inner);
-    if (width >= 1000) expect(sizes.top, `${width}`).toBeLessThanOrEqual(53);
+    if (width === 1000) expect(sizes.top, `${width}`).toBeLessThanOrEqual(53);
+    // On a wide screen the bar is a rail at the left, as tall as the window.
+    if (width === 1366) {
+      expect(sizes.top).toBe(800);
+      expect(sizes.side).toBeLessThanOrEqual(76);
+    }
   }
 });
 

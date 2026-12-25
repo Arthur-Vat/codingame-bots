@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests scripts/machines.sh with a stand-in for `gh`, which answers from files:
-# which runs count, what each one holds, what fits and what is refused; and
+# which runs count, what each one holds, what fits and what is refused, and
+# how many machines are free, for a run that starts or grows; and
 # that the two workflows announce their machines the way the script reads them.
 # Usage: scripts/tests/machines-test.sh
 set -euo pipefail
@@ -166,8 +167,62 @@ check 1
 expect "no runs: status" "$status" 1
 contains "no runs" "$output" "did not list the experiments"
 
+# ---- free machines ----
+free() { # free [mine] [KEY=value]...: sets output (stdout), errors, status
+  local mine=()
+  if [[ ${1:-} == mine ]]; then
+    mine=(mine)
+    shift
+  fi
+  status=0
+  output="$(env PATH="$tmp_dir/bin:$PATH" STUB="$STUB" GH_TOKEN=t GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=500 "$@" \
+    scripts/machines.sh free "${mine[@]}" 2>"$tmp_dir/errors")" || status=$?
+  errors="$(cat "$tmp_dir/errors")"
+}
+fresh
+free
+expect "free, alone" "$output/$status" "16/0"
+runs screen.yml "$(run_json 400 in_progress "Screening E221 on 6 machines")" "$(run_json 600 in_progress "Screening E222 on 5 machines")" \
+  "$(run_json 500 in_progress "Screening E223 on 14 machines")"
+jobs 400 "Plan=in_progress"
+jobs 600 "Plan=in_progress"
+# This run: a scout that ended, parts that play or wait, waves not listed one
+# by one yet, and jobs that are no parts.
+# shellcheck disable=SC2016
+jobs 500 "Plan=completed" "Play (0)=completed" "Play (1)=in_progress" "Play (2)=queued" "Play (3)=in_progress" \
+  "Recount 1=in_progress" 'Play (${{ matrix.runner }})=queued' '${{ format(0) }}=queued' "Summary=queued"
+free
+expect "free, older runs only" "$output" 10
+contains "free, what it read goes to stderr" "$errors" "run 400 holds 6 machines"
+free GITHUB_RUN_ATTEMPT=2
+expect "free, started again" "$output" 5
+free mine
+expect "free, mine: the newer run and this one's parts" "$output/$status" "2/0"
+contains "free, mine" "$errors" "run 600 holds 5 machines"
+contains "free, mine" "$errors" "this run holds 3 machines"
+status=0
+output="$(env PATH="$tmp_dir/bin:$PATH" STUB="$STUB" GH_TOKEN=t GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=500 scripts/machines.sh parts)" || status=$?
+expect "parts" "$output/$status" "3/0"
+runs study.yml "$(run_json 100 in_progress "Study on 16 machines")"
+jobs 100 "Plan=in_progress"
+free mine
+expect "free: never below 0" "$output/$status" "0/0"
+# An answer that is not JSON, or not there: refused, and nothing on stdout.
+for name in screen.yml 400 500; do
+  for answer in "<html>502</html>" '{"message": "x"}' ""; do
+    fresh
+    runs screen.yml "$(run_json 400 in_progress "Screening E221 on 6 machines")"
+    jobs 400 "Plan=in_progress"
+    jobs 500 "Play (1)=in_progress"
+    if [[ -n $answer ]]; then echo "$answer" >"$STUB/$name.json"; else rm "$STUB/$name.json"; fi
+    free mine
+    expect "free, answer '$answer' for $name" "$output/$status" "/1"
+    contains "free, answer '$answer' for $name" "$errors" "::error title=Machines::"
+  done
+done
+
 # ---- usage ----
-for arguments in "" "max 1" "check" "check 1 2" "x"; do
+for arguments in "" "max 1" "check" "check 1 2" "x" "free x" "free mine x" "parts x"; do
   status=0
   # shellcheck disable=SC2086 # split on purpose
   scripts/machines.sh $arguments >/dev/null 2>&1 || status=$?
