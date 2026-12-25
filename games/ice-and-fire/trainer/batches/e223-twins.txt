@@ -1,0 +1,3 @@
+runs=51714087674 --units 128 --steps 27500 --seed 1
+runs=51714087674 --units 128 --seed 1
+runs=51714087674 --units 256 --seed 1

@@ -40,26 +40,30 @@ fn the_module_holds_the_rounded_networks() {
     assert_eq!(unpacked, all);
     let mut bytes = unpacked.into_iter();
     for net in &rounded {
-        let (units, shape) = (net.units, Shape::new(net.units));
+        let (pairs, shape) = (net.units / 2, Shape::new(net.units / 2));
         let expect = |from: usize, to: usize| net.values[from..to].to_vec();
         assert_eq!(
-            read(&mut bytes, PLANES * RANKS, units),
+            read(&mut bytes, PLANES * RANKS, pairs),
             expect(0, shape.numbers)
         );
-        let cells = read(&mut bytes, RANKS, ORBITS);
+        let cells = read(&mut bytes, RANKS, CELLS);
         for (i, x) in expect(shape.cells, shape.dense).into_iter().enumerate() {
-            assert_eq!(cells[i % RANKS * ORBITS + i / RANKS], x);
+            assert_eq!(cells[i % RANKS * CELLS + i / RANKS], x);
         }
         assert_eq!(
-            read(&mut bytes, units + GLOBALS, DENSE),
-            expect(shape.dense, shape.out)
+            read(&mut bytes, pairs, DENSE),
+            expect(shape.dense, shape.given)
         );
         assert_eq!(
-            read(&mut bytes, GLOBALS, units),
+            read(&mut bytes, GLOBALS, PAIRS),
+            expect(shape.given, shape.out)
+        );
+        assert_eq!(
+            read(&mut bytes, GLOBALS, pairs),
             expect(shape.numbers, shape.base)
         );
-        assert_eq!(read(&mut bytes, 1, units), expect(shape.base, shape.cells));
-        assert_eq!(read(&mut bytes, 1, DENSE), expect(shape.out, shape.bias));
+        assert_eq!(read(&mut bytes, 1, pairs), expect(shape.base, shape.cells));
+        assert_eq!(read(&mut bytes, 1, PAIRS), expect(shape.out, shape.bias));
         assert_eq!(
             read(&mut bytes, 1, BIASES),
             expect(shape.bias, shape.decided)

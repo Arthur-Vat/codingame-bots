@@ -2,8 +2,9 @@
 //!
 //! Each network's parts follow one another as the bot's `Net::new` reads
 //! them: the first layer's factors by bitboard and rank, the cells' factors by
-//! rank, the second layer, the first layer's weights of the numbers, its bias,
-//! the output's weights and its bias. A part is one byte a row, the number of
+//! rank, the second layer's for the units then for the numbers, the first
+//! layer's weights of the numbers, its bias, the output's weights and its bias.
+//! Twins share their rows. A part is one byte a row, the number of
 //! binary digits kept after the point, then the rows' values: one byte, or
 //! 128 and two bytes for those out of -127..=127.
 //!
@@ -11,13 +12,14 @@
 //! blur the output alike.
 
 use crate::inputs::{GLOBALS, PLANES};
-use crate::net::{forward, with_units, Shape, Weights, BIASES, DENSE, ORBITS, RANKS};
+use crate::net::{forward, with_units, Shape, Weights, BIASES, CELLS, DENSE, PAIRS, RANKS};
 use crate::record::Record;
 
 /// The digits of the parts of one row.
 const FINE: u8 = 9;
 
-/// What the rows of each part multiply, on some positions: root mean squares.
+/// What the rows of each part multiply, on some positions: root mean squares
+/// over both twins.
 struct Sizes {
     sums: Vec<f32>,
     dense: Vec<f32>,
@@ -25,17 +27,19 @@ struct Sizes {
 }
 
 fn sizes(net: &Weights, records: &[Record]) -> Sizes {
-    let units = net.units;
+    let pairs = net.units / 2;
     let mut sums = vec![0f64; PLANES * RANKS];
-    let mut dense = vec![0f64; units + GLOBALS];
+    let mut dense = vec![0f64; pairs + GLOBALS];
     for record in records {
-        with_units!(units, H => {
+        with_units!(net.units, H => {
             let pass = forward::<H>(&net.values, record);
-            for (sum, x) in sums.iter_mut().zip(pass.sums()) {
-                *sum += f64::from(x).powi(2);
-            }
-            for (sum, x) in dense.iter_mut().zip(pass.inputs()) {
-                *sum += f64::from(x).powi(2);
+            for side in 0..2 {
+                for (sum, x) in sums.iter_mut().zip(pass.sums(side)) {
+                    *sum += f64::from(x).powi(2) / 2.0;
+                }
+                for (sum, x) in dense.iter_mut().zip(pass.inputs(side)) {
+                    *sum += f64::from(x).powi(2) / 2.0;
+                }
             }
         });
     }
@@ -48,7 +52,7 @@ fn sizes(net: &Weights, records: &[Record]) -> Sizes {
     let dense = root(dense);
     Sizes {
         sums: root(sums),
-        numbers: dense[units..].to_vec(),
+        numbers: dense[pairs..].to_vec(),
         dense,
     }
 }
@@ -86,15 +90,15 @@ fn digits(size: f32, step: f32) -> u8 {
 /// is the blur wanted of each row (0.0025 in E222); `records` are some
 /// positions to measure what the rows multiply.
 pub fn bytes(net: &Weights, step: f32, records: &[Record]) -> Result<(Vec<u8>, Weights), String> {
-    let units = net.units;
-    let shape = Shape::new(units);
+    let pairs = net.units / 2;
+    let shape = Shape::new(pairs);
     let mut net = net.clone();
     // Each rank's share of a cell's weight moves to the bitboards' factors, so
     // that the cells' are of the same size in all.
     let mut scale = [0f32; RANKS];
     for row in net.values[shape.cells..shape.dense].as_chunks::<RANKS>().0 {
         for (sum, x) in scale.iter_mut().zip(row) {
-            *sum += x * x / ORBITS as f32;
+            *sum += x * x / CELLS as f32;
         }
     }
     let scale = scale.map(|sum| sum.sqrt().max(1e-6));
@@ -108,16 +112,16 @@ pub fn bytes(net: &Weights, step: f32, records: &[Record]) -> Result<(Vec<u8>, W
     }
     let mut weight = [0f32; RANKS];
     let factors = &mut net.values[shape.planes..shape.numbers];
-    for (i, row) in factors.chunks_exact_mut(units).enumerate() {
+    for (i, row) in factors.chunks_exact_mut(pairs).enumerate() {
         for x in row {
             *x *= scale[i % RANKS];
-            weight[i % RANKS] += *x * *x / (PLANES * units) as f32;
+            weight[i % RANKS] += *x * *x / (PLANES * pairs) as f32;
         }
     }
     let sizes = sizes(&net, records);
-    let mut cells = vec![0.0; ORBITS * RANKS];
+    let mut cells = vec![0.0; CELLS * RANKS];
     for (i, x) in net.values[shape.cells..shape.dense].iter().enumerate() {
-        cells[i % RANKS * ORBITS + i / RANKS] = *x;
+        cells[i % RANKS * CELLS + i / RANKS] = *x;
     }
     let of = |sizes: &[f32]| -> Vec<u8> { sizes.iter().map(|&size| digits(size, step)).collect() };
     let ranks = weight.map(|sum| digits((8.0 * sum).sqrt(), step));
@@ -125,30 +129,36 @@ pub fn bytes(net: &Weights, step: f32, records: &[Record]) -> Result<(Vec<u8>, W
     let values = &mut net.values;
     part(
         &mut values[shape.planes..shape.numbers],
-        units,
+        pairs,
         &of(&sizes.sums),
         &mut out,
     )?;
-    part(&mut cells, ORBITS, &ranks, &mut out)?;
+    part(&mut cells, CELLS, &ranks, &mut out)?;
     part(
-        &mut values[shape.dense..shape.out],
+        &mut values[shape.dense..shape.given],
         DENSE,
-        &of(&sizes.dense),
+        &of(&sizes.dense[..pairs]),
+        &mut out,
+    )?;
+    part(
+        &mut values[shape.given..shape.out],
+        PAIRS,
+        &of(&sizes.numbers),
         &mut out,
     )?;
     part(
         &mut values[shape.numbers..shape.base],
-        units,
+        pairs,
         &of(&sizes.numbers),
         &mut out,
     )?;
     part(
         &mut values[shape.base..shape.cells],
-        units,
+        pairs,
         &[FINE],
         &mut out,
     )?;
-    part(&mut values[shape.out..shape.bias], DENSE, &[FINE], &mut out)?;
+    part(&mut values[shape.out..shape.bias], PAIRS, &[FINE], &mut out)?;
     part(
         &mut values[shape.bias..shape.decided],
         BIASES,
@@ -156,7 +166,7 @@ pub fn bytes(net: &Weights, step: f32, records: &[Record]) -> Result<(Vec<u8>, W
         &mut out,
     )?;
     for (i, x) in net.values[shape.cells..shape.dense].iter_mut().enumerate() {
-        *x = cells[i % RANKS * ORBITS + i / RANKS];
+        *x = cells[i % RANKS * CELLS + i / RANKS];
     }
     Ok((out, net))
 }

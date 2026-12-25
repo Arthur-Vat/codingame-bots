@@ -246,7 +246,7 @@ pub fn train(
     mut say: impl FnMut(&str),
 ) -> Result<(Weights, Measure), String> {
     let units = weights.units;
-    let count = Shape::new(units).len;
+    let count = Shape::new(units / 2).len;
     let (train, aside) = split(records);
     if train.is_empty() || aside.is_empty() {
         return Err("too few positions".to_string());

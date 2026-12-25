@@ -1,10 +1,15 @@
-//! The network: bitboards and numbers, then `h` units clipped to 0..1, then
+//! The network: bitboards and numbers, then units clipped to 0..1, then
 //! [`DENSE`] rectified units, then one output, the score of the side to act
 //! over 80 points.
 //!
+//! The rules are the same over the diagonal through the HQs, so the units go
+//! by twins (E223): both have the same weights, and one sees the mirror image
+//! of the other's map. A unit of the second layer has its twin too, whose
+//! weights are its own with the first layer's twins swapped. A position and
+//! its mirror image have the same score, and which flank holds what is seen.
+//!
 //! A unit's weight for a cell of a bitboard is the sum over [`RANKS`] of a
-//! factor of the cell (the same for a cell and its mirror image over the
-//! diagonal through the HQs) times a factor of the bitboard and the unit.
+//! factor of the cell times a factor of the bitboard and the unit.
 //!
 //! The weights are one flat vector, its parts in the order of [`Shape`].
 
@@ -16,33 +21,35 @@ use crate::inputs::{self, GLOBALS, PLANES};
 use crate::record::{flag, Record};
 use crate::Board;
 
-/// The units of the second layer.
+/// The units of the second layer, twins included.
 pub const DENSE: usize = 32;
+/// The pairs of twins there.
+pub const PAIRS: usize = DENSE / 2;
 /// The parts of a cell's weights.
 pub const RANKS: usize = 8;
-/// The cells up to the map's symmetry.
-pub const ORBITS: usize = 78;
+/// The cells of the map.
+pub const CELLS: usize = 144;
 /// The output's bias goes from one entry to the next every two turns from 4 on.
 pub const BIASES: usize = 8;
 /// The first layer's rows.
 const ROWS: usize = PLANES * RANKS;
 /// The first bytes of a network's file.
-const MAGIC: &[u8; 8] = b"IAFNET01";
+const MAGIC: &[u8; 8] = b"IAFNET02";
 
-/// Runs the body with `H` the number of units, known when compiling.
+/// Runs the body with `H` the number of pairs of units, known when compiling.
 macro_rules! with_units {
     ($units:expr, $h:ident => $body:expr) => {
         match $units {
             64 => {
-                const $h: usize = 64;
+                const $h: usize = 32;
                 $body
             }
             128 => {
-                const $h: usize = 128;
+                const $h: usize = 64;
                 $body
             }
             256 => {
-                const $h: usize = 256;
+                const $h: usize = 128;
                 $body
             }
             units => panic!("a network of {units} units: 64, 128 and 256 are known"),
@@ -51,7 +58,7 @@ macro_rules! with_units {
 }
 pub(crate) use with_units;
 
-/// Where each part of a network of `h` units starts, and its size.
+/// Where each part of a network of `h` pairs of units starts, and its size.
 #[derive(Clone, Copy, Debug)]
 pub struct Shape {
     /// The first layer's factors: a row of `h` for each bitboard and rank.
@@ -60,10 +67,13 @@ pub struct Shape {
     pub numbers: usize,
     /// The first layer's bias.
     pub base: usize,
-    /// The cells' factors: a row of [`RANKS`] for each orbit.
+    /// The cells' factors: a row of [`RANKS`] for each.
     pub cells: usize,
-    /// The second layer's: a row of [`DENSE`] for each unit, then each number.
+    /// The second layer's, for each pair of units: a row of [`PAIRS`] weights
+    /// of a unit for the units of its own side, then those for their twins.
     pub dense: usize,
+    /// The second layer's of the numbers: a row of [`PAIRS`] for each.
+    pub given: usize,
     /// The output's.
     pub out: usize,
     pub bias: usize,
@@ -79,9 +89,10 @@ impl Shape {
         let numbers = ROWS * h;
         let base = numbers + GLOBALS * h;
         let cells = base + h;
-        let dense = cells + ORBITS * RANKS;
-        let out = dense + (h + GLOBALS) * DENSE;
-        let bias = out + DENSE;
+        let dense = cells + CELLS * RANKS;
+        let given = dense + h * DENSE;
+        let out = given + GLOBALS * PAIRS;
+        let bias = out + PAIRS;
         let decided = bias + BIASES;
         Shape {
             planes: 0,
@@ -89,6 +100,7 @@ impl Shape {
             base,
             cells,
             dense,
+            given,
             out,
             bias,
             decided,
@@ -97,7 +109,7 @@ impl Shape {
     }
 }
 
-/// The weights of a network of `units` units.
+/// The weights of a network of `units` units, twins included.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Weights {
     pub units: usize,
@@ -107,7 +119,8 @@ pub struct Weights {
 impl Weights {
     /// Weights to start a training from.
     pub fn random(units: usize, seed: u64) -> Weights {
-        let shape = Shape::new(units);
+        let pairs = units / 2;
+        let shape = Shape::new(pairs);
         let mut rng = Rng::new(seed);
         let mut values = vec![0.0; shape.len];
         let mut fill = |from: usize, count: usize, scale: f64| {
@@ -117,13 +130,17 @@ impl Weights {
                 *value = (scale * radius * (std::f64::consts::TAU * rng.unit()).cos()) as f32;
             }
         };
-        fill(shape.planes, ROWS * units, 0.03);
-        fill(shape.numbers, GLOBALS * units, 0.1);
-        fill(shape.cells, ORBITS * RANKS, 0.3);
+        fill(shape.planes, ROWS * pairs, 0.03);
+        fill(shape.numbers, GLOBALS * pairs, 0.1);
+        fill(shape.cells, CELLS * RANKS, 0.3);
         let width = (units + GLOBALS) as f64;
-        fill(shape.dense, (units + GLOBALS) * DENSE, 1.4 / width.sqrt());
-        fill(shape.out, DENSE, 0.1 / (DENSE as f64).sqrt());
-        values[shape.base..shape.base + units].fill(0.5);
+        fill(
+            shape.dense,
+            pairs * DENSE + GLOBALS * PAIRS,
+            1.4 / width.sqrt(),
+        );
+        fill(shape.out, PAIRS, 0.1 / (DENSE as f64).sqrt());
+        values[shape.base..shape.base + pairs].fill(0.5);
         // The first factor starts the same for all cells.
         for row in values[shape.cells..shape.dense].chunks_exact_mut(RANKS) {
             row[0] = 1.0;
@@ -151,7 +168,7 @@ impl Weights {
         };
         let (units, values) = numbers.split_first().ok_or(format!("{name}: cut short"))?;
         let units = u32::from_le_bytes(*units) as usize;
-        if ![64, 128, 256].contains(&units) || values.len() != Shape::new(units).len {
+        if ![64, 128, 256].contains(&units) || values.len() != Shape::new(units / 2).len {
             return Err(format!("{name}: {units} units, {} weights", values.len()));
         }
         Ok(Weights {
@@ -227,28 +244,16 @@ fn add_eight<const N: usize>(a: &mut [f32; N], k: &[f32; 8], b: [&[f32; N]; 8]) 
     }
 }
 
-/// The number of each cell up to the map's symmetry.
-const ORBIT: [u8; 144] = {
-    let mut table = [0; 144];
-    let (mut y, mut next) = (0, 0);
-    while y < 12 {
-        let mut x = y;
-        while x < 12 {
-            table[y * 12 + x] = next;
-            table[x * 12 + y] = next;
-            next += 1;
-            x += 1;
-        }
-        y += 1;
-    }
-    table
-};
+/// The mirror image of a cell over the diagonal through the HQs.
+fn mirror(cell: usize) -> usize {
+    cell % 12 * 12 + cell / 12
+}
 
-/// Calls `visit` with the orbit of each cell of `board`.
-fn orbits(board: Board, mut visit: impl FnMut(usize)) {
+/// Calls `visit` with each cell of `board`.
+fn each_cell(board: Board, mut visit: impl FnMut(usize)) {
     for (i, mut word) in board.into_iter().enumerate() {
         while word != 0 {
-            visit(usize::from(ORBIT[48 * i + word.trailing_zeros() as usize]));
+            visit(48 * i + word.trailing_zeros() as usize);
             word &= word - 1;
         }
     }
@@ -262,12 +267,13 @@ pub(crate) const BLOCK: usize = 32;
 /// What the output of a position leaves for its gradient.
 pub(crate) struct Pass<const H: usize> {
     planes: [Board; PLANES],
-    /// The sum of the cells' factors of each bitboard.
-    sums: [[f32; RANKS]; PLANES],
+    /// The sum of the cells' factors of each bitboard, then of its mirror image.
+    sums: [[[f32; RANKS]; 2]; PLANES],
     numbers: [f32; GLOBALS],
-    /// The first layer, not clipped, and the second, not rectified.
-    first: [f32; H],
-    second: [f32; DENSE],
+    /// The first layer, not clipped, and the second, not rectified: the units,
+    /// then their twins.
+    first: [[f32; H]; 2],
+    second: [[f32; PAIRS]; 2],
     /// The entry of the bias, and the share of the next one.
     bias: (usize, f32),
     pub out: f32,
@@ -284,10 +290,10 @@ impl<const H: usize> Pass<H> {
         let phase = ((f32::from(record.turn) - 4.0) / 2.0).clamp(0.0, 6.999);
         Pass {
             planes: inputs::planes(record),
-            sums: [[0.0; RANKS]; PLANES],
+            sums: [[[0.0; RANKS]; 2]; PLANES],
             numbers,
-            first,
-            second: [0.0; DENSE],
+            first: [first; 2],
+            second: [[0.0; PAIRS]; 2],
             bias: (phase as usize, phase.fract()),
             out: 0.0,
         }
@@ -298,47 +304,64 @@ impl<const H: usize> Pass<H> {
         if inputs::is_empty(self.planes[plane]) {
             return;
         }
-        let mut sums = [0.0; RANKS];
-        orbits(self.planes[plane], |orbit| {
-            add(&mut sums, 1.0, &cells[orbit]);
+        let mut sums = [[0.0; RANKS]; 2];
+        each_cell(self.planes[plane], |cell| {
+            add(&mut sums[0], 1.0, &cells[cell]);
+            add(&mut sums[1], 1.0, &cells[mirror(cell)]);
         });
-        add_eight(&mut self.first, &sums, factors.each_ref());
+        for (first, sums) in self.first.iter_mut().zip(&sums) {
+            add_eight(first, sums, factors.each_ref());
+        }
         self.sums[plane] = sums;
     }
 
     /// The layers after the first.
     fn finish(&mut self, values: &[f32], shape: &Shape, record: &Record) {
-        for (input, row) in self
-            .first
-            .iter()
-            .map(|unit| unit.clamp(0.0, 1.0))
-            .chain(self.numbers)
-            .zip(rows::<DENSE>(values, shape.dense, H + GLOBALS))
-        {
-            if input != 0.0 {
-                add(&mut self.second, input, row);
+        let [mut one, mut other] = self.second;
+        for (side, first) in self.first.iter().enumerate() {
+            let (own, twins) = if side == 0 {
+                (&mut one, &mut other)
+            } else {
+                (&mut other, &mut one)
+            };
+            for (unit, row) in first.iter().zip(rows::<DENSE>(values, shape.dense, H)) {
+                let input = unit.clamp(0.0, 1.0);
+                if input != 0.0 {
+                    let [same, across] = halves(row);
+                    add(own, input, same);
+                    add(twins, input, across);
+                }
             }
         }
+        for (number, row) in self
+            .numbers
+            .iter()
+            .zip(rows::<PAIRS>(values, shape.given, GLOBALS))
+        {
+            add(&mut one, *number, row);
+            add(&mut other, *number, row);
+        }
+        self.second = [one, other];
         let (entry, part) = self.bias;
         let bias = &values[shape.bias..shape.bias + BIASES];
-        self.out = dot(
-            &self.second.map(|x| x.max(0.0)),
-            &rows(values, shape.out, 1)[0],
-        ) + bias[entry] * (1.0 - part)
+        let on: [f32; PAIRS] = std::array::from_fn(|i| one[i].max(0.0) + other[i].max(0.0));
+        self.out = dot(&on, &rows(values, shape.out, 1)[0])
+            + bias[entry] * (1.0 - part)
             + bias[entry + 1] * part;
         if let Some(at) = decided(record) {
             self.out += values[shape.decided + at];
         }
     }
 
-    /// What the first layer's factors multiply, by bitboard and rank.
-    pub(crate) fn sums(&self) -> impl Iterator<Item = f32> + '_ {
-        self.sums.iter().flatten().copied()
+    /// What the first layer's factors multiply, by bitboard and rank, for the
+    /// units of `side` (0, or 1 for the twins).
+    pub(crate) fn sums(&self, side: usize) -> impl Iterator<Item = f32> + '_ {
+        self.sums.iter().flat_map(move |sums| sums[side])
     }
 
-    /// What the second layer reads.
-    pub(crate) fn inputs(&self) -> impl Iterator<Item = f32> + '_ {
-        let units = self.first.iter().map(|unit| unit.clamp(0.0, 1.0));
+    /// What the second layer reads from those units, then the numbers.
+    pub(crate) fn inputs(&self, side: usize) -> impl Iterator<Item = f32> + '_ {
+        let units = self.first[side].iter().map(|unit| unit.clamp(0.0, 1.0));
         units.chain(self.numbers)
     }
 }
@@ -354,6 +377,12 @@ fn decided(record: &Record) -> Option<usize> {
     }
 }
 
+/// The two halves of a row of the second layer's weights.
+fn halves(row: &[f32; DENSE]) -> [&[f32; PAIRS]; 2] {
+    let (halves, _) = row.as_chunks::<PAIRS>();
+    [&halves[0], &halves[1]]
+}
+
 /// The factors of the bitboard `plane`.
 fn factors_of<const H: usize>(factors: &[[f32; H]], plane: usize) -> &[[f32; H]; RANKS] {
     &factors.as_chunks().0[plane]
@@ -361,7 +390,7 @@ fn factors_of<const H: usize>(factors: &[[f32; H]], plane: usize) -> &[[f32; H];
 
 pub(crate) fn forward<const H: usize>(values: &[f32], record: &Record) -> Pass<H> {
     let shape = Shape::new(H);
-    let cells = rows::<RANKS>(values, shape.cells, ORBITS);
+    let cells = rows::<RANKS>(values, shape.cells, CELLS);
     let factors = rows::<H>(values, shape.planes, ROWS);
     let mut pass = Pass::new(values, &shape, record);
     for plane in 0..PLANES {
@@ -381,7 +410,7 @@ pub(crate) fn accumulate<const H: usize>(
     gradient: &mut [f32],
 ) -> f32 {
     let shape = Shape::new(H);
-    let cells = rows::<RANKS>(values, shape.cells, ORBITS);
+    let cells = rows::<RANKS>(values, shape.cells, CELLS);
     let factors = rows::<H>(values, shape.planes, ROWS);
     let mut passes = records.map(|record| Pass::<H>::new(values, &shape, record));
     for plane in 0..PLANES {
@@ -390,7 +419,7 @@ pub(crate) fn accumulate<const H: usize>(
         }
     }
     // The slope of the loss in each unit of the first layer.
-    let mut slopes = [[0f32; H]; BLOCK];
+    let mut slopes = [[[0f32; H]; 2]; BLOCK];
     let mut total = 0.0;
     for (index, (pass, slopes)) in passes.iter_mut().zip(&mut slopes).enumerate() {
         pass.finish(values, &shape, records[index]);
@@ -409,24 +438,32 @@ pub(crate) fn accumulate<const H: usize>(
     }
     for plane in 0..PLANES {
         let factors = factors_of(factors, plane);
-        let mut of_cells = [[0f32; RANKS]; ORBITS];
+        let mut of_cells = [[0f32; RANKS]; CELLS];
         for (pass, slopes) in passes.iter().zip(&slopes) {
             let board = pass.planes[plane];
             if !inputs::is_empty(board) {
-                let slopes = factors.each_ref().map(|row| dot(row, slopes));
-                orbits(board, |orbit| add(&mut of_cells[orbit], 1.0, &slopes));
+                let [one, other] = slopes
+                    .each_ref()
+                    .map(|slopes| factors.each_ref().map(|row| dot(row, slopes)));
+                each_cell(board, |cell| {
+                    add(&mut of_cells[cell], 1.0, &one);
+                    add(&mut of_cells[mirror(cell)], 1.0, &other);
+                });
             }
         }
-        let rows = rows_mut::<RANKS>(gradient, shape.cells, ORBITS);
+        let rows = rows_mut::<RANKS>(gradient, shape.cells, CELLS);
         for (row, slopes) in rows.iter_mut().zip(&of_cells) {
             add(row, 1.0, slopes);
         }
         let rows = rows_mut::<H>(gradient, shape.planes + plane * RANKS * H, RANKS);
         let eights = passes.as_chunks::<8>().0;
         for (passes, slopes) in eights.iter().zip(slopes.as_chunks::<8>().0) {
-            for (rank, row) in rows.iter_mut().enumerate() {
-                let sums = passes.each_ref().map(|pass| pass.sums[plane][rank]);
-                add_eight(row, &sums, slopes.each_ref());
+            for side in 0..2 {
+                let slopes = slopes.each_ref().map(|slopes| &slopes[side]);
+                for (rank, row) in rows.iter_mut().enumerate() {
+                    let sums = passes.each_ref().map(|pass| pass.sums[plane][side][rank]);
+                    add_eight(row, &sums, slopes);
+                }
             }
         }
     }
@@ -442,7 +479,7 @@ impl<const H: usize> Pass<H> {
         shape: &Shape,
         decided: Option<usize>,
         slope: f32,
-        slopes: &mut [f32; H],
+        slopes: &mut [[f32; H]; 2],
         gradient: &mut [f32],
     ) {
         let (entry, part) = self.bias;
@@ -451,28 +488,47 @@ impl<const H: usize> Pass<H> {
         if let Some(at) = decided {
             gradient[shape.decided + at] += slope;
         }
-        let on = self.second.map(|x| x.max(0.0));
-        add::<DENSE>(row_mut(gradient, shape.out), slope, &on);
-        let out = rows::<DENSE>(values, shape.out, 1)[0];
-        let second: [f32; DENSE] =
-            std::array::from_fn(|i| if on[i] > 0.0 { slope * out[i] } else { 0.0 });
+        let out = rows::<PAIRS>(values, shape.out, 1)[0];
+        let mut second = [[0f32; PAIRS]; 2];
+        for (units, slopes) in self.second.iter().zip(&mut second) {
+            add::<PAIRS>(
+                row_mut(gradient, shape.out),
+                slope,
+                &units.map(|x| x.max(0.0)),
+            );
+            *slopes = std::array::from_fn(|i| if units[i] > 0.0 { slope * out[i] } else { 0.0 });
+        }
         let dense = rows::<DENSE>(values, shape.dense, H);
-        let rows = rows_mut::<DENSE>(gradient, shape.dense, H + GLOBALS);
-        for (input, row) in self.inputs().zip(rows) {
-            if input != 0.0 {
-                add(row, input, &second);
+        for side in 0..2 {
+            // The slopes in the order of a row's halves.
+            let mut both = [0f32; DENSE];
+            both[..PAIRS].copy_from_slice(&second[side]);
+            both[PAIRS..].copy_from_slice(&second[1 - side]);
+            let rows = rows_mut::<DENSE>(gradient, shape.dense, H);
+            for (unit, row) in self.first[side].iter().zip(rows) {
+                let input = unit.clamp(0.0, 1.0);
+                if input != 0.0 {
+                    add(row, input, &both);
+                }
+            }
+            for ((slope, unit), row) in slopes[side].iter_mut().zip(self.first[side]).zip(dense) {
+                if unit > 0.0 && unit < 1.0 {
+                    *slope = dot(row, &both);
+                }
             }
         }
-        for ((slope, unit), row) in slopes.iter_mut().zip(self.first).zip(dense) {
-            if unit > 0.0 && unit < 1.0 {
-                *slope = dot(row, &second);
-            }
+        let [one, other] = &second;
+        let sum: [f32; PAIRS] = std::array::from_fn(|i| one[i] + other[i]);
+        let rows = rows_mut::<PAIRS>(gradient, shape.given, GLOBALS);
+        for (number, row) in self.numbers.iter().zip(rows) {
+            add(row, *number, &sum);
         }
+        let sum: [f32; H] = std::array::from_fn(|i| slopes[0][i] + slopes[1][i]);
         let rows = rows_mut::<H>(gradient, shape.numbers, GLOBALS);
         for (number, row) in self.numbers.iter().zip(rows) {
-            add(row, *number, slopes);
+            add(row, *number, &sum);
         }
-        add::<H>(row_mut(gradient, shape.base), 1.0, slopes);
+        add::<H>(row_mut(gradient, shape.base), 1.0, &sum);
     }
 }
 
