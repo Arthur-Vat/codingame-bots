@@ -117,6 +117,8 @@ Run 51834422252, 2,000 pairs each, new maps; one timeout each of hl12 and vb, fo
 - **The hand-made evaluation still earns its place.** Its best share is near 25 to 40%, not under: the trend of the settings' study does not go on. 25% is kept for the next bot with new networks, to be tried there again.
 - **The three small gains do not add up** (hs under hl25, within the noise): dropped.
 
+**With the hand-made evaluation at 25% after turn 8** (run 51846475840, 2,000 pairs each, new maps, no fault): **vb25 +16.3 [+5.9, +26.8]**, va25 +6.8 [-3.5, +17.0]. Whole or trimmed, the network that sees both sides brings about 10; nothing says yet that 25% adds to it.
+
 ## Should the position say where the time goes?
 
 The owner's question (2026-12-25): could a network, or rules, plan the search from the position, for instance more on our turn or more on the opponent's replies? On 3,823 turns of 262 self-play games (branch `claude/ice-and-fire-e224-ways`), the same position was searched six ways, twice each. Each plan was then judged by a search of the opponent's of 150 ms, one for each time. Win chance a turn over v052's way, in %:
@@ -168,6 +170,8 @@ The search's own numbers hold nearly nothing more. Games played on hold a great 
 | 4 games, 50 tries, 12 half-turns | -30.2 [-42.1, -18.4] | 1,660 |
 
 Run 51846276806, stopped after its first eight parts, and 300 pairs here. The largest gain of a search since the networks came: short games by a good search beat longer ones, and games by a poor one mislead. A policy network that only plays fast would thus not do for them. Two questions: what it costs at least (sixteen combinations of games, tries, half-turns and plans), and whether it holds against bots that do not play as ours do (v049).
+
+One game of 2 half-turns on 3 plans keeps most of it: +92.5 [+67.5, +118.4], 400 pairs here, at twice v052's time. So the bot now does it within its own 45 ms (branch `claude/ice-and-fire-e224-on312` and five others): the climbs stop earlier, and the games take the place of the deep step of E119. The first search of a game starts from the worst reply already found for that plan, the others from what the nearest game found.
 
 ## The losses of v052 on CodinGame
 
