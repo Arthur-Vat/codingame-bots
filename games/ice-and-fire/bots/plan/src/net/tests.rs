@@ -11,14 +11,14 @@ fn forget() {
     LASTS.with(|lasts| {
         for last in lasts.borrow_mut().iter_mut() {
             last.planes = [Bits::EMPTY; PLANES];
-            last.sums = [0; HIDDEN];
+            last.sums = [[0; HIDDEN]; NETS];
         }
     });
     SCORES.with(|scores| scores.borrow_mut().fill((0, 0)));
 }
 
 fn points(state: &State) -> i64 {
-    NET.with(|net| net.points(state)).0
+    super::points(state).0
 }
 
 /// Red holds the two top rows with a unit at the front, blue the two bottom
@@ -36,13 +36,15 @@ fn board() -> State {
 #[test]
 fn the_weights_are_read_to_the_last_byte() {
     let mut bytes = packed();
-    let net = Net::new(&mut bytes);
+    let nets: [Net; NETS] = std::array::from_fn(|_| Net::new(&mut bytes));
     assert_eq!(bytes.next(), None);
-    assert!(net.out.iter().flatten().any(|w| *w != 0.0));
+    for net in &nets {
+        assert!(net.out.iter().flatten().any(|w| *w != 0.0));
+    }
     // No weight of a cell is at the end of its range: none was cut there.
-    let largest = net
-        .cells
+    let largest = nets
         .iter()
+        .flat_map(|net| &net.cells)
         .flat_map(|row| &row.0)
         .map(|w| w.unsigned_abs())
         .max();
@@ -112,6 +114,7 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
             LASTS.with(|lasts| lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()].sums);
         largest = sums
             .iter()
+            .flatten()
             .map(|sum| sum.unsigned_abs())
             .max()
             .map_or(largest, |m| largest.max(m));
@@ -193,7 +196,7 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats() {
     let mut compared = 0;
     for state in games() {
         let me = state.to_act();
-        let (_, margins, reaches) = NET.with(|net| net.points(&state));
+        let (_, margins, reaches) = super::points(&state);
         if state.outcome().is_some()
             || takes_hq_now(&state, margins[0])
             || threatens_hq(&state, margins[1])

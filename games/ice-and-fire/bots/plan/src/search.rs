@@ -849,18 +849,11 @@ impl Search {
                 .map(|hard| hard.checked_sub(margin).unwrap_or(hard)),
             ..full
         };
-        // A plan whose own replies were not searched is not compared
-        // (`SKIP_WEAK`): its score is known against the memory alone.
-        let mut order: Vec<usize> = (0..plans.len())
-            .filter(|&index| {
-                index != today && scores[index].is_some() && plans[index].own.is_some()
-            })
-            .collect();
-        order.sort_by_key(|&index| std::cmp::Reverse(scores[index]));
-        let candidates: Vec<usize> = std::iter::once(today)
-            .chain(order)
-            .take(lean.candidates.max(1))
-            .collect();
+        let candidates = lean_candidates(plans, scores, today, lean.candidates);
+        // Rating the replies takes a good part of a millisecond.
+        if full.hard.is_some_and(|hard| Instant::now() >= hard) {
+            return None;
+        }
         // Each candidate's leaves, the worst for it first.
         let mut leaves: Vec<Vec<State>> = Vec::new();
         for &index in &candidates {
@@ -976,6 +969,26 @@ fn known_answers(plans: &[Plan], end: &State) -> Option<Vec<Reply>> {
         .iter()
         .find(|p| p.own.is_some() && p.end.same_position(end))
         .and_then(|p| p.own.clone())
+}
+
+/// The plans that the deep step compares, `most` at most: the search's choice
+/// `today`, then the others by score, best first. A plan whose own replies
+/// were not searched is not among them ([`SKIP_WEAK`]): its score is known
+/// against the memory alone.
+fn lean_candidates(
+    plans: &[Plan],
+    scores: &[Option<i64>],
+    today: usize,
+    most: usize,
+) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..plans.len())
+        .filter(|&index| index != today && scores[index].is_some() && plans[index].own.is_some())
+        .collect();
+    order.sort_by_key(|&index| std::cmp::Reverse(scores[index]));
+    std::iter::once(today)
+        .chain(order)
+        .take(most.max(1))
+        .collect()
 }
 
 /// Adds the replies `found` that the memory does not hold, then keeps the
@@ -1203,3 +1216,6 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
     }
     thought
 }
+
+#[cfg(test)]
+mod tests;
