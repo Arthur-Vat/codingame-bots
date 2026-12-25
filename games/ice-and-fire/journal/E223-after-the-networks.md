@@ -761,3 +761,18 @@ enough and the training long enough. The short trainings of 512 units had hidden
 of units at 5.1 points off, in 25,900 characters; q53 needs all of its pairs (5.9 points off, 24,900). tf6 is asked first and settles most evaluations, so that a try takes only some
 10% longer with q52 and 20 to 27% with q53. Three bots of k2 are played over v051: p0 (q52 after tf6), p1 (q52 after wb1), p2 (q53 after tf6). Batch 17 trains
 three more networks taught by these two, one of them of 256 units.
+
+## Predicting the land did not help
+
+Batch 15 (run 51810224596), error on n0 and n40:
+
+| Training | Without | Share 3 | Share 9 |
+|---|---|---|---|
+| Taught, 55,000 steps | 0.4533, 0.4537 | 0.4544, 0.4546 | 0.4556, 0.4561 |
+| Not taught, 27,500 steps | 0.4584, 0.4596 | 0.4587, 0.4598 | 0.4586, 0.4591 |
+
+The larger its share, the worse the taught networks. A likely reading, not tested: the prediction takes units from the score, and a network of 256 units has none to spare (the size
+is what limits them, above). Dropped, and with it the other things to predict (the opponent's cells, the gold later, the turns left), unless a larger network has room for them.
+
+*Trained next:* batch 18, one set of weights for both sides (`--both true`): 256 units in full, to set against q52, which takes the same time and twice the weights; 256 units taught as
+xb2; 128 and 256 units in a short training, against tw1.
