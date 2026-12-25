@@ -683,8 +683,8 @@ fn factors(args: &[String]) {
                             let now = Instant::now();
                             let deadline = (i64::from(turn) < knobs[me][16]).then(|| now + Duration::from_secs_f64(if turn == 1 { 0.008 } else { 0.0015 }));
                             let limit = if timed && deadline.is_none() {
-                                // The bot's own limits: 45 ms, the soft one at 70%.
-                                let budget = Duration::from_secs_f64(0.045 * scale * knobs[me][66] as f64 / 100.0);
+                                // The bot's own limits: 45 ms, 800 on the first turn, the soft one at 70%.
+                                let budget = Duration::from_secs_f64(if turn == 1 { 0.8 } else { 0.045 } * scale * knobs[me][66] as f64 / 100.0);
                                 search::Limit { soft: Some(now + budget.mul_f64(0.7)), hard: Some(now + budget), deep: None, max_evals: u64::MAX }
                             } else {
                                 search::Limit { soft: deadline, hard: deadline, deep: None, max_evals: if timed { u64::MAX } else { tries[me] as u64 } }

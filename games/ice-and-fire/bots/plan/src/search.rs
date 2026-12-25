@@ -73,11 +73,12 @@ mod steer;
 /// taken in order until the time is over (0: the time shared evenly); 64 the share of the turn,
 /// in %, at which the main search stops (93: as v049); 65 the mended climbs of each plan's reply;
 /// 66 the time of a turn, in %; 67 the whole turns both sides play out after each leaf of the deep
-/// step, where the time left allows it, 68 up to this game turn.
-pub const KNOBS_IN_ALL: usize = 69;
+/// step, where the time left allows it, 68 up to this game turn; 69 the deep step's candidates
+/// up to that turn (0: as in the others).
+pub const KNOBS_IN_ALL: usize = 70;
 pub const DEFAULTS: [i64; KNOBS_IN_ALL] = [12, 56, 25, 7, 30, 3, 2, 300, 2, 7, 8, 4, 7, 3, 2, 1000, 4, 1, 1 << 40, 99,
     40, 2, 1, 2, 0, 0, 1, 0, 100, 0, 8, 0, 2, 100, 0, 1, 0, 0, 0, 0,
-    100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 100, 0, 0, 0, 93, 0, 100, 0, 99];
+    100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 100, 0, 0, 0, 93, 0, 100, 0, 99, 0];
 thread_local! {
     /// The deep steps played with 0, 1, 2... turns played out after their leaves.
     pub static LINES: Cell<[u64; 8]> = const { Cell::new([0; 8]) };
@@ -1337,7 +1338,7 @@ impl Search {
         order.sort_by_key(|&index| std::cmp::Reverse(scores[index]));
         let candidates: Vec<usize> = std::iter::once(today)
             .chain(order)
-            .take(lean.candidates.max(1))
+            .take(if knob(69) > 0 && plans.first().is_some_and(|p| i64::from(p.end.game_turn()) <= knob(68)) { knob(69) as usize } else { lean.candidates.max(1) })
             .collect();
         // Each candidate's leaves, the worst for it first.
         let mut leaves: Vec<Vec<State>> = Vec::new();
