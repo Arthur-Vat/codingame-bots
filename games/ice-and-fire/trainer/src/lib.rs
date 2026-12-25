@@ -14,6 +14,8 @@
 pub mod fit;
 pub mod inputs;
 pub mod net;
+#[allow(dead_code, unused_imports, unused_macros)]
+pub mod old;
 pub mod pack;
 pub mod record;
 

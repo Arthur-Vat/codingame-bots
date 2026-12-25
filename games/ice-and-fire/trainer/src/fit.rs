@@ -88,8 +88,29 @@ pub fn read(paths: &[impl AsRef<Path>]) -> Result<Vec<Record>, String> {
     Ok(records)
 }
 
+/// A network that teaches: one of twins, or one from before them.
+pub enum Teacher {
+    Twins(Weights),
+    Old(crate::old::Weights),
+}
+
+impl Teacher {
+    pub fn load(path: &Path) -> Result<Teacher, String> {
+        crate::old::Weights::load(path)
+            .map(Teacher::Old)
+            .or_else(|_| Weights::load(path).map(Teacher::Twins))
+    }
+
+    pub fn output(&self, record: &Record) -> f32 {
+        match self {
+            Teacher::Twins(net) => net.output(record),
+            Teacher::Old(net) => net.output(record),
+        }
+    }
+}
+
 /// The mean output of `teachers` for each record.
-pub fn taught(records: &[Record], teachers: &[Weights], threads: usize) -> Vec<f32> {
+pub fn taught(records: &[Record], teachers: &[Teacher], threads: usize) -> Vec<f32> {
     let mut out = vec![0.0; records.len()];
     let size = records.len().div_ceil(threads.max(1)).max(1);
     std::thread::scope(|scope| {
