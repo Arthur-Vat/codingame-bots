@@ -393,6 +393,19 @@ What the parts still there do, over 335 turns of whole games against v051: the c
 their time, at their cap or out of first actions, in 85% of the turns; the deep step then changes the
 plan in 38% of all turns, and the choice between near ties in 29%.
 
+Can those parts go? Each was taken out of the smaller bot and played against it (run 51788832827,
+2,000 pairs each, a timeout on each side for a2):
+
+| Variant | Taken out | Characters saved | Elo over the smaller bot [95%] |
+|---|---|---|---|
+| a0 | the deep step | 2,536 | **-18.6 [-28.8, -8.4]** |
+| a1 | the deep step, with up to 400 climbs in place of 56 | 2,535 | **-25.2 [-35.6, -14.9]** |
+| a2 | the choice between near ties | 887 | -6.4 [-16.0, +3.1] |
+| a3 | four hand-made terms: stuck units, goal and band, level-3 front, killable movers | 1,305 | **-13.2 [-23.3, -3.1]** |
+
+All stay: room is not what is short. The deep step is worth its time, and more climbs do not
+replace it. The loss of the near ties is not established.
+
 Then the old planner's turn went (y3, above): 78,504 characters with the networks asked one after the
 other, 74,154 without it. Where they are:
 
