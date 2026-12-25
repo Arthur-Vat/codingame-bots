@@ -48,7 +48,7 @@ const GLOBALS: usize = 11;
 /// position as its mirror image.
 const HIDDEN: usize = 88;
 /// The same in the wide network.
-const WIDE: usize = 88;
+const WIDE: usize = 160;
 /// The pairs of the second layer, whose twins have the same weights with the
 /// first layer's twins swapped.
 const DENSE: usize = 16;
