@@ -160,6 +160,15 @@ On 21,423 turns of 1,501 games (run 51841512422, stopped there), win chance a tu
 
 The search's own numbers hold nearly nothing more. Games played on hold a great deal, or seem to: those that choose and those that value are played by the same bot from the same position, so they may only share what that bot happens to do next, which another opponent would not. In games: the same bot, choosing among its six plans by games of a few tries a turn played on from each (`ROLL=GAMES,TRIES,HALF-TURNS`, branch `claude/ice-and-fire-e224-roll`), against v052 at 800 tries for both. It takes 0.3 s a turn at the median, so this too is a ceiling.
 
+| Games a plan, tries a turn, half-turns | Elo over v052 [95%] | Pairs |
+|---|---|---|
+| **4 games, 150 tries, 4 half-turns** | **+102.5 [+87.4, +118.0]** | 1,060 |
+| 4 games, 150 tries, 12 half-turns | +45.4 [+17.8, +73.7] | 300 |
+| 1 game, 150 tries, 12 half-turns | +38.6 [+26.5, +50.8] | 1,520 |
+| 4 games, 50 tries, 12 half-turns | -30.2 [-42.1, -18.4] | 1,660 |
+
+Run 51846276806, stopped after its first eight parts, and 300 pairs here. The largest gain of a search since the networks came: short games by a good search beat longer ones, and games by a poor one mislead. A policy network that only plays fast would thus not do for them. Two questions: what it costs at least (sixteen combinations of games, tries, half-turns and plans), and whether it holds against bots that do not play as ours do (v049).
+
 ## The losses of v052 on CodinGame
 
 `codingame-surprise` on the 160 ranking games, judged by v052's own search: 143 of 1,786 normal plies (8.0%) end 50 points or more below the worst reply modeled, 39 (2.2%) lose ten cells or more as foreseen, 2 threats on our HQ were not foreseen. The scale of the score changed with the networks, so the row does not compare with those of older releases.
