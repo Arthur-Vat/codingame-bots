@@ -75,6 +75,19 @@ fn to_board(bytes: &[u8; BOARD]) -> Board {
 }
 
 impl Record {
+    /// The position with each cell moved by `to`, for the tests.
+    #[cfg(test)]
+    pub fn mirrored(&self, to: impl Fn(usize) -> usize) -> Record {
+        let boards = self.boards.map(|board| {
+            let mut image = [0; BOARD];
+            for cell in (0..8 * BOARD).filter(|cell| board[cell / 8] >> (cell % 8) & 1 == 1) {
+                image[to(cell) / 8] |= 1 << (to(cell) % 8);
+            }
+            image
+        });
+        Record { boards, ..*self }
+    }
+
     /// The record of `state`, the start of a turn, without a result yet.
     pub fn new(state: &State, known: &Known, score: i64, start: u32) -> Record {
         let me = state.to_act();

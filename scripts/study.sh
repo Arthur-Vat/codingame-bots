@@ -204,7 +204,14 @@ playouts_args() {
     --seed) in_range "playouts: $flag" "$value" 1000000 ;;
     --minutes) in_range "playouts: $flag" "$value" 60 ;;
     --tries | --sure) in_range "playouts: $flag" "$value" 10000 ;;
-    *) die "playouts: unknown argument '$flag' (allowed: --seed, --minutes, --tries, --sure)" ;;
+    --share) in_range "playouts: $flag" "$value" 100 ;;
+    --starts)
+      if ! [[ $value =~ ^games/ice-and-fire/[A-Za-z0-9][A-Za-z0-9_./-]{0,199}\.bank\.gz$ ]] || [[ $value == *..* ]]; then
+        die "playouts: --starts must be a .bank.gz file of games/ice-and-fire/"
+      fi
+      git cat-file -e "$sha:$value" 2>/dev/null || die "playouts: no $value at ${sha:0:7}"
+      ;;
+    *) die "playouts: unknown argument '$flag' (allowed: --seed, --minutes, --tries, --sure, --starts, --share)" ;;
     esac
   done
   [[ $seen == *" --seed "* && $seen == *" --minutes "* ]] || die "playouts: --seed and --minutes are needed"
@@ -251,8 +258,9 @@ fit_line() {
     [[ $seen != *" $flag "* ]] || die "$at: $flag is given twice"
     seen+="$flag "
     case "$flag" in
-    --units) [[ $value =~ ^(64|128|256)$ ]] || die "$at: --units must be 64, 128 or 256" ;;
+    --units) [[ $value =~ ^(64|128|256|512)$ ]] || die "$at: --units must be 64, 128, 256 or 512" ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
+    --beside | --decay) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
     --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
     --init)
       [[ $value =~ ^$net$ ]] || die "$at: --init must be RUN/SHARD"
@@ -363,6 +371,9 @@ run() {
     for ((at = 0; at < ${#CHECKED[@]}; at += 2)); do
       if [[ ${CHECKED[at]} == --seed ]]; then
         flags+=(--seed "$((CHECKED[at + 1] * 100 + shard))")
+      elif [[ ${CHECKED[at]} == --starts ]]; then
+        git show "$sha:${CHECKED[at + 1]}" | gunzip >"$work/starts.bank"
+        flags+=(--starts "$work/starts.bank")
       else
         flags+=("${CHECKED[at]}" "${CHECKED[at + 1]}")
       fi

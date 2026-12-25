@@ -77,10 +77,11 @@ fn the_slopes_are_those_of_the_losses() {
     let settings = Settings::default();
     for record in samples::records(100, 15) {
         for z in [-3.1, -0.7, 0.2, 1.9f32] {
-            let losses: [&dyn Fn(f32) -> (f32, f32); 2] =
-                [&|z| loss(z, &record, &settings), &|z| {
-                    taught_loss(z, &record, 0.4)
-                }];
+            let losses: [&dyn Fn(f32) -> (f32, f32); 3] = [
+                &|z| loss(z, &record, &settings),
+                &|z| taught_loss(z, &record, 0.4, 0.0),
+                &|z| taught_loss(z, &record, 0.4, 3.0),
+            ];
             for loss in losses {
                 let slope = (loss(z + 0.01).0 - loss(z - 0.01).0) / 0.02;
                 assert!(
