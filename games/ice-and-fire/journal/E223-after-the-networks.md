@@ -151,10 +151,28 @@ Agreed with the owner on 2026-12-25:
    bot's games against itself. It may help the ranking without showing against v051.
 5. **Games at a quarter of the time as a first screening,** if they rank the bots of known
    strength as whole games do: the error on the results does not.
-6. **The timeouts on CodinGame:** 10 in 480 ranking games for v048 to v050, none in 320 for
-   v044 and v047.
+6. **The timeouts on CodinGame.** Done, below: nothing to change in the bot.
 7. **A search without the hand-made evaluation,** 9% of its instructions, once the networks
    can do without it.
+
+## Our timeouts on CodinGame
+
+Every turn's time is in the games' logs: 6,204 games of v042 to v051, 131,933 turns after the
+first. E222 counted from v044 on and found that the timeouts began with v048. They did not:
+
+| | v042 | v043 | v044 | v045 | v046 | v047 | v048 | v049 | v050 | v051 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Ranking games | 174 | 160 | 160 | 165 | 756 | 136 | 160 | 160 | 160 | 160 |
+| Lost by a timeout | 3 | 3 | 0 | 1 | 2 | 0 | 3 | 3 | 4 | 0 |
+| Turns over 55 ms, in 10,000 | 26 | 3 | 0 | 3 | 7 | 4 | 14 | 18 | 17 | 0 |
+
+- **The bot stops in time:** in every release 99% of the turns end within 45 ms. The others are
+  held up by 10 to 45 ms, whatever the search did, and a tenth of the hours hold a third of them.
+- **CodinGame forgives most of them:** of the turns whose time is known, 2 of 196 were lost
+  between 48 and 60 ms, 6 of 41 between 60 and 70, all 7 above.
+- **Stopping sooner would not pay.** All the timeouts together cost 0.9% of the ranking games,
+  about 8 Elo. Of the 44 seen, 6 were within 10 ms of being forgiven and 27 left no time at all.
+  5 ms less a turn would save a few of these and cost about 5 Elo.
 
 ## Packing the networks closer
 
