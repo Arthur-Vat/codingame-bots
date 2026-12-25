@@ -295,7 +295,19 @@ train() {
   python3 -m venv target/venv
   target/venv/bin/pip install -q numpy jax optax
   files="$(find target/data -name 'data-*.bin' | sort | paste -sd, -)"
-  timeout 330m target/venv/bin/python "$nn/train.py" "$files" "fit-$k" out=target/fit "${settings[@]}" 2>&1 | tee "target/fit/fit-$k.md"
+  if [[ " $line " == *" fit=rust "* ]]; then
+    # fit.rs: the same network, losses and optimizer, on the cells that are set alone.
+    local h seed
+    h="$(grep -oE '(^| )h=[0-9]+' <<<"$line" | cut -d= -f2)"
+    seed="$(grep -oE 'seed=[0-9]+' <<<"$line" | cut -d= -f2)"
+    rustup toolchain install 1.90.0 --profile minimal
+    rustc +1.90.0 --edition 2024 -O -C target-cpu=native -C codegen-units=1 -o target/fit-rs "$nn/fit.rs"
+    target/venv/bin/python "$nn/fit_io.py" start target/start.raw "$h" "$seed"
+    timeout 330m target/fit-rs data="$files" init=target/start.raw out=target/end.raw threads="$(nproc)" "${settings[@]}" 2>&1 | tee "target/fit/fit-$k.md"
+    target/venv/bin/python "$nn/fit_io.py" end target/end.raw "target/fit/fit-$k.npz" "$h"
+  else
+    timeout 330m target/venv/bin/python "$nn/train.py" "$files" "fit-$k" out=target/fit "${settings[@]}" 2>&1 | tee "target/fit/fit-$k.md"
+  fi
   echo "::notice title=fit $k::$(tail -n 1 "target/fit/fit-$k.md")"
 }
 

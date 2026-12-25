@@ -1,0 +1,2 @@
+runs=51714087674,51674156736 fit=rust b=4096 rt=3 rk=0.2 drop=1 lo=1 steps=110000 h=64 lr=0.003 ema=0.9995 seed=2
+runs=51714087674,51674156736 fit=rust b=4096 rt=3 rk=0.2 drop=1 lo=1 steps=110000 h=128 lr=0.003 ema=0.9995 seed=1
