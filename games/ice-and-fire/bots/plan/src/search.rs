@@ -102,7 +102,7 @@ const RESERVE_US: f64 = 0.0;
 /// many plans (0 for the deep step of E119 instead), games of each, half-turns
 /// of a game, each by a turn search of the side to act; the value is the win
 /// chance that a last search of the side to act then gives.
-const ON: (usize, usize, u32) = (3, 1, 2);
+const ON: (usize, usize, u32) = (4, 1, 1);
 /// E224: the time kept for these games, as a share of the turn's; the climbs
 /// stop that long before the end of the turn.
 const ON_TIME: f64 = 0.45;
