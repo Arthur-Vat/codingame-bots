@@ -295,7 +295,32 @@ train() {
   python3 -m venv target/venv
   target/venv/bin/pip install -q numpy jax optax
   files="$(find target/data -name 'data-*.bin' | sort | paste -sd, -)"
-  if [[ " $line " == *" fit=rust "* ]]; then
+  if [[ " $line " == *" fit=crate "* ]]; then
+    # The crate ice-and-fire-trainer, on records of its own kind.
+    local -A of=()
+    local word flags=() name old
+    for word in "${settings[@]}"; do of["${word%%=*}"]="${word#*=}"; done
+    mkdir -p target/records target/teachers
+    while read -r old; do
+      target/venv/bin/python "$nn/convert.py" "$old" "target/records/$(tr / - <<<"${old#target/data/}")"
+      rm "$old"
+    done < <(find target/data -name 'data-*.bin' | sort)
+    if [[ -n ${of[teach]:-} ]]; then
+      for name in ${of[teach]//,/ }; do
+        target/venv/bin/python "$nn/crate_io.py" net "$nn/$name.npz" "target/teachers/$name.net"
+        old+="${old:+,}target/teachers/$name.net"
+      done
+      flags+=(--teach "$old")
+    fi
+    if [[ -n ${of[init]:-} ]]; then
+      target/venv/bin/python "$nn/crate_io.py" net "$nn/${of[init]}.npz" target/init.net
+      flags+=(--init target/init.net)
+    fi
+    RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-trainer
+    timeout 330m target/release/ice-and-fire-trainer fit --data target/records --out target/end.net --units "${of[h]}" \
+      --steps "${of[steps]}" --batch "${of[b]}" --rate "${of[lr]}" --mean "${of[ema]}" --seed "${of[seed]}" "${flags[@]}" 2>&1 | tee "target/fit/fit-$k.md"
+    target/venv/bin/python "$nn/crate_io.py" npz target/end.net "target/fit/fit-$k.npz"
+  elif [[ " $line " == *" fit=rust "* ]]; then
     # fit.rs: the same network, losses and optimizer, on the cells that are set alone.
     local h seed
     h="$(grep -oE '(^| )h=[0-9]+' <<<"$line" | cut -d= -f2)"

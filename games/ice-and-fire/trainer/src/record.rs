@@ -1,0 +1,161 @@
+//! A position of a playout, as the generator writes it and the training
+//! keeps it in memory: 208 bytes, seen from the side to act with its HQ on
+//! cell 0.
+
+use ice_and_fire_engine::{Bits, State};
+
+use crate::Board;
+
+/// The bytes of a record in a file.
+pub const BYTES: usize = 206;
+/// The bytes of a board.
+const BOARD: usize = 18;
+/// The boards kept.
+const BOARDS: usize = 10;
+/// The numbers kept.
+const NUMBERS: usize = 8;
+
+/// Bits of [`Record::flags`].
+pub mod flag {
+    /// Blue is to act.
+    pub const BLUE: u8 = 1;
+    /// The side to act can take the HQ now.
+    pub const WINS: u8 = 2;
+    /// The other side could take the HQ if the side to act passed.
+    pub const THREATENED: u8 = 4;
+}
+
+/// A position, the score its search found, and the result of its game.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Record {
+    /// The map's cells and its mine spots; the cells of the side to act and
+    /// of the other; the active ones, of both; the occupant's number, bit by
+    /// bit (1 to 3 a unit's level, 4 a tower, 5 a mine); what the side to act
+    /// can take at its next turn, then the other.
+    boards: [[u8; BOARD]; BOARDS],
+    /// Both sides' gold, income, margin and largest loss to one cut, the side
+    /// to act first.
+    pub numbers: [i16; NUMBERS],
+    /// The search's score, in points, for the side to act.
+    pub score: i16,
+    /// The start the game was played out from: its positions are trained on
+    /// together or kept aside together.
+    pub start: u32,
+    pub turn: u8,
+    pub flags: u8,
+    /// 1 when the side to act won, -1 when it lost, 0 for a draw.
+    pub result: i8,
+}
+
+/// What the generator knows of a position besides its state, the side to act
+/// first in each pair.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Known {
+    /// The cells each side can take at its next turn.
+    pub reaches: [Bits; 2],
+    pub margins: [i64; 2],
+    /// The most each side can lose to one cut.
+    pub cuts: [i64; 2],
+    pub wins: bool,
+    pub threatened: bool,
+}
+
+/// The cells seen from the other corner: cell `c` becomes `143 - c`.
+fn turned(board: Board) -> Board {
+    let [a, b, c] = board.map(|word| word.reverse_bits() >> 16);
+    [c, b, a]
+}
+
+fn to_bytes(board: Board) -> [u8; BOARD] {
+    std::array::from_fn(|i| (board[i / 6] >> (8 * (i % 6))) as u8)
+}
+
+fn to_board(bytes: &[u8; BOARD]) -> Board {
+    std::array::from_fn(|i| (0..6).fold(0, |word, j| word | u64::from(bytes[6 * i + j]) << (8 * j)))
+}
+
+impl Record {
+    /// The record of `state`, the start of a turn, without a result yet.
+    pub fn new(state: &State, known: &Known, score: i64, start: u32) -> Record {
+        let me = state.to_act();
+        let you = 1 - me;
+        let [one, two, three] = [1, 2, 3].map(|level| state.units_of_level(level));
+        let (towers, mines) = (state.towers(), state.mines());
+        let boards = [
+            state.map().valid,
+            state.map().spots,
+            state.owned(me),
+            state.owned(you),
+            state.active(me) | state.active(you),
+            one | three | mines,
+            two | three,
+            towers | mines,
+            known.reaches[0],
+            known.reaches[1],
+        ];
+        let short = |value: i64| value.clamp(-30_000, 30_000) as i16;
+        let flag = |on: bool, bit: u8| if on { bit } else { 0 };
+        Record {
+            boards: boards.map(|bits| {
+                let words = bits.words();
+                to_bytes(if me == 1 { turned(words) } else { words })
+            }),
+            numbers: [
+                state.gold(me),
+                state.gold(you),
+                state.income(me),
+                state.income(you),
+                known.margins[0],
+                known.margins[1],
+                known.cuts[0],
+                known.cuts[1],
+            ]
+            .map(short),
+            score: short(score),
+            start,
+            turn: state.game_turn() as u8,
+            flags: flag(me == 1, flag::BLUE)
+                | flag(known.wins, flag::WINS)
+                | flag(known.threatened, flag::THREATENED),
+            result: 0,
+        }
+    }
+
+    /// The boards, in the order of the field.
+    pub fn boards(&self) -> [Board; BOARDS] {
+        self.boards.each_ref().map(to_board)
+    }
+
+    /// Whether the HQ of one side can fall now: the bot scores those positions
+    /// itself, so the network does not learn them.
+    pub fn decided(&self) -> bool {
+        self.flags & (flag::WINS | flag::THREATENED) != 0
+    }
+
+    pub fn write(&self, out: &mut Vec<u8>) {
+        out.extend(self.boards.as_flattened());
+        for value in self.numbers.iter().chain([&self.score]) {
+            out.extend(value.to_le_bytes());
+        }
+        out.extend(self.start.to_le_bytes());
+        out.extend([self.turn, self.flags, self.result as u8, 0]);
+    }
+
+    pub fn read(bytes: &[u8; BYTES]) -> Record {
+        let at = BOARDS * BOARD;
+        let short = |i: usize| i16::from_le_bytes([bytes[at + 2 * i], bytes[at + 2 * i + 1]]);
+        let rest = at + 2 * (NUMBERS + 1);
+        Record {
+            boards: std::array::from_fn(|i| std::array::from_fn(|j| bytes[i * BOARD + j])),
+            numbers: std::array::from_fn(short),
+            score: short(NUMBERS),
+            start: u32::from_le_bytes(std::array::from_fn(|i| bytes[rest + i])),
+            turn: bytes[rest + 4],
+            flags: bytes[rest + 5],
+            result: bytes[rest + 6] as i8,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -49,6 +49,7 @@ ice-and-fire-engine = { path = "games/ice-and-fire/engine" }
 ice-and-fire-ladder = { path = "games/ice-and-fire/ladder" }
 ice-and-fire-opening = { path = "games/ice-and-fire/opening" }
 ice-and-fire-policy = { path = "games/ice-and-fire/policy" }
+ice-and-fire-trainer = { path = "games/ice-and-fire/trainer" }
 ice-and-fire-tactics = { path = "games/ice-and-fire/tactics" }
 ice-and-fire-referee = { path = "games/ice-and-fire/referee" }
 ice-and-fire-studio = { path = "games/ice-and-fire/studio" }
