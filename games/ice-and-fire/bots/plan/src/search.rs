@@ -94,6 +94,10 @@ const SHARE: bool = false;
 /// E223: how many times the time of a leaf one that comes out lost gets, to
 /// find what saves it, before it is believed; 0 for none.
 const EXTEND: usize = 0;
+/// E223: the time kept for the deep step, in microseconds at CodinGame's time
+/// scale: the turn's climbs stop that long before its end. With 0 it has what
+/// the climbs leave, and does not run when they stop for lack of time.
+const RESERVE_US: f64 = 0.0;
 /// The last game turn on which the deep step plays [`LINE`] turns out.
 const LINE_UNTIL: u32 = 2;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
@@ -1137,11 +1141,19 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
         (Some(soft), Some(hard)) => Some(soft + (hard - soft).mul_f64(share)),
         _ => None,
     };
+    let mut climbs_until = at(CLIMB_SHARE);
+    if let (Some(soft), Some(hard), true) = (climbs_until, limit.hard, lean.is_some()) {
+        if RESERVE_US > 0.0 {
+            let scale = cg_core::time::time_scale().min(100.0);
+            let kept = Duration::from_secs_f64((LEAN_MARGIN_US + RESERVE_US) / 1e6 * scale);
+            climbs_until = hard.checked_sub(kept).map(|time| time.min(soft));
+        }
+    }
     let mut search = Search {
         me,
         opponent: false,
         limit: Limit {
-            soft: at(CLIMB_SHARE),
+            soft: climbs_until,
             ..limit
         },
         evals: 0,
@@ -1241,7 +1253,7 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
         }
     }
     // E120: whether today's search ended before its limits.
-    let ended_early = !search.spent();
+    let ended_early = RESERVE_US > 0.0 || !search.spent();
     thought.forced = usize::from(exhausted);
     thought.evals = search.evals;
     thought.memory = memory.len();
