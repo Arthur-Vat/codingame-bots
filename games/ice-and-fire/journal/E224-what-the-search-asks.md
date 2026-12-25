@@ -30,3 +30,17 @@ So far a network learns the positions that games go through. The search asks it 
 ## Twice the parts in the cells' weights
 
 A network's weights for each bitboard and cell are sums of 8 products. With 16 (run 51820523301; 256 units, taught, 27,500 steps): 0.4547, 0.4541, against 0.4555, 0.4555 with 8. A gain about as small as what the seed changes, for twice the characters: dropped.
+
+## Networks taught by the large ones do not pass them
+
+Batch 17 of E223 (run 51817108706): taught by q52, q53, tf6 and wb1 with a share of the results, 55,000 steps, half of a full training.
+
+| Network | n0 | n40 |
+|---|---|---|
+| 512 units, the games of q52 | 0.4517 | 0.4513 |
+| 512 units, half on newer games | 0.4510 | 0.4517 |
+| the mean of these two | 0.4505 | 0.4507 |
+| 256 units | 0.4522 | 0.4529 |
+| *q52, a teacher, trained in full on results alone* | *0.4501* | *0.4500* |
+
+Teaching saves time, not error: these stop just short of their teachers. A network must learn something its teachers do not know to pass them.
