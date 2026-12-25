@@ -475,3 +475,21 @@ Against y3 (the smaller bot without the old planner's turn in the opponent's rep
 
 The best of four, so its gain is flattered: d0 is played next against `ice-and-fire-v051` on fresh maps, 4,000 pairs. The
 loss of a pair on recorded positions did not foretell the order (wb3 with tf6 has the least).
+
+**d0 against the release** (run 51795215138, 4,000 pairs on fresh maps, no fault): **+62.7 [+55.1, +70.3]** over
+`ice-and-fire-v051`, against +57.3 [+47.0, +67.7] for y3. The new pair is worth a few points, not fourteen.
+
+## The new games
+
+Batch 11 (run 51792761051) trains on games played by te0 and tf6's bot, half of them from CodinGame positions, beside the
+old ones, with one control on the old games alone (55,000 steps each, the same teachers). On the positions of the mean
+error's table they are level: xb1 (new and old games) 0.4531 and 0.4541, xb2 (the control) 0.4533 and 0.4537. Four pairs
+play it out against d0: f0 (xb0, tf6), f1 (xb1, tf6), f2 (the control xb2, tf6), f3 (wb1, xb1).
+
+## Where the machines' time goes
+
+The 24 hours to 2026-12-25 14:00: 289 machine-hours, a heavy run always going but for 0.3 hours. Training took 43%, playing the
+games to learn from 39%, screenings 17%; about 5% was in jobs that failed or were cancelled. Stopping a variant once its
+interval is under zero would have saved 5% of the pairs of the 162 variants screened with 1,000 pairs or more, under +10 9%:
+not worth a change of the workflow. Trainings of 27,500 steps with good teachers (22 minutes instead of 79) already cut the
+largest part.
