@@ -1050,6 +1050,7 @@ fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
 
 /// The commands to play in `state` for the player to act, within `limit`.
 pub fn think(state: &State, limit: Limit) -> Thought {
+    net::start();
     think_in(state, limit, Some(LEAN_DEPTH))
 }
 

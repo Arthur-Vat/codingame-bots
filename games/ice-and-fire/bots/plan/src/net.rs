@@ -214,6 +214,19 @@ pub fn load() {
     NET.with(|_| ());
 }
 
+/// Forgets the scores and the gaps of the turns before, so that a turn's
+/// answer depends on its position alone.
+pub fn start() {
+    LASTS.with(|lasts| {
+        lasts
+            .borrow_mut()
+            .iter_mut()
+            .for_each(|last| last.gap = 0.0)
+    });
+    SCORES.with(|scores| scores.borrow_mut().fill((0, 0, false)));
+    follow(usize::MAX);
+}
+
 /// Says that the next positions scored follow the memory's reply `index`.
 pub fn follow(index: usize) {
     PLACE.with(|place| place.set(index.min(PLACES - 1)));
