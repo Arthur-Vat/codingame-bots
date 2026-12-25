@@ -1,6 +1,6 @@
 name: Study
-# scripts/machines.sh reads the number at the end.
-run-name: "Study ${{ inputs.study }} on ${{ inputs.machines }} machines"
+# scripts/machines.sh reads the number at the end, and `, background`.
+run-name: "Study ${{ inputs.study }} on ${{ inputs.machines }} machines${{ inputs.background == 'true' && ', background' || '' }}"
 
 # A research computation on the repository's own code, too long for a session,
 # split over runners (scripts/study.sh holds the logic). A session dispatches it
@@ -24,6 +24,11 @@ run-name: "Study ${{ inputs.study }} on ${{ inputs.machines }} machines"
 #           are shards). They must fit beside the experiments in progress,
 #           which hold together at most 16 (scripts/machines.sh): otherwise
 #           the plan refuses the run
+#   background  empty (default) or true: the run fills machines that nothing
+#           else uses, and any other experiment that needs its machine cancels
+#           it. Only for playouts, with machines 1: its parts follow each
+#           other, and a stopped part keeps its whole games. It is not
+#           collected
 #
 # Started by a session, for example:
 #   gh api -X POST repos/Arthur-Vat/codingame-bots/actions/workflows/study.yml/dispatches \
@@ -69,6 +74,11 @@ on:
         type: string
         required: false
         default: "16"
+      background:
+        description: "true: fill idle machines, cancelled when another run needs one (playouts, 1 machine)"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -90,8 +100,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # The experiments in progress and their jobs.
-      actions: read
+      # The experiments in progress and their jobs; write, to cancel the
+      # background runs whose machines this one needs.
+      actions: write
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       study: ${{ steps.plan.outputs.study }}
@@ -117,6 +128,8 @@ jobs:
           REF: ${{ inputs.ref }}
           ARGS: ${{ inputs.args }}
           SHARDS: ${{ inputs.shards }}
+          MACHINES: ${{ inputs.machines }}
+          BACKGROUND: ${{ inputs.background }}
         run: scripts/study.sh plan
       - name: Check that the machines fit beside the other experiments
         id: machines
@@ -125,11 +138,16 @@ jobs:
           # Text too: the script checks that it is a number.
           MACHINES: ${{ inputs.machines }}
           SHARDS: ${{ steps.plan.outputs.shards }}
+          BACKGROUND: ${{ inputs.background }}
         run: |
           if [[ $MACHINES =~ ^[1-9][0-9]?$ ]] && ((MACHINES > SHARDS)); then
             MACHINES="$SHARDS"
           fi
-          scripts/machines.sh check "$MACHINES"
+          if [[ $BACKGROUND == true ]]; then
+            scripts/machines.sh check-background "$MACHINES"
+          else
+            scripts/machines.sh check "$MACHINES"
+          fi
           echo "machines=$MACHINES" >>"$GITHUB_OUTPUT"
 
   run:
@@ -186,7 +204,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Keep the shard's positions
-        if: ${{ !cancelled() && env.STUDY == 'playouts' }}
+        # Also when the run is cancelled: a stopped part keeps its whole games.
+        if: ${{ always() && env.STUDY == 'playouts' }}
         uses: actions/upload-artifact@v7
         with:
           name: data-${{ matrix.shard }}
@@ -197,7 +216,8 @@ jobs:
   collect:
     name: Collect
     needs: [plan, run]
-    if: ${{ always() && needs.plan.result == 'success' }}
+    # Not for a background run that was cancelled.
+    if: ${{ always() && needs.plan.result == 'success' && !(cancelled() && inputs.background == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

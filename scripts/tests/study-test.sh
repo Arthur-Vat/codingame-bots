@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 repo_root="$PWD"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
-unset GITHUB_OUTPUT STUDY REF ARGS SHARDS SHA RUN_ID
+unset GITHUB_OUTPUT STUDY REF ARGS SHARDS SHA RUN_ID BACKGROUND MACHINES
 
 checks=0
 failures=0
@@ -151,6 +151,18 @@ bad "playouts, 61 minutes" "--minutes must be a number from 1 to 60" "--seed 7 -
 bad "playouts, seed 0" "--seed must be" "--seed 0 --minutes 20" STUDY=playouts
 bad "playouts, another flag" "unknown argument '--out'" "--seed 7 --minutes 20 --out x" STUDY=playouts
 bad "playouts missing at the ref" "has no playouts" "--seed 7 --minutes 20" STUDY=playouts REF="$bare"
+run "--seed 7 --minutes 20" STUDY=playouts BACKGROUND=true MACHINES=1
+expect "background playouts: status" "$status" 0
+run "--seed 7 --minutes 20" STUDY=playouts BACKGROUND= MACHINES=16
+expect "playouts, not background: status" "$status" 0
+for value in false TRUE yes " true" $'true\n::warning::x'; do
+  bad "background '$value'" "background must be empty or true" "--seed 7 --minutes 20" STUDY=playouts BACKGROUND="$value" MACHINES=1
+done
+for value in "" 2 16 01; do
+  bad "background on '$value' machines" "has machines 1" "--seed 7 --minutes 20" STUDY=playouts BACKGROUND=true MACHINES="$value"
+done
+bad "background oracle" "only for playouts" "" BACKGROUND=true MACHINES=1
+bad "background fit" "only for playouts" "--batch $j/good.txt" STUDY=fit BACKGROUND=true MACHINES=1
 run "--batch $j/good.txt" STUDY=fit SHARDS=2
 expect "fit: status" "$status" 0
 contains "fit" "$output" "args=--batch $j/good.txt"

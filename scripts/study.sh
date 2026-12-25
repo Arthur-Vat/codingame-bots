@@ -15,7 +15,11 @@
 # environment: STUDY (a study below), REF (a commit SHA of 7 to 40 hexadecimal
 # digits, a branch or a tag of this repository, whose tree holds the study's
 # code), ARGS (the study's arguments, separated by spaces) and SHARDS (1 to
-# 60); ARGS may hold only letters, digits, spaces and , / . _ = -. A bad input is an `::error` annotation and exit status 1. Prints, also
+# 60); ARGS may hold only letters, digits, spaces and , / . _ = -. Also
+# BACKGROUND (empty, or `true` for a run that any other may cancel to have its
+# machine, scripts/machines.sh): `true` only for the study playouts, which
+# keeps partial work, and with MACHINES exactly 1.
+# A bad input is an `::error` annotation and exit status 1. Prints, also
 # to $GITHUB_OUTPUT: matrix (a JSON array of the shard numbers), study, sha
 # (REF resolved), ref, args (as checked) and shards.
 #
@@ -286,6 +290,14 @@ fetch_net() { # fetch_net NET FILE
 plan() {
   local study="${STUDY:-}" ref="${REF:-}" args="${ARGS:-}" shards="${SHARDS:-}" sha words=()
   [[ " $STUDIES " == *" $study "* ]] || die "study must be one of: $STUDIES"
+  case "${BACKGROUND:-}" in
+  "") ;;
+  true)
+    [[ $study == playouts ]] || die "background is only for playouts, which keeps partial work"
+    [[ ${MACHINES:-} == 1 ]] || die "a background run has machines 1, so that stopping it frees one"
+    ;;
+  *) die "background must be empty or true" ;;
+  esac
   if ! [[ $ref =~ ^[A-Za-z0-9][A-Za-z0-9_./-]{0,199}$ ]] || [[ $ref == *..* ]]; then
     die "ref '$ref' is not a commit, a branch or a tag"
   fi

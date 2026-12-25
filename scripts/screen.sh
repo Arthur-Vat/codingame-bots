@@ -61,7 +61,9 @@
 # and at least 1, since that scout gave its place back (1 when GitHub does not
 # answer, so that the pairs left are always played). It prints, also to
 # $GITHUB_OUTPUT: scout (100*WAVE) and joiners (a JSON array, maybe empty).
-# It reads GitHub as scripts/machines.sh does.
+# It reads GitHub as scripts/machines.sh does, and has the background runs that
+# hold the wave's machines cancelled (machines.sh room; a warning when it
+# cannot).
 #
 # tools: compiles what every runner needs besides the variants, into
 # target/screen/bin: the arena (the early arena when ARENA is `early`) as
@@ -318,6 +320,8 @@ recount() {
   ((size <= free)) || size=$free
   ((size >= 1)) || size=1
   echo "Wave $wave: $size runners for $left pairs ($free machines free, $own parts of this run)."
+  scripts/machines.sh room "$size" ||
+    echo "::warning title=Recount $wave::the background runs could not be asked for their machines"
   emit "scout=$((100 * wave))"
   emit "joiners=$(jq -nc --argjson scout "$((100 * wave))" --argjson n "$size" '[range($scout + 1; $scout + $n)]')"
 }

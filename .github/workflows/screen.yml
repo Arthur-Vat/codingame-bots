@@ -146,8 +146,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # The experiments in progress and their jobs.
-      actions: read
+      # The experiments in progress and their jobs; write, to cancel the
+      # background runs whose machines this one needs.
+      actions: write
     outputs:
       variants: ${{ steps.plan.outputs.variants }}
       runners: ${{ steps.plan.outputs.runners }}
@@ -364,8 +365,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # The experiments in progress and their jobs.
-      actions: read
+      # The experiments in progress and their jobs; write, to cancel the
+      # background runs whose machines this one needs.
+      actions: write
     outputs:
       scout: ${{ steps.recount.outputs.scout }}
       joiners: ${{ steps.recount.outputs.joiners }}
@@ -419,8 +421,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # The experiments in progress and their jobs.
-      actions: read
+      # The experiments in progress and their jobs; write, to cancel the
+      # background runs whose machines this one needs.
+      actions: write
     outputs:
       scout: ${{ steps.recount.outputs.scout }}
       joiners: ${{ steps.recount.outputs.joiners }}
@@ -474,8 +477,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # The experiments in progress and their jobs.
-      actions: read
+      # The experiments in progress and their jobs; write, to cancel the
+      # background runs whose machines this one needs.
+      actions: write
     outputs:
       scout: ${{ steps.recount.outputs.scout }}
       joiners: ${{ steps.recount.outputs.joiners }}
@@ -529,8 +533,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # The experiments in progress and their jobs.
-      actions: read
+      # The experiments in progress and their jobs; write, to cancel the
+      # background runs whose machines this one needs.
+      actions: write
     outputs:
       scout: ${{ steps.recount.outputs.scout }}
       joiners: ${{ steps.recount.outputs.joiners }}
@@ -584,8 +589,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # The experiments in progress and their jobs.
-      actions: read
+      # The experiments in progress and their jobs; write, to cancel the
+      # background runs whose machines this one needs.
+      actions: write
     outputs:
       scout: ${{ steps.recount.outputs.scout }}
       joiners: ${{ steps.recount.outputs.joiners }}

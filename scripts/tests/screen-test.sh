@@ -524,10 +524,15 @@ contains "lower number first" "$output" "copies of runner 2: 0"
 mkdir -p "$tmp_dir/bin"
 cat >"$tmp_dir/bin/gh" <<'STUB'
 #!/usr/bin/env bash
+if [[ $2 == -X ]]; then
+  echo "$3 $4" >>"$STUB/posts"
+  exit 0
+fi
 case "${2%%\?*}" in
 */screen.yml/runs) cat "$STUB/runs.json" ;;
-*/study.yml/runs) echo '{"workflow_runs": []}' ;;
+*/study.yml/runs) cat "$STUB/study.json" 2>/dev/null || echo '{"workflow_runs": []}' ;;
 */runs/500/jobs) cat "$STUB/own.json" ;;
+*/runs/700/jobs) echo '{"jobs": [{"name": "Run (0)", "status": "in_progress"}]}' ;;
 */jobs) echo '{"jobs": []}' ;;
 *) exit 1 ;;
 esac
@@ -565,6 +570,15 @@ for bad in "0 10" "6 10" "1 0" "1 x" "x 10"; do
   recount "${bad% *}" "${bad#* }" 0 0
   expect "recount '$bad': status" "$status" 1
 done
+expect "recount, no background run: nothing cancelled" "$([[ -e $tmp_dir/posts ]] && echo yes || echo no)" no
+echo '{"workflow_runs":[{"id":700,"status":"in_progress","display_title":"S on 1 machines, background"}]}' >"$tmp_dir/study.json"
+recount 1 8000 0 0
+expect "recount beside a background run: size" "$(size)" 14
+expect "recount, 14 of 16 leave it its machine" "$([[ -e $tmp_dir/posts ]] && echo yes || echo no)" no
+recount 1 8000 11 0
+expect "recount beside a background run: it holds nothing" "$(size)" 5
+expect "recount, the wave needs its machine: cancelled" "$(cat "$tmp_dir/posts")" "POST repos/o/r/actions/runs/700/cancel"
+rm "$tmp_dir/study.json" "$tmp_dir/posts"
 echo '<html>' >"$tmp_dir/runs.json"
 status=0
 output="$(cd "$repo" && env PATH="$tmp_dir/bin:$PATH" STUB="$tmp_dir" GH_TOKEN=t GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=500 \
@@ -572,6 +586,7 @@ output="$(cd "$repo" && env PATH="$tmp_dir/bin:$PATH" STUB="$tmp_dir" GH_TOKEN=t
 expect "recount without GitHub's answer: status" "$status" 0
 expect "recount without GitHub's answer: the scout alone" "$(plan_value scout) $(plan_value joiners)" "100 []"
 contains "recount without GitHub's answer: said" "$output" "::warning title=Recount 1::"
+contains "recount without GitHub's answer: no room made" "$output" "could not be asked for their machines"
 
 # ---- the workflow's shape ----
 workflow="$repo_root/.github/workflows/screen.yml"
@@ -591,7 +606,7 @@ for job in $jobs; do
     contains "$job's name is not a part's" "$text" "name: Recount ${job#*-}"
   fi
   if [[ $job == plan || $job == recount-* ]]; then
-    contains "$job reads the runs" "$text" "actions: read"
+    contains "$job reads and cancels runs" "$text" "actions: write"
   else
     checks=$((checks + 1))
     [[ $text != *permissions:* ]] || fail "$job: has permissions of its own"
@@ -602,8 +617,8 @@ for job in $jobs; do
   expect "$job: stint" "$(grep STINT_SECONDS <<<"$text" || true)" "$stint"
 done
 expect "playing jobs" "$playing" 12
-expect "permissions in all" "$(grep -c 'actions: read' "$workflow")" 6
-expect "no write permission" "$(grep -cE ': write$' "$workflow")" 0
+expect "permissions in all" "$(grep -c 'actions: write' "$workflow")" 6
+expect "no other write permission" "$(grep -E ': write$' "$workflow" | grep -vc 'actions: write')" 0
 expect "one refusal of a partial re-run, shared" "$(grep -c 'name: Refuse a partial re-run' "$workflow")" 1
 
 # ---- summary, with a stand-in arena ----
