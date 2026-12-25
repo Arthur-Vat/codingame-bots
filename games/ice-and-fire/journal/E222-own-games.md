@@ -187,6 +187,18 @@ and one normal network (w128p, dp, nodp) average +64.
 The mean of four, five, six or eight networks has 0.4573 to 0.4576 (n0) and 0.4583 to
 0.4586 (n40), no less than the best mean of two: averaging more has nothing left to give.
 
+## A network taught by the mean of others
+
+n19_5, of 64 units, learned the mean of n16_2 and n17_3 at every position, beside the
+results of the games. Alone, with the settings of t2, it gives **+55.7 [+41.1, +70.5]**
+over v050 (`taught`, run 51727723710, 1,000 pairs), as much as the mean of two networks
+(t2, +50.4) at half its cost and in 70,277 characters. A network that learns alone, even
+twice as wide, gives +13.2 (w128).
+
+So the next networks learn the mean of eight (n16_2, n17_3, n18_2, n19_0, n19_1, n19_2,
+n19_4, n19_5), which score each position once before the training rather than at each step
+(`pre=1` of `train.py`, branch `claude/ice-and-fire-e222-teach`, `batch21.txt`).
+
 ## The other networks asked only when the first is not sure
 
 The search only needs to know whether a plan is better than the best so far. After
