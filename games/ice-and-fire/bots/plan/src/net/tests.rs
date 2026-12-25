@@ -10,6 +10,7 @@ fn forget() {
     LASTS.with(|lasts| {
         for last in lasts.borrow_mut().iter_mut() {
             last.planes = [Bits::EMPTY; PLANES];
+            last.wide = [0; WIDE];
             last.sums = [[0; HIDDEN]; NETS];
         }
     });
@@ -32,25 +33,24 @@ fn board() -> State {
     position(rows, [25, 12], &[(0, 1, 1, 4, 1), (1, 2, 2, 7, 10)])
 }
 
+/// The largest weight of a cell, once the network's last layer is seen to
+/// hold something.
+fn largest<const H: usize>(net: &Net<H>) -> u16 {
+    assert!(net.out.iter().flatten().any(|w| *w != 0.0));
+    let weights = net.cells.iter().flat_map(|row| &row.0);
+    weights.map(|w| w.unsigned_abs()).max().unwrap()
+}
+
 #[test]
 fn the_weights_are_read_to_the_last_byte() {
     let mut bytes = packed();
-    let nets: [Net; NETS] = std::array::from_fn(|_| Net::new(&mut bytes));
+    let wide: Net<WIDE> = Net::new(&mut bytes);
+    let nets: [Net<HIDDEN>; NETS] = std::array::from_fn(|_| Net::new(&mut bytes));
     assert_eq!(bytes.next(), None);
-    for net in &nets {
-        assert!(net.out.iter().flatten().any(|w| *w != 0.0));
-    }
     // No weight of a cell is at the end of its range: none was cut there.
-    let largest = nets
-        .iter()
-        .flat_map(|net| &net.cells)
-        .flat_map(|row| &row.0)
-        .map(|w| w.unsigned_abs())
-        .max();
-    assert!(
-        largest.is_some_and(|w| w < i16::MAX as u16 / 2),
-        "{largest:?}"
-    );
+    for largest in nets.iter().map(largest).chain([largest(&wide)]) {
+        assert!(largest < i16::MAX as u16 / 2, "{largest}");
+    }
 }
 
 /// The positions of four games of the greedy turns, some commands left out.

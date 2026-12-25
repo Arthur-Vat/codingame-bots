@@ -31,14 +31,17 @@ use crate::search::MEMORY_CAP;
 
 /// The networks: a position's score is the mean of theirs (E222), since the
 /// search plays the plan that the score overrates most, and each network
-/// overrates others.
-const NETS: usize = 2;
+/// overrates others. One is [`WIDE`], the first packed, and these others have
+/// [`HIDDEN`] units.
+const NETS: usize = 1;
 /// The bitboards read.
 const PLANES: usize = 51;
 /// The numbers read besides them.
 const GLOBALS: usize = 11;
 /// The units of the first layer.
-const HIDDEN: usize = 128;
+const HIDDEN: usize = 64;
+/// The same in the wide network.
+const WIDE: usize = 128;
 /// The units of the second.
 const DENSE: usize = 32;
 /// The parts of a cell's weights: a weight is the sum over them of a factor
@@ -61,20 +64,21 @@ const HAND: i64 = 40;
 /// so that SSE2 adds them straight from memory.
 #[derive(Clone, Copy)]
 #[repr(align(16))]
-struct Row([i16; HIDDEN]);
+struct Row<const H: usize>([i16; H]);
 
-/// The weights, decoded.
-struct Net {
+/// The weights, decoded, of a network with `H` units in its first layer.
+struct Net<const H: usize> {
     /// The first layer's, for each bitboard and orbit of cells: a table of
     /// half a megabyte, whose reads are a good part of a score's time.
-    cells: Vec<Row>,
+    cells: Vec<Row<H>>,
     /// The orbit of each cell as each seat sees it, seat 1 from the other
     /// corner.
     orbit: [[u8; CELLS]; 2],
-    globals: [[f32; HIDDEN]; GLOBALS],
-    base: [f32; HIDDEN],
-    /// The second layer's, for the first's units then the numbers.
-    dense: [Sums; HIDDEN + GLOBALS],
+    globals: [[f32; H]; GLOBALS],
+    base: [f32; H],
+    /// The second layer's, for the first's units and for the numbers.
+    dense: [Sums; H],
+    dense_numbers: [Sums; GLOBALS],
     out: Sums,
     /// Added to the output, by game turn.
     bias: [f32; 8],
@@ -98,16 +102,19 @@ fn read(bytes: &mut impl Iterator<Item = u8>, rows: usize, width: usize) -> Vec<
     out
 }
 
-impl Net {
+impl<const H: usize> Net<H> {
     /// The next network of [`weights`], in the order its parts were packed in.
-    fn new(bytes: &mut impl Iterator<Item = u8>) -> Net {
-        let of_plane = read(bytes, PLANES * RANKS, HIDDEN);
+    fn new(bytes: &mut impl Iterator<Item = u8>) -> Net<H> {
+        let of_plane = read(bytes, PLANES * RANKS, H);
         let of_cell = read(bytes, RANKS, ORBITS);
-        let dense = read(bytes, HIDDEN + GLOBALS, DENSE);
-        let globals = read(bytes, GLOBALS, HIDDEN);
-        let base = read(bytes, 1, HIDDEN);
+        let dense = read(bytes, H + GLOBALS, DENSE);
+        let globals = read(bytes, GLOBALS, H);
+        let base = read(bytes, 1, H);
         let out = read(bytes, 1, DENSE);
         let bias = read(bytes, 1, 8);
+        let row = |k: usize| -> Sums {
+            std::array::from_fn(|i| std::array::from_fn(|j| dense[k * DENSE + 4 * i + j]))
+        };
         let mut orbit = [0; CELLS];
         let mut next = 0;
         for y in 0..SIZE {
@@ -123,7 +130,7 @@ impl Net {
                 Row(std::array::from_fn(|unit| {
                     let sum: f32 = (0..RANKS)
                         .map(|r| {
-                            of_cell[r * ORBITS + at] * of_plane[(plane * RANKS + r) * HIDDEN + unit]
+                            of_cell[r * ORBITS + at] * of_plane[(plane * RANKS + r) * H + unit]
                         })
                         .sum();
                     (sum * ONE).round() as i16
@@ -133,11 +140,10 @@ impl Net {
         Net {
             cells,
             orbit: [orbit, std::array::from_fn(|cell| orbit[CELLS - 1 - cell])],
-            globals: std::array::from_fn(|k| std::array::from_fn(|i| globals[k * HIDDEN + i])),
+            globals: std::array::from_fn(|k| std::array::from_fn(|i| globals[k * H + i])),
             base: std::array::from_fn(|i| base[i]),
-            dense: std::array::from_fn(|k| {
-                std::array::from_fn(|i| std::array::from_fn(|j| dense[k * DENSE + 4 * i + j]))
-            }),
+            dense: std::array::from_fn(row),
+            dense_numbers: std::array::from_fn(|k| row(H + k)),
             out: std::array::from_fn(|i| std::array::from_fn(|j| out[4 * i + j])),
             bias: std::array::from_fn(|i| bias[i]),
         }
@@ -155,6 +161,7 @@ fn packed() -> impl Iterator<Item = u8> {
 #[derive(Clone)]
 struct Last {
     planes: [Bits; PLANES],
+    wide: [i16; WIDE],
     sums: [[i16; HIDDEN]; NETS],
 }
 
@@ -167,12 +174,12 @@ const PLACES: usize = MEMORY_CAP + 1;
 const SLOTS: usize = 1 << 14;
 
 thread_local! {
-    static NET: [Net; NETS] = {
+    static NET: (Net<WIDE>, [Net<HIDDEN>; NETS]) = {
         let mut bytes = packed();
-        std::array::from_fn(|_| Net::new(&mut bytes))
+        (Net::new(&mut bytes), std::array::from_fn(|_| Net::new(&mut bytes)))
     };
     static LASTS: RefCell<Vec<Last>> = RefCell::new(vec![
-        Last { planes: [Bits::EMPTY; PLANES], sums: [[0; HIDDEN]; NETS] };
+        Last { planes: [Bits::EMPTY; PLANES], wide: [0; WIDE], sums: [[0; HIDDEN]; NETS] };
         2 * PLACES
     ]);
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
@@ -323,7 +330,7 @@ fn add_input(mut sums: Sums, input: f32, row: &Sums) -> Sums {
     sums
 }
 
-impl Net {
+impl<const H: usize> Net<H> {
     /// The network's output for the bitboards `new` and the numbers
     /// `numbers`, `sums` being its first layer's for the bitboards `old`:
     /// they become those of `new`. `at` is the place of the turn in the bias.
@@ -331,7 +338,7 @@ impl Net {
         &self,
         (old, new): (&[Bits; PLANES], &[Bits; PLANES]),
         numbers: &[f32; GLOBALS],
-        kept: &mut [i16; HIDDEN],
+        kept: &mut [i16; H],
         (me, at): (usize, f32),
     ) -> f32 {
         let orbit = &self.orbit[me];
@@ -360,11 +367,10 @@ impl Net {
             }
         }
         let mut dense: Sums = [[0.0; 4]; DENSE / 4];
-        let (of_hidden, of_numbers) = self.dense.split_at(HIDDEN);
-        for (unit, row) in hidden.iter().zip(of_hidden) {
+        for (unit, row) in hidden.iter().zip(&self.dense) {
             dense = add_input(dense, unit.clamp(0.0, 1.0), row);
         }
-        for (number, row) in numbers.iter().zip(of_numbers) {
+        for (number, row) in numbers.iter().zip(&self.dense_numbers) {
             dense = add_input(dense, *number, row);
         }
         let mut output = 0f32;
@@ -393,17 +399,18 @@ fn points(state: &State) -> (i64, [i64; 2], [Bits; 2]) {
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
     let output = LASTS.with(|lasts| {
         let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
-        let output: f32 = NET.with(|nets| {
-            nets.iter()
-                .zip(&mut last.sums)
-                .map(|(net, sums)| net.output((&last.planes, &new), &numbers, sums, (me, at)))
-                .sum()
+        let seen = (&last.planes, &new);
+        let output = NET.with(|(wide, nets)| {
+            nets.iter().zip(&mut last.sums).fold(
+                wide.output(seen, &numbers, &mut last.wide, (me, at)),
+                |sum, (net, sums)| sum + net.output(seen, &numbers, sums, (me, at)),
+            )
         });
         last.planes = new;
         output
     });
     (
-        (output / NETS as f32 * POINTS) as i64,
+        (output / (NETS + 1) as f32 * POINTS) as i64,
         [ours, theirs],
         reaches,
     )
