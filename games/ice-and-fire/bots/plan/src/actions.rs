@@ -27,7 +27,7 @@ use crate::cuts::cuts;
 use crate::eval::{movers, reach, threatened};
 
 /// Cuts offered as macro actions.
-pub const MACRO_CUTS: usize = 4;
+pub const MACRO_CUTS: usize = 7;
 /// Longest cut, in trainings: 5 since E014 (4 before).
 pub const CUT_LENGTH: usize = 5;
 /// Longest cut offered as a macro action, in trainings: [`CUT_LENGTH`] before
