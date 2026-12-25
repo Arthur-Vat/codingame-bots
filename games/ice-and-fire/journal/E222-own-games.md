@@ -53,6 +53,31 @@ within 7 points and 6 deep candidates (`± ` is the 95% interval):
 | Near tie | 13 points | -1.4 ± 3.6 |
 | Deep candidates | 4 | +2.6 ± 3.6 |
 
+## Round 7: what to put around two networks
+
+Run 51693083395, 64,201 games in the same way, each setting alone over v050's:
+
+| Setting | v050 | Tried: Elo |
+|---|---|---|
+| **networks averaged** | n16_2 | **n16_2+n17_3 +37.3 ± 4.6**; n16_2+n16_1+n17_3 +32.3 ± 4.6 |
+| hand-made evaluation | 40% | 0: -27.9 ± 4.6; 20%: -7.8 ± 4.6 |
+| **turns played out in the first turns** | 0 | 1: +5.2 ± 5.3; 2: +5.9 ± 5.3; **4: +10.8 ± 5.3** |
+| up to which turn | 2 | 4: -0.9 ± 4.6; 8: -3.8 ± 4.6 |
+| candidates in those turns | 6 | 12: -4.4 ± 4.6; 24: -4.5 ± 4.6 |
+| terms of the hand-made evaluation | all | without nine: +2.5 ± 4.6; six alone: -8.7 ± 4.6 |
+
+- The mean of two gains more than in round 6 (+21.8 ± 5.1), in the other settings of
+  that round. A third network that is weaker alone adds nothing.
+- The hand-made evaluation is still worth its room beside two networks: without it
+  they gain 8.0 ± 7.9 instead of 33.3.
+- The nine terms that go: the towers, the standing threat, the debt, the shape, idle
+  units, mines, level-1 units over the limit, the threats of cuts and of kills. They
+  cost 4,200 characters.
+
+A score lowered by the networks' disagreement, since the search picks what its
+evaluation overrates, gains nothing (one machine, 5,748 games at 300 tries: -11.8 ±
+15.4 with 40% of their distance to the mean taken off, +1.0 ± 15.4 with it added).
+
 ## What limits the network
 
 - **Not the number of positions.** Run 51606075449 holds about 41 million, in 2.8
