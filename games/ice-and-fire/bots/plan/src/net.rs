@@ -33,7 +33,7 @@ use crate::search::MEMORY_CAP;
 /// search plays the plan that the score overrates most, and each network
 /// overrates others. One is [`WIDE`], the first packed, and these others have
 /// [`HIDDEN`] units.
-const NETS: usize = 2;
+const NETS: usize = 0;
 /// The bitboards read.
 const PLANES: usize = 51;
 /// The numbers read besides them.
@@ -41,7 +41,7 @@ const GLOBALS: usize = 11;
 /// The units of the first layer.
 const HIDDEN: usize = 64;
 /// The same in the wide network.
-const WIDE: usize = 128;
+const WIDE: usize = 64;
 /// The units of the second.
 const DENSE: usize = 32;
 /// The parts of a cell's weights: a weight is the sum over them of a factor
