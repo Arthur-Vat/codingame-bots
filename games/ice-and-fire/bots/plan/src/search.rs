@@ -40,7 +40,7 @@ use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, Outcome, State, HQ, SIZE};
 use ice_and_fire_policy::greedy_turn;
 use ice_and_fire_tactics::chain::chain_to;
-use ice_and_fire_tactics::cut::FxHasher;
+use ice_and_fire_tactics::cut::{holdings, FxHasher};
 use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, generate_with, xy, Action, CUT_LENGTH, MACRO_CUTS};
@@ -129,6 +129,11 @@ const REPLY_CUTS: usize = 3 * CAP_SCALE;
 /// E223: plans checked at the final choice against the cuts that begin with
 /// moves; 0 checks none.
 const STEPPED: usize = 3;
+/// The time that one such check may take, in microseconds.
+const STEPPED_US: f64 = 2500.0;
+/// E223: pairs of a training and a cut that need not touch, offered to our own
+/// climbs at the turn's root.
+const STRIKES: usize = 0;
 /// Most climbs in one turn: 32 before E199.
 pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
 
@@ -240,6 +245,8 @@ struct Search {
     /// The actions of the climbs' root, generated once: every climb of a
     /// search starts from the same state.
     root_actions: Option<Vec<Action>>,
+    /// E223: our strikes at the root ([`strikes`]).
+    strikes: Vec<Action>,
     /// The opponent's units at the start of this search, by cell and
     /// training cost, that [`PREY_SHARE`] credits a plan for removing
     /// (E145): in the turn's search and in the whole turn searches at the
@@ -602,6 +609,7 @@ impl Search {
                             ROOT_CUTS
                         };
                         generate_with(&cur, &mut actions, Some(macro_cuts));
+                        actions.append(&mut self.strikes);
                         self.root_actions = Some(actions.clone());
                     }
                 }
@@ -689,6 +697,7 @@ impl Search {
             evals: 0,
             hints: Gains::default(),
             root_actions: None,
+            strikes: Vec::new(),
             prey: Vec::new(),
             killer: Cell::new(0),
             salt: 0,
@@ -880,6 +889,51 @@ impl Search {
             _ => score,
         }
     }
+}
+
+/// E223: the best `limit` strikes made of a training and then a cut anywhere
+/// else, by what they take out of play.
+fn strikes(state: &State, limit: usize) -> Vec<Action> {
+    let me = state.to_act();
+    let worth = |state: &State| {
+        let held = holdings(state, 1 - me);
+        3 * held.cells + held.units + 10 * held.buildings - 2 * state.income(me) - state.gold(me)
+    };
+    let before = worth(state);
+    let theirs = state.owned(1 - me);
+    let near = (theirs.neighbours() & state.map().valid) | theirs;
+    let mut left = (state.near_active(me) & near).and_not(state.owned(me));
+    let mut found = Vec::new();
+    let max = usize::from(state.league().max_level());
+    for (index, enter) in state.enterable_by_level(me)[..max].iter().enumerate() {
+        for cell in (left & *enter).iter() {
+            left = left.and_not(Bits::cell(cell));
+            let (x, y) = xy(cell);
+            let command = Command::Train {
+                level: index as u8 + 1,
+                x,
+                y,
+            };
+            let mut after = state.clone();
+            if !after.apply(command) {
+                continue;
+            }
+            for cut in cuts(&after, CUT_LENGTH, after.gold(me), 1) {
+                let mut end = after.clone();
+                if apply_all(&mut end, &cut.commands) && end.outcome().is_none() {
+                    let mut commands = vec![command];
+                    commands.extend(cut.commands);
+                    found.push((before - worth(&end), commands));
+                }
+            }
+        }
+    }
+    found.sort_by_key(|(gain, _)| -gain);
+    found.truncate(limit);
+    found
+        .into_iter()
+        .map(|(_, commands)| Action::Many(commands))
+        .collect()
 }
 
 /// E152: among the plans scored within `near` of `top`, their replies
@@ -1193,6 +1247,11 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
         evals: 0,
         hints: Gains::default(),
         root_actions: None,
+        strikes: if STRIKES > 0 && lean.is_some() {
+            strikes(state, STRIKES)
+        } else {
+            Vec::new()
+        },
         prey: if PREY_SHARE > 0 {
             prey(state, me)
         } else {
@@ -1343,7 +1402,10 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
     let mut checked = vec![false; plans.len()];
     for _ in 0..if lean.is_some() { STEPPED } else { 0 } {
         let Some((_, index)) = best else { break };
-        if checked[index] || late() {
+        let room =
+            Duration::from_secs_f64(STEPPED_US / 1e6 * cg_core::time::time_scale().min(100.0));
+        let short = limit.hard.is_some_and(|hard| Instant::now() + room >= hard);
+        if checked[index] || short {
             break;
         }
         checked[index] = true;
