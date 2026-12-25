@@ -3540,9 +3540,10 @@ html {
 
 /* A wide screen: the top bar is a rail at the left of every page, and on the Play tab the players'
    cards are left of the board, so that the board has the window's whole height. Only in a window
-   clearly wider than tall: in a squarer one the columns would cost the board more than the bar and
-   the strips do. */
-@media (min-width: 1280px) and (min-aspect-ratio: 8/5) and (min-height: 520px) {
+   clearly wider than tall, the more so the narrower it is: in a squarer one the columns would cost
+   the board more than the bar and the strips do. */
+@media (min-width: 1368px) and (min-aspect-ratio: 8/5) and (min-height: 520px),
+  (min-width: 1280px) and (min-aspect-ratio: 5/3) and (min-height: 520px) {
   :root {
     --head: 0px;
     --rail: 76px;
@@ -3680,7 +3681,7 @@ html {
     left: calc((var(--rail) + 100vw - var(--board) - var(--side) - 32px) / 2);
     max-width: var(--cards);
     box-sizing: border-box;
-    transform: translateY(-50%);
+    transform: translate(-50%, -50%);
   }
 
   /* The cards: the opponent's at the top of the board's side, ours at its foot. */
@@ -3723,6 +3724,7 @@ html {
     position: relative;
     grid-area: 1 / 1;
     align-self: start;
+    align-items: flex-start;
     box-sizing: border-box;
     width: 100%;
     padding: 14px 16px 0;
@@ -3824,6 +3826,7 @@ html {
   .figures {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 6px;
     padding: 11px 16px 10px;
     background: color-mix(in srgb, var(--ground) 80%, var(--away));
   }
@@ -3840,7 +3843,7 @@ html {
 
   .figures dd {
     margin: 0;
-    font-size: 21px;
+    font-size: 18px;
     font-weight: 700;
     line-height: 1.2;
   }
@@ -3890,10 +3893,15 @@ html {
   .game.play .player .who b {
     font-size: 18px;
   }
+
+  .figures dd {
+    font-size: 21px;
+  }
 }
 
 /* A low window: lower cards. */
-@media (min-width: 1280px) and (min-aspect-ratio: 8/5) and (min-height: 520px) and (max-height: 719px) {
+@media (min-width: 1368px) and (min-aspect-ratio: 8/5) and (min-height: 520px) and (max-height: 719px),
+  (min-width: 1280px) and (min-aspect-ratio: 5/3) and (min-height: 520px) and (max-height: 719px) {
   .game.play .board-col > .player,
   .game.play .board-row + .player {
     --head-h: 92px;
@@ -3908,12 +3916,13 @@ html {
     font-size: 22px;
   }
 
-  .figures {
-    padding-block: 7px 6px;
+  .game.play .player .who > .chip {
+    width: 44px;
+    height: 44px;
   }
 
-  .figures dd {
-    font-size: 18px;
+  .figures {
+    padding-block: 7px 6px;
   }
 
   .army {
