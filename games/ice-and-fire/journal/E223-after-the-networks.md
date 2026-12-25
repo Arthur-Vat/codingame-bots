@@ -154,8 +154,21 @@ four. **So far, teaching a wide network is worth more than a lower error.**
 
 Alone, te0 beats t5's network by 21.7 ± 14.7. The results are the main difference, not the
 only one: the teachers are eight in place of ten, and the seeds differ. A second network
-beside te0 adds little: +2.2 ± 15.0. Next (w0 to w3): te3 alone, and less of the hand-made
-evaluation.
+beside te0 adds little: +2.2 ± 15.0.
+
+**Less of the hand-made evaluation** (idea 7; run 51780633752, 2,000 pairs each, no fault).
+Until now it counts for 40%, and 80% up to turn 8:
+
+| Networks | 40% | 20% | none |
+|---|---|---|---|
+| te0 | +30.0 [+19.4, +40.5] | +14.9 [+4.7, +25.2] | -19.5 [-30.0, -9.0] |
+| te3, te0 | +32.2 [+21.6, +42.9] | **+41.4 [+30.7, +52.1]** | |
+| te3 | +20.7 [+10.2, +31.2] | | |
+
+Without it, one network loses 49.5 ± 14.9: the search still needs it, and idea 7 is dropped.
+Between 20 and 40% the two pairs of bots disagree (-15.1 and +9.2, each ± 15), together -3
+± 10: the best share is not known, and the +41.4 is the best of eight variants, so it may
+flatter. Next: tf6 alone and beside te0.
 
 **A larger weight decay** lowers the error much, in trainings of 27,500 steps:
 
