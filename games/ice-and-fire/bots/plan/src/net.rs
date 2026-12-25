@@ -48,7 +48,7 @@ const GLOBALS: usize = 11;
 /// position as its mirror image.
 const HIDDEN: usize = 88;
 /// The same in the wide network.
-const WIDE: usize = 96;
+const WIDE: usize = 64;
 /// The sides from which the wide network, then the others, see a position: the
 /// side to act alone, or both, with the same weights in the first layer
 /// (E223).
