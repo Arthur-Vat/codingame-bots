@@ -525,3 +525,30 @@ games to learn from 39%, screenings 17%; about 5% was in jobs that failed or wer
 interval is under zero would have saved 5% of the pairs of the 162 variants screened with 1,000 pairs or more, under +10 9%:
 not worth a change of the workflow. Trainings of 27,500 steps with good teachers (22 minutes instead of 79) already cut the
 largest part.
+
+**Lost by lack of time.** The leaves of h0 on six recorded games, each searched again for 40 ms (from turn 4 on, 58 turns). A leaf
+gets 1.5 to 2.7 ms. At turns 9 to 14 that is 5 climbs or so, and its value is far from the longer search's (spread 85 points,
+against near ties of 7). The worst of it: a leaf that finds no answer to a threat on our HQ is worth -500,000, and in 15 of 212 leaves
+the longer search found one. Such a false alarm rules a good plan out, or the search's own choice:
+
+| Turns 9 and later | Turns seen | With a false alarm | On the search's choice |
+|---|---|---|---|
+| h0 | 22 | 6 | 3 |
+| A leaf starts from the nearest one's plan | 29 | 10 | 4 |
+| From its replies | 18 | 7 | 6 |
+| From both | 22 | 6 | 3 |
+| From both, and a lost leaf gets three times as much time again | 27 | 2 | 1 |
+| That time alone | 26 | 4 | 1 |
+
+Small numbers, and the turns differ from one line to the next, but only the time cures it. Four variants on d0, 6 plans each:
+
+| Variant | More leaves | Starts from | A lost leaf gets |
+|---|---|---|---|
+| i0 | 6 | nothing | 3 times more |
+| i1 | 6 | the plan | 3 times more |
+| i2 | 6 | the plan and the replies | 3 times more |
+| i3 | 2 | the plan and the replies | twice more |
+
+**Where d0's instructions go** (callgrind, one recorded game, 600 tries a turn): the networks 30%, the rules 23%, chains and
+cuts 16%, the hand-made evaluation 7%, copies of positions 7%, the climbs and the actions 4%, the rest 13%. Networks twice as
+fast would thus save 15% of the time, worth about 7 Elo by the figures above (30 for twice the speed).
