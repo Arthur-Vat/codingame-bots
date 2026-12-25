@@ -1,0 +1,11 @@
+Model name:                              AMD EPYC 7763 64-Core Processor
+L2 cache:                                1 MiB (2 instances)
+L3 cache:                                32 MiB (1 instance)
+p3: least 3300 ms (+0.0%), median 3352 ms (+0.0%)
+va25: least 3397 ms (+2.9%), median 3430 ms (+2.3%)
+vb25: least 3085 ms (-6.5%), median 3155 ms (-5.9%)
+we: least 3629 ms (+10.0%), median 3701 ms (+10.4%)
+wf: least 3499 ms (+6.0%), median 3706 ms (+10.6%)
+wc: least 4211 ms (+27.6%), median 4239 ms (+26.5%)
+wd: least 3946 ms (+19.6%), median 4220 ms (+25.9%)
+g1: least 6117 ms (+85.4%), median 6212 ms (+85.3%)

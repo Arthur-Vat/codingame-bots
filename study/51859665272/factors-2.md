@@ -1,0 +1,11 @@
+Model name:                              INTEL(R) XEON(R) PLATINUM 8573C
+L2 cache:                                4 MiB (2 instances)
+L3 cache:                                260 MiB (1 instance)
+p3: least 2780 ms (+0.0%), median 2881 ms (+0.0%)
+va25: least 2922 ms (+5.1%), median 2977 ms (+3.3%)
+vb25: least 2721 ms (-2.1%), median 2760 ms (-4.2%)
+we: least 3196 ms (+15.0%), median 3254 ms (+13.0%)
+wf: least 3157 ms (+13.5%), median 3245 ms (+12.6%)
+wc: least 3596 ms (+29.4%), median 3632 ms (+26.1%)
+wd: least 3352 ms (+20.5%), median 3635 ms (+26.2%)
+g1: least 5284 ms (+90.1%), median 5330 ms (+85.0%)

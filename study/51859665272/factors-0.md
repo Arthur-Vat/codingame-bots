@@ -1,0 +1,11 @@
+Model name:                              Intel(R) Xeon(R) 6975P-C
+L2 cache:                                4 MiB (2 instances)
+L3 cache:                                480 MiB (1 instance)
+p3: least 2139 ms (+0.0%), median 2159 ms (+0.0%)
+va25: least 2205 ms (+3.1%), median 2222 ms (+2.9%)
+vb25: least 2046 ms (-4.4%), median 2057 ms (-4.7%)
+we: least 2414 ms (+12.8%), median 2434 ms (+12.7%)
+wf: least 2385 ms (+11.5%), median 2429 ms (+12.5%)
+wc: least 2726 ms (+27.4%), median 2741 ms (+27.0%)
+wd: least 2725 ms (+27.4%), median 2735 ms (+26.7%)
+g1: least 3955 ms (+84.9%), median 3976 ms (+84.2%)
