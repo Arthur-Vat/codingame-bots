@@ -316,6 +316,7 @@ train() {
       target/venv/bin/python "$nn/crate_io.py" net "$nn/${of[init]}.npz" target/init.net
       flags+=(--init target/init.net)
     fi
+    [[ -z ${of[lrend]:-} ]] || flags+=(--last-rate "${of[lrend]}")
     RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-trainer
     timeout 330m target/release/ice-and-fire-trainer fit --data target/records --out target/end.net --units "${of[h]}" \
       --steps "${of[steps]}" --batch "${of[b]}" --rate "${of[lr]}" --mean "${of[ema]}" --seed "${of[seed]}" "${flags[@]}" 2>&1 | tee "target/fit/fit-$k.md"

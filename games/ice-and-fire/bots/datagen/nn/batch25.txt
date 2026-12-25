@@ -1,0 +1,4 @@
+runs=51714087674,51674156736 fit=crate ema=0.9995 init=n20_2 h=64 seed=31 steps=27500 b=4096 lr=0.001 lrend=0.0001
+runs=51714087674,51674156736 fit=crate ema=0.9995 init=n20_2 teach=n18_2,n19_5,n20_1,n20_2,n20_7,n19_4,n20_5,n18_0 h=64 seed=31 steps=27500 b=4096 lr=0.001 lrend=0.0001
+runs=51714087674,51674156736 fit=crate ema=0.9999 init=n20_2 teach=n18_2,n19_5,n20_1,n20_2,n20_7,n19_4,n20_5,n18_0 h=64 seed=32 steps=110000 b=4096 lr=0.001 lrend=0.0001
+runs=51714087674,51674156736 fit=crate ema=0.9999 init=n20_7 teach=n18_2,n19_5,n20_1,n20_2,n20_7,n19_4,n20_5,n18_0 h=128 seed=33 steps=110000 b=4096 lr=0.001 lrend=0.0001
