@@ -453,6 +453,7 @@ fn never_panics_on_garbage_that_has_the_right_shape() {
     assert_eq!(run(&input).unwrap(), "WAIT\nWAIT\n");
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_cell_that_cuts_others_off_weakens_its_side() {
     // Red's line (0,0)-(1,0)-(2,0): (1,0) is a joint that cuts 1 cell off,
@@ -472,21 +473,21 @@ fn a_cell_that_cuts_others_off_weakens_its_side() {
         "...........X",
     ];
     let state = position(rows, [20, 20], &[]);
-    if crate::eval::SHAPE_REACH == 0 {
-        assert_eq!(crate::eval::shape(&state, 0), -2 * 2);
-        assert_eq!(crate::eval::shape(&state, 1), 2 * 2);
+    if crate::eval::whole::SHAPE_REACH == 0 {
+        assert_eq!(crate::eval::whole::shape(&state, 0), -2 * 2);
+        assert_eq!(crate::eval::whole::shape(&state, 1), 2 * 2);
     } else {
         // E081: (1,0) is far beyond SHAPE_NEAR steps of blue's land, and
         // blue's two cells have no joint.
-        assert_eq!(crate::eval::shape(&state, 0), 0);
-        assert_eq!(crate::eval::shape(&state, 1), 0);
+        assert_eq!(crate::eval::whole::shape(&state, 0), 0);
+        assert_eq!(crate::eval::whole::shape(&state, 1), 0);
     }
     // A square has no joint.
     let mut rows = rows;
     rows[0] = "OO..........";
     rows[1] = "OO..........";
     let state = position(rows, [20, 20], &[]);
-    assert_eq!(crate::eval::shape(&state, 0), 0);
+    assert_eq!(crate::eval::whole::shape(&state, 0), 0);
 }
 
 /// E196: the most cells one capture of an exposed cell cuts off from its
@@ -533,9 +534,11 @@ fn the_cut_threat_finds_the_largest_cut_of_one_capture() {
     assert!(cuts > 0);
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn safe_salients_are_the_cells_deep_in_enemy_land_no_capture_cuts_off() {
-    use crate::eval::{exposed, safe_salients};
+    use crate::eval::exposed;
+    use crate::eval::whole::safe_salients;
     use ice_and_fire_engine::HQ;
     let (mut found, mut cut_off) = (0, 0);
     for seed in 1..40 {
@@ -610,9 +613,10 @@ fn an_enemy_unit_of_level_two_threatens_the_cells_it_can_step_onto() {
     assert_eq!(threats(2), 1);
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn gold_above_the_surplus_costs_its_share() {
-    use crate::eval::{surplus, SURPLUS_FROM, SURPLUS_GOLD, SURPLUS_SHARE};
+    use crate::eval::whole::{surplus, SURPLUS_FROM, SURPLUS_GOLD, SURPLUS_SHARE};
     // E142: from game turn SURPLUS_FROM, the gold above SURPLUS_GOLD costs
     // SURPLUS_SHARE percent of it; nothing before, and nothing in v039.
     let gold = [SURPLUS_GOLD + 40, SURPLUS_GOLD - 5];
@@ -696,6 +700,7 @@ fn many_positions() -> Vec<State> {
     (0..16).flat_map(|seed| positions(seed, &plies)).collect()
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn the_weakness_counts_the_joints_and_cuts_of_severed() {
     // E028: the evaluation's own search, and its cache, give the joints plus
@@ -713,30 +718,32 @@ fn the_weakness_counts_the_joints_and_cuts_of_severed() {
             }
             let active = state.active(seat);
             let hq = ice_and_fire_engine::HQ[seat];
-            assert_eq!(crate::eval::weakness_of(active, hq), joints + most);
+            assert_eq!(crate::eval::whole::weakness_of(active, hq), joints + most);
             // Through the cache, twice.
             let other = 1 - seat;
             let want = 2
-                * (crate::eval::weakness_of(state.active(other), ice_and_fire_engine::HQ[other])
-                    - (joints + most));
+                * (crate::eval::whole::weakness_of(
+                    state.active(other),
+                    ice_and_fire_engine::HQ[other],
+                ) - (joints + most));
             // The bot's path, through the cache, twice: every joint
             // counted (v031), or each weighted by its steps from the
             // enemy's land (E081).
-            let want = if crate::eval::SHAPE_REACH == 0 {
+            let want = if crate::eval::whole::SHAPE_REACH == 0 {
                 want
             } else {
                 let weighted = |side: usize| {
                     let d = ice_and_fire_opening::econ::distances(&state, state.active(1 - side));
                     let mut w = [0u8; ice_and_fire_engine::CELLS];
                     for (w, &steps) in w.iter_mut().zip(d.iter()) {
-                        *w = crate::eval::joint_weight(
-                            crate::eval::SHAPE_REACH,
-                            crate::eval::SHAPE_NEAR,
-                            crate::eval::SHAPE_FAR,
+                        *w = crate::eval::whole::joint_weight(
+                            crate::eval::whole::SHAPE_REACH,
+                            crate::eval::whole::SHAPE_NEAR,
+                            crate::eval::whole::SHAPE_FAR,
                             steps,
                         );
                     }
-                    crate::eval::weakness_weighted(
+                    crate::eval::whole::weakness_weighted(
                         state.active(side),
                         ice_and_fire_engine::HQ[side],
                         &w,
@@ -744,8 +751,8 @@ fn the_weakness_counts_the_joints_and_cuts_of_severed() {
                 };
                 2 * (weighted(other) - weighted(seat))
             };
-            assert_eq!(crate::eval::shape(&state, seat), want);
-            assert_eq!(crate::eval::shape(&state, seat), want);
+            assert_eq!(crate::eval::whole::shape(&state, seat), want);
+            assert_eq!(crate::eval::whole::shape(&state, seat), want);
             checked += 1;
         }
     }
@@ -830,9 +837,10 @@ fn climbs_out_of_first_actions_go_on_from_the_others() {
     assert!(forced > 0, "no position reached the forced climbs");
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_side_that_can_pay_for_its_chain_to_the_enemy_hq_holds_a_threat() {
-    use crate::eval::{standing, HQ_BONUS, HQ_MARGIN_CAP, HQ_MARGIN_HALVES};
+    use crate::eval::whole::{standing, HQ_BONUS, HQ_MARGIN_CAP, HQ_MARGIN_HALVES};
     use ice_and_fire_tactics::eval::{evaluate, evaluate_with_margins, margin};
     // E042: nothing while the side cannot pay; once it can, the bonus and
     // HQ_MARGIN_HALVES halves of the gold left, up to the cap.
@@ -1111,9 +1119,12 @@ fn the_opening_goal_counts_the_band_cells_each_side_holds() {
     assert_eq!(goal(&later, 0), 0);
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn the_weaker_flank_counts_until_flank_until() {
-    use crate::eval::{flank, flanks, weaker_flank, FLANK, FLANK_CAP, FLANK_OFF, FLANK_UNTIL};
+    use crate::eval::whole::{
+        flank, flanks, weaker_flank, FLANK, FLANK_CAP, FLANK_OFF, FLANK_UNTIL,
+    };
     // E095: the flanks are the cells FLANK_OFF columns or more off the
     // diagonal between the HQs, one on each side, and hold no HQ.
     let [a, b] = flanks();
@@ -1384,11 +1395,12 @@ fn a_leapfrog_steps_a_unit_onto_the_rush_start_and_trains_beyond_it() {
     );
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn the_land_term_counts_the_cells_nearer_each_side() {
     // E076, VORONOI: each valid cell nearer to a side's active land than to
     // the enemy's counts VORONOI for it, until VORONOI_UNTIL.
-    use crate::eval::{voronoi, VORONOI, VORONOI_UNTIL};
+    use crate::eval::whole::{voronoi, VORONOI, VORONOI_UNTIL};
     let mut checked = 0;
     for state in many_positions() {
         let a = voronoi(&state, 0);
@@ -1455,9 +1467,10 @@ fn the_contested_centre_cells_are_those_the_enemy_can_grab() {
     assert!(found > 0, "no contested cell");
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_joints_weight_falls_with_its_distance_from_the_enemy() {
-    use crate::eval::joint_weight;
+    use crate::eval::whole::joint_weight;
     assert!((0..20).all(|d| joint_weight(0, 3, 6, d) == 4));
     assert_eq!(
         (0..6).map(|d| joint_weight(1, 3, 6, d)).collect::<Vec<_>>(),
@@ -1470,9 +1483,10 @@ fn a_joints_weight_falls_with_its_distance_from_the_enemy() {
     assert_eq!(joint_weight(2, 3, 6, u8::MAX), 0);
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn weighted_weakness_counts_only_the_weighted_joints() {
-    use crate::eval::{weakness_of, weakness_weighted};
+    use crate::eval::whole::{weakness_of, weakness_weighted};
     use ice_and_fire_engine::{Bits, CELLS};
     for state in many_positions().into_iter().take(200) {
         for seat in 0..2 {
@@ -1498,6 +1512,7 @@ fn weighted_weakness_counts_only_the_weighted_joints() {
     assert_eq!(weakness_of(line, 0), 10 + 10);
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn only_joints_near_the_enemy_count_from_v032() {
     // Red's line (0,0) to (3,0); blue's land comes down column 11 and along
@@ -1523,9 +1538,9 @@ fn only_joints_near_the_enemy_count_from_v032() {
         let d = ice_and_fire_opening::econ::distances(&state, state.active(1 - seat));
         let mut w = [0u8; ice_and_fire_engine::CELLS];
         for (w, &steps) in w.iter_mut().zip(d.iter()) {
-            *w = crate::eval::joint_weight(1, 3, 6, steps);
+            *w = crate::eval::whole::joint_weight(1, 3, 6, steps);
         }
-        crate::eval::weakness_weighted(state.active(seat), ice_and_fire_engine::HQ[seat], &w)
+        crate::eval::whole::weakness_weighted(state.active(seat), ice_and_fire_engine::HQ[seat], &w)
     };
     // Each side: only the joint 3 steps away counts, cutting off the one
     // cell beyond it ((3,0) for red, (3,2) for blue).
@@ -1533,11 +1548,12 @@ fn only_joints_near_the_enemy_count_from_v032() {
     assert_eq!(weakness(1), 1 + 1);
     // Every joint counted (v031): red's (1,0) cuts off 2 cells.
     assert_eq!(
-        crate::eval::weakness_of(state.active(0), ice_and_fire_engine::HQ[0]),
+        crate::eval::whole::weakness_of(state.active(0), ice_and_fire_engine::HQ[0]),
         2 + 2
     );
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn the_bitwise_weakness_is_the_depth_first_one() {
     // The joints near the enemy found with bitwise operations
@@ -1552,19 +1568,19 @@ fn the_bitwise_weakness_is_the_depth_first_one() {
             let d = ice_and_fire_opening::econ::distances(&state, enemy);
             let mut w = [0u8; ice_and_fire_engine::CELLS];
             for (w, &steps) in w.iter_mut().zip(d.iter()) {
-                *w = crate::eval::joint_weight(1, crate::eval::SHAPE_NEAR, 6, steps);
+                *w = crate::eval::whole::joint_weight(1, crate::eval::whole::SHAPE_NEAR, 6, steps);
             }
             let valid = state.map().valid;
             let mut near = enemy & valid;
-            for _ in 0..crate::eval::SHAPE_NEAR {
+            for _ in 0..crate::eval::whole::SHAPE_NEAR {
                 near = (near | near.neighbours()) & valid;
             }
             let hq = ice_and_fire_engine::HQ[seat];
             let mut land = state.active(seat);
             for _ in 0..4 {
                 assert_eq!(
-                    crate::eval::weakness_near(land, hq, near),
-                    crate::eval::weakness_weighted(land, hq, &w)
+                    crate::eval::whole::weakness_near(land, hq, near),
+                    crate::eval::whole::weakness_weighted(land, hq, &w)
                 );
                 checked += 1;
                 // A random hole, and the part still joined to the HQ.
@@ -1766,9 +1782,10 @@ fn closed_land(top: &'static str) -> [&'static str; 12] {
     rows
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_level_one_unit_at_the_back_next_to_a_unit_is_crowded_once() {
-    use crate::eval::{crowd_back, crowded_back};
+    use crate::eval::whole::{crowd_back, crowded_back};
     use ice_and_fire_engine::Bits;
     let land = closed_land("OOOO########");
     // Two level-1 units side by side: both crowded.
@@ -1797,9 +1814,10 @@ fn a_level_one_unit_at_the_back_next_to_a_unit_is_crowded_once() {
     assert_eq!(crowd_back(&pair, 0), 0);
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_level_one_unit_on_the_front_or_next_to_a_takeable_cell_is_not_crowded() {
-    use crate::eval::crowded_back;
+    use crate::eval::whole::crowded_back;
     use ice_and_fire_engine::Bits;
     // (4, 0) is neutral: (3, 0) is next to a cell to take, (2, 0) is not.
     let open = closed_land("OOOO.#######");
@@ -1823,9 +1841,10 @@ fn a_level_one_unit_on_the_front_or_next_to_a_takeable_cell_is_not_crowded() {
     assert_eq!(crowded_back(&state, 0), Bits::cell(1));
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_spot_of_ours_out_of_reach_is_claimed() {
-    use crate::eval::{claimed_spots, spot_claim};
+    use crate::eval::whole::{claimed_spots, spot_claim};
     use ice_and_fire_engine::{Bits, SIZE};
     let land = closed_land("OOOO########");
     // The spot (3, 1) is on our land and empty.

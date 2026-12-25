@@ -5,7 +5,7 @@ How to make a network for the plan bot: play games, fit, pack, compare. What eac
 ## The steps
 
 1. **Playouts.** The bot plays both sides on random maps. From turns 1 to 16 a search draws positions it looks at, each is played out, and the positions of its next 12 turns are written with their search's score and the game's winner. The mode is `playouts` of the plan bot's analysis build ([source](../bots/plan/src/search/playouts.rs)).
-2. **Fit.** `ice-and-fire-trainer fit` ([trainer](../trainer/)) learns the score and the winner, or, with `--teach`, the mean of earlier networks. It keeps one start in 25 aside and prints the error on those.
+2. **Fit.** `ice-and-fire-trainer fit` ([trainer](../trainer/)) learns the score and the winner, or, with `--teach`, the mean of earlier networks. It keeps one start in 25 aside and prints the error on those. The error follows the number of positions seen, not the number of steps.
 3. **Pack.** `ice-and-fire-trainer pack` rounds the networks, packs them into characters and writes the bot's `src/net/weights.rs`.
 4. **Compare in games,** with a screening ([workflow](../../../docs/WORKFLOW.md)). The error only sorts out bad fits: differences of 0.001 say nothing of the games ([E222](../journal/E222-own-games.md)).
 
@@ -24,6 +24,7 @@ gh api -X POST $W -f ref=main -f 'inputs[study]=fit' -f 'inputs[ref]=claude/my-b
 - A batch holds one training a line: `runs=ID,ID --units 128 --seed 1 --teach RUN/0,RUN/2`. `runs` are playouts; `RUN/K` is the network of line K of an earlier fit.
 - Keep a batch whose networks are used: it says how they were made.
 - Networks are committed by the study to `claude/study/<run>`. Positions stay 30 days as artifacts of their run.
+- A full training (110,000 steps of 4,096 positions, 64 units) took 61 minutes on one of GitHub's machines, and would take about 26 at the pace of a faster one.
 - **Take a new seed for each run of playouts,** or it plays the same games again.
 
 ## Here
