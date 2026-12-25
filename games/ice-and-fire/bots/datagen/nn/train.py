@@ -12,7 +12,7 @@ import jax, jax.numpy as jnp, optax
 
 DT = np.dtype([('p', 'u1', (15, 18)), ('g', '<i2', (2,)), ('inc', '<i2', (2,)), ('mar', '<i2', (2,)), ('cut', '<i2', (2,)), ('turn', 'u1'), ('seat', 'u1'),
                ('ev', '<i4'), ('score', '<i4'), ('game', '<u4'), ('res', 'i1'), ('exp', 'u1'), ('left', '<u2'),
-               ('fl', 'u1'), ('k', 'u1'), ('pad', 'V2')])
+               ('fl', 'u1'), ('k', 'u1'), ('m', '<i2')])
 assert DT.itemsize == 308, DT.itemsize
 TYPES = 19  # 0 void, 1 neutral, 2 neutral spot, 3-10 mine (active empty, spot, inactive, tower, mine, L1, L2, L3), 11-18 theirs
 
@@ -117,7 +117,7 @@ def finish(r, d):
     y = (r['res'].astype(np.float32) + 1) / 2; side = (r['fl'] & 8) > 0
     sc = np.where(r['fl'] & 4, np.clip(r['score'], -900, 900) / 100., np.nan).astype(np.float32)
     w = np.where(r['left'] > 0, r['left'] / 65535., y).astype(np.float32)
-    return dict(d, w=w, side=side, g=g, ev=ev, big=big, y=y, s=s, sc=sc)
+    return dict(d, m=r['m'].astype(np.float32) / 2000, w=w, side=side, g=g, ev=ev, big=big, y=y, s=s, sc=sc)
 
 G = 11
 # Of the positions played, by game turn 6 to 14 (then the last): the slope,
@@ -206,13 +206,34 @@ def net(P, f, o):
         out = out + jax.nn.relu(q @ P['d0']) @ P['d1']
     return out
 
+def label(paths, masters, sets):
+    """Writes in `m` of every position the mean output of the nets `masters`, times 2000."""
+    from concurrent.futures import ThreadPoolExecutor
+    o = dict(arch='bits', ev=0, he=0., gm=np.ones(G, np.float32), act='crelu', bk=1, d=32); B = 8192; t = time.time(); n = 0
+    mean = jax.jit(lambda f: sum(net(M, f, o) for M in masters) / len(masters))
+    keys = ('b', 'g', 's', 'big')
+    for path in paths:
+        a = np.memmap(path, DT, 'r+', shape=(os.path.getsize(path) // DT.itemsize,))
+        def read(at):
+            f = feats(np.array(a[at:at + B]), False, sets); k = len(f['s'])
+            return at, k, {x: np.concatenate([f[x], np.zeros((B - k,) + f[x].shape[1:], f[x].dtype)]) for x in keys}
+        starts = list(range(0, len(a), B))
+        with ThreadPoolExecutor(3) as ex:
+            for i in range(0, len(starts), 24):
+                for at, k, f in ex.map(read, starts[i:i + 24]):
+                    a['m'][at:at + k] = np.clip(np.round(np.array(mean(f))[:k] * 2000), -32767, 32767); n += k
+        a.flush()
+    print(f'{n} positions scored by {len(masters)} nets in {time.time() - t:.0f}s', flush=True)
+
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., up=1., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, ema=0., he=0., lrend=0., teach='', tw=1., th=0., dp=0., sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., up=1., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, ema=0., he=0., lrend=0., teach='', pre=0, tw=1., th=0., dp=0., sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
+    # pre=1: the nets of teach score every position once, before the training, not at every step.
+    if o['pre']: label(paths, [{k: jnp.array(v, jnp.float32) for k, v in np.load(a).items()} for a in o['teach'].split('+')], o['sets'])
     fs = [np.memmap(p, dtype=DT, mode='r', shape=(os.path.getsize(p) // 308,)) for p in paths]
     tr = []; te = []; trg = []; teg = []
     big = sum(len(a) for a in fs) > o['pool'] * 1.6e6
@@ -240,7 +261,9 @@ def main():
     # mean score is the target of every position, tw times, beside the other losses (rt, rk); th: the share of the
     # hand-made evaluation added to that target.
     masters = [({k: jnp.array(v, jnp.float32) for k, v in np.load(a.split(':')[0]).items()}, float((a.split(':') + ['0'])[1])) for a in o['teach'].split('+') if a]
-    def master(f): return sum(net(M, {k: v for k, v in f.items() if k != 'dk'}, dict(o, he=0.)) + h * f['ev'] for M, h in masters) / len(masters) + o['th'] * f['ev']
+    def master(f):
+        if o['pre']: return f['m']
+        return sum(net(M, {k: v for k, v in f.items() if k != 'dk'}, dict(o, he=0.)) + h * f['ev'] for M, h in masters) / len(masters) + o['th'] * f['ev']
     def loss(P, f):
         z = net(P, f, o); y = f['y']
         if masters:
