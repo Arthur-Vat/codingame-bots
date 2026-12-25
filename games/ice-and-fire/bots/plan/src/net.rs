@@ -29,7 +29,7 @@ use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
 
 use crate::eval::{
-    eval_beside, eval_words, exposed_cut, movers_from, CutUnits, KEY_WORDS, MARGIN_MOVER_LEVEL,
+    eval_beside, eval_words, exposed_cut, movers_from, KEY_WORDS, MARGIN_MOVER_LEVEL,
 };
 use crate::search::MEMORY_CAP;
 
@@ -410,8 +410,7 @@ fn globals(state: &State, margins: [i64; 2], [rx, ry]: [Bits; 2]) -> [f32; GLOBA
     let y = 1 - x;
     let cut = |side: usize, reach: Bits| {
         let active = state.active(side);
-        let units = CutUnits::of(state, side);
-        exposed_cut(active, HQ[side], reach & active, units).min(80) as f32 / 20.0
+        exposed_cut(active, HQ[side], reach & active).min(80) as f32 / 20.0
     };
     [
         state.gold(x).clamp(0, 120) as f32 / 20.0,

@@ -42,7 +42,7 @@ fn the_weights_are_read_to_the_last_byte() {
     let mut reader = packed();
     let wide: Net<WIDE> = Net::new(&mut reader);
     let nets: [Net<HIDDEN>; NETS] = std::array::from_fn(|_| Net::new(&mut reader));
-    assert_eq!(reader.bytes.next(), None);
+    assert_eq!(reader.digits.next(), None);
     // No weight of a cell is at the end of its range: none was cut there.
     for largest in nets.iter().map(largest).chain([largest(&wide)]) {
         assert!(largest < i16::MAX as u16 / 2, "{largest}");
@@ -312,6 +312,7 @@ fn a_packed_network_gives_the_training_s_output() {
     let rounded = pack::write(
         &Weights::random(2 * HIDDEN, 3),
         0.0025,
+        HIDDEN,
         &records,
         &mut writer,
     )

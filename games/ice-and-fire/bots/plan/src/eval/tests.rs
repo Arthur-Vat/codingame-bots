@@ -331,7 +331,7 @@ fn an_enemy_unit_of_level_two_moves_toward_our_hq() {
     let (ours, theirs) = (exposed(&state, 0), exposed(&state, 1));
     let expected = bot_shared(&state, 0) + shape(&state, 0) + strong_units(&state, 0)
         - strong_units(&state, 1)
-        + threat_points(&state, 0, ours, theirs)
+        + threat_points(ours, theirs)
         + crate::eval::goal(&state, 0)
         + crate::eval::whole::flank(&state, 0)
         + cut_threat(&state, 0, ours, theirs)

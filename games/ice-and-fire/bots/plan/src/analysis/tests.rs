@@ -353,7 +353,7 @@ fn unweighted(state: &State, seat: usize) -> i64 {
         - strong_units(state, 1 - seat)
         - idle(state, seat)
         + idle(state, 1 - seat)
-        + threat_points(state, seat, ours, theirs)
+        + threat_points(ours, theirs)
         + if MOVER_LEVEL == MARGIN_MOVER_LEVEL {
             let reaches = [reach(state, seat), reach(state, 1 - seat)];
             killable_relief(state, seat, &movers, &reaches)

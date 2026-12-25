@@ -79,7 +79,7 @@ pub fn raw(state: &State, seat: usize) -> [i64; TERMS] {
     } else {
         0
     };
-    out[11] = threat_points(state, seat, exposed_ours, exposed_theirs) + relief;
+    out[11] = threat_points(exposed_ours, exposed_theirs) + relief;
     out[12] = mines(state, seat, exposed_ours) - mines(state, other, exposed_theirs);
     out[13] = wall(state, seat) - wall(state, other);
     out[14] = goal(state, seat);
@@ -140,12 +140,11 @@ pub fn l3_front(state: &State, seat: usize) -> i64 {
         .valid
         .and_not(state.owned(0) | state.owned(1))
         .count();
-    let open = |gate: Option<u32>| gate.is_some_and(|at_most| free <= at_most);
     let mut net = 0;
-    if open(L3_OWN_FROM) {
+    if free <= L3_OWN_FROM {
         net += front_threes(state, seat);
     }
-    if open(L3_ENEMY_FROM) {
+    if free <= L3_ENEMY_FROM {
         net -= front_threes(state, 1 - seat);
     }
     L3_FRONT * net

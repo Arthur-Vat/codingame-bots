@@ -31,12 +31,9 @@ pub fn play(limit: &dyn Fn(Instant, u32) -> Limit, input: impl BufRead, mut outp
         let state = State::trusted(spots, turn, &mut once(first).chain(&mut words));
         let thought = think(&state, limit(start, turn));
         eprintln!(
-            "turn {turn}: climbs {} tries {} memory {} checks {} forced {} {:?}",
+            "turn {turn}: climbs {} tries {} {:?}",
             thought.climbs,
             thought.evals,
-            thought.memory,
-            thought.checks,
-            thought.forced,
             start.elapsed()
         );
         let _ = writeln!(output, "{}", answer_line(&thought.commands));

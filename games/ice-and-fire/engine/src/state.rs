@@ -129,69 +129,30 @@ fn grow(mut region: Bits, own: Bits) -> Bits {
     }
 }
 
-/// Whether the cells of `land` next to `cell` (one of `land`'s) stay joined
-/// to each other through the eight cells around `cell` once it leaves
-/// `land`: all of them lie on one run of `land`'s cells around it, whose
-/// consecutive cells are neighbours. Then a path through `cell` can go
-/// round it, and taking `cell` splits nothing off. False also when the
-/// cells around do not show it.
-pub(crate) fn joined_around(land: Bits, cell: usize) -> bool {
-    let (x, y) = (cell % SIZE, cell / SIZE);
-    // The three cells of a row around column `x`, the west one lowest.
-    let three = |row: usize| (land.row(row) << 1) >> x & 7;
-    let north = if y > 0 { three(y - 1) } else { 0 };
-    let level = three(y);
-    let south = if y + 1 < SIZE { three(y + 1) } else { 0 };
-    let around = north | (level & 1) << 3 | (level >> 2) << 4 | south << 5;
-    (JOINED_AROUND[around as usize / 64] >> (around % 64)) & 1 != 0
+/// The cells of `land` whose loss might split it, for all cells at once.
+/// Around a cell, its held neighbours and the corners between them form a
+/// ring; two neighbours a quarter-turn apart are joined on it when the corner
+/// between them is held. Each piece of the ring ends, clockwise, with a
+/// neighbour that is not joined to the next: where at most one ends, all the
+/// neighbours lie on one piece (or the ring is held all round), a path through
+/// the cell can go round it, and its loss splits nothing off. The cells left
+/// are those around which two pieces end.
+pub fn possibly_cut(land: Bits) -> Bits {
+    // `north`: the cells whose northern neighbour is held.
+    let (north, south) = (land.shift_down(), land.shift_up());
+    let (east, west) = (land.shift_left(), land.shift_right());
+    let a = north.and_not(east & east.shift_down());
+    let b = east.and_not(south & east.shift_up());
+    let c = south.and_not(west & west.shift_up());
+    let d = west.and_not(north & west.shift_down());
+    land & (a & b | c & d | (a | b) & (c | d))
 }
 
-/// The answer of [`joined_around`] for each of the 256 ways the eight cells
-/// around a cell may be held, a bit each. In the number of a way, the bits
-/// are the cells north-west, north, north-east, west, east, south-west,
-/// south and south-east.
-static JOINED_AROUND: [u64; 4] = joined_around_table();
-
-const fn joined_around_table() -> [u64; 4] {
-    // The bits of the eight cells, walking round from the north one, so that
-    // consecutive cells are neighbours and the even places are the sides.
-    const RING: [usize; 8] = [1, 2, 4, 7, 6, 5, 3, 0];
-    let mut table = [0u64; 4];
-    let mut around = 0;
-    while around < 256 {
-        // A place of the ring that is not held, if there is one.
-        let mut start = 0;
-        while start < 8 && (around >> RING[start]) & 1 != 0 {
-            start += 1;
-        }
-        // Runs of held cells that hold a side neighbour, walking round from
-        // a cell that is not held, so every run ends inside the walk.
-        let mut runs = 0;
-        let mut side = false;
-        let mut in_run = false;
-        let mut step = 1;
-        while start < 8 && step <= 8 {
-            let at = (start + step) % 8;
-            if (around >> RING[at]) & 1 != 0 {
-                if !in_run {
-                    in_run = true;
-                    side = false;
-                }
-                side |= at % 2 == 0;
-            } else if in_run {
-                in_run = false;
-                if side {
-                    runs += 1;
-                }
-            }
-            step += 1;
-        }
-        if runs <= 1 {
-            table[around / 64] |= 1 << (around % 64);
-        }
-        around += 1;
-    }
-    table
+/// Whether the loss of `cell`, one of `land`'s, splits nothing off by what is
+/// around it ([`possibly_cut`]). False also when the cells around do not show
+/// it.
+pub(crate) fn joined_around(land: Bits, cell: usize) -> bool {
+    !possibly_cut(land).test(cell)
 }
 
 /// [`grow`] after `own` gained `cell`: when `cell` touches `region` and its
@@ -564,27 +525,10 @@ impl State {
         towers | (active & (active & towers).neighbours())
     }
 
-    /// The cells that a unit of `level` of `seat` may enter, by training or
-    /// moving (RULES.md, "Capture"): empty cells, and the opponent's cells
-    /// whose unit, if any, it beats, unless a tower blocks them from units
-    /// below level 3. `level` is 1 to 3.
+    /// The cells that a unit of `seat` of this level may enter
+    /// ([`State::enterable_by_level`]).
     pub fn enterable(&self, seat: usize, level: u8) -> Bits {
-        debug_assert!((1..=3).contains(&level), "unit level {level} is not 1 to 3");
-        let opponent = 1 - seat;
-        let units = self.units[0] | self.units[1];
-        let empty = self.empty_cells();
-        let unbeaten = match level {
-            1 if self.league == League::Wood3 => self.level[1] | self.level[2],
-            1 => units,
-            2 => self.level[1] | self.level[2],
-            _ => Bits::EMPTY,
-        };
-        let enterable = empty | self.own[opponent].and_not(unbeaten);
-        if level < 3 {
-            enterable.and_not(self.blocked(opponent))
-        } else {
-            enterable
-        }
+        self.enterable_by_level(seat)[usize::from(level) - 1]
     }
 
     /// [`State::enterable`] for levels 1, 2 and 3 at once, sharing the work
@@ -601,56 +545,24 @@ impl State {
             units
         };
         let blocked = self.blocked(opponent);
-        let all = [
+        [
             (empty | theirs.and_not(weak_beaten_by)).and_not(blocked),
             (empty | theirs.and_not(strong)).and_not(blocked),
             empty | theirs,
-        ];
-        debug_assert!(
-            (1..=3u8).all(|level| all[usize::from(level) - 1] == self.enterable(seat, level))
-        );
+        ]
+    }
+
+    /// [`State::enterable_by_level`] for the levels that the league trains,
+    /// none for the others.
+    pub fn trainable_by_level(&self, seat: usize) -> [Bits; 3] {
+        let mut all = self.enterable_by_level(seat);
+        all[usize::from(self.league.max_level())..].fill(Bits::EMPTY);
         all
     }
 
-    /// Whether `enterable(seat, level)` holds `cell`, a cell of the grid,
-    /// from the bits of `cell` and its neighbours alone.
+    /// Whether a unit of `seat` of this level may enter `cell`.
     pub fn can_enter(&self, seat: usize, level: u8, cell: usize) -> bool {
-        let opponent = 1 - seat;
-        let has_unit = self.units[0].test(cell) || self.units[1].test(cell);
-        let can = if self.own[opponent].test(cell) {
-            // The opponent's cell: open unless a unit there is not beaten.
-            let strong = self.level[1].test(cell) || self.level[2].test(cell);
-            let beaten = match level {
-                1 if self.league == League::Wood3 => !strong,
-                1 => !has_unit,
-                2 => !strong,
-                _ => true,
-            };
-            beaten && (level >= 3 || !self.blocks(opponent, cell))
-        } else {
-            // Any other cell: open when empty; only the opponent's cells
-            // are blocked.
-            self.map.valid.test(cell)
-                && !has_unit
-                && !self.mine.test(cell)
-                && !self.tower.test(cell)
-                && cell != HQ[0]
-                && cell != HQ[1]
-        };
-        debug_assert_eq!(can, self.enterable(seat, level).test(cell));
-        can
-    }
-
-    /// Whether `blocked(opponent)` holds `cell`, one of the opponent's
-    /// cells: a tower of its own, or an active cell next to an active tower.
-    fn blocks(&self, opponent: usize, cell: usize) -> bool {
-        let guard = |at: usize| self.tower.test(at) && self.active[opponent].test(at);
-        self.tower.test(cell)
-            || (self.active[opponent].test(cell)
-                && self.map.neighbours[0][cell]
-                    .iter()
-                    .take_while(|&&next| next != NONE)
-                    .any(|&next| guard(usize::from(next))))
+        self.enterable(seat, level).test(cell)
     }
 
     /// Whether `cell` is one of the seat's active cells or next to one.

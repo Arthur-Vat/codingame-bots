@@ -147,12 +147,9 @@ impl Search {
             Some(cell) => Bits::around(cell),
         } & self.zone;
         let options = options.and_not(scratch.owned(me));
-        let mut enter = [Bits::EMPTY; 3];
-        let max = usize::from(scratch.league().max_level());
-        enter[..max].copy_from_slice(&scratch.enterable_by_level(me)[..max]);
+        let enter = scratch.trainable_by_level(me);
         for cell in options.iter() {
-            let max = usize::from(scratch.league().max_level());
-            let Some(index) = enter[..max].iter().position(|bits| bits.test(cell)) else {
+            let Some(index) = enter.iter().position(|bits| bits.test(cell)) else {
                 continue;
             };
             let level = index as u8 + 1;

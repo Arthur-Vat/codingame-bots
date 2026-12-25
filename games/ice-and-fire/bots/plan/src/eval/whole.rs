@@ -495,7 +495,7 @@ pub const CUT_THREAT_IDLE_PCT: i64 = 0;
 /// `ours` and `theirs` are the active cells of each side that the other can
 /// take at its next turn.
 pub(crate) fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -> i64 {
-    if CUT_THREAT_QUARTERS == 0 && CUT_THREAT_UNIT_PCT == 0 {
+    if CUT_THREAT_QUARTERS == 0 {
         return 0;
     }
     let share = |side: usize| {
@@ -510,22 +510,12 @@ pub(crate) fn cut_threat(state: &State, seat: usize, ours: Bits, theirs: Bits) -
     let gain = if share(seat) == 0 {
         0
     } else {
-        exposed_cut(
-            state.active(enemy),
-            HQ[enemy],
-            theirs,
-            CutUnits::of(state, enemy),
-        )
+        exposed_cut(state.active(enemy), HQ[enemy], theirs)
     };
     let loss = if share(enemy) == 0 {
         0
     } else {
-        exposed_cut(
-            state.active(seat),
-            HQ[seat],
-            ours,
-            CutUnits::of(state, seat),
-        )
+        exposed_cut(state.active(seat), HQ[seat], ours)
     };
     (gain * share(seat) - loss * share(enemy)) / 400
 }
@@ -973,7 +963,7 @@ fn terms(state: &State, seat: usize, w: &[i64; TERMS], score: i64, seen: &Seen) 
         )
         + scaled(-idle(state, seat) + idle(state, 1 - seat), w[10])
         + scaled(
-            threat_points(state, seat, ours, theirs)
+            threat_points(ours, theirs)
                 + if fused {
                     killable_relief(state, seat, &movers, &reaches)
                 } else {
