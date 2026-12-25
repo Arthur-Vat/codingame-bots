@@ -6,7 +6,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Waiting for the owner
 
-- Nothing to approve on 2026-12-25 at 18:00. Next: the merge of #544, once its SPRT accepts and the release is submitted.
+- Nothing to approve on 2026-12-25 at 18:35.
 - Proposed, no answer yet: a pull request that only records a rank should not run the game's whole test suite (`scripts/ci-scopes.sh` and `codingame-submissions.txt`).
 - Dropped or settled, not to be raised again: the project audit's open decisions, the merge settings on GitHub (2026-12-25).
 
@@ -17,11 +17,11 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 - **ADR 0073 reports owed:** in E223's entry: v047 and v048 against v045; v050 and v051 against v049 (+76.4, +156.2). Left: v050 and v051 against v048, v049 and v050 against v047. Then archive `claude/ice-and-fire-e219-variants`.
 - **E221, v050** (#532, merged): 2nd of 106 on CodinGame, score 36.72 (recorded in E222's branch).
 - **E222, v051** (#538, merged): 1st of 106 in Legend, score 38.01 (submission 42101256). Its rank: #543, merged, as is the studio's new layout (#541). The collection of its games runs (51751596125). The goal for the next release is +80 again, submission included (the owner, 2026-12-25).
-- **E223, v052** ([#544](https://github.com/Arthur-Vat/codingame-bots/pull/544), head 9cef724a1): the judgement holds +80: **+93.9 [+88.5, +99.4] over v051**, 8,000 pairs, no fault (51821880646). Both reviews done, nothing to change in the bot. SPRT started 2026-12-25 at 17:48: push nothing to its branch meanwhile. When it accepts: submit `ice-and-fire-v052` (the owner allowed it in advance), record the SPRT and the rank in the entry (Markdown only), then ask for the merge by number. Its reports against v050 and v049 are still to play.
-- **E224, the release after** (no entry yet; branch `claude/ice-and-fire-e224`, on v052's code). The bot is limited by how it judges turns, not by the turns it finds. Running or ready, 2026-12-25 at 18:00:
+- **E223, v052** (#544, merged on 2026-12-25 as 0d96997fe): +93.9 [+88.5, +99.4] over v051 at the judgement; **1st of 106 in Legend, score 38.66** (submission 42106222), 126 of 160 ranking games won; 16 of the 34 losses are to zasmu, 12 to Miek93. Its rank and submission line are on `claude/ice-and-fire-e224`, for the next pull request; then dispatch the collection for its games. Its reports against v050 and v049 are still to play.
+- **E224, the release after** (entry and code on `claude/ice-and-fire-e224`; `claude/ice-and-fire-e224-fits` is scratch: its `study.sh` also reads the older runs of games, stored as `study-*` until 2027-01-01). The bot is limited by how it judges turns, not by the turns it finds. Running or ready, 2026-12-25 at 18:00:
   - *Leaves:* networks learn the positions that a search asks about, and how those of one search compare (`playouts --leaves 1`, `fit --leaves --apart`); positions of seed 50 being made.
   - *Factors* (run 51823851649, branch `claude/ice-and-fire-e223-factors`): games that draw 32 settings of the search at random, to tune them all at once.
-  - *Games of p3* (seed 40), then new networks of 512 units; batches 17 to 20 (runs 51817108706, 51816388365, 51819707941, 51820523301).
+  - *Games of v052* (seed 40, run 51827954664), then new networks. **The trainings of E223 never read the newer games** (corrected there), so what a better bot's games teach is still to measure: `e224-leaves.txt`, its fifth line.
   - *Networks that see both sides with the same weights* (`--both`): the bot of this branch reads them; as good with half the weights at 256 units.
   - Tried without gain, in E223: squared units, predicting the land, a second layer of 32, more networks, time kept for the look-ahead. A policy network was designed on paper only.
 - **Use of GitHub's 20 machines** (the owner, 2026-12-25, after hearing of GitHub's terms): no cap, "reduce only if it is ineficcient", "make sure that everything is oriented towards iterating fast on the release". So: run all day what serves the next release, stop what no longer does. While machines train, look for gains apart from the network. `claude/background-studies` (games that fill idle machines) stays set aside.
