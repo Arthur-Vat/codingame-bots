@@ -170,7 +170,18 @@ weights), with 3% fewer instructions and a file 1,500 characters smaller. Weight
 packed in steps about three times as large cost the wide network nothing on a sample of positions
 (loss 0.4326 against 0.4324) and save 6,900 characters. Variant `m3`, n19_2+n18_2+n19_1
 in 99,111 characters: +55.2 [+46.7, +63.8] (run 51722270902, 3,000 pairs). A third
-network adds nothing again: the mean is worth about +55, whatever is averaged.
+network adds nothing again.
+
+**Units left out at random** (the owner's idea) in the training of a wide network, each
+averaged with n18_2, each network at its own width, 2,000 pairs each (run 51724886817):
+
+| Variant | Elo over v050 [95%] | Networks | Characters |
+|---|---|---|---|
+| dp | +67.9 [+57.2, +78.7] | n19_4 (one unit in five left out)+n18_2 | 92,263 |
+| nodp | +64.7 [+54.1, +75.4] | n19_0 (none left out)+n18_2 | 90,535 |
+
+Leaving units out makes no difference that shows (+3 ± 15). The three bots of one wide
+and one normal network (w128p, dp, nodp) average +64.
 
 ## The other networks asked only when the first is not sure
 
