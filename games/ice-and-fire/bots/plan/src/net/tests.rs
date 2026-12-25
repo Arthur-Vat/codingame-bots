@@ -316,7 +316,7 @@ fn a_packed_network_gives_the_training_s_output() {
         &mut writer,
     )
     .unwrap();
-    let net: Net<HIDDEN> = Net::new(&mut Reader::new(writer.finish()));
+    let net: Net<HIDDEN> = Net::new(&mut Reader::new(&writer.finish()));
     // One for each side to act, as in `LASTS`.
     let mut lasts = [Last::NONE; 2];
     let (mut told, mut off, mut spread) = (0, 0.0, 0.0);

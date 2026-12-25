@@ -199,7 +199,7 @@ fn pack(args: Pack) -> Result<(), String> {
             net.units / 2
         );
     }
-    let module = pack::module(&all.finish(), &args.source)?;
+    let module = pack::module(&all.finish(), &args.source);
     println!("{} characters", module.encode_utf16().count());
     std::fs::write(&args.out, module).map_err(|err| format!("{}: {err}", args.out.display()))
 }

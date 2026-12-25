@@ -3,28 +3,33 @@ use crate::samples;
 
 /// Reads what a [`Writer`] wrote, as the bot's `Reader` does.
 struct Reader {
-    bytes: std::vec::IntoIter<u8>,
-    code: u32,
-    range: u32,
+    digits: std::vec::IntoIter<u64>,
+    code: u64,
+    range: u64,
     odds: Vec<(i32, i32)>,
 }
 
 impl Reader {
-    fn new(bytes: Vec<u8>) -> Reader {
-        let mut bytes = bytes.into_iter();
-        let mut byte = || u32::from(bytes.next().expect("a byte"));
-        let code = byte() << 24 | byte() << 16 | byte() << 8 | byte();
+    fn new(text: &str) -> Reader {
+        let alphabet: Vec<u32> = (0..0x10000).filter(|&c| in_alphabet(c)).collect();
+        assert_eq!(alphabet.len(), BASE as usize);
+        let digit = |c| alphabet.binary_search(&u32::from(c)).expect("a digit") as u64;
+        let digits: Vec<u64> = text.chars().map(digit).collect();
         Reader {
-            bytes,
-            code,
-            range: u32::MAX,
+            digits: digits.into_iter(),
+            code: 0,
+            range: 1,
             odds: Writer::default().odds,
         }
     }
 
     fn bit(&mut self, model: usize) -> bool {
+        while self.range < 1 << 32 {
+            self.range *= u64::from(BASE);
+            self.code = self.code * u64::from(BASE) + self.digits.next().expect("a digit");
+        }
         let (odds, seen) = &mut self.odds[model];
-        let bound = (self.range >> 16) * *odds as u32;
+        let bound = (self.range >> 16) * *odds as u64;
         let bit = self.code < bound;
         if bit {
             self.range = bound;
@@ -35,10 +40,6 @@ impl Reader {
         *odds += ((i32::from(bit) << 16) - *odds) / (*seen + 2);
         *odds = (*odds).clamp(32, 65_504);
         *seen += i32::from(*seen < 160);
-        while self.range < 1 << 24 {
-            self.range <<= 8;
-            self.code = self.code << 8 | u32::from(self.bytes.next().expect("a byte"));
-        }
         bit
     }
 
@@ -95,10 +96,10 @@ fn a_reader_reads_the_numbers_written() {
     numbers.truncate(rows * width);
     let mut writer = Writer::default();
     writer.rows(&vec![0; rows], &numbers, width);
-    let mut reader = Reader::new(writer.finish());
+    let mut reader = Reader::new(&writer.finish());
     let read = reader.rows(rows, width);
     assert!(numbers.iter().zip(read).all(|(&x, y)| x as f32 == y));
-    assert_eq!(reader.bytes.next(), None);
+    assert_eq!(reader.digits.next(), None);
 }
 
 #[test]
@@ -118,11 +119,10 @@ fn the_module_holds_the_rounded_networks() {
         rounded.push(round);
     }
     let all = writer.finish();
-    let module = module(&all, "a test").expect("a module");
+    let module = module(&all, "a test");
     let text = module.split('"').nth(1).expect("a string");
-    let unpacked = cg_pack::unpack(text).expect("packed bytes");
-    assert_eq!(unpacked, all);
-    let mut reader = Reader::new(unpacked);
+    assert_eq!(text, all);
+    let mut reader = Reader::new(text);
     for net in &rounded {
         let (pairs, shape) = (net.units / 2, Shape::new(net.units / 2));
         let expect = |from: usize, to: usize| net.values[from..to].to_vec();
@@ -143,7 +143,7 @@ fn the_module_holds_the_rounded_networks() {
         assert_eq!(reader.rows(1, PAIRS), expect(shape.out, shape.bias));
         assert_eq!(reader.rows(1, BIASES), expect(shape.bias, shape.decided));
     }
-    assert_eq!(reader.bytes.next(), None);
+    assert_eq!(reader.digits.next(), None);
 }
 
 #[test]

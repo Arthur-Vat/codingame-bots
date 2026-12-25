@@ -22,6 +22,7 @@ pub mod known;
 
 use std::cell::{Cell, RefCell};
 
+use cg_pack::{in_alphabet, BASE};
 use ice_and_fire_engine::state::MAX_TURNS;
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
@@ -100,34 +101,37 @@ struct Net<const H: usize> {
 /// number is its count of binary digits, one bit for each, then the digits
 /// after the first, then its sign.
 struct Reader {
-    bytes: std::vec::IntoIter<u8>,
-    code: u32,
-    range: u32,
+    /// The digits left, in base [`BASE`].
+    digits: std::vec::IntoIter<u64>,
+    code: u64,
+    range: u64,
     /// For each model, the odds of a 1, of 65,536, and the bits it saw.
     odds: Vec<(i32, i32)>,
 }
 
 impl Reader {
-    fn new(bytes: Vec<u8>) -> Reader {
-        let mut bytes = bytes.into_iter();
-        let mut code = 0;
-        for _ in 0..4 {
-            code = code << 8 | u32::from(bytes.next().unwrap_or(0));
-        }
+    fn new(text: &str) -> Reader {
+        let alphabet: Vec<u32> = (0..0x10000).filter(|&c| in_alphabet(c)).collect();
+        let digit = |c| alphabet.partition_point(|&other| other < u32::from(c)) as u64;
+        let digits: Vec<u64> = text.chars().map(digit).collect();
         let mut odds = vec![(1 << 15, 0); 1280];
         // The model of the bits that nothing foretells: it learns nothing.
         odds[1024].1 = 1 << 20;
         Reader {
-            bytes,
-            code,
-            range: u32::MAX,
+            digits: digits.into_iter(),
+            code: 0,
+            range: 1,
             odds,
         }
     }
 
     fn bit(&mut self, model: usize) -> bool {
+        while self.range < 1 << 32 {
+            self.range *= u64::from(BASE);
+            self.code = self.code * u64::from(BASE) + self.digits.next().unwrap_or(0);
+        }
         let (odds, seen) = &mut self.odds[model];
-        let bound = (self.range >> 16) * *odds as u32;
+        let bound = (self.range >> 16) * *odds as u64;
         let bit = self.code < bound;
         if bit {
             self.range = bound;
@@ -138,10 +142,6 @@ impl Reader {
         *odds += ((i32::from(bit) << 16) - *odds) / (*seen + 2);
         *odds = (*odds).clamp(32, 65_504);
         *seen += i32::from(*seen < 160);
-        while self.range < 1 << 24 {
-            self.range <<= 8;
-            self.code = self.code << 8 | u32::from(self.bytes.next().unwrap_or(0));
-        }
         bit
     }
 
@@ -240,7 +240,7 @@ impl<const H: usize> Net<H> {
 
 /// The packed weights.
 fn packed() -> Reader {
-    Reader::new(cg_pack::unpack(weights::WEIGHTS).unwrap_or_default())
+    Reader::new(weights::WEIGHTS)
 }
 
 /// The first layer's sums of a position that a network saw before.

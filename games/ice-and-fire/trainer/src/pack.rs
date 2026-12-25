@@ -10,6 +10,8 @@
 //! A row keeps more digits when what it multiplies is large, so that all rows
 //! blur the output alike.
 
+use cg_pack::{in_alphabet, BASE};
+
 use crate::inputs::{GLOBALS, PLANES};
 use crate::net::{forward, with_units, Shape, Weights, BIASES, CELLS, DENSE, PAIRS, RANKS};
 use crate::record::Record;
@@ -17,13 +19,9 @@ use crate::record::Record;
 /// Writes numbers for the bot's `Reader`, whose models these are: a binary range
 /// coder, whose odds follow the bits seen.
 pub struct Writer {
-    /// The coder of LZMA: `low` carries into the bytes chosen but not written,
-    /// `cache` and the `pending` bytes 255 after it.
-    low: u64,
-    range: u32,
-    cache: u8,
-    pending: u64,
-    out: Vec<u8>,
+    /// The low end of the range, a number in base [`BASE`].
+    digits: Vec<u64>,
+    range: u64,
     odds: Vec<(i32, i32)>,
 }
 
@@ -32,48 +30,38 @@ impl Default for Writer {
         let mut odds = vec![(1 << 15, 0); 1280];
         odds[1024].1 = 1 << 20;
         Writer {
-            low: 0,
-            range: u32::MAX,
-            cache: 0,
-            pending: 1,
-            out: Vec::new(),
+            digits: Vec::new(),
+            range: 1,
             odds,
         }
     }
 }
 
 impl Writer {
-    fn shift(&mut self) {
-        if (self.low as u32) < 0xFF00_0000 || self.low >> 32 != 0 {
-            let carry = (self.low >> 32) as u8;
-            let mut byte = self.cache;
-            while self.pending > 0 {
-                self.out.push(byte.wrapping_add(carry));
-                byte = 0xFF;
-                self.pending -= 1;
-            }
-            self.cache = (self.low >> 24) as u8;
-        }
-        self.pending += 1;
-        self.low = (self.low & 0x00FF_FFFF) << 8;
-    }
-
     fn bit(&mut self, model: usize, bit: bool) {
+        while self.range < 1 << 32 {
+            self.range *= u64::from(BASE);
+            self.digits.push(0);
+        }
         let (odds, seen) = &mut self.odds[model];
-        let bound = (self.range >> 16) * *odds as u32;
+        let bound = (self.range >> 16) * *odds as u64;
         if bit {
             self.range = bound;
         } else {
-            self.low += u64::from(bound);
             self.range -= bound;
+            let mut carry = bound;
+            for digit in self.digits.iter_mut().rev() {
+                carry += *digit;
+                *digit = carry % u64::from(BASE);
+                carry /= u64::from(BASE);
+                if carry == 0 {
+                    break;
+                }
+            }
         }
         *odds += ((i32::from(bit) << 16) - *odds) / (*seen + 2);
         *odds = (*odds).clamp(32, 65_504);
         *seen += i32::from(*seen < 160);
-        while self.range < 1 << 24 {
-            self.range <<= 8;
-            self.shift();
-        }
     }
 
     fn number(&mut self, context: usize, number: i32) {
@@ -118,12 +106,11 @@ impl Writer {
         }
     }
 
-    /// The bytes written, without the first, always 0.
-    pub fn finish(mut self) -> Vec<u8> {
-        for _ in 0..5 {
-            self.shift();
-        }
-        self.out.split_off(1)
+    /// The characters of the numbers written.
+    pub fn finish(self) -> String {
+        let alphabet = (0..0x10000).filter(|&c| in_alphabet(c));
+        let alphabet: Vec<char> = alphabet.filter_map(char::from_u32).collect();
+        self.digits.iter().map(|&i| alphabet[i as usize]).collect()
     }
 }
 
@@ -367,9 +354,16 @@ pub fn blur(net: &Weights, rounded: &Weights, records: &[Record]) -> f32 {
     (sum / records.len().max(1) as f32).sqrt() * 80.0
 }
 
-/// The module `weights.rs` of the bot for the bytes of its networks.
-pub fn module(bytes: &[u8], source: &str) -> Result<String, String> {
-    cg_packer::rust_module(bytes, "WEIGHTS", source)
+/// The module `weights.rs` of the bot for the characters of its networks,
+/// which come from `source`.
+pub fn module(text: &str, source: &str) -> String {
+    let source = source.replace(char::is_control, " ");
+    format!(
+        "// Written by ice-and-fire-trainer from {source}: {} characters.\n\
+         // The bot's `Reader` reads them; do not edit.\n\
+         pub const WEIGHTS: &str = \"{text}\";\n",
+        text.chars().count(),
+    )
 }
 
 #[cfg(test)]

@@ -11,12 +11,9 @@ rust-version.workspace = true
 
 [dependencies]
 cg-core.workspace = true
-cg-packer.workspace = true
+cg-pack.workspace = true
 clap.workspace = true
 ice-and-fire-engine.workspace = true
-
-[dev-dependencies]
-cg-pack.workspace = true
 
 [lints]
 workspace = true
