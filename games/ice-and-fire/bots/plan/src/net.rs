@@ -20,6 +20,7 @@ mod weights;
 #[cfg(feature = "analysis")]
 pub mod known;
 
+use crate::knob;
 use std::cell::{Cell, RefCell};
 
 use cg_pack::{in_alphabet, BASE};
@@ -638,7 +639,7 @@ fn points(
                 sum += net.output(&mut last.others[index], seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
                 let guess = points(means[index] + last.gaps[index]);
-                if enough(guess, SURE[index]) {
+                if enough(guess, knob!("sure")) {
                     return (guess, false);
                 }
             }
@@ -664,7 +665,7 @@ pub fn score(state: &State, seat: usize) -> i64 {
 /// Whether the first network's guess `value` is far enough out of `low` and
 /// `high` to stand for the score.
 pub fn settles(value: i64, low: i64, high: i64) -> bool {
-    settles_by(SURE[0], value, low, high)
+    settles_by(knob!("sure"), value, low, high)
 }
 
 /// Whether `value` is out of `low` and `high` by `sure` points or more.
@@ -700,9 +701,9 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     if HAND != 0 {
         // Twice as much in the first turns, which few playouts tell apart.
         let share = if state.game_turn() <= 8 {
-            2 * HAND
+            knob!("hand_early")
         } else {
-            HAND
+            knob!("hand_late")
         };
         beside += eval_beside(state, me, margins, reaches) * share / 100;
     }

@@ -54,6 +54,7 @@
 //!   only once the free cells of the map are few enough ([`L3_OWN_FROM`],
 //!   [`L3_ENEMY_FROM`]).
 
+use crate::knob;
 use ice_and_fire_engine::state::possibly_cut;
 use ice_and_fire_engine::{Bits, Outcome, State, HQ};
 use ice_and_fire_tactics::chain::reach_within_moving;
@@ -544,17 +545,19 @@ pub(crate) fn eval_beside(
     let shared: i64 = (0..4)
         .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
         .sum();
-    shared + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) - stuck(state, seat)
-        + stuck(state, 1 - seat)
+    (shared * knob!("material")
+        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) * knob!("pressure")
+        + (stuck(state, 1 - seat) - stuck(state, seat)) * knob!("stuck")
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],
-        )
+        ) * knob!("strong")
         + scaled(
             threat_points(ours, theirs) + killable_relief(state, seat, &movers, &reaches),
             w[11],
-        )
-        + scaled(wall(state, seat) - wall(state, 1 - seat), w[13])
-        + scaled(goal(state, seat), w[14])
-        + l3_front(state, seat)
+        ) * knob!("threats")
+        + scaled(wall(state, seat) - wall(state, 1 - seat), w[13]) * knob!("wall")
+        + scaled(goal(state, seat), w[14]) * knob!("goal")
+        + l3_front(state, seat) * knob!("l3_front"))
+        / 100
 }

@@ -72,7 +72,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-readonly STUDIES="oracle playouts fit"
+readonly STUDIES="oracle playouts fit factors"
 # More shards than machines: they run in turn, in parts of about 20 minutes
 # (ADR 0076).
 readonly MAX_SHARDS=60
@@ -218,6 +218,15 @@ playouts_args() {
   git cat-file -e "$sha:games/ice-and-fire/bots/plan/src/search/playouts.rs" 2>/dev/null ||
     die "playouts: the plan bot has no playouts at ${sha:0:7}"
   CHECKED=("${words[@]}")
+}
+
+# As oracle_args, for the scratch study `factors`: --seed N --minutes M.
+factors_args() {
+  [[ $# -eq 5 && $2 == --seed && $4 == --minutes ]] || die "factors: --seed N --minutes M"
+  in_range "factors: --seed" "$3" 1000000
+  in_range "factors: --minutes" "$5" 60
+  shift
+  CHECKED=("$@")
 }
 
 # As oracle_args, for the study `fit`: the batch and each of its lines.
@@ -382,6 +391,17 @@ run() {
       --threads "$(nproc)" "${flags[@]}" >"$base.md"
     # `N games, N playouts, N positions`
     { echo "shard,games,playouts,positions" && sed -E "s/^([0-9]+) games, ([0-9]+) playouts, ([0-9]+) positions$/$shard,\\1,\\2,\\3/" "$base.md"; } >"$base.csv"
+    ;;
+  factors)
+    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
+    rm -f "$base.csv" "$base.done"
+    local scale
+    scale="$(scripts/calibrate.sh ice-and-fire "$(nproc)" | sed -n 's/^TIME_SCALE=//p')"
+    [[ $scale =~ ^[0-9.]+$ ]] || die "no time scale"
+    CG_TIME_SCALE="$scale" "$target_dir/release/ice-and-fire-bot-plan" factors --out "$work/games.csv" \
+      --seed "$((CHECKED[1] * 100 + shard))" --minutes "${CHECKED[3]}" --threads "$(nproc)" >"$base.md"
+    echo "time scale $scale" >>"$base.md"
+    { echo "shard,game,red,turn,ours,theirs,first,second" && sed "s/^/$shard,/" "$work/games.csv"; } >"$base.csv"
     ;;
   fit)
     fit_line "$((shard + 1))" "$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
