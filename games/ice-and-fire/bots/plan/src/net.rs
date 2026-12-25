@@ -172,7 +172,22 @@ impl<const H: usize> Last<H> {
 }
 
 /// The same for each network.
-type Lasts = (Last<WIDE>, [Last<HIDDEN>; NETS]);
+#[derive(Clone)]
+struct Lasts {
+    wide: Last<WIDE>,
+    others: [Last<HIDDEN>; NETS],
+    /// The mean of the networks' outputs less the first's when all were last
+    /// asked: it changes little between two leaves of the same reply.
+    gap: f32,
+}
+
+impl Lasts {
+    const NONE: Lasts = Lasts {
+        wide: Last::NONE,
+        others: [Last::NONE; NETS],
+        gap: 0.0,
+    };
+}
 
 /// The slots of [`LASTS`] for each side to act: one a reply of the memory
 /// (`MEMORY_CAP`), whose leaves differ by our plan's changes alone, and the
@@ -187,8 +202,7 @@ thread_local! {
         let mut bytes = packed();
         (Net::new(&mut bytes), std::array::from_fn(|_| Net::new(&mut bytes)))
     };
-    static LASTS: RefCell<Vec<Lasts>> =
-        RefCell::new(vec![(Last::NONE, [Last::NONE; NETS]); 2 * PLACES]);
+    static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
     /// Scores by the [`mark`] of the position, one entry a slot, and whether
     /// all the networks were asked.
@@ -462,8 +476,8 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 }
 
 /// The mean of the networks' scores, in points, of `state`, the start of the
-/// turn of the side to act, for it; or the first network's alone, and false,
-/// when `enough` says so of it.
+/// turn of the side to act, for it; or what the first network's alone makes of
+/// it, and false, when `enough` says so of that.
 fn points(
     state: &State,
     (margins, reaches): ([i64; 2], [Bits; 2]),
@@ -473,26 +487,32 @@ fn points(
     let seen = (&planes(state, reaches), &globals(state, margins, reaches));
     // The bias goes from one entry to the next every two turns from 4 on.
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
-    let mean = |sum: f32, count: usize| (sum / count as f32 * POINTS) as i64;
+    let points = |output: f32| (output * POINTS) as i64;
     LASTS.with(|lasts| {
-        let (last_wide, lasts) = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
+        let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
         NET.with(|(wide, nets)| {
-            let mut sum = 0.0;
-            for (index, (net, last)) in nets.iter().zip(lasts).enumerate() {
-                sum += net.output(last, seen, (me, at));
-                if index == 0 && enough(mean(sum, 1)) {
-                    return (mean(sum, 1), false);
+            let (mut sum, mut first) = (0.0, 0.0);
+            for (index, (net, last_seen)) in nets.iter().zip(&mut last.others).enumerate() {
+                sum += net.output(last_seen, seen, (me, at));
+                if index == 0 {
+                    first = sum;
+                    if enough(points(first + last.gap)) {
+                        return (points(first + last.gap), false);
+                    }
                 }
             }
-            sum += wide.output(last_wide, seen, (me, at));
-            (mean(sum, NETS + 1), true)
+            sum += wide.output(&mut last.wide, seen, (me, at));
+            let mean = sum / (NETS + 1) as f32;
+            last.gap = mean - first;
+            (points(mean), true)
         })
     })
 }
 
-/// The points by which the first network's score must be out of the bounds of
-/// [`score_between`] for the others not to be asked.
-const SURE: i64 = 40;
+/// The points by which the first network's guess of the score must be out of
+/// the bounds of [`score_between`] for the others not to be asked: it is within
+/// 18 of the score nine times in ten, 24 nineteen in twenty.
+const SURE: i64 = 20;
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {

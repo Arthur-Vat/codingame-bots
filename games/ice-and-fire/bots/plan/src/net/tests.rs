@@ -8,7 +8,7 @@ use crate::tests::position;
 /// Forgets the positions seen, so that the next sums are made from nothing.
 fn forget() {
     LASTS.with(|lasts| {
-        lasts.borrow_mut().fill((Last::NONE, [Last::NONE; NETS]));
+        lasts.borrow_mut().fill(Lasts::NONE);
     });
     SCORES.with(|scores| scores.borrow_mut().fill((0, 0, false)));
 }
@@ -106,8 +106,9 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
     for state in games() {
         points(&state);
         LASTS.with(|lasts| {
-            let (wide, others) = &lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()];
-            let sums = others.iter().flat_map(|last| &last.sums).chain(&wide.sums);
+            let last = &lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()];
+            let others = last.others.iter().flat_map(|last| &last.sums);
+            let sums = others.chain(&last.wide.sums);
             largest = largest.max(sums.map(|sum| sum.unsigned_abs()).max().unwrap());
         });
     }
