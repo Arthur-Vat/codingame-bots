@@ -126,6 +126,9 @@ const KILLER_FIRST: bool = true;
 pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
+/// E223: plans checked at the final choice against the cuts that begin with
+/// moves; 0 checks none.
+const STEPPED: usize = 3;
 /// Most climbs in one turn: 32 before E199.
 pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
 
@@ -187,6 +190,8 @@ pub struct Thought {
     pub plans: usize,
     /// Plans whose replies were searched only for the final choice (E027).
     pub checks: usize,
+    /// Replies that begin with moves, checked at the final choice (E223).
+    pub stepped: usize,
     /// Whether the climbs ran out of first actions and were then forced to
     /// start with each of the others (E029).
     pub forced: usize,
@@ -730,6 +735,73 @@ impl Search {
             .collect()
     }
 
+    /// E223: the opponent's cuts that begin with moves, on the plan that ends
+    /// in `end`: each step of one of its units onto our land or next to it,
+    /// then all such steps together, each followed by its best cut.
+    fn stepped(&self, end: &State) -> Vec<Reply> {
+        let next = after_turn(end);
+        let mut out = Vec::new();
+        if next.outcome().is_some() {
+            return out;
+        }
+        let me = next.to_act();
+        let gold = next.gold(me);
+        let ours = next.owned(1 - me);
+        let near = (ours.neighbours() & next.map().valid).and_not(next.owned(me)) | ours;
+        let mut all = (Vec::new(), next.clone());
+        let mut add = |mut commands: Vec<Command>, state: &State, gold: i64, count: usize| {
+            let found = cuts(state, CUT_LENGTH + REPLY_CUT_EXTRA, gold, count);
+            for cut in found {
+                let size = commands.len();
+                commands.extend_from_slice(&cut.commands);
+                out.push(Reply {
+                    hash: key(&commands),
+                    commands: commands.clone(),
+                    damage: 0,
+                });
+                commands.truncate(size);
+            }
+        };
+        // The trainings that need not touch: each first, then the best cut.
+        let max = usize::from(next.league().max_level());
+        let mut left = (next.near_active(me) & near).and_not(next.owned(me));
+        for (index, enter) in next.enterable_by_level(me)[..max].iter().enumerate() {
+            let level = index as u8 + 1;
+            for cell in (left & *enter).iter() {
+                left = left.and_not(Bits::cell(cell));
+                let (x, y) = xy(cell);
+                let command = Command::Train { level, x, y };
+                let mut after = next.clone();
+                if after.apply(command) {
+                    let gold = after.gold(me);
+                    add(vec![command], &after, gold, 2);
+                }
+            }
+        }
+        for from in next.movable_units().iter() {
+            let Some((id, _)) = next.unit_at(from) else {
+                continue;
+            };
+            let mut moved = false;
+            for to in (Bits::cell(from).neighbours() & near).iter() {
+                let (x, y) = xy(to);
+                let command = Command::Move { id, x, y };
+                let mut after = next.clone();
+                if after.apply(command) {
+                    if !moved && all.1.apply(command) {
+                        moved = true;
+                        all.0.push(command);
+                    }
+                    add(vec![command], &after, gold, 1);
+                }
+            }
+        }
+        if all.0.len() > 1 {
+            add(all.0, &all.1, gold, 2);
+        }
+        out
+    }
+
     /// E220: the best of `plans` against `memory` without one of its commands,
     /// climbed on from there; the climb may not add that command first. `place`
     /// is the plan mended last (its index plus 1) and its next command to take
@@ -1265,6 +1337,33 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));
         best = pick(&scores);
+    }
+    // E223: the plan played must also stand against the cuts that begin with
+    // moves: up to [`STEPPED`] plans are checked, the best of those is kept.
+    let mut checked = vec![false; plans.len()];
+    for _ in 0..if lean.is_some() { STEPPED } else { 0 } {
+        let Some((_, index)) = best else { break };
+        if checked[index] || late() {
+            break;
+        }
+        checked[index] = true;
+        let found = search.stepped(&plans[index].end);
+        thought.stepped += found.len();
+        if let Some(own) = &mut plans[index].own {
+            own.extend(found);
+        }
+        scores[index] = Some(search.final_score(&plans[index], &memory));
+        best = pick(&scores);
+    }
+    if let Some((_, index)) = best {
+        if checked.contains(&true) && !checked[index] {
+            for (score, checked) in scores.iter_mut().zip(&checked) {
+                if !checked {
+                    *score = None;
+                }
+            }
+            best = pick(&scores);
+        }
     }
     // E152: a near tie is broken by the mean of the plans' worst replies.
     if let (Some((near, worst)), Some((top, index))) = (NEAR_TIE, best) {
