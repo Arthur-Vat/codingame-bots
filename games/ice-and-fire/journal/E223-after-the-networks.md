@@ -124,6 +124,21 @@ On 12,000 positions, a third of the units of a twin network have one value every
 The leak uses all the units and gains nothing. A larger decay does better, for another reason
 than the units: batch 6 tries more of it.
 
+## What limits the networks
+
+Each network's loss on the results, on games it was trained on and on games kept aside, against
+that of its twin of the same size trained on other games (all positions of one file of a run;
+95% intervals over the searches):
+
+| Units | On its games | On games aside | Overfit |
+|---|---|---|---|
+| 256 (tc0, tc1) | -0.0022, -0.0033 | +0.0019, 0.0000 | 0.0041 ± 0.0034, 0.0033 ± 0.0026 |
+| 128 (tc2, tc3) | -0.0013, -0.0032 | -0.0002, -0.0026 | 0.0011 ± 0.0032, 0.0006 ± 0.0024 |
+
+So 32 million positions are enough for 128 units, not for 256, whose overfit is about as large
+as what they gain over 128. That would explain why a larger weight decay and the mean of two
+networks both help. Wider networks need more games, or a stronger decay.
+
 ## Packing the networks closer
 
 A general coder packed the weights: bytes, each foreseen from the one a row before. A coder that knows the layout does better (`Writer` in the trainer's `pack.rs`, `Reader` in the bot's `net.rs`): it writes a number's count of binary digits, then the digits, and foresees the size from those of the row and of the column so far. For the same numbers, a network of 256 units with one of 128 takes 38,002 characters instead of 41,982 (-9.5%).
