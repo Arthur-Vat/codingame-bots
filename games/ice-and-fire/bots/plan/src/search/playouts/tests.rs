@@ -107,3 +107,32 @@ fn a_bank_without_an_early_position_is_refused() {
     assert!(u64::from(late.game_turn()) > LAST);
     assert!(read_starts(&bank_text(std::slice::from_ref(late))).is_err());
 }
+
+#[test]
+fn a_game_leaves_groups_of_what_its_searches_asked() {
+    let settings = Settings {
+        seed: 5,
+        tries: 60,
+        sure: 200,
+        bank: Vec::new(),
+        share: 0,
+    };
+    let records = leaves(&settings, 1 << 8, &mut Rng::new(5));
+    let (groups, []) = records.as_chunks::<GROUP>() else {
+        panic!("{} leaves", records.len());
+    };
+    assert!(groups.len() >= 10, "{} searches", groups.len());
+    for group in groups {
+        assert!(group.iter().all(|leaf| leaf.start == group[0].start));
+        assert!(group
+            .iter()
+            .all(|leaf| leaf.flags & flag::LEAF != 0 && !leaf.decided() && leaf.result == 0));
+        // Not the same one again and again.
+        assert!(group.iter().any(|leaf| leaf != &group[0]));
+    }
+    assert!(groups
+        .windows(2)
+        .all(|two| two[0][0].start < two[1][0].start));
+    // A search that nothing asked to sample leaves nothing.
+    assert!(SAMPLE.with(|cell| cell.borrow().is_none()));
+}

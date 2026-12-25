@@ -49,6 +49,16 @@ const GLOBALS: usize = 11;
 const HIDDEN: usize = 88;
 /// The same in the wide network.
 const WIDE: usize = 256;
+/// The sides from which the wide network, then the others, see a position: the
+/// side to act alone, or both, with the same weights in the first layer
+/// (E223).
+const VIEWS: [usize; 2] = [1, 1];
+/// The bitboard that shows a side what each shows the other.
+#[rustfmt::skip]
+const EXCHANGED: [usize; PLANES] = [
+    0, 3, 4, 1, 2, 8, 9, 10, 5, 6, 7, 12, 11, 14, 13, 15, 17, 16, 19, 18, 21, 20, 23, 22, 25, 24,
+    27, 26, 29, 28, 31, 30, 34, 35, 32, 33, 36, 38, 37, 42, 43, 44, 39, 40, 41, 46, 45, 48, 47, 50, 49,
+];
 /// The pairs of the second layer, whose twins have the same weights with the
 /// first layer's twins swapped.
 const DENSE: usize = 16;
@@ -78,8 +88,9 @@ const ROUND: f32 = 98_304.0;
 #[repr(align(16))]
 struct Row<const H: usize>([i16; H]);
 
-/// The weights, decoded, of a network with `H` pairs of units in its first layer.
-struct Net<const H: usize> {
+/// The weights, decoded, of a network with `H` pairs of units in its first
+/// layer, which sees positions from `V` sides.
+struct Net<const H: usize, const V: usize> {
     /// The first layer's, for each bitboard and cell: a table of 1.3 MB with
     /// 88 pairs and 3.8 MB with 256, whose reads are a good part of a score's time.
     cells: Vec<Row<H>>,
@@ -87,9 +98,9 @@ struct Net<const H: usize> {
     steps: [f32; H],
     globals: [[f32; H]; GLOBALS],
     base: [f32; H],
-    /// The second layer's of each pair of the first: those of a unit for its
-    /// own side, then for the twins'.
-    dense: [[Sums; 2]; H],
+    /// The second layer's of each pair of the first, from each side that it
+    /// sees: those of a unit for its own half, then for the twins'.
+    dense: [[[Sums; 2]; H]; V],
     dense_numbers: [Sums; GLOBALS],
     out: Sums,
     /// Added to the output, by game turn.
@@ -195,14 +206,14 @@ impl Reader {
     }
 }
 
-impl<const H: usize> Net<H> {
+impl<const H: usize, const V: usize> Net<H, V> {
     /// The next network of [`weights`], in the order its parts were packed in.
-    fn new(reader: &mut Reader) -> Net<H> {
+    fn new(reader: &mut Reader) -> Net<H, V> {
         let halvings = reader.rows(1, H);
         let ones: [f32; H] = std::array::from_fn(|i| ONE * 0.5f32.powi(halvings[i] as i32));
         let of_plane = reader.rows(PLANES * RANKS, H);
         let of_cell = reader.rows(RANKS, CELLS);
-        let mut dense = reader.rows(H, 2 * DENSE);
+        let mut dense = reader.rows(V * H, 2 * DENSE);
         for weight in &mut dense {
             *weight = (*weight * 1024.0).round() / 1024.0;
         }
@@ -230,7 +241,12 @@ impl<const H: usize> Net<H> {
             steps: ones.map(|one| 1.0 / one),
             globals: std::array::from_fn(|k| std::array::from_fn(|i| globals[k * H + i])),
             base: std::array::from_fn(|i| base[i]),
-            dense: std::array::from_fn(|k| [sums(&dense, 2 * k), sums(&dense, 2 * k + 1)]),
+            dense: std::array::from_fn(|view| {
+                std::array::from_fn(|k| {
+                    let at = 2 * (view * H + k);
+                    [sums(&dense, at), sums(&dense, at + 1)]
+                })
+            }),
             dense_numbers: std::array::from_fn(|k| sums(&dense_numbers, k)),
             out: sums(&out, 0),
             bias: std::array::from_fn(|i| bias[i]),
@@ -245,20 +261,20 @@ fn packed() -> Reader {
 
 /// The first layer's sums of a position that a network saw before.
 #[derive(Clone)]
-struct Last<const H: usize> {
+struct Last<const H: usize, const V: usize> {
     planes: [Bits; PLANES],
-    /// The units', then their twins'.
-    sums: [[i16; H]; 2],
-    /// The values of both, and what the second layer sums from them.
-    units: [[f32; H]; 2],
+    /// The units', then their twins', from each side.
+    sums: [[[i16; H]; 2]; V],
+    /// The values of all, and what the second layer sums from them.
+    units: [[[f32; H]; 2]; V],
     dense: [Sums; 2],
 }
 
-impl<const H: usize> Last<H> {
-    const NONE: Last<H> = Last {
+impl<const H: usize, const V: usize> Last<H, V> {
+    const NONE: Last<H, V> = Last {
         planes: [Bits::EMPTY; PLANES],
-        sums: [[0; H]; 2],
-        units: [[0.0; H]; 2],
+        sums: [[[0; H]; 2]; V],
+        units: [[[0.0; H]; 2]; V],
         dense: [[[0.0; 4]; DENSE / 4]; 2],
     };
 }
@@ -266,8 +282,8 @@ impl<const H: usize> Last<H> {
 /// The same for each network.
 #[derive(Clone)]
 struct Lasts {
-    wide: Last<WIDE>,
-    others: [Last<HIDDEN>; NETS],
+    wide: Last<WIDE, { VIEWS[0] }>,
+    others: [Last<HIDDEN, { VIEWS[1] }>; NETS],
     /// The mean of all the networks' outputs less that of the first one, the
     /// first two, and so on, when all were last asked: they change little
     /// between two leaves of the same reply.
@@ -291,7 +307,7 @@ const PLACES: usize = MEMORY_CAP + 1;
 const SLOTS: usize = 1 << 14;
 
 thread_local! {
-    static NET: (Net<WIDE>, [Net<HIDDEN>; NETS]) = {
+    static NET: (Net<WIDE, { VIEWS[0] }>, [Net<HIDDEN, { VIEWS[1] }>; NETS]) = {
         let mut reader = packed();
         (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
     };
@@ -463,81 +479,92 @@ fn add_input(mut sums: Sums, input: f32, row: &Sums) -> Sums {
     sums
 }
 
-impl<const H: usize> Net<H> {
+impl<const H: usize, const V: usize> Net<H, V> {
     /// The network's output for the bitboards `new` and the numbers
     /// `numbers`, from the position `last`, which becomes this one. `at` is
     /// the place of the turn in the bias.
     fn output(
         &self,
-        last: &mut Last<H>,
+        last: &mut Last<H, V>,
         (new, numbers): (&[Bits; PLANES], &[f32; GLOBALS]),
         (me, at): (usize, f32),
     ) -> f32 {
-        // Seat 1 sees the map from the other corner.
-        let turned = if me == 1 { CELLS - 1 } else { 0 };
-        let seen = |cell: usize| turned.abs_diff(cell);
-        // Copies that the compiler keeps in registers.
-        let [mut one, mut other] = last.sums;
-        for ((old, new), rows) in last
-            .planes
-            .iter()
-            .zip(new)
-            .zip(self.cells.chunks_exact(CELLS))
-        {
-            for_each(new.and_not(*old), |cell| {
-                let cell = seen(cell);
-                for (sum, weight) in one.iter_mut().zip(&rows[cell].0) {
-                    *sum = sum.wrapping_add(*weight);
-                }
-                for (sum, weight) in other.iter_mut().zip(&rows[mirror(cell)].0) {
-                    *sum = sum.wrapping_add(*weight);
-                }
-            });
-            for_each(old.and_not(*new), |cell| {
-                let cell = seen(cell);
-                for (sum, weight) in one.iter_mut().zip(&rows[cell].0) {
-                    *sum = sum.wrapping_sub(*weight);
-                }
-                for (sum, weight) in other.iter_mut().zip(&rows[mirror(cell)].0) {
-                    *sum = sum.wrapping_sub(*weight);
-                }
-            });
-        }
-        last.sums = [one, other];
-        last.planes = *new;
-        let mut base = self.base;
-        for (number, row) in numbers.iter().zip(&self.globals) {
-            for (unit, weight) in base.iter_mut().zip(row) {
-                *unit += number * weight;
-            }
-        }
         let mut shared: Sums = [[0.0; 4]; DENSE / 4];
         for (number, row) in numbers.iter().zip(&self.dense_numbers) {
             shared = add_input(shared, *number, row);
         }
-        // The second layer's units, then their twins, change with those of the
-        // first, few of which do: most stay at 0 or 1.
-        for side in 0..2 {
-            let units: [f32; H] = std::array::from_fn(|i| {
-                let unit = f32::from(last.sums[side][i]) * self.steps[i] + base[i];
-                unit.clamp(0.0, 1.0) + ROUND - ROUND
-            });
-            let [mut own, mut twins] = [last.dense[side], last.dense[1 - side]];
-            let four = units.as_chunks::<4>().0.iter();
-            for (at, (new, old)) in four.zip(last.units[side].as_chunks::<4>().0).enumerate() {
-                if new.map(f32::to_bits) != old.map(f32::to_bits) {
-                    for i in 0..4 {
-                        let [same, across] = &self.dense[4 * at + i];
-                        if new[i] != old[i] {
-                            own = add_input(own, new[i] - old[i], same);
-                            twins = add_input(twins, new[i] - old[i], across);
+        for view in 0..V {
+            // Seat 1 sees the map from the other corner.
+            let turned = if (me == 1) != (view == 1) {
+                CELLS - 1
+            } else {
+                0
+            };
+            let seen = |cell: usize| turned.abs_diff(cell);
+            // Copies that the compiler keeps in registers.
+            let [mut one, mut other] = last.sums[view];
+            for (plane, (old, new)) in last.planes.iter().zip(new).enumerate() {
+                let plane = if view == 1 { EXCHANGED[plane] } else { plane };
+                let rows = &self.cells[plane * CELLS..][..CELLS];
+                for_each(new.and_not(*old), |cell| {
+                    let cell = seen(cell);
+                    for (sum, weight) in one.iter_mut().zip(&rows[cell].0) {
+                        *sum = sum.wrapping_add(*weight);
+                    }
+                    for (sum, weight) in other.iter_mut().zip(&rows[mirror(cell)].0) {
+                        *sum = sum.wrapping_add(*weight);
+                    }
+                });
+                for_each(old.and_not(*new), |cell| {
+                    let cell = seen(cell);
+                    for (sum, weight) in one.iter_mut().zip(&rows[cell].0) {
+                        *sum = sum.wrapping_sub(*weight);
+                    }
+                    for (sum, weight) in other.iter_mut().zip(&rows[mirror(cell)].0) {
+                        *sum = sum.wrapping_sub(*weight);
+                    }
+                });
+            }
+            last.sums[view] = [one, other];
+            let mut numbers = *numbers;
+            if view == 1 {
+                for (ours, theirs) in [(0, 1), (2, 3), (7, 8), (9, 10)] {
+                    numbers.swap(ours, theirs);
+                }
+                numbers[5] = 1.0 - numbers[5];
+            }
+            let mut base = self.base;
+            for (number, row) in numbers.iter().zip(&self.globals) {
+                for (unit, weight) in base.iter_mut().zip(row) {
+                    *unit += number * weight;
+                }
+            }
+            // The second layer's units, then their twins, change with those of the
+            // first, few of which do: most stay at 0 or 1.
+            for side in 0..2 {
+                let units: [f32; H] = std::array::from_fn(|i| {
+                    let unit = f32::from(last.sums[view][side][i]) * self.steps[i] + base[i];
+                    unit.clamp(0.0, 1.0) + ROUND - ROUND
+                });
+                let [mut own, mut twins] = [last.dense[side], last.dense[1 - side]];
+                let four = units.as_chunks::<4>().0.iter();
+                let old = last.units[view][side].as_chunks::<4>().0;
+                for (at, (new, old)) in four.zip(old).enumerate() {
+                    if new.map(f32::to_bits) != old.map(f32::to_bits) {
+                        for i in 0..4 {
+                            let [same, across] = &self.dense[view][4 * at + i];
+                            if new[i] != old[i] {
+                                own = add_input(own, new[i] - old[i], same);
+                                twins = add_input(twins, new[i] - old[i], across);
+                            }
                         }
                     }
                 }
+                (last.dense[side], last.dense[1 - side]) = (own, twins);
+                last.units[view][side] = units;
             }
-            (last.dense[side], last.dense[1 - side]) = (own, twins);
-            last.units[side] = units;
         }
+        last.planes = *new;
         let mut output = 0f32;
         for units in &last.dense {
             for ((four, given), weights) in units.iter().zip(&shared).zip(&self.out) {
