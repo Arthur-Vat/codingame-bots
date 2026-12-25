@@ -503,6 +503,14 @@ The mean of thirteen networks of the last batches has an error of 0.4509 and 0.4
 networks, or longer training of this design on these games, can give a few points at most: what is missing for +80 must come
 from the search.
 
+**Two things still untried** (2026-12-25), while the search's variants play. *One network of 512 units, trained in full:* the
+only long training of that size (55,000 steps, taught by 16 networks) had an error of 0.4532 and 0.4540, against 0.4520 and
+0.4515 for tf6, of 256 units. Three full trainings differ in one thing at a time: the decay (0.1 or 0.03, since the size already
+overfits) and the games (`e223-twins13.txt`). *Labels that take a share of the later turns:* a position learns its search's score,
+which is biased, and its game's result, which is mostly luck. The scores of the next turns of the same playout lie between
+the two (`--later`, `e223-twins14.txt`): shares of 0.4 and 0.7, with teachers and without, each beside a training that
+differs in nothing else.
+
 ## The look-ahead spends its time on the leading plan
 
 The deep step gives the same time to every leaf: six plans, the two worst replies to each. A plan's value is its worst leaf, so once a
@@ -510,13 +518,16 @@ plan is below the best one its other leaf tells nothing. Now each plan has its w
 always the next worst reply to the plan that leads. And 400 ms more for the deep step were worth +41.5. Five variants
 on d0:
 
-| Variant | Plans | Leaves beside the first of each | A leaf starts from the plan of the nearest leaf before |
-|---|---|---|---|
-| h0 | 6 | 6 (the same time per leaf as before) | no |
-| h1 | 6 | 2 (half as much time again per leaf) | no |
-| h2 | 6 | 6 | yes |
-| h3 | 6 | 2 | yes |
-| h4 | 10 | 4 | no |
+| Variant | Plans | Leaves beside the first of each | A leaf starts from the plan of the nearest leaf before | Elo over d0, 2,000 pairs |
+|---|---|---|---|---|
+| h0 | 6 | 6 (the same time per leaf as before) | no | +2.6 [-7.2, +12.4] |
+| h1 | 6 | 2 (half as much time again per leaf) | no | -2.8 [-12.5, +7.0] |
+| h2 | 6 | 6 | yes | -4.2 [-14.0, +5.6] |
+| h3 | 6 | 2 | yes | -3.0 [-12.8, +6.9] |
+| h4 | 10 | 4 | no | -4.7 [-14.5, +5.1] |
+
+None gains (run 51799535768, no fault of theirs): the order in which the leaves are searched, and how many there are, is not what
+the deep step lacks.
 
 ## Where the machines' time goes
 
