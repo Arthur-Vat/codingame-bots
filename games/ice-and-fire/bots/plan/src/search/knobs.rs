@@ -435,7 +435,15 @@ fn chosen(number: u64, seed: u64, judge: f64) -> String {
             for (rank, choice) in choices.iter().enumerate() {
                 let mut next = state.clone();
                 next.play_turn(&choice.commands);
-                let values = [false, true].map(|again| judged(&next, me, again, judge));
+                // Two judges: the means of three games of 12 half-turns each,
+                // or two searches of `judge` ms.
+                let values = [false, true].map(|again| {
+                    if judge > 0.0 {
+                        return judged(&next, me, again, judge);
+                    }
+                    let first = if again { 3 } else { 0 };
+                    (first..first + 3).map(|i| played_out(&next, me, 12, 6.0, i)).sum::<f64>() / 3.0
+                });
                 let count = |wanted: fn(&Command) -> bool| {
                     choice.commands.iter().filter(|command| wanted(command)).count()
                 };
