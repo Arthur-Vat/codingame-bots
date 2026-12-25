@@ -701,3 +701,12 @@ k2 (i2's look-ahead, d0's networks, about 7% faster) over `ice-and-fire-v051`, 4
 **+61.9 [+54.4, +69.5]**. d0 had +62.7 [+55.1, +70.3] on other maps, and i2 +9.1 [+2.2, +16.1] over d0. The three figures agree within chance, but
 the +9 does not show against the release: put together, they place k2 near +65, some 15 Elo short of the goal of +80.
 A gain over our own last variant is from now on not counted until it shows against the release (E209 found the same).
+
+## Predicting the land beside the score
+
+More speed with the same answers has little left: of the network's 11 numbers 2.5 change from one evaluation to the next, and keeping the others' share
+would save some 2% of the time. The judgement is what limits the bot, and thirteen networks together are hardly better than two, so more
+of the same training will not help it. *Tried now:* a second output, only while training (`--land SHARE`), predicts from the first layer how much of each
+area of 3 by 3 cells the side to act wins or loses within 3 turns, read from the later positions of the same playout. The game's result
+says little of a position (one bit, mostly luck); this says 16 things of it, of what the features should see. The network in the bot keeps its
+size and its time. Batch 15 (`e223-twins15.txt`): shares 3 and 10, each beside the two controls of batch 14.
