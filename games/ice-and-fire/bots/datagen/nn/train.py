@@ -185,7 +185,10 @@ def net(P, f, o):
         N, NP, _ = f['b'].shape
         z = f['b'].astype(jnp.float32).reshape(-1, 144) @ P['B'][ORB]
         h = f['g'] @ P['gw'] + P['hb'] + z.reshape(N, -1) @ P['V'].reshape(-1, P['V'].shape[-1])
-        q = jnp.concatenate([units(h, o['act']), f['g']], 1)
+        u = units(h, o['act'])
+        # dp: the share of the first layer's units left out at random at each training step, the others counting for them.
+        if 'dk' in f: u = u * jax.random.bernoulli(f['dk'], 1 - o['dp'], u.shape) / (1 - o['dp'])
+        q = jnp.concatenate([u, f['g']], 1)
         if P['d1'].ndim == 2:
             k = jnp.searchsorted(jnp.array(EDGES[o['bk']] + [1000]), f['s'], side='right')
             a = jax.nn.relu(jnp.einsum('nq,nqd->nd', q, P['d0'][k]) + P['b0'][k]) if o['bk'] > 1 else jax.nn.relu(q @ P['d0'][0] + P['b0'][0])
@@ -206,7 +209,7 @@ def net(P, f, o):
 def main():
     global rng
     paths = sys.argv[1].split(','); name = sys.argv[2]
-    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., up=1., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, ema=0., he=0., lrend=0., teach='', tw=1., th=0., sets='own+units+build+reach+strong+guard+front+tips+work')
+    o = dict(arch='emb', h=32, d=16, l=4, steps=3000, b=1024, lr=2e-3, pos=1, pat=1, exp=1, ev=1, lam=0., lo=6, minutes=100., seed=0, out='.', wd=1e-4, test=60000, pool=24., tgt='score', tau=3., gmask='', init='', act='crelu', bk=1, e2=0, drop=0, over=1., side=0, rt=0., up=1., td=0, rhi=10, rk=1., hi=999, grp=0., r=6, ema=0., he=0., lrend=0., teach='', tw=1., th=0., dp=0., sets='own+units+build+reach+strong+guard+front+tips+work')
     for a in sys.argv[3:]:
         k, v = a.split('='); o[k] = type(o[k])(v) if not isinstance(o[k], str) else v
     rng = np.random.default_rng(o['seed']); o['gm'] = np.ones(G, np.float32)
@@ -237,7 +240,7 @@ def main():
     # mean score is the target of every position, tw times, beside the other losses (rt, rk); th: the share of the
     # hand-made evaluation added to that target.
     masters = [({k: jnp.array(v, jnp.float32) for k, v in np.load(a.split(':')[0]).items()}, float((a.split(':') + ['0'])[1])) for a in o['teach'].split('+') if a]
-    def master(f): return sum(net(M, f, dict(o, he=0.)) + h * f['ev'] for M, h in masters) / len(masters) + o['th'] * f['ev']
+    def master(f): return sum(net(M, {k: v for k, v in f.items() if k != 'dk'}, dict(o, he=0.)) + h * f['ev'] for M, h in masters) / len(masters) + o['th'] * f['ev']
     def loss(P, f):
         z = net(P, f, o); y = f['y']
         if masters:
@@ -357,7 +360,9 @@ def main():
     t = time.time(); av = None; mean = P if o['ema'] else None
     blend = jax.jit(lambda a, b: jax.tree.map(lambda x, y: o['ema'] * x + (1 - o['ema']) * y, a, b))
     for i in range(o['steps']):
-        P, st, l = step(P, st, q.get()); l = float(l); av = l if av is None else .995 * av + .005 * l
+        f = q.get()
+        if o['dp']: f = dict(f, dk=jax.random.fold_in(jax.random.PRNGKey(o['seed'] + 7), i))
+        P, st, l = step(P, st, f); l = float(l); av = l if av is None else .995 * av + .005 * l
         late = time.time() - t > o['minutes'] * 60
         if o['ema']: mean = blend(mean, P)
         if (i + 1) % max(1, o['steps'] // 5) == 0 or late: print(name, i + 1, f'{time.time() - t:.0f}s train {av:.4f} test', test() + (within() if grouped else '') + (results() if o['rt'] or o['rhi'] != 10 else ''), flush=True)
