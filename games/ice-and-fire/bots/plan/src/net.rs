@@ -297,6 +297,8 @@ thread_local! {
         (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
     };
     static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);
+    /// Whether the first networks alone are asked.
+    pub static ONLY: Cell<bool> = const { Cell::new(false) };
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
     /// Scores by the [`mark`] of the position, one entry a slot, and whether
     /// all the networks were asked.
@@ -642,6 +644,9 @@ fn points(
                 if enough(guess, knob!("sure", "in_sure")) {
                     return (guess, false);
                 }
+            }
+            if ONLY.with(Cell::get) {
+                return (points(means[NETS - 1] + last.gaps[NETS - 1]), true);
             }
             sum += wide.output(&mut last.wide, seen, (me, at));
             let mean = sum / (NETS + 1) as f32;

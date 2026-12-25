@@ -1076,39 +1076,46 @@ impl Search {
         let mut sums: Vec<f64> = candidates.iter().map(|&index| prior(index)).collect();
         // What each search of these games found, by half-turn, for the later ones.
         let mut found: Vec<(u32, State, Start)> = Vec::new();
-        let mut left = (games * candidates.len()) as u32 * (turns + 1);
         for game in 0..games {
+            // The plans still compared; each half-turn of all, then the next.
+            let mut alive = vec![true; candidates.len()];
+            let mut lines: Vec<(State, i64, i64, bool)> = candidates
+                .iter()
+                .map(|&index| (after_turn(&plans[index].end), 0, 0, false))
+                .collect();
+            let whole = |rounds: u32| rounds * candidates.len() as u32 * (turns + 1);
             let room = hard.map(|hard| hard.saturating_duration_since(Instant::now()));
-            if room.is_some_and(|room| room < least * left / (games - game) as u32) {
+            if room.is_some_and(|room| room < least * whole(1)) {
                 break;
             }
-            for (rank, &index) in candidates.iter().enumerate() {
-                let mut state = after_turn(&plans[index].end);
-                let (mut score, mut before) = (0, 0);
-                for turn in 0..=turns {
-                    match state.outcome() {
-                        Some(Outcome::Win(winner)) => {
-                            score = if winner == self.me { WIN } else { -WIN };
-                        }
-                        Some(Outcome::Draw) => score = 0,
-                        None => {}
+            for turn in 0..=turns {
+                for rank in 0..candidates.len() {
+                    let (state, score, before, over) = &mut lines[rank];
+                    if !alive[rank] || *over {
+                        continue;
                     }
-                    if state.outcome().is_some() {
-                        before = score;
-                    }
-                    if state.outcome().is_some() || score.abs() >= WIN / 4 {
-                        left -= turns + 1 - turn;
-                        break;
+                    let ended = match state.outcome() {
+                        Some(Outcome::Win(winner)) => Some(if winner == self.me { WIN } else { -WIN }),
+                        Some(Outcome::Draw) => Some(0),
+                        None => (score.abs() >= WIN / 4).then_some(*score),
+                    };
+                    if let Some(value) = ended {
+                        (*score, *before, *over) = (value, value, true);
+                        continue;
                     }
                     let now = Instant::now();
-                    let more = if turn == 0 { knob!("on_first") } else { 100 } as f64 / 100.0;
-                    let share = hard.map(|hard| {
-                        let left = f64::from(left) - 1.0 + more;
-                        hard.saturating_duration_since(now).div_f64(left)
-                    });
-                    left -= 1;
+                    let weight = |turn: u32| if turn == 0 { knob!("on_first") } else { 100 } as f64;
+                    // The searches left: of this half-turn, then of the next.
+                    let here = (rank..alive.len()).filter(|&rank| alive[rank]).count() as f64;
+                    let all = alive.iter().filter(|&&alive| alive).count() as f64;
+                    let next: f64 = (turn + 1..=turns).map(weight).sum::<f64>() * all;
+                    let later = (games - game - 1) as f64
+                        * candidates.len() as f64
+                        * (0..=turns).map(weight).sum::<f64>();
+                    let part = weight(turn) / (weight(turn) * here + next + later);
+                    let share = hard.map(|hard| hard.saturating_duration_since(now).mul_f64(part));
                     let limit = Limit {
-                        soft: share.map(|share| now + share.mul_f64(0.6)),
+                        soft: share.map(|share| now + share.mul_f64(knob!("in_soft") as f64 / 100.0)),
                         hard: share.map(|share| now + share),
                         max_evals: if share.is_some() {
                             u64::MAX
@@ -1117,34 +1124,50 @@ impl Search {
                         },
                     };
                     let mut start = Start::default();
-                    let own = plans[index].own.iter().flatten();
+                    let own = plans[candidates[rank]].own.iter().flatten();
                     let mut own: Vec<&Reply> = own.collect();
                     own.sort_by_key(|reply| reply.damage);
                     if turn == 0 && game < own.len() {
                         start.commands.clone_from(&own[game].commands);
                     }
-                    let near = found.iter().filter(|(depth, ..)| *depth == turn && knob!("on_seed") > 0);
-                    if let Some((_, _, near)) = near.min_by_key(|(_, other, _)| apart(other, &state))
-                    {
+                    let near = found.iter().filter(|(depth, ..)| *depth == turn);
+                    if let Some((_, _, near)) = near.min_by_key(|(_, other, _)| apart(other, state)) {
                         if start.commands.is_empty() {
                             start.commands.clone_from(&near.commands);
                         }
                         start.memory.clone_from(&near.memory);
                     }
-                    let thought = think_in(&state, limit, None, &mut start);
+                    let thought = think_in(state, limit, None, &mut start);
                     let ours = state.to_act() == self.me;
                     found.push((turn, state.clone(), start));
                     let value = thought.score.unwrap_or(0);
-                    before = score;
-                    score = if ours { value } else { -value };
+                    *before = *score;
+                    *score = if ours { value } else { -value };
                     if turn < turns {
                         state.apply_and_end_turn(&thought.commands);
                     }
                 }
+                // A plan far behind after this half-turn is left there.
+                if turn < turns && games == 1 {
+                    let worth: Vec<f64> = (0..lines.len()).map(|rank| chance(lines[rank].1) + sums[rank]).collect();
+                    let top = (0..worth.len()).filter(|&rank| alive[rank]).map(|rank| worth[rank]).fold(0.0, f64::max);
+                    for rank in 0..alive.len() {
+                        if top - worth[rank] > knob!("on_drop") as f64 / 100.0 {
+                            alive[rank] = false;
+                        }
+                    }
+                }
+            }
+            for rank in 0..candidates.len() {
                 let half = knob!("on_mean") as f64 / 100.0;
+                let (_, score, before, _) = lines[rank];
                 sums[rank] += chance(score) * (1.0 - half) + half * chance(before);
+                if !alive[rank] {
+                    sums[rank] = -1.0;
+                }
             }
         }
+        sums[0] += knob!("on_stay") as f64 / 1000.0;
         let mut best = 0;
         for rank in 1..sums.len() {
             if sums[rank] > sums[best] {
@@ -1282,6 +1305,7 @@ pub fn think(state: &State, limit: Limit) -> Thought {
 /// searches, never recursive.
 fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) -> Thought {
     INNER.with(|inner| inner.set(lean.is_none()));
+    net::ONLY.with(|only| only.set(lean.is_none() && knob!("on_only") > 0));
     let me = state.to_act();
     let mut thought = Thought::default();
     if state.outcome().is_some() {
