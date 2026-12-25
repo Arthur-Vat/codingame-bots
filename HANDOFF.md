@@ -7,7 +7,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 ## Waiting for the owner
 
 - **2026-12-09, the [project audit](https://claude.ai/artifact/XAkxQePrNWDfHG2sXJ9GbK)'s section "Decisions for the owner":** the goal measure, the target and the cap on tweaks were never decided; its main finding: the SPRTs' gains do not show in the gap to zasmu on CodinGame.
-- **Merge #533** (head 7e85496e6: 8,396 characters less, the same moves as v050), asked 2026-12-25.
+- **The daily collection's opponent** (ADR 0061: zasmu until the owner switches it back): zasmu is now behind us, `testing_llm` first; asked 2026-12-25.
 
 ## In progress
 
@@ -41,6 +41,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 - **Paused by the owner, not to resume without them:** the position bank and its labelling page (2026-12-13, #475 to #480 closed); cell values (2026-11-27, E090 to E094 lost); E077, parked (#383).
 - **Asked and never answered:** E080's turn-1 front goals (its entry is only on its archived branch, `claude/ice-and-fire-e080-opening-roles`); a term for mine spots (2026-11-26).
 - **Tried without gain, not in the journal** (December, on v042; numbers in the longest version): playing distant units apart, climbs without the confirming pass. Constants tuned around v045 look spent (E190, E192, E193, E195).
+- **CodinGame's top, 2026-12-25:** the owner notes that we are now better than zasmu and that someone new released a very strong bot: `testing_llm`, 37.46 against our 36.72; v050 won 12 of 22 against it. It plays much like us (E222's entry).
 - **zasmu:** observed tower data is biased (the owner): no causal conclusion from it.
 - **Branches:** finished ones are in `claude/archive` (ADR 0065); `git log --grep='archive <branch>' origin/claude/archive` finds one.
 - **Weekly league pull request:** scheduled task trig_01RsVuLPUe8dmAx2kpEFVA3x, Thursdays 06:00 UTC, wakes session_014KgfM5m6dDdZ6PAX8ZHZW1: do not archive that session.
