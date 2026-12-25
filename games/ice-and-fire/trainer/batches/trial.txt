@@ -1,0 +1,2 @@
+runs=51744965963 --steps 3000 --batch 1024 --rate 0.0015 --mean 0.99
+runs=51744965963 --units 128 --steps 500 --seed 2
