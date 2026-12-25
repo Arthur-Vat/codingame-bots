@@ -7,12 +7,12 @@ hypothesis: "One large network, trained in full with a strong decay and asked on
 short: "A network of 512 units that tells the two flanks apart, asked only when a small one is not sure, beats `ice-and-fire-v051`"
 change: "Networks of pairs of units, one of which sees the mirrored map: wb1 (256 units, taught) asked first, then q53 (512 units); the look-ahead spends its time on the leading plan; faster engine and cut finder; 13,680 characters less than v051."
 release: ice-and-fire-v052
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +75.0 [+48.5, +102.4]
+pairs: 320
+full_time: +75.0 [+48.5, +102.4]
 screening: "p3b +98.4 [+90.7, +106.3] over 4,000 pairs; then p3, the same answers, +93.9 [+88.5, +99.4] over 8,000 (judgement)"
-decision: pending
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -817,6 +817,7 @@ p2, with the same large network as p3b after tf6 in place of wb1, had +72.2 [+61
 the same time.
 
 **Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51821880646): p3 has **+93.9 [+88.5, +99.4]** over v051, no fault in 16,000 games. The goal was +80.
+The SPRT accepts it at +75.0 [+48.5, +102.4] over 320 pairs, no fault (run 51824472171).
 
 In p3, wb1's guess is within 11 points of the score nine times in ten, and within 16 nineteen times in twenty.
 
