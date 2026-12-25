@@ -122,7 +122,34 @@ On 12,000 positions, a third of the units of a twin network have one value every
 | weight decay 0.01 in place of 0.0001 | 0.4593, 0.4601 | 23 |
 
 The leak uses all the units and gains nothing. A larger decay does better, for another reason
-than the units: batch 6 tries more of it.
+than the units.
+
+## Taught networks and pruned pairs
+
+Bots with the networks packed closer, the second layer changed only where needed, and only the
+useful pairs of units kept (run 51774075635, 2,000 pairs each, no fault):
+
+| Variant | Networks | Elo over v051 [95%] | Error | Characters |
+|---|---|---|---|---|
+| z2 | 256 taught, 256 | **+16.5 [+6.1, +26.9]** | 0.4556, 0.4557 | 92,282 |
+| z3 | 256, 128, 128 | +11.3 [+0.7, +21.9] | 0.4551, 0.4551 | 96,442 |
+| t5 | 256 taught, alone | +8.3 [-2.0, +18.7] | 0.4585, 0.4592 | 74,874 |
+| z1 | 256, 256 | +1.0 [-9.2, +11.3] | 0.4541, 0.4540 | 96,122 |
+
+The taught one learned the mean of ten networks and no results. Alone it is level with v051,
+where a network of its size that learned from games lost 36.8; its search is about 5% faster,
+which explains 2 or 3 of these points. The pair with the lowest error is the weakest of the
+four. **So far, teaching a wide network is worth more than a lower error.** Next (u0 to u3):
+taught networks alone, by two and by three.
+
+**A larger weight decay** lowers the error much, in trainings of 27,500 steps:
+
+| Weight decay | 0.0001 | 0.01 | 0.03 | 0.1 |
+|---|---|---|---|---|
+| 128 units | 0.4611, 0.4617 | 0.4593, 0.4601 | 0.4574, 0.4592 | 0.4576, 0.4582 |
+| 256 units | 0.4589, 0.4596 | 0.4567, 0.4575 | 0.4555, 0.4555 | |
+
+At 0.03 a short training equals a full one at 0.0001 (0.4562 and 0.4565 with 256 units).
 
 ## What limits the networks
 
