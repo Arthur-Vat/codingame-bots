@@ -69,6 +69,14 @@ the room that 64 took (30,280 numbers against 29,955). Branch
 (a test). With three networks, a search of 600 tries takes 16% more instructions than
 v051's, on 16 positions.
 
+## Packing the networks closer
+
+A general coder packed the weights: bytes, each foreseen from the one a row before. A coder that knows the layout does better (`Writer` in the trainer's `pack.rs`, `Reader` in the bot's `net.rs`): it writes a number's count of binary digits, then the digits, and foresees the size from those of the row and of the column so far. For the same numbers, a network of 256 units with one of 128 takes 38,002 characters instead of 41,982 (-9.5%).
+
+The rounding was also finer than needed: the error (`near2`, sets n0 and n40) stays 0.4589 and 0.4596 from a step of 0.0025 to one of 0.008, is 0.4589 and 0.4597 at 0.012, and 0.4592 and 0.4601 at 0.024. This part loses digits: only games can tell what it costs. With both, the two networks take 32,434 characters at 0.008 and 29,234 at 0.012, and a third of 128 units fits in the file: 98,761 characters.
+
+A test of the bot also found that the sum of a unit of the network of 256 comes to 30,260 on its games, of the 32,767 that 16 bits hold, and 35,235 on other positions: past the end it would wrap and misjudge the position. The packer now gives such a unit larger steps.
+
 ## The games that v051 did not win
 
 Of its 160 ranking games v051 lost 38, 37 of them to the four strongest. Read with v050's
