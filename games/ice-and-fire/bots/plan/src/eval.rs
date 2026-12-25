@@ -1586,7 +1586,7 @@ struct Seen {
     parts: [[i64; 5]; 2],
 }
 
-/// E220: [`eval`] of a game that goes on, without its two threats on the HQs,
+/// E220: `whole::eval` of a game that goes on, without its two threats on the HQs,
 /// from the margins and the reaches of both sides, `seat`'s first, found by
 /// the network ([`crate::net::score`], which adds the threats itself).
 pub(crate) fn eval_beside(
