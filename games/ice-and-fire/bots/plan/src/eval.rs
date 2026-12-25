@@ -1766,7 +1766,14 @@ pub(crate) fn eval_beside(
 fn beside_terms(state: &State, seat: usize, seen: &Seen) -> i64 {
     let &Seen { margins, reaches, movers, counts, parts } = seen;
     let w = &WEIGHTS;
-    let k = |i: usize| crate::search::knob(40 + i);
+    // Knob 70: 1 drops the terms that earned nothing (round 3), 2 keeps only gold, income, cells,
+    // units, pressure and the middle band.
+    let without: &[usize] = match crate::search::knob(70) {
+        0 => &[],
+        1 => &[4, 6, 7, 8, 10, 12, 15, 16, 18],
+        _ => &[4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+    };
+    let k = |i: usize| if without.contains(&i) { 0 } else { crate::search::knob(40 + i) };
     let mut score = 0;
     for i in 0..5 {
         score += (parts[0][i] - parts[1][i]) * w[i] * k(i) / 10_000;

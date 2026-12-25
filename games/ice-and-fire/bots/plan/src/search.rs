@@ -74,11 +74,12 @@ mod steer;
 /// in %, at which the main search stops (93: as v049); 65 the mended climbs of each plan's reply;
 /// 66 the time of a turn, in %; 67 the whole turns both sides play out after each leaf of the deep
 /// step, where the time left allows it, 68 up to this game turn; 69 the deep step's candidates
-/// up to that turn (0: as in the others).
-pub const KNOBS_IN_ALL: usize = 70;
+/// up to that turn (0: as in the others); 70 the terms of the hand-made evaluation left out
+/// ([`crate::eval::eval_beside`]).
+pub const KNOBS_IN_ALL: usize = 71;
 pub const DEFAULTS: [i64; KNOBS_IN_ALL] = [12, 56, 25, 7, 30, 3, 2, 300, 2, 7, 8, 4, 7, 3, 2, 1000, 4, 1, 1 << 40, 99,
     40, 2, 1, 2, 0, 0, 1, 0, 100, 0, 8, 0, 2, 100, 0, 1, 0, 0, 0, 0,
-    100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 100, 0, 0, 0, 93, 0, 100, 0, 99, 0];
+    100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 0, 100, 0, 0, 0, 93, 0, 100, 0, 99, 0, 0];
 thread_local! {
     /// The deep steps played with 0, 1, 2... turns played out after their leaves.
     pub static LINES: Cell<[u64; 8]> = const { Cell::new([0; 8]) };
@@ -88,7 +89,7 @@ thread_local! {
 #[allow(dead_code)]
 pub fn set_knobs(knobs: [i64; KNOBS_IN_ALL]) {
     KNOBS.with(|k| k.set(knobs));
-    let mark = [15, 20, 35].into_iter().chain(40..61).fold(7u64, |h, i| (h ^ knobs[i] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15).rotate_left(23));
+    let mark = [15, 20, 35, 70].into_iter().chain(40..61).fold(7u64, |h, i| (h ^ knobs[i] as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15).rotate_left(23));
     MARK.with(|m| m.set(mark));
 }
 /// The settings that a score kept in a cache depends on.
