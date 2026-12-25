@@ -1,7 +1,7 @@
 //! Rounds networks and packs them as the bot's module `net/weights.rs`.
 //!
 //! Each network's parts follow one another as the bot's `Net::new` reads
-//! them: the first layer's factors by bitboard and rank, the cells' factors by
+//! them: how often the steps of each unit's sum are halved, the first layer's factors by bitboard and rank, the cells' factors by
 //! rank, the second layer's for the units then for the numbers, the first
 //! layer's weights of the numbers, its bias, the output's weights and its bias.
 //! Twins share their rows. A part is the number of binary digits kept after
@@ -136,16 +136,28 @@ struct Sizes {
     sums: Vec<f32>,
     dense: Vec<f32>,
     numbers: Vec<f32>,
+    /// The largest sum of each unit over the bitboards, not a mean.
+    largest: Vec<f32>,
 }
 
 fn sizes(net: &Weights, records: &[Record]) -> Sizes {
     let pairs = net.units / 2;
     let mut sums = vec![0f64; PLANES * RANKS];
     let mut dense = vec![0f64; pairs + GLOBALS];
+    let mut largest = vec![0f32; pairs];
     for record in records {
         with_units!(net.units, H => {
             let pass = forward::<H>(&net.values, record);
             for side in 0..2 {
+                let mut units = vec![0f32; pairs];
+                for (x, row) in pass.sums(side).zip(net.values.chunks_exact(pairs)) {
+                    for (unit, weight) in units.iter_mut().zip(row) {
+                        *unit += x * weight;
+                    }
+                }
+                for (largest, unit) in largest.iter_mut().zip(units) {
+                    *largest = largest.max(unit.abs());
+                }
                 for (sum, x) in sums.iter_mut().zip(pass.sums(side)) {
                     *sum += f64::from(x).powi(2) / 2.0;
                 }
@@ -166,6 +178,7 @@ fn sizes(net: &Weights, records: &[Record]) -> Sizes {
         sums: root(sums),
         numbers: dense[pairs..].to_vec(),
         dense,
+        largest,
     }
 }
 
@@ -237,6 +250,14 @@ pub fn write(
     }
     let of = |sizes: &[f32]| -> Vec<u8> { sizes.iter().map(|&size| digits(size, step)).collect() };
     let ranks = weight.map(|sum| digits((8.0 * sum).sqrt(), step));
+    // A sum of 16 bits holds 128 at 256 steps for 1, the bot's scale: a unit that
+    // could go past a third of it gets half the steps, or fewer.
+    let halvings: Vec<i32> = sizes
+        .largest
+        .iter()
+        .map(|largest| (largest / 40.0).max(1.0).log2().ceil() as i32)
+        .collect();
+    out.rows(&[0], &halvings, pairs);
     let values = &mut net.values;
     part(
         &mut values[shape.planes..shape.numbers],

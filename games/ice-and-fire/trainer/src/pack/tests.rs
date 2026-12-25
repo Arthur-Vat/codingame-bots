@@ -125,6 +125,8 @@ fn the_module_holds_the_rounded_networks() {
     for net in &rounded {
         let (pairs, shape) = (net.units / 2, Shape::new(net.units / 2));
         let expect = |from: usize, to: usize| net.values[from..to].to_vec();
+        let halvings = reader.rows(1, pairs);
+        assert!(halvings.iter().all(|x| (0.0..8.0).contains(x)));
         assert_eq!(reader.rows(PLANES * RANKS, pairs), expect(0, shape.numbers));
         let cells = reader.rows(RANKS, CELLS);
         for (i, x) in expect(shape.cells, shape.dense).into_iter().enumerate() {

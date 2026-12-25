@@ -54,10 +54,9 @@ const DENSE: usize = 16;
 /// The parts of a cell's weights: a weight is the sum over them of a factor
 /// of the cell times a factor of the bitboard and the unit.
 const RANKS: usize = 8;
-/// 1 in the fixed point of the first layer's sums. The largest seen is
-/// 20,385 of the 32,767 that 16 bits hold, in the wide network at turn 30 of
-/// a game of the search; 6,200 in the others (E222). A sum past the end
-/// would wrap and misjudge its position.
+/// 1 in the fixed point of the first layer's sums, for most units. The packer
+/// halves it, once or more, for a unit whose sum would come near the ends of
+/// 16 bits, past which it would wrap and misjudge its position (E223).
 const ONE: f32 = 256.0;
 /// What a position is worth when the side to act can take the HQ now (E185).
 const WIN_NOW: i64 = 1000;
@@ -78,6 +77,8 @@ struct Net<const H: usize> {
     /// The first layer's, for each bitboard and cell: a table of almost a
     /// megabyte, whose reads are a good part of a score's time.
     cells: Vec<Row<H>>,
+    /// What a step of each unit's sum is worth.
+    steps: [f32; H],
     globals: [[f32; H]; GLOBALS],
     base: [f32; H],
     /// The second layer's of each pair of the first: those of a unit for its
@@ -192,6 +193,8 @@ impl Reader {
 impl<const H: usize> Net<H> {
     /// The next network of [`weights`], in the order its parts were packed in.
     fn new(reader: &mut Reader) -> Net<H> {
+        let halvings = reader.rows(1, H);
+        let ones: [f32; H] = std::array::from_fn(|i| ONE * 0.5f32.powi(halvings[i] as i32));
         let of_plane = reader.rows(PLANES * RANKS, H);
         let of_cell = reader.rows(RANKS, CELLS);
         let dense = reader.rows(H, 2 * DENSE);
@@ -210,12 +213,13 @@ impl<const H: usize> Net<H> {
                     let sum: f32 = (0..RANKS)
                         .map(|r| of_cell[r * CELLS + at] * of_plane[(plane * RANKS + r) * H + unit])
                         .sum();
-                    (sum * ONE).round() as i16
+                    (sum * ones[unit]).round() as i16
                 }))
             })
             .collect();
         Net {
             cells,
+            steps: ones.map(|one| 1.0 / one),
             globals: std::array::from_fn(|k| std::array::from_fn(|i| globals[k * H + i])),
             base: std::array::from_fn(|i| base[i]),
             dense: std::array::from_fn(|k| [sums(&dense, 2 * k), sums(&dense, 2 * k + 1)]),
@@ -502,8 +506,9 @@ impl<const H: usize> Net<H> {
         let mut dense = [shared; 2];
         for (side, sums) in last.sums.iter().enumerate() {
             let [mut own, mut twins] = [dense[side], dense[1 - side]];
-            for ((sum, base), [same, across]) in sums.iter().zip(&base).zip(&self.dense) {
-                let unit = (f32::from(*sum) / ONE + base).clamp(0.0, 1.0);
+            let units = sums.iter().zip(&self.steps).zip(&base);
+            for (((sum, step), base), [same, across]) in units.zip(&self.dense) {
+                let unit = (f32::from(*sum) * step + base).clamp(0.0, 1.0);
                 own = add_input(own, unit, same);
                 twins = add_input(twins, unit, across);
             }
