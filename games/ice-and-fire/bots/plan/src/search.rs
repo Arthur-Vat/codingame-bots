@@ -83,6 +83,12 @@ const MIN_THINK_US: f64 = 1000.0;
 /// leaf, both sides by turn searches of ours; fewer when the time left does
 /// not give each of these searches [`MIN_THINK_US`].
 const LINE: u32 = 4;
+/// E223: the leaves searched beside the worst one of each candidate, each the
+/// next of the best candidate so far.
+const MORE_LEAVES: usize = 6;
+/// E223: whether a leaf's search starts from the plan found at the nearest
+/// leaf before it.
+const SEED: bool = false;
 /// The last game turn on which the deep step plays [`LINE`] turns out.
 const LINE_UNTIL: u32 = 2;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
@@ -100,7 +106,7 @@ const LEAN_MARGIN_US: f64 = 4000.0;
 /// candidates before E220, 3 before E221.
 pub const LEAN_DEPTH: Lean = Lean {
     candidates: 6,
-    replies: 2,
+    replies: 99,
 };
 /// E152: the near ties of today's choice. A plan whose score (its worst
 /// reply) is within the first number, in points, of the best plan's, and
@@ -905,7 +911,8 @@ impl Search {
             rated.truncate(lean.replies.max(1));
             leaves.push(rated.into_iter().map(|(_, after)| after).collect());
         }
-        let total: usize = leaves.iter().map(Vec::len).sum();
+        let count: usize = leaves.iter().map(Vec::len).sum();
+        let total = count.min(candidates.len() + MORE_LEAVES);
         let tries = u128::from(full.max_evals) * FREE_TRIES_PCT / 100;
         let min_think =
             Duration::from_secs_f64(MIN_THINK_US / 1e6 * cg_core::time::time_scale().min(100.0));
@@ -921,81 +928,69 @@ impl Search {
             };
             (1..=LINE).rev().find(fits).unwrap_or(0)
         };
-        let mut left = total;
-        let mut best: Option<(i64, bool, usize)> = None;
-        for (rank, &index) in candidates.iter().enumerate() {
-            let mut deep = if leaves[rank].is_empty() {
-                self.final_score(&plans[index], memory)
-            } else {
-                i64::MAX
+        // Each candidate's worst leaf so far, and how many were searched.
+        let mut deep: Vec<Option<i64>> = candidates
+            .iter()
+            .zip(&leaves)
+            .map(|(&index, leaves)| {
+                leaves
+                    .is_empty()
+                    .then(|| self.final_score(&plans[index], memory))
+            })
+            .collect();
+        let mut done = vec![0; candidates.len()];
+        // The plans found at the leaves, for those after them.
+        let mut found: Vec<(State, Vec<Command>)> = Vec::new();
+        // The best so far; on a tie the search's choice, then the earlier.
+        let lead = |deep: &[Option<i64>]| {
+            (0..deep.len())
+                .filter(|&rank| deep[rank].is_some())
+                .max_by_key(|&rank| (deep[rank], std::cmp::Reverse(rank)))
+        };
+        for left in (1..=total).rev() {
+            // First a leaf of each, then the next one of the best so far: the
+            // others are below it already, and more leaves only lower them.
+            let next = match deep.iter().position(Option::is_none) {
+                Some(rank) => rank,
+                None => match lead(&deep) {
+                    Some(rank) if done[rank] < leaves[rank].len() => rank,
+                    _ => break,
+                },
             };
-            // Whether the time left gives each leaf a whole turn search
-            // (E120).
-            let fits = |left: usize| {
-                full.hard.is_none_or(|hard| {
-                    hard.saturating_duration_since(Instant::now())
-                        .div_f64(left.max(1) as f64)
-                        >= min_think
-                })
+            let now = Instant::now();
+            let room = full
+                .hard
+                .map(|hard| hard.saturating_duration_since(now).div_f64(left as f64));
+            if room.is_some_and(|room| room < min_think) {
+                break;
+            }
+            // `lean_leaf` sets the soft limit.
+            let limit = Limit {
+                soft: None,
+                hard: room.map(|room| now + room),
+                max_evals: if room.is_some() { u64::MAX } else { each },
             };
-            let mut complete = true;
-            if !leaves[rank].is_empty() && !fits(left) {
-                if rank == 0 {
-                    // Today's choice cannot be checked: nothing is compared.
-                    return None;
-                } else {
-                    left -= leaves[rank].len();
-                    continue;
-                }
-            }
-            for leaf in &leaves[rank] {
-                if full.hard.is_some_and(|hard| Instant::now() >= hard) {
-                    return best.map(|(_, _, rank)| candidates[rank]);
-                }
-                if !fits(left) {
-                    complete = false;
-                    left -= 1;
-                    continue;
-                }
-                // `lean_leaf` sets the soft limit.
-                let mut leaf_limit = Limit {
-                    soft: None,
-                    hard: None,
-                    max_evals: each,
-                };
-                if let Some(hard) = full.hard {
-                    let now = Instant::now();
-                    let room = hard
-                        .saturating_duration_since(now)
-                        .div_f64(left.max(1) as f64);
-                    leaf_limit.hard = Some(now + room);
-                    leaf_limit.max_evals = u64::MAX;
-                }
-                let value = self.lean_leaf(leaf, line, leaf_limit);
-                left -= 1;
-                deep = deep.min(value);
-            }
-            if !complete {
-                if rank == 0 {
-                    // Today's choice cannot be checked: nothing is compared.
-                    return None;
-                }
-                continue;
-            }
-            let key = (deep, index == today, std::cmp::Reverse(rank));
-            let better = best.is_none_or(|(d, t, r)| key > (d, t, std::cmp::Reverse(r)));
-            if better {
-                best = Some((deep, index == today, rank));
-            }
+            let leaf = &leaves[next][done[next]];
+            let value = self.lean_leaf(leaf, line, limit, &mut found);
+            done[next] += 1;
+            deep[next] = Some(deep[next].map_or(value, |deep| deep.min(value)));
         }
-        best.map(|(_, _, rank)| candidates[rank])
+        // Unless the search's choice was checked, nothing is compared.
+        deep[0]?;
+        lead(&deep).map(|rank| candidates[rank])
     }
 
     /// The value of the leaf `state`, the start of our next turn, within
     /// `limit`: the score of the plan that a whole turn search of ours finds,
     /// once both sides have played `line` turns, each by such a search in an
     /// even share of what is left of `limit`.
-    fn lean_leaf(&self, state: &State, line: u32, limit: Limit) -> i64 {
+    fn lean_leaf(
+        &self,
+        state: &State,
+        line: u32,
+        limit: Limit,
+        found: &mut Vec<(State, Vec<Command>)>,
+    ) -> i64 {
         let searches = 2 * line + 1;
         let mut state = state.clone();
         for left in (1..=searches).rev() {
@@ -1011,14 +1006,28 @@ impl Search {
                 hard: share.map(|share| now + share),
                 max_evals: (limit.max_evals / u64::from(searches)).max(1),
             };
-            let thought = think_in(&state, limit, None);
+            let seed = found
+                .iter()
+                .filter(|_| SEED && line == 0)
+                .min_by_key(|(other, _)| apart(other, &state))
+                .map(|(_, commands)| commands.clone());
+            let thought = think_in(&state, limit, None, seed.as_deref());
             if left == 1 {
+                if SEED && line == 0 {
+                    found.push((state.clone(), thought.commands));
+                }
                 return thought.score.unwrap_or_else(|| self.value(&state));
             }
             state.apply_and_end_turn(&thought.commands);
         }
         self.value(&state)
     }
+}
+
+/// How many bits of their [`eval_words`] tell two positions apart.
+fn apart(a: &State, b: &State) -> u32 {
+    let pairs = eval_words(a, 0).into_iter().zip(eval_words(b, 0));
+    pairs.map(|(a, b)| (a ^ b).count_ones()).sum()
 }
 
 /// The replies already found for a plan that ends in the same position as
@@ -1072,12 +1081,12 @@ pub fn think(state: &State, limit: Limit) -> Thought {
     net::start();
     RATINGS.with(|ratings| ratings.borrow_mut().fill((0, 0, false)));
     SEARCHES.with(|searches| searches.set(0));
-    think_in(state, limit, Some(LEAN_DEPTH))
+    think_in(state, limit, Some(LEAN_DEPTH), None)
 }
 
 /// [`think`], with the deep step `lean`: `None` inside the deep step's own
 /// searches, never recursive.
-fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
+fn think_in(state: &State, limit: Limit, lean: Option<Lean>, seed: Option<&[Command]>) -> Thought {
     let me = state.to_act();
     let mut thought = Thought::default();
     if state.outcome().is_some() {
@@ -1124,8 +1133,14 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
                 None
             };
         let mending = mend.is_some();
+        let start = seed.filter(|_| plans.is_empty());
         let plan = if let Some(plan) = mend {
             plan
+        } else if let Some(commands) = start {
+            let mut after = state.clone();
+            let mut kept = commands.to_vec();
+            kept.retain(|&command| after.apply(command));
+            search.onward(&after, kept, &memory, &[])
         } else if exhausted {
             let Some(action) = forced.pop() else {
                 break;
