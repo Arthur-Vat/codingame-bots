@@ -115,7 +115,7 @@ const ON_PRIOR: i64 = 50;
 const ON_MEAN: i64 = 30;
 /// E224: how many commands, of one or the other, tell each of these plans from
 /// the better ones; the best left make up the number when too few do. 0 for any.
-const ON_FAR: usize = 0;
+const ON_FAR: usize = 3;
 /// E224: one climb in this many mends in these games' searches; as
 /// [`MEND_EVERY`], 0 for none.
 const ON_MEND: usize = 0;
