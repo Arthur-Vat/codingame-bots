@@ -1,0 +1,54 @@
+---
+id: E223
+date: 2026-12-25
+pull_request: "none yet"
+parent: ice-and-fire-v051
+hypothesis: "Networks that continue earlier ones, or a search that tries last the actions rarely chosen first, beat `ice-and-fire-v051`."
+short: "Networks with less error, or rare actions tried last, beat `ice-and-fire-v051`"
+change: "Tried so far: other networks in v051's mean of three; actions that the climbs rarely choose first tried after the others."
+release: none
+sprt: pending
+elo: none
+pairs: none
+full_time: none
+screening: "c1l +8.7 [-1.7, +19.0], c1 -1.4 [-11.6, +8.8], c2 -1.7 [-12.3, +8.8], 2,000 pairs each"
+decision: pending
+cg_rank: not reported
+---
+
+## Networks with less error do not play better
+
+Batch 20 of E222's trainings gave the networks with the least error so far, those that
+continue an earlier one. Error on pairs of plans of one turn, two sets, lower is better
+(`near.py`, turns 2 to 17):
+
+| Network | Units | Continues | Error |
+|---|---|---|---|
+| n20_7 | 128 | n19_2 | 0.4573, 0.4578 |
+| n20_2 | 64 | n18_2 | 0.4577, 0.4583 |
+| n20_1 | 64 | n18_2 | 0.4581, 0.4586 |
+| n19_4, in v051 | 128 | none | 0.4620, 0.4625 |
+
+Three bots over v051, on GitHub (run 51750384972), no fault in 12,000 games:
+
+| Variant | Elo over v051 [95%] | Pairs |
+|---|---|---|
+| c1: n20_7, n20_2 and n19_5 | -1.4 [-11.6, +8.8] | 2,000 |
+| c2: n20_7, n20_2 and n20_1 | -1.7 [-12.3, +8.8] | 2,000 |
+| c1l: c1 with the rare actions tried last | +8.7 [-1.7, +19.0] | 2,000 |
+
+**Why.** Once averaged by three, the new networks are hardly better than v051's: 0.4565
+and 0.4571 for c1's, 0.4563 and 0.4568 for c2's, 0.4581 and 0.4586 for v051's. Most of
+what is left is the luck of the playouts (E222). So more games or trainings of this kind
+are not worth their machines. Two that say the same:
+
+- n25_0, n20_2 trained 27,500 steps more on the same games: 0.4582, 0.4583, no gain.
+- n24_1, taught from the start by the mean of eight networks: 0.4619, 0.4626, worse than
+  n20_2, which learned from games alone but continues n18_2.
+
+## Rare actions tried last
+
+`later` (E222, "Which actions the climbs try") was measured three times, against the
+same bot without it: +5.6 [-8.7, +19.8] and +9.7 [-4.3, +23.8] on one machine, and c1l
+less c1 here, +10.1 [-4.4, +24.7]. Together +8.5 [+0.2, +16.7]: probably a small gain,
+to be stacked with others.
