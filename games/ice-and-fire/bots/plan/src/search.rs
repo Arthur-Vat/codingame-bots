@@ -93,7 +93,7 @@ const SEED: bool = false;
 const SHARE: bool = false;
 /// E223: how many times the time of a leaf one that comes out lost gets, to
 /// find what saves it, before it is believed; 0 for none.
-const EXTEND: usize = 0;
+const EXTEND: usize = 3;
 /// The last game turn on which the deep step plays [`LINE`] turns out.
 const LINE_UNTIL: u32 = 2;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
