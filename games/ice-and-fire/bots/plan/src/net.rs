@@ -727,9 +727,9 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     if HAND != 0 {
         // Twice as much in the first turns, which few playouts tell apart.
         let share = if state.game_turn() <= 8 {
-            2 * HAND
+            80
         } else {
-            HAND
+            25
         };
         beside += eval_beside(state, me, margins, reaches) * share / 100;
     }
