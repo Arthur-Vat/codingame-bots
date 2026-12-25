@@ -778,3 +778,18 @@ is what limits them, above). Dropped, and with it the other things to predict (t
 
 *Trained next:* batch 18, one set of weights for both sides (`--both true`): 256 units in full, to set against q52, which takes the same time and twice the weights; 256 units taught as
 xb2; 128 and 256 units in a short training, against tw1.
+
+## Bots with a network of 512 units
+
+Over `ice-and-fire-v051`, 2,000 pairs each (run 51815545941; one timeout for p1 and one for v051 against it):
+
+| Variant | Networks | Characters | Elo over v051 [95%] |
+|---|---|---|---|
+| **p1** | wb1, then q52 (160 pairs of units) | 85,543 | **+89.7 [+78.9, +100.6]** |
+| p0 | tf6, then q52 (160 pairs) | 86,431 | +76.4 [+65.8, +87.2] |
+| p2 | tf6, then q53 (all 256 pairs) | 85,393 | +72.2 [+61.4, +83.3] |
+
+k2, with wb1 and tf6, had +61.9 [+54.4, +69.5]. p1 is the best of three, so its figure is flattered; it is played again on new maps, 4,000 pairs, with p3 (wb1, then q53).
+
+*Two attempts to make the large network cheaper,* neither with a gain that shows on a busy machine: its sums in parts that fit the registers of SSE2 (the same answers in
+1,298 turns; p1b, p3b), and its weights in 8 bits in place of 16, for a table half as large.
