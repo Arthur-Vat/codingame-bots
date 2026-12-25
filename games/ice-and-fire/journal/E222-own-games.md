@@ -93,6 +93,33 @@ on, playing turns out found nothing (E221: -2.1 ± 3.4). A first look on one
 machine (4,666 games) shows no gain either: -16.9, -18.0 and -11.4 ± 20 for 1, 2
 and 4 turns.
 
+## A new first on CodinGame
+
+On 2026-12-25 `testing_llm`, unseen on the evening before, is first (37.46), v050
+second (36.72), zasmu third (35.53), Yizhi1026 fourth (34.52). Our ranking games
+against them, won of played (submissions 42094365 and 42098421):
+
+| Release | testing_llm | zasmu | Yizhi1026 | The others |
+|---|---|---|---|---|
+| v049 | 11 of 24 | 14 of 26 | 11 of 17 | 99 of 110 |
+| v050 | 12 of 22 | 12 of 18 | 7 of 12 | 100 of 108 |
+
+It plays more like us than the others do. Share of its turns where it plays exactly
+the move v050's search picks, and by how many points that search prefers its own
+move (mean; `codingame-judge`, 300 tries, 54 to 96 turns a cell):
+
+| Player | Turns 5-6 | Turns 7-8 | Turns 9-10 |
+|---|---|---|---|
+| testing_llm | 27%, 2 | 21%, 7 | 8%, 18 |
+| zasmu | 18%, 6 | 3%, 15 | 7%, 33 |
+| Yizhi1026 | 19%, 5 | 10%, 9 | 2%, 18 |
+| FrancoisB | 22%, 7 | 4%, 23 | 4%, 35 |
+
+The 23 lost games against it part where the others do: level at turn 8 (27 cells
+against 31, 28 against 30 in the games won), 37 against 44 at turn 12; 16 are
+settled by a cut of many cells (median turn 16), 2 by our HQ, 1 by debt. So
+nothing here calls for an answer to this player alone.
+
 ## Our timeouts on CodinGame
 
 v050 lost 4 of its 160 ranking games by its own timeout. v048 and v049 lost 3
