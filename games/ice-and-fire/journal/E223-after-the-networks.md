@@ -1,17 +1,17 @@
 ---
 id: E223
 date: 2026-12-25
-pull_request: "none yet"
+pull_request: "#544"
 parent: ice-and-fire-v051
 hypothesis: "One large network, trained in full with a strong decay and asked only when a small one is not sure, beats `ice-and-fire-v051`'s mean of three small ones."
 short: "A network of 512 units that tells the two flanks apart, asked only when a small one is not sure, beats `ice-and-fire-v051`"
 change: "Networks of pairs of units, one of which sees the mirrored map: wb1 (256 units, taught) asked first, then q53 (512 units); the look-ahead always runs, on the leading plan first; faster engine and cut finder; 6,600 characters less."
-release: none
+release: ice-and-fire-v052
 sprt: pending
 elo: none
 pairs: none
 full_time: none
-screening: "p3b +98.4 [+90.7, +106.3] over 4,000 pairs; judged as p3 over 8,000 pairs: pending"
+screening: "p3b +98.4 [+90.7, +106.3] over 4,000 pairs; then p3, the same answers, +93.9 [+88.5, +99.4] over 8,000 (judgement)"
 decision: pending
 cg_rank: not reported
 ---
@@ -21,7 +21,7 @@ cg_rank: not reported
 - **The bot: p3.** wb1 (256 units, 88 of its 128 pairs) is asked first and settles most evaluations; q53 (512 units, all its 256 pairs) is asked for the others.
   How these were trained: `games/ice-and-fire/trainer/batches/e223-twins10.txt` (its second line, run 51782181774) and `e223-twins13.txt` (its third, run 51801075662). wb1 was taught by networks of an older format, which this
   trainer no longer reads.
-- **What gained,** each over the bot before it: the networks of pairs taught by many others, a look-ahead that has time left in every turn, and above all the large network (+62 to +98 over v051, on 4,000 pairs each).
+- **What gained,** each over the bot before it: the networks of pairs taught by many others, a look-ahead that has time left in every turn, and above all the large network, which took the bot from +62 to +98 over v051 (4,000 pairs each).
 - **What was wrong until then:** "the networks have reached their limit" (below). Short trainings had hidden that size was the limit.
 - **What did not gain:** more networks, more climbs, doubles, squared units, predicting the land, weighing the two networks differently.
 - *Read below in order of time:* each section says what was known then.
@@ -814,7 +814,11 @@ On new maps, 4,000 pairs each over `ice-and-fire-v051` (run 51817659180; two tim
 | p1b | wb1, then q52 (160 pairs) | 85,741 | +83.4 [+75.8, +91.0] |
 
 p2, with the same large network as p3b after tf6 in place of wb1, had +72.2 [+61.4, +83.3]: not explained. p3 is p3b without the sums in parts, with the same answers and in
-the same time: it goes to the judgement (8,000 pairs). In p3, wb1's guess is within 11 points of the score nine times in ten, and within 16 nineteen times in twenty.
+the same time.
+
+**Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51821880646): p3 has **+93.9 [+88.5, +99.4]** over v051, no fault in 16,000 games. The goal was +80.
+
+In p3, wb1's guess is within 11 points of the score nine times in ten, and within 16 nineteen times in twenty.
 
 *How to weigh the two* (error on n0 and n40, wb1 and q52): half each 0.4499, 0.4502; a quarter for wb1 0.4496, 0.4497; q52 alone 0.4501, 0.4500. So the weights matter little.
 
