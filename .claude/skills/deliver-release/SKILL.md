@@ -19,6 +19,7 @@ With the CodinGame Agent Skill (`docs/CODINGAME.md`, section "API"; the owner ap
 1. A few test games against the league's boss first, to check that the release compiles and answers in time on CodinGame.
 2. `scripts/submit-release.sh submit <game> games/<game>/releases/<release>.rs`: a dry run, which says what would be sent and which submission it would replace (tell the owner if that one's ranking is still in progress). Once he has approved that release, run it again with `--submit`, and commit the line it adds to `codingame-submissions.txt`.
 3. `scripts/submit-release.sh follow <game> --write` in the background until the ranking ends (`--entry` when it cannot tell the entry): the normal way to record a rank, since games keep coming after the ranking ends; it also regenerates the tables. Never ask the owner for a rank.
+4. Once the ranking has ended, and before any other submission, fetch the submission's games (skill `collect-games`, "After a submission"): nothing else does it ([ADR 0077](../../../docs/adr/0077-codingame-games-collected-by-hand.md)).
 
 The script's header comment says the rest (what it refuses, what it retries, how to resume).
 
@@ -37,7 +38,7 @@ Never guess a rank or a league: record what `/progress` says, and if the owner's
 
 ## The release's check (A Code of Ice and Fire)
 
-Once the collection holds the release's games (its ranking games and a first day of test games: about 100 games or more; skill `collect-games`), run `codingame-surprise` on them, judged by the release's own search, and add its row to `games/ice-and-fire/research/codingame/surprise-by-release.md`, in the next experiment's pull request:
+Once the collection holds the release's games (its ranking games, about 160, under the release's name; skill `collect-games`), run `codingame-surprise` on them, judged by the release's own search, and add its row to `games/ice-and-fire/research/codingame/surprise-by-release.md`, in the next experiment's pull request:
 
 ```sh
 W="$(mktemp -d)"; DATA="$W/data"; SRC="$W/src"; OUT="$W/out"

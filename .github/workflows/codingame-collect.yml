@@ -1,30 +1,33 @@
 name: CodinGame collection
 
-# The collection of CodinGame games (ADR 0058, which supersedes ADR 0057's
-# session): every 3 hours it fetches our new ranking games, replays with the
-# current release those against the opponent where it had seat 0 (since
-# REPLAY_SINCE, not yet replayed with that release, 20 a run at most), and
-# plays the day's batch of test games, the current release against one player
-# (ADR 0061: zasmu, 500 games; ADR 0063: the 50 maps of codingame-seeds-50.txt,
-# then fresh maps each day), with scripts/codingame.sh, which keeps 100 of
-# the 600 test games of 24 hours for the owner and stops by itself before the
-# job's time runs out (--max-hours 5.25 of the job's 350 minutes), or when a
-# newer release reaches main (--until-newer-release, ADR 0059): the Release
-# workflow then dispatches a run, which plays that release. What it
-# stores is pushed, never forced, to the branch claude/codingame-games, which
-# is never merged. A run that finds the day's batch done, or the floor
-# reached, ends at once and cleanly. Runs never overlap.
+# The collection of CodinGame games, by hand (ADR 0077; its token and rules:
+# ADR 0058). A run fetches our new ranking games with scripts/codingame.sh and
+# pushes them, never forced, to the branch claude/codingame-games, which is
+# never merged. It plays no test game. Start one when a submission's ranking
+# has ended and before the next submission: a fetch lists the current
+# submission's games only. Runs never overlap.
 #
-# A test day (ADR 0067): a dispatch with the three candidate inputs plays,
-# instead of the 500 games of the release on 500 maps, 250 maps twice, the
-# release and the candidate in turn (500 games). A step before the one that
-# writes the token reads the candidate's bundle from the named commit with
-# git fetch and git show only, never runs code from it, and has no secret and
-# no token file. The batch is named DAY-RELEASE-CANDIDATE-zasmu and stored
-# with the candidate's file on the data branch. The scheduled runs and the
-# normal dispatches pass --candidate-of-the-day, so that the day's later runs
-# resume an unfinished test day (with its stored candidate, 250 maps) rather
-# than make the normal batch, and make none after the day's test day is done.
+# With `test_games` checked, the run then replays with the current release
+# those ranking games against OPPONENT where it had seat 0 (since
+# REPLAY_SINCE, not yet replayed with that release, 20 a run at most), and
+# plays the day's batch of test games, the current release against OPPONENT
+# (up to 500; ADR 0063: the 50 maps of codingame-seeds-50.txt, then fresh
+# maps). It keeps 100 of the 600 test games of 24 hours for the owner, and
+# stops by itself before the job's time runs out (--max-hours 5.25 of the
+# job's 350 minutes) or when a newer release reaches main (ADR 0059): another
+# run of the same day resumes the batch.
+#
+# A test day (ADR 0067): a run with the three candidate inputs plays, with or
+# without `test_games`, instead of the 500 games of the release on 500 maps,
+# 250 maps twice, the release and the candidate in turn (500 games). A step
+# before the one that writes the token reads the candidate's bundle from the
+# named commit with git fetch and git show only, never runs code from it, and
+# has no secret and no token file. The batch is named
+# DAY-RELEASE-CANDIDATE-zasmu and stored with the candidate's file on the data
+# branch. A run with `test_games` passes --candidate-of-the-day, so that it
+# resumes the day's unfinished test day (with its stored candidate, 250 maps)
+# rather than make the normal batch, and makes none after that test day is
+# done.
 #
 # The token: the secret CODINGAME_TOKEN of the environment `codingame`, whose
 # deployment branches the owner limits to main, so that no other branch's run
@@ -33,20 +36,21 @@ name: CodinGame collection
 # 600 (scripts/tests/codingame-collect-test.sh checks all of this). Setup and
 # renewal: docs/CODINGAME.md, section "The collection's token".
 #
-# By hand (workflow_dispatch): `play` false only prints the day's plan;
-# `max_games` stops the replays and the batch after that many games each (a
-# trial: 2); `candidate_commit`, `candidate_path` and `candidate_name`, all
-# three or none, hold a test day (ADR 0067) for a candidate: a full commit
-# SHA, the bundle's path in it (a .rs file) and the candidate's name. Dispatch
-# it early in the UTC day: a day's games are 500 at most.
+# The other inputs: `play` false plays, fetches and pushes nothing, and prints
+# what `test_games` would play; `max_games` stops the replays and the batch
+# after that many games each (a trial: 2); `candidate_commit`,
+# `candidate_path` and `candidate_name`, all three or none, hold a test day: a
+# full commit SHA, the bundle's path in it (a .rs file) and the candidate's
+# name. Start it early in the UTC day: a day's games are 500 at most.
 on:
-  schedule:
-    # Every 3 hours, off the hour.
-    - cron: "17 */3 * * *"
   workflow_dispatch:
     inputs:
+      test_games:
+        description: "Also play test games: the replays and the day's batch against one player (unchecked: only fetch our new ranking games)"
+        type: boolean
+        default: false
       play:
-        description: "Play the test games (unchecked: only print the plan, push nothing)"
+        description: "Fetch, play and push (unchecked: only print what the test games would be, push nothing)"
         type: boolean
         default: true
       max_games:
@@ -75,7 +79,7 @@ defaults:
 
 env:
   GAME: ice-and-fire
-  # ADR 0061: the one player the daily games are played against, and the day
+  # ADR 0061: the one player the test games are played against, and the day
   # from which its ranking games where it had seat 0 (ours 1) are replayed.
   OPPONENT: zasmu
   REPLAY_SINCE: "2026-11-01"
@@ -90,7 +94,7 @@ jobs:
       group: codingame-collect
       cancel-in-progress: false
     steps:
-      # main (a scheduled run is on the default branch); the data branch is
+      # main (the environment admits no other branch); the data branch is
       # fetched by scripts/codingame.sh.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Git identity
@@ -139,9 +143,10 @@ jobs:
           umask 077
           printf '%s' "$CODINGAME_TOKEN" >"$RUNNER_TEMP/codingame-token"
           echo "CODINGAME_TOKEN_FILE=$RUNNER_TEMP/codingame-token" >>"$GITHUB_ENV"
-      - name: Fetch our games and play the day's batch
+      - name: Fetch our games and play the test games asked for
         env:
-          PLAY: ${{ github.event_name != 'workflow_dispatch' || inputs.play }}
+          TEST_GAMES: ${{ inputs.test_games }}
+          PLAY: ${{ inputs.play }}
           MAX_GAMES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_games || '' }}
           CAND_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_name || '' }}
           CODINGAME_COMMIT_TRAILERS: "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
@@ -174,6 +179,15 @@ jobs:
             [ "$code" -eq 0 ] || status=1
           else
             echo "play is unchecked: no fetch (it would push), only the plan of the batch" >"$log/fetch.log"
+          fi
+
+          # Without test games asked for, the ranking games are all (ADR 0077).
+          if [ "$PLAY" = true ] && [ "$TEST_GAMES" != true ] && [ -z "$CAND_NAME" ]; then
+            echo "no test games asked for: only the ranking games were fetched"
+            if [ "$status" -ne 0 ]; then
+              echo "::error title=CodinGame::the fetch had a failure (see this step's log; what was stored is pushed)"
+            fi
+            exit "$status"
           fi
 
           # The opponent's seat-0 games: test games always seat us first. The
