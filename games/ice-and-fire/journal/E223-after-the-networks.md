@@ -570,8 +570,8 @@ candidate by that long search is worth 7.7 [5.2, 10.1] more still, an upper boun
 turns 1 to 4, 5.4 at 5 to 8, 12.0 at 9 to 14, 9.8 after. Choosing by a mean of the deep value and the plan's own score adds nothing at any
 share of the deep value from 0.5 up (-0.1 to 0.0): not played.
 
-It lacks time where it matters: it did not run in 11 of the 148 turns 9 to 14, and had 18 ms at the median there, under 2.9 in a tenth of
-the turns, against 33 at turns 5 to 8. Four variants of i2 against d0, 2,000 pairs each: 12 ms (j0) or 18 ms (j1) kept for it
+It lacks time where it matters: it did not run in 28 of the 165 turns 9 to 14 and in 39 of the 244 after (always before), and
+when it ran at turns 9 to 14 it had 18 ms at the median, under 2.9 in a tenth of the turns, against 33 at turns 5 to 8. Four variants of i2 against d0, 2,000 pairs each: 12 ms (j0) or 18 ms (j1) kept for it
 in every turn, 36 climbs at most in place of 56 (j2), and 36 climbs with 12 ms kept (j3).
 
 **Where d0's instructions go** (callgrind, one recorded game, 600 tries a turn): the networks 30%, the rules 23%, chains and
