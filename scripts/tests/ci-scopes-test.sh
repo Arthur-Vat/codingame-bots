@@ -259,10 +259,11 @@ speed_is "$uttt" games/uttt/engine/src/lib.rs
 speed_is "$uttt" games/uttt/engine/examples/speed.rs
 speed_is "$uttt" games/uttt/bots/mcts/src/nnue_weights.rs
 speed_is "$uttt" crates/cg-search/src/lib.rs
-for dir in early engine tactics opening policy referee bots/plan; do
+for dir in early engine tactics opening policy referee trainer bots/plan; do
   speed_is "$ice" "games/ice-and-fire/$dir/src/lib.rs"
 done
 speed_is "$ice" games/ice-and-fire/bots/plan/speed-bank.txt
+speed_is "$ice" crates/cg-packer/src/lib.rs
 speed_is "$both" crates/cg-arena/src/lib.rs
 speed_is "$uttt" games/uttt/referee/src/lib.rs
 for file in crates/cg-core/src/lib.rs crates/cg-pack/src/lib.rs Cargo.toml Cargo.lock rust-toolchain.toml \

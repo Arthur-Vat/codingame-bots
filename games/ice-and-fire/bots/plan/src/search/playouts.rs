@@ -27,7 +27,7 @@ use ice_and_fire_engine::{League, Outcome, State};
 use ice_and_fire_referee as referee;
 use ice_and_fire_trainer::record::Record;
 
-use super::{net, then_reply, think, Limit, Reply};
+use super::{after_turn, net, then_reply, think, Limit, Reply};
 
 /// The last turn a start is drawn from; half the starts are of turns 1 to 6.
 const LAST: u64 = 16;
@@ -76,9 +76,9 @@ pub fn see(leaf: &State) {
     });
 }
 
-/// A plan of `me` whose turn ends in `turn`, worth `worst` after the worst of
+/// A plan of `me` whose state is `end` before its turn ends, worth `worst` after the worst of
 /// the replies of `memory` when the score to beat is `bound`.
-pub(super) fn offer(turn: &State, memory: &[Reply], me: usize, worst: i64, bound: i64) {
+pub(super) fn offer(end: &State, memory: &[Reply], me: usize, worst: i64, bound: i64) {
     // Out of the cell while the leaves are scored again.
     let Some(mut draw) = DRAW.with(RefCell::take) else {
         return;
@@ -91,9 +91,12 @@ pub(super) fn offer(turn: &State, memory: &[Reply], me: usize, worst: i64, bound
         };
         let off = off.clamp(-10_000, 10_000) as f64 / CLOSE;
         draw.offer(1.0 / (1.0 + off * off), || {
-            let leaves = memory.iter().map(|reply| then_reply(turn, &reply.commands));
+            let turn = after_turn(end);
+            let leaves = memory
+                .iter()
+                .map(|reply| then_reply(&turn, &reply.commands));
             let worst = leaves.min_by_key(|leaf| net::score(leaf, me));
-            worst.unwrap_or_else(|| turn.clone())
+            worst.unwrap_or(turn)
         });
     }
     DRAW.with(|cell| *cell.borrow_mut() = Some(draw));

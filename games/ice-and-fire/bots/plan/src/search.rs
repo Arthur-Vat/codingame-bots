@@ -471,7 +471,7 @@ impl Search {
             }
         }
         #[cfg(feature = "analysis")]
-        playouts::offer(&turn, memory, self.me, worst, bound);
+        playouts::offer(end, memory, self.me, worst, bound);
         worst.saturating_add(credit)
     }
 
