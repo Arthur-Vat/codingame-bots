@@ -14,39 +14,53 @@ use super::{net, think, Limit};
 use crate::knob;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 32] = [
+pub const ALL: [(&str, &[i64]); 46] = [
     ("time", &[100, 140]),
-    ("hand_early", &[80, 50, 120]),
-    ("hand_late", &[40, 25, 60]),
-    ("sure", &[20, 14, 28]),
-    ("memory", &[20, 14, 9]),
-    ("climbs", &[56, 40, 90]),
-    ("mend", &[2, 3, 1000]),
+    ("on_time", &[45, 25, 35, 60, 75]),
+    ("on_plans", &[3, 2, 4, 6]),
+    ("on_games", &[1, 2, 3]),
+    ("on_turns", &[2, 1, 3, 4, 0]),
+    ("on_prior", &[0, 50, 100]),
+    ("on_seed", &[1, 0]),
+    ("on_first", &[100, 200, 50]),
+    ("in_reply_evals", &[300, 150, 75]),
+    ("in_reply_climbs", &[2, 1]),
+    ("in_reply_cuts", &[3, 1]),
+    ("in_memory", &[20, 10, 5]),
+    ("in_skip_weak", &[30, 10]),
+    ("in_mend", &[2, 3, 1000]),
+    ("in_root_cuts", &[8, 4, 2]),
     ("skip_weak", &[30, 12, 60]),
-    ("reply_evals", &[300, 150, 600]),
+    ("reply_evals", &[300, 150]),
     ("reply_climbs", &[2, 1, 3]),
-    ("reply_cuts", &[3, 1, 6]),
-    ("near_tie", &[7, 3, 13]),
-    ("candidates", &[6, 4, 9]),
-    ("more_leaves", &[6, 3, 12]),
-    ("extend", &[3, 0, 6]),
-    ("line", &[4, 2, 6]),
-    ("line_until", &[2, 0, 4]),
-    ("climb_share", &[75, 50, 95]),
-    ("soft", &[70, 55, 85]),
-    ("prey", &[25, 0, 50]),
-    ("later_after", &[6, 3, 100]),
-    ("min_think", &[1000, 600, 2000]),
-    ("material", &[100, 50, 200]),
-    ("pressure", &[100, 0, 200]),
-    ("stuck", &[100, 0, 200]),
-    ("strong", &[100, 0, 200]),
-    ("threats", &[100, 50, 200]),
-    ("wall", &[100, 0, 200]),
-    ("goal", &[100, 0, 200]),
-    ("l3_front", &[100, 0, 200]),
+    ("mend", &[2, 3]),
+    ("memory", &[20, 12]),
     ("root_cuts", &[8, 4, 14]),
-    ("inner_cuts", &[4, 2, 7]),
+    ("hand_late", &[40, 25]),
+    ("sure", &[20, 14, 28]),
+    ("hand_early", &[80]),
+    ("climbs", &[56]),
+    ("reply_cuts", &[3]),
+    ("near_tie", &[7]),
+    ("candidates", &[6]),
+    ("more_leaves", &[6]),
+    ("extend", &[3]),
+    ("line", &[4]),
+    ("line_until", &[2]),
+    ("climb_share", &[75]),
+    ("soft", &[70]),
+    ("prey", &[25]),
+    ("later_after", &[6]),
+    ("min_think", &[1000]),
+    ("material", &[100]),
+    ("pressure", &[100]),
+    ("stuck", &[100]),
+    ("strong", &[100]),
+    ("threats", &[100]),
+    ("wall", &[100]),
+    ("goal", &[100]),
+    ("l3_front", &[100]),
+    ("inner_cuts", &[4]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
@@ -102,6 +116,13 @@ pub fn get(at: usize) -> i64 {
 /// The setting `name` of this thread.
 #[macro_export]
 macro_rules! knob {
+    ($name:literal, $inner:literal) => {
+        if $crate::search::INNER.with(std::cell::Cell::get) {
+            $crate::knob!($inner)
+        } else {
+            $crate::knob!($name)
+        }
+    };
     ($name:literal) => {
         $crate::search::knobs::get(const { $crate::search::knobs::place($name) })
     };
@@ -146,7 +167,7 @@ fn game(number: u64, seed: u64, defaults_only: bool) -> String {
         let mut knobs = defaults();
         for (value, (_, tried)) in knobs.iter_mut().zip(ALL) {
             // The bot's own value half the time.
-            let at = if defaults_only || rng.below(2) == 0 {
+            let at = if tried.len() == 1 || defaults_only || rng.below(2) == 0 {
                 0
             } else {
                 1 + rng.below(tried.len() as u64 - 1) as usize
