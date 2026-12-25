@@ -13,7 +13,7 @@ pairs: 240
 full_time: +90.3 [+57.8, +124.4]
 screening: "+83.2 [+73.2, +93.4] over 2,400 pairs (n16-t1), then +80.2 [+74.8, +85.7] over 8,000"
 decision: promoted
-cg_rank: not reported
+cg_rank: "Legend, 2nd of 106 (2nd of 958 overall), score 36.72 (leader 37.46), ranking ended 2026-12-25: submitted through the API on the owner's approval (submission 42098421, SHA-256 a8436ea0e4394b78475f0269bc03e0be9a56ab0dd798e54f10e1ac066c3058aa); 131 of its 160 ranking games won, 12 of 22 against testing_llm"
 ---
 
 ## Why

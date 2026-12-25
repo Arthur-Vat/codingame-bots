@@ -23,9 +23,9 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 | `search/judge.rs` | `Judged`, `set_played`, `take`, `observe`: how the search scores a plan it did not find (analysis builds only) |
 | `actions.rs` | `Action`, `generate`, `generate_with`: the moves, trainings, buildings and macro actions; `guards`, `fall_back`, `rush`, `defend`, `spot_chains` |
 | `cuts.rs` | `cuts`: `ice_and_fire_tactics::cut::cuts` behind a cache |
-| `eval.rs` | The hand-made evaluation: `eval_beside`, the part added to the network's score; `WEIGHTS`, `TERMS`; `eval_words`, a position's key; one function a term, such as `threat_points`, `shape`, `strong_units`, `idle`, `stuck`, `mines`, `wall`, `cut_threat`, `kill_threat`; `reach`, `exposed`, `threatened` |
-| `eval/whole.rs` | `eval`, `eval_with`: the hand-made evaluation as a whole, for the tests of its terms and the analysis modes (analysis builds only) |
-| `net.rs` | `score`, the learned evaluation that scores the search's leaves (E218): `planes` and `globals` (what the network reads), `Net` (its layers), `Last` and `follow` (the sums kept from one leaf to the next), `load` |
+| `eval.rs` | `eval_beside`, the hand-made evaluation added to the networks' score; `WEIGHTS`, `TERMS`; `eval_words`, a position's key; its terms, such as `threat_points`, `stuck`, `wall`, `front_threes`, `goal`; `reach`, `exposed`, `threatened`, `exposed_cut` |
+| `eval/whole.rs` | `eval`, `eval_with`: the hand-made evaluation as a whole, with the terms that earned nothing beside the networks, such as `shape`, `idle`, `mines`, `cut_threat`, `kill_threat` (analysis builds only) |
+| `net.rs` | `score`, the learned evaluation that scores the search's leaves (E218): `planes` and `globals` (what the networks read), `Net` (the layers of one), `Last`, `Lasts` and `follow` (the sums kept from one leaf to the next), `score_between` (the mean of the networks, or the first one's guess when it settles the comparison: `SURE`), `load`, `start` |
 | `net/weights.rs` | `WEIGHTS`, packed; written from a fit, never by hand |
 | `strategy.rs` | declares the three below: what the sides may fight for (analysis builds only) |
 | `strategy/objectives.rs` | `Objective`, `objectives`, `counted` |
@@ -53,7 +53,7 @@ The search uses `actions`, `cuts` and `net`; `net` uses the key, the cut count a
 
 ## Tests
 
-`src/tests.rs` (the bot and the search, declared in `main.rs`), and `tests.rs` under `src/net/`, `src/eval/`, `src/types/`, `src/strategy/`, `src/analysis/` and its `judge/`, `surprise/` and `typing/`. Those of `analysis/`, `types/`, `strategy/` and `eval/` need `--features analysis`:
+`src/tests.rs` (the bot and the search, declared in `main.rs`), and `tests.rs` under `src/search/`, `src/net/`, `src/eval/`, `src/types/`, `src/strategy/`, `src/analysis/` and its `judge/`, `surprise/` and `typing/`. Those of `analysis/`, `types/`, `strategy/` and `eval/` need `--features analysis`:
 
 ```sh
 cargo test --release -p ice-and-fire-bot-plan
