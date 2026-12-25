@@ -82,6 +82,8 @@ const MIN_THINK_US: f64 = 1000.0;
 /// leaf, both sides by turn searches of ours; fewer when the time left does
 /// not give each of these searches [`MIN_THINK_US`].
 const LINE: u32 = 4;
+/// E223, a measure: milliseconds given to the deep step beyond the turn, in every turn.
+const DEEP_MS: u64 = 100;
 /// The last game turn on which the deep step plays [`LINE`] turns out.
 const LINE_UNTIL: u32 = 2;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
@@ -1276,8 +1278,13 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
             }
         }
     }
-    if let Some(lean) = lean.filter(|_| ended_early) {
+    if let Some(lean) = lean.filter(|_| ended_early || DEEP_MS > 0) {
         let today = best.map(|(_, index)| index);
+        let more = Duration::from_millis(DEEP_MS);
+        let limit = Limit {
+            hard: limit.hard.map(|hard| hard + more),
+            ..limit
+        };
         let chosen = search.lean_step(&plans, &scores, &memory, (today, lean), limit);
         if let Some(index) = chosen {
             best = Some((scores[index].unwrap_or(i64::MIN), index));
