@@ -94,6 +94,17 @@ Smaller ones (`e224-both2.txt`, run 51833857794): 128 units on results alone, in
 
 A pair of wc's kind errs as little as the best three of before. A try takes it 24% longer than v052's, 11% for we and wf. The 1,024 units of one side, in full: 0.4491 and 0.4481 alone, against 0.4501 and 0.4511 for the 512 of q53: twice the units for little.
 
+**They play worse all the same** (run 51853641115, 2,000 pairs each, the hand-made evaluation at 25% after turn 8, faults 3 of wc's against 1):
+
+| Bot | Elo over v052 [95%] |
+|---|---|
+| wd | -3.1 [-13.5, +7.3] |
+| wc | -9.0 [-19.5, +1.4] |
+| we | -20.9 [-31.3, -10.5] |
+| wf | -23.7 [-34.2, -13.2] |
+
+All four ask a network of both sides first, which no bot did before; va and vb, which gain, ask wb1 first. It is not a mistake in the code: with the two networks always asked, first and second can be exchanged without a move changing (12 games of each of two pairs). The time explains 4 to 8 points. Under test: whether its guesses settle too much, or its scores mislead.
+
 ## The search's settings, all drawn at once
 
 91,101 games of v052's bot at CodinGame's time, each side drawing each of 32 settings at random (branch `claude/ice-and-fire-e223-factors`, run 51823851649). The Elo of a value over the bot's own, all settings fitted together, each ± 3.9 (95%). Of 58 values tried, some three would leave that range by luck alone.
@@ -212,7 +223,19 @@ At equal time they lead v052 when both have nearly three times CodinGame's: v052
 | 3 plans, 4 half-turns, 55% | -104.9 [-121.3, -88.8] |
 | 6 plans, 2 half-turns, 60% | -155.1 [-172.6, -138.4] |
 
-The time is what lacks: each half-turn more takes it from the searches of the others. The shortest game that still holds a search of the opponent's and one of ours is the one to tune: games that draw 26 settings at random at equal time, the deep step of v052 among them (branch `claude/ice-and-fire-e224-tune`, run 51852703452).
+The time is what lacks: each half-turn more takes it from the searches of the others. The shortest game that still holds a search of the opponent's and one of ours is the one to tune: games that draw 25 settings at random at equal time, the deep step of v052 among them (branch `claude/ice-and-fire-e224-tune`, run 51852703452, stopped at half: 53,370 games). Elo over the value of the bot of that run, all fitted together:
+
+| Setting | Value | Others |
+|---|---|---|
+| Share of the time | 45% | 20%: +12.0 ± 6.4, 32%: +9.9 ± 6.4, 60%: -25.5 ± 6.4 |
+| Plans | 3 | 2: -2.3 ± 6.7, 4: -6.2 ± 6.7, 6: -40.1 ± 6.7 |
+| Half-turns | 1 | none: +9.1 ± 7.3, 2: -22.1 ± 6.4, 3: -43.7 ± 6.4 |
+| Games of each plan | 1 | 2: -14.6 ± 4.5 |
+| The plan's own score beside the game's | 0% | 50%: +10.6 ± 5.5, 100%: +11.8 ± 5.5 |
+| The search before the last in the value | 0% | 30%: +14.3 ± 6.1, 50%: +15.5 ± 6.1 |
+| 40% more time | | +45.4 ± 4.2, against +13.0 ± 3.2 for v052 |
+
+The searches in the games lose nothing with less (one climb of the opponent's +4.8 ± 4.2, half the tries of a reply +4.1 ± 5.1). Together, 20 or 32% of the time, 50% of the plan's own score and 30% of the search before the last: **+54 to +56 ± 11 over the deep step at equal time**, the first half of the games having given +50 to +54.
 
 ## The losses of v052 on CodinGame
 
