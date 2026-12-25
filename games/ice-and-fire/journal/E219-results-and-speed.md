@@ -77,6 +77,10 @@ At CodinGame's limits over `ice-and-fire-v047`, 1,600 pairs each (run 5154669725
 Then g2 alone, chosen before the run, on maps of its own (run 51554156222, ADR
 0073): **+52.9 [+47.8, +58.0]** over 8,000 pairs, no fault on either side.
 
+Against the release before (run 51750871815, on 2026-12-25, 4,000 pairs each on the same
+maps; reported, it judges nothing): g2 +120.7 [+113.2, +128.2] over v046, v047 +51.2
+[+43.9, +58.5]. The gain shows there too. One timeout each, none for v046.
+
 ## SPRT
 
 On #520 at `a8cfaf5`, run 51570027721: accepted.

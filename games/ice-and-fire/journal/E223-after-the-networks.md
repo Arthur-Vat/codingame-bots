@@ -52,3 +52,29 @@ are not worth their machines. Two that say the same:
 same bot without it: +5.6 [-8.7, +19.8] and +9.7 [-4.3, +23.8] on one machine, and c1l
 less c1 here, +10.1 [-4.4, +24.6]. Together +8.5 [+0.2, +16.7]: probably a small gain,
 to be stacked with others.
+
+## Networks of twins (being trained)
+
+Until now a cell and its mirror over the map's diagonal through the HQs had the same
+weight: E218 chose it for the size, and it was never compared. So the network could not
+tell on which flank anything is, nor whether two things are on the same one.
+
+Here units go by pairs with the same weights, one of which sees the mirrored map. The
+second layer goes by pairs too (a weight for the same side, one for the other), and the
+output of a position and of its mirror is the same by construction. 128 units take about
+the room that 64 took (30,280 numbers against 29,955). Branch
+`claude/ice-and-fire-e223-twins`; the bot gives the training's output on 92 positions
+(a test). With three networks, a search of 600 tries takes 16% more instructions than
+v051's, on 16 positions.
+
+## The games that v051 did not win
+
+Of its 160 ranking games v051 lost 38, 37 of them to the four strongest. Read with v050's
+against those four (157 games, 57 lost), every loss a captured HQ:
+
+- Most lost games slip away: in 42 of 57 the score's largest fall, at turns 7 to 15, came
+  at our own next search, not from a reply we had not seen.
+- 52 cuts took 10 cells or more before the last strike. 17 of them, in 13 games, were
+  worse than the search expected by 50 points or more, and 16 of those began with moves.
+- On 22% of v051's turns 8 to 16 the look-ahead was skipped with 3 to 12 ms left: it needs
+  about 12 ms, or does nothing.
