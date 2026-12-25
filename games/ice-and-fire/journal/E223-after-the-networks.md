@@ -511,6 +511,13 @@ which is biased, and its game's result, which is mostly luck. The scores of the 
 the two (`--later`, `e223-twins14.txt`): shares of 0.4 and 0.7, with teachers and without, each beside a training that
 differs in nothing else. E219 found no gain from it in short fits of its first network, at a share of 0.8.
 
+| Labels (run 51802512785) | Without them | A share of 0.4 | A share of 0.7 |
+|---|---|---|---|
+| Taught, 55,000 steps | 0.4533, 0.4537 | 0.4532, 0.4531 | 0.4532, 0.4530 |
+| Not taught, 27,500 steps | 0.4584, 0.4596 | 0.4589, 0.4592 | 0.4582, 0.4585 |
+
+Error on n0 and n40. Nothing beyond the spread between two trainings of one kind (about 0.001). Dropped; not played.
+
 ## The look-ahead spends its time on the leading plan
 
 The deep step gives the same time to every leaf: six plans, the two worst replies to each. A plan's value is its worst leaf, so once a
