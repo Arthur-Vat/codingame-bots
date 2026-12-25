@@ -438,3 +438,25 @@ the league is also a constant in the keys of two caches, and without it the entr
 slots. The bot then plays differently from turn 48 of the first game, since a rating kept in a
 cache may be a bound. The 1,383 characters are left in: 25,846 are free, and time is what
 limits a third and a fourth network.
+
+## Three and four networks
+
+The room gained was tried at once, against the smaller bot (te0 and tf6, 78,418 characters; run
+51791087875, 2,000 pairs each). The networks are asked one after the other, and the bot stops
+asking once the mean so far is out of the bounds by a margin; without that, a third and a fourth
+cost 29% and 41% of the time.
+
+| Variant | Networks | Time a try | Characters | Elo over the smaller bot [95%] |
+|---|---|---|---|---|
+| b0 | te0, th1, tf6 | +21% | 87,646 | +6.9 [-3.2, +17.1] |
+| b1 | te0, th1, th0, tf6 | +30% | 99,536 | +4.6 [-5.9, +15.1] |
+| c3 | te0, wb1, tf6 | not measured | 91,455 | +4.5 [-5.6, +14.7] |
+| c0 | te0, tf6, with up to 112 climbs in place of 56 | same | 78,505 | -1.2 [-8.8, +6.4] |
+
+None is established. A third network pays for its time and little more, and a fourth adds nothing
+to it; more climbs do nothing. A better pair comes first: four of them, with the networks of batch 10
+(`trainer/batches/e223-twins10.txt`), are played next.
+
+The networks of batch 10 (run 51782181774), on the positions of the mean error's table: wb1 has a
+loss of 0.4704, wb0 0.4715, wb2 0.4735, and **wb3, taught with `--beside 9`, 0.4692**, the least of any
+single network (tf6: 0.4711). With tf6, wb3 is at 0.4684.
