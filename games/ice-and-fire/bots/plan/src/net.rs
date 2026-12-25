@@ -48,11 +48,11 @@ const GLOBALS: usize = 11;
 /// position as its mirror image.
 const HIDDEN: usize = 88;
 /// The same in the wide network.
-const WIDE: usize = 256;
+const WIDE: usize = 128;
 /// The sides from which the wide network, then the others, see a position: the
 /// side to act alone, or both, with the same weights in the first layer
 /// (E223).
-const VIEWS: [usize; 2] = [1, 1];
+const VIEWS: [usize; 2] = [2, 1];
 /// The bitboard that shows a side what each shows the other.
 #[rustfmt::skip]
 const EXCHANGED: [usize; PLANES] = [
