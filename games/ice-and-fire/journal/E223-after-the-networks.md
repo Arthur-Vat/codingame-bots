@@ -55,7 +55,7 @@ less `fit` below, gave -1.9 [-15, +11]. A fifth, `l51` over v051 itself (run 517
 2,000 pairs): +10.9 [+1.0, +20.9]. The five together: +7.4 [+1.6, +13.1], a small gain, to
 be stacked.
 
-## Networks of twins (being trained)
+## Networks of twins
 
 Until now a cell and its mirror over the map's diagonal through the HQs had the same
 weight: E218 chose it for the size, and it was never compared. So the network could not
@@ -68,6 +68,31 @@ the room that 64 took (30,280 numbers against 29,955). Branch
 `claude/ice-and-fire-e223-twins`; the bot gives the training's output on 92 positions
 (a test). With three networks, a search of 600 tries takes 16% more instructions than
 v051's, on 16 positions.
+
+**In games** (run 51764155005, 2,000 pairs each, no fault), with the rare actions tried last:
+
+| Variant | Networks | Elo over v051 [95%] | Characters |
+|---|---|---|---|
+| y0 | tw2 (256 units) | -36.8 [-47.2, -26.4] | 86,985 |
+| y1 | tw2 and tw1 (128) | +0.7 [-9.8, +11.2] | 93,193 |
+| y2 | tw2, tw1 and tb0 (128, trained for 8 minutes) | +3.3 [-7.1, +13.7] | 98,761 |
+
+So twins that learned alone equal v051, one of whose networks was taught. Set beside E222's bots,
+measured over v050 (+79.8 for v051), twins look some 20 Elo better than the older networks with as many
+teachers: one alone -37 against about -67 (`w128`), two about 0 against about -22 (`t2`).
+That goes through three measurements, and 7 of it is the rare actions.
+
+## A second layer that changes only where needed
+
+Between two leaves that a network sees in turn, 45 cells of the bitboards change, but only
+16 of the 256 units of the wide network and 12 of the 128 of the other: nearly all stay at
+0 or 1, and only 3 to 6% are between. The second layer now changes with these alone, with
+values so coarse (1/128, weights 1/1024) that its sums are exact, whatever the order (a
+test). At 1,000 tries on 16 positions, the networks take 17% fewer instructions and the
+search 6%; it tries about 5% more a millisecond, on a busy machine.
+
+That so few units are between also means that few learn from a position. Batch 5 lets the
+others learn a share of their slope.
 
 ## Packing the networks closer
 
