@@ -2,3 +2,4 @@ runs=51714087674 --units 256 --seed 71 --steps 27500 --decay 0.03 --beside 3 --t
 runs=51714087674,51825343198 --units 256 --seed 71 --steps 27500 --decay 0.03 --beside 3 --teach 51801075662/0,51801075662/1,51801075662/2 --leaves 0.3
 runs=51714087674,51825343198 --units 256 --seed 71 --steps 27500 --decay 0.03 --beside 3 --teach 51801075662/0,51801075662/1,51801075662/2 --leaves 0.3 --apart 4
 runs=51714087674,51825343198 --units 256 --seed 71 --steps 27500 --decay 0.03 --beside 3 --teach 51801075662/0,51801075662/1,51801075662/2 --leaves 0.6 --apart 4
+runs=51782327350 --units 256 --seed 71 --steps 27500 --decay 0.03 --beside 3 --teach 51801075662/0,51801075662/1,51801075662/2

@@ -397,8 +397,20 @@ run() {
     rm -rf "$work/data" "$work/nets"
     mkdir -p "$work/nets"
     for from in "${FIT_RUNS[@]}"; do
-      gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'data-*' --dir "$work/data/$from"
+      if gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'data-*' --dir "$work/data/$from"; then
+        continue
+      fi
+      # This branch only: the playouts of E222's scratch pipeline, in its format.
+      gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'study-*' --dir "$work/old/$from"
+      [[ -x $work/convert ]] || rustc +1.90.0 --edition 2021 -O -o "$work/convert" "$src/games/ice-and-fire/trainer/convert.rs"
+      mkdir -p "$work/data/$from"
+      while read -r old; do
+        "$work/convert" "$old" "$work/data/$from/$(tr / - <<<"${old#"$work/old/$from/"}")"
+        rm "$old"
+      done < <(find "$work/old/$from" -name 'data-*.bin' | sort)
+      [[ -n "$(ls "$work/data/$from")" ]] || die "no positions in run $from"
     done
+    du -sh "$work/data"/* && df -h .
     if [[ -n $FIT_INIT ]]; then
       fetch_net "$FIT_INIT" "$work/nets/init.net"
       FIT_FLAGS+=(--init "$work/nets/init.net")
