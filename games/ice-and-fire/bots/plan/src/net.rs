@@ -20,28 +20,21 @@ mod weights;
 use std::cell::{Cell, RefCell};
 
 use ice_and_fire_engine::state::MAX_TURNS;
-use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
+use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
 
 use crate::eval::{
-    eval_beside, eval_words, exposed_cut, movers_from, CutUnits, KEY_WORDS, MARGIN_MOVER_LEVEL,
+    eval, eval_beside, eval_words, exposed_cut, movers_from, CutUnits, KEY_WORDS,
+    MARGIN_MOVER_LEVEL,
 };
-use crate::search::MEMORY_CAP;
 
-/// The networks: a position's score is the mean of theirs (E222), since the
-/// search plays the plan that the score overrates most, and each network
-/// overrates others. One is [`WIDE`], the first packed, and these others have
-/// [`HIDDEN`] units.
-const NETS: usize = 1;
 /// The bitboards read.
 const PLANES: usize = 51;
 /// The numbers read besides them.
 const GLOBALS: usize = 11;
 /// The units of the first layer.
 const HIDDEN: usize = 64;
-/// The same in the wide network.
-const WIDE: usize = 128;
 /// The units of the second.
 const DENSE: usize = 32;
 /// The parts of a cell's weights: a weight is the sum over them of a factor
@@ -64,21 +57,20 @@ const HAND: i64 = 40;
 /// so that SSE2 adds them straight from memory.
 #[derive(Clone, Copy)]
 #[repr(align(16))]
-struct Row<const H: usize>([i16; H]);
+struct Row([i16; HIDDEN]);
 
-/// The weights, decoded, of a network with `H` units in its first layer.
-struct Net<const H: usize> {
+/// The weights, decoded.
+struct Net {
     /// The first layer's, for each bitboard and orbit of cells: a table of
     /// half a megabyte, whose reads are a good part of a score's time.
-    cells: Vec<Row<H>>,
+    cells: Vec<Row>,
     /// The orbit of each cell as each seat sees it, seat 1 from the other
     /// corner.
     orbit: [[u8; CELLS]; 2],
-    globals: [[f32; H]; GLOBALS],
-    base: [f32; H],
-    /// The second layer's, for the first's units and for the numbers.
-    dense: [Sums; H],
-    dense_numbers: [Sums; GLOBALS],
+    globals: [[f32; HIDDEN]; GLOBALS],
+    base: [f32; HIDDEN],
+    /// The second layer's, for the first's units then the numbers.
+    dense: [Sums; HIDDEN + GLOBALS],
     out: Sums,
     /// Added to the output, by game turn.
     bias: [f32; 8],
@@ -102,19 +94,16 @@ fn read(bytes: &mut impl Iterator<Item = u8>, rows: usize, width: usize) -> Vec<
     out
 }
 
-impl<const H: usize> Net<H> {
-    /// The next network of [`weights`], in the order its parts were packed in.
-    fn new(bytes: &mut impl Iterator<Item = u8>) -> Net<H> {
-        let of_plane = read(bytes, PLANES * RANKS, H);
+impl Net {
+    /// The network of [`weights`], in the order they were packed in.
+    fn new(bytes: &mut impl Iterator<Item = u8>) -> Net {
+        let of_plane = read(bytes, PLANES * RANKS, HIDDEN);
         let of_cell = read(bytes, RANKS, ORBITS);
-        let dense = read(bytes, H + GLOBALS, DENSE);
-        let globals = read(bytes, GLOBALS, H);
-        let base = read(bytes, 1, H);
+        let dense = read(bytes, HIDDEN + GLOBALS, DENSE);
+        let globals = read(bytes, GLOBALS, HIDDEN);
+        let base = read(bytes, 1, HIDDEN);
         let out = read(bytes, 1, DENSE);
         let bias = read(bytes, 1, 8);
-        let row = |k: usize| -> Sums {
-            std::array::from_fn(|i| std::array::from_fn(|j| dense[k * DENSE + 4 * i + j]))
-        };
         let mut orbit = [0; CELLS];
         let mut next = 0;
         for y in 0..SIZE {
@@ -130,7 +119,7 @@ impl<const H: usize> Net<H> {
                 Row(std::array::from_fn(|unit| {
                     let sum: f32 = (0..RANKS)
                         .map(|r| {
-                            of_cell[r * ORBITS + at] * of_plane[(plane * RANKS + r) * H + unit]
+                            of_cell[r * ORBITS + at] * of_plane[(plane * RANKS + r) * HIDDEN + unit]
                         })
                         .sum();
                     (sum * ONE).round() as i16
@@ -140,10 +129,11 @@ impl<const H: usize> Net<H> {
         Net {
             cells,
             orbit: [orbit, std::array::from_fn(|cell| orbit[CELLS - 1 - cell])],
-            globals: std::array::from_fn(|k| std::array::from_fn(|i| globals[k * H + i])),
+            globals: std::array::from_fn(|k| std::array::from_fn(|i| globals[k * HIDDEN + i])),
             base: std::array::from_fn(|i| base[i]),
-            dense: std::array::from_fn(row),
-            dense_numbers: std::array::from_fn(|k| row(H + k)),
+            dense: std::array::from_fn(|k| {
+                std::array::from_fn(|i| std::array::from_fn(|j| dense[k * DENSE + 4 * i + j]))
+            }),
             out: std::array::from_fn(|i| std::array::from_fn(|j| out[4 * i + j])),
             bias: std::array::from_fn(|i| bias[i]),
         }
@@ -161,25 +151,22 @@ fn packed() -> impl Iterator<Item = u8> {
 #[derive(Clone)]
 struct Last {
     planes: [Bits; PLANES],
-    wide: [i16; WIDE],
-    sums: [[i16; HIDDEN]; NETS],
+    sums: [i16; HIDDEN],
 }
 
-/// The slots of [`LASTS`] for each side to act: one a reply of the memory
-/// (`MEMORY_CAP`), whose leaves differ by our plan's changes alone, and the
-/// last for the others.
-const PLACES: usize = MEMORY_CAP + 1;
+/// The slots of [`LASTS`] for each side to act: one a reply of the memory,
+/// whose leaves differ by our plan's changes alone, the last for the others:
+/// the replies past it too, since the memory holds 20 (E221), which costs time
+/// only.
+const PLACES: usize = 16;
 
 /// The slots of [`SCORES`], a power of two.
 const SLOTS: usize = 1 << 14;
 
 thread_local! {
-    static NET: (Net<WIDE>, [Net<HIDDEN>; NETS]) = {
-        let mut bytes = packed();
-        (Net::new(&mut bytes), std::array::from_fn(|_| Net::new(&mut bytes)))
-    };
+    static NET: Net = Net::new(&mut packed());
     static LASTS: RefCell<Vec<Last>> = RefCell::new(vec![
-        Last { planes: [Bits::EMPTY; PLANES], wide: [0; WIDE], sums: [[0; HIDDEN]; NETS] };
+        Last { planes: [Bits::EMPTY; PLANES], sums: [0; HIDDEN] };
         2 * PLACES
     ]);
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
@@ -330,47 +317,63 @@ fn add_input(mut sums: Sums, input: f32, row: &Sums) -> Sums {
     sums
 }
 
-impl<const H: usize> Net<H> {
-    /// The network's output for the bitboards `new` and the numbers
-    /// `numbers`, `sums` being its first layer's for the bitboards `old`:
-    /// they become those of `new`. `at` is the place of the turn in the bias.
-    fn output(
-        &self,
-        (old, new): (&[Bits; PLANES], &[Bits; PLANES]),
-        numbers: &[f32; GLOBALS],
-        kept: &mut [i16; H],
-        (me, at): (usize, f32),
-    ) -> f32 {
-        let orbit = &self.orbit[me];
-        // A copy that the compiler keeps in registers.
-        let mut sums = *kept;
-        for ((old, new), rows) in old.iter().zip(new).zip(self.cells.chunks_exact(ORBITS)) {
-            for_each(new.and_not(*old), |cell| {
-                for (sum, weight) in sums.iter_mut().zip(&rows[usize::from(orbit[cell])].0) {
-                    *sum = sum.wrapping_add(*weight);
-                }
-            });
-            for_each(old.and_not(*new), |cell| {
-                for (sum, weight) in sums.iter_mut().zip(&rows[usize::from(orbit[cell])].0) {
-                    *sum = sum.wrapping_sub(*weight);
-                }
-            });
-        }
-        *kept = sums;
+impl Net {
+    /// The network's score, in points, of `state`, the start of the turn of
+    /// the side to act, for it, and the margins and the reaches of that side
+    /// and of the other that it read ([`margin_and_reach`], with the movers
+    /// of [`MARGIN_MOVER_LEVEL`]).
+    fn points(&self, state: &State) -> (i64, [i64; 2], [Bits; 2]) {
+        let me = state.to_act();
+        let [(ours, rx), (theirs, ry)] = [me, 1 - me].map(|side| {
+            margin_and_reach(state, side, movers_from(state, side, MARGIN_MOVER_LEVEL))
+        });
+        let reaches = [rx, ry];
+        let numbers = globals(state, [ours, theirs], reaches);
+        let new = planes(state, reaches);
         let mut hidden = self.base;
-        for (unit, sum) in hidden.iter_mut().zip(kept) {
-            *unit += f32::from(*sum) / ONE;
-        }
+        let orbit = &self.orbit[me];
+        LASTS.with(|lasts| {
+            let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
+            // A copy that the compiler keeps in registers.
+            let mut sums = last.sums;
+            for ((old, new), rows) in last
+                .planes
+                .iter_mut()
+                .zip(&new)
+                .zip(self.cells.chunks_exact(ORBITS))
+            {
+                let (come, gone) = (new.and_not(*old), old.and_not(*new));
+                if (come | gone).is_empty() {
+                    continue;
+                }
+                for_each(come, |cell| {
+                    for (sum, weight) in sums.iter_mut().zip(&rows[usize::from(orbit[cell])].0) {
+                        *sum = sum.wrapping_add(*weight);
+                    }
+                });
+                for_each(gone, |cell| {
+                    for (sum, weight) in sums.iter_mut().zip(&rows[usize::from(orbit[cell])].0) {
+                        *sum = sum.wrapping_sub(*weight);
+                    }
+                });
+                *old = *new;
+            }
+            last.sums = sums;
+            for (unit, sum) in hidden.iter_mut().zip(&last.sums) {
+                *unit += f32::from(*sum) / ONE;
+            }
+        });
         for (number, row) in numbers.iter().zip(&self.globals) {
             for (unit, weight) in hidden.iter_mut().zip(row) {
                 *unit += number * weight;
             }
         }
         let mut dense: Sums = [[0.0; 4]; DENSE / 4];
-        for (unit, row) in hidden.iter().zip(&self.dense) {
+        let (of_hidden, of_numbers) = self.dense.split_at(HIDDEN);
+        for (unit, row) in hidden.iter().zip(of_hidden) {
             dense = add_input(dense, unit.clamp(0.0, 1.0), row);
         }
-        for (number, row) in numbers.iter().zip(&self.dense_numbers) {
+        for (number, row) in numbers.iter().zip(of_numbers) {
             dense = add_input(dense, *number, row);
         }
         let mut output = 0f32;
@@ -379,44 +382,15 @@ impl<const H: usize> Net<H> {
                 output += unit.max(0.0) * weight;
             }
         }
+        // The bias goes from one entry to the next every two turns from 4 on.
+        let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
         let (first, share) = (at as usize, at.fract());
-        output + self.bias[first] * (1.0 - share) + self.bias[first + 1] * share
+        let bias = self.bias[first] * (1.0 - share) + self.bias[first + 1] * share;
+        (((output + bias) * POINTS) as i64, [ours, theirs], reaches)
     }
 }
 
-/// The networks' score, in points, of `state`, the start of the turn of the
-/// side to act, for it, and the margins and the reaches of that side and of
-/// the other that they read ([`margin_and_reach`], with the movers of
-/// [`MARGIN_MOVER_LEVEL`]).
-fn points(state: &State) -> (i64, [i64; 2], [Bits; 2]) {
-    let me = state.to_act();
-    let [(ours, rx), (theirs, ry)] = [me, 1 - me]
-        .map(|side| margin_and_reach(state, side, movers_from(state, side, MARGIN_MOVER_LEVEL)));
-    let reaches = [rx, ry];
-    let numbers = globals(state, [ours, theirs], reaches);
-    let new = planes(state, reaches);
-    // The bias goes from one entry to the next every two turns from 4 on.
-    let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
-    let output = LASTS.with(|lasts| {
-        let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
-        let seen = (&last.planes, &new);
-        let output = NET.with(|(wide, nets)| {
-            nets.iter().zip(&mut last.sums).fold(
-                wide.output(seen, &numbers, &mut last.wide, (me, at)),
-                |sum, (net, sums)| sum + net.output(seen, &numbers, sums, (me, at)),
-            )
-        });
-        last.planes = new;
-        output
-    });
-    (
-        (output / (NETS + 1) as f32 * POINTS) as i64,
-        [ours, theirs],
-        reaches,
-    )
-}
-
-// The two threats are answered from the margins of [`points`] where
+// The two threats are answered from the margins of [`Net::points`] where
 // these settle them. A margin is the side's gold and income less its cheapest
 // chain to the other HQ, its movers of level 2 or 3 stepping first. Letting
 // its level-1 units on active cells step too takes at most 10 gold off that
@@ -470,15 +444,13 @@ fn threatens_hq(state: &State, margin: i64) -> bool {
     answer
 }
 
-/// The score for `seat` of `state`, the start of a turn: the networks', and
-/// the two threats they do not see, the HQ that the side to act can take now
+/// The score for `seat` of `state`, the start of a turn: the network's, and
+/// the two threats it does not see, the HQ that the side to act can take now
 /// ([`WIN_NOW`]) and its own that the other could take if it passed (`WIN / 2`
 /// less, as in `ice_and_fire_tactics::eval::evaluate`).
 pub fn score(state: &State, seat: usize) -> i64 {
-    match state.outcome() {
-        Some(Outcome::Win(winner)) => return if winner == seat { WIN } else { -WIN },
-        Some(Outcome::Draw) => return 0,
-        None => {}
+    if state.outcome().is_some() {
+        return eval(state, seat);
     }
     let key = mark(&eval_words(state, seat));
     let slot = (key as usize) & (SLOTS - 1);
@@ -490,7 +462,7 @@ pub fn score(state: &State, seat: usize) -> i64 {
         return value;
     }
     let me = state.to_act();
-    let (mut value, margins, reaches) = points(state);
+    let (mut value, margins, reaches) = NET.with(|net| net.points(state));
     if HAND != 0 {
         value += eval_beside(state, me, margins, reaches) * HAND / 100;
     }
