@@ -3,7 +3,8 @@
 //!
 //! ```sh
 //! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
-//!   playouts --out FILE.bin --seed N --minutes M [--threads T] [--tries 150] [--sure 200]
+//!   playouts --out FILE.bin --seed N --minutes M [--threads T] [--tries 150] [--sure 200] \
+//!   [--starts BANK [--share 50]]
 //! ```
 //!
 //! On a map of its own, the bot plays both sides up to a turn drawn from 1 to
@@ -15,6 +16,11 @@
 //! turns after the start, are written with the score of their search and the result
 //! of the playout. A playout ends when both sides' searches name the same
 //! winner by `--sure` points, one turn after the other.
+//!
+//! With `--starts`, `--share` games in a hundred do not begin on a map: the
+//! search that draws the starts is that of a position of this bank
+//! ([`crate::analysis`]), of turns 1 to [`LAST`], for example from games of
+//! CodinGame.
 
 use std::cell::RefCell;
 use std::io::Write as _;
@@ -108,6 +114,9 @@ struct Settings {
     seed: u64,
     tries: u64,
     sure: i64,
+    /// Positions to begin from, and how many games in a hundred do.
+    bank: Vec<State>,
+    share: u64,
 }
 
 /// A search of `tries` tries, with no time limit.
@@ -124,8 +133,28 @@ fn about(tries: u64, rng: &mut Rng) -> Limit {
     limit((tries as f64 * (0.6 + 0.8 * rng.unit())) as u64)
 }
 
-/// Up to [`STARTS`] positions to play out, from game `game` of the run.
-fn starts(settings: &Settings, rng: &mut Rng) -> Vec<State> {
+/// The positions of turns 1 to [`LAST`] of a bank, not over yet.
+fn read_starts(text: &str) -> Result<Vec<State>, String> {
+    let mut states = Vec::new();
+    for position in crate::analysis::read_bank(text)? {
+        if (1..=LAST).contains(&u64::from(position.game_turn)) {
+            let state = position
+                .state()
+                .map_err(|err| format!("{}: {err}", position.name))?;
+            if state.outcome().is_none() {
+                states.push(state);
+            }
+        }
+    }
+    if states.is_empty() {
+        return Err(format!("no position of turns 1 to {LAST}"));
+    }
+    Ok(states)
+}
+
+/// A position that the bot reaches on a new map by playing both sides, or
+/// none if the game ends before.
+fn from_map(settings: &Settings, rng: &mut Rng) -> Option<State> {
     let map = referee::map::generate(rng.next_u64(), referee::League::Bronze);
     let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
     let from = if rng.below(2) == 0 {
@@ -141,9 +170,23 @@ fn starts(settings: &Settings, rng: &mut Rng) -> Vec<State> {
         let tries = if early { 20 } else { settings.tries };
         state.play_turn(&think(&state, about(tries, rng)).commands);
         if state.outcome().is_some() {
-            return Vec::new();
+            return None;
         }
     }
+    Some(state)
+}
+
+/// Up to [`STARTS`] positions to play out.
+fn starts(settings: &Settings, rng: &mut Rng) -> Vec<State> {
+    let banked = !settings.bank.is_empty() && rng.below(100) < settings.share;
+    let state = if banked {
+        settings.bank[rng.below(settings.bank.len() as u64) as usize].clone()
+    } else {
+        let Some(state) = from_map(settings, rng) else {
+            return Vec::new();
+        };
+        state
+    };
     let close = rng.below(2) == 0;
     let draw = Draw {
         rng: Rng::new(rng.next_u64()),
@@ -204,6 +247,7 @@ pub fn run(args: &[String]) -> Result<String, String> {
     let mut minutes = None;
     let mut threads = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
     let (mut tries, mut sure) = (150u64, 200i64);
+    let (mut bank, mut share) = (Vec::new(), 50u64);
     let mut args = args.iter();
     while let Some(arg) = args.next() {
         let value = args.next().ok_or_else(|| format!("{arg} needs a value"))?;
@@ -215,13 +259,29 @@ pub fn run(args: &[String]) -> Result<String, String> {
             "--threads" => threads = value.parse::<usize>().map_err(|_| bad())?.max(1),
             "--tries" => tries = value.parse::<u64>().map_err(|_| bad())?.max(1),
             "--sure" => sure = value.parse::<i64>().map_err(|_| bad())?.max(1),
+            "--starts" => {
+                let text = std::fs::read_to_string(value).map_err(|err| format!("{value}: {err}"));
+                bank = read_starts(&text?).map_err(|err| format!("{value}: {err}"))?;
+            }
+            "--share" => {
+                share = value.parse::<u64>().map_err(|_| bad())?;
+                if share > 100 {
+                    return Err(bad());
+                }
+            }
             other => return Err(format!("unknown argument {other}")),
         }
     }
     let path = out.ok_or("playouts needs --out FILE")?;
     let seed = seed.ok_or("playouts needs --seed N")?;
     let minutes = minutes.ok_or("playouts needs --minutes M")?;
-    let settings = Settings { seed, tries, sure };
+    let settings = Settings {
+        seed,
+        tries,
+        sure,
+        bank,
+        share,
+    };
     let end = Instant::now() + Duration::from_secs_f64(minutes * 60.0);
     let file = std::fs::File::create(&path).map_err(|err| format!("{path}: {err}"))?;
     let file = Mutex::new(file);

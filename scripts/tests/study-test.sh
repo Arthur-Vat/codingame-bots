@@ -42,7 +42,7 @@ git_in commit -q -m "no oracle"
 bare="$(git_in rev-parse HEAD)"
 touch "$repo/games/ice-and-fire/opening/examples/oracle.rs"
 mkdir -p "$repo/games/ice-and-fire/bots/plan/src/search" "$repo/games/ice-and-fire/trainer"
-touch "$repo/games/ice-and-fire/bots/plan/src/search/playouts.rs" "$repo/games/ice-and-fire/trainer/Cargo.toml"
+touch "$repo/games/ice-and-fire/bots/plan/src/search/playouts.rs" "$repo/games/ice-and-fire/trainer/Cargo.toml" "$repo/games/ice-and-fire/trainer/cg.bank.gz"
 batches="$repo/games/ice-and-fire/journal"
 mkdir -p "$batches"
 cat >"$batches/good.txt" <<'EOF'
@@ -151,6 +151,13 @@ bad "playouts without a seed" "--seed and --minutes are needed" "--minutes 20" S
 bad "playouts, 61 minutes" "--minutes must be a number from 1 to 60" "--seed 7 --minutes 61" STUDY=playouts
 bad "playouts, seed 0" "--seed must be" "--seed 0 --minutes 20" STUDY=playouts
 bad "playouts, another flag" "unknown argument '--out'" "--seed 7 --minutes 20 --out x" STUDY=playouts
+run "--seed 7 --minutes 20 --starts games/ice-and-fire/trainer/cg.bank.gz --share 50" STUDY=playouts
+expect "playouts from a bank: status" "$status" 0
+contains "playouts from a bank" "$output" "args=--seed 7 --minutes 20 --starts games/ice-and-fire/trainer/cg.bank.gz --share 50"
+bad "playouts, a share over 100" "--share must be a number from 1 to 100" "--seed 7 --minutes 20 --share 101" STUDY=playouts
+bad "playouts, a bank out of the game" "--starts must be a .bank.gz file" "--seed 7 --minutes 20 --starts games/uttt/cg.bank.gz" STUDY=playouts
+bad "playouts, a bank by .." "--starts must be a .bank.gz file" "--seed 7 --minutes 20 --starts games/ice-and-fire/../x.bank.gz" STUDY=playouts
+bad "playouts, no such bank" "no games/ice-and-fire/none.bank.gz at" "--seed 7 --minutes 20 --starts games/ice-and-fire/none.bank.gz" STUDY=playouts
 bad "playouts missing at the ref" "has no playouts" "--seed 7 --minutes 20" STUDY=playouts REF="$bare"
 run "--batch $j/good.txt" STUDY=fit SHARDS=2
 expect "fit: status" "$status" 0
