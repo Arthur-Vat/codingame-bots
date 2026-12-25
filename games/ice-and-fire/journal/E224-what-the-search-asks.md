@@ -103,7 +103,7 @@ A pair of wc's kind errs as little as the best three of before. A try takes it 2
 | we | -20.9 [-31.3, -10.5] |
 | wf | -23.7 [-34.2, -13.2] |
 
-All four ask a network of both sides first, which no bot did before; va and vb, which gain, ask wb1 first. It is not a mistake in the code: with the two networks always asked, first and second can be exchanged without a move changing (12 games of each of two pairs). The time explains 4 to 8 points. Under test: whether its guesses settle too much, or its scores mislead.
+All four ask a network of both sides first, which no bot did before; va and vb, which gain, ask wb1 first. It is not a mistake in the code: with the two networks always asked, first and second can be exchanged without a move changing (12 games of each of two pairs). The time explains 4 to 8 points. At equal tries (800) they lose nothing: we over va25 +5.4 [-9.8, +20.7], 900 pairs; the same two pairs, both networks always asked, -8.9 [-26.2, +8.2], 700 pairs. So it is the time, more on GitHub's machines than here, or chance; the bots are timed there (run 51859665272).
 
 ## The search's settings, all drawn at once
 
@@ -236,6 +236,17 @@ The time is what lacks: each half-turn more takes it from the searches of the ot
 | 40% more time | | +45.4 ± 4.2, against +13.0 ± 3.2 for v052 |
 
 The searches in the games lose nothing with less (one climb of the opponent's +4.8 ± 4.2, half the tries of a reply +4.1 ± 5.1). Together, 20 or 32% of the time, 50% of the plan's own score and 30% of the search before the last: **+54 to +56 ± 11 over the deep step at equal time**, the first half of the games having given +50 to +54.
+
+**In games, at CodinGame's time** (run 51857508000, 2,000 pairs each, new maps, 2 timeouts against 1), with 50% of the plan's score and 30% of the search before the last, and no plan mended within the games:
+
+| Bot | Elo over v052 [95%] |
+|---|---|
+| **h1**: 3 plans, 1 half-turn, 32% of the time, the networks of vb25 | **+38.2 [+27.8, +48.7]** |
+| **g1**: the same, the networks of v052 | **+33.5 [+23.1, +43.9]** |
+| g3: 4 plans, the opponent's search alone, 25% | +26.5 [+15.8, +37.2] |
+| g2: 4 plans, 1 half-turn, 25% | +19.8 [+9.5, +30.2] |
+
+The best of E224 so far, and the first gain of the search since E223. A second round of random settings follows (run 51859754193): plans far behind left after the opponent's search, a margin for the search's choice, the first network alone in the games, the replies known already given to our search in them.
 
 ## The losses of v052 on CodinGame
 
