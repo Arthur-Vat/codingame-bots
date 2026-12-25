@@ -126,6 +126,14 @@ const KILLER_FIRST: bool = true;
 pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
 const REPLY_CUTS: usize = 3 * CAP_SCALE;
+/// E223: plans checked at the final choice against the opponent's [`doubles`];
+/// 0 checks none.
+const STEPPED: usize = 3;
+/// The time that one such check may take, in microseconds.
+const STEPPED_US: f64 = 2500.0;
+/// E223: the least score of the second part of a double for it to be offered to
+/// our own climbs at the turn's root; `i64::MAX` offers none.
+const STRIKE: i64 = i64::MAX;
 /// Most climbs in one turn: 32 before E199.
 pub(crate) const MAX_CLIMBS: usize = 56 * CAP_SCALE;
 
@@ -597,6 +605,10 @@ impl Search {
                             ROOT_CUTS
                         };
                         generate_with(&cur, &mut actions, Some(macro_cuts));
+                        if STRIKE < i64::MAX && !self.opponent {
+                            let strikes = doubles(&cur, STRIKE);
+                            actions.extend(strikes.into_iter().map(Action::Many));
+                        }
                         self.root_actions = Some(actions.clone());
                     }
                 }
@@ -808,6 +820,36 @@ impl Search {
             _ => score,
         }
     }
+}
+
+/// E223: for the side to act, each move or training onto the enemy's land or
+/// next to it, then the best cut from there, anywhere, if it scores `least`.
+fn doubles(state: &State, least: i64) -> Vec<Vec<Command>> {
+    let me = state.to_act();
+    let theirs = state.owned(1 - me);
+    let near = (theirs | theirs.neighbours()).and_not(state.owned(me));
+    let mut actions = Vec::new();
+    generate_with(state, &mut actions, None);
+    let mut out = Vec::new();
+    for action in &actions {
+        let &[command] = action.commands() else {
+            continue;
+        };
+        let (Command::Move { x, y, .. } | Command::Train { x, y, .. }) = command else {
+            continue;
+        };
+        let mut after = state.clone();
+        if near.test(usize::from(y) * SIZE + usize::from(x)) && after.apply(command) {
+            for cut in cuts(&after, CUT_LENGTH + REPLY_CUT_EXTRA, after.gold(me), 1) {
+                if cut.score >= least {
+                    let mut commands = vec![command];
+                    commands.extend(cut.commands);
+                    out.push(commands);
+                }
+            }
+        }
+    }
+    out
 }
 
 /// E152: among the plans scored within `near` of `top`, their replies
@@ -1264,6 +1306,35 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>) -> Thought {
         plans[index].own = Some(found);
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));
+        best = pick(&scores);
+    }
+    // E223: the plan played must also stand against the opponent's doubles: up
+    // to [`STEPPED`] plans are checked, and the best of those is kept.
+    let mut checked = 0;
+    while let Some((_, index)) = best.filter(|_| lean.is_some() && checked < STEPPED) {
+        let room =
+            Duration::from_secs_f64(STEPPED_US / 1e6 * cg_core::time::time_scale().min(100.0));
+        if limit.hard.is_some_and(|hard| Instant::now() + room >= hard) {
+            break;
+        }
+        checked += 1;
+        let found = doubles(&after_turn(&plans[index].end), i64::MIN);
+        let own = plans[index].own.get_or_insert_default();
+        let size = own.len();
+        own.extend(found.into_iter().map(|commands| Reply {
+            hash: key(&commands),
+            commands,
+            damage: 0,
+        }));
+        if own.len() == size {
+            break;
+        }
+        let score = search.final_score(&plans[index], &memory);
+        let same = scores[index] == Some(score);
+        scores[index] = Some(score);
+        if same {
+            break;
+        }
         best = pick(&scores);
     }
     // E152: a near tie is broken by the mean of the plans' worst replies.

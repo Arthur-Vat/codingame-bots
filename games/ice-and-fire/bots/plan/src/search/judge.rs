@@ -64,7 +64,13 @@ pub(super) fn observe(search: &Search, root: &State, memory: &[Reply], best: Opt
     let played = PLAYED.with(|p| p.borrow().clone()).map(|commands| {
         let mut end = root.clone();
         let accepted: Vec<Command> = commands.into_iter().filter(|&c| end.apply(c)).collect();
-        let own = search.answers(&end);
+        let mut own = search.answers(&end);
+        let doubles = super::doubles(&super::after_turn(&end), i64::MIN);
+        own.extend(doubles.into_iter().map(|commands| Reply {
+            hash: super::key(&commands),
+            commands,
+            damage: 0,
+        }));
         // What `final_score` takes the minimum of: with an empty memory,
         // `rate` scores the end of our turn with no reply; then each reply
         // of the memory and of the plan's own, counted once.
