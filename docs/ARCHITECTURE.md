@@ -35,7 +35,7 @@ codingame-bots/
 │  ├─ sprt-blocks.sh        the steps of the SPRT over runners, with sprt-queue.cjs (ADR 0074)
 │  ├─ screen.sh             fixed-size runs (`screen.yml`), with screen-queue.cjs (ADR 0073)
 │  ├─ study.sh              studies on GitHub (`study.yml`)
-│  ├─ machines.sh           how many machines the experiments may hold (ADR 0076)
+│  ├─ machines.sh           how many machines the experiments may hold (ADR 0076, ADR 0078)
 │  ├─ league.sh             the league of each new release (ADR 0038)
 │  ├─ league-replay.sh      a stored league played again in shards (ADR 0048)
 │  ├─ league-night.sh       the steps of a game's nightly league (ADR 0049, 0050)
