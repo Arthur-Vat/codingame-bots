@@ -83,7 +83,7 @@ const MIN_THINK_US: f64 = 1000.0;
 /// not give each of these searches [`MIN_THINK_US`].
 const LINE: u32 = 4;
 /// E223, a measure: milliseconds given to the deep step beyond the turn, in every turn.
-const DEEP_MS: u64 = 100;
+const DEEP_MS: u64 = 400;
 /// The last game turn on which the deep step plays [`LINE`] turns out.
 const LINE_UNTIL: u32 = 2;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
