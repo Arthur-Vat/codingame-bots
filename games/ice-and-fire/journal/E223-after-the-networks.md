@@ -694,3 +694,10 @@ by the longer look. The longer look searches the three worst leaves for 20 ms ea
 the turns, and what the beam adds by our score is not worth more by the longer look. **What limits the bot is how it judges the turns, not how it finds
 them**, and a policy that proposes turns would hand them to the same judge. Not trained. It could still serve as a second judge, if taught by something
 better than our search; nothing of that kind is at hand.
+
+## The best bot against the release
+
+k2 (i2's look-ahead, d0's networks, about 7% faster) over `ice-and-fire-v051`, 4,000 pairs, no fault (run 51808426925):
+**+61.9 [+54.4, +69.5]**. d0 had +62.7 [+55.1, +70.3] on other maps, and i2 +9.1 [+2.2, +16.1] over d0. The three figures agree within chance, but
+the +9 does not show against the release: put together, they place k2 near +65, some 15 Elo short of the goal of +80.
+A gain over our own last variant is from now on not counted until it shows against the release (E209 found the same).
