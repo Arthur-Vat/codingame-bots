@@ -182,6 +182,18 @@ most useful pairs of units:
 The best so far. The second network is worth 19.1 ± 14.9 here, and tf6 alone no more than te0
 alone, for an error 0.004 lower.
 
+**Four changes of x1** (run 51785520279, 2,000 pairs each; one timeout for y2 and one for v051 against y0):
+
+| Variant | Change of x1 | Elo over v051 [95%] |
+|---|---|---|
+| y3 | the opponent's replies without the old planner's turn | **+57.3 [+47.0, +67.7]** |
+| y2 | tf6 asked before te0 | +51.3 [+41.0, +61.6] |
+| y0 | a third network, th1, and coarser weights for all | +46.7 [+36.3, +57.1] |
+| y1 | a hand-made share of 20% in place of 40% | +42.6 [+32.3, +53.0] |
+
+None differs from x1 by more than the intervals allow. The old planner's turn is taken out: it brings
+nothing that shows, and it is 4,350 characters. The third network was rounded more coarsely to fit.
+
 **A larger weight decay** lowers the error much, in trainings of 27,500 steps:
 
 | Weight decay | 0.0001 | 0.01 | 0.03 | 0.1 |
@@ -380,3 +392,36 @@ of the hashed ones (-409 characters, 5.0 ± 3.0% slower).
 What the parts still there do, over 335 turns of whole games against v051: the climbs end before
 their time, at their cap or out of first actions, in 85% of the turns; the deep step then changes the
 plan in 38% of all turns, and the choice between near ties in 29%.
+
+Then the old planner's turn went (y3, above): 78,504 characters with the networks asked one after the
+other, 74,154 without it. Where they are:
+
+| Part | Characters | Share |
+|---|---|---|
+| The two networks' weights | 29,731 | 40% |
+| The search and its actions | 13,576 | 18% |
+| The rules of the game: state, map, input, commands | 10,423 | 14% |
+| The code that reads and runs the networks | 7,877 | 11% |
+| Chains and cuts | 5,754 | 8% |
+| The hand-made evaluation | 5,010 | 7% |
+| The main loop and the clock, imports, header | 1,783 | 2% |
+
+**What does not serve a game on CodinGame.** The analysis modes are not in the bundle: the bundler
+drops them. What is left was measured by taking it out of the bundle of 78,504 characters:
+
+| Left in the bundle | Characters | Who uses it |
+|---|---|---|
+| Rules of the leagues below Bronze | 408 | the engine's tests against the referee |
+| `CG_FIXED_ITERS` and `CG_TIME_SCALE` | 367 | the arena, the release checks, the studio |
+| Debug assertions | 296 | the tests; compiled to nothing in a release build |
+| Counters of the search | 74 | the bot's tests |
+| The line on the error output (climbs, tries, time) | 68 | reading a slow turn |
+| Details of each cut (cost, cells, units) | 60 | the review tools and the tests |
+| Attributes for clippy and rustfmt, a `Debug` | 58 | our tools |
+| A teacher's longer time | 52 | experiments on time |
+
+Without all of them but the two variables, the answers are the same over 8 games (362 turns), on one condition:
+the league is also a constant in the keys of two caches, and without it the entries fall in other
+slots. The bot then plays differently from turn 48 of the first game, since a rating kept in a
+cache may be a bound. The 1,383 characters are left in: 25,846 are free, and time is what
+limits a third and a fourth network.
