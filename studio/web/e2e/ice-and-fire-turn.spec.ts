@@ -55,12 +55,14 @@ for (const [name, use] of [
     test('what can be done is marked, and what cannot says why', async ({ page }) => {
       test.setTimeout(120_000);
       const panel = await twoHumans(page);
-      // A cell far from our land opens no choice. The map is random: take one in its middle.
+      // A cell far from our land opens no choice. The map is random, and about one in a hundred has
+      // no land in its middle: take the land nearest to it.
       const [x, y] = (await map(page)
         .locator('image.tile[href*="ground-neutral"]')
         .evaluateAll((tiles) => {
           const at = tiles.map((t) => [Number(t.getAttribute('x')), Number(t.getAttribute('y'))]);
-          return at.find(([x, y]) => x! >= 4 && x! <= 7 && y! >= 4 && y! <= 7)!;
+          const away = ([x, y]: number[]) => Math.abs(x! - 5.5) + Math.abs(y! - 5.5);
+          return at.sort((a, b) => away(a) - away(b))[0]!;
         })) as [number, number];
       await cell(page, x, y).click();
       await expect(panel.locator('.guide').first()).toHaveText(
