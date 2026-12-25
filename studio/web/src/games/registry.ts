@@ -1,4 +1,4 @@
-import { createElement, type ComponentType } from 'react';
+import { createElement, type ComponentType, type ReactNode } from 'react';
 import IceAndFireBoard from './ice-and-fire/Board';
 import { uncheckedTurnPositions } from './ice-and-fire/steps';
 import { listLines as iceAndFireLines } from './ice-and-fire/turn';
@@ -10,6 +10,7 @@ import {
 } from './ice-and-fire/view';
 import { DEFAULT_SEAT_NAMES, type SeatNames } from '../sessionView';
 import { BoardThumb } from '../BoardThumb';
+import { SeatCard as IceAndFireCard } from './ice-and-fire/Card';
 import { IceAndFireThumb } from './ice-and-fire/Thumb';
 import {
   SeatAvatar as IceAndFireAvatar,
@@ -102,7 +103,7 @@ export interface SeatStatsProps {
   interactive: boolean;
 }
 
-/** A game's figures for each seat (gold, power...), drawn in the players' strips on a phone. */
+/** A game's figures for each seat (gold, power...), drawn in the players' strips. */
 export const seatStats: Record<string, ComponentType<SeatStatsProps>> = byId({
   'ice-and-fire': IceAndFireStats,
 });
@@ -110,6 +111,22 @@ export const seatStats: Record<string, ComponentType<SeatStatsProps>> = byId({
 /** A game's picture of each seat (its headquarters, say), drawn in the players' strips. Optional. */
 export const seatAvatars: Record<string, ComponentType<{ seat: number }>> = byId({
   'ice-and-fire': IceAndFireAvatar,
+});
+
+/** What the shell gives a game's card of a seat. */
+export interface SeatCardProps extends SeatStatsProps {
+  /** The classes of the strip, which the card's own element takes. */
+  className: string;
+  /** The strip's own parts: the name, the stats, the clock. */
+  children: ReactNode;
+}
+
+/**
+ * A game's own card of a player, around the strip's parts: beside the board, on a wide screen, it
+ * adds a banner and all the figures. Optional: without one the strip's parts are on a plain card.
+ */
+export const seatCards: Record<string, ComponentType<SeatCardProps>> = byId({
+  'ice-and-fire': IceAndFireCard,
 });
 
 /** A game's turn counter ("4/100"), drawn in the top bar on a phone. Optional. */

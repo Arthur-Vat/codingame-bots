@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import type { Session } from './api';
 import { clockClass, formatClock, formatSpent, type ClockState } from './clock';
 import { ExportIcon, FlagIcon, SaveIcon } from './Icons';
@@ -6,13 +13,16 @@ import { SeatMark } from './Marks';
 import { timeUsed } from './play';
 import { moveRows, resultText, seatMark, statusText } from './sessionView';
 import { thinkLabel } from './setup';
-import { seatNamesFor } from './games/registry';
+import { seatNamesFor, type SeatCardProps } from './games/registry';
 import { ownResult } from './announce';
 import { MoveText, moveTitle } from './MoveText';
 import { PlayerName } from './PlayerName';
 import { TakebackButton } from './TakebackButton';
 
-/** One player's strip: name, mark, and the clock (humans) or the time used (bots). */
+/**
+ * One player's strip: name, mark, and the clock (humans) or the time used (bots). On a wide screen
+ * it is a card beside the board, which a game can draw itself (`Card`).
+ */
 export function PlayerStrip({
   gameId,
   session,
@@ -21,6 +31,9 @@ export function PlayerStrip({
   running,
   stats,
   avatar,
+  Card = PlainCard,
+  frame,
+  interactive = false,
 }: {
   gameId: string;
   session: Session | null;
@@ -32,6 +45,10 @@ export function PlayerStrip({
   stats?: ReactNode;
   /** The game's picture of this seat, in place of its mark. */
   avatar?: ReactNode;
+  /** The game's card, in place of the plain one, with the position it counts. */
+  Card?: ComponentType<SeatCardProps>;
+  frame?: unknown;
+  interactive?: boolean;
 }) {
   const info = session?.seats[seat];
   const name = info?.name ?? `Player ${seat + 1}`;
@@ -72,20 +89,37 @@ export function PlayerStrip({
     );
   }
   return (
-    <div
+    <Card
+      seat={seat}
+      frame={frame}
+      interactive={interactive}
       className={`player seat-${seat}${toMove ? ' to-move' : ''}`}
-      data-testid={`player-${seat}`}
     >
       <div className="who">
         {avatar ?? <SeatMark seat={seat} className="chip" game={gameId} />}
         <span className="id">
           <PlayerName name={name} />
           {toMove && <span className="visually-hidden">, to move</span>}
-          <small>{sub}</small>
+          <small>
+            {info?.kind === 'bot' && (
+              <span className="card-only">{seatMark(seat, seatNamesFor(gameId))} · </span>
+            )}
+            {sub}
+            {session?.result?.winner === seat && <span className="card-only"> · winner</span>}
+          </small>
         </span>
       </div>
       {stats}
       {clock}
+    </Card>
+  );
+}
+
+/** The card of a game that has none of its own: the strip's parts and nothing more. */
+function PlainCard({ seat, className, children }: SeatCardProps) {
+  return (
+    <div className={className} data-testid={`player-${seat}`}>
+      {children}
     </div>
   );
 }
