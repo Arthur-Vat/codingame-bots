@@ -206,18 +206,91 @@ fn digits(size: f32, step: f32) -> u8 {
     (size / step).log2().round().clamp(0.0, 20.0) as u8
 }
 
+/// The number that is always 1 ([`crate::inputs::numbers`]).
+const ONE: usize = 6;
+
+/// Keeps `count` pairs of units of `net`, those whose values tell the most of
+/// the output on `records`; gives them in order. The others, which stay at 0 or
+/// at 1 nearly everywhere when a third or fewer are left out, are replaced by
+/// their means, which join the weights of the number that is always 1.
+fn prune(net: &mut Weights, records: &[Record], count: usize) -> Vec<usize> {
+    let pairs = net.units / 2;
+    let shape = Shape::new(pairs);
+    let mut sums = vec![[0f64; 2]; pairs];
+    for record in records {
+        with_units!(net.units, H => {
+            let pass = forward::<H>(&net.values, record);
+            for side in 0..2 {
+                for (sum, x) in sums.iter_mut().zip(pass.inputs(side)) {
+                    let x = f64::from(x);
+                    *sum = [sum[0] + x, sum[1] + x * x];
+                }
+            }
+        });
+    }
+    let seen = 2.0 * records.len().max(1) as f64;
+    let row = |k: usize| shape.dense + k * DENSE..shape.dense + (k + 1) * DENSE;
+    let told = |k: usize| {
+        let [mean, square] = sums[k].map(|sum| sum / seen);
+        let weights: f32 = net.values[row(k)].iter().map(|x| x * x).sum();
+        (square - mean * mean) * f64::from(weights)
+    };
+    let mut order: Vec<(f64, usize)> = (0..pairs).map(|k| (told(k), k)).collect();
+    order.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let left_out = order.split_off(count.min(pairs));
+    for (_, k) in left_out {
+        let mean = (sums[k][0] / seen) as f32;
+        for (i, at) in row(k).enumerate() {
+            net.values[shape.given + ONE * PAIRS + i % PAIRS] += mean * net.values[at];
+            net.values[at] = 0.0;
+        }
+        for at in (shape.planes..shape.cells).skip(k).step_by(pairs) {
+            net.values[at] = 0.0;
+        }
+    }
+    let mut kept: Vec<usize> = order.into_iter().map(|(_, k)| k).collect();
+    kept.sort_unstable();
+    kept
+}
+
+/// Writes rows of `width` weights, of which only the columns `kept` are not 0.
+fn columns(
+    rows: &mut [f32],
+    width: usize,
+    kept: &[usize],
+    digits: &[u8],
+    out: &mut Writer,
+) -> Result<(), String> {
+    let mut some: Vec<f32> = rows
+        .chunks_exact(width)
+        .flat_map(|row| kept.iter().map(|&k| row[k]))
+        .collect();
+    part(&mut some, kept.len(), digits, out)?;
+    for (row, some) in rows
+        .chunks_exact_mut(width)
+        .zip(some.chunks_exact(kept.len()))
+    {
+        for (&k, x) in kept.iter().zip(some) {
+            row[k] = *x;
+        }
+    }
+    Ok(())
+}
+
 /// Writes `net` for the bot, and returns the network that it will read. `step`
-/// is the blur wanted of each row (0.0025 in E222); `records` are some
+/// is the blur wanted of each row (0.0025 in E222); `count` pairs of units are kept; `records` are some
 /// positions to measure what the rows multiply.
 pub fn write(
     net: &Weights,
     step: f32,
+    count: usize,
     records: &[Record],
     out: &mut Writer,
 ) -> Result<Weights, String> {
     let pairs = net.units / 2;
     let shape = Shape::new(pairs);
     let mut net = net.clone();
+    let kept = prune(&mut net, records, count);
     // Each rank's share of a cell's weight moves to the bitboards' factors, so
     // that the cells' are of the same size in all.
     let mut scale = [0f32; RANKS];
@@ -240,7 +313,7 @@ pub fn write(
     for (i, row) in factors.chunks_exact_mut(pairs).enumerate() {
         for x in row {
             *x *= scale[i % RANKS];
-            weight[i % RANKS] += *x * *x / (PLANES * pairs) as f32;
+            weight[i % RANKS] += *x * *x / (PLANES * kept.len()) as f32;
         }
     }
     let sizes = sizes(&net, records);
@@ -252,41 +325,33 @@ pub fn write(
     let ranks = weight.map(|sum| digits((8.0 * sum).sqrt(), step));
     // A sum of 16 bits holds 128 at 256 steps for 1, the bot's scale: a unit that
     // could go past a third of it gets half the steps, or fewer.
-    let halvings: Vec<i32> = sizes
-        .largest
+    let halvings: Vec<i32> = kept
         .iter()
-        .map(|largest| (largest / 40.0).max(1.0).log2().ceil() as i32)
+        .map(|&k| (sizes.largest[k] / 40.0).max(1.0).log2().ceil() as i32)
         .collect();
-    out.rows(&[0], &halvings, pairs);
+    out.rows(&[0], &halvings, kept.len());
     let values = &mut net.values;
-    part(
-        &mut values[shape.planes..shape.numbers],
-        pairs,
-        &of(&sizes.sums),
-        out,
-    )?;
+    let planes = shape.planes..shape.numbers;
+    columns(&mut values[planes], pairs, &kept, &of(&sizes.sums), out)?;
     part(&mut cells, CELLS, &ranks, out)?;
-    part(
-        &mut values[shape.dense..shape.given],
-        DENSE,
-        &of(&sizes.dense[..pairs]),
-        out,
-    )?;
-    part(
-        &mut values[shape.given..shape.out],
-        PAIRS,
-        &of(&sizes.numbers),
-        out,
-    )?;
-    part(
-        &mut values[shape.numbers..shape.base],
-        pairs,
-        &of(&sizes.numbers),
-        out,
-    )?;
-    part(&mut values[shape.base..shape.cells], pairs, &[FINE], out)?;
+    let mut dense: Vec<f32> = kept
+        .iter()
+        .flat_map(|&k| values[shape.dense + k * DENSE..][..DENSE].to_vec())
+        .collect();
+    let sizes_kept: Vec<f32> = kept.iter().map(|&k| sizes.dense[k]).collect();
+    part(&mut dense, DENSE, &of(&sizes_kept), out)?;
+    for (&k, row) in kept.iter().zip(dense.chunks_exact(DENSE)) {
+        values[shape.dense + k * DENSE..][..DENSE].copy_from_slice(row);
+    }
+    let given = &mut values[shape.given..shape.out];
+    part(given, PAIRS, &of(&sizes.numbers), out)?;
+    let numbers = &mut values[shape.numbers..shape.base];
+    columns(numbers, pairs, &kept, &of(&sizes.numbers), out)?;
+    let base = &mut values[shape.base..shape.cells];
+    columns(base, pairs, &kept, &[FINE], out)?;
     part(&mut values[shape.out..shape.bias], PAIRS, &[FINE], out)?;
-    part(&mut values[shape.bias..shape.decided], BIASES, &[FINE], out)?;
+    let bias = &mut values[shape.bias..shape.decided];
+    part(bias, BIASES, &[FINE], out)?;
     for (i, x) in net.values[shape.cells..shape.dense].iter_mut().enumerate() {
         *x = cells[i % RANKS * CELLS + i / RANKS];
     }

@@ -89,7 +89,8 @@ struct Pack {
     #[arg(long, default_value_t = 0.0025)]
     step: f32,
     /// The networks, in the order in which the bot reads them; `FILE:STEP`
-    /// for another step than `--step`.
+    /// for another step than `--step`, `FILE:STEP:PAIRS` to keep that many pairs
+    /// of units.
     #[arg(required = true)]
     networks: Vec<String>,
 }
@@ -167,14 +168,23 @@ fn pack(args: Pack) -> Result<(), String> {
         .collect();
     let mut all = pack::Writer::default();
     for name in &args.networks {
-        let (path, step) = match name.rsplit_once(':') {
-            Some((path, step)) => (path, step.parse().map_err(|_| format!("{name}: bad step"))?),
-            None => (name.as_str(), args.step),
+        let mut parts = name.split(':');
+        let path = parts.next().unwrap_or_default();
+        let step = match parts.next() {
+            Some(step) => step.parse().map_err(|_| format!("{name}: bad step"))?,
+            None => args.step,
         };
         let net = Weights::load(path.as_ref())?;
-        let rounded = pack::write(&net, step, &some, &mut all)?;
+        let count = match parts.next() {
+            Some(count) => count.parse().map_err(|_| format!("{name}: bad count"))?,
+            None => net.units / 2,
+        };
+        let rounded = pack::write(&net, step, count, &some, &mut all)?;
         let blur = pack::blur(&net, &rounded, &some);
-        println!("{path}: {} units, {blur:.2} points off", net.units);
+        println!(
+            "{path}: {count} pairs of {}, {blur:.2} points off",
+            net.units / 2
+        );
     }
     let module = pack::module(&all.finish(), &args.source)?;
     println!("{} characters", module.encode_utf16().count());

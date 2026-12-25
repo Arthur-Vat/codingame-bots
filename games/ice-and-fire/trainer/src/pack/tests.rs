@@ -108,7 +108,8 @@ fn the_module_holds_the_rounded_networks() {
     let mut writer = Writer::default();
     let mut rounded = Vec::new();
     for net in &nets {
-        let round = write(net, 0.0025, &records, &mut writer).expect("weights that fit");
+        let round =
+            write(net, 0.0025, net.units / 2, &records, &mut writer).expect("weights that fit");
         assert!(
             blur(net, &round, &records) < 2.0,
             "{}",
@@ -150,4 +151,23 @@ fn a_weight_out_of_range_is_an_error() {
     let mut out = Writer::default();
     assert!(part(&mut [100.0], 1, &[9], &mut out).is_err());
     assert_eq!(part(&mut [60.0], 1, &[9], &mut out), Ok(()));
+}
+
+/// Units that stay at 0 or at 1 are left out, and the output stays the same.
+#[test]
+fn units_that_never_change_are_left_out() {
+    let records = samples::records(200, 19);
+    let mut net = Weights::random(64, 20);
+    let shape = Shape::new(PAIRS * 2);
+    for (k, base) in [(3, 50.0), (17, -50.0), (30, 50.0)] {
+        net.values[shape.base + k] = base;
+    }
+    let mut pruned = net.clone();
+    let kept = prune(&mut pruned, &records, 29);
+    assert_eq!(kept.len(), 29);
+    assert!([3, 17, 30].iter().all(|k| !kept.contains(k)));
+    assert!(blur(&net, &pruned, &records) < 0.001);
+    // One more is not free.
+    prune(&mut pruned, &records, 28);
+    assert!(blur(&net, &pruned, &records) > 0.001);
 }

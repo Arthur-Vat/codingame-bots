@@ -296,10 +296,10 @@ fn the_second_layer_s_sums_are_exact() {
     });
 }
 
-/// A network of the training, once packed, gives here the output it has there.
+/// A network of the training of which `H` of the 64 pairs of units are packed
+/// gives here the output it has there.
 #[cfg(feature = "analysis")]
-#[test]
-fn a_packed_network_gives_the_training_s_output() {
+fn check_packed<const H: usize>() {
     use ice_and_fire_trainer::{net::Weights, pack, record::Record};
     let states = games();
     let known: Vec<_> = states.iter().map(known::known).collect();
@@ -309,14 +309,8 @@ fn a_packed_network_gives_the_training_s_output() {
         .map(|(state, known)| Record::new(state, known, 0, 0))
         .collect();
     let mut writer = pack::Writer::default();
-    let rounded = pack::write(
-        &Weights::random(2 * HIDDEN, 3),
-        0.0025,
-        &records,
-        &mut writer,
-    )
-    .unwrap();
-    let net: Net<HIDDEN> = Net::new(&mut Reader::new(writer.finish()));
+    let rounded = pack::write(&Weights::random(128, 3), 0.0025, H, &records, &mut writer).unwrap();
+    let net: Net<H> = Net::new(&mut Reader::new(writer.finish()));
     // One for each side to act, as in `LASTS`.
     let mut lasts = [Last::NONE; 2];
     let (mut told, mut off, mut spread) = (0, 0.0, 0.0);
@@ -338,4 +332,11 @@ fn a_packed_network_gives_the_training_s_output() {
     // The first layer's weights are rounded once more here.
     assert!(off < 0.0001 * spread, "{off} {spread}");
     assert!(told > 50, "{told}");
+}
+
+#[cfg(feature = "analysis")]
+#[test]
+fn a_packed_network_gives_the_training_s_output() {
+    check_packed::<64>();
+    check_packed::<48>();
 }
