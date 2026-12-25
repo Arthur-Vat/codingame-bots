@@ -44,3 +44,20 @@ Batch 17 of E223 (run 51817108706): taught by q52, q53, tf6 and wb1 with a share
 | *q52, a teacher, trained in full on results alone* | *0.4501* | *0.4500* |
 
 Teaching saves time, not error: these stop just short of their teachers. Half of the games does as well as all of them, and the networks stay 12 points off what their teachers say: what they lack is the means to represent it, not games.
+
+## Networks that see both sides
+
+The first layer reads the position as the side to act sees it, and a second time as the other side does, with the same weights (`--both`): twice the units for a few more weights in the second layer. Taught, 55,000 steps (batch 18 of E223, run 51816388365), against the same training from one side:
+
+| 256 units | n0 | n40 |
+|---|---|---|
+| From one side (xb2) | 0.4533 | 0.4537 |
+| **From both sides** | **0.4513** | **0.4512** |
+
+A gain of 0.002, about what going from 256 to 512 units gave. In v052, a large network of 512 units that sees both sides makes a try 18% longer than q53 does (measured with q53 itself and weights of 0 for the other side), which should cost some 7 Elo. Two of them are being trained in full (`e224-both.txt`): one on results alone, one taught by q51, q52 and q53.
+
+## The losses of v052 on CodinGame
+
+`codingame-surprise` on the 160 ranking games, judged by v052's own search: 143 of 1,786 normal plies (8.0%) end 50 points or more below the worst reply modeled, 39 (2.2%) lose ten cells or more as foreseen, 2 threats on our HQ were not foreseen. The scale of the score changed with the networks, so the row does not compare with those of older releases.
+
+Of the 34 losses, about nine are collapses in one reply, at turns 7 to 14, that joins moves and trainings; the others slide from about turn 12. A wider model of replies has never paid (E064, E102, E125), so nothing is tried on it. Against zasmu the score of turns 10 and 11 promises 59% of wins and 44% came, over 29 games: to be read again with more.
