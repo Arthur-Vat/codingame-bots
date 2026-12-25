@@ -38,7 +38,6 @@ use std::time::{Duration, Instant};
 use crate::cuts::cuts;
 use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, Outcome, State, HQ, SIZE};
-use ice_and_fire_policy::greedy_turn;
 use ice_and_fire_tactics::chain::chain_to;
 use ice_and_fire_tactics::cut::FxHasher;
 use ice_and_fire_tactics::eval::WIN;
@@ -708,8 +707,8 @@ impl Search {
     }
 
     /// The replies of the opponent to a plan, on `next`, the state after
-    /// our turn ends ([`after_turn`]): its lethal chain, its best cuts,
-    /// bronze's greedy turn and its own plans ([`REPLY_CLIMBS`] climbs, E207).
+    /// our turn ends ([`after_turn`]): its lethal chain, its best cuts
+    /// and its own plans ([`REPLY_CLIMBS`] climbs, E207).
     fn replies(&self, next: &State) -> Vec<Vec<Command>> {
         let mut out = Vec::new();
         if next.outcome().is_some() {
@@ -723,9 +722,6 @@ impl Search {
         for cut in cuts(next, CUT_LENGTH + REPLY_CUT_EXTRA, gold, REPLY_CUTS) {
             out.push(cut.commands);
         }
-        let mut greedy = Vec::new();
-        greedy_turn(next, &mut greedy);
-        out.push(greedy);
         // The opponent's own plan (E019): a climb from its seat, with moves,
         // trainings and cuts, scored by the evaluation from its side.
         let mut theirs = Search {
