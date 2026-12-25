@@ -261,35 +261,6 @@ thread_local! {
     static SEARCHES: Cell<u64> = const { Cell::new(0) };
 }
 
-/// E222: the actions that are nearly never a climb's first ([`later`]) are
-/// tried once no other gains, rather than before all others.
-const LATER: bool = true;
-/// The last game turn without [`LATER`].
-const LATER_AFTER: u32 = 6;
-/// A climb's last pass leaves out the actions whose last gain is below this:
-/// ours, and the opponent's.
-const HOPELESS: (i64, i64) = (i64::MIN / 2, -40);
-
-/// Whether `commands` are of the kinds chosen first in less than 1% of climbs:
-/// a level-1 unit's move to a cell of ours, a level-1 training on a cell that
-/// is not the enemy's active land, and for the `opponent` a building.
-fn later(state: &State, commands: &[Command], opponent: bool) -> bool {
-    let me = state.to_act();
-    let cell = |x: u8, y: u8| usize::from(y) * SIZE + usize::from(x);
-    match *commands {
-        [Command::Move { id, x, y }] => {
-            state.active(me).test(cell(x, y))
-                && state
-                    .units_of_level(1)
-                    .iter()
-                    .any(|unit| state.unit_id(unit) == Some(id))
-        }
-        [Command::Train { level: 1, x, y }] => !state.active(1 - me).test(cell(x, y)),
-        [Command::BuildTower { .. } | Command::BuildMine { .. }] => opponent,
-        _ => false,
-    }
-}
-
 /// A new search's `salt`.
 fn salt() -> u64 {
     SEARCHES.with(|searches| {
@@ -584,16 +555,6 @@ impl Search {
             if lazy && old != i64::MAX && old <= best_score - cur_score {
                 return (best, true);
             }
-            if !lazy
-                && old
-                    < if self.opponent {
-                        HOPELESS.1
-                    } else {
-                        HOPELESS.0
-                    }
-            {
-                break;
-            }
             if self.spent() {
                 return (best, false);
             }
@@ -643,17 +604,6 @@ impl Search {
                 generate(&cur, &mut actions);
             }
             blockers(&cur, memory, &mut actions);
-            if commands.is_empty() && LATER && cur.game_turn() > LATER_AFTER {
-                for action in &actions {
-                    let k = key(action.commands());
-                    if later(&cur, action.commands(), self.opponent)
-                        && !gains.contains_key(&k)
-                        && !self.hints.contains_key(&k)
-                    {
-                        gains.insert(k, 0);
-                    }
-                }
-            }
             order.clear();
             for (index, action) in actions.iter().enumerate() {
                 let k = key(action.commands());
