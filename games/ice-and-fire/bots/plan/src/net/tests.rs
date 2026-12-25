@@ -31,7 +31,7 @@ fn board() -> State {
 
 /// The largest weight of a cell, once the network's last layer is seen to
 /// hold something.
-fn largest<const H: usize>(net: &Net<H>) -> u16 {
+fn largest<const H: usize, const V: usize>(net: &Net<H, V>) -> u16 {
     assert!(net.out.iter().flatten().any(|w| *w != 0.0));
     let weights = net.cells.iter().flat_map(|row| &row.0);
     weights.map(|w| w.unsigned_abs()).max().unwrap()
@@ -40,8 +40,8 @@ fn largest<const H: usize>(net: &Net<H>) -> u16 {
 #[test]
 fn the_weights_are_read_to_the_last_byte() {
     let mut reader = packed();
-    let wide: Net<WIDE> = Net::new(&mut reader);
-    let nets: [Net<HIDDEN>; NETS] = std::array::from_fn(|_| Net::new(&mut reader));
+    let wide: Net<WIDE, { VIEWS[0] }> = Net::new(&mut reader);
+    let nets: [Net<HIDDEN, { VIEWS[1] }>; NETS] = std::array::from_fn(|_| Net::new(&mut reader));
     assert_eq!(reader.digits.next(), None);
     // No weight of a cell is at the end of its range: none was cut there.
     for largest in nets.iter().map(largest).chain([largest(&wide)]) {
@@ -107,8 +107,11 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
         points(&state);
         LASTS.with(|lasts| {
             let last = &lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()];
-            let others = last.others.iter().flat_map(|last| last.sums.as_flattened());
-            let sums = others.chain(last.wide.sums.as_flattened());
+            let others = last
+                .others
+                .iter()
+                .flat_map(|last| last.sums.as_flattened().as_flattened());
+            let sums = others.chain(last.wide.sums.as_flattened().as_flattened());
             largest = largest.max(sums.map(|sum| sum.unsigned_abs()).max().unwrap());
         });
     }
@@ -300,10 +303,11 @@ fn the_second_layer_s_sums_are_exact() {
 }
 
 /// The mean squares of the output of a random network of `units` units in the
-/// training, and of what the bot's differs by once `H` pairs are packed.
+/// training, which sees positions from `V` sides, and of what the bot's
+/// differs by once `H` pairs are packed.
 #[cfg(feature = "analysis")]
-fn off_once_packed<const H: usize>(units: usize, seed: u64) -> (f32, f32) {
-    use ice_and_fire_trainer::{net::Weights, pack, record::Record};
+fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (f32, f32) {
+    use ice_and_fire_trainer::{net, net::Weights, pack, record::Record};
     let states = games();
     let known: Vec<_> = states.iter().map(known::known).collect();
     let records: Vec<_> = states
@@ -312,9 +316,13 @@ fn off_once_packed<const H: usize>(units: usize, seed: u64) -> (f32, f32) {
         .map(|(state, known)| Record::new(state, known, 0, 0))
         .collect();
     let mut writer = pack::Writer::default();
-    let random = Weights::random(units, seed);
+    let kind = net::Kind {
+        squared: false,
+        both: V == 2,
+    };
+    let random = Weights::random(units, seed, kind);
     let rounded = pack::write(&random, 0.0025, H, &records, &mut writer).unwrap();
-    let net: Net<H> = Net::new(&mut Reader::new(&writer.finish()));
+    let net: Net<H, V> = Net::new(&mut Reader::new(&writer.finish()));
     // One for each side to act, as in `LASTS`.
     let mut lasts = [Last::NONE; 2];
     let (mut told, mut off, mut spread) = (0, 0.0, 0.0);
@@ -342,14 +350,20 @@ fn off_once_packed<const H: usize>(units: usize, seed: u64) -> (f32, f32) {
 #[test]
 fn a_packed_network_gives_the_training_s_output() {
     // The first layer's weights are rounded once more here.
-    let (spread, off) = off_once_packed::<64>(128, 3);
-    assert!(off < 0.0001 * spread, "{off} {spread}");
+    for (spread, off) in [
+        off_once_packed::<64, 1>(128, 3),
+        off_once_packed::<64, 2>(128, 3),
+    ] {
+        assert!(off < 0.0001 * spread, "{off} {spread}");
+    }
     // So are those of networks that lose units on the way: by less than a tenth
     // of a point, however small a random network's output is.
     for seed in 3..6 {
         for (_, off) in [
-            off_once_packed::<HIDDEN>(256, seed),
-            off_once_packed::<WIDE>(256, seed),
+            off_once_packed::<HIDDEN, 1>(256, seed),
+            off_once_packed::<WIDE, 1>(256, seed),
+            off_once_packed::<HIDDEN, 2>(256, seed),
+            off_once_packed::<WIDE, 2>(256, seed),
         ] {
             assert!(off.sqrt() * POINTS < 0.1, "seed {seed}: {off}");
         }

@@ -102,12 +102,18 @@ fn a_reader_reads_the_numbers_written() {
     assert_eq!(reader.digits.next(), None);
 }
 
+const BOTH: Kind = Kind {
+    squared: false,
+    both: true,
+};
+
 #[test]
 fn the_module_holds_the_rounded_networks() {
     let records = samples::records(500, 16);
     let nets = [
         Weights::random(128, 17, Kind::default()),
         Weights::random(64, 18, Kind::default()),
+        Weights::random(64, 19, BOTH),
     ];
     let mut writer = Writer::default();
     let mut rounded = Vec::new();
@@ -127,7 +133,7 @@ fn the_module_holds_the_rounded_networks() {
     assert_eq!(text, all);
     let mut reader = Reader::new(text);
     for net in &rounded {
-        let (pairs, shape) = (net.units / 2, Shape::new(net.units / 2));
+        let (pairs, shape) = (net.units / 2, Shape::of(net.units / 2, net.kind));
         let expect = |from: usize, to: usize| net.values[from..to].to_vec();
         let halvings = reader.rows(1, pairs);
         assert!(halvings.iter().all(|x| (0.0..8.0).contains(x)));
@@ -136,7 +142,9 @@ fn the_module_holds_the_rounded_networks() {
         for (i, x) in expect(shape.cells, shape.dense).into_iter().enumerate() {
             assert_eq!(cells[i % RANKS * CELLS + i / RANKS], x);
         }
-        assert_eq!(reader.rows(pairs, DENSE), expect(shape.dense, shape.given));
+        let mut dense = expect(shape.dense, shape.given);
+        dense.extend(expect(shape.theirs, shape.len));
+        assert_eq!(reader.rows(dense.len() / DENSE, DENSE), dense);
         assert_eq!(reader.rows(GLOBALS, PAIRS), expect(shape.given, shape.out));
         assert_eq!(
             reader.rows(GLOBALS, pairs),
