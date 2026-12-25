@@ -412,7 +412,6 @@ pub(crate) fn accumulate<const H: usize>(
     records: &[&Record; BLOCK],
     loss: impl Fn(usize, f32) -> (f32, f32),
     gradient: &mut [f32],
-    leak: f32,
 ) -> f32 {
     let shape = Shape::new(H);
     let cells = rows::<RANKS>(values, shape.cells, CELLS);
@@ -435,7 +434,7 @@ pub(crate) fn accumulate<const H: usize>(
                 values,
                 &shape,
                 decided(records[index]),
-                (slope, leak),
+                slope,
                 slopes,
                 gradient,
             );
@@ -478,14 +477,13 @@ pub(crate) fn accumulate<const H: usize>(
 impl<const H: usize> Pass<H> {
     /// Adds to `gradient` the part of the layers after the bitboards, for a
     /// loss of this slope in the output; gives the slopes in the units. A unit
-    /// out of 0 to 1 has the share `leak` of its slope when a step would bring it
-    /// back: without, it learns nothing.
+    /// out of 0 to 1 learns nothing.
     fn back(
         &self,
         values: &[f32],
         shape: &Shape,
         decided: Option<usize>,
-        (slope, leak): (f32, f32),
+        slope: f32,
         slopes: &mut [[f32; H]; 2],
         gradient: &mut [f32],
     ) {
@@ -521,11 +519,6 @@ impl<const H: usize> Pass<H> {
             for ((slope, unit), row) in slopes[side].iter_mut().zip(self.first[side]).zip(dense) {
                 if unit > 0.0 && unit < 1.0 {
                     *slope = dot(row, &both);
-                } else if leak > 0.0 {
-                    let back = dot(row, &both);
-                    if (back > 0.0) == (unit >= 1.0) {
-                        *slope = leak * back;
-                    }
                 }
             }
         }

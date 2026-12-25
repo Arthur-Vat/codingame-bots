@@ -259,9 +259,8 @@ fit_line() {
     seen+="$flag "
     case "$flag" in
     --units) [[ $value =~ ^(64|128|256|512)$ ]] || die "$at: --units must be 64, 128, 256 or 512" ;;
-    --turns) [[ $value =~ ^[1-9][0-9]?-[1-9][0-9]?$ ]] || die "$at: --turns must be FIRST-LAST" ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
-    --beside | --leak | --decay | --later) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
+    --beside | --decay) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
     --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
     --init)
       [[ $value =~ ^$net$ ]] || die "$at: --init must be RUN/SHARD"
@@ -390,20 +389,8 @@ run() {
     rm -rf "$work/data" "$work/nets"
     mkdir -p "$work/nets"
     for from in "${FIT_RUNS[@]}"; do
-      gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'study-*' --dir "$work/old/$from"
+      gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'data-*' --dir "$work/data/$from"
     done
-    # E223, this branch only: the playouts of E222's scratch pipeline, in its format.
-    rustc +1.90.0 --edition 2021 -O -o "$work/convert" "$src/games/ice-and-fire/trainer/convert.rs"
-    mkdir -p "$work/data"
-    while read -r old; do
-      "$work/convert" "$old" "$work/data/$(tr / - <<<"${old#"$work/old/"}")"
-      rm "$old"
-    done < <(find "$work/old" -name 'data-*.bin' | sort)
-    # Those of the study `playouts`, already in the trainer's format.
-    while read -r old; do
-      mv "$old" "$work/data/$(tr / - <<<"${old#"$work/old/"}")"
-    done < <(find "$work/old" -name 'playouts-*.bin' | sort)
-    du -sh "$work/data" && df -h .
     if [[ -n $FIT_INIT ]]; then
       fetch_net "$FIT_INIT" "$work/nets/init.net"
       FIT_FLAGS+=(--init "$work/nets/init.net")

@@ -349,7 +349,8 @@ fn a_packed_network_gives_the_training_s_output() {
     for seed in 3..6 {
         for (_, off) in [
             off_once_packed::<HIDDEN>(256, seed),
-            off_once_packed::<WIDE>(256, seed),
+            // A network of at least as many pairs as the bot keeps.
+            off_once_packed::<WIDE>(2 * WIDE.next_power_of_two(), seed),
         ] {
             assert!(off.sqrt() * POINTS < 0.1, "seed {seed}: {off}");
         }

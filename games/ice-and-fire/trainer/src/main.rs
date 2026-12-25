@@ -40,21 +40,12 @@ struct Fit {
     /// number of units.
     #[arg(long, conflicts_with = "units")]
     init: Option<PathBuf>,
-    /// The first and the last turn whose positions are learnt, as `1-8`.
-    #[arg(long, value_parser = turns)]
-    turns: Option<(u8, u8)>,
     /// Networks whose mean output is learnt, in place of scores and results.
     #[arg(long, value_delimiter = ',')]
     teach: Vec<PathBuf>,
     /// The share of the results beside the teachers' mean; without teachers it is 3.
     #[arg(long, default_value_t = Settings::default().beside, requires = "teach")]
     beside: f32,
-    /// The share of the later turns of its playout in a position's score.
-    #[arg(long, default_value_t = 0.0)]
-    later: f32,
-    /// The share of its slope that a unit out of 0 to 1 learns by.
-    #[arg(long, default_value_t = Settings::default().leak)]
-    leak: f32,
     /// The share of themselves, times the rate, that the weights lose each step.
     #[arg(long, default_value_t = Settings::default().decay)]
     decay: f32,
@@ -122,19 +113,9 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
     Ok(out)
 }
 
-/// Reads `FIRST-LAST`.
-fn turns(text: &str) -> Result<(u8, u8), String> {
-    let (first, last) = text.split_once('-').ok_or("not FIRST-LAST")?;
-    let turn = |text: &str| text.parse().map_err(|_| format!("{text}: not a turn"));
-    Ok((turn(first)?, turn(last)?))
-}
-
 fn fit(args: Fit) -> Result<(), String> {
     let clock = Instant::now();
-    let mut records = fit::read(&files(&args.data)?)?;
-    if let Some((first, last)) = args.turns {
-        records.retain(|record| (first..=last).contains(&record.turn));
-    }
+    let records = fit::read(&files(&args.data)?)?;
     println!(
         "{} positions read in {:.0} s",
         records.len(),
@@ -150,7 +131,6 @@ fn fit(args: Fit) -> Result<(), String> {
         last_rate: args.last_rate,
         mean: args.mean,
         beside: args.beside,
-        leak: args.leak,
         decay: args.decay,
         seed: args.seed,
         threads,
@@ -164,20 +144,9 @@ fn fit(args: Fit) -> Result<(), String> {
     let teachers = args
         .teach
         .iter()
-        .map(|path| fit::Teacher::load(path))
+        .map(|path| Weights::load(path))
         .collect::<Result<Vec<_>, _>>()?;
-    let mut aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
-    if args.later > 0.0 {
-        if let Some(aims) = &mut aims {
-            fit::later(aims, &records, args.later);
-        } else {
-            let mut labels = fit::scores(&records);
-            fit::later(&mut labels, &records, args.later);
-            for (record, label) in records.iter_mut().zip(labels) {
-                record.score = (100.0 * label).round() as i16;
-            }
-        }
-    }
+    let aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
     let (net, measure) = fit::train(start, &records, aims.as_deref(), &settings, |line| {
         println!("{line}")
     })?;
