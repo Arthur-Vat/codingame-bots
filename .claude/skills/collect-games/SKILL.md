@@ -21,7 +21,8 @@ Once its ranking has ended (skill `deliver-release`), start a run. It takes abou
 gh api -X POST repos/Arthur-Vat/codingame-bots/actions/workflows/codingame-collect.yml/dispatches -f ref=main
 ```
 
-Do it the same day: CodinGame drops the logs of old games.
+- **Before the next submission:** a run lists the current submission's games only. For an earlier one, `scripts/codingame.sh fetch <game> --submission <id> --push` with the session's own token (`docs/CODINGAME.md`, section "API"), soon: CodinGame drops the logs of old games.
+- A game gets its release's name only if the submission's line of `codingame-submissions.txt` is on `main` by then. If it is not, add `--backfill-releases` to a later fetch, from a checkout that has the line.
 
 ## Check it
 

@@ -55,7 +55,7 @@
 # its NAME as "release", so that analyses of a release leave them out. A batch
 # resumes only a batch with the same candidate (name and SHA-256), and a
 # batch without a candidate never resumes one with. The totals are split by
-# bot. --candidate-of-the-day (the scheduled runs; ignored with --candidate)
+# bot. --candidate-of-the-day (the collection's; ignored with --candidate)
 # resumes, with its stored candidate, an unfinished batch of this release and
 # these opponents with a candidate that was made on today's UTC date, in
 # preference to the day's normal batch, and says so.
@@ -1126,7 +1126,7 @@ run_batch() {
   if [[ -n $cand_path ]]; then
     cand_sha="$(sha256sum "$cand_path" | cut -d' ' -f1)"
   elif [[ $cand_of_day == true ]]; then
-    # The scheduled runs: today's test day, if it is unfinished, with the
+    # The collection's runs: today's test day, if it is unfinished, with the
     # candidate it stored.
     resumable="$(find_resumable "$sha" @day "$(date -u +%F)")"
     if [[ -n $resumable ]]; then

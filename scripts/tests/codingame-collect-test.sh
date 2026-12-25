@@ -184,11 +184,24 @@ contains "an on: with a trigger on its line" "$(problems "$tmp_dir/one-line.yml"
 same "test_games is off by default" "false" "$(awk '/^      test_games:/ { on = 1; next } /^      [a-z_]+:/ { on = 0 } on && /^        default:/ { print $2 }' "$good")"
 contains "test_games reaches the step by env" "$batch_step" 'TEST_GAMES: ${{ inputs.test_games }}'
 before_play="${batch_step%%args=(replay*}"
-contains "the step stops before the replays" "$before_play" 'if [ "$PLAY" = true ] && [ "$TEST_GAMES" != true ] && [ -z "$CAND_NAME" ]; then'
-lacks "nothing is played before that" "$before_play" "args=("
+early="$(sed -n '/TEST_GAMES" != true/,/^          fi$/p' <<<"$batch_step")"
+contains "without test games, the step stops" "$early" 'if [ "$PLAY" = true ] && [ "$TEST_GAMES" != true ] && [ -z "$CAND_NAME" ]; then'
+same "it stops whatever the fetch gave" '            exit "$status"' "$(tail -n 2 <<<"$early" | head -n 1)"
+contains "it stops before the replays" "$before_play" "$early"
+same "until then only the fetch is run" "fetch" "$(grep -v '^ *#' <<<"$before_play" | grep -oE 'codingame\.sh"? +[^ ]+' | awk '{ print $2 }' | sort -u)"
 
-# No other workflow starts the collection (ADR 0077), and its game has releases.
-same "no other workflow starts the collection" "" "$(grep -lE 'codingame-collect\.yml' .github/workflows/*.yml | grep -vx '.github/workflows/codingame-collect.yml' | xargs -r grep -hE '^[^#]*(gh (workflow|api)|uses:).*codingame-collect\.yml' || true)"
+# No other workflow starts the collection (ADR 0077): none names it, but for
+# the CI step that runs this test. Its game has releases.
+named() { # named <file>...: the lines, comments and steps' names left out, that name the collection
+  grep -hiE 'codingame-collect|codingame collection' "$@" | grep -vE '^[[:space:]]*(#|(- )?name:)' | grep -vF 'scripts/tests/codingame-collect-test.sh' || true
+}
+others=()
+for f in .github/workflows/*.yml; do [[ $f == *"/codingame-collect.yml" ]] || others+=("$f"); done
+same "no other workflow names the collection" "" "$(named "${others[@]}")"
+printf '      run: |\n        gh api -X POST \\\n          repos/x/y/actions/workflows/codingame-collect.yml/dispatches\n' >"$tmp_dir/split.yml"
+contains "a call split over lines is caught" "$(named "$tmp_dir/split.yml")" "codingame-collect.yml/dispatches"
+printf '      run: gh workflow run "CodinGame collection"\n' >"$tmp_dir/by-name.yml"
+contains "a start by the workflow's name is caught" "$(named "$tmp_dir/by-name.yml")" "CodinGame collection"
 collect_game="$(sed -n 's/^  GAME: *"\{0,1\}\([a-z0-9-]*\)"\{0,1\} *$/\1/p' .github/workflows/codingame-collect.yml | head -n 1)"
 same "the collected game has releases" yes "$([[ -n $collect_game && -d games/$collect_game/releases ]] && echo yes || echo no)"
 

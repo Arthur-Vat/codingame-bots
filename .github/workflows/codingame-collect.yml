@@ -3,8 +3,9 @@ name: CodinGame collection
 # The collection of CodinGame games, by hand (ADR 0077; its token and rules:
 # ADR 0058). A run fetches our new ranking games with scripts/codingame.sh and
 # pushes them, never forced, to the branch claude/codingame-games, which is
-# never merged. It plays no test game: start one when a submission's ranking
-# has ended, since CodinGame drops old games. Runs never overlap.
+# never merged. It plays no test game. Start one when a submission's ranking
+# has ended and before the next submission: a fetch lists the current
+# submission's games only. Runs never overlap.
 #
 # With `test_games` checked, the run then replays with the current release
 # those ranking games against OPPONENT where it had seat 0 (since
@@ -182,7 +183,7 @@ jobs:
 
           # Without test games asked for, the ranking games are all (ADR 0077).
           if [ "$PLAY" = true ] && [ "$TEST_GAMES" != true ] && [ -z "$CAND_NAME" ]; then
-            echo "no test games asked for: only the ranking games were fetched" | tee "$log/batch.log"
+            echo "no test games asked for: only the ranking games were fetched"
             if [ "$status" -ne 0 ]; then
               echo "::error title=CodinGame::the fetch had a failure (see this step's log; what was stored is pushed)"
             fi
