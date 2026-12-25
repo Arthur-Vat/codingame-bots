@@ -89,6 +89,11 @@ const MORE_LEAVES: usize = 6;
 /// E223: whether a leaf's search starts from the plan found at the nearest
 /// leaf before it.
 const SEED: bool = false;
+/// E223: whether it also starts with the opponent's replies found there.
+const SHARE: bool = false;
+/// E223: how many times the time of a leaf one that comes out lost gets, to
+/// find what saves it, before it is believed; 0 for none.
+const EXTEND: usize = 0;
 /// The last game turn on which the deep step plays [`LINE`] turns out.
 const LINE_UNTIL: u32 = 2;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
@@ -197,6 +202,14 @@ struct Reply {
     /// The [`key`] of its commands.
     hash: u64,
     damage: i64,
+}
+
+/// Where a search starts, and what it leaves to the next: a plan, and the
+/// opponent's replies.
+#[derive(Clone, Default)]
+struct Start {
+    commands: Vec<Command>,
+    memory: Vec<Reply>,
 }
 
 /// A plan: the commands and the state after them.
@@ -940,14 +953,15 @@ impl Search {
             .collect();
         let mut done = vec![0; candidates.len()];
         // The plans found at the leaves, for those after them.
-        let mut found: Vec<(State, Vec<Command>)> = Vec::new();
+        let mut found: Vec<(State, Start)> = Vec::new();
         // The best so far; on a tie the search's choice, then the earlier.
         let lead = |deep: &[Option<i64>]| {
             (0..deep.len())
                 .filter(|&rank| deep[rank].is_some())
                 .max_by_key(|&rank| (deep[rank], std::cmp::Reverse(rank)))
         };
-        for left in (1..=total).rev() {
+        let mut left = total;
+        while left > 0 {
             // First a leaf of each, then the next one of the best so far: the
             // others are below it already, and more leaves only lower them.
             let next = match deep.iter().position(Option::is_none) {
@@ -971,7 +985,22 @@ impl Search {
                 max_evals: if room.is_some() { u64::MAX } else { each },
             };
             let leaf = &leaves[next][done[next]];
-            let value = self.lean_leaf(leaf, line, limit, &mut found);
+            let mut value = self.lean_leaf(leaf, line, limit, &mut found);
+            left -= 1;
+            let more = EXTEND.min(left);
+            if value < -WIN / 4 && more > 0 {
+                let now = Instant::now();
+                let share = more as f64 / left as f64;
+                let limit = Limit {
+                    hard: full
+                        .hard
+                        .map(|hard| now + hard.saturating_duration_since(now).mul_f64(share)),
+                    max_evals: limit.max_evals.saturating_mul(more as u64),
+                    ..limit
+                };
+                value = value.max(self.lean_leaf(leaf, line, limit, &mut found));
+                left -= more;
+            }
             done[next] += 1;
             deep[next] = Some(deep[next].map_or(value, |deep| deep.min(value)));
         }
@@ -989,7 +1018,7 @@ impl Search {
         state: &State,
         line: u32,
         limit: Limit,
-        found: &mut Vec<(State, Vec<Command>)>,
+        found: &mut Vec<(State, Start)>,
     ) -> i64 {
         let searches = 2 * line + 1;
         let mut state = state.clone();
@@ -1006,15 +1035,22 @@ impl Search {
                 hard: share.map(|share| now + share),
                 max_evals: (limit.max_evals / u64::from(searches)).max(1),
             };
-            let seed = found
-                .iter()
-                .filter(|_| SEED && line == 0)
-                .min_by_key(|(other, _)| apart(other, &state))
-                .map(|(_, commands)| commands.clone());
-            let thought = think_in(&state, limit, None, seed.as_deref());
+            let mut start = Start::default();
+            if line == 0 {
+                let near = found.iter().min_by_key(|(other, _)| apart(other, &state));
+                if let Some((_, near)) = near {
+                    if SEED {
+                        start.commands.clone_from(&near.commands);
+                    }
+                    if SHARE {
+                        start.memory.clone_from(&near.memory);
+                    }
+                }
+            }
+            let thought = think_in(&state, limit, None, &mut start);
             if left == 1 {
-                if SEED && line == 0 {
-                    found.push((state.clone(), thought.commands));
+                if line == 0 {
+                    found.push((state.clone(), start));
                 }
                 return thought.score.unwrap_or_else(|| self.value(&state));
             }
@@ -1081,12 +1117,12 @@ pub fn think(state: &State, limit: Limit) -> Thought {
     net::start();
     RATINGS.with(|ratings| ratings.borrow_mut().fill((0, 0, false)));
     SEARCHES.with(|searches| searches.set(0));
-    think_in(state, limit, Some(LEAN_DEPTH), None)
+    think_in(state, limit, Some(LEAN_DEPTH), &mut Start::default())
 }
 
 /// [`think`], with the deep step `lean`: `None` inside the deep step's own
 /// searches, never recursive.
-fn think_in(state: &State, limit: Limit, lean: Option<Lean>, seed: Option<&[Command]>) -> Thought {
+fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) -> Thought {
     let me = state.to_act();
     let mut thought = Thought::default();
     if state.outcome().is_some() {
@@ -1115,7 +1151,7 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, seed: Option<&[Comm
         killer: Cell::new(0),
         salt: salt(),
     };
-    let mut memory = Vec::new();
+    let mut memory = std::mem::take(&mut start.memory);
     let mut plans: Vec<Plan> = Vec::new();
     let mut banned = Vec::new();
     // Set when no first action left improves the plan (E029).
@@ -1133,12 +1169,11 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, seed: Option<&[Comm
                 None
             };
         let mending = mend.is_some();
-        let start = seed.filter(|_| plans.is_empty());
         let plan = if let Some(plan) = mend {
             plan
-        } else if let Some(commands) = start {
+        } else if plans.is_empty() && !start.commands.is_empty() {
             let mut after = state.clone();
-            let mut kept = commands.to_vec();
+            let mut kept = std::mem::take(&mut start.commands);
             kept.retain(|&command| after.apply(command));
             search.onward(&after, kept, &memory, &[])
         } else if exhausted {
@@ -1279,6 +1314,8 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, seed: Option<&[Comm
             }
         }
     }
+    start.commands.clone_from(&thought.commands);
+    start.memory = memory;
     thought
 }
 
