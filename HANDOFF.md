@@ -6,7 +6,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Waiting for the owner
 
-- The merge of #538 (`ice-and-fire-v051`, head `6a652e84e`; its SPRT accepts). The owner dropped the project audit's open decisions and keeps the merge settings on GitHub as they are (2026-12-25).
+- Nothing. The owner dropped the project audit's open decisions and keeps the merge settings on GitHub as they are (2026-12-25).
 
 ## In progress
 
@@ -14,9 +14,9 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 - **E219, v048:** still to run, its report against v046 and v045 (ADR 0073 decision 2): `g2` = 1d70bc191 and v047 = 18cacef51, 4,000 pairs each, seed 21901, from `claude/ice-and-fire-e219-variants`.
 - **E221, v050** (#532, merged): 2nd of 106 on CodinGame, score 36.72 (recorded in E222's branch). Its ADR 0073 report against v048 and v047 is still to run.
-- **E222, v051** (#538): judged at +79.8 [+74.4, +85.1] over v050, SPRT +78.0 [+47.1, +110.2] (240 pairs), submitted at 07:46 UTC on 2026-12-25 (42101256). To do: commit its line of `codingame-submissions.txt` and its rank, then dispatch the collection by hand before any other submission. The goal for the next release is +80 again, submission included (the owner, 2026-12-25).
+- **E222, v051** (#538, merged): 1st of 106 in Legend, score 38.01 (submission 42101256). Its rank is on `claude/ice-and-fire-e223-newest-networks`, for E223's pull request. The collection of its games runs (51751596125). The goal for the next release is +80 again, submission included (the owner, 2026-12-25).
 - **E223, next:** three candidates over v051, 2,000 pairs each (run 51750384972, branch `claude/ice-and-fire-e223-variants`): `c1` and `c2` with the newest networks (`n20_7`, `n20_2`), `c1l` with `later` too (rare actions tried last). Its journal entry is not opened. Taught networks are training (51748477160, 51749201619).
-- **Use of GitHub's 20 machines:** the owner asked on 2026-12-25 to watch it and to propose improvements over time. Last 24 hours: 14.2 busy on average; since the limit, 11.6. Proposed: runs that grow with the free machines, studies too, and playouts always waiting. Report it at each release.
+- **Use of GitHub's 20 machines:** the owner asked on 2026-12-25 to watch it, to propose improvements over time, and to have no idle machine by pausing some work. Last 24 hours: 14.2 busy on average; since the limit, 11.6. Being built on `claude/background-studies` (an implementer): games for training that stop and keep what they have when an experiment needs their machine. It follows the training code and the growing judgement. Report the use at each release.
 - **Judgements that grow with the free machines** (the owner asked for it on 2026-12-25): an implementer builds `runners=auto` of `screen.yml` on `claude/elastic-fixed-size-runs`; ADR 0080 and the docs are commit `4f2dacc6b` of this machine's worktree `w-16`. Then a trial on GitHub, a deep review, a pull request.
 - **Training, faster** (the owner, 2026-12-25: "mainly" the training's speed): `claude/ice-and-fire-training` holds the Rust trainer (`games/ice-and-fire/trainer`), the bot's mode `playouts` and the studies `playouts` and `fit`, all tried on GitHub; its pull request is to be opened. It waits for #538, with which it is merged on this machine (worktree `w-223`). Same error as Python, about 3 times faster. Runs on scratch branch `claude/ice-and-fire-e222-fit`: 51742492180 (what counts is the number of positions seen), 51748477160 (`batch24.txt`, taught by eight), 51749201619 (`batch25.txt`, short trainings that continue a network). Never fewer tries a turn in the playouts: the teacher must be strong (the owner, 2026-12-25).
 - **The owner's condition, 2026-12-25** ("I'd try the last two next if relying more on the search's score helps") is answered: it does not (-6.0 ± 5.5). Fewer but stronger games, and labels averaged over several games, are left aside.
