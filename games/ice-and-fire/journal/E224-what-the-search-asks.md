@@ -132,17 +132,17 @@ The owner's question (2026-12-25): could a network, or rules, plan the search fr
 
 The position does not say which way is best. The ways do find plans of different worth, so choosing among the plans found looked like the thing to learn. But the judge fails a test: it does not see that twice the time finds better plans, though 40% more time is worth 13.0 ± 3.2 Elo in games. What it sees may not be strength, and nothing is to be taught by it before a judge passes.
 
-**Which judge sees that more time helps?** The plans found in 11, 22, 45, 90 and 180 ms, each valued by five judges: searches of the opponent's of 150 and 600 ms, 8 games of 6 half-turns, 6 of 12, and 6 whole games, all of 6 ms a turn. The first 1,009 turns (mode `judges`), gain a turn over the plan of 45 ms, in %:
+**Which judge sees that more time helps?** The plans found in 11, 22, 45, 90 and 180 ms, each valued by five judges: searches of the opponent's of 150 and 600 ms, 8 games of 6 half-turns, 6 of 12, and 6 whole games, all of 6 ms a turn. 1,313 turns of 117 games (mode `judges`), gain a turn over the plan of 45 ms, in %:
 
 | Judge | 11 ms | 22 ms | 90 ms | 180 ms |
 |---|---|---|---|---|
-| Search of 150 ms | -1.28 [-1.87, -0.72] | -0.39 [-0.77, +0.03] | +0.04 [-0.37, +0.46] | -0.04 [-0.47, +0.38] |
-| Search of 600 ms | -1.33 [-1.97, -0.75] | -0.36 [-0.74, +0.06] | +0.02 [-0.44, +0.44] | +0.06 [-0.34, +0.49] |
-| Games of 6 half-turns | -1.67 [-2.84, -0.52] | -0.20 [-1.08, +0.72] | +0.49 [-0.59, +1.63] | +0.66 [-0.39, +1.72] |
-| **Games of 12 half-turns** | -1.11 [-2.64, +0.58] | -0.61 [-1.82, +0.64] | **+1.40 [+0.27, +2.65]** | +1.29 [-0.16, +2.77] |
-| Whole games | -1.50 [-3.08, +0.22] | -0.97 [-2.30, +0.22] | +0.69 [-0.78, +2.01] | +1.02 [-0.46, +2.48] |
+| Search of 150 ms | -1.31 [-1.80, -0.79] | -0.37 [-0.71, +0.03] | +0.08 [-0.30, +0.46] | +0.19 [-0.26, +0.60] |
+| Search of 600 ms | -1.35 [-1.91, -0.84] | -0.35 [-0.74, +0.09] | +0.06 [-0.35, +0.47] | +0.26 [-0.14, +0.66] |
+| Games of 6 half-turns | -1.76 [-2.86, -0.68] | -0.44 [-1.23, +0.33] | +0.41 [-0.44, +1.34] | +0.14 [-0.72, +1.11] |
+| Games of 12 half-turns | -1.09 [-2.44, +0.29] | -0.69 [-1.65, +0.38] | +1.00 [-0.12, +2.11] | +0.98 [-0.29, +2.19] |
+| Whole games | -1.42 [-2.85, +0.13] | -0.67 [-1.80, +0.48] | +0.61 [-0.60, +1.83] | +0.58 [-0.65, +1.75] |
 
-A longer search sees nothing past 45 ms, however long it is; games played on do. A larger measure runs (51840657018).
+Every judge sees that 11 ms are too few. Past 45 ms the searches see almost nothing and the longer games perhaps a gain, but each interval holds 0. A larger measure decides (run 51840657018).
 
 ## A second judge of the plans
 
