@@ -1595,19 +1595,36 @@ pub(crate) fn eval_beside(
     margins: [i64; 2],
     reaches: [Bits; 2],
 ) -> i64 {
+    // The terms that earned something beside the network (E221's round 3):
+    // not the towers, the standing threat, the debt, the shape, the idle
+    // units, the mines, the level-1 units over the limit, the threats of cuts
+    // and of kills.
     let sides = [seat, 1 - seat];
     let counts = sides.map(|side| on_active(state, side));
     let parts = [0, 1].map(|i| side_parts_with(state, sides[i], counts[i]));
-    let seen = Seen {
-        margins,
-        reaches,
-        movers: sides.map(|side| movers_from(state, side, MARGIN_MOVER_LEVEL)),
-        counts,
-        parts,
-    };
-    let score = parts[0].iter().sum::<i64>() - parts[1].iter().sum::<i64>() + pressure(margins[0])
-        - pressure(margins[1]);
-    terms(state, seat, &WEIGHTS, score, &seen)
+    let movers = sides.map(|side| movers_from(state, side, MARGIN_MOVER_LEVEL));
+    let (ours, theirs) = (
+        reaches[1] & state.active(seat),
+        reaches[0] & state.active(1 - seat),
+    );
+    let w = &WEIGHTS;
+    let shared: i64 = (0..4)
+        .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
+        .sum();
+    shared + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) - stuck(state, seat)
+        + stuck(state, 1 - seat)
+        + scaled(
+            strong_units_of(counts[0]) - strong_units_of(counts[1]),
+            w[9],
+        )
+        + scaled(
+            threat_points(state, seat, ours, theirs)
+                + killable_relief(state, seat, &movers, &reaches),
+            w[11],
+        )
+        + scaled(wall(state, seat) - wall(state, 1 - seat), w[13])
+        + scaled(goal(state, seat), w[14])
+        + l3_front(state, seat)
 }
 
 /// `score` with the bot's own terms, weighted by `w`.
