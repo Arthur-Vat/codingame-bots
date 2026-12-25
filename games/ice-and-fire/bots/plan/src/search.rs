@@ -88,16 +88,16 @@ const LINE: u32 = 4;
 const MORE_LEAVES: usize = 6;
 /// E223: whether a leaf's search starts from the plan found at the nearest
 /// leaf before it.
-const SEED: bool = false;
+const SEED: bool = true;
 /// E223: whether it also starts with the opponent's replies found there.
-const SHARE: bool = false;
+const SHARE: bool = true;
 /// E223: how many times the time of a leaf one that comes out lost gets, to
 /// find what saves it, before it is believed; 0 for none.
-const EXTEND: usize = 0;
+const EXTEND: usize = 3;
 /// E223: the time kept for the deep step, in microseconds at CodinGame's time
 /// scale: the turn's climbs stop that long before its end. With 0 it has what
 /// the climbs leave, and does not run when they stop for lack of time.
-const RESERVE_US: f64 = 0.0;
+const RESERVE_US: f64 = 12_000.0;
 /// The last game turn on which the deep step plays [`LINE`] turns out.
 const LINE_UNTIL: u32 = 2;
 /// E120: with `CG_FIXED_ITERS`, the tries of a free-time deep step, in
