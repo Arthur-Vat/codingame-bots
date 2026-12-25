@@ -715,3 +715,24 @@ size and its time. Batch 15 (`e223-twins15.txt`): shares 3 and 9, each beside th
 
 ADR 0073 asks for games against the releases before the one a campaign started from; they judge nothing. Against `ice-and-fire-v045`, 4,000 pairs each, no fault:
 v047 +88.3 [+80.9, +95.8] (run 51809698307), v048 +139.4 [+131.8, +147.1] (run 51760524291). The difference, 51, is what v048 has over v047.
+
+## What Ultimate Tic-Tac-Toe's networks suggest
+
+The owner asked for other architectures from that game's work, and for more ideas like the land's prediction (2026-12-25; no release before +80).
+
+| There | Its gain there | Here |
+|---|---|---|
+| Units squared after their clip (every network of its engine) | never measured alone | never tried; **batch 16 trains it** (`--squared true`), same size and time |
+| One set of weights sees the position from each player's side | never measured alone | never tried: a unit learns "my level 2 next to its border" and the reverse apart; **next** |
+| Positions that the search must reject are learnt too (E024) | +58.0 [+31.4, +85.3] | in the playouts already: starts are drawn from the positions that searches look at |
+| The worst reply mixed with the mean (E020) | +74 and +78 in screening | near-tied plans go by the mean of their replies since E152 (+19.6) |
+| Priors from the children's scores (E030) | +58.5 [+32.0, +85.6] | the order of the tries, worth some +15 at best (above) |
+| An output for each phase (E029), a wider first layer (E025), the search's score as the label (E031) | none | none here either |
+
+*Both sides, one set of weights:* each pair of units would see four boards, mine and the other's, each with its mirror image; every bitboard has its counterpart with the
+sides exchanged. At the same time an evaluation, that is half the weights to learn and to store, each learnt from twice the examples. The networks of
+256 units overfit by about what they gain over 128, so this should help where more games did not.
+
+*More things to predict while training only,* if the land's prediction lowers the error: the cells the opponent takes in its next turn; gold and income a few
+turns later; in how many turns an HQ falls. *Kept in the bot:* the score's likely error, to give the look-ahead's time to the plans it judges worst (not
+to lower scores, which gained nothing in E222); a direct line from the bitboards to the score, which could take over the hand-made evaluation and its 9% of the time.
