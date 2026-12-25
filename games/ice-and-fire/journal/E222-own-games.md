@@ -209,6 +209,16 @@ guess is within 5 points of the mean half of the time and within 18 nine times i
 The gap and the scores kept are forgotten at each turn, so that an answer depends on
 its position alone (a test holds that).
 
+In games, 1,600 pairs each (run 51726853308):
+
+| Variant | Elo over v050 [95%] | Networks | Asking always |
+|---|---|---|---|
+| gap10 | +60.1 [+48.3, +72.0] | n19_2+n18_2, `SURE` 10 | w128p +58.7 |
+| gap20 | +59.9 [+47.9, +72.0] | n19_2+n18_2, `SURE` 20 | w128p +58.7 |
+| m3g | +71.3 [+59.5, +83.3] | n19_2+n18_2+n19_1, `SURE` 20 | m3 +55.2 |
+
+With three networks it gains 16 ± 15 Elo; with two, nothing that shows (1 ± 14).
+
 ## What limits the network
 
 - **Not the number of positions.** Run 51606075449 holds about 41 million, in 2.8
