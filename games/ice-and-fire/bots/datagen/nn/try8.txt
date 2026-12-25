@@ -1,0 +1,12 @@
+# round 8's settings, tried here
+net net n16_2.net+n17_3.net
+handover 16 1
+memory 0 20
+leancand 13 6
+leanown 59 1
+terms 70 1
+hand 20 40 70
+handearly 72 100 50 200
+handlate 73 100 0 200
+lineuntil 68 2
+line 67 4 8 16

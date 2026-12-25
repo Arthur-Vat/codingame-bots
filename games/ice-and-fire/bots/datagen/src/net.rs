@@ -299,17 +299,28 @@ impl Net {
     /// act of `state`, the start of its turn, from both sides' margins and
     /// reaches (the side to act first).
     pub fn points(&self, state: &State, margins: [i64; 2], reaches: [Bits; 2]) -> i64 {
+        self.points_and_spread(state, margins, reaches).0
+    }
+
+    /// [`Net::points`], and how far the averaged nets are from their mean, on average.
+    pub fn points_and_spread(&self, state: &State, margins: [i64; 2], reaches: [Bits; 2]) -> (i64, i64) {
         let turn = state.game_turn();
         let logit = self.logit(state, margins, reaches) + lerp(&self.bias, turn);
         let mut points = logit * 100.0 / lerp(&self.e, turn).max(0.5);
+        let mut spread = 0.0;
         if !self.others.is_empty() {
-            for net in &self.others {
+            let mut each = [points; MOST];
+            for (i, net) in self.others.iter().enumerate() {
                 let logit = net.logit(state, margins, reaches) + lerp(&net.bias, turn);
-                points += logit * 100.0 / lerp(&net.e, turn).max(0.5);
+                each[i + 1] = logit * 100.0 / lerp(&net.e, turn).max(0.5);
+                points += each[i + 1];
             }
-            points /= 1.0 + self.others.len() as f32;
+            let n = 1 + self.others.len();
+            points /= n as f32;
+            spread = each[..n].iter().map(|x| (x - points).abs()).sum::<f32>() / n as f32;
         }
-        (points * crate::search::knob(35) as f32).round() as i64
+        let whole = |x: f32| (x * crate::search::knob(35) as f32).round() as i64;
+        (whole(points), whole(spread))
     }
 
     pub fn logit(&self, state: &State, margins: [i64; 2], reaches: [Bits; 2]) -> f32 {
@@ -477,8 +488,18 @@ fn fresh(net: &Net, state: &State, seat: usize) -> i64 {
     }
     let me = state.to_act();
     let (margins, reaches) = both(state);
-    let mut score = net.points(state, margins, reaches);
-    let share = crate::search::knob(20);
+    let (mut score, spread) = net.points_and_spread(state, margins, reaches);
+    // Knob 71: the share, in %, of the nets' disagreement taken off the score of the side that
+    // searches, whose search picks what it overrates; 100 with two nets is the lower of the two.
+    let doubt = spread * crate::search::knob(71) / 100;
+    // Knobs 72 and 73: the share's own, in %, up to turn 8 and from turn 13.
+    let share = crate::search::knob(20)
+        * match state.game_turn() {
+            0..=8 => crate::search::knob(72),
+            13.. => crate::search::knob(73),
+            _ => 100,
+        }
+        / 100;
     if share != 0 {
         score += crate::eval::eval_beside(state, me, margins, reaches) * share * crate::search::knob(35) / 100;
     }
@@ -494,11 +515,8 @@ fn fresh(net: &Net, state: &State, seat: usize) -> i64 {
             score -= WIN / 2;
         }
     }
-    if me == seat {
-        score
-    } else {
-        -score
-    }
+    let score = if me == seat { score } else { -score };
+    score - doubt
 }
 
 /// The score for `seat` of `end`, its turn played but not ended.

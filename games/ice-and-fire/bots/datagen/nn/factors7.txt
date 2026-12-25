@@ -1,0 +1,11 @@
+# name, what it sets, its levels (round 7, E222: real time, around v050: the hand-made evaluation without the terms that earned nothing, or with six alone; the mean of two or three networks with less or none of the hand-made evaluation, whose code could then make room for another network; whole turns both sides play out after the leaves of the deep step in the first turns, where the search has time left, and more candidates there; rounds 1 to 6: factors1.txt to factors6.txt)
+net net n16_2.net n16_2.net+n17_3.net n16_2.net+n16_1.net+n17_3.net
+handover 16 1
+memory 0 20
+leancand 13 6
+leanown 59 1
+hand 20 40 0 20
+line 67 0 1 2 4
+lineuntil 68 2 4 8
+firstcand 69 0 12 24
+terms 70 0 1 2

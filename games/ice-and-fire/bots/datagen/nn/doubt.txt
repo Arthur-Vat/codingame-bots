@@ -1,0 +1,8 @@
+# a first look at knob 71 (E222), at fixed tries
+net net n16_2.net+n17_3.net
+handover 16 1
+memory 0 20
+leancand 13 6
+leanown 59 1
+hand 20 40
+doubt 71 0 -100 50 100 200
