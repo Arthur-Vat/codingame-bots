@@ -94,11 +94,13 @@ for (const [name, use] of [
 
       // A void cell keeps the selection; a farther one is a step towards it.
       await cell(page, 1, 0).click();
+      // One map in 2,000 or so is all land.
       const hollow = await map(page)
         .locator('image.tile[href*="ground-void"]')
-        .first()
-        .evaluate((tile) => `${tile.getAttribute('x')},${tile.getAttribute('y')}`);
-      await map(page).locator(`[data-cell="${hollow}"]`).click();
+        .evaluateAll((tiles) =>
+          tiles.map((tile) => `${tile.getAttribute('x')},${tile.getAttribute('y')}`).at(0),
+        );
+      if (hollow) await map(page).locator(`[data-cell="${hollow}"]`).click();
       await expect(targets.first()).toBeVisible();
       await expect(actions(page)).toHaveCount(0);
       await cell(page, 11, 11).click();
