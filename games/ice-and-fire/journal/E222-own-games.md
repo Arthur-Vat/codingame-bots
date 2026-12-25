@@ -112,6 +112,12 @@ in the first two turns and without the nine idle terms:
 
 The third network adds nothing that shows, for 11,300 characters.
 
+Making the two networks cheaper gave nothing: they take 28% of the bot's
+instructions. Finding the changed cells once for both removes 3.2% of all of them, and
+the second layer in whole numbers its branches, but neither changes the time of
+a search on 60 positions of the speed bank (new over old 1.00 and 1.01, about ± 0.02
+over 20 rounds in turn on a busy machine).
+
 ## What limits the network
 
 - **Not the number of positions.** Run 51606075449 holds about 41 million, in 2.8
