@@ -398,7 +398,7 @@ run() {
     local scale
     scale="$(scripts/calibrate.sh ice-and-fire "$(nproc)" | sed -n 's/^TIME_SCALE=//p')"
     [[ $scale =~ ^[0-9.]+$ ]] || die "no time scale"
-    CG_TIME_SCALE="$scale" "$target_dir/release/ice-and-fire-bot-plan" choices --judge 300 --out "$work/games.csv" \
+    CG_TIME_SCALE="$scale" "$target_dir/release/ice-and-fire-bot-plan" judges --out "$work/games.csv" \
       --seed "$((CHECKED[1] * 100 + shard))" --minutes "${CHECKED[3]}" --threads "$(nproc)" >"$base.md"
     echo "time scale $scale" >>"$base.md"
     { head -n 1 "$work/games.csv" | sed "s/^/shard,/" && tail -n +2 "$work/games.csv" | sed "s/^/$shard,/"; } >"$base.csv"

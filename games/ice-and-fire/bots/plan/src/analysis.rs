@@ -619,8 +619,8 @@ pub fn main_if_asked() {
             }
         }
     }
-    if let Some("shares" | "choices") = args.first().map(String::as_str) {
-        match crate::search::knobs::shares(&args[1..], args[0] == "choices") {
+    if let Some("shares" | "choices" | "judges") = args.first().map(String::as_str) {
+        match crate::search::knobs::shares(&args[1..], &args[0]) {
             Ok(text) => {
                 print!("{text}");
                 std::process::exit(0);

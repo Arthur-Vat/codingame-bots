@@ -344,7 +344,7 @@ fn compared(number: u64, seed: u64, judge: f64) -> String {
 
 /// `shares --out FILE --seed N --minutes M [--threads T] [--judge MS]`.
 /// `choices` has the same options.
-pub fn shares(args: &[String], choices: bool) -> Result<String, String> {
+pub fn shares(args: &[String], mode: &str) -> Result<String, String> {
     let of = |name: &str, or: f64| -> Result<f64, String> {
         let Some(at) = args.iter().position(|arg| arg == name) else {
             return Ok(or);
@@ -364,8 +364,18 @@ pub fn shares(args: &[String], choices: bool) -> Result<String, String> {
         }
     }
     head.push('\n');
-    if choices {
+    if mode == "choices" {
         head = COLUMNS.to_string();
+    }
+    if mode == "judges" {
+        head = "game,turn,seat,score".to_string();
+        for time in ["quarter", "half", "once", "twice", "four"] {
+            head += &format!(",{time}_plan");
+            for judge in ["s150", "s600", "g6", "g12", "g200"] {
+                head += &format!(",{time}_{judge}");
+            }
+        }
+        head.push('\n');
     }
     let file = Mutex::new(std::fs::File::create(path).map_err(|err| format!("{path}: {err}"))?);
     file.lock().expect("lock").write_all(head.as_bytes()).expect("write");
@@ -377,8 +387,12 @@ pub fn shares(args: &[String], choices: bool) -> Result<String, String> {
                 .spawn_scoped(scope, || {
                     net::load();
                     while Instant::now() < end {
-                        let play = if choices { chosen } else { compared };
-                        let lines = play(games.fetch_add(1, Ordering::Relaxed), seed, judge);
+                        let number = games.fetch_add(1, Ordering::Relaxed);
+                        let lines = match mode {
+                            "choices" => chosen(number, seed, judge),
+                            "judges" => judges(number, seed),
+                            _ => compared(number, seed, judge),
+                        };
                         file.lock().expect("lock").write_all(lines.as_bytes()).expect("write");
                     }
                 })
@@ -456,3 +470,86 @@ fn chosen(number: u64, seed: u64, judge: f64) -> String {
 
 /// The columns of [`choices`].
 const COLUMNS: &str = "game,turn,seat,rank,today,played,age,score,worst,second,third,fifth,mean,replies,passed,credit,own,deep,leaves,doubt,beside,moves,ones,strong,builds,gold,income,judge0,judge1\n";
+
+/// Plays `state` out with searches of `ms` milliseconds, `turns` half-turns at
+/// most, both sides alike; then `me`'s win chance by the last search, or the
+/// result. `salt` makes each game its own: the settings differ by a hair.
+fn played_out(state: &State, me: usize, turns: u32, ms: f64, salt: u64) -> f64 {
+    let mut state = state.clone();
+    let mut knobs = defaults();
+    let wall = ALL.iter().position(|(name, _)| *name == "wall").expect("wall");
+    let stuck = ALL.iter().position(|(name, _)| *name == "stuck").expect("stuck");
+    knobs[wall] = 90 + 3 * (salt % 7) as i64;
+    knobs[stuck] = 90 + 5 * (salt / 7 % 5) as i64;
+    for _ in 0..turns {
+        if state.outcome().is_some() {
+            break;
+        }
+        let thought = ask(&state, knobs, ms);
+        let score = thought.score.unwrap_or(0);
+        if score.abs() >= 450 {
+            return f64::from(u8::from((score > 0) == (state.to_act() == me)));
+        }
+        state.play_turn(&thought.commands);
+    }
+    match state.outcome() {
+        Some(Outcome::Win(winner)) => f64::from(u8::from(winner == me)),
+        Some(Outcome::Draw) => 0.5,
+        None => {
+            let score = ask(&state, knobs, ms).score.unwrap_or(0) as f64;
+            let score = if state.to_act() == me { score } else { -score };
+            1.0 / (1.0 + (-score / 80.0).exp())
+        }
+    }
+}
+
+/// Which judge sees that more time finds better plans? At half of the turns
+/// the plans of a quarter, half, once, twice and four times the time, each
+/// valued by every judge. The opponent's searches of 150 and 600 ms, games of 6 and of 12
+/// half-turns, and whole games.
+pub fn judges(number: u64, seed: u64) -> String {
+    let mut rng = Rng::new(seed.wrapping_shl(32) | number);
+    let map = referee::map::generate(rng.next_u64(), referee::League::Bronze);
+    let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+    let mut out = String::new();
+    while state.outcome().is_none() {
+        let turn = state.game_turn();
+        let me = state.to_act();
+        let first = ask(&state, with(0, false), if turn == 1 { 200.0 } else { 45.0 });
+        let score = first.score.unwrap_or(0);
+        if turn > 4 && score.abs() < 300 && rng.below(2) == 0 {
+            let mut plans: Vec<Vec<Command>> = [11.0, 22.0].map(|ms| ask(&state, with(0, false), ms).commands).into();
+            plans.push(first.commands.clone());
+            plans.extend([90.0, 180.0].map(|ms| ask(&state, with(0, false), ms).commands));
+            let mut seen: Vec<(Vec<Command>, String)> = Vec::new();
+            out += &format!("{number},{turn},{me},{score}");
+            for plan in plans {
+                let at = seen.iter().position(|(other, _)| *other == plan);
+                let at = at.unwrap_or_else(|| {
+                    let mut next = state.clone();
+                    next.play_turn(&plan);
+                    let mean = |games: u64, turns: u32, ms: f64| {
+                        (0..games).map(|i| played_out(&next, me, turns, ms, i)).sum::<f64>() / games as f64
+                    };
+                    let values = [
+                        judged(&next, me, false, 150.0),
+                        judged(&next, me, false, 600.0),
+                        mean(8, 6, 6.0),
+                        mean(6, 12, 6.0),
+                        mean(6, 200, 6.0),
+                    ];
+                    let text = values.map(|value| format!("{value:.4}")).join(",");
+                    seen.push((plan, text));
+                    seen.len() - 1
+                });
+                out += &format!(",{at},{}", seen[at].1);
+            }
+            out.push('\n');
+        }
+        if score.abs() >= 450 {
+            break;
+        }
+        state.play_turn(&first.commands);
+    }
+    out
+}
