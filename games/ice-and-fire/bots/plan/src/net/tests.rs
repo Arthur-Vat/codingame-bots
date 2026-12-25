@@ -109,7 +109,7 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
             let last = &lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()];
             let others = last.others.iter().flat_map(|last| &last.sums);
             let sums = others.chain(&last.wide.sums);
-            largest = largest.max(sums.map(|sum| sum.unsigned_abs()).max().unwrap());
+            largest = largest.max(sums.flatten().map(|sum| sum.unsigned_abs()).max().unwrap());
         });
     }
     assert!(largest > 256 && largest < 16_000, "{largest}");
@@ -273,4 +273,41 @@ fn the_training_reads_what_the_network_reads() {
         assert_eq!(known.wins, takes_hq_now(&state, known.margins[0]));
     }
     assert!(blue > 10, "{blue}");
+}
+
+/// A network of the training, once packed, gives here the output it has there.
+#[cfg(feature = "analysis")]
+#[test]
+fn a_packed_network_gives_the_training_s_output() {
+    use ice_and_fire_trainer::{net::Weights, pack, record::Record};
+    let states = games();
+    let known: Vec<_> = states.iter().map(known::known).collect();
+    let records: Vec<_> = states
+        .iter()
+        .zip(&known)
+        .map(|(state, known)| Record::new(state, known, 0, 0))
+        .collect();
+    let (bytes, rounded) = pack::bytes(&Weights::random(2 * HIDDEN, 3), 0.0025, &records).unwrap();
+    let net: Net<HIDDEN> = Net::new(&mut bytes.into_iter());
+    // One for each side to act, as in `LASTS`.
+    let mut lasts = [Last::NONE; 2];
+    let (mut told, mut off, mut spread) = (0, 0.0, 0.0);
+    for ((state, known), record) in states.iter().zip(&known).zip(&records) {
+        if record.decided() {
+            continue;
+        }
+        let seen = (
+            &planes(state, known.reaches),
+            &globals(state, known.margins, known.reaches),
+        );
+        let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
+        let output = net.output(&mut lasts[state.to_act()], seen, (state.to_act(), at));
+        let expected = rounded.output(record);
+        off += (output - expected).powi(2);
+        spread += expected.powi(2);
+        told += 1;
+    }
+    // The first layer's weights are rounded once more here.
+    assert!(off < 0.0001 * spread, "{off} {spread}");
+    assert!(told > 50, "{told}");
 }
