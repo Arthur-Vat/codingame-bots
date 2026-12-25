@@ -33,13 +33,16 @@ struct Fit {
     /// The network's file.
     #[arg(long)]
     out: PathBuf,
-    /// Units of the first layer: 64, 128 or 256.
+    /// Units of the first layer: 64, 128, 256 or 512.
     #[arg(long, default_value_t = 64)]
     units: usize,
     /// The network to start from, in place of random weights; it has its own
     /// number of units.
     #[arg(long, conflicts_with = "units")]
     init: Option<PathBuf>,
+    /// The first and the last turn whose positions are learnt, as `1-8`.
+    #[arg(long, value_parser = turns)]
+    turns: Option<(u8, u8)>,
     /// Networks whose mean output is learnt, in place of scores and results.
     #[arg(long, value_delimiter = ',')]
     teach: Vec<PathBuf>,
@@ -116,9 +119,19 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
     Ok(out)
 }
 
+/// Reads `FIRST-LAST`.
+fn turns(text: &str) -> Result<(u8, u8), String> {
+    let (first, last) = text.split_once('-').ok_or("not FIRST-LAST")?;
+    let turn = |text: &str| text.parse().map_err(|_| format!("{text}: not a turn"));
+    Ok((turn(first)?, turn(last)?))
+}
+
 fn fit(args: Fit) -> Result<(), String> {
     let clock = Instant::now();
-    let records = fit::read(&files(&args.data)?)?;
+    let mut records = fit::read(&files(&args.data)?)?;
+    if let Some((first, last)) = args.turns {
+        records.retain(|record| (first..=last).contains(&record.turn));
+    }
     println!(
         "{} positions read in {:.0} s",
         records.len(),
@@ -142,8 +155,8 @@ fn fit(args: Fit) -> Result<(), String> {
     };
     let start = match &args.init {
         Some(path) => Weights::load(path)?,
-        None if [64, 128, 256].contains(&args.units) => Weights::random(args.units, args.seed),
-        None => return Err(format!("--units {}: 64, 128 or 256", args.units)),
+        None if [64, 128, 256, 512].contains(&args.units) => Weights::random(args.units, args.seed),
+        None => return Err(format!("--units {}: 64, 128, 256 or 512", args.units)),
     };
     let teachers = args
         .teach

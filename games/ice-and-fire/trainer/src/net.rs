@@ -52,7 +52,11 @@ macro_rules! with_units {
                 const $h: usize = 128;
                 $body
             }
-            units => panic!("a network of {units} units: 64, 128 and 256 are known"),
+            512 => {
+                const $h: usize = 256;
+                $body
+            }
+            units => panic!("a network of {units} units: 64, 128, 256 and 512 are known"),
         }
     };
 }
@@ -168,7 +172,7 @@ impl Weights {
         };
         let (units, values) = numbers.split_first().ok_or(format!("{name}: cut short"))?;
         let units = u32::from_le_bytes(*units) as usize;
-        if ![64, 128, 256].contains(&units) || values.len() != Shape::new(units / 2).len {
+        if ![64, 128, 256, 512].contains(&units) || values.len() != Shape::new(units / 2).len {
             return Err(format!("{name}: {units} units, {} weights", values.len()));
         }
         Ok(Weights {
