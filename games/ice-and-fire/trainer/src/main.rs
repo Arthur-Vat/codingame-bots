@@ -153,23 +153,18 @@ fn pack(args: Pack) -> Result<(), String> {
         .step_by((records.len() / 12_000).max(1))
         .copied()
         .collect();
-    let mut all = Vec::new();
+    let mut all = pack::Writer::default();
     for name in &args.networks {
         let (path, step) = match name.rsplit_once(':') {
             Some((path, step)) => (path, step.parse().map_err(|_| format!("{name}: bad step"))?),
             None => (name.as_str(), args.step),
         };
         let net = Weights::load(path.as_ref())?;
-        let (bytes, rounded) = pack::bytes(&net, step, &some)?;
+        let rounded = pack::write(&net, step, &some, &mut all)?;
         let blur = pack::blur(&net, &rounded, &some);
-        println!(
-            "{path}: {} units, {} bytes, {blur:.2} points off",
-            net.units,
-            bytes.len()
-        );
-        all.extend(bytes);
+        println!("{path}: {} units, {blur:.2} points off", net.units);
     }
-    let module = pack::module(&all, &args.source)?;
+    let module = pack::module(&all.finish(), &args.source)?;
     println!("{} characters", module.encode_utf16().count());
     std::fs::write(&args.out, module).map_err(|err| format!("{}: {err}", args.out.display()))
 }

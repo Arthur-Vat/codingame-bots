@@ -1,80 +1,151 @@
 use super::*;
 use crate::samples;
 
-/// The rows of the next part, as the bot reads them.
-fn read(bytes: &mut impl Iterator<Item = u8>, rows: usize, width: usize) -> Vec<f32> {
-    let digits: Vec<u8> = bytes.by_ref().take(rows).collect();
-    let mut out = Vec::new();
-    for digits in digits {
-        for _ in 0..width {
-            let mut next = || bytes.next().expect("a byte");
-            let value = match next() {
-                128 => i16::from_le_bytes([next(), next()]),
-                byte => i16::from(byte as i8),
-            };
-            out.push(f32::from(value) / (1u32 << digits) as f32);
+/// Reads what a [`Writer`] wrote, as the bot's `Reader` does.
+struct Reader {
+    bytes: std::vec::IntoIter<u8>,
+    code: u32,
+    range: u32,
+    odds: Vec<(i32, i32)>,
+}
+
+impl Reader {
+    fn new(bytes: Vec<u8>) -> Reader {
+        let mut bytes = bytes.into_iter();
+        let mut byte = || u32::from(bytes.next().expect("a byte"));
+        let code = byte() << 24 | byte() << 16 | byte() << 8 | byte();
+        Reader {
+            bytes,
+            code,
+            range: u32::MAX,
+            odds: Writer::default().odds,
         }
     }
-    out
+
+    fn bit(&mut self, model: usize) -> bool {
+        let (odds, seen) = &mut self.odds[model];
+        let bound = (self.range >> 16) * *odds as u32;
+        let bit = self.code < bound;
+        if bit {
+            self.range = bound;
+        } else {
+            self.code -= bound;
+            self.range -= bound;
+        }
+        *odds += ((i32::from(bit) << 16) - *odds) / (*seen + 2);
+        *odds = (*odds).clamp(32, 65_504);
+        *seen += i32::from(*seen < 160);
+        while self.range < 1 << 24 {
+            self.range <<= 8;
+            self.code = self.code << 8 | u32::from(self.bytes.next().expect("a byte"));
+        }
+        bit
+    }
+
+    fn number(&mut self, context: usize) -> i32 {
+        let digits = (0..15).take_while(|i| self.bit(16 * context + i)).count();
+        if digits == 0 {
+            return 0;
+        }
+        let mut number = 1;
+        for i in 1..digits {
+            let model = if i < 3 {
+                1024 + 16 * digits + number
+            } else {
+                1024
+            };
+            number = 2 * number + usize::from(self.bit(model));
+        }
+        number as i32 * if self.bit(1024) { -1 } else { 1 }
+    }
+
+    /// The rows of the next part.
+    fn rows(&mut self, rows: usize, width: usize) -> Vec<f32> {
+        let exponents: Vec<i32> = (0..rows).map(|_| self.number(63)).collect();
+        let mut sizes = vec![1f32; width];
+        let mut mean = 8f32;
+        let mut out = Vec::new();
+        for exponent in exponents {
+            let (mut sum, mut of) = (4.0 * mean, 4.0);
+            for size in &mut sizes {
+                let context = (sum / of * *size + 0.1).to_bits() >> 22;
+                let number = self.number(context as usize - 247);
+                out.push(number as f32 / (1u32 << exponent) as f32);
+                let seen = number.abs() as f32;
+                sum += seen;
+                of += *size;
+                *size = (0.9 * *size + 0.1 * seen * of / sum.max(0.1)).clamp(0.05, 20.0);
+            }
+            mean = sum / of;
+        }
+        out
+    }
+}
+
+/// Numbers of every size, the largest and the smallest ones included.
+#[test]
+fn a_reader_reads_the_numbers_written() {
+    let mut numbers: Vec<i32> = (0..15)
+        .flat_map(|k| [1 << k, -(1 << k), (2 << k) - 1])
+        .collect();
+    numbers.extend([0, 0, 0, -32_767, 32_767, 0]);
+    numbers.extend((0..5001).map(|i| (i * 7919 % 65_535 - 32_767) >> (i % 17)));
+    let width = 4;
+    let rows = numbers.len() / width;
+    numbers.truncate(rows * width);
+    let mut writer = Writer::default();
+    writer.rows(&vec![0; rows], &numbers, width);
+    let mut reader = Reader::new(writer.finish());
+    let read = reader.rows(rows, width);
+    assert!(numbers.iter().zip(read).all(|(&x, y)| x as f32 == y));
+    assert_eq!(reader.bytes.next(), None);
 }
 
 #[test]
 fn the_module_holds_the_rounded_networks() {
     let records = samples::records(500, 16);
     let nets = [Weights::random(128, 17), Weights::random(64, 18)];
-    let mut all = Vec::new();
+    let mut writer = Writer::default();
     let mut rounded = Vec::new();
     for net in &nets {
-        let (bytes, round) = bytes(net, 0.0025, &records).expect("weights that fit");
+        let round = write(net, 0.0025, &records, &mut writer).expect("weights that fit");
         assert!(
             blur(net, &round, &records) < 2.0,
             "{}",
             blur(net, &round, &records)
         );
-        all.extend(bytes);
         rounded.push(round);
     }
+    let all = writer.finish();
     let module = module(&all, "a test").expect("a module");
     let text = module.split('"').nth(1).expect("a string");
-    let unpacked = cg_pack::unpack_compressed(text).expect("packed bytes");
+    let unpacked = cg_pack::unpack(text).expect("packed bytes");
     assert_eq!(unpacked, all);
-    let mut bytes = unpacked.into_iter();
+    let mut reader = Reader::new(unpacked);
     for net in &rounded {
         let (pairs, shape) = (net.units / 2, Shape::new(net.units / 2));
         let expect = |from: usize, to: usize| net.values[from..to].to_vec();
-        assert_eq!(
-            read(&mut bytes, PLANES * RANKS, pairs),
-            expect(0, shape.numbers)
-        );
-        let cells = read(&mut bytes, RANKS, CELLS);
+        assert_eq!(reader.rows(PLANES * RANKS, pairs), expect(0, shape.numbers));
+        let cells = reader.rows(RANKS, CELLS);
         for (i, x) in expect(shape.cells, shape.dense).into_iter().enumerate() {
             assert_eq!(cells[i % RANKS * CELLS + i / RANKS], x);
         }
+        assert_eq!(reader.rows(pairs, DENSE), expect(shape.dense, shape.given));
+        assert_eq!(reader.rows(GLOBALS, PAIRS), expect(shape.given, shape.out));
         assert_eq!(
-            read(&mut bytes, pairs, DENSE),
-            expect(shape.dense, shape.given)
-        );
-        assert_eq!(
-            read(&mut bytes, GLOBALS, PAIRS),
-            expect(shape.given, shape.out)
-        );
-        assert_eq!(
-            read(&mut bytes, GLOBALS, pairs),
+            reader.rows(GLOBALS, pairs),
             expect(shape.numbers, shape.base)
         );
-        assert_eq!(read(&mut bytes, 1, pairs), expect(shape.base, shape.cells));
-        assert_eq!(read(&mut bytes, 1, PAIRS), expect(shape.out, shape.bias));
-        assert_eq!(
-            read(&mut bytes, 1, BIASES),
-            expect(shape.bias, shape.decided)
-        );
+        assert_eq!(reader.rows(1, pairs), expect(shape.base, shape.cells));
+        assert_eq!(reader.rows(1, PAIRS), expect(shape.out, shape.bias));
+        assert_eq!(reader.rows(1, BIASES), expect(shape.bias, shape.decided));
     }
-    assert_eq!(bytes.next(), None);
+    assert_eq!(reader.bytes.next(), None);
 }
 
 #[test]
 fn a_weight_out_of_range_is_an_error() {
-    let mut out = Vec::new();
+    let mut out = Writer::default();
     assert!(part(&mut [100.0], 1, &[9], &mut out).is_err());
     assert_eq!(part(&mut [60.0], 1, &[9], &mut out), Ok(()));
 }

@@ -4,9 +4,8 @@
 //! them: the first layer's factors by bitboard and rank, the cells' factors by
 //! rank, the second layer's for the units then for the numbers, the first
 //! layer's weights of the numbers, its bias, the output's weights and its bias.
-//! Twins share their rows. A part is one byte a row, the number of
-//! binary digits kept after the point, then the rows' values: one byte, or
-//! 128 and two bytes for those out of -127..=127.
+//! Twins share their rows. A part is the number of binary digits kept after
+//! the point in each row, then the rows' values ([`Writer`]).
 //!
 //! A row keeps more digits when what it multiplies is large, so that all rows
 //! blur the output alike.
@@ -14,6 +13,119 @@
 use crate::inputs::{GLOBALS, PLANES};
 use crate::net::{forward, with_units, Shape, Weights, BIASES, CELLS, DENSE, PAIRS, RANKS};
 use crate::record::Record;
+
+/// Writes numbers for the bot's `Reader`, whose models these are: a binary range
+/// coder, whose odds follow the bits seen.
+pub struct Writer {
+    /// The coder of LZMA: `low` carries into the bytes chosen but not written,
+    /// `cache` and the `pending` bytes 255 after it.
+    low: u64,
+    range: u32,
+    cache: u8,
+    pending: u64,
+    out: Vec<u8>,
+    odds: Vec<(i32, i32)>,
+}
+
+impl Default for Writer {
+    fn default() -> Writer {
+        let mut odds = vec![(1 << 15, 0); 1280];
+        odds[1024].1 = 1 << 20;
+        Writer {
+            low: 0,
+            range: u32::MAX,
+            cache: 0,
+            pending: 1,
+            out: Vec::new(),
+            odds,
+        }
+    }
+}
+
+impl Writer {
+    fn shift(&mut self) {
+        if (self.low as u32) < 0xFF00_0000 || self.low >> 32 != 0 {
+            let carry = (self.low >> 32) as u8;
+            let mut byte = self.cache;
+            while self.pending > 0 {
+                self.out.push(byte.wrapping_add(carry));
+                byte = 0xFF;
+                self.pending -= 1;
+            }
+            self.cache = (self.low >> 24) as u8;
+        }
+        self.pending += 1;
+        self.low = (self.low & 0x00FF_FFFF) << 8;
+    }
+
+    fn bit(&mut self, model: usize, bit: bool) {
+        let (odds, seen) = &mut self.odds[model];
+        let bound = (self.range >> 16) * *odds as u32;
+        if bit {
+            self.range = bound;
+        } else {
+            self.low += u64::from(bound);
+            self.range -= bound;
+        }
+        *odds += ((i32::from(bit) << 16) - *odds) / (*seen + 2);
+        *odds = (*odds).clamp(32, 65_504);
+        *seen += i32::from(*seen < 160);
+        while self.range < 1 << 24 {
+            self.range <<= 8;
+            self.shift();
+        }
+    }
+
+    fn number(&mut self, context: usize, number: i32) {
+        let size = number.unsigned_abs() as usize;
+        let digits = (usize::BITS - size.leading_zeros()) as usize;
+        for i in 0..15.min(digits + 1) {
+            self.bit(16 * context + i, i < digits);
+        }
+        for i in 1..digits {
+            let before = size >> (digits - i);
+            let model = if i < 3 {
+                1024 + 16 * digits + before
+            } else {
+                1024
+            };
+            self.bit(model, size >> (digits - 1 - i) & 1 == 1);
+        }
+        if digits > 0 {
+            self.bit(1024, number < 0);
+        }
+    }
+
+    /// Rows of `width` numbers after their exponents, as the bot's
+    /// `Reader::rows` reads them.
+    fn rows(&mut self, exponents: &[u8], numbers: &[i32], width: usize) {
+        for &exponent in exponents {
+            self.number(63, i32::from(exponent));
+        }
+        let mut sizes = vec![1f32; width];
+        let mut mean = 8f32;
+        for row in numbers.chunks_exact(width) {
+            let (mut sum, mut of) = (4.0 * mean, 4.0);
+            for (size, &number) in sizes.iter_mut().zip(row) {
+                let context = (sum / of * *size + 0.1).to_bits() >> 22;
+                self.number(context as usize - 247, number);
+                let seen = number.abs() as f32;
+                sum += seen;
+                of += *size;
+                *size = (0.9 * *size + 0.1 * seen * of / sum.max(0.1)).clamp(0.05, 20.0);
+            }
+            mean = sum / of;
+        }
+    }
+
+    /// The bytes written, without the first, always 0.
+    pub fn finish(mut self) -> Vec<u8> {
+        for _ in 0..5 {
+            self.shift();
+        }
+        self.out.split_off(1)
+    }
+}
 
 /// The digits of the parts of one row.
 const FINE: u8 = 9;
@@ -59,8 +171,8 @@ fn sizes(net: &Weights, records: &[Record]) -> Sizes {
 
 /// The bytes of a part of rows of `width`, rounded in place: `digits` gives
 /// each row's.
-fn part(rows: &mut [f32], width: usize, digits: &[u8], out: &mut Vec<u8>) -> Result<(), String> {
-    out.extend(digits);
+fn part(rows: &mut [f32], width: usize, digits: &[u8], out: &mut Writer) -> Result<(), String> {
+    let mut numbers = Vec::with_capacity(rows.len());
     for (row, &digits) in rows.chunks_exact_mut(width).zip(digits) {
         let one = f32::from(2u16).powi(i32::from(digits));
         for value in row {
@@ -69,15 +181,10 @@ fn part(rows: &mut [f32], width: usize, digits: &[u8], out: &mut Vec<u8>) -> Res
                 return Err(format!("{value} does not fit with {digits} digits"));
             }
             *value = steps / one;
-            match i8::try_from(steps as i32) {
-                Ok(byte) if byte != -128 => out.push(byte as u8),
-                _ => {
-                    out.push(128);
-                    out.extend((steps as i16).to_le_bytes());
-                }
-            }
+            numbers.push(steps as i32);
         }
     }
+    out.rows(digits, &numbers, width);
     Ok(())
 }
 
@@ -86,10 +193,15 @@ fn digits(size: f32, step: f32) -> u8 {
     (size / step).log2().round().clamp(0.0, 20.0) as u8
 }
 
-/// The bytes of `net` that the bot reads, and the network they make. `step`
+/// Writes `net` for the bot, and returns the network that it will read. `step`
 /// is the blur wanted of each row (0.0025 in E222); `records` are some
 /// positions to measure what the rows multiply.
-pub fn bytes(net: &Weights, step: f32, records: &[Record]) -> Result<(Vec<u8>, Weights), String> {
+pub fn write(
+    net: &Weights,
+    step: f32,
+    records: &[Record],
+    out: &mut Writer,
+) -> Result<Weights, String> {
     let pairs = net.units / 2;
     let shape = Shape::new(pairs);
     let mut net = net.clone();
@@ -125,50 +237,39 @@ pub fn bytes(net: &Weights, step: f32, records: &[Record]) -> Result<(Vec<u8>, W
     }
     let of = |sizes: &[f32]| -> Vec<u8> { sizes.iter().map(|&size| digits(size, step)).collect() };
     let ranks = weight.map(|sum| digits((8.0 * sum).sqrt(), step));
-    let mut out = Vec::new();
     let values = &mut net.values;
     part(
         &mut values[shape.planes..shape.numbers],
         pairs,
         &of(&sizes.sums),
-        &mut out,
+        out,
     )?;
-    part(&mut cells, CELLS, &ranks, &mut out)?;
+    part(&mut cells, CELLS, &ranks, out)?;
     part(
         &mut values[shape.dense..shape.given],
         DENSE,
         &of(&sizes.dense[..pairs]),
-        &mut out,
+        out,
     )?;
     part(
         &mut values[shape.given..shape.out],
         PAIRS,
         &of(&sizes.numbers),
-        &mut out,
+        out,
     )?;
     part(
         &mut values[shape.numbers..shape.base],
         pairs,
         &of(&sizes.numbers),
-        &mut out,
+        out,
     )?;
-    part(
-        &mut values[shape.base..shape.cells],
-        pairs,
-        &[FINE],
-        &mut out,
-    )?;
-    part(&mut values[shape.out..shape.bias], PAIRS, &[FINE], &mut out)?;
-    part(
-        &mut values[shape.bias..shape.decided],
-        BIASES,
-        &[FINE],
-        &mut out,
-    )?;
+    part(&mut values[shape.base..shape.cells], pairs, &[FINE], out)?;
+    part(&mut values[shape.out..shape.bias], PAIRS, &[FINE], out)?;
+    part(&mut values[shape.bias..shape.decided], BIASES, &[FINE], out)?;
     for (i, x) in net.values[shape.cells..shape.dense].iter_mut().enumerate() {
         *x = cells[i % RANKS * CELLS + i / RANKS];
     }
-    Ok((out, net))
+    Ok(net)
 }
 
 /// The root mean square of what the rounding changed of the outputs, in points.
@@ -180,11 +281,9 @@ pub fn blur(net: &Weights, rounded: &Weights, records: &[Record]) -> f32 {
     (sum / records.len().max(1) as f32).sqrt() * 80.0
 }
 
-/// The module `weights.rs` of the bot for the bytes of its networks, one after
-/// the other.
+/// The module `weights.rs` of the bot for the bytes of its networks.
 pub fn module(bytes: &[u8], source: &str) -> Result<String, String> {
-    let ((lag, shift), _) = cg_packer::best_context(bytes, [0, 1, 32, 64]);
-    cg_packer::rust_module_compressed(bytes, lag, shift, "WEIGHTS", source)
+    cg_packer::rust_module(bytes, "WEIGHTS", source)
 }
 
 #[cfg(test)]
