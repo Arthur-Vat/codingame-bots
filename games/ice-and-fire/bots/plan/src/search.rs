@@ -1084,7 +1084,7 @@ impl Search {
             }
             for (rank, &index) in candidates.iter().enumerate() {
                 let mut state = after_turn(&plans[index].end);
-                let mut score = 0;
+                let (mut score, mut before) = (0, 0);
                 for turn in 0..=turns {
                     match state.outcome() {
                         Some(Outcome::Win(winner)) => {
@@ -1092,6 +1092,9 @@ impl Search {
                         }
                         Some(Outcome::Draw) => score = 0,
                         None => {}
+                    }
+                    if state.outcome().is_some() {
+                        before = score;
                     }
                     if state.outcome().is_some() || score.abs() >= WIN / 4 {
                         left -= turns + 1 - turn;
@@ -1132,12 +1135,14 @@ impl Search {
                     let ours = state.to_act() == self.me;
                     found.push((turn, state.clone(), start));
                     let value = thought.score.unwrap_or(0);
+                    before = score;
                     score = if ours { value } else { -value };
                     if turn < turns {
                         state.apply_and_end_turn(&thought.commands);
                     }
                 }
-                sums[rank] += chance(score);
+                let half = knob!("on_mean") as f64 / 100.0;
+                sums[rank] += chance(score) * (1.0 - half) + half * chance(before);
             }
         }
         let mut best = 0;
