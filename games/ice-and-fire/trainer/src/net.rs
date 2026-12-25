@@ -104,7 +104,11 @@ macro_rules! with_units {
                 const $h: usize = 256;
                 $body
             }
-            units => panic!("a network of {units} units: 64, 128, 256 and 512 are known"),
+            1024 => {
+                const $h: usize = 512;
+                $body
+            }
+            units => panic!("a network of {units} units: 64, 128, 256, 512 and 1024 are known"),
         }
     };
 }

@@ -33,7 +33,7 @@ struct Fit {
     /// The network's file.
     #[arg(long)]
     out: PathBuf,
-    /// Units of the first layer: 64, 128, 256 or 512.
+    /// Units of the first layer: 64, 128, 256, 512 or 1024.
     #[arg(long, default_value_t = 64)]
     units: usize,
     /// The network to start from, in place of random weights; it has its own
@@ -177,10 +177,10 @@ fn fit(args: Fit) -> Result<(), String> {
     };
     let start = match &args.init {
         Some(path) => Weights::load(path)?,
-        None if [64, 128, 256, 512].contains(&args.units) => {
+        None if [64, 128, 256, 512, 1024].contains(&args.units) => {
             Weights::random(args.units, args.seed, kind)
         }
-        None => return Err(format!("--units {}: 64, 128, 256 or 512", args.units)),
+        None => return Err(format!("--units {}: 64, 128, 256, 512 or 1024", args.units)),
     };
     let teachers = args
         .teach
