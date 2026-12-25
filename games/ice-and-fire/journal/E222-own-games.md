@@ -38,6 +38,31 @@ characters, and v050 leaves 17,247.
   one network, or the mean of two or three; 40, 90 or 140% of the hand-made
   evaluation; near ties within 7 or 13 points; 6 or 4 deep candidates.
 
+## The first turns are hardly searched
+
+Median over v050's 160 ranking games on CodinGame (submission 42098421):
+
+| Turn | Time used | Plans tried |
+|---|---|---|
+| 1 | 4 ms of 800 | 23 |
+| 2 | 3 ms of 45 | 37 |
+| 3 | 9 ms of 45 | 44 |
+| 4 | 18 ms of 45 | 129 |
+
+The search forces each first action once, finds no new reply, and stops. v049's
+planned opening hid it. Round 7 gives that time to whole turns played out by both
+sides after the deep step's leaves, and to more candidates. In v049, from turn 4
+on, playing turns out found nothing (E221: -2.1 ± 3.4).
+
+## Our timeouts on CodinGame
+
+v050 lost 4 of its 160 ranking games by its own timeout. v048 and v049 lost 3
+each, v044 and v047 none; opponents timed out 3 times in those 800 games. In
+one of the four, on turn 4, the search had done its usual 121 tries, which take
+18 ms, and 75 ms had passed: the process was held up. In another, on turn 9, 85 ms
+had passed. The other two left no trace. So a shorter search would not have saved
+the first. Why it began with v048 is not known.
+
 ## Left by E221's review
 
 To try here, since each changes the bot: the deep step checks the clock before it
