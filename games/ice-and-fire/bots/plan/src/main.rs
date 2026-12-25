@@ -20,15 +20,14 @@
 //! best plan and goes on from there (E220). The plan that scores best against the whole memory and
 //! its own replies (E027) is played; a plan whose replies the time cut is
 //! checked against them first, before the hard limit. Cuts are chains of up
-//! to 7 trainings (E220). The evaluation is the mean of three small networks
+//! to 7 trainings (E220). The evaluation is the mean of a few small networks
 //! fitted on the scores of the search itself and on the results of games
 //! ([`net`], E218, E219, E222), with a share of the hand-made one before it ([`eval`], E220).
 //!
 //! The input never names the league, so the bot plays with all the rules
 //! (Bronze). Each command sent was accepted by the engine, in order, on a
-//! scratch copy of the state. A turn whose text does not read as a state is
-//! answered with `WAIT`; a bad count line or input that ends in the middle of
-//! a turn ends the bot with exit code 1. The time budget of a turn is 45 ms
+//! scratch copy of the state. The game's text is trusted, not
+//! checked ([`session`]). The time budget of a turn is 45 ms
 //! times `CG_TIME_SCALE`, 800 ms on the first turn (of CodinGame's 1,000
 //! ms). With `CG_FIXED_ITERS` set to a positive number (tests only, never on
 //! CodinGame) a turn has no deadline: the search stops after that many
