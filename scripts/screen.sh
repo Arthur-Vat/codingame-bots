@@ -131,7 +131,7 @@ readonly MIN_BLOCK_PAIRS=5
 # 1,000 artifacts of a run at most), and the pairs a runner added is worth.
 readonly AUTO_BLOCK_PAIRS=50
 readonly AUTO_MAX_BLOCKS=800
-# The pairs of all its variants: two judgements. More would outlast the jobs.
+# The pairs of all its variants: two judgements. On one machine to the end, not all would be played in time.
 readonly AUTO_MAX_PAIRS=16000
 readonly AUTO_WAVE_PAIRS=100
 
