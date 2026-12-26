@@ -28,6 +28,7 @@ The opponents differ from one release to the next (a release's ranking games, th
 | ice-and-fire-v050 | 159 | 18% | 1869 | 1749 | 132 (7.5%) | 29 (1.7%) | 4 (0.2%) | 7694940 | v050 (its tag) |
 | ice-and-fire-v051 | 160 | 24% | 1961 | 1789 | 128 (7.2%) | 56 (3.1%) | 5 (0.3%) | 4d5c5ab | v051 (its tag) |
 | ice-and-fire-v052 | 160 | 21% | 1920 | 1786 | 143 (8.0%) | 39 (2.2%) | 2 (0.1%) | its ranking games | v052 (its tag) |
+| ice-and-fire-v053 | 158 | 20% | 1881 | 1754 | 120 (6.8%) | 63 (3.6%) | 4 (0.2%) | its ranking games | v053 (its tag) |
 
 *Games* are those with a judged ply (a game that ends before the middle game has none). *Data* is the commit of the data branch read; *Judge* the release whose search judged the plies: these four rows by main's build at 6a22ae3, whose search is v026's (the bot's mode `surprise` came after the tag `ice-and-fire-v026`, and v023 to v025 were judged by v026's search in the note too); from v027 on, each release by the build of its own tag.
 
@@ -43,4 +44,4 @@ The rows of v046 to v050 were added on 2026-12-25. v046's games are 1,418 test g
 
 From v047 on a network gives the score, and a miss is counted from 50 points of the release's own score, so the large misses do not compare with the rows above. Among the network's releases they are 5.3% to 8.7%, with no trend; for v050, 103 of 136 came when the score was already beyond 200 points either way. What compares is what happened on the board: an HQ threat the search had not foreseen fell from 1.1% of v046's plies to 0.2% or less.
 
-The rows of v051 and v052, added on 2026-12-26, read their ranking games against the league (submissions 42101256 and 42106222). The data branch holds v051's without the release's name, given in a copy; v052's were fetched into a copy. They read as the other releases with a network: HQ threats not foreseen 0.3% and 0.1%, large misses 7.2% and 8.0%.
+The rows of v051 and v052, added on 2026-12-26, read their ranking games against the league (submissions 42101256 and 42106222). The data branch holds v051's without the release's name, given in a copy; v052's were fetched into a copy. They read as the other releases with a network: HQ threats not foreseen 0.3% and 0.1%, large misses 7.2% and 8.0%. v053's row, of its ranking games (submission 42113696), reads the same: 0.2% and 6.8%; its foreseen large removals, 3.6%, are above v052's 2.2%.

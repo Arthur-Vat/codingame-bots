@@ -696,8 +696,14 @@ y1 is 7 ± 10 over b2, played in another run, where the study gave its changes 1
 
 **Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51902249647): y2 has **+90.5 [+85.0, +95.9]** over v052, with one timeout in 16,000 games. The goal was +80. The SPRT (run 51906177795) accepts it as `ice-and-fire-v053`, with no fault in 480 games.
 
+**Against older releases** (ADR 0073, decision 2; run 51906244163, 4,000 pairs each on the same maps): over `ice-and-fire-v051`, v053 has +194.0 [+185.3, +202.9] and v052 +88.2 [+80.4, +96.0]. The gain shows there whole.
+
 ## The losses of v052 on CodinGame
 
 `codingame-surprise` on the 160 ranking games, judged by v052's own search: 143 of 1,786 normal plies (8.0%) end 50 points or more below the worst reply modeled, 39 (2.2%) lose ten cells or more as foreseen, 2 threats on our HQ were not foreseen. The scale of the score changed with the networks, so the row does not compare with those of older releases.
 
 Of the 34 losses, about nine are collapses in one reply, at turns 7 to 14, that joins moves and trainings; the others slide from about turn 12. A wider model of replies has never paid (E064, E102, E125), so nothing is tried on it. Against zasmu the score of turns 10 and 11 promises 59% of wins and 44% came, over 29 games: to be read again with more.
+
+## v053 on CodinGame
+
+1st of 107 in Legend, score 39.65, 3.1 points above the second. It lost 32 of its 160 ranking games: 11 of 25 to zasmu, 8 of 20 to testing_llm, 5 of 27 to ArturBieniek, 5 of 29 to Yizhi1026, 2 of 18 to Miek93 and 1 of 2 to N3l. As the first player it won 56 of 71, as the second 72 of 89.
