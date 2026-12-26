@@ -13,7 +13,7 @@ use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 
-use ice_and_fire_engine::{guarded, Bits, Command, Land, State, HQ, SIZE, UPKEEP};
+use ice_and_fire_engine::{guarded, possibly_cut, Bits, Command, Land, State, HQ, SIZE, UPKEEP};
 
 /// Most trainings simulated by one call of [`cuts`], to bound its time.
 pub const MAX_NODES: usize = 20_000;
@@ -327,6 +327,88 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
         }
     };
     (best.into_iter().map(cut).collect(), nodes)
+}
+
+/// The search of [`best_worth`].
+struct Worth {
+    open: [Bits; 3],
+    towers: Bits,
+    /// The cells to look at: the opponent's and those next to them, not ours.
+    zone: Bits,
+    gold: i64,
+    hq: usize,
+    /// The opponent's active cells before.
+    cells: i64,
+    of: (f32, f32),
+    best: f32,
+}
+
+impl Worth {
+    /// The chains of at most `left` more trainings, the next one on a cell of
+    /// `options`, from where the opponent's active cells are `land` and `cost`
+    /// was paid.
+    fn look(&mut self, land: Bits, options: Bits, cost: i64, left: usize) {
+        let splits = possibly_cut(land);
+        // The last training is worth its gold only if it splits land off, or
+        // takes the first cell.
+        let options = match left {
+            1 if i64::from(land.count()) < self.cells => options & splits,
+            1 => options & land,
+            _ => options,
+        };
+        for cell in options.iter() {
+            let blocked = guarded(land, self.towers, cell);
+            let Some(level) = (0..3).find(|&i| self.open[i].test(cell) && (i == 2 || !blocked))
+            else {
+                continue;
+            };
+            let cost = cost + 10 * (level as i64 + 1);
+            if cost > self.gold {
+                continue;
+            }
+            let mut after = Land {
+                own: land,
+                active: land,
+            };
+            if splits.test(cell) {
+                after.lose(cell, self.hq);
+            } else {
+                after.active.clear(cell);
+            }
+            let lost = self.cells - i64::from(after.active.count());
+            self.best = self
+                .best
+                .max(self.of.0 * (lost as f32).sqrt() - self.of.1 * cost as f32);
+            if left > 1 && cost + 10 <= self.gold && cell != self.hq {
+                self.zone.clear(cell);
+                self.look(after.active, Bits::around(cell) & self.zone, cost, left - 1);
+                self.zone.set(cell);
+            }
+        }
+    }
+}
+
+/// The worth of the best cut of at most `len` trainings that the player to
+/// act can pay for: `of.0` for the root of the opponent's active cells that it
+/// takes or splits off, less `of.1` for each gold; 0 when none is worth more.
+pub fn best_worth(state: &State, len: usize, of: (f32, f32)) -> f32 {
+    let me = state.to_act();
+    let (mine, theirs) = (state.land(me), state.land(1 - me));
+    let zone = (theirs.own | theirs.own.neighbours()).and_not(mine.own);
+    let mut worth = Worth {
+        open: state.open_by_level(me),
+        towers: state.towers() & theirs.own,
+        zone,
+        gold: state.gold(me),
+        hq: HQ[1 - me],
+        cells: i64::from(theirs.active.count()),
+        of,
+        best: 0.0,
+    };
+    if worth.gold >= 10 {
+        worth.look(theirs.active, mine.active.neighbours() & zone, 0, len);
+    }
+    worth.best
 }
 
 #[cfg(test)]

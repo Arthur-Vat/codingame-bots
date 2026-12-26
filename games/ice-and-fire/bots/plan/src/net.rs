@@ -26,7 +26,7 @@ use cg_pack::{in_alphabet, BASE};
 use ice_and_fire_engine::state::MAX_TURNS;
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
-use ice_and_fire_tactics::cut::cuts;
+use ice_and_fire_tactics::cut::best_worth;
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
 
 use crate::eval::{
@@ -81,20 +81,16 @@ const HAND: i64 = 40;
 /// E224: whether a score counts the best cut that the side to act can make
 /// next: 0 no, 1 only when all the networks are asked, 2 always.
 const NEXT_CUT: u8 = 2;
-/// What it is worth, in tenths of a point: for the root of the cells cut off,
-/// and less for each gold it costs. Fitted on what the networks' mean gets
-/// wrong of 66,795 results.
-const NEXT_WORTH: (i64, i64) = (330, 14);
-/// The most trainings in it: 3 tell as much as 7 in half the time.
-const NEXT_LENGTH: usize = 3;
+/// What it is worth, in points: for the root of the cells cut off, and less
+/// for each gold it costs. Fitted on what the networks' mean gets wrong of
+/// 66,795 results.
+const NEXT_WORTH: (f32, f32) = (36.0, 1.5);
+/// The most trainings in it.
+const NEXT_LENGTH: usize = 4;
 
 /// The worth of the best cut that the side to act can make now.
 fn next_cut(state: &State) -> i64 {
-    let gold = state.gold(state.to_act());
-    cuts(state, NEXT_LENGTH, gold, 1).first().map_or(0, |cut| {
-        let root = (cut.cells as f64).sqrt();
-        (NEXT_WORTH.0 as f64 * root) as i64 / 10 - NEXT_WORTH.1 * cut.cost / 10
-    })
+    best_worth(state, NEXT_LENGTH, NEXT_WORTH) as i64
 }
 
 /// Added to a number and taken away again, rounds it to a multiple of 1/128.
