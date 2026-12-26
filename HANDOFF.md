@@ -6,8 +6,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Waiting for the owner
 
-Nothing (2026-12-26, 09:10). #545 (v053) is merged at the owner's word (f7caecc59); `main` is green.
-
+- **Studio, 2026-12-26:** the owner asked for more themes ("make proposals in an artifact"), stronger Scandinavian minimal pieces, drag and drop onto the cells a unit can reach, a nicer display of those cells, and pieces that glide. Proposals: https://claude.ai/artifact/BLryfqZKeBfP2CrY2fFRiZ (six themes, two Scandinavian sets, a board to try the moves). Their source is on `claude/studio-themes-and-moves` (`art-proposals/`). Nothing changes in the app before they choose.
 - Proposed, no answer yet: a pull request that only records a rank should not run the game's whole test suite (`scripts/ci-scopes.sh` and `codingame-submissions.txt`).
 - Dropped or settled, not to be raised again: the project audit's open decisions, the merge settings on GitHub (2026-12-25).
 
@@ -17,12 +16,12 @@ Nothing (2026-12-26, 09:10). #545 (v053) is merged at the owner's word (f7caecc5
 
 - **ADR 0073 reports owed:** in E223's entry: v047 and v048 against v045; v050 and v051 against v049 (+76.4, +156.2). Left: v050 and v051 against v048, v049 and v050 against v047. Then archive `claude/ice-and-fire-e219-variants`.
 - **E224, v053** (#545, merged): SPRT +87.2 [+58.1, +117.6] over v052, **1st of 107 in Legend, score 39.65** (submission 42113696). Its scratch branches are archived (run 51922886412). Once E225's submission line is on `main`: dispatch the collection for v052's and v053's ranking games.
-- **E225, the next release** (goal +80 over v053), branch `claude/ice-and-fire-e225` (no pull request yet; it carries v053's rank and submission line, and the journal has every number). Best so far: **zg** +16.6 [+10.1, +23.0] over v053 (new small network of the newer games, 56 pairs); z3 alone only +2.4, so its shortcut on the hand-made evaluation is taken back. The branch's head = **zi**: zg without the shortcut, the cuts found for the large network only (3.6% faster). Running at 09:10:
-  - screening 51925821971: zg, zh, zi over v053, 5,000 pairs each;
-  - trainings 51914308847 (branch `-e225-fits`, `e225-games.txt`), lines 1 and 2: 256 units, the first that read the newer games; expected about 09:30;
-  - trainings 51925197696 (`e225-own.txt`): four networks on 15.5 million positions of z3's own games (run 51918889224), the small ones without the cuts (`--no-cuts true`).
-  Each network is first judged on unseen positions, then packed, then screened.
-- To archive once E225's record is merged: `-e225-fits`, `-playouts`, `-study1`, `-study2`, `-variants`, `-z2n`, `-zr`, `-zg`, `-z5`, `-zh`, `-zi`.
+- **E225, the next release** (goal +80 over v053), branch `claude/ice-and-fire-e225` (no pull request yet; it carries v053's rank and submission line, and the journal has every number). Best so far: **g1f** +34.2 [+27.6, +40.9] over v053 (large network g1, small one o2; run 51932501206); it is the branch's head. Running at 11:00:
+  - generation 51932261716 (branch `-e225-playouts2`, seed 226): g1o's games, about 26 million positions, for the next trainings and to judge the networks below;
+  - trainings 51931148255 (`e225-taught.txt`, branch `-e225-fits`): three networks taught by the large ones;
+  - trainings 51925197696 (`e225-own.txt`), lines 0 and 1: 256 units on the newer games.
+  Each network is first judged by which plan wins (`plans.rs` on `-e225-fits`) on games it never saw, then packed, then screened.
+- To archive once E225's record is merged: `-e225-fits`, `-playouts`, `-study1`, `-study2`, `-variants`, `-z2n`, `-zr`, `-zg`, `-z5`, `-zh`, `-zi`, `-playouts2`, `-two4`, `-g2a`, `-g1a`, `-g1o`, `-g2o`, `-g1f`, `-g2f`.
 - **Use of GitHub's 20 machines** (the owner, 2026-12-25, after hearing of GitHub's terms): no cap, "reduce only if it is ineficcient", "make sure that everything is oriented towards iterating fast on the release". So: run all day what serves the next release, stop what no longer does. While machines train, look for gains apart from the network. `claude/background-studies` (games that fill idle machines) stays set aside.
 - **Judgements that grow with the free machines:** merged (#540, ADR 0080): dispatch `screen.yml` with `runners=auto`.
 - **Training in Rust:** merged (#539): `study.yml`, `games/ice-and-fire/guides/training.md`.
