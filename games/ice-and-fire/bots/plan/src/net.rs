@@ -858,6 +858,12 @@ fn sure(value: i64, turn: u32) -> i64 {
 /// the mean of all, and the second result is false: the search only needs to
 /// know on which side it is (E222).
 pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, bool) {
+    score_about(state, seat, (low, high), 0)
+}
+
+/// The same, where a guess whose margin is at most `loose` stands for the
+/// score, wherever the bounds are.
+pub fn score_about(state: &State, seat: usize, (low, high): (i64, i64), loose: i64) -> (i64, bool) {
     match state.outcome() {
         Some(Outcome::Win(winner)) => return (if winner == seat { WIN } else { -WIN }, true),
         Some(Outcome::Draw) => return (0, true),
@@ -891,7 +897,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     };
     let (points, whole) = points(state, (margins, reaches), |points, sure| {
         let value = ours(points);
-        value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
+        sure <= loose || value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
     });
     let value = ours(points);
     SCORES.with(|scores| scores.borrow_mut().set(key, (value, whole)));
