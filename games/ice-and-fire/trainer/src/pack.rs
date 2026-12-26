@@ -204,10 +204,11 @@ fn digits(size: f32, step: f32) -> u8 {
     (size / step).log2().round().clamp(0.0, 20.0) as u8
 }
 
-/// What is added to the mean squares of the second layer's inputs, so that
-/// those that never change, or that follow from others, do not stop
-/// [`inverse`].
-const RIDGE: f64 = 1e-7;
+/// What is added to the squares of the second layer's inputs, summed over the
+/// positions: those that never change, or that follow from others, do not stop
+/// [`inverse`], and on few positions the weights refitted stay small, since the
+/// bot rounds them all alike.
+const RIDGE: f64 = 0.1;
 
 /// The inverse of a symmetric matrix of `n` rows whose pivots are above 0.
 fn inverse(mut a: Vec<f64>, n: usize) -> Vec<f64> {
@@ -302,7 +303,12 @@ fn prune(net: &mut Weights, records: &[Record], count: usize) -> Vec<usize> {
             *count += f64::from(u8::from(sum > 0.0)) / all;
         }
     }
-    (0..n).for_each(|i| products[i * n + i] += RIDGE);
+    // The numbers' weights, among them that of the number that is always 1, are
+    // free: a unit that never changes leaves nothing behind.
+    let ridge = RIDGE / all;
+    for i in 0..n {
+        products[i * n + i] += if i < groups * pairs { ridge } else { 1e-9 };
+    }
     let worth: [f64; PAIRS] = std::array::from_fn(|i| {
         let out = f64::from(net.values[shape.out + i]);
         out * out * counts[i]
@@ -322,6 +328,8 @@ fn prune(net: &mut Weights, records: &[Record], count: usize) -> Vec<usize> {
             let mut loss = 0.0;
             for (i, row) in own.iter().zip(part.chunks_exact(groups)) {
                 for (j, by) in own.iter().zip(row) {
+                    // What leaving the pair out costs, not what the ridge does.
+                    let by = if i == j { by - ridge } else { *by };
                     for (worth, (x, y)) in worth.iter().zip(weights[*i].iter().zip(weights[*j])) {
                         loss += worth * by * x * y;
                     }
