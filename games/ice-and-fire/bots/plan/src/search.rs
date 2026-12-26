@@ -165,7 +165,7 @@ const SOFT: f64 = 0.0;
 /// E224: the share of the hand-made part counted by our climbs, by the
 /// opponent's, and by all that is not a climb (which plan is the best, how bad
 /// a reply is).
-const PARTS: (i64, i64, i64) = (100, 100, 100);
+const PARTS: (i64, i64, i64) = (0, 0, 100);
 /// E224: once [`Search::mended`] has taken out each command of the best plan,
 /// the climbs that mend start from one of this many best plans without one to
 /// three of its commands, at random; so do those left once every first action
