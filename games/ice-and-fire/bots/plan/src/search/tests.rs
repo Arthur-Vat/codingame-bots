@@ -12,17 +12,22 @@ fn plan(state: &State, searched: bool) -> Plan {
 }
 
 #[test]
-fn the_deep_step_compares_the_choice_and_the_best_plans_whose_replies_were_searched() {
+fn short_games_compare_the_choice_and_the_best_plans_whose_replies_were_searched() {
     let mut rows = ["............"; 12];
     rows[0] = "O...........";
     rows[11] = "...........X";
-    let state = position(rows, [20, 20], &[]);
-    let searched = [true, false, true, true, true];
-    let plans: Vec<Plan> = searched.iter().map(|&own| plan(&state, own)).collect();
+    // A position of its own for each plan, but for the last two.
+    let searched = [true, false, true, true, true, true, true];
+    let gold = [20, 21, 22, 23, 24, 25, 25];
+    let plans: Vec<Plan> = (searched.iter().zip(gold))
+        .map(|(&own, gold)| plan(&position(rows, [gold, 20], &[]), own))
+        .collect();
     // Plan 1 has the best score but no reply searched, plan 4 no score.
-    let scores = [Some(5), Some(90), Some(10), Some(20), None];
-    assert_eq!(lean_candidates(&plans, &scores, 0, 6), [0, 3, 2]);
-    // The search's choice comes first whatever its score, and always.
-    assert_eq!(lean_candidates(&plans, &scores, 2, 2), [2, 3]);
-    assert_eq!(lean_candidates(&plans, &scores, 1, 0), [1]);
+    let scores = [5, 90, 10, 20, 0, 40, 30].map(Some);
+    let mut scores = scores.to_vec();
+    scores[4] = None;
+    // The search's choice comes first whatever its score; plan 6 ends as plan 5.
+    assert_eq!(compared(&plans, &scores, 0), [0, 5, 3]);
+    assert_eq!(compared(&plans, &scores, 6), [6, 3, 2]);
+    assert_eq!(compared(&plans[..2], &scores[..2], 1), [1, 0]);
 }

@@ -46,13 +46,13 @@ const GLOBALS: usize = 11;
 /// sees the mirror image of the other's map over the diagonal through the HQs
 /// (E223), so that the network knows which flank holds what, and scores a
 /// position as its mirror image.
-const HIDDEN: usize = 88;
+const HIDDEN: usize = 48;
 /// The same in the wide network.
-const WIDE: usize = 256;
+const WIDE: usize = 96;
 /// The sides from which the wide network, then the others, see a position: the
 /// side to act alone, or both, with the same weights in the first layer
 /// (E223).
-const VIEWS: [usize; 2] = [1, 1];
+const VIEWS: [usize; 2] = [2, 1];
 /// The bitboard that shows a side what each shows the other.
 #[rustfmt::skip]
 const EXCHANGED: [usize; PLANES] = [
@@ -726,11 +726,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let mut beside = 0;
     if HAND != 0 {
         // Twice as much in the first turns, which few playouts tell apart.
-        let share = if state.game_turn() <= 8 {
-            2 * HAND
-        } else {
-            HAND
-        };
+        let share = if state.game_turn() <= 8 { 80 } else { 25 };
         beside += eval_beside(state, me, margins, reaches) * share / 100;
     }
     if takes_hq_now(state, ours) {
