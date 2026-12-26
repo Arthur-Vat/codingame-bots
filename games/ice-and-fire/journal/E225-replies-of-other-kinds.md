@@ -250,3 +250,9 @@ g2 brings some 12 over bf0 (the five bots that hold bf0 and the new small networ
 z3's bot played 544,604 training games (run 51918889224: 15.5 million positions, half of the games from CodinGame's positions). Four networks learn from them (`e225-own.txt`): 256 units that see both sides, on these games with those of run 51782327350, and on these alone; a small one taught as sm128 was; and a small one taught by bf0 alone, to guess it better and ask for it less.
 
 The two small ones (run 51925197696), packed with 56 pairs, beside g1, against the small one of zg without the cuts: taught as sm128 was (**o2**) **-0.0009 ± 0.0003**, taught by bf0 alone +0.0008 ± 0.0004, dropped. With twice the weight for the large network the pair of g1 and o2 gains 0.0003 ± 0.0001 more: left, since the guess of the small one would then be further off.
+
+## Replies left out with the new networks
+
+A try leaves out the replies that the plan before it kept more than 20 points above the worst, when nothing near them changes (`FAR`, E224). A test asks that the score then found be the exact worst in more than 90% of 555 cases, and within 10 points in more than 97%. With o2 asked first it fails: 496 with g1, 489 to 500 with g2 (the bot before: 515 to 528), 552 of 555 within 10 points. The margin for the large network does not matter (15, 20, 25 or the turn's: 496 to 499); the replies left out do: 502, 506 and 520 exact with 25, 30 and 40 points. So `FAR` is 30 with these networks: 38% of the replies left out instead of 41%, for 1 to 3% more time (a noisy measure). E225's third study had no difference between 20 and 40 (+0.8 ± 3).
+
+The second generation of games (branch `claude/ice-and-fire-e225-playouts2`, seed 226, 40 parts of 20 minutes) is played by g1o: the newer the games and the more of them, the better the networks so far.
