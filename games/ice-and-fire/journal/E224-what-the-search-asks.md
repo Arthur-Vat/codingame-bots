@@ -275,6 +275,19 @@ The error on the results, over that of wb1 (0.4529 on n0, 0.4535 on n40): 48 pai
 | h7 | wb1, 48 pairs chosen together | 0.4512, 0.4516 | -10% |
 | h6 | 64 units, 32 pairs | 0.4516, 0.4521 | -12 to -13% |
 
+**Played** (run 51865306601, 2,000 pairs each over v052; a timeout each of h1 and h7, two of v052):
+
+| Bot | Elo over v052 [95%] |
+|---|---|
+| h8 | +46.3 [+35.9, +56.8] |
+| h6 | +43.7 [+33.1, +54.3] |
+| k6 | +38.4 [+28.0, +48.8] |
+| h1 | +37.5 [+27.0, +48.0] |
+| k7 | +25.1 [+14.4, +35.8] |
+| h7 | +19.1 [+8.7, +29.6] |
+
+h1 repeats its +38.2. h8 and h6 are ahead of it by less than the noise; h7, wb1 cut to 48 pairs, is behind. Less time in the short games (k6 and k7) brings nothing.
+
 **More small networks,** taught by the same large ones (run 51860111684), beside bf0 with 96 pairs:
 
 | First network | Error of the pair, n0 and n40 | Time at equal tries, over h1's |
@@ -332,6 +345,21 @@ Under test in games, over v052, from h1: f3 and f5 (each plan compared differs f
 5. *The last step of every climb tries all that is left* to show that nothing gains: with about 27 tries a climb and 28 to 42 actions at the root, most tries go there. After a mend, only the actions near what changed need trying again.
 
 **Two networks of 512 units that see both sides** (run 51831245585) ran out of their time at 88,000 of 110,000 steps and left nothing; not run again, since 1,024 units of one side tell little more than 256 of both.
+
+## What the hand-made evaluation is for
+
+The networks tell results better without it (i3's pair: 0.4503 and 0.4504 without, 0.4539 and 0.4543 with 40%), on the plans that the search proposes with a network alone too, yet the bot without it loses 42 Elo. Either it guides the climb (it answers to every cell, where a network taught on results may hardly move), or it corrects the choice (the search picks what its evaluation overrates). Five bots from h1 over v052 say which: it counts in the climbs of both sides only (pc), in the choice of the plan and in the damage of the replies only (pj), not in the opponent's climbs (pu), nowhere (pn), everywhere (p0, which plays as h1 does, 612 turns).
+
+**One more output on the first layer can stand for it** (the owner's question, 2026-12-26). A linear output fitted by least squares on the first layer's units, on 21,000 positions of one file and measured on 12,000 of another:
+
+| Network, and what is read | All positions: share of the variance told | Between plans of one turn |
+|---|---|---|
+| bf0, its score alone | 0.910 | 0.528 |
+| bf0, its first layer | 0.974 | 0.891 |
+| 128 units (i3's), its score alone | 0.916 | 0.578 |
+| 128 units (i3's), its first layer | 0.971 | 0.883 |
+
+So the first layer holds the formula, and the layers after it lose half of what tells two plans apart. Such an output takes 107 weights on i3's first network, in place of some 2,500 characters and part of 7 to 9% of the time. It could then be fitted on something better than the formula.
 
 ## The losses of v052 on CodinGame
 
