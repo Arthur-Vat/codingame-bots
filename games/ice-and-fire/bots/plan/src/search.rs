@@ -22,9 +22,11 @@
 //! root's other actions in turn, the best gain first (E029): an action that
 //! does not pay alone can open a plan that does.
 //!
-//! Once a turn a beam takes the place of a climb (E225, [`Search::beam`]): it
-//! keeps the few best partial plans of each step, whichever action they come
-//! from, and so finds plans whose first actions are not the best alone.
+//! Early in the turn a beam takes the place of a climb (E225,
+//! [`Search::beam`]): it keeps the two best partial plans of each step,
+//! whichever action they come from, and so finds plans whose first actions are
+//! not the best alone. The best plan is mended by such beams too: one of its
+//! commands taken out, a beam goes on from the rest.
 //!
 //! Each plan keeps the opponent's replies found for it (E027): the shared
 //! memory holds only the most damaging replies over all plans, so a plan's
@@ -113,9 +115,9 @@ const DEEPER: i64 = 3;
 /// in at most as many steps as the second number.
 const ATTACK: (usize, usize) = (8, 3);
 /// E225: after so many climbs, once a turn, a beam ([`Search::beam`]) takes the
-/// place of one, and keeps at most as many partial plans at each step as the
-/// second number.
-const BEAM: (usize, usize) = (8, 3);
+/// place of one. The second number is how many partial plans a beam keeps at
+/// each step, this one and those that mend a plan.
+const BEAM: (usize, usize) = (2, 2);
 
 /// E220: from the third climb on, one climb in this many mends the best plan
 /// so far ([`Search::mended`]); 0 for none (v048).
@@ -761,7 +763,16 @@ impl Search {
     /// goes on from the best partial plans of the one before, as many as
     /// [`BEAM`] says, by every action, and keeps the best of what they make,
     /// all better than the best plan so far. It ends at a step that keeps none.
-    fn beam(&mut self, root: &State, memory: &[Reply]) -> Plan {
+    /// `root` is the search's (`gone` is none), or what the commands `kept` of a
+    /// plan led to once the one whose key is `gone` was taken out: the plan then
+    /// begins with `kept`, and `gone` may not come next.
+    fn beam(
+        &mut self,
+        root: &State,
+        kept: Vec<Command>,
+        gone: Option<u64>,
+        memory: &[Reply],
+    ) -> Plan {
         let score = self.score(root, memory, i64::MIN, None);
         let mut best = Node {
             mark: 0,
@@ -779,13 +790,16 @@ impl Search {
                     continue;
                 }
                 match &self.root_actions {
-                    Some(root_actions) if node.commands.is_empty() => {
+                    Some(root_actions) if gone.is_none() && node.commands.is_empty() => {
                         actions.clone_from(root_actions);
                     }
                     _ => generate(&node.end, &mut actions, (MACRO_LENGTH, MACRO_CUTS)),
                 }
                 let replies = memory.iter().map(|reply| reply.commands.as_slice());
                 blockers(&node.end, replies, &mut actions);
+                if node.commands.is_empty() {
+                    actions.retain(|action| Some(key(action.commands())) != gone);
+                }
                 // The best gain in the climbs first, so that the scores to beat
                 // are high early.
                 let gain = |action: &Action| self.hints.get(&key(action.commands())).copied();
@@ -829,8 +843,10 @@ impl Search {
             }
             level = next;
         }
+        let mut commands = kept;
+        commands.extend(best.commands);
         Plan {
-            commands: best.commands,
+            commands,
             end: best.end,
             first: None,
             own: None,
@@ -1006,9 +1022,9 @@ impl Search {
     }
 
     /// E220: the best of `plans` against `memory` without one of its commands,
-    /// climbed on from there; the climb may not add that command first. `place`
+    /// and a beam from there, which may not add that command first. `place`
     /// is the plan mended last (its index plus 1) and its next command to take
-    /// out: each climb takes out the next one, from the first again when the
+    /// out: each beam takes out the next one, from the first again when the
     /// best plan changes. `None` once every command was, or when the rest
     /// wins or loses.
     fn mended(
@@ -1044,9 +1060,7 @@ impl Search {
         if after.outcome().is_some() {
             return None;
         }
-        let mut plan = self.onward(&after, commands, memory, &[key(&[gone])]);
-        plan.first = None;
-        Some(plan)
+        Some(self.beam(&after, commands, Some(key(&[gone])), memory))
     }
 
     /// The plan of `commands`, which led to `after`, climbed on from there; the
@@ -1378,7 +1392,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
         let beam = play && thought.climbs == BEAM.0;
         let mend = if beam {
-            Some(search.beam(state, &memory))
+            Some(search.beam(state, Vec::new(), None, &memory))
         } else if play
             && !attack
             && thought.climbs >= MEND_EVERY
