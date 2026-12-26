@@ -535,7 +535,17 @@ Run once every 16 climbs, from the 5th, on the same inputs, its plan against the
 | 4 | 10 | 27.4% | 52.2% | 20.3% | 233 |
 | 8 | 10 | 26.8% | 52.2% | 21.0% | 321 |
 
-What the same tries bring to more climbs was not measured, and a plan better on the replies known may fall to a new one, so games judge: **bm** (4 states, 10 points) and **bn** (3 states, none), on s28, with one beam a turn in place of the 9th climb. 4,000 pairs each over v053.
+What the same tries bring to more climbs was not measured, and a plan better on the replies known may fall to a new one, so games judge: **bm** (4 states, 10 points) and **bn** (3 states, none), on s28, with one beam a turn in place of the 9th climb. 4,000 pairs each over v053 (run 51973711348):
+
+| Bot | Beam | Elo over v053 [95%] |
+|---|---|---|
+| *s28* | *none* | *+58.2 [+51.6, +64.8], 5,000 pairs* |
+| **bn** | 3 states, none lost | **+76.0 [+68.4, +83.6]** |
+| **bm** | 4 states, up to 10 points lost | **+75.6 [+68.0, +83.2]** |
+
+**One beam a turn gains some 17 ± 10,** alike in both. In 264 turns of 12 recorded inputs at the bot's own time, bn's beam takes 1.0 ms and 288 tries, finds a better plan than the climbs before it in 35% of the turns, and its plan is the one played in 16%; the mends that go on from it are not counted there. E224's list of what a climb cannot see had put the blame on the actions offered, the gold and the restarts, none of which gained: what was missing was a first action that is not the best alone.
+
+bn, the simpler, is the new base. A third study draws the beam's settings with a few others at random (`claude/ice-and-fire-e225-study3`, 24 parts): how often, after how many climbs, how many states, how many points it may lose, whether its gains teach the climbs, a beam after each new reply that breaks the best plan, one in the short games, and beams in place of the climbs that mend and of the opponent's climb from nothing.
 
 ## A third generation of games
 
