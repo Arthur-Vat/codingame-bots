@@ -640,4 +640,35 @@ Where mc's time goes was measured on the turns of 24 recorded games, here, at th
 
 GitHub's runners play at 0.8 of the full time or so, by the runner. What is left goes to the short games, which then take 40 to 80% of the turn instead of 32%, and which gained nothing from more than two rounds (E224).
 
-**A study asks what to try then** (`claude/ice-and-fire-e225-study5`, seed 343): beams from the best other plans without one command, from the best plan without two, wider beams from the turn's start, and a harder attack on the best plan (6 of the opponent's climbs instead of 2). With a few of each, the search tries 20 to 50% more plans at the same time a turn. Another study, begun before, asks how the mends themselves are best made (`claude/ice-and-fire-e225-study4`, run 51988512319, seed 342).
+**A study asks what to try then** (`claude/ice-and-fire-e225-study5`, seed 343): beams from the best other plans without one command, from the best plan without two, wider beams from the turn's start, and a harder attack on the best plan (6 of the opponent's climbs instead of 2). With a few of each, the search tries 20 to 50% more plans at the same time a turn.
+
+## Why the beams gain
+
+**How the mends are best made** (`claude/ice-and-fire-e225-study4`, run 51988512319, seed 342, 69,434 games, each ± 3.7 with two values and 4.5 with three):
+
+| Setting | mc's | Others |
+|---|---|---|
+| 40% more time | | +40.9 |
+| A plan mended every so many climbs | 2 | 1: -4.3 |
+| States kept by the mends | 2 | 1: -2.3, 3: +1.7 |
+| States kept by the turn's beam | 2 | 1: +1.0, 3: 0.0 |
+| What a mend takes out | one command | two in a row: +2.2, one and all after it: -20.7 |
+| The runner-up mended every third time | no | yes: -1.7 |
+| The turn's 14 cuts offered to the mends | no | yes: -2.5 |
+| The forced climbs made beams | no | yes: -3.8 |
+| Mends in the short games | no | yes: +1.5 |
+| Cuts offered at the turn's start | 14 | 8: -5.1, 20: -0.6 |
+| Best plan attacked every so many climbs | 8 | 5: -1.9, 14: +1.6 |
+| Replies remembered | 20 | 14: -3.8, 26: -1.9 |
+| Replies left out above the worst by | 30 | 20: -2.0, 45: +1.8 |
+| Replies left unsearched below the best by | 15 | 8: -5.7 |
+| Share of the time in the short games | 32% | 25%: -1.8 |
+| Margin of the first guess, times ten | 26 | 20: -1.9, 34: -3.2 |
+
+**Nothing gains: mc stands at the best of all these.**
+
+**One state is as good as two:** both beams with one play +0.5 ± 8.2 beside both with two. A beam of one state is a climb that tries every action at every step, where our climbs stop at the first whose last gain is below the best so far. What the beams brought is thus that nothing is left out, not the second plan. That went unseen in the study before, whose climbs that mend were the lazy ones.
+
+**A study of what the climbs leave out** follows (`claude/ice-and-fire-e225-study6`, run 51994241675, seed 344): actions tried though their last gain is a few points below the best so far, in the turn's climbs, the replies and the short games; some climbs that leave nothing out; beams that skip the actions that lost much; the command that costs least to lose taken out first.
+
+*A mistake on the way:* a change of the analysis build made it judge a plan after every search, which slowed its games by 16% and changed some guesses. The study of the time left was stopped after five minutes and starts again; the training games of seed 228 (run 51991509635) go on, valid but fewer. At its first settings, each study now answers as mc on 8 of 8 recorded games.
