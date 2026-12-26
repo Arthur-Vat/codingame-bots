@@ -95,3 +95,30 @@ test('the mouse on a cell shows its coordinates and what it holds', async ({ pag
   await page.mouse.move(map.x + map.width + 60, map.y + 60);
   await expect(note).toHaveCount(0);
 });
+
+test('the bar turned off in a replay is off in the finished game of the Play tab too', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page, '/#/game/ice-and-fire');
+  const dialog = page.getByRole('dialog', { name: 'Game setup' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
+  await dialog.getByRole('button', { name: 'Human vs human' }).click();
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: 'End turn' })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Resign' }).click();
+  await page.getByRole('button', { name: 'Confirm resign' }).click();
+  const bar = page.getByTestId('chance').filter({ visible: true });
+  await expect(bar).toHaveCount(1);
+  const played = new URL(page.url()).hash;
+
+  // The Play tab stays in the page behind the replay: no reload reads the setting again.
+  await openRecord(page);
+  await expect(bar).toHaveCount(1);
+  await page.getByRole('tab', { name: 'Options' }).filter({ visible: true }).click();
+  await page.getByLabel('Evaluation bar after a game').filter({ visible: true }).uncheck();
+  await expect(bar).toHaveCount(0);
+  await page.goto(`/${played}`);
+  await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible();
+  await expect(bar).toHaveCount(0);
+});

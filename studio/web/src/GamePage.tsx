@@ -178,7 +178,7 @@ function InfoCard({
 }
 
 /** Over the board while the list of games loads, or after it failed to. */
-export function LoadingGame({ state }: { state: GamesState }) {
+function LoadingGame({ state }: { state: GamesState }) {
   return state.error === null ? (
     <div className="rewind" role="status">
       <strong>Loading the game…</strong>
