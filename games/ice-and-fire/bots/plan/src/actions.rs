@@ -159,7 +159,7 @@ pub fn generate(state: &State, out: &mut Vec<Action>, (length, limit): (usize, u
 
     // The best cuts, and the lethal chain. A chain of one training is a single
     // training already.
-    let cuts = cuts(state, length, gold, limit).into_iter();
+    let cuts = cuts(state, length, limit).into_iter();
     let lethal = chain_to(state, HQ[enemy], gold).map(|chain| chain.commands);
     for commands in cuts.map(|cut| cut.commands).chain(lethal) {
         if commands.len() > 1 {
