@@ -496,6 +496,10 @@ With no margin the search takes 7 to 8% less time, with 20 points 6 to 7%.
 
 **One search for all the numbers of cuts.** The cut finder was asked for the best 3, 4 or 8 cuts of a position, and searched for each number. The best 3 are the first 3 of the best 8, so one search now serves all: same answers, 1% less time.
 
+**Sizes.** The networks cannot be cut further, measured by the distance to the whole networks' outputs (points, after a refit): 96 pairs of the wide one are 3.0 off, 88 7.1, 80 10.2, 72 13.5; 48 pairs of the small one 4.4, 40 15.2.
+
+**Rounding.** Weights in steps of 0.00125 instead of about 0.0025 take 4,300 characters more and no time, and bring the bot's networks from 4.5 and 6.2 points off the whole ones to 3.0 and 4.4.
+
 Tried and left out:
 
 | What | Time |
@@ -508,6 +512,9 @@ Tried and left out:
 | Walk once the cut finder's chains that take the same cells and end on the same one | 1% of the chains, not written |
 | After a plan, leave out the opponent's actions that lost by 15 points or more after the nearest plan before, away from what differs: 12 tries instead of 21 in its first step | -1.7% |
 | Compile the file in one piece instead of the compiler's 16 | nothing |
+| List the words of the boards that changed before reading their cells | none (+6.8% with the words copied) |
+| Flood what a joint cuts off, rather than the rest | none |
+| Ask the wide network less often in the opponent's searches: within 10 points, within 0, never | none, none, -4.7% |
 | Rank the tries by the reply asked first, and ask the others for the most promising alone (5% fewer scores, the same choice) | none |
 
 **Played** (runs 51878888105 and 51880782014, 3,000 pairs each over v052; timeouts: 2 of uc, 1 of v052):
@@ -582,7 +589,15 @@ At turns 2 to 5 the plans run out after 5 to 15 ms of the 41, and the rest was n
 | o3 | 6 | +61.6 [+53.0, +70.2] |
 | s0 | 1 | +59.8 [+51.2, +68.4] |
 
-Two rounds are played again, on 5,000 pairs, before they are kept.
+Two rounds were played again, on new maps (run 51887757120, 5,000 pairs each over v052; timeouts: 1 of b0, 1 of b2, 2 of v052), all with the shared cut search:
+
+| Bot | What it is | Elo over v052 [95%] |
+|---|---|---|
+| b2 | b1, and each turn starts from the last turn's nearest short game | +73.6 [+66.8, +80.4] |
+| b0 | s20 | +72.3 [+65.6, +79.1] |
+| b1 | two rounds | +70.1 [+63.3, +76.9] |
+
+The gain of o2 was luck. Neither the second round nor the start from the last turn is kept.
 
 ## The losses of v052 on CodinGame
 
