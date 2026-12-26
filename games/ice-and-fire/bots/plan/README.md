@@ -19,7 +19,7 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 | --- | --- |
 | `main.rs` | `main`, `limit`, the time budgets (`BUDGET_MS`, `FIRST_BUDGET_MS`, `SOFT_SHARE`, `THINK_SCALE`) |
 | `session.rs` | `play`: the loop over turns |
-| `search.rs` | `think_from`, `think_in`, `lethal`; `Search` with `climb`, `beam`, `mended`, `pass`, `replies`, `answers`, `deepen`, `final_score`, `near_tie`, `play_on`; `Limit`, `Thought`, `Plan`, `Reply`, `Start`, `Next`; `compared`, `remember`; the search's constants |
+| `search.rs` | `think_from`, `think_in`, `lethal`; `Search` with `climb`, `beam`, `mended`, `pass`, `replies`, `answers`, `deepen`, `probed`, `final_score`, `near_tie`, `play_on`; `Limit`, `Thought`, `Plan`, `Reply`, `Start`, `Next`; `compared`, `remember`; the search's constants |
 | `search/judge.rs` | `Judged`, `set_played`, `take`, `observe`: how the search scores a plan it did not find (analysis builds only) |
 | `search/playouts.rs` | `run`: positions of the bot's own games, for the training ([guide](../../guides/training.md)); `see` and `offer` take them from the search (analysis builds only) |
 | `actions.rs` | `Action`, `generate`: the moves, trainings, buildings and macro actions |
@@ -47,7 +47,7 @@ The search uses `actions`, `cuts` and `net`; `net` uses the key, the cut count a
 | What the network reads | `planes` or `globals` in `net.rs`, and the same in [`inputs.rs`](../../trainer/src/inputs.rs), then a [new fit](../../guides/training.md): the weights hold for one set of inputs only. An input that reads something new of the position adds it to `eval::eval_words`, or the cache returns stale values. |
 | A term of the hand-made evaluation | `eval.rs`: its function and constants, its line in `terms`; then `analysis/terms.rs` (`raw`, `fixed`, `NAMES`) and `analysis/explain.rs` (`terms`, which does not list every term). The basic terms (gold, income, cells, units, towers, pressure) are computed in `ice_and_fire_tactics::eval` (`side_parts_with`, `pressure`) and only weighed in `eval.rs`. A new weighted term also changes `TERMS` and `WEIGHTS`. A term that reads something new adds it to `eval_words`, or the cache returns stale values. |
 | The root's candidate actions | `actions::generate`, and `ROOT_CUTS` and `blockers` in `search.rs` |
-| The opponent's reply search | `Search::replies`, `answers`, `remember`; `MEMORY_CAP`, `REPLY_*` |
+| The opponent's reply search | `Search::replies`, `answers`, `deepen`, `probed`, `remember`; `MEMORY_CAP`, `REPLY_*` |
 | Which plan is played | `Search::final_score`, `near_tie` (`NEAR_TIE`), `play_on` (`PLAYED`, `PLAY_WEIGHTS`), `PREY_SHARE` |
 | Time limits | `main.rs`: `BUDGET_MS`, `SOFT_SHARE`, `limit`; `search.rs`: `PLAY_SHARE`, `PLAY_MARGIN_US`, `CLIMB_SHARE`, `MAX_CLIMBS` |
 | Constants and switches | each next to its code, with a comment on the experiment that set it |

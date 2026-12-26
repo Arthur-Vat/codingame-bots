@@ -121,6 +121,45 @@ fn deeper_replies_lower_the_best_plan() {
     );
 }
 
+/// The opponent's whole search only ever lowers the plans, finds what the climbs
+/// of the replies did not, and answers a plan once.
+#[test]
+fn the_opponents_whole_search_answers_the_best_plan_once() {
+    let (mut positions_seen, mut fell) = (0, 0);
+    for seed in 0..6 {
+        for root in positions(seed, &[12, 20, 28]) {
+            let limit = Limit {
+                soft: None,
+                hard: None,
+                max_evals: 2_000,
+            };
+            let mut search = Search::new(root.to_act(), false, limit);
+            let mut plans = vec![search.climb(&root, &[], &[], true), plan(&root, false)];
+            let mut memory = search.answers(&plans[0].end, &[]);
+            let (before, best) = search.best(&plans, &memory).unwrap();
+            let yes = search.probed(&mut plans, &mut memory, limit);
+            let (after, _) = search.best(&plans, &memory).unwrap();
+            assert!(after <= before, "seed {seed}: {before} then {after}");
+            assert!(!yes || after < before, "seed {seed}: {before} then {after}");
+            assert!(plans[best].probed && memory.len() <= MEMORY_CAP);
+            // Again only for a plan that has become the best.
+            let mut asked = 1;
+            while !plans[search.best(&plans, &memory).unwrap().1].probed {
+                search.probed(&mut plans, &mut memory, limit);
+                asked += 1;
+            }
+            assert!(asked <= plans.len());
+            assert!(!search.probed(&mut plans, &mut memory, limit));
+            positions_seen += 1;
+            fell += usize::from(yes);
+        }
+    }
+    assert!(
+        fell > 0 && fell < positions_seen,
+        "{fell} of {positions_seen}"
+    );
+}
+
 /// The beam's plan plays by the rules to the end it gives, is no worse than
 /// doing nothing or any one action, and is at times better than the climb's.
 #[test]

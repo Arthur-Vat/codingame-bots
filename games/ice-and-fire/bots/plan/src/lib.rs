@@ -30,9 +30,9 @@ use ice_and_fire_engine::State;
 const SOFT_SHARE: f64 = 1.0;
 
 /// The chance, from 0 to 1, that `seat` wins from `state`, the start of the turn
-/// of the side to act: what the networks predict, as the search
-/// counts it, with no search. The first
-/// call on a thread takes 30 to 60 ms more, to decode their weights.
+/// of the side to act: what the networks predict, as the search counts it, with
+/// no search. The first call on a thread takes 30 to 60 ms more, to decode their
+/// weights.
 pub fn chance(state: &State, seat: usize) -> f64 {
     search::chance(net::score(state, seat))
 }

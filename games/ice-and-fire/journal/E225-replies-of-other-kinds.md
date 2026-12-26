@@ -5,25 +5,25 @@ pull_request: none
 parent: ice-and-fire-v053
 hypothesis: "A search that is less greedy, with networks trained on the bot's own games, beats `ice-and-fire-v053`."
 short: "Beam searches that keep two plans a step, and networks trained on the bot's own games, beat `ice-and-fire-v053`"
-change: "One beam search early in the turn, and beams in place of the climbs that mend the best plan; a large network trained on with teachers, which counts twice, and a first network trained for its place; a margin of the first guess that follows what changed; settings of the search tuned again."
-release: none
+change: "One beam search early in the turn, and beams in place of the climbs that mend the best plan; a large network trained on with teachers, which counts twice, and a first network trained for its place; a margin of the first guess that follows what changed; settings of the search tuned again; the opponent's whole search against our best plan, once out of ideas."
+release: ice-and-fire-v054
 sprt: none
 elo: none
 pairs: none
 full_time: none
-screening: "mc +87.8 [+80.2, +95.5] over 4,000 pairs"
+screening: "p1 +94.7 [+89.3, +100.3] over 8,000 pairs (judgement)"
 decision: pending
 cg_rank: not reported
 ---
 
 ## In short
 
-- **The bot: mc.** *Beams:* after two climbs, one beam search keeps the two best partial plans of each step instead of the best one; the best plan is also mended by such beams, one command taken out at a time. *Two better networks,* both trained on the bot's own games: tau2 (256 units that see both sides, 96 of its 128 pairs), which counts twice, and a first network of 128 units (56 of its 64 pairs) that does without the cuts. *The margin of the first guess* follows how many cells changed hands since the large network last answered. *Smaller ones:* the best plan attacked during the climbs, 14 cuts offered instead of 8, 2 in the replies instead of 3, plans 15 points below the best left without a reply search, 70% for the opponent's search in the short games.
+- **The bot: p1,** which is *mc* and one search more. *Beams:* after two climbs, one beam search keeps the two best partial plans of each step instead of the best one; the best plan is also mended by such beams, one command taken out at a time. *Two better networks,* both trained on the bot's own games: tau2 (256 units that see both sides, 96 of its 128 pairs), which counts twice, and a first network of 128 units (56 of its 64 pairs) that does without the cuts. *The margin of the first guess* follows how many cells changed hands since the large network last answered. *Smaller ones:* the best plan attacked during the climbs, 14 cuts offered instead of 8, 2 in the replies instead of 3, plans 15 points below the best left without a reply search, 70% for the opponent's search in the short games. *Once out of ideas,* it searches the opponent's turn against its best plan for 5% of the turn, as if that turn were its own.
 - **How the networks were trained:** tau2 is line 2 of `games/ice-and-fire/trainer/batches/e225-taught.txt` (run 51931148255), which goes on from line 1 of `e225-games.txt` (g1, run 51914308847); the first network is line 2 of `e225-tiny.txt` (run 51950639293). Lines are counted from 0. The batches of the trainings that gained nothing (`e225-first.txt`, `e225-cut.txt`, `e225-cut2.txt`, `e225-pairs.txt`) are only on the branch `claude/ice-and-fire-e225-fits`, archived with the experiment's other branches.
-- **What gained,** each over v053: the search's settings (+15), networks of newer games (to about +28), going on from a trained network with teachers (to about +40), the large one counting twice (to about +49), a first network made to go first (+58), one beam a turn (+76), mends by beams (+88).
-- **What did not gain in games:** learning which plan wins (two networks trained so lose 20), a third run of games, larger, smaller or two-sided first networks, the large network cut further, guesses in the opponent's climbs, a score that doubts where the networks disagree, beams in the replies (-30), in the short games (-16) or in place of all climbs (-50).
+- **What gained,** each over v053: the search's settings (+15), networks of newer games (to about +28), going on from a trained network with teachers (to about +40), the large one counting twice (to about +49), a first network made to go first (+58), one beam a turn (+76), mends by beams (mc: +88, then +84), the opponent's whole search (p1: +95).
+- **What did not gain in games:** learning which plan wins (two networks trained so lose 20), a third run of games, networks taught by the search's scores, larger, smaller or two-sided first networks, the large network cut further, guesses in the opponent's climbs, a score that doubts where the networks disagree, beams in the replies (-30), in the short games (-16) or in place of all climbs (-50).
 - **On method:** the greedy step was the limit, not the actions offered, as E224 had thought; a loss measured on recorded plans does not rank networks that are close.
-- **The judgement:** +84.1 [+78.7, +89.5] over v053 in 8,000 pairs (run 51987141638, commit 68364e5e8), for a goal of +80.
+- **The judgement:** +94.7 [+89.3, +100.3] over v053 in 8,000 pairs (run 52015847035, commit ba1d4300f), for a goal of +80. mc had +84.1 [+78.7, +89.5] (run 51987141638), whose interval held the goal: it was not released.
 - **Known limits:** `ice-and-fire-trainer pack` has no `--no-cuts`, so the pairs of the first network left out were chosen with the real cuts, which it never reads in the bot. A guess kept from other bounds is trusted by its turn and value alone (`settles`), not by what changed since. Both are in the bot that was judged.
 
 *Read below in order of time:* each section says what was known then.
@@ -802,3 +802,18 @@ A clear gain for the replies, a small one for our plans, which mends by beams al
 | Plans they compare | 3 | 5 | **-9.0 ± 3.7** |
 
 (The five kinds of tries count only when the first setting is on, for half of the games.) *What is left over is worth nothing to the climbs, and what the short games get counts:* five plans in the same time cost 9 Elo. So study 7 also plays a race: once the opponent's searches are done, a plan more than 4% or 10% of a win behind leaves its time to the others.
+
+## The opponent's whole search, once out of ideas (study 7)
+
+76,321 games (run 52009260043), 40% more time worth +36.5 ± 3.5. Each setting against mc's own:
+
+| Setting | mc | Tried | Elo |
+|---|---|---|---|
+| **Once out of ideas, the opponent's whole search against our best plan** | never | 5% of the turn, 10% | **+8.5, +6.3 (± 4.3)** |
+| Climbs that search a reply | 2 | 1, 3 | **-61.8**, -6.3 |
+
+At mc's own values of the other settings the first is worth +5.3 ± 6.1. The other settings (mends of the replies beside or in place of a climb, cuts offered to the opponent, beams in the attack, plans dropped from the short games) gave nothing clear.
+
+**p1** takes it, at 5%. The search is the bot's own, for the other side, without short games; it starts from the worst reply known to the plan, and its answer joins the replies remembered. When it lowers the plan by more than the usual margin, the climbs start over against it.
+
+It was played once, as a judgement, with no screening before: +94.7 [+89.3, +100.3] over v053, no fault (run 52015847035, 8,000 pairs). Against mc's judgement that is +10.6 ± 7.7, more than the study foretold; the two runs played other maps.
