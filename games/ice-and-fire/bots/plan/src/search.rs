@@ -107,7 +107,7 @@ pub(crate) const MAX_CLIMBS: usize = 120 * CAP_SCALE;
 const DEEPER: i64 = 3;
 /// E225: one climb in so many attacks the best plan instead ([`Search::deepen`]),
 /// in at most as many steps as the second number.
-const ATTACK: (usize, usize) = (8, 3);
+const ATTACK: (usize, usize) = (100_000, 3);
 
 /// E220: from the third climb on, one climb in this many mends the best plan
 /// so far ([`Search::mended`]); 0 for none (v048).
