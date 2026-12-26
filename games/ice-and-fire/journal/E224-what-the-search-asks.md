@@ -599,6 +599,37 @@ Two rounds were played again, on new maps (run 51887757120, 5,000 pairs each ove
 
 The gain of o2 was luck. Neither the second round nor the start from the last turn is kept.
 
+## The settings again
+
+Every side of every game draws 22 settings at random (run 51891421697, 74,773 games, from b2; the bot's own value half of the time), all fitted together. Elo over the bot's own value, each ± 3.5 to 4.4:
+
+| Setting | Bot's | Others |
+|---|---|---|
+| 40% more time | | +34.2 |
+| Rounds of the short games | 2 | 1: -4.3, 3: -6.4 |
+| Start from the last turn's short games | yes | no: -6.4 |
+| Networks in finer steps | no | yes: +0.4 |
+| Hand-made formula until turn 8 | 80% | 60%: -0.8, 110%: +1.1 |
+| Turn it changes at | 8 | 5: -5.6, 11: -9.0 |
+| Formula after | 25% | 12%: -10.0, 40%: -2.4 |
+| Margin of the second network | 20 | 12: -1.6, 30: -0.9 |
+| Margin of the replies left out | 20 | 10: -4.5, 40: -2.0 |
+| Replies remembered | 20 | 14: -0.2, 30: +0.9 |
+| Climbs for each reply search | 2 | 1: -7.0, 3: -4.2 |
+| Cuts in it | 3 | 2: +2.3, 5: -1.2 |
+| Cuts offered at our first step | 8 | 5: -3.6, "14": +4.8 |
+| Replies left unsearched below the best by | 30 | 15: +2.3, 50: +2.3 |
+| One climb mends in every | 2 | 3: -5.7 |
+| Near tie, points | 7 | 3: -6.5, 12: +3.6 |
+| Credit for units removed | 25% | 12%: -1.3, 40%: -2.1 |
+| Actions tried later from turn | 7 | 4: -0.9, 13: -6.2 |
+| Plans compared by short games | 3 | 2: -14.6, 4: +2.0 |
+| Their share of the time | 32% | 24%: -2.6, 42%: -1.9 |
+| Weight of the plan's own score | 50% | 30%: +2.1, 75%: +4.6 |
+| Weight of the opponent's search | 30% | 50%: +4.1 |
+
+The bot is at its best, or within the noise of it, everywhere. "14" cuts is the same bot as 8, since the finder gives 8 at most: its +4.8 ± 4.3 is luck, and says what the other gains of 4 are worth. The start from the last turn gains here and gained 5 over u1, so it is taken back, with its second round. The finer networks are dropped.
+
 ## The replies searched first
 
 The search of the opponent's replies to each new plan took 40% of the time: its best cuts, then two climbs of its turn, each from nothing. Three changes, all in what is searched for a plan that will not be played:
