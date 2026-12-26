@@ -67,6 +67,9 @@ pub struct Settings {
     /// The share of what the search's scores of the two say, in place of the
     /// results, in what those learn.
     pub scored: f32,
+    /// The share of a step's positions drawn among those where the search and the
+    /// teachers disagree most, when networks teach.
+    pub hard: f32,
     /// The share of its slope that a unit out of 0 to 1 learns by.
     pub leak: f32,
     /// The share of the loss of the land predicted for each area; 0 for none.
@@ -95,6 +98,7 @@ impl Default for Settings {
             duels: 0.0,
             duel: 0.0,
             scored: 0.0,
+            hard: 0.0,
             leak: 0.0,
             land: 0.0,
             ahead: 3,
@@ -164,6 +168,50 @@ pub fn later(labels: &mut [f32], records: &[Record], share: f32) {
         next = Some((record, mixed));
         *label = 3.0 * mixed.clamp(-0.9999, 0.9999).atanh();
     }
+}
+
+/// How many network units a point of the search's score is worth to the teachers
+/// (least squares), over the positions that neither calls won.
+pub fn unit(aims: &[f32], records: &[Record]) -> f32 {
+    let (mut both, mut own) = (0.0, 0.0);
+    for (&aim, record) in aims.iter().zip(records) {
+        let score = f64::from(record.score);
+        if !record.decided() && record.flags & flag::LEAF == 0 && score.abs() < 300.0 {
+            both += f64::from(aim) * score;
+            own += score * score;
+        }
+    }
+    (both / f64::max(own, 1.0)) as f32
+}
+
+/// Mixes the share `told` of the search's score into each of the teachers' means;
+/// gives how far apart the two were, as chances to win. The scores of positions
+/// where an HQ can fall, which the network does not learn, are left out: 0.
+pub fn told(aims: &mut [f32], records: &[Record], told: f32) -> Vec<f32> {
+    let unit = unit(aims, records);
+    let chance = |z: f32| 1.0 / (1.0 + (-2.0 * z).exp());
+    let mix = |(aim, record): (&mut f32, &Record)| {
+        if record.decided() || record.flags & flag::LEAF != 0 {
+            return 0.0;
+        }
+        let score = unit * f32::from(record.score.clamp(-900, 900));
+        let apart = (chance(score) - chance(*aim)).abs();
+        *aim += told * (score - *aim);
+        apart
+    };
+    aims.iter_mut().zip(records).map(mix).collect()
+}
+
+/// The fifth of `among` whose entries of `apart` are the largest.
+fn hardest(among: &[u32], apart: &[f32]) -> Vec<u32> {
+    let mut some = among.to_vec();
+    let count = some.len().div_ceil(5);
+    some.select_nth_unstable_by(count - 1, |&a, &b| {
+        apart[b as usize].total_cmp(&apart[a as usize])
+    });
+    some.truncate(count);
+    some.sort_unstable();
+    some
 }
 
 /// The cells of the area `area`, three rows and three columns.
@@ -472,13 +520,15 @@ fn measure(
 }
 
 /// Trains `weights` on `records`, toward `aims` (the teachers' means) when
-/// there are any; gives a line of progress to `say` five times. The result
+/// there are any, `apart` saying how far off each the search was ([`told`]); gives
+/// a line of progress to `say` five times. The result
 /// depends on the number of threads, which each draw their share of a batch,
 /// not on their timing.
 pub fn train(
     mut weights: Weights,
     records: &[Record],
     aims: Option<&[f32]>,
+    apart: &[f32],
     settings: &Settings,
     mut say: impl FnMut(&str),
 ) -> Result<(Weights, Measure), String> {
@@ -503,6 +553,21 @@ pub fn train(
         groups.len(),
         aside.len()
     ));
+    let hard = if settings.hard > 0.0 {
+        if apart.len() != records.len() {
+            return Err("hard positions need teachers to disagree with".to_string());
+        }
+        let hard = hardest(&train, apart);
+        let least = hard.iter().map(|&i| apart[i as usize]).fold(1.0, f32::min);
+        say(&format!(
+            "{} positions where search and teachers are {:.1}% of a win apart or more",
+            hard.len(),
+            100.0 * least
+        ));
+        hard
+    } else {
+        Vec::new()
+    };
     let duels = if settings.duels > 0.0 {
         duels(records, &train)
     } else {
@@ -529,7 +594,7 @@ pub fn train(
     std::thread::scope(|scope| {
         for (thread, gradient) in gradients.iter().enumerate() {
             let (shared, gate, train, groups) = (&shared, &gate, &train, &groups);
-            let duels = &duels;
+            let (duels, hard) = (&duels, &hard);
             scope.spawn(move || {
                 let seed = settings.seed.wrapping_mul(1_000_003) + thread as u64;
                 let mut rng = Rng::new(seed);
@@ -565,7 +630,10 @@ pub fn train(
                                 }
                             } else {
                                 drawn.fill_with(|| {
-                                    train[rng.below(train.len() as u64) as usize] as usize
+                                    let hard_one = settings.hard > 0.0
+                                        && (rng.unit() as f32) < settings.hard;
+                                    let from = if hard_one { hard } else { train };
+                                    from[rng.below(from.len() as u64) as usize] as usize
                                 });
                             }
                             let some = drawn.map(|i| &records[i]);

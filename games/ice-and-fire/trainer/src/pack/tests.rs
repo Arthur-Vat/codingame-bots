@@ -198,7 +198,8 @@ fn pairs_left_out_stay_out_of_the_training() {
         threads: 1,
         ..Default::default()
     };
-    let (net, _) = crate::fit::train(start.clone(), &records, None, &settings, |_| {}).unwrap();
+    let (net, _) =
+        crate::fit::train(start.clone(), &records, None, &[], &settings, |_| {}).unwrap();
     let shape = Shape::of(PAIRS * 2, BOTH);
     let used = |net: &Weights| -> Vec<bool> {
         let rows = net.values[shape.planes..shape.cells].chunks_exact(PAIRS * 2);

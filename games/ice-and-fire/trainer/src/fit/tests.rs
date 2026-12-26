@@ -26,7 +26,7 @@ fn a_training_learns_the_same_each_time() {
     );
     let mut lines = Vec::new();
     let run = |say: &mut dyn FnMut(&str)| {
-        train(start.clone(), &records, None, &settings(2), say).expect("enough positions")
+        train(start.clone(), &records, None, &[], &settings(2), say).expect("enough positions")
     };
     let (net, after) = run(&mut |line| lines.push(line.to_string()));
     assert!(after.score < 0.6 * before.score, "{before} then {after}");
@@ -52,7 +52,8 @@ fn a_short_training_forgets_its_random_start() {
         mean: 0.9995,
         ..settings(2)
     };
-    let (_, after) = train(start, &records, None, &settings, |_| ()).expect("enough positions");
+    let (_, after) =
+        train(start, &records, None, &[], &settings, |_| ()).expect("enough positions");
     assert!(after.score < 0.6 * before.score, "{before} then {after}");
 }
 
@@ -77,7 +78,7 @@ fn a_network_learns_its_teachers_mean() {
         1,
     );
     let (_, after) =
-        train(start, &records, Some(&aims), &settings(2), |_| ()).expect("enough positions");
+        train(start, &records, Some(&aims), &[], &settings(2), |_| ()).expect("enough positions");
     let points = |measure: Measure| measure.from_teachers.expect("teachers");
     assert!(
         points(after) < 0.6 * points(before),
@@ -202,13 +203,14 @@ fn the_weights_that_predict_the_land_are_dropped() {
     };
     let start = Weights::random(64, 1, Kind::default());
     let size = start.values.len();
-    let (with, _) = train(start.clone(), &records, None, &settings, |_| ()).expect("positions");
+    let (with, _) =
+        train(start.clone(), &records, None, &[], &settings, |_| ()).expect("positions");
     assert_eq!(with.values.len(), size);
     let without = Settings {
         land: 0.0,
         ..settings
     };
-    let (without, _) = train(start, &records, None, &without, |_| ()).expect("positions");
+    let (without, _) = train(start, &records, None, &[], &without, |_| ()).expect("positions");
     assert_ne!(with, without);
 }
 
@@ -339,4 +341,29 @@ fn the_slopes_of_a_duel_are_those_of_its_loss() {
         let steep = (total(&more) - total(&less)) / 0.02;
         assert!((steep - losses(&outs)[i].1).abs() < 0.01, "output {i}");
     }
+}
+
+#[test]
+fn the_search_says_its_share_of_what_is_learnt() {
+    let mut records = crate::samples::records(4, 3);
+    for (record, score) in records.iter_mut().zip([100, -200, 50, 250]) {
+        (record.score, record.flags) = (score, 0);
+    }
+    records[3].flags = flag::THREATENED;
+    // The teachers say 1 unit for 80 points, but for the third position.
+    let first = [1.25, -2.5, -0.625, 9.0];
+    let mut aims = first;
+    let unit = unit(&aims, &records);
+    assert!(
+        (unit - (125.0 + 500.0 - 31.25) / 52_500.0).abs() < 1e-6,
+        "{unit}"
+    );
+    let apart = told(&mut aims, &records, 0.25);
+    for i in 0..3 {
+        let score = unit * f32::from(records[i].score);
+        assert!((aims[i] - (0.75 * first[i] + 0.25 * score)).abs() < 1e-6);
+    }
+    assert_eq!((aims[3], apart[3]), (9.0, 0.0));
+    assert!(apart[2] > apart[0] && apart[2] > apart[1], "{apart:?}");
+    assert_eq!(hardest(&[0, 1, 2, 3], &apart), [2]);
 }

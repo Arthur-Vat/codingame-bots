@@ -53,6 +53,13 @@ struct Fit {
     /// The share of the results beside the teachers' mean; without teachers it is 3.
     #[arg(long, default_value_t = Settings::default().beside, requires = "teach")]
     beside: f32,
+    /// The share of the search's score in what the teachers say of a position.
+    #[arg(long, default_value_t = 0.0, requires = "teach")]
+    told: f32,
+    /// The share of a step's positions drawn among the fifth where the search's
+    /// score and the teachers disagree most.
+    #[arg(long, default_value_t = Settings::default().hard, requires = "teach", conflicts_with = "leaves")]
+    hard: f32,
     /// The share of the later turns of its playout in a position's score.
     #[arg(long, default_value_t = 0.0)]
     later: f32,
@@ -202,6 +209,7 @@ fn fit(args: Fit) -> Result<(), String> {
         duels: args.duels,
         duel: args.duel,
         scored: args.scored,
+        hard: args.hard,
         leak: args.leak,
         land: args.land,
         ahead: args.ahead,
@@ -225,6 +233,13 @@ fn fit(args: Fit) -> Result<(), String> {
         .map(|path| Weights::load(path))
         .collect::<Result<Vec<_>, _>>()?;
     let mut aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
+    let apart = match &mut aims {
+        Some(aims) if args.told > 0.0 || args.hard > 0.0 => {
+            println!("a point of score is {:.5} units", fit::unit(aims, &records));
+            fit::told(aims, &records, args.told)
+        }
+        _ => Vec::new(),
+    };
     // Once the teachers, which read them, have seen the positions.
     if args.no_cuts {
         for record in &mut records {
@@ -245,9 +260,14 @@ fn fit(args: Fit) -> Result<(), String> {
             }
         }
     }
-    let (net, measure) = fit::train(start, &records, aims.as_deref(), &settings, |line| {
-        println!("{line}")
-    })?;
+    let (net, measure) = fit::train(
+        start,
+        &records,
+        aims.as_deref(),
+        &apart,
+        &settings,
+        |line| println!("{line}"),
+    )?;
     net.save(&args.out)?;
     println!("{measure}, in {:.0} s", clock.elapsed().as_secs_f32());
     Ok(())
