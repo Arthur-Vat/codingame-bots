@@ -1,9 +1,5 @@
 import type { SessionRequest } from './api';
 
-/** The think times a computer seat offers, in milliseconds. */
-export const THINK_MS = [25, 50, 100, 200, 500, 1000, 2000] as const;
-export const DEFAULT_THINK_INDEX = 2;
-
 /** The minutes per side a clock offers. */
 export const MINUTES = [0.5, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60] as const;
 export const DEFAULT_MINUTES_INDEX = 5;
@@ -46,25 +42,11 @@ export type SetupForm =
   | {
       mode: 'computer';
       release: string;
-      thinkMs: number;
       side: Side;
       minutes: number;
       incrementSeconds: number;
     }
-  | { mode: 'bots'; xRelease: string; oRelease: string; xThinkMs: number; oThinkMs: number };
-
-/**
- * The think-time indexes of X and O in a game between bots: both take the shared one, unless
- * advanced mode is on, when each takes its own.
- */
-export function botThinkIndexes(
-  advanced: boolean,
-  shared: number,
-  x: number,
-  o: number,
-): [number, number] {
-  return advanced ? [x, o] : [shared, shared];
-}
+  | { mode: 'bots'; xRelease: string; oRelease: string };
 
 /** The clock of a human seat. A later change runs it. */
 export interface ClockSettings {
@@ -103,20 +85,15 @@ export function buildSessionRequest(
       const humanSeat =
         form.side === 'random' ? (random() < 0.5 ? 0 : 1) : form.side === 'x' ? 0 : 1;
       const human = { kind: 'human', name: 'You' } as const;
-      const bot = {
-        kind: 'bot',
-        release: form.release,
-        think_ms: form.thinkMs,
-        mode: 'fixed',
-      } as const;
+      const bot = { kind: 'bot', release: form.release, mode: 'fixed' } as const;
       return { ...base, seats: humanSeat === 0 ? [human, bot] : [bot, human] };
     }
     case 'bots':
       return {
         ...base,
         seats: [
-          { kind: 'bot', release: form.xRelease, think_ms: form.xThinkMs, mode: 'realtime' },
-          { kind: 'bot', release: form.oRelease, think_ms: form.oThinkMs, mode: 'realtime' },
+          { kind: 'bot', release: form.xRelease, mode: 'realtime' },
+          { kind: 'bot', release: form.oRelease, mode: 'realtime' },
         ],
       };
   }
@@ -196,11 +173,6 @@ export function releaseLabel(name: string, latest: string): string {
   return name === latest ? `${name} (latest)` : name;
 }
 
-/** How a think time is shown. */
-export function thinkLabel(ms: number): string {
-  return `≈ ${ms} ms`;
-}
-
 /** How minutes per side are shown: half a minute is written ½. */
 export function minutesLabel(minutes: number): string {
   return minutes === 0.5 ? '½' : String(minutes);
@@ -210,20 +182,3 @@ export function minutesLabel(minutes: number): string {
 export function clockLabel(clock: ClockSettings): string {
   return `${minutesLabel(clock.minutes)} + ${clock.incrementSeconds}`;
 }
-
-/** Games whose baseline bots ignore the think time (their releases and the plan bot honour it). */
-const BASELINES_IGNORING_THINK_TIME: readonly string[] = ['ice-and-fire'];
-
-/** Whether the chosen bot plays at its own speed: a baseline bot of a game whose baselines ignore the think time. */
-export function playsAtOwnSpeed(
-  game: string | undefined,
-  bot: string,
-  baselines: readonly string[],
-): boolean {
-  return (
-    game !== undefined && BASELINES_IGNORING_THINK_TIME.includes(game) && baselines.includes(bot)
-  );
-}
-
-/** The line shown beside the think time for such a bot. */
-export const OWN_SPEED_NOTE = 'This bot plays at its own speed.';

@@ -9,7 +9,7 @@ import {
 } from './rules';
 import { loadedRules, rulesModule } from './testSupport';
 
-const bot = { kind: 'bot', release: 'uttt-v001', think_ms: 10, mode: 'fixed' };
+const bot = { kind: 'bot', release: 'uttt-v001', mode: 'fixed' };
 const human = (name: string) => ({ kind: 'human', name });
 
 async function newState(seats: unknown[], seed = 5): Promise<{ state: RulesState; rules: Rules }> {
@@ -54,7 +54,7 @@ describe('the rules program', () => {
 
   it('takes a seat for a baseline bot of the game without it being among the releases', async () => {
     const rules = await loadedRules();
-    const seat = { kind: 'bot', release: 'ice-and-fire-bronze', think_ms: 10, mode: 'fixed' };
+    const seat = { kind: 'bot', release: 'ice-and-fire-bronze', mode: 'fixed' };
     const state = rules.call<RulesState>({
       op: 'new',
       request: { game: 'ice-and-fire', seed: 5, opening_plies: 0, seats: [seat, seat] },

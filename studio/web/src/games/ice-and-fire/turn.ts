@@ -541,7 +541,20 @@ export function asPreviewReply(value: unknown): PreviewReply | null {
   return reply;
 }
 
-/** What a cell holds, in words, for the cursor's announcement and the hover. */
+const CELL_NOTES = { hq: 'HQ', mine: 'Mine', tower: 'Tower' } as const;
+
+/** What a cell holds, in a few words, for the note at the mouse; '' for bare ground. */
+export function cellNote(frame: IceAndFireFrame, [x, y]: Point): string {
+  if (frame.void[y]?.[x] !== false) return 'Void';
+  const here = (at: { x: number; y: number }): boolean => at.x === x && at.y === y;
+  const unit = frame.units.find(here);
+  if (unit !== undefined) return `Level ${unit.level} unit`;
+  const building = frame.buildings.find(here);
+  if (building !== undefined) return CELL_NOTES[building.kind];
+  return frame.mine_spots.some(([sx, sy]) => sx === x && sy === y) ? 'Mine spot' : '';
+}
+
+/** What a cell holds, in words, for the cursor's announcement. */
 export function describeCell(
   frame: IceAndFireFrame,
   [x, y]: Point,

@@ -312,12 +312,14 @@ pub fn replay(game: &dyn StudioGame, record: &Record) -> Result<Replay, String> 
     };
     let turns = &record.turns;
     let failed = |error| format!("the record does not replay: {error}");
-    let (shown_turns, frames) = match game.frames(&setup, turns) {
+    let (shown_turns, frames) = match game.frames_once_over(&setup, turns) {
         Ok(frames) => (turns.len(), frames),
         Err(error)
             if matches!(record.end, EndReason::Invalid { .. }) && error.turn + 1 == turns.len() =>
         {
-            let frames = game.frames(&setup, &turns[..error.turn]).map_err(failed)?;
+            let frames = game
+                .frames_once_over(&setup, &turns[..error.turn])
+                .map_err(failed)?;
             (error.turn, frames)
         }
         Err(error) => return Err(failed(error)),

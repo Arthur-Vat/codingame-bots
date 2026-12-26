@@ -15,7 +15,6 @@ function isSeatInfo(value: unknown): boolean {
   return (
     value.kind === 'bot' &&
     typeof value.release === 'string' &&
-    typeof value.think_ms === 'number' &&
     (value.mode === 'fixed' || value.mode === 'realtime') &&
     (iters === null ||
       iters === undefined ||

@@ -249,7 +249,7 @@ test('a late list of one set does not show in the other', async ({ page }) => {
   await expect(rows(page).first()).toContainText('studio');
 });
 
-test('Analysis board opens the arena game, checked by the rules from the published text', async ({
+test('Replay opens the arena game, checked by the rules from the published text', async ({
   page,
 }) => {
   const api = await mockApi(page);
@@ -264,6 +264,7 @@ test('Analysis board opens the arena game, checked by the rules from the publish
   await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/arena\/uttt-1760000000-aaaaaaaaaaaa$/);
   await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
   await expect(page.getByTestId('result')).toBeVisible();
+  await page.getByRole('tab', { name: 'Options' }).filter({ visible: true }).click();
   await expect(page.getByText('Arena game (arena match)')).toBeVisible();
   expect(arena.requests).toContain(
     'https://arthur-vat.github.io/codingame-bots/arena-games/records/uttt-1760000000-aaaaaaaaaaaa.json',
@@ -284,14 +285,14 @@ test('Save adds an arena game to my games, and says so when it is there already'
   const texts = recordTexts();
   await serveArena(page.context(), { index: { format: 1, rows: ROWS }, records: texts });
   await page.goto('/#/game/uttt/analysis/arena/uttt-1760000000-aaaaaaaaaaaa');
-  await expect(page.getByRole('button', { name: 'Save to history' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
   // Opened from a link, an arena game still leads back to the arena games.
   await expect(page.getByRole('link', { name: 'Back to history' })).toHaveAttribute(
     'href',
     '#/game/uttt/history/arena',
   );
 
-  await page.getByRole('button', { name: 'Save to history' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved to your history' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
   // The record went as the text published.
@@ -303,7 +304,7 @@ test('Save adds an arena game to my games, and says so when it is there already'
   await expect(rows(page).first()).toContainText('arena');
   // Opened again, the same game is a duplicate.
   await page.goto('/#/game/uttt/analysis/arena/uttt-1760000000-aaaaaaaaaaaa');
-  await page.getByRole('button', { name: 'Save to history' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Already in your history' }),
   ).toBeVisible();
@@ -324,7 +325,7 @@ test('Export downloads the published record as <id>.json', async ({ page }) => {
   expect(listed.suggestedFilename()).toBe('uttt-1759990000-bbbbbbbbbbbb.json');
   expect(await readFile(await listed.path(), 'utf8')).toBe(texts['uttt-1759990000-bbbbbbbbbbbb']);
 
-  // ... and from the analysis board, byte for byte.
+  // ... and from its page, byte for byte.
   await page.goto('/#/game/uttt/analysis/arena/uttt-1760000000-aaaaaaaaaaaa');
   await expect(page.getByRole('button', { name: 'Export file' })).toBeEnabled();
   const fromBoard = page.waitForEvent('download');
@@ -395,7 +396,7 @@ test('the site being unreachable is an error naming the URL, not an empty list',
   );
 });
 
-test('an arena game that is not published, or has a bad id, says why on the analysis board', async ({
+test('an arena game that is not published, or has a bad id, says why on its page', async ({
   page,
 }) => {
   await mockApi(page);

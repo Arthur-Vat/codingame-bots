@@ -194,7 +194,7 @@ export function canPlay(
 function seatRequest(seat: SeatInfo): SeatRequest {
   return seat.kind === 'human'
     ? { kind: 'human', name: seat.name }
-    : { kind: 'bot', release: seat.release, think_ms: seat.think_ms, mode: seat.mode };
+    : { kind: 'bot', release: seat.release, mode: seat.mode };
 }
 
 /** The request of a rematch: the same settings, and against the computer the sides swapped. */

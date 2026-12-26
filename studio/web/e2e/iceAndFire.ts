@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
 
-// A game of A Code of Ice and Fire on the analysis board, by the browser engine as GitHub Pages
+// A recorded game of A Code of Ice and Fire on the game screen, by the browser engine as GitHub Pages
 // serves it (nothing mocked; it runs in the project "browser-engine"): the rules program knows the
 // game, reads the record and gives the frames the board draws. The record is a real game of the
 // arena, bronze (red) against random (blue), ended by the capture of blue's HQ after 21 answers:
@@ -25,7 +25,7 @@ export async function open(page: Page, hash: string): Promise<void> {
   await expect.poll(() => isolated(page), { timeout: 30_000 }).toBe(true);
 }
 
-/** Loads the record into the history and opens it on the analysis board. */
+/** Loads the record into the history and opens it. */
 export async function openRecord(page: Page): Promise<void> {
   const buffer = await readFile(new URL('./ice-and-fire-game.json', import.meta.url));
   await open(page, '/#/game/ice-and-fire/history');

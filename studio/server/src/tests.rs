@@ -196,7 +196,7 @@ fn a_game_without_human_play_refuses_human_seats() {
         Analyses::new(ANALYSIS_IDLE, Arc::new(Instant::now)),
     );
     let human = json!({"kind": "human"});
-    let bot = json!({"kind": "bot", "release": "bots-only-v999", "think_ms": 100, "mode": "fixed"});
+    let bot = json!({"kind": "bot", "release": "bots-only-v999", "mode": "fixed"});
     for seats in [
         json!([human, bot]),
         json!([bot, human]),
@@ -225,7 +225,7 @@ fn a_game_without_human_play_refuses_human_seats() {
 fn creating_a_session_validates_the_request() {
     let dir = TempDir::new("validation");
     let state = plain_state(&dir);
-    let bot = |release: &str, think_ms: u64| json!({"kind": "bot", "release": release, "think_ms": think_ms, "mode": "fixed"});
+    let bot = |release: &str| json!({"kind": "bot", "release": release, "mode": "fixed"});
     let human = json!({"kind": "human"});
     let cases = [
         (
@@ -241,24 +241,16 @@ fn creating_a_session_validates_the_request() {
             "exactly 2 seats",
         ),
         (
-            json!({"game": "uttt", "seed": 1, "seats": [human, bot("uttt-v999", 100)]}),
+            json!({"game": "uttt", "seed": 1, "seats": [human, bot("uttt-v999")]}),
             "unknown release",
         ),
         (
-            json!({"game": "uttt", "seed": 1, "seats": [human, bot("../uttt-v001", 100)]}),
+            json!({"game": "uttt", "seed": 1, "seats": [human, bot("../uttt-v001")]}),
             "unknown release",
-        ),
-        (
-            json!({"game": "uttt", "seed": 1, "seats": [human, bot("uttt-v001", 9)]}),
-            "think_ms",
-        ),
-        (
-            json!({"game": "uttt", "seed": 1, "seats": [human, bot("uttt-v001", 10_001)]}),
-            "think_ms",
         ),
         (
             json!({"game": "uttt", "seed": 1, "seats": [human,
-                {"kind": "bot", "release": "uttt-v001", "think_ms": 100}]}),
+                {"kind": "bot", "release": "uttt-v001"}]}),
             "mode",
         ),
         (

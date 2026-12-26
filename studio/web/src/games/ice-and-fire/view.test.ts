@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   answerText,
-  arrow,
   asIceAndFireFrame,
   boardLabel,
   emptyFrame,
@@ -228,24 +227,6 @@ describe('resultDetail', () => {
 });
 
 describe('the geometry', () => {
-  it('draws an arrow between two cell centres, off the disc, with a head at the target', () => {
-    const a = arrow([0, 0], [3, 0])!;
-    expect(a.y1).toBeCloseTo(0.5);
-    expect(a.y2).toBeCloseTo(0.5);
-    expect(a.x1).toBeGreaterThan(0.5);
-    expect(a.x2).toBeLessThan(3.5);
-    expect(a.x2).toBeGreaterThan(a.x1);
-    expect(a.head.split(' ')).toHaveLength(3);
-    expect(arrow([2, 2], [2, 2])).toBeNull();
-  });
-
-  it('draws an arrow along a diagonal and upward', () => {
-    const a = arrow([4, 4], [2, 2])!;
-    expect(a.x2).toBeLessThan(a.x1);
-    expect(a.y2).toBeLessThan(a.y1);
-    expect(a.head).not.toContain('NaN');
-  });
-
   it('finds the owned cells that are cut off, per owner', () => {
     const frame = sample();
     expect(inactiveCells(frame, 0)).toEqual([[0, 2]]);

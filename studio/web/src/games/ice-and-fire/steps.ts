@@ -105,6 +105,7 @@ function applied(before: IceAndFireFrame, step: Step): IceAndFireFrame {
     gold: step.gold,
     income: step.income,
     military: step.military,
+    chance: step.chance ?? null,
   };
 }
 

@@ -1,4 +1,4 @@
-//! How fast a release searches, for "think time".
+//! How fast a release searches.
 //!
 //! The rate (iterations per millisecond, see `studio_core::speed`) is
 //! measured once per release on this computer by letting the release play

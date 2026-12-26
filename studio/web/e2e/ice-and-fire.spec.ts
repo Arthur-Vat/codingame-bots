@@ -4,11 +4,11 @@ import { releasesOf } from './releases';
 
 const [NEWEST, SECOND] = releasesOf('ice-and-fire') as [string, string, ...string[]];
 
-test('a record is loaded into the history and stepped through on the analysis board', async ({
+test('a record is loaded into the history and stepped through on the game screen', async ({
   page,
 }) => {
   await openRecord(page);
-  const board = page.getByRole('group', { name: /^A Code of Ice and Fire board/ });
+  const board = view(page);
   const units = view(page).locator('.unit');
   const next = page.getByRole('button', { name: 'Next action' });
 
@@ -36,7 +36,7 @@ test('a record is loaded into the history and stepped through on the analysis bo
   await expect(view(page).locator('.unit.b')).toHaveCount(1);
   await expect(view(page).locator('.iaf-answer')).toHaveText('Blue: Train level 2 at (11, 10)');
 
-  // Red moves both: an arrow for each move, and the rings are gone.
+  // Red moves both: a streak for each move, and the rings are gone.
   await next.click();
   await expect(view(page).locator('.move')).toHaveCount(1);
   await next.click();
@@ -85,7 +85,6 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   await expect(dialog).toBeVisible({ timeout: 30_000 });
   await dialog.getByLabel('Release', { exact: true }).selectOption('ice-and-fire-random');
   await dialog.getByRole('button', { name: 'Play Red' }).click();
-  await dialog.getByLabel(/^Think time/).fill('0');
   await dialog.getByRole('button', { name: 'Start' }).click();
   const panel = page.getByRole('region', { name: 'Your turn' });
   await expect(panel).toBeVisible({ timeout: 120_000 });
@@ -642,7 +641,6 @@ test('on a wide screen a message leaves the cards’ clocks in view, and long fi
     .click();
   await dialog.getByLabel(/^Red \(moves first\)/).selectOption('ice-and-fire-bronze');
   await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
-  await dialog.getByLabel(/^Think time/).fill('0');
   await dialog.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByTestId('playback')).toBeVisible({ timeout: 180_000 });
 
@@ -699,7 +697,6 @@ test('against random: a training by keyboard, End turn, and the bot answers', as
   await expect(dialog).toBeVisible({ timeout: 30_000 });
   await dialog.getByLabel('Release', { exact: true }).selectOption('ice-and-fire-random');
   await dialog.getByRole('button', { name: 'Play Red' }).click();
-  await dialog.getByLabel(/^Think time/).fill('0');
   await dialog.getByRole('button', { name: 'Start' }).click();
 
   // The cursor starts on red's HQ at (0, 0); the cell to its right takes a level 1 unit.
@@ -778,7 +775,6 @@ test('the release plays random to the end in the browser and wins', async ({ pag
     .getByRole('button', { name: 'Bot vs bot' })
     .click();
   await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
-  await dialog.getByLabel(/^Think time/).fill('0');
   await dialog.getByRole('button', { name: 'Start' }).click();
 
   await expect(page.getByTestId('playback')).toBeVisible({ timeout: 180_000 });
@@ -799,7 +795,6 @@ test('bronze plays random to the end in the browser, and the game is kept under 
     .click();
   await dialog.getByLabel(/^Red \(moves first\)/).selectOption('ice-and-fire-bronze');
   await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
-  await dialog.getByLabel(/^Think time/).fill('0');
   await dialog.getByRole('button', { name: 'Start' }).click();
 
   // A game between two bots stays in the Play tab with its playback when it is over.

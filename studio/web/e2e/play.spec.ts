@@ -56,7 +56,6 @@ const bot = (release: string, mode: 'fixed' | 'realtime' = 'fixed') => ({
   kind: 'bot',
   name: release,
   release,
-  think_ms: 100,
   mode,
   fixed_iters: mode === 'fixed' ? 2500 : null,
 });
@@ -353,7 +352,7 @@ test('bot against bot shows the move number in the info card, then keeps its pla
   expect(await box(page)).toEqual(live);
 });
 
-test('a finished game shows the end block with Rematch, New game, Analysis board, Save and Export', async ({
+test('a finished game shows the end block with Rematch, New game, Save and Export', async ({
   page,
 }) => {
   const last = frame({ marks: [[4, 4, 0]], points: [5, 3], winner: 0 });
@@ -376,10 +375,9 @@ test('a finished game shows the end block with Rematch, New game, Analysis board
   await expect(
     page.getByTestId('end-block').getByRole('button', { name: 'New game' }),
   ).toBeVisible();
-  await expect(page.getByTestId('end-block').getByRole('link')).toHaveAttribute(
-    'href',
-    '#/game/uttt/analysis/session/ab12',
-  );
+  // Without an engine there is no other board to open: the game is looked back at here.
+  await expect(page.getByTestId('end-block').getByRole('link')).toHaveCount(0);
+  await expect(page.getByTestId('playback')).toBeVisible();
 
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved to your history' })).toBeVisible();

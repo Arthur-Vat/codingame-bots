@@ -29,7 +29,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0022](0022-scopes-and-names.md) | Scopes for decision records and pull requests | Accepted; decision 2 completed by 0025 |
 | [0023](0023-chat-approved-merges.md) | The owner approves merges in the conversation; Claude carries them out | Accepted |
 | [0024](0024-handoff-branch.md) | A handoff file on a standing branch carries state between sessions | Accepted; the usage line of decision 3 superseded by 0034, when the file is updated (decision 2) by 0071; decision 3 completed by 0071 |
-| [0025](0025-studio.md) | A local studio to play and review games in the browser | Accepted; decision 1 superseded by 0030; decisions 2, 3, 4 and 5 completed by 0030, decision 6 by 0032, decision 4 also by 0040 |
+| [0025](0025-studio.md) | A local studio to play and review games in the browser | Accepted; decision 1 superseded by 0030; decisions 2, 3, 4 and 5 completed by 0030, decision 6 by 0032, decision 4 also by 0040; decision 5's think time superseded by 0081 |
 | [0026](0026-node-for-the-studio.md) | Node and npm build the studio's front end | Accepted; decision 3 completed by 0030 |
 | [0027](0027-game-records.md) | Game records: one format, a sample of each run, kept on the owner's computer | Accepted; decision 3 completed by 0030, decisions 2 and 3 by 0031 |
 | [0028](0028-job-logs-from-sessions.md) | Job logs readable from Claude's sessions | Accepted |
@@ -69,7 +69,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0066](0066-fresh-maps-for-each-sprt.md) | Each SPRT on maps of its own, screenings on others | Accepted |
 | [0067](0067-zasmu-test-days.md) | Test days: a candidate and the release against zasmu on the same maps | Accepted |
 | [0068](0068-bundler-folds-constant-switches.md) | The bundler folds constant switches | Accepted |
-| [0069](0069-ice-and-fire-human-play-free-turns.md) | Human play for A Code of Ice and Fire: free turns with a preview | Accepted |
+| [0069](0069-ice-and-fire-human-play-free-turns.md) | Human play for A Code of Ice and Fire: free turns with a preview | Accepted; the setup menu's think time superseded by 0081 |
 | [0071](0071-one-conversation-per-topic.md) | One conversation per topic, and a one-page handoff | Accepted |
 | [0072](0072-results-once-tables-generated.md) | Results are written once, in the journal entry, and the tables are generated | Accepted; decision 2 superseded in part by 0075 |
 | [0073](0073-campaigns-judged-by-a-fixed-size-run.md) | A campaign is judged by one fixed-size run, played in shared blocks | Accepted; decision 5 superseded by 0076 |
@@ -79,6 +79,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0077](0077-codingame-games-collected-by-hand.md) | CodinGame games are collected by hand, after each submission | Accepted |
 | [0078](0078-experiments-hold-sixteen-machines.md) | Experiments hold sixteen machines together | Accepted |
 | [0080](0080-fixed-size-runs-grow-with-the-free-machines.md) | A fixed-size run grows with the free machines | Accepted |
+| [0081](0081-one-game-screen-in-the-studio.md) | The studio has one game screen, and nobody chooses how long a bot thinks | Accepted |
 
 ## Ultimate Tic-Tac-Toe (`uttt`)
 

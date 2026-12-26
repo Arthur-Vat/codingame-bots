@@ -1,17 +1,35 @@
 import './board.css';
-import { memo, useMemo, useState, type KeyboardEvent } from 'react';
+import {
+  memo,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { CloseIcon } from '../../Icons';
+import { CellNote } from './CellNote';
 import { EditMarks, Hits, Lifted, Spotlight, type EditProps } from './EditLayer';
 import { BuildingMark, Piece, RemovedUnits, UnitMark, buildingUrl, side, unitUrl } from './Pieces';
 import { focusOption, onPickerKey, optionName } from './focus';
 import { changeBetween, type Change } from './glide';
 import { useShownTheme } from './shownTheme';
 import { splitMarks } from './steps';
-import { boardThemeOf, groundName, groundUrl, mirrored, pieceName, pieceUrl } from './themes';
+import { Trails } from './Trails';
+import {
+  boardThemeOf,
+  groundName,
+  groundUrl,
+  mirrored,
+  pieceName,
+  pieceUrl,
+  spotUrl,
+  trailColours,
+} from './themes';
 import {
   SIZE,
   answerText,
-  arrow,
   boardLabel,
   hatchPath,
   inactiveCells,
@@ -41,6 +59,8 @@ export interface BoardProps {
   showCoordinates: boolean;
   heat?: Map<string, number> | null;
   highlight?: [number, number] | null;
+  /** What stands against the right edge of the cells: the evaluation bar. */
+  edge?: ReactNode;
 }
 
 const INDEXES = Array.from({ length: SIZE }, (_, i) => i);
@@ -139,9 +159,9 @@ function PickerView({
   );
 }
 
-/** The marks over the pieces: a dashed square, a circle or an arrow. */
+/** The marks over the pieces: a dashed square for what was built, a circle for a unit trained. */
 function ActionMarks({ marks, earlier }: { marks: Marks; earlier: boolean }) {
-  if (marks.built.length + marks.trained.length + marks.moved.length === 0) return null;
+  if (marks.built.length + marks.trained.length === 0) return null;
   return (
     <g className={earlier ? 'last earlier' : 'last'}>
       {marks.built.map(({ x, y, kind }) => (
@@ -160,9 +180,6 @@ function ActionMarks({ marks, earlier }: { marks: Marks; earlier: boolean }) {
         <circle key={`t${id}`} className="trained" cx={x + 0.5} cy={y + 0.5} r={0.43}>
           <title>{`Trained level ${level} unit at ${x},${y}`}</title>
         </circle>
-      ))}
-      {marks.moved.map(({ id, from, to }) => (
-        <MoveArrow key={`m${id}`} from={from} to={to} />
       ))}
     </g>
   );
@@ -260,6 +277,7 @@ const Ground = memo(function Ground({
   change: Change;
 }) {
   const tiles = tilesOf(frame, board);
+  const own = spotUrl(board);
   return (
     <>
       <g className="tiles">
@@ -278,14 +296,10 @@ const Ground = memo(function Ground({
         {tiles
           .filter(({ spot, owned }) => spot && owned)
           .map(({ x, y }) => (
-            <path
-              key={`${x},${y}`}
-              className="spot"
-              d={SPOT_PATH}
-              transform={`translate(${x} ${y})`}
-            >
+            <g key={`${x},${y}`} className="spot" transform={`translate(${x} ${y})`}>
               <title>{`Mine spot at ${x},${y}`}</title>
-            </path>
+              {own === '' ? <path d={SPOT_PATH} /> : <image href={own} width={1} height={1} />}
+            </g>
           ))}
       </g>
     </>
@@ -310,6 +324,7 @@ function BoardView({
   step,
   showCoordinates,
   edit,
+  edge,
 }: BoardProps & Drawn) {
   const ground = boardThemeOf(board);
   const change = useMemo(() => changeBetween(before, frame), [before, frame]);
@@ -319,6 +334,7 @@ function BoardView({
   const label = boardLabel(frame);
   const gutter = gutterOf(showCoordinates);
   const { svg, drag, dropped, handlers } = useDrag(frame, edit, gutter);
+  const map = useRef<HTMLDivElement>(null);
   const stateOf = (id: number): string => {
     if (drag?.id === id) return 'lifted';
     if (dropped.has(id)) return 'dropped';
@@ -352,6 +368,8 @@ function BoardView({
         </div>
       </div>
       <div
+        ref={map}
+        style={{ '--gutter': `${(gutter / (SIZE + gutter)) * 100}%` } as CSSProperties}
         className={`iaf-map${edit === undefined ? '' : ' editing'}${drag === null || drag.home ? '' : ' dragging'}`}
         {...(edit === undefined
           ? {}
@@ -418,6 +436,12 @@ function BoardView({
           )}
           <RemovedUnits marks={marks.earlier} earlier theme={pieces} />
           <RemovedUnits marks={marks.now} earlier={false} theme={pieces} />
+          <Trails
+            now={marks.now.moved}
+            earlier={marks.earlier.moved}
+            frame={frame}
+            colours={trailColours(ground)}
+          />
           <g className="units">
             {frame.units.map((unit) => (
               <UnitMark
@@ -443,6 +467,14 @@ function BoardView({
           {drag !== null && <Lifted frame={frame} drag={drag} theme={pieces} />}
           {edit !== undefined && <Hits frame={frame} edit={edit} />}
         </svg>
+        {edge}
+        <CellNote
+          frame={frame}
+          map={map}
+          gutter={gutter}
+          playing={edit !== undefined}
+          hidden={drag !== null || edit?.picker != null}
+        />
         {edit?.picker != null && (
           <PickerView picker={edit.picker} edit={edit} gutter={gutter} theme={pieces} />
         )}
@@ -471,18 +503,4 @@ function onMapKey(event: KeyboardEvent, edit: EditProps) {
     event.stopPropagation();
     if (edit.picker === null) edit.onCell(edit.cursor, true);
   }
-}
-
-function MoveArrow({ from, to }: { from: Point; to: Point }) {
-  const a = arrow(from, to);
-  if (a === null) return null;
-  return (
-    <g className="move">
-      <title>{`Moved from ${from[0]},${from[1]} to ${to[0]},${to[1]}`}</title>
-      <line className="casing" x1={a.x1} y1={a.y1} x2={a.x2} y2={a.y2} />
-      <polygon className="casing" points={a.head} />
-      <line className="shaft" x1={a.x1} y1={a.y1} x2={a.x2} y2={a.y2} />
-      <polygon className="tip" points={a.head} />
-    </g>
-  );
 }

@@ -47,9 +47,7 @@ interface Progress {
 const REPLAY_LIMIT_MS = 60_000;
 
 /** The time a "fixed" bot has for an answer: generous, the work is a number of iterations. */
-function fixedLimitMs(thinkMs: number): number {
-  return 10_000 + 5 * thinkMs;
-}
+const FIXED_LIMIT_MS = 10_500;
 
 /** Sessions untouched for this long are dropped. */
 export const IDLE_MS = 2 * 60 * 60 * 1000;
@@ -72,7 +70,7 @@ interface Session {
   version: number;
   settled: { version: number; value: Settled } | null;
   /** The frames known so far. They do not change as turns are added, so the rules make only the
-      new ones; a takeback empties the list. */
+      new ones, and all of them again once the game is over; a takeback empties the list. */
   frames: unknown[];
   /** When it was last written (`performance.now`), and the write waiting for its moment. */
   keptAt: number;
@@ -442,7 +440,8 @@ export class Sessions {
         state: session.state,
         frames_from: session.frames.length,
       });
-      if (value.frames.length > 0) session.frames = [...session.frames, ...value.frames];
+      // All of them once the game is over, when they have more to tell.
+      session.frames = [...session.frames.slice(0, value.frames_from), ...value.frames];
       session.settled = { version: session.version, value: { ...value, frames: session.frames } };
     }
     return session.settled.value;
@@ -588,7 +587,7 @@ export class Sessions {
     const plans: Plan[] = [];
     for (const [seat, config] of state.seats.entries()) {
       if (config.kind !== 'bot') continue;
-      const { release, think_ms: thinkMs } = config;
+      const { release } = config;
       let file: LoadedRelease;
       try {
         file = await wasm.release(state.game, release);
@@ -617,7 +616,7 @@ export class Sessions {
                 session.progress = { done, total: null };
               }),
           });
-          const measured = iterations(thinkMs, rate);
+          const measured = iterations(rate);
           fixedIters = measured;
           const stored = this.update(session, generation, () => {
             const target = state.seats[seat];
@@ -629,11 +628,9 @@ export class Sessions {
           if (!stored) return false;
         }
         env.CG_FIXED_ITERS = String(fixedIters);
-        limitMs = fixedLimitMs(thinkMs);
+        limitMs = FIXED_LIMIT_MS;
       } else {
-        // The scale of the release's own time budget; left unset when it is 1, as the server does.
-        const scale = thinkMs / 100;
-        if (scale !== 1) env.CG_TIME_SCALE = String(scale);
+        // The release takes its own time budget, as on CodinGame.
         limitMs = REPLAY_LIMIT_MS;
       }
       const exact = config.mode === 'fixed';

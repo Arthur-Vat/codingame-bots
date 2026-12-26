@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { isolated, openRecord, view } from './iceAndFire';
 
-// The replay of A Code of Ice and Fire, action by action, with its slider, on both pages.
+// The replay of A Code of Ice and Fire, action by action, with its slider: a record's and a game's.
 
 const slider = (page: Page) => page.getByRole('slider', { name: 'Position in the game' });
 const caption = (page: Page) => page.locator('.timeline-caption');
@@ -18,7 +18,6 @@ async function finishedGame(page: Page): Promise<void> {
   await dialog.getByRole('button', { name: 'Bot vs bot' }).click();
   await dialog.getByLabel(/^Red \(moves first\)/).selectOption('ice-and-fire-bronze');
   await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
-  await dialog.getByLabel(/^Think time/).fill('0');
   await dialog.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByTestId('playback')).toBeVisible({ timeout: 180_000 });
 }
@@ -149,16 +148,18 @@ test('inside a turn the earlier marks fade, and the last position shows the whol
   const marks = view(page).locator('.last:not(.earlier)');
   const earlier = view(page).locator('.last.earlier');
   await expect(marks.locator('.built')).toHaveCount(1);
-  await expect(marks.locator('.move')).toHaveCount(0);
-  await expect(earlier.locator('.move')).toHaveCount(2);
-  await expect(earlier).toHaveCSS('opacity', '0.35');
+  const streaks = view(page).locator('.trails .move');
+  await expect(streaks).toHaveCount(2);
+  await expect(streaks.and(page.locator('.earlier'))).toHaveCount(2);
+  await expect(streaks.first()).toHaveCSS('opacity', '0.55');
   await page.getByRole('button', { name: 'Previous action' }).click();
-  await expect(marks.locator('.move')).toHaveCount(1);
-  await expect(earlier.locator('.move')).toHaveCount(1);
+  await expect(streaks.and(page.locator('.earlier'))).toHaveCount(1);
+  await expect(streaks.and(page.locator(':not(.earlier)'))).toHaveCount(1);
+  await expect(earlier).toHaveCount(0);
   await expect(view(page).locator('.building.mine')).toHaveCount(0);
 });
 
-test('the analysis board keeps the slider off the map at every size', async ({ page }) => {
+test('the replay of a record keeps the slider off the map at every size', async ({ page }) => {
   await openRecord(page);
   await slider(page).focus();
   await page.keyboard.press('ArrowRight');

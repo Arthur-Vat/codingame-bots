@@ -2,15 +2,13 @@
    Anything missing or unreadable is left to the menu's defaults. */
 
 import { isObject } from './kept';
-import { INCREMENTS, MINUTES, MODES, THINK_MS, type Mode, type Side } from './setup';
+import { INCREMENTS, MINUTES, MODES, type Mode, type Side } from './setup';
 
 export interface SetupChoices {
   mode?: Mode;
   release?: string;
   xRelease?: string;
   oRelease?: string;
-  thinkIndex?: number;
-  botsThinkIndex?: number;
   friendClock?: { minutes: number; increment: number };
   computerClock?: { minutes: number; increment: number };
   side?: Side;
@@ -37,8 +35,6 @@ export function loadSetup(game: string, bots: readonly string[] = []): SetupChoi
       release: bot(kept.release),
       xRelease: bot(kept.xRelease),
       oRelease: bot(kept.oRelease),
-      thinkIndex: index(kept.thinkIndex, THINK_MS),
-      botsThinkIndex: index(kept.botsThinkIndex, THINK_MS),
       friendClock: clock(kept.friendClock),
       computerClock: clock(kept.computerClock),
       side: (['x', 'random', 'o'] as const).find((side) => side === kept.side),

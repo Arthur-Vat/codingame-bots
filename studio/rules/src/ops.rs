@@ -133,11 +133,13 @@ fn settle(args: SettleArgs) -> Result<Value, String> {
         Next::Human { seat } => state.human_moves(game, valid, seat),
         _ => Vec::new(),
     };
+    let (frames_from, frames) = state.frames_from(game, valid, args.frames_from);
     Ok(json!({
         "opening_turns": state.opening_turns,
         "valid_turns": valid,
         "to_act": to_act,
-        "frames": state.frames_from(game, valid, args.frames_from),
+        "frames_from": frames_from,
+        "frames": frames,
         "human_moves": human_moves,
         "result": state.result_json(),
         "next": next_json(&state, &live, next),

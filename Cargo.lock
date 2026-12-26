@@ -376,6 +376,7 @@ name = "ice-and-fire-studio"
 version = "0.0.0"
 dependencies = [
  "cg-arena",
+ "ice-and-fire-bot-plan",
  "ice-and-fire-engine",
  "ice-and-fire-policy",
  "ice-and-fire-referee",

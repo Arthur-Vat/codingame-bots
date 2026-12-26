@@ -132,11 +132,10 @@ describe('what is kept of a game beside its session', () => {
 
   it('the choices of the setup menu, without a release that is gone', () => {
     stub();
-    saveSetup('uttt', { mode: 'bots', release: 'uttt-v001', thinkIndex: 4, side: 'o' });
+    saveSetup('uttt', { mode: 'bots', release: 'uttt-v001', side: 'o' });
     expect(loadSetup('uttt', ['uttt-v001'])).toMatchObject({
       mode: 'bots',
       release: 'uttt-v001',
-      thinkIndex: 4,
       side: 'o',
     });
     expect(loadSetup('uttt', ['uttt-v002']).release).toBeUndefined();
