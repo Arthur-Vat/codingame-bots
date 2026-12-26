@@ -105,7 +105,7 @@ fn deeper_replies_lower_the_best_plan() {
             let mut plans = vec![search.climb(&root, &[], &[], true), plan(&root, false)];
             let mut memory = search.answers(&plans[0].end, &[]);
             let before = search.best(&plans, &memory).unwrap().0;
-            let yes = search.deepen(&mut plans, &mut memory);
+            let yes = search.deepen(&mut plans, &mut memory, usize::MAX);
             let after = search.best(&plans, &memory).unwrap().0;
             assert!(after <= before, "seed {seed}: {before} then {after}");
             assert!(!yes || after < before, "seed {seed}: {before} then {after}");
