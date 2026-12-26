@@ -624,3 +624,20 @@ It gave 26.8 million positions, from 959,908 games (run 51961231901). `e225-thir
 | t3n | a first network from nothing | -0.0004 ± 0.0008 | +70.0 [+62.4, +77.6] |
 
 **No network gains from the third run of games.** Networks of this size, trained this way, seem to have learned what these games teach. The bot keeps tau2 and s28's first network.
+
+## The search runs out of ideas
+
+After its judgement mc is not released: the owner has the experiment go on until a judgement is wholly over +80 (2026-12-26).
+
+Where mc's time goes was measured on the turns of 24 recorded games, here, at the full time and at half of it. The search ends before its time when no first action is left to climb from, the best plan has no command left to take out, and no reply hurts it more:
+
+| Turns | Ended so, full time | Ended so, half the time | Share of its time used by then (full, half) |
+|---|---:|---:|---:|
+| 2 to 8 | 99% | 91% | 4%, 5% |
+| 9 to 14 | 67% | 27% | 49%, 50% |
+| 15 to 22 | 71% | 37% | 43%, 43% |
+| 23 and after | 97% | 82% | 15%, 15% |
+
+GitHub's runners play at 0.8 of the full time or so, by the runner. What is left goes to the short games, which then take 40 to 80% of the turn instead of 32%, and which gained nothing from more than two rounds (E224).
+
+**A study asks what to try then** (`claude/ice-and-fire-e225-study5`, seed 343): beams from the best other plans without one command, from the best plan without two, wider beams from the turn's start, and a harder attack on the best plan (6 of the opponent's climbs instead of 2). With a few of each, the search tries 20 to 50% more plans at the same time a turn. Another study, begun before, asks how the mends themselves are best made (`claude/ice-and-fire-e225-study4`, run 51988512319, seed 342).
