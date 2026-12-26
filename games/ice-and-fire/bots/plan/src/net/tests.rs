@@ -15,7 +15,7 @@ fn forget() {
 
 fn points(state: &State) -> i64 {
     super::points(state, margins_and_reaches(state), |_, _, beside| {
-        *beside = 0;
+        *beside = None;
         false
     })
     .0

@@ -349,8 +349,8 @@ struct Lasts {
     /// first two, and so on, when all were last asked: they change little
     /// between two leaves of the same reply.
     gaps: [f32; NETS],
-    /// The last hand-made evaluation asked, at its share.
-    beside: i64,
+    /// The last hand-made evaluation asked this turn, at its share.
+    beside: Option<i64>,
 }
 
 impl Lasts {
@@ -358,7 +358,7 @@ impl Lasts {
         wide: Last::NONE,
         others: [Last::NONE; NETS],
         gaps: [0.0; NETS],
-        beside: 0,
+        beside: None,
     };
 }
 
@@ -425,14 +425,14 @@ pub fn load() {
     NET.with(|_| ());
 }
 
-/// Forgets the scores and the gaps of the turns before, so that a turn's
+/// Forgets the scores, the gaps and the hand-made evaluations of the turns before, so that a turn's
 /// answer depends on its position alone.
 pub fn start() {
     LASTS.with(|lasts| {
         lasts
             .borrow_mut()
             .iter_mut()
-            .for_each(|last| last.gaps = [0.0; NETS])
+            .for_each(|last| (last.gaps, last.beside) = ([0.0; NETS], None))
     });
     SCORES.with(|scores| scores.borrow_mut().clear());
     follow(usize::MAX);
@@ -760,7 +760,7 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 fn points(
     state: &State,
     (margins, reaches): ([i64; 2], [Bits; 2]),
-    enough: impl Fn(i64, i64, &mut i64) -> bool,
+    enough: impl Fn(i64, i64, &mut Option<i64>) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
     let seen = (
@@ -782,13 +782,13 @@ fn points(
                 means[index] = sum / (index + 1) as f32;
                 let guess = points(means[index] + last.gaps[index]);
                 if enough(guess, SURE[index], &mut last.beside) {
-                    return (guess + last.beside, false);
+                    return (guess + last.beside.unwrap_or(0), false);
                 }
             }
             sum += wide.output(&mut last.wide, changes, seen, (me, at));
             let mean = sum / (NETS + 1) as f32;
             last.gaps = means.map(|part| mean - part);
-            (points(mean) + last.beside, true)
+            (points(mean) + last.beside.unwrap_or(0), true)
         })
     };
     LASTS.with(|lasts| CHANGES.with(|changes| ask(lasts, changes)))
@@ -859,11 +859,12 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
         }
     };
     let (points, whole) = points(state, (margins, reaches), |points, sure, beside| {
-        if settles_by(sure + UNSURE, ours(points + *beside), low, high) {
+        if beside.is_some_and(|last| settles_by(sure + UNSURE, ours(points + last), low, high)) {
             return true;
         }
-        *beside = eval_beside(state, me, margins, reaches) * share / 100;
-        settles_by(sure, ours(points + *beside), low, high)
+        let asked = eval_beside(state, me, margins, reaches) * share / 100;
+        *beside = Some(asked);
+        settles_by(sure, ours(points + asked), low, high)
     });
     let value = ours(points);
     SCORES.with(|scores| scores.borrow_mut().set(key, (value, whole)));
