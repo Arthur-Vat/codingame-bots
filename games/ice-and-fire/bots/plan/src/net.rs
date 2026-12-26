@@ -343,19 +343,19 @@ impl<const H: usize, const V: usize, const D: usize> Last<H, V, D> {
 /// The same for each network.
 #[derive(Clone)]
 struct Lasts {
-    wide: Last<WIDE, { VIEWS[0] }, { KEPT[0] }>,
+    wide: [Last<WIDE, { VIEWS[0] }, { KEPT[0] }>; 2],
     others: [Last<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS],
     /// The mean of all the networks' outputs less that of the first one, the
     /// first two, and so on, when all were last asked: they change little
     /// between two leaves of the same reply.
-    gaps: [f32; NETS],
+    gaps: [f32; NETS + 1],
 }
 
 impl Lasts {
     const NONE: Lasts = Lasts {
-        wide: Last::NONE,
+        wide: [Last::NONE; 2],
         others: [Last::NONE; NETS],
-        gaps: [0.0; NETS],
+        gaps: [0.0; NETS + 1],
     };
 }
 
@@ -405,9 +405,9 @@ impl Known {
 }
 
 thread_local! {
-    static NET: (Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
+    static NET: ([Net<WIDE, { VIEWS[0] }, { KEPT[0] }>; 2], [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
         let mut reader = packed();
-        (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
+        (std::array::from_fn(|_| Net::new(&mut reader)), std::array::from_fn(|_| Net::new(&mut reader)))
     };
     static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);
     static CHANGES: RefCell<Changes> = const { RefCell::new([[(0, 0); PLANES * CELLS]; 2]) };
@@ -429,7 +429,7 @@ pub fn start() {
         lasts
             .borrow_mut()
             .iter_mut()
-            .for_each(|last| last.gaps = [0.0; NETS])
+            .for_each(|last| last.gaps = [0.0; NETS + 1])
     });
     SCORES.with(|scores| scores.borrow_mut().clear());
     follow(usize::MAX);
@@ -767,7 +767,7 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 fn points(
     state: &State,
     (margins, reaches): ([i64; 2], [Bits; 2]),
-    enough: impl Fn(i64) -> bool,
+    enough: impl Fn(i64, i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
     let seen = (
@@ -783,18 +783,27 @@ fn points(
         NET.with(|(wide, nets)| {
             let mut sum = 0.0;
             // The mean of the networks asked so far, after each.
-            let mut means = [0.0; NETS];
+            let mut means = [0.0; NETS + 1];
             for (index, net) in nets.iter().enumerate() {
                 sum += net.output(&mut last.others[index], changes, seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
                 let guess = points(means[index] + last.gaps[index]);
-                if enough(guess) {
+                if enough(guess, 1) {
                     return (guess, false);
                 }
             }
             let seen = (seen.0, &globals(state, margins, reaches));
-            sum += wide.output(&mut last.wide, changes, seen, (me, at));
-            let mean = sum / (NETS + 1) as f32;
+            for index in 0..2 {
+                sum += wide[index].output(&mut last.wide[index], changes, seen, (me, at));
+                if index == 0 {
+                    means[NETS] = sum / (NETS + 1) as f32;
+                    let guess = points(means[NETS] + last.gaps[NETS]);
+                    if enough(guess, 4) {
+                        return (guess, false);
+                    }
+                }
+            }
+            let mean = sum / (NETS + 2) as f32;
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)
         })
@@ -860,8 +869,10 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
             -points - beside
         }
     };
-    let (points, whole) = points(state, (margins, reaches), |points| {
-        settles(ours(points), low, high, state.game_turn())
+    let (points, whole) = points(state, (margins, reaches), |points, part| {
+        let (value, turn) = (ours(points), state.game_turn());
+        let sure = sure(value, turn) / part;
+        value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
     });
     let value = ours(points);
     SCORES.with(|scores| scores.borrow_mut().set(key, (value, whole)));
