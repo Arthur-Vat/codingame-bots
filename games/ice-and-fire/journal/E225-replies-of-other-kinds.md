@@ -299,3 +299,15 @@ The screening (run 51932501206, 5,000 pairs each, no fault):
 | g2f | +22.3 [+15.7, +28.8] |
 
 g1f has the best estimate so far, but g1 and g2 are equal on every measure and played equally with zg's small network (+27.6 and +26.9). The mean of the two bots with o2 is +28, and it was +27 without: **o2 brings little in games**, far less than its loss promised, and the gap between g1f and g2f is as much chance as strength.
+
+## The weight of the hand-made evaluation, again
+
+The networks are better than when its share was set (80% of a point's weight up to turn 8, 25% after), so a smaller share could now be right. Two variants of g1f (run 51938987617, 5,000 pairs each over v053, one timeout of ours each):
+
+| Variant | Share up to turn 8, after | Elo over ice-and-fire-v053 [95%] |
+|---|---|---|
+| hl | 55, 12 | +30.9 [+24.3, +37.6] |
+| g1f | 80, 25 | +34.2 [+27.6, +40.9] |
+| hh | 105, 40 | +26.2 [+19.6, +32.8] |
+
+The present share is as good as any: left.
