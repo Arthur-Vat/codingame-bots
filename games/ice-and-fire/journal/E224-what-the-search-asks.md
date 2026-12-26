@@ -400,6 +400,19 @@ So the first layer holds the formula, and the layers after it lose half of what 
 
 **Written as a bot** (j1, i3 with such an output in place of the formula): fitted on what i3's own searches ask, 243,573 scores, one set of weights until turn 8 and one after. Within a turn it tells 95% of the formula's variance at turns 1 to 8, 87% at 9 to 15 and 72% later, and is off by 7.8 points once at its share of 25%. The bot is 1,831 characters shorter and takes the same time (-3% to +1%).
 
+**Played** (run 51871910553, 2,000 pairs each over v052; timeouts: pn 1, v052 2 against pc):
+
+| Bot | Where the formula counts | Elo over v052 [95%] |
+|---|---|---|
+| p0 | everywhere, as in h1 | +36.6 [+26.0, +47.3] |
+| pc | in the climbs of both sides only | +9.9 [-0.7, +20.5] |
+| pj | in the choice of the plan and the damage of the replies only | +3.6 [-6.8, +14.1] |
+| pn | nowhere | -12.7 [-23.2, -2.2] |
+| i3 | everywhere, with the small first network | +49.8 [+39.4, +60.4] |
+| j1 | i3 with the second output in its place | +36.3 [+25.8, +46.8] |
+
+So the formula does both: it guides the climbs and it corrects the choice, each worth about half of its 49 Elo (pu was not played). i3 repeats its +42.6: about +45 over 5,000 pairs. The second output does not do better than the formula it copies, and the characters it saves are not needed now: not taken.
+
 ## What the networks do not see
 
 **A network judges a position without playing on.** On the first positions of n0 and n40 (66,795 with a result, 38,073 and 28,722), the score of the generator's search tells much beyond i3's two networks. The loss of the results is over that of the networks alone, each fitted on one file and measured on the other:
@@ -426,7 +439,20 @@ So the first layer holds the formula, and the layers after it lose half of what 
 | m7 | as m4, at most 2 trainings | +4 to +14% |
 | m5 | when both networks are asked, by the same search | +6 to +9% |
 
-In games over v052: m1 and m2 with p0, pc, pj, pn, i3 and j1 (run 51871910553), then m4, m5 and m7.
+**Played** (run 51871910553, 2,000 pairs each over v052, a timeout of v052 against m1): m1 -33.3 [-44.0, -22.6] and m2 -58.9 [-69.8, -48.2], where i3 has +49.8. At 12 Elo for a tenth of the time, m1's 24% costs some 30 Elo of its 83 and m2's 74% some 70 to 90 of its 109: the cut itself plays worse, though it tells results better. m4, m5 and m7 were stopped before they played.
+
+**What tells results better can play worse:** the hand-made formula and the cut to come both say so. A likely reason for the cut: a leaf comes after a reply that was found for another plan, so nothing there answers the threat that this plan has just made. Points for a cut still to come then reward threats that a real opponent would parry, and putting the cut off. Under test in games, over v052, from the clean bot (x3, below):
+
+| Bot | What changes |
+|---|---|
+| t2, t5 | 2 or 5 points for each active cell that the plan takes from the opponent now |
+| tg | 2 points for that, and 2 for each active cell that we gain |
+| d25, d50 | a quarter or half of what the two networks differ by is taken off the score of the side that searches: a plan that only one of them likes is doubtful |
+| co | the cut to come counts in the opponent's searches alone, so that its replies parry it |
+| cm, cs | 30% or 70% of our cut to come is taken off in our own searches |
+| cx | co and cm together |
+
+**The clean bot:** i3 with the short games written for the release (one game a plan, no switch left) and the deep step they replace taken out. It answers as i3 does on 522 turns of 12 games, in 68,472 characters instead of 71,614.
 
 ## The losses of v052 on CodinGame
 

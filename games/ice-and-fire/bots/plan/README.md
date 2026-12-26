@@ -6,11 +6,11 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 
 1. `main` calls `session::play` with `limit`. With `--features analysis`, `analysis::main_if_asked` runs first.
 2. `session::play` reads the input as it is, unchecked (`State::trusted`), and calls `search::think`.
-3. `think` is `think_in` with the deep step (`LEAN_DEPTH`); the deep step's own searches run `think_in` without it.
+3. `think` is `think_in` with the short games (step 7); their own searches run `think_in` without them.
 4. `think_in` returns a `lethal` move or chain if there is one.
 5. Else it loops, from the first turn on (a planned opening played the first turns up to v049, E221), over `Search::climb`, or `Search::forced` once no first action is left. A climb takes its actions from `actions::generate`, adds `blockers`, and tries them in `Search::pass`, which scores with `Search::score`, `rate` and `value` (`net::score`).
 6. After a climb, `Search::answers` gets the opponent's replies (`Search::replies`: `chain_to`, `cuts::cuts`, and climbs from its seat), and `remember` keeps them.
-7. The plan is chosen by `Search::final_score`; its replies are searched if they were not; `Search::near_tie` breaks near ties. Then, only when the climbs ended before their limit of time or tries (`ended_early` in `think_in`), `Search::lean_step` compares that choice with the best other plans by our next turn (`think_in` at each leaf).
+7. The plan is chosen by `Search::final_score`; its replies are searched if they were not; `Search::near_tie` breaks near ties. Then `Search::play_on` compares that choice with the best other plans (`compared`) by a short game from each: the opponent's turn, then ours, each found by `think_in` (E224). The climbs stop early enough to leave these games `PLAY_SHARE` of the turn.
 8. The chosen commands are applied again on a copy of the state, and `session::play` prints them with `answer_line` and a debug line on stderr.
 
 ## Files (under `src/`)
@@ -19,7 +19,7 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 | --- | --- |
 | `main.rs` | `main`, `limit`, the time budgets (`BUDGET_MS`, `FIRST_BUDGET_MS`, `SOFT_SHARE`, `THINK_SCALE`) |
 | `session.rs` | `play`: the loop over turns |
-| `search.rs` | `think`, `think_in`, `lethal`; `Search` with `climb`, `pass`, `replies`, `answers`, `final_score`, `near_tie`, `lean_step`; `Limit`, `Thought`, `Plan`, `Reply`, `Lean`; `remember`; the search's constants |
+| `search.rs` | `think`, `think_in`, `lethal`; `Search` with `climb`, `pass`, `replies`, `answers`, `final_score`, `near_tie`, `play_on`; `Limit`, `Thought`, `Plan`, `Reply`, `Start`; `compared`, `remember`; the search's constants |
 | `search/judge.rs` | `Judged`, `set_played`, `take`, `observe`: how the search scores a plan it did not find (analysis builds only) |
 | `search/playouts.rs` | `run`: positions of the bot's own games, for the training ([guide](../../guides/training.md)); `see` and `offer` take them from the search (analysis builds only) |
 | `actions.rs` | `Action`, `generate`: the moves, trainings, buildings and macro actions |
@@ -48,8 +48,8 @@ The search uses `actions`, `cuts` and `net`; `net` uses the key, the cut count a
 | A term of the hand-made evaluation | `eval.rs`: its function and constants, its line in `terms`; then `analysis/terms.rs` (`raw`, `fixed`, `NAMES`) and `analysis/explain.rs` (`terms`, which does not list every term). The basic terms (gold, income, cells, units, towers, pressure) are computed in `ice_and_fire_tactics::eval` (`side_parts_with`, `pressure`) and only weighed in `eval.rs`. A new weighted term also changes `TERMS` and `WEIGHTS`. A term that reads something new adds it to `eval_words`, or the cache returns stale values. |
 | The root's candidate actions | `actions::generate`, and `ROOT_CUTS` and `blockers` in `search.rs` |
 | The opponent's reply search | `Search::replies`, `answers`, `remember`; `MEMORY_CAP`, `REPLY_*` |
-| Which plan is played | `Search::final_score`, `near_tie` (`NEAR_TIE`), `lean_step` (`LEAN_DEPTH`), `PREY_SHARE` |
-| Time limits | `main.rs`: `BUDGET_MS`, `SOFT_SHARE`, `limit`; `search.rs`: `CLIMB_SHARE`, `LEAN_MARGIN_US`, `MAX_CLIMBS` |
+| Which plan is played | `Search::final_score`, `near_tie` (`NEAR_TIE`), `play_on` (`PLAYED`, `PLAY_WEIGHTS`), `PREY_SHARE` |
+| Time limits | `main.rs`: `BUDGET_MS`, `SOFT_SHARE`, `limit`; `search.rs`: `PLAY_SHARE`, `PLAY_MARGIN_US`, `CLIMB_SHARE`, `MAX_CLIMBS` |
 | Constants and switches | each next to its code, with a comment on the experiment that set it |
 | Analysis modes | `analysis.rs` (`main_if_asked`, the module docs) and `analysis/`; keep `#[cfg(feature = "analysis")]` as the root `CLAUDE.md` says |
 

@@ -23,6 +23,8 @@
 //! to 7 trainings (E220). The evaluation is the mean of a few small networks
 //! fitted on the scores of the search itself and on the results of games
 //! ([`net`], E218, E219, E222), with a share of the hand-made one before it ([`eval`], E220).
+//! In the last third of the time, the three best plans are compared by a short
+//! game from each: the opponent's turn, then ours, both searched (E224).
 //!
 //! The input never names the league, so the bot plays with all the rules
 //! (Bronze). Each command sent was accepted by the engine, in order, on a
