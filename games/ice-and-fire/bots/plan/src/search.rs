@@ -219,6 +219,8 @@ type Gains = HashMap<u64, i64, BuildHasherDefault<FxHasher>>;
 
 struct Search {
     me: usize,
+    /// The best final score so far.
+    top: i64,
     /// Whether this is the opponent's model.
     opponent: bool,
     limit: Limit,
@@ -427,6 +429,7 @@ impl Search {
     fn new(me: usize, opponent: bool, limit: Limit) -> Search {
         Search {
             me,
+            top: i64::MIN / 2,
             opponent,
             limit,
             evals: 0,
@@ -600,7 +603,7 @@ impl Search {
             if !lazy
                 && old
                     < if self.opponent {
-                        HOPELESS.1
+                        knob!("hopeless")
                     } else {
                         HOPELESS.0
                     }
@@ -659,7 +662,11 @@ impl Search {
                     }
                 }
             } else {
-                generate(&cur, &mut actions, (MACRO_LENGTH, MACRO_CUTS));
+                generate(
+                    &cur,
+                    &mut actions,
+                    (knob!("inner_len") as usize, MACRO_CUTS),
+                );
             }
             let replies = memory.iter().map(|reply| reply.commands.as_slice());
             blockers(&cur, replies, &mut actions);
@@ -728,7 +735,7 @@ impl Search {
     /// The replies of the opponent to a plan, on `next`, the state after
     /// our turn ends ([`after_turn`]): its lethal chain, its best cuts
     /// and its own plans ([`REPLY_CLIMBS`] climbs, E207).
-    fn replies(&self, next: &State) -> Vec<Vec<Command>> {
+    fn replies(&self, next: &State, floor: i64, known: Option<&[Command]>) -> Vec<Vec<Command>> {
         let mut out = Vec::new();
         if next.outcome().is_some() {
             return out;
@@ -745,6 +752,13 @@ impl Search {
         ) {
             out.push(cut.commands);
         }
+        if knob!("early") < 99999
+            && out
+                .iter()
+                .any(|commands| self.value(&then_reply(next, commands)) <= floor - knob!("early"))
+        {
+            return out;
+        }
         // The opponent's own plan (E019): a climb from its seat, with moves,
         // trainings and cuts, scored by the evaluation from its side.
         let limit = Limit {
@@ -758,7 +772,23 @@ impl Search {
         out.push(plan.commands);
         // E207: more climbs of the opponent's, each barred from the first
         // actions of the ones before, for replies of other kinds.
-        let mut climbs = 1;
+        let refuted = knob!("refuted") < 99999
+            && out.iter().any(|commands| {
+                !commands.is_empty()
+                    && self.value(&then_reply(next, commands)) <= floor - knob!("refuted")
+            });
+        let mut climbs = if refuted { i64::MAX } else { 1 };
+        if let Some(known) = known.filter(|_| !refuted) {
+            climbs += 1;
+            theirs.evals = 0;
+            let mut after = next.clone();
+            let mut kept = known.to_vec();
+            kept.retain(|&command| after.apply(command));
+            if after.outcome().is_none() && !kept.is_empty() {
+                let plan = theirs.onward(&after, kept, &[], &[]);
+                out.push(plan.commands);
+            }
+        }
         while climbs < knob!("reply_climbs") && !banned.is_empty() {
             climbs += 1;
             theirs.evals = 0;
@@ -774,12 +804,18 @@ impl Search {
     }
 
     /// The replies to the plan that ends in `end`, each with its damage.
-    fn answers(&self, end: &State) -> Vec<Reply> {
+    fn answers(&self, end: &State, memory: &[Reply]) -> Vec<Reply> {
         let turn = after_turn(end);
         // E206: measured from the opponent's pass, so that the replies to
         // weak plans do not fill the memory by their plan's weakness alone.
         let base = self.value(&then_reply(&turn, &[]));
-        self.replies(&turn)
+        let known = memory
+            .iter()
+            .filter(|_| knob!("warm") == 1)
+            .min_by_key(|reply| self.value(&then_reply(&turn, &reply.commands)));
+        let known = known.map(|reply| reply.commands.as_slice());
+        let floor = self.top.saturating_sub(self.credit(end));
+        self.replies(&turn, floor, known)
             .into_iter()
             .map(|commands| {
                 let damage = self.value(&then_reply(&turn, &commands)) - base;
@@ -1183,9 +1219,12 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut place = (0, 0);
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         let mend = if play
-            && thought.climbs >= knob!("mend") as usize
-            && thought.climbs % knob!("mend") as usize == knob!("mend") as usize - 1
-        {
+            && thought.climbs >= 2
+            && match knob!("mend") {
+                0 => thought.climbs % 2 == 1,
+                1 => thought.climbs % 3 != 0,
+                _ => thought.climbs % 4 != 0,
+            } {
             search.mended(state, &plans, &memory, &mut place)
         } else {
             None
@@ -1224,11 +1263,12 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
         });
         if !stop && !same && !weak {
-            let found =
-                known_answers(&plans, &plan.end).unwrap_or_else(|| search.answers(&plan.end));
+            let found = known_answers(&plans, &plan.end)
+                .unwrap_or_else(|| search.answers(&plan.end, &memory));
             more = remember(&found, &mut memory);
             plan.own = Some(found);
             incumbent = incumbent.max(Some(search.final_score(&plan, &memory)));
+            search.top = incumbent.unwrap_or(i64::MIN / 2);
         }
         if !same {
             plans.push(plan);
@@ -1299,7 +1339,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             break;
         }
         let found = known_answers(&plans, &plans[index].end)
-            .unwrap_or_else(|| search.answers(&plans[index].end));
+            .unwrap_or_else(|| search.answers(&plans[index].end, &memory));
         plans[index].own = Some(found);
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));
