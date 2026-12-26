@@ -794,8 +794,8 @@ fn points(
                 }
             }
             let seen = (seen.0, &globals(state, margins, reaches));
-            sum += wide.output(&mut last.wide, changes, seen, (me, at));
-            let mean = sum / (NETS + 1) as f32;
+            sum += BESIDE * wide.output(&mut last.wide, changes, seen, (me, at));
+            let mean = sum / (NETS as f32 + BESIDE);
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)
         })
@@ -825,7 +825,10 @@ fn trust(last: &Lasts, new: &[Bits; PLANES], index: usize, turn: f32) -> (f32, i
 
 /// What multiplies the mean miss of a guess in [`trust`]: as many points are
 /// lost to wrong answers as with the margin of [`sure`], for fewer questions.
-const UNSURE: f32 = 2.2;
+const UNSURE: f32 = 2.6;
+
+/// How much the wide network counts in the mean, where the others count 1.
+const BESIDE: f32 = 2.0;
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
