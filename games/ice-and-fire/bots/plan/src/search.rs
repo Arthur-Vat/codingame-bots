@@ -1296,10 +1296,24 @@ impl Search {
             .into_iter()
             .map(|index| (index, after_turn(&plans[index].end), [0; 2]))
             .collect();
+        // The plans left out of the race, those far enough behind.
+        let mut out = vec![false; games.len()];
+        let behind = |games: &mut [(usize, State, [i64; 2])], out: &mut [bool], terms: usize| {
+            let value = |(index, _, said): &(usize, State, [i64; 2])| -> f64 {
+                let all = [scores[*index].unwrap_or(0), said[0], said[1]];
+                let weights = &PLAY_WEIGHTS[..terms];
+                let sum: f64 = all.iter().zip(weights).map(|(&score, weight)| weight * chance(score)).sum();
+                sum / weights.iter().sum::<f64>()
+            };
+            let top = games.iter().zip(&*out).filter(|(_, out)| !**out).map(|(game, _)| value(game)).fold(0.0, f64::max);
+            for (game, out) in games.iter().zip(out) {
+                *out |= value(game) < top - knob!("race") as f64 / 100.0;
+            }
+        };
         // The replies that the opponent's searches of the first round found.
         let mut learnt: Vec<Reply> = Vec::new();
         for round in 0..PLAY_ROUNDS {
-            left = 2 * games.len() as u32;
+            left = 2 * out.iter().filter(|&&out| !out).count() as u32;
             // Time left over, as in the first turns, plays the games on.
             if round > 0 && hard.is_none_or(|hard| short(hard, PLAY_MORE_US, left)) {
                 break;
@@ -1308,8 +1322,22 @@ impl Search {
             // what they found: the next ones start from there.
             let mut found: [Vec<(State, Start)>; 2] = Default::default();
             let learn = round == 0 && knob!("games_learn") == 1;
-            for (turn, found) in found.iter_mut().enumerate() {
-                for (index, state, said) in &mut games {
+            // Each plan's two searches in turn, or with a race both plans' first ones first.
+            let race = knob!("race");
+            let count = games.len();
+            for step in 0..2 * count {
+                let (turn, game) = if race == 0 { (step % 2, step / 2) } else { (step / count, step % count) };
+                if race > 0 && step == count {
+                    let terms = if round == 0 { 2 } else { 3 };
+                    behind(&mut games, &mut out, terms);
+                    left = out.iter().filter(|&&out| !out).count() as u32;
+                }
+                if out[game] {
+                    continue;
+                }
+                let found = &mut found[turn];
+                let (index, state, said) = &mut games[game];
+                {
                     let known = match state.outcome() {
                         Some(Outcome::Win(winner)) => {
                             Some(if winner == self.me { WIN } else { -WIN })
@@ -1350,20 +1378,9 @@ impl Search {
                     said[turn] = if turn == 0 { -score } else { score };
                     state.apply_and_end_turn(&thought.commands);
                 }
-                // A plan far enough behind leaves its time to the others.
-                let race = knob!("race");
-                if race > 0 && games.len() > 1 {
-                    let terms = if round == 0 && turn == 0 { 2 } else { 3 };
-                    let value = |(index, _, said): &(usize, State, [i64; 2])| -> f64 {
-                        let all = [scores[*index].unwrap_or(0), said[0], said[1]];
-                        let weights = &PLAY_WEIGHTS[..terms];
-                        let sum: f64 = all.iter().zip(weights).map(|(&score, weight)| weight * chance(score)).sum();
-                        sum / weights.iter().sum::<f64>()
-                    };
-                    let top = games.iter().map(value).fold(0.0, f64::max);
-                    games.retain(|game| value(game) >= top - race as f64 / 100.0);
-                    left = (1 - turn as u32) * games.len() as u32;
-                }
+            }
+            if race > 0 {
+                behind(&mut games, &mut out, 3);
             }
             if round == 0 {
                 let [_, ours] = found;
@@ -1371,7 +1388,7 @@ impl Search {
             }
         }
         let mut best = (f64::MIN, today);
-        for (index, _, said) in games {
+        for ((index, _, said), _) in games.into_iter().zip(out).filter(|(_, out)| !out) {
             let mut known = scores[index].unwrap_or(0);
             if !learnt.is_empty() {
                 known = known.min(self.rate(&plans[index].end, &learnt, i64::MIN, None));
