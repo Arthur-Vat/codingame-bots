@@ -825,10 +825,10 @@ fn trust(last: &Lasts, new: &[Bits; PLANES], index: usize, turn: f32) -> (f32, i
 
 /// What multiplies the mean miss of a guess in [`trust`]: as many points are
 /// lost to wrong answers as with the margin of [`sure`], for fewer questions.
-const UNSURE: f32 = 2.6;
+const UNSURE: f32 = 3.2;
 
 /// How much the wide network counts in the mean, where the others count 1.
-const BESIDE: f32 = 2.0;
+const BESIDE: f32 = 4.0;
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
