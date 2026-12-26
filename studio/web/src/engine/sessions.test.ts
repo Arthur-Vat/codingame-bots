@@ -16,10 +16,9 @@ import {
 
 const legal: Script = async (input) => [firstLegalMove(input)];
 
-const bot = (release: string, mode: 'fixed' | 'realtime', thinkMs = 100) => ({
+const bot = (release: string, mode: 'fixed' | 'realtime') => ({
   kind: 'bot',
   release,
-  think_ms: thinkMs,
   mode,
 });
 const human = { kind: 'human', name: 'me' };
@@ -67,10 +66,10 @@ function deferred<T>() {
 }
 
 describe('a game against a bot in fixed mode', () => {
-  it('loads, measures, converts the think time to iterations and starts the bot with its settings', async () => {
+  it('loads, measures, turns 100 ms into iterations and starts the bot with its settings', async () => {
     const { factory, envs } = scriptedFactory([legal]);
     const { engine } = await testEngine({ makeBot: factory, measure: async () => 2.5 });
-    const id = await start(engine, game(human, bot('uttt-v001', 'fixed', 100)));
+    const id = await start(engine, game(human, bot('uttt-v001', 'fixed')));
     const ready = await untilStatus(engine, id, 'waiting_human');
     expect(ready.seats[1]?.fixed_iters).toBe(250);
     expect(envs).toHaveLength(1);
@@ -295,7 +294,7 @@ describe('a game with a baseline bot', () => {
   it('loads the baseline bot like a release and starts it with its settings', async () => {
     const { factory, envs } = scriptedFactory([legal]);
     const { engine } = await testEngine({ makeBot: factory, measure: async () => 2.5 });
-    const id = await start(engine, game(human, bot('uttt-greedy', 'fixed', 100)));
+    const id = await start(engine, game(human, bot('uttt-greedy', 'fixed')));
     const ready = await untilStatus(engine, id, 'waiting_human');
     expect(ready.seats[1]?.fixed_iters).toBe(250);
     expect(envs[0]?.CG_FIXED_ITERS).toBe('250');
@@ -308,10 +307,7 @@ describe('a game with a baseline bot', () => {
       game: 'ice-and-fire',
       seed: 3,
       opening_plies: 0,
-      seats: [
-        bot('ice-and-fire-bronze', 'realtime', 10),
-        bot('ice-and-fire-random', 'realtime', 10),
-      ],
+      seats: [bot('ice-and-fire-bronze', 'realtime'), bot('ice-and-fire-random', 'realtime')],
     };
     const id = await start(engine, iceAndFire);
     await until(
@@ -339,32 +335,23 @@ describe('a game with a baseline bot', () => {
 });
 
 describe('a game against a bot in real time', () => {
-  it('starts the bot with a time scale of think_ms over 100, unset when it is 1', async () => {
-    const { factory, envs } = scriptedFactory([legal, legal, legal]);
+  it('starts the bot on its own time, as on CodinGame', async () => {
+    const { factory, envs } = scriptedFactory([legal]);
     const { engine } = await testEngine({ makeBot: factory });
     await untilStatus(
       engine,
-      await start(engine, game(human, bot('uttt-v001', 'realtime', 10))),
+      await start(engine, game(human, bot('uttt-v001', 'realtime'))),
       'waiting_human',
     );
-    await untilStatus(
-      engine,
-      await start(engine, game(human, bot('uttt-v001', 'realtime', 250))),
-      'waiting_human',
-    );
-    await untilStatus(
-      engine,
-      await start(engine, game(human, bot('uttt-v001', 'realtime', 100))),
-      'waiting_human',
-    );
-    expect(envs.map((env) => env.CG_TIME_SCALE)).toEqual(['0.1', '2.5', undefined]);
-    for (const env of envs) expect(env).not.toHaveProperty('CG_FIXED_ITERS');
+    expect(envs).toHaveLength(1);
+    expect(envs[0]).not.toHaveProperty('CG_TIME_SCALE');
+    expect(envs[0]).not.toHaveProperty('CG_FIXED_ITERS');
   });
 
   it('refuses a takeback', async () => {
     const { factory } = scriptedFactory([legal]);
     const { engine } = await testEngine({ makeBot: factory });
-    const id = await start(engine, game(human, bot('uttt-v001', 'realtime', 10)));
+    const id = await start(engine, game(human, bot('uttt-v001', 'realtime')));
     await untilStatus(engine, id, 'waiting_human');
     const refused = await request(engine, 'POST', `/api/sessions/${id}/takeback`, { turns: 0 });
     expect(refused.status).toBe(409);
@@ -378,7 +365,7 @@ describe('a game against a bot in real time', () => {
     const { engine } = await testEngine({ makeBot: factory });
     const id = await start(
       engine,
-      game(bot('uttt-v002', 'realtime', 10), bot('uttt-v001', 'realtime', 10)),
+      game(bot('uttt-v002', 'realtime'), bot('uttt-v001', 'realtime')),
     );
     const seen = new Set<string>();
     const over = await until(
@@ -403,7 +390,7 @@ describe('a game against a bot in real time', () => {
     const { engine } = await testEngine({ makeBot: factory });
     const id = await start(
       engine,
-      game(bot('uttt-v002', 'realtime', 10), bot('uttt-v001', 'realtime', 10)),
+      game(bot('uttt-v002', 'realtime'), bot('uttt-v001', 'realtime')),
     );
     await untilStatus(engine, id, 'over');
     const text = (await request(engine, 'GET', `/api/sessions/${id}/record`)).text;
@@ -417,7 +404,7 @@ describe('a game against a bot in real time', () => {
     const players = (
       JSON.parse(text) as { players: { time_scale: number; fixed_iters: number | null }[] }
     ).players;
-    expect(players.map((player) => player.time_scale)).toEqual([0.1, 0.1]);
+    expect(players.map((player) => player.time_scale)).toEqual([1, 1]);
     expect(players.map((player) => player.fixed_iters)).toEqual([null, null]);
   });
 });
@@ -426,7 +413,7 @@ describe('a bot that loses', () => {
   const lost = async (script: Script) => {
     const { factory } = scriptedFactory([script]);
     const { engine } = await testEngine({ makeBot: factory });
-    const id = await start(engine, game(bot('uttt-v001', 'realtime', 10), human));
+    const id = await start(engine, game(bot('uttt-v001', 'realtime'), human));
     return untilStatus(engine, id, 'over', 'failed');
   };
 

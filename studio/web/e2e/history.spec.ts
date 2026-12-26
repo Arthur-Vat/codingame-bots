@@ -121,6 +121,9 @@ async function mockHistory(page: Page, rows: Entry[] = ROWS): Promise<Mock> {
 }
 
 const rows = (page: Page) => page.getByTestId('history-row');
+/** The panel beside the board that says what the game is and where it comes from. */
+const openOptions = (page: Page) =>
+  page.getByRole('tab', { name: 'Options' }).filter({ visible: true }).click();
 
 test('the table shows the saved games with their results and tags', async ({ page }) => {
   await mockHistory(page);
@@ -325,9 +328,7 @@ test('a file that is not JSON is refused without asking the server', async ({ pa
   expect(mock.posted).toEqual([]);
 });
 
-test('a file can be opened without being saved, then saved from the analysis board', async ({
-  page,
-}) => {
+test('a file can be opened without being saved, then saved from its page', async ({ page }) => {
   const mock = await mockHistory(page);
   await page.goto('/#/game/uttt/history');
   const loaded = record({ seed: 777 });
@@ -337,11 +338,13 @@ test('a file can be opened without being saved, then saved from the analysis boa
     buffer: Buffer.from(JSON.stringify(loaded)),
   });
   await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/file\/f[0-9a-z]+$/);
+  await openOptions(page);
   await expect(page.getByText('sample.json')).toBeVisible();
   expect(mock.viewed).toEqual([loaded]);
   expect(mock.posted).toEqual([]);
 
-  await page.getByRole('button', { name: 'Save to history' }).click();
+  await page.getByRole('tab', { name: 'Play' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved to your history' })).toBeVisible();
   expect(mock.posted).toEqual([loaded]);
   await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
@@ -507,6 +510,7 @@ test('a seed beyond 2^53 is sent, shown and exported with its exact digits', asy
 
   // A saved game's board shows the seed.
   await rows(page).nth(2).getByRole('link', { name: 'Replay' }).click();
+  await openOptions(page);
   await expect(page.getByText(BIG)).toBeVisible();
   await page.getByRole('link', { name: 'History', exact: true }).click();
 
@@ -517,7 +521,9 @@ test('a seed beyond 2^53 is sent, shown and exported with its exact digits', asy
     mimeType: 'application/json',
     buffer: Buffer.from(crlf),
   });
+  await openOptions(page);
   await expect(page.getByText(BIG)).toBeVisible();
+  await page.getByRole('tab', { name: 'Play' }).filter({ visible: true }).click();
   expect(bodies).toEqual([crlf]);
   const fromFile = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export file' }).click();

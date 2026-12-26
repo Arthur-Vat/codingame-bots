@@ -181,8 +181,8 @@ export const BOARD_THEMES: readonly BoardTheme[] = [
     id: 'klimt',
     label: 'Klimt',
     card: {
-      fire: { ground: '#ce6743', ink: '#1c0904', away: '#ffffff' },
-      ice: { ground: '#679caf', ink: '#12273a', away: '#ffffff' },
+      fire: { ground: '#a85746', ink: '#fff3dc', away: '#000000' },
+      ice: { ground: '#49758d', ink: '#fff3dc', away: '#000000' },
     },
     mirror: true,
   },
@@ -218,6 +218,10 @@ export const BOARD_THEMES: readonly BoardTheme[] = [
 export const DEFAULT_PIECES = 'lava';
 export const DEFAULT_BOARD = 'scandinavian';
 
+/** The colours of the streaks behind the units that moved, dark on light cells and light on dark ones. */
+export const trailColours = ({ card }: BoardTheme): Record<'r' | 'b', string> =>
+  card.fire.away === '#000000' ? { r: '#fff0dc', b: '#e6f4ff' } : { r: '#7d1204', b: '#0a3079' };
+
 /** The theme of the list with this id, or the list's first (the default) for anything else. */
 export function pieceThemeOf(id: string): PieceTheme {
   return PIECE_THEMES.find((t) => t.id === id) ?? PIECE_THEMES[0]!;
@@ -243,6 +247,9 @@ export function pieceUrl(theme: string, name: string): string {
 export function groundUrl(theme: string, name: string): string {
   return ASSETS[`./themes/boards/${theme}/${name}.svg`] ?? '';
 }
+
+/** The URL of a board's own mark of a mine spot on an owned cell, or '' when it has the usual one. */
+export const spotUrl = (theme: string): string => groundUrl(theme, 'spot');
 
 /** Every drawing a board with these themes may use. */
 export function drawingsOf(pieces: string, board: string): string[] {

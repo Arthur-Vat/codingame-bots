@@ -92,6 +92,10 @@ const isChangedCell = (v: unknown): v is Step['cells'][number] =>
   isOwner(v[2]) &&
   isBool(v[3]);
 
+/** A chance of winning, or none. */
+export const isChance = (v: unknown): boolean =>
+  v === undefined || v === null || (typeof v === 'number' && v >= 0 && v <= 1);
+
 /** One command of a turn, as the adapter's `steps` has it. */
 export function isStep(v: unknown): v is Step {
   return (
@@ -104,6 +108,7 @@ export function isStep(v: unknown): v is Step {
     allOf(v['built'], isBuilding) &&
     isPair(v['gold']) &&
     isPair(v['income']) &&
-    isPair(v['military'])
+    isPair(v['military']) &&
+    isChance(v['chance'])
   );
 }

@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderers, resultDetails } from '../registry';
@@ -9,7 +9,7 @@ import { forgetChosenThemes, setGameTheme } from '../../gameThemes';
 import { sample } from './sample';
 import { turnPositions } from './steps';
 import { game } from './stepsSample';
-import { groundUrl, pieceUrl } from './themes';
+import { groundUrl, pieceUrl, spotUrl } from './themes';
 import { emptyFrame } from './view';
 
 const props = (extra: Partial<BoardProps> = {}): BoardProps => ({
@@ -161,7 +161,7 @@ describe('Board markup', () => {
     expect(count(render({ frame }), /class="unit /g)).toBe(144);
   });
 
-  it('shows the last turn: an arrow per move, a ring per training, a mark per building, a fade per removal', () => {
+  it('shows the last turn: a streak per move, a ring per training, a mark per building, a fade per removal', () => {
     const html = render();
     expect(count(html, /class="move"/g)).toBe(1);
     expect(html).toContain('Moved from 0,0 to 1,0');
@@ -178,10 +178,41 @@ describe('Board markup', () => {
     expect(count(html, /class="(move|trained|built|removed )/g)).toBe(0);
   });
 
-  it('draws no arrow for a move that stays in its cell', () => {
+  it('draws no streak for a move that stays in its cell', () => {
     const frame = sample();
     frame.last!.moved = [{ id: 1, from: [2, 2], to: [2, 2] }];
     expect(count(render({ frame }), /class="move"/g)).toBe(0);
+  });
+
+  it("draws the streak from the cell left, in the colour of the unit's side for the board", () => {
+    const frame = sample(); // Red's unit 1 went from (0, 0) to (1, 0).
+    frame.last!.moved.push({ id: 2, from: [11, 11], to: [11, 10] });
+    const html = render({ frame });
+    const fills = [...html.matchAll(/<rect[^>]* fill="url\(#(\w+)([rb])\)"/g)].map((m) => m[2]);
+    expect(fills).toEqual(['r', 'b']);
+    expect(html).toContain('translate(0.5 0.8) rotate(0)');
+    expect(html).toContain('translate(11.5 11.8) rotate(-90)');
+    // Two boards on a page do not share a gradient: a hidden one paints nothing.
+    const two = renderToStaticMarkup(
+      createElement(Fragment, null, createElement(Board, props()), createElement(Board, props())),
+    );
+    const ids = [...two.matchAll(/<linearGradient id="(\w+)"/g)].map((m) => m[1]);
+    expect(new Set(ids).size).toBe(4);
+  });
+
+  it("marks an owned mine spot with the board's own drawing where it has one", () => {
+    const frame = sample();
+    frame.owner[8]![8] = 0; // (8, 8) is a mine spot.
+    frame.active[8]![8] = true;
+    expect(render({ frame })).toMatch(/class="spot"[^>]*><title>[^<]*<\/title><path /);
+    try {
+      setGameTheme('ice-and-fire', 'board', 'klimt');
+      expect(render({ frame })).toMatch(
+        new RegExp(`class="spot"[^>]*><title>[^<]*</title><image href="${spotUrl('klimt')}"`),
+      );
+    } finally {
+      forgetChosenThemes();
+    }
   });
 
   it('shows both seats: gold, a signed income and military power', () => {

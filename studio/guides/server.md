@@ -23,8 +23,8 @@ Then open the URL it prints, `http://127.0.0.1:8411/`. It listens on 127.0.0.1 o
 
 The two modes of a computer seat:
 
-- `fixed`: `think_ms` times the measured speed iterations, with the bot seed `cg_arena::runner::bot_seed`; takebacks replay this. A bot that does not search ignores the iterations.
-- `realtime`: the release's own time budget scaled by `think_ms / 100` (`CG_TIME_SCALE`), the game's limits scaled likewise plus 50 ms; for bots playing each other. A bot that times out, crashes or answers invalidly loses.
+- `fixed` (against a human): what the bot does in 100 ms at its measured speed, in iterations (`studio_core::speed::THINK_MS`), with the bot seed `cg_arena::runner::bot_seed`; takebacks replay this. A bot that does not search ignores the iterations.
+- `realtime` (bots playing each other): the release's own time budget, and the game's limits plus 50 ms. A bot that times out, crashes or answers invalidly loses.
 
 ### API
 
@@ -33,7 +33,7 @@ JSON in and out; errors are `{"error": "..."}`. Ids are short random hex strings
 #### Games and sessions
 
 - `GET /api/games`: the games, each with its releases (newest first), `"baselines"` (in the adapter's order) and the flags `"analysis"`, `"human_play"`, `"free_turns"`.
-- `POST /api/sessions`: starts a game, `{"game", "seed", "opening_plies": 0, "seats": [S0, S1]}`; returns `{"id"}`. A seat is `{"kind": "human", "name"}` or `{"kind": "bot", "release", "think_ms": 10..=10000, "mode": "fixed" | "realtime"}`. `opening_plies` must be 0 (openings are not supported in live games yet). A human seat in a game without human play is a 400.
+- `POST /api/sessions`: starts a game, `{"game", "seed", "opening_plies": 0, "seats": [S0, S1]}`; returns `{"id"}`. A seat is `{"kind": "human", "name"}` or `{"kind": "bot", "release", "mode": "fixed" | "realtime"}`. `opening_plies` must be 0 (openings are not supported in live games yet). A human seat in a game without human play is a 400.
 - `GET /api/sessions/{id}`: the session to poll: `status` (`waiting_human`, `bot_thinking`, `measuring`, `compiling`, `rewinding`, `over`, `failed`), `error`, `to_act`, `opening_turns`, `turns`, `frames`, `human_moves`, `result`, `progress` (`{done, total}` while rewinding; `total` is null while measuring).
 - `POST /api/sessions/{id}/move`: `{"seat", "index"}` plays `human_moves[index]`; with `free_turns`, `{"seat", "answer"}` plays the line as typed (empty is `WAIT`; one line only). 409 if not that human's turn or a wrong index; 400 for an unreadable answer (not played), the wrong field for the game, or neither.
 - `POST /api/sessions/{id}/preview`: `{"seat", "answer"}`, free turns only: the preview, nothing recorded. 409 if the game has none, or it is not that human's turn; 400 for an unreadable answer.

@@ -140,7 +140,7 @@
 
 /* From a position to the next, units glide from cell to cell (`GLIDE_MS` in glide.ts), and what
    comes and goes fades with them. A far jump in the game changes at once (`still`). */
-.iaf-svg {
+.iaf-map {
   --glide: 220ms;
   --glide-ease: cubic-bezier(0.3, 0.1, 0.2, 1);
 }
@@ -230,22 +230,28 @@
   stroke-width: 0.09px;
 }
 
-.move .casing {
-  stroke: var(--ink);
-  stroke-width: 0.15px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  fill: var(--ink);
+/* The streaks of the units that moved, under the pieces. The newest grows behind its unit. */
+.move {
+  transition: opacity var(--glide) linear;
 }
 
-.move .shaft {
-  stroke: var(--mark);
-  stroke-width: 0.08px;
-  stroke-linecap: round;
+.move.earlier {
+  opacity: 0.55;
 }
 
-.move .tip {
-  fill: var(--mark);
+.move rect {
+  transform-origin: -0.2px 0;
+  animation: iaf-trail var(--glide) var(--glide-ease) backwards;
+}
+
+.still .move rect {
+  animation: none;
+}
+
+@keyframes iaf-trail {
+  from {
+    transform: scaleX(0.17);
+  }
 }
 
 /* The turn editor: marks over the map, one square per cell to click, and the picker. */
@@ -268,6 +274,11 @@
 .iaf-map.dragging,
 .iaf-map.dragging .hit {
   cursor: grabbing;
+}
+
+/* The mouse is told of a cell by its note, not by the browser's own tooltips too. */
+.iaf-map:not(.editing) .iaf-svg {
+  pointer-events: none;
 }
 
 /* The unit held by a finger on the first row shows above the map. */
@@ -665,4 +676,61 @@
   .board-wrap.bare .board-slot:has(> .iaf) {
     aspect-ratio: auto;
   }
+}
+
+/* The note at the mouse: the cell framed, and above it its coordinates and what it holds. */
+.iaf-cell-note {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.iaf-cell-note i {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.55);
+}
+
+.iaf-cell-note span {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.94);
+  color: #e2e8f0;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 5px));
+}
+
+.iaf-cell-note .under {
+  transform: translate(-50%, 5px);
+}
+
+.iaf-cell-note .from-left {
+  margin-left: -20px;
+  transform: translate(0, calc(-100% - 5px));
+}
+
+.iaf-cell-note .from-right {
+  margin-left: 20px;
+  transform: translate(-100%, calc(-100% - 5px));
+}
+
+.iaf-cell-note .under.from-left {
+  transform: translate(0, 5px);
+}
+
+.iaf-cell-note .under.from-right {
+  transform: translate(-100%, 5px);
+}
+
+.iaf-cell-note b {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
 }

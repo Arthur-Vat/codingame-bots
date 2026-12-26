@@ -8,7 +8,6 @@ const bot = (name: string) =>
     kind: 'bot',
     name,
     release: name,
-    think_ms: 100,
     mode: 'realtime',
     fixed_iters: null,
   }) as const;
@@ -42,9 +41,10 @@ describe('unplayedView', () => {
     expect(view.turns).toEqual([]);
     expect(view.result).toBeNull();
     expect(view.human_moves).toEqual([]);
-    // The rest is the session's: the bot to move, the status, the seats.
+    // Nobody is to move: the mark would jump from side to side.
+    expect(view.to_act).toEqual([]);
+    // The rest is the session's: the status, the seats.
     expect(view.status).toBe('bot_thinking');
-    expect(view.to_act).toEqual([0]);
     expect(view.seats).toEqual(game().seats);
   });
 

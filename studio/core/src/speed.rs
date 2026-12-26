@@ -1,13 +1,17 @@
 //! Think time and iterations.
 //!
-//! A computer seat gets a think time in milliseconds, but a takeback needs
-//! the bot to replay exactly, so it plays a fixed number of iterations. The
-//! rate (iterations per millisecond) converts one to the other; measuring it
-//! is the caller's job.
+//! A bot thinks [`THINK_MS`] a turn against a human, but a takeback needs it to
+//! replay exactly, so it plays a fixed number of iterations. The rate
+//! (iterations per millisecond) converts one to the other; measuring it is the
+//! caller's job.
 
-/// The iterations for `think_ms` at `rate` iterations per millisecond.
-pub fn iterations(think_ms: u64, rate: f64) -> u64 {
-    ((think_ms as f64 * rate).round() as u64).max(1)
+/// How long a bot thinks at each turn against a human, in milliseconds. Bots
+/// playing each other take their own time, as on CodinGame. Nobody chooses it.
+pub const THINK_MS: u64 = 100;
+
+/// The iterations of a turn at `rate` iterations per millisecond.
+pub fn iterations(rate: f64) -> u64 {
+    ((THINK_MS as f64 * rate).round() as u64).max(1)
 }
 
 /// The median of `samples`; 0 when there are none.

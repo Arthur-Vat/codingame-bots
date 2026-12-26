@@ -177,7 +177,7 @@ test('the Play tab is the remembered session while another tab is shown', async 
   await expect(tab(page, 'History')).toHaveAttribute('href', '#/game/uttt/history/arena');
 });
 
-test('a history row’s Analysis board: History stays current, no Rematch, and the way back', async ({
+test('a history row’s replay: History stays current, no Rematch, and the way back', async ({
   page,
 }) => {
   await mockAll(page);
@@ -186,19 +186,22 @@ test('a history row’s Analysis board: History stays current, no Rematch, and t
   await page.getByTestId('history-row').getByRole('link', { name: 'Replay' }).click();
   await expect(page).toHaveURL(new RegExp(`#/game/uttt/analysis/saved/${SAVED}$`));
   await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Replay' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Replay' })).toBeAttached();
+  await expect(page.getByTestId('replay-tab')).toBeVisible();
   await expect(tab(page, 'History')).toHaveAttribute('aria-current', 'page');
   await expect(tab(page, 'Play')).not.toHaveAttribute('aria-current', 'page');
-  // A game from the history offers neither Rematch nor New game (the hidden Play tab has its own).
+  // A game from the history has the screen of a game played here, without its Rematch.
   await expect(page.getByRole('button', { name: 'Rematch' }).filter(onScreen)).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'New game', exact: true }).filter(onScreen),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
+  await page.getByRole('tab', { name: 'Options' }).filter(onScreen).click();
   await expect(page.getByText('Saved (arena match)')).toBeVisible();
+  await page.getByRole('tab', { name: 'Play' }).filter(onScreen).click();
 
   // The Play tab still leads to the session, and the way back to the history.
   await expect(tab(page, 'Play')).toHaveAttribute('href', '#/game/uttt/ab12');
-  await page.getByRole('link', { name: 'Back to history' }).click();
+  await page.getByRole('link', { name: 'Back to history' }).filter(onScreen).click();
   await expect(page).toHaveURL(/#\/game\/uttt\/history$/);
   await expect(page.getByTestId('history-row')).toHaveCount(1);
 

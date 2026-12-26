@@ -13,9 +13,10 @@ use cg_arena::record::RecordedAnswer;
 use cg_arena::referee::SEATS;
 use cg_arena::runner::{bot_seed, BotSpec, EndReason};
 
+use studio_core::session::FIXED_LIMIT;
 use studio_core::speed::iterations;
 
-use crate::session::{time_scale, Mode, Progress, SeatConfig, Session, Status};
+use crate::session::{Mode, Progress, SeatConfig, Session, Status};
 use crate::state::{lock, SharedSession, State};
 
 /// Starts the bots of a session, replays the game into them, and plays
@@ -90,16 +91,11 @@ fn prepare(state: &State, session: &SharedSession, generation: u64) -> Result<bo
 
     let mut plans = Vec::new();
     for (seat, config) in seats.iter().enumerate() {
-        let SeatConfig::Bot {
-            release,
-            think_ms,
-            mode,
-        } = config
-        else {
+        let SeatConfig::Bot { release, mode } = config else {
             continue;
         };
         let compiled = state.releases().compile(game, release)?;
-        let (scale, fixed_iters, limit) = match mode {
+        let (fixed_iters, limit) = match mode {
             Mode::Fixed => {
                 if state.speed().cached(release, &compiled).is_none()
                     && !update(session, generation, |s| s.status = Status::Measuring)
@@ -111,23 +107,19 @@ fn prepare(state: &State, session: &SharedSession, generation: u64) -> Result<bo
                         s.progress = Some(Progress { done, total: None });
                     });
                 })?;
-                let fixed_iters = iterations(*think_ms, rate);
+                let fixed_iters = iterations(rate);
                 if !update(session, generation, |s| {
                     s.core.fixed_iters[seat] = Some(fixed_iters);
                     s.progress = None;
                 }) {
                     return Ok(false);
                 }
-                (
-                    1.0,
-                    Some(fixed_iters),
-                    Duration::from_millis(10_000 + 5 * think_ms),
-                )
+                (Some(fixed_iters), FIXED_LIMIT)
             }
             // The limit of a "realtime" seat comes from the game's limits
             // when it plays; a replay (a retry: a takeback is refused for it)
             // only needs a generous one.
-            Mode::Realtime => (time_scale(*think_ms), None, Duration::from_secs(60)),
+            Mode::Realtime => (None, Duration::from_secs(60)),
         };
         plans.push(Plan {
             seat,
@@ -139,7 +131,7 @@ fn prepare(state: &State, session: &SharedSession, generation: u64) -> Result<bo
             },
             settings: BotSettings {
                 seed: bot_seed(setup.seed, seat, release),
-                time_scale: scale,
+                time_scale: 1.0,
                 fixed_iters,
                 show_stderr: false,
             },

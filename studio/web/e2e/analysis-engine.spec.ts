@@ -450,10 +450,10 @@ async function mockRules(page: Page, endsAt: number): Promise<MockedRules> {
 /** The saved game of four moves with playable cells on its frames, and the rules that replay a side line. */
 async function openSide(
   page: Page,
-  options: { analysis?: boolean; over?: boolean } = {},
+  options: { over?: boolean } = {},
 ): Promise<{ analysis: Awaited<ReturnType<typeof open>>; rules: MockedRules }> {
   const rules = await mockRules(page, options.over === false ? Infinity : 4);
-  await mockGames(page, options.analysis ?? true);
+  await mockGames(page, true);
   const view = recordView();
   view.frames = view.frames.map((f, index) => withPlayable(f as never, index < 4));
   await page.route(`**/api/history/${SAVED}/view`, (route) => route.fulfill({ json: view }));
@@ -698,11 +698,12 @@ test('Escape leaves a dialog alone, and the side line with it', async ({ page })
   await expect(sideLine(page)).toHaveCount(0);
 });
 
-test('a side line can be played without the engine: switched off, or a game without analysis', async ({
+test('a side line can be played with the engine switched off since the last visit', async ({
   page,
 }) => {
-  const { analysis, rules } = await openSide(page, { analysis: false });
-  await expect(panel(page)).toHaveCount(0);
+  await page.addInitScript("localStorage.setItem('studio.analysis.on', '0')");
+  const { analysis, rules } = await openSide(page);
+  await expect(lines(page)).toHaveCount(0);
   await playCell(page, 4, 4).click();
   await expect(gameMoves(page).nth(0)).toHaveAttribute('aria-current', 'true');
   await playCell(page, 0, 0).click();

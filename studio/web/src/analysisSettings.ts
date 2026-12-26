@@ -1,8 +1,9 @@
-/* The analysis board's remembered settings, in localStorage. Every access may fail (blocked
+/* The boards' remembered settings, in localStorage. Every access may fail (blocked
    storage, a full disk): a failed read gives the default, a failed write is forgotten. */
 
 export const KEY_ENGINE_ON = 'studio.analysis.on';
 export const KEY_HEAT = 'studio.analysis.heat';
+export const KEY_CHANCE = 'studio.board.chance';
 export const KEY_LINES = 'studio.analysis.lines';
 
 /** The part of `Storage` the settings use. */
@@ -23,6 +24,8 @@ function browserStorage(): SettingsStorage | null {
 export const DEFAULT_ENGINE_ON = true;
 /** The heat map is off unless the user turned it on. */
 export const DEFAULT_HEAT = false;
+/** The evaluation bar of a game whose frames have the chances of winning is on. */
+export const DEFAULT_CHANCE = true;
 /** One line, extendable to three. */
 export const LINE_COUNTS = [1, 3] as const;
 export type LineCount = (typeof LINE_COUNTS)[number];
@@ -58,6 +61,9 @@ export const readEngineOn = (storage?: SettingsStorage | null): boolean =>
 export const readHeat = (storage?: SettingsStorage | null): boolean =>
   readFlag(KEY_HEAT, DEFAULT_HEAT, storage);
 
+export const readChance = (storage?: SettingsStorage | null): boolean =>
+  readFlag(KEY_CHANCE, DEFAULT_CHANCE, storage);
+
 export function readLines(storage: SettingsStorage | null = browserStorage()): LineCount {
   const value = read(KEY_LINES, storage);
   return value === '3' ? 3 : value === '1' ? 1 : DEFAULT_LINES;
@@ -69,6 +75,10 @@ export function writeEngineOn(on: boolean, storage: SettingsStorage | null = bro
 
 export function writeHeat(on: boolean, storage: SettingsStorage | null = browserStorage()) {
   write(KEY_HEAT, on ? '1' : '0', storage);
+}
+
+export function writeChance(on: boolean, storage: SettingsStorage | null = browserStorage()) {
+  write(KEY_CHANCE, on ? '1' : '0', storage);
 }
 
 export function writeLines(count: LineCount, storage: SettingsStorage | null = browserStorage()) {

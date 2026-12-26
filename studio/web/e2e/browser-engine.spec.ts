@@ -97,8 +97,6 @@ test('against uttt-v001 in fixed mode: two moves, a takeback that replays the bo
   await open(page, '/#/game/uttt');
   await startGame(page, 'Human vs bot', async (dialog) => {
     await dialog.getByLabel('Release', { exact: true }).selectOption('uttt-v001');
-    // The smallest think time of the slider.
-    await dialog.getByLabel(/^Think time/).fill('0');
   });
   // The first game against a release measures its speed in this browser.
   await expect(page.getByRole('button', { name: 'play row 4 column 4' })).toBeVisible({
@@ -136,7 +134,6 @@ test('bot against bot in real time to the end, its playback, and the history kep
   await startGame(page, 'Bot vs bot', async (dialog) => {
     await dialog.getByLabel(/^X \(moves first\)/).selectOption('uttt-v001');
     await dialog.getByLabel('O', { exact: true }).selectOption('uttt-v002');
-    await dialog.getByLabel(/^Think time/).fill('0');
   });
   // A game between two bots stays in the Play tab with its playback when it is over.
   await expect(page.getByTestId('playback')).toBeVisible({ timeout: 180_000 });

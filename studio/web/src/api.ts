@@ -26,8 +26,7 @@ export interface GameSummary {
 export type BotMode = 'fixed' | 'realtime';
 
 export type SeatRequest =
-  | { kind: 'human'; name: string }
-  | { kind: 'bot'; release: string; think_ms: number; mode: BotMode };
+  { kind: 'human'; name: string } | { kind: 'bot'; release: string; mode: BotMode };
 
 export interface SessionRequest {
   game: string;
@@ -42,7 +41,6 @@ export type SeatInfo =
       kind: 'bot';
       name: string;
       release: string;
-      think_ms: number;
       mode: BotMode;
       fixed_iters: number | null;
     };

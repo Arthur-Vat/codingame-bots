@@ -7,14 +7,11 @@ import { DEFAULT_SEAT_NAMES, type SeatNames } from './sessionView';
 import {
   DEFAULT_INCREMENT_INDEX,
   DEFAULT_MINUTES_INDEX,
-  DEFAULT_THINK_INDEX,
   INCREMENTS,
   MINUTES,
   MODE_TITLES,
-  THINK_MS,
   BASELINE_GROUP,
   baselineLabel,
-  botThinkIndexes,
   clockSeed,
   defaultBot,
   defaultRelease,
@@ -25,9 +22,6 @@ import {
   orderReleases,
   releaseLabel,
   resolveSeed,
-  thinkLabel,
-  playsAtOwnSpeed,
-  OWN_SPEED_NOTE,
   type Mode,
   type SetupForm,
   type Side,
@@ -127,34 +121,6 @@ function ReleaseSelect({
   );
 }
 
-function ThinkSlider({
-  id,
-  label,
-  index,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  index: number;
-  onChange: (index: number) => void;
-}) {
-  return (
-    <>
-      <label htmlFor={id}>
-        {label} <output htmlFor={id}>{thinkLabel(THINK_MS[index] ?? 100)}</output>
-      </label>
-      <input
-        type="range"
-        id={id}
-        min={0}
-        max={THINK_MS.length - 1}
-        value={index}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
-    </>
-  );
-}
-
 /** The modal that sets a game up. It is mounted for one opening, so its fields start afresh. */
 export function SetupDialog({
   initialMode,
@@ -177,16 +143,10 @@ export function SetupDialog({
   // What was chosen in each mode stays while the menu is open and the mode is switched.
   const [mode, setMode] = useState<Mode>(() => offeredMode(humanPlay, initialMode));
   const [release, setRelease] = useState(() => kept.release ?? defaultBot(releases, baselines));
-  const [thinkIndex, setThinkIndex] = useState(kept.thinkIndex ?? DEFAULT_THINK_INDEX);
   const [xRelease, setXRelease] = useState(() => kept.xRelease ?? defaultBot(releases, baselines));
   const [oRelease, setORelease] = useState(
     () => kept.oRelease ?? defaultSecondBot(releases, baselines),
   );
-  // The think time of both bots, and the two of advanced mode.
-  const [botsThinkIndex, setBotsThinkIndex] = useState(kept.botsThinkIndex ?? DEFAULT_THINK_INDEX);
-  const [xThinkIndex, setXThinkIndex] = useState(DEFAULT_THINK_INDEX);
-  const [oThinkIndex, setOThinkIndex] = useState(DEFAULT_THINK_INDEX);
-  const [perBotEdited, setPerBotEdited] = useState(false);
   // The clock of each mode that has one.
   const [friendClock, setFriendClock] = useState<ClockIndexes>(kept.friendClock ?? DEFAULT_CLOCK);
   const [computerClock, setComputerClock] = useState<ClockIndexes>(
@@ -220,37 +180,19 @@ export function SetupDialog({
   const setClockIndexes = mode === 'friend' ? setFriendClock : setComputerClock;
   const minutes = MINUTES[clockIndexes.minutes] ?? 10;
   const incrementSeconds = INCREMENTS[clockIndexes.increment] ?? 0;
-  const think = (index: number) => THINK_MS[index] ?? 100;
 
   const pickMode = (picked: Mode) => {
     setMode(picked);
     onModeChange?.(picked);
   };
-  // Turning advanced mode on starts the two bots' times from the shared one, unless one of them
-  // was edited already: those times are kept.
-  const setAdvancedMode = (on: boolean) => {
-    if (on && !perBotEdited) {
-      setXThinkIndex(botsThinkIndex);
-      setOThinkIndex(botsThinkIndex);
-    }
-    setAdvanced(on);
-  };
-
   const start = async () => {
     let form: SetupForm;
     if (mode === 'friend') {
       form = { mode, minutes, incrementSeconds };
     } else if (mode === 'computer') {
-      form = { mode, release, thinkMs: think(thinkIndex), side, minutes, incrementSeconds };
+      form = { mode, release, side, minutes, incrementSeconds };
     } else {
-      const [xIndex, oIndex] = botThinkIndexes(advanced, botsThinkIndex, xThinkIndex, oThinkIndex);
-      form = {
-        mode,
-        xRelease,
-        oRelease,
-        xThinkMs: think(xIndex),
-        oThinkMs: think(oIndex),
-      };
+      form = { mode, xRelease, oRelease };
     }
     setBusy(true);
     setError(null);
@@ -259,8 +201,6 @@ export function SetupDialog({
       release,
       xRelease,
       oRelease,
-      thinkIndex,
-      botsThinkIndex,
       friendClock,
       computerClock,
       side,
@@ -368,17 +308,6 @@ export function SetupDialog({
                   <div className="side-cap">{sideCaption(side, seatNames)}</div>
                 </div>
               </div>
-              <div className="field">
-                <ThinkSlider
-                  id={id('think')}
-                  label="Think time"
-                  index={thinkIndex}
-                  onChange={setThinkIndex}
-                />
-                {playsAtOwnSpeed(game, release, baselines) && (
-                  <p className="hint own-speed">{OWN_SPEED_NOTE}</p>
-                )}
-              </div>
             </>
           )}
           {mode === 'bots' && !noBots && (
@@ -408,16 +337,6 @@ export function SetupDialog({
                 </div>
               </div>
               {releases.length > 1 && <p className="hint older">{OLDER_NOTE}</p>}
-              {!advanced && (
-                <div className="field">
-                  <ThinkSlider
-                    id={id('bots-think')}
-                    label="Think time"
-                    index={botsThinkIndex}
-                    onChange={setBotsThinkIndex}
-                  />
-                </div>
-              )}
             </>
           )}
           {timed && !noBots && (
@@ -461,37 +380,11 @@ export function SetupDialog({
               type="checkbox"
               id={id('advanced')}
               checked={advanced}
-              onChange={(event) => setAdvancedMode(event.target.checked)}
+              onChange={(event) => setAdvanced(event.target.checked)}
             />
           </label>
           {advanced && (
             <div className="adv">
-              {mode === 'bots' && !noBots && (
-                <div className="pair">
-                  <div className="field">
-                    <ThinkSlider
-                      id={id('x-think')}
-                      label={`${seatNames[0]} think`}
-                      index={xThinkIndex}
-                      onChange={(index) => {
-                        setXThinkIndex(index);
-                        setPerBotEdited(true);
-                      }}
-                    />
-                  </div>
-                  <div className="field">
-                    <ThinkSlider
-                      id={id('o-think')}
-                      label={`${seatNames[1]} think`}
-                      index={oThinkIndex}
-                      onChange={(index) => {
-                        setOThinkIndex(index);
-                        setPerBotEdited(true);
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
               <div className="field">
                 <label htmlFor={id('seed')}>Seed</label>
                 <input

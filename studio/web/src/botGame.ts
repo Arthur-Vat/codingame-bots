@@ -14,7 +14,8 @@ export function botsPlaying(session: Session): boolean {
 
 /**
  * The session as the page shows it. While two bots play, nothing of the game is shown: only its
- * first frame and the turns of its opening, no result. Every other session (another mode, a game
+ * first frame and the turns of its opening, no result, and nobody to move (the mark of the side to
+ * move would jump from one to the other several times a second). Every other session (another mode, a game
  * that is over or failed, one still compiling, measuring or rewinding) is given back as it is,
  * the same object.
  */
@@ -26,5 +27,6 @@ export function unplayedView(session: Session): Session {
     turns: session.turns.slice(0, session.opening_turns),
     result: null,
     human_moves: [],
+    to_act: [],
   };
 }

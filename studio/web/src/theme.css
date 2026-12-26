@@ -24,6 +24,9 @@
   /* The players' avatars, tinted by side: light, so that the pieces stand out in every theme. */
   --seat-0-tint: linear-gradient(160deg, #ffe1d6, #f2a48f);
   --seat-1-tint: linear-gradient(160deg, #e6f2ff, #9cc4f5);
+  /* The two sides of a game that names them, in the evaluation bar and between two bots. */
+  --side-0: #e4604a;
+  --side-1: #4c8df0;
   --good: #629924;
   --bad: #cc4b3a;
   --sq-light: #dee3e6;

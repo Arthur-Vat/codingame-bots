@@ -11,13 +11,15 @@ rust-version.workspace = true
 
 [dependencies]
 cg-arena.workspace = true
+# The evaluation of the positions (`chance`).
+ice-and-fire-bot-plan.workspace = true
+ice-and-fire-engine.workspace = true
 ice-and-fire-referee.workspace = true
 serde_json.workspace = true
 studio-game.workspace = true
 
 # Used by the tests only: they play whole games with the bots' policy.
 [dev-dependencies]
-ice-and-fire-engine.workspace = true
 ice-and-fire-policy.workspace = true
 
 [lints]

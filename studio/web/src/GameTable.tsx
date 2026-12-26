@@ -12,7 +12,6 @@ import { ExportIcon, FlagIcon, SaveIcon } from './Icons';
 import { SeatMark } from './Marks';
 import { timeUsed } from './play';
 import { moveRows, resultText, seatMark, statusText } from './sessionView';
-import { thinkLabel } from './setup';
 import { seatNamesFor, type SeatCardProps } from './games/registry';
 import { ownResult } from './announce';
 import { MoveText, moveTitle } from './MoveText';
@@ -52,11 +51,7 @@ export function PlayerStrip({
 }) {
   const info = session?.seats[seat];
   const name = info?.name ?? `Player ${seat + 1}`;
-  const sub = info
-    ? info.kind === 'bot'
-      ? thinkLabel(info.think_ms)
-      : seatMark(seat, seatNamesFor(gameId))
-    : '';
+  const sub = info ? seatMark(seat, seatNamesFor(gameId)) : '';
   const left = clocks?.remaining[seat] ?? null;
   // The side to move is marked, so that who plays shows without the game's card.
   const toMove = session !== null && session.status !== 'over' && session.to_act.includes(seat);
@@ -101,9 +96,6 @@ export function PlayerStrip({
           <PlayerName name={name} />
           {toMove && <span className="visually-hidden">, to move</span>}
           <small>
-            {info?.kind === 'bot' && (
-              <span className="card-only">{seatMark(seat, seatNamesFor(gameId))} · </span>
-            )}
             {sub}
             {session?.result?.winner === seat && <span className="card-only"> · winner</span>}
           </small>
@@ -177,6 +169,8 @@ interface MoveListProps {
   atLatest: boolean;
   /** The game's words for how a finished game ended, if it has any. */
   detail: string | null;
+  /** What to add to the words of its end, for a game that was not played here. */
+  endText?: (detail: string) => string;
   /** Whether the list is on screen: a list brought back keeps the shown move in view. */
   active?: boolean;
   onPick: (turn: number) => void;
@@ -191,6 +185,7 @@ export function MoveList({
   shownTurn,
   atLatest,
   detail,
+  endText = (text) => text,
   active = true,
   onPick,
 }: MoveListProps) {
@@ -254,7 +249,7 @@ export function MoveList({
       {result && (
         <Result
           headline={own === null ? result.headline : `${own} · ${result.headline}`}
-          detail={result.detail}
+          detail={endText(result.detail)}
         />
       )}
     </>
@@ -374,37 +369,39 @@ export function Controls({
 }
 
 /**
- * What to do after a game: play again with the same settings, choose new ones, and, when
- * `analysisHash` is given, open the game on the board after it, called `boardName`.
+ * What to do after a game: play again with the same settings (a game played here), choose new
+ * ones, and, when `link` is given, follow it: to the analysis board, or back to the history.
  */
 export function EndBlock({
   onRematch,
   onNewGame,
-  analysisHash,
-  boardName = 'Analysis board',
-  onOpenBoard,
+  link,
   disabled,
   testId = 'end-block',
 }: {
-  onRematch: () => void;
+  onRematch?: () => void;
   onNewGame: () => void;
-  analysisHash?: string;
-  boardName?: string;
-  onOpenBoard?: () => void;
+  link?: { hash: string; label: string; onOpen?: () => void };
   disabled: boolean;
   testId?: string;
 }) {
   return (
     <div className="after" data-testid={testId}>
-      <button className="btn" type="button" disabled={disabled} onClick={onRematch}>
-        Rematch
-      </button>
+      {onRematch !== undefined && (
+        <button className="btn" type="button" disabled={disabled} onClick={onRematch}>
+          Rematch
+        </button>
+      )}
       <button className="btn" type="button" disabled={disabled} onClick={onNewGame}>
         New game
       </button>
-      {analysisHash !== undefined && (
-        <a className="btn wide" href={analysisHash} onClick={onOpenBoard}>
-          {boardName}
+      {link !== undefined && (
+        <a
+          className={onRematch === undefined ? 'btn' : 'btn wide'}
+          href={link.hash}
+          onClick={link.onOpen}
+        >
+          {link.label}
         </a>
       )}
     </div>

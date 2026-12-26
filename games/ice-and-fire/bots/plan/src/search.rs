@@ -1326,7 +1326,7 @@ fn scaled(micros: f64) -> Duration {
 }
 
 /// The win chance that a score stands for.
-fn chance(score: i64) -> f64 {
+pub fn chance(score: i64) -> f64 {
     1.0 / (1.0 + (-score as f64 / 80.0).exp())
 }
 

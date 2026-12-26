@@ -17,8 +17,14 @@ import { mockAnalysis } from './analysisMock';
 
 const SAVED = 'uttt-1760000000-abcdef123456';
 
-async function mockSaved(page: Page, view: unknown = recordView(), analysis = false) {
-  await mockGames(page, analysis);
+/** The games, of which this one has an engine or not: without, there is no analysis board. */
+async function mockEngine(page: Page, engine = true) {
+  await mockGames(page, engine);
+  if (engine) await mockAnalysis(page);
+}
+
+async function mockSaved(page: Page, view: unknown = recordView(), engine = true) {
+  await mockEngine(page, engine);
   await page.route(`**/api/history/${SAVED}/view`, (route) => route.fulfill({ json: view }));
   await page.route(`**/api/history/${SAVED}`, (route) => route.fulfill({ json: record() }));
 }
@@ -46,7 +52,6 @@ function sessionOver(patch: Record<string, unknown> = {}) {
         kind: 'bot',
         name: 'uttt-v010',
         release: 'uttt-v010',
-        think_ms: 100,
         mode: 'realtime',
         fixed_iters: null,
       },
@@ -54,7 +59,6 @@ function sessionOver(patch: Record<string, unknown> = {}) {
         kind: 'bot',
         name: 'uttt-v009',
         release: 'uttt-v009',
-        think_ms: 100,
         mode: 'realtime',
         fixed_iters: null,
       },
@@ -100,11 +104,17 @@ test('a saved game starts at the first frame and steps with the buttons and the 
 
   await page.getByRole('button', { name: 'Next move' }).click();
   await expect(cell(page, 4, 4, 'X')).toBeVisible();
-  await expect(page.getByRole('button', { name: '4 4' })).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('button', { name: '4 4', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
 
   await page.keyboard.press('ArrowRight');
   await expect(cell(page, 4, 5, 'O')).toBeVisible();
-  await expect(page.getByRole('button', { name: '4 5' })).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('button', { name: '4 5', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
   await page.keyboard.press('ArrowLeft');
   await expect(cell(page, 4, 5, 'O')).toHaveCount(0);
 
@@ -150,7 +160,7 @@ test('the analysis board has its heading, no Rematch or New game, and a way back
 }) => {
   await mockSaved(page);
   await page.goto(`/#/game/uttt/analysis/saved/${SAVED}`);
-  await expect(page.getByRole('heading', { name: 'Replay' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Analysis board' })).toBeVisible();
   await expect(shown(page.getByRole('button', { name: 'Rematch' }))).toHaveCount(0);
   await expect(shown(page.getByRole('button', { name: 'New game' }))).toHaveCount(0);
   await expect(shown(page.getByTestId('analysis-actions'))).toHaveCount(0);
@@ -279,6 +289,44 @@ test('a game whose last answer was invalid shows the turns that replay', async (
   await expect(cell(page, 5, 3, 'X')).toBeVisible();
 });
 
+test('without an engine, a game of the history is replayed on the screen games are played on', async ({
+  page,
+}) => {
+  await mockSaved(
+    page,
+    recordView(
+      {
+        turns: [...gameTurns(3), answer(1, '0 0')],
+        end: { kind: 'invalid', seat: 1, reason: 'cell taken' },
+        winner: 0,
+      },
+      3,
+    ),
+    false,
+  );
+  await page.goto(`/#/game/uttt/analysis/saved/${SAVED}`);
+  await expect(page.getByTestId('replay-tab')).toBeVisible();
+  // The turns that replay, and a word of the one that does not.
+  const moves = shown(page.getByLabel('Moves', { exact: true }));
+  await expect(moves).toContainText('5 3');
+  await expect(moves).not.toContainText('0 0');
+  await expect(shown(page.getByTestId('result'))).toContainText('1–0 · X wins');
+  await expect(shown(page.getByTestId('result'))).toContainText('Invalid answer, not shown');
+  // It starts at its first position, and steps as any finished game does.
+  await expect(cell(page, 4, 4, 'X')).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(cell(page, 4, 4, 'X')).toBeVisible();
+  await page.keyboard.press('End');
+  await expect(cell(page, 5, 3, 'X')).toBeVisible();
+  // Where it comes from, and how each side played.
+  await page.getByRole('tab', { name: 'Options' }).filter({ visible: true }).click();
+  await expect(shown(page.getByText('Saved (arena match)'))).toBeVisible();
+  await expect(shown(page.getByText('uttt-v009, time × 2'))).toBeVisible();
+  // No engine, no other moves to try.
+  await expect(page.getByTestId('engine-panel')).toHaveCount(0);
+  await expect(shown(page.getByRole('button', { name: /^play row/ }))).toHaveCount(0);
+});
+
 test('a finished session stays in the Play tab, and is saved and exported there', async ({
   page,
 }) => {
@@ -296,7 +344,7 @@ test('a finished session stays in the Play tab, and is saved and exported there'
   // The game's facts are in the Options tab; the result, the end block and the buttons in Play.
   await showOptions(page);
   await expect(shown(page.getByText('Played here'))).toBeVisible();
-  await expect(page.getByText('uttt-v010, ≈ 100 ms').first()).toBeVisible();
+  await expect(shown(page.locator('.info').getByText('uttt-v010'))).toBeVisible();
   await page.getByRole('tab', { name: 'Play' }).click();
   await expect(page.getByTestId('result')).toContainText('0–1 · O wins');
   await expect(page.getByTestId('playback')).toBeVisible();
@@ -356,7 +404,7 @@ const HUMANS = [
 test('two bots that finish while watched stay on the page, with their playback', async ({
   page,
 }) => {
-  await mockGames(page);
+  await mockEngine(page);
   let current: Record<string, unknown> = sessionOver({
     status: 'bot_thinking',
     to_act: [1],
@@ -382,7 +430,7 @@ test('two bots that finish while watched stay on the page, with their playback',
   await page.keyboard.press('End');
   await expect(cell(page, 3, 7, 'O')).toBeVisible();
   // The way to the analysis board is offered once the game is over.
-  await expect(page.getByRole('link', { name: 'Replay', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Analysis board', exact: true })).toBeVisible();
   // Nothing moves the address later on either.
   await page.keyboard.press('Home');
   await expect(cell(page, 4, 4, 'X')).toHaveCount(0);
@@ -392,7 +440,7 @@ test('two bots that finish while watched stay on the page, with their playback',
 test('a finished game stays in the Play tab: three after-game actions, the keys and the bar work', async ({
   page,
 }) => {
-  await mockGames(page);
+  await mockEngine(page);
   await page.route('**/api/sessions/ab12', (route) => route.fulfill({ json: sessionOver() }));
   await page.goto('/#/game/uttt/ab12');
   await expect(page.getByTestId('end-block')).toBeVisible();
@@ -400,12 +448,12 @@ test('a finished game stays in the Play tab: three after-game actions, the keys 
   await expect(
     page.getByTestId('end-block').getByRole('button', { name: 'New game' }),
   ).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Replay', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Analysis board', exact: true })).toBeVisible();
   await expect(page.getByTestId('end-block').getByRole('button')).toHaveText([
     'Rematch',
     'New game',
   ]);
-  await expect(page.getByTestId('end-block').getByRole('link')).toHaveText('Replay');
+  await expect(page.getByTestId('end-block').getByRole('link')).toHaveText('Analysis board');
   await expect(page.getByTestId('playback')).toBeVisible();
   await expect(page.getByTestId('playback-slot')).toHaveCount(0);
   // The engine's panel lives on the analysis board, never on the Play tab.
@@ -424,7 +472,7 @@ test('a finished game stays in the Play tab: three after-game actions, the keys 
   await page.keyboard.press('ArrowLeft');
   await expect(cell(page, 3, 7, 'O')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '5 3' })).toHaveAttribute('aria-current', 'true');
-  await page.getByRole('button', { name: '4 5' }).click();
+  await page.getByRole('button', { name: '4 5', exact: true }).click();
   await expect(cell(page, 4, 5, 'O')).toBeVisible();
   await expect(cell(page, 5, 3, 'X')).toHaveCount(0);
 
@@ -468,7 +516,7 @@ test('a finished game opens on the frame that was pinned when it ended', async (
 test('a game against a person ends with the end block and the Analysis board link', async ({
   page,
 }) => {
-  await mockGames(page);
+  await mockEngine(page);
   const f = frame([[4, 4, 0]], 0, [5, 3]);
   await page.route('**/api/sessions/ab12', (route) =>
     route.fulfill({
@@ -482,22 +530,21 @@ test('a game against a person ends with the end block and the Analysis board lin
   );
   await page.goto('/#/game/uttt/ab12');
   await expect(page.getByTestId('end-block')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Replay', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Analysis board', exact: true })).toBeVisible();
   await expect(page.getByTestId('result')).toContainText('1–0 · X wins');
   await expect(page.getByTestId('playback')).toBeVisible();
   await expect(page).toHaveURL(/#\/game\/uttt\/ab12$/);
 });
 
 // The board stays where it is when the game ends (the playback bar takes the room kept for it), and
-// the analysis board has it in one place, with the engine's panel, bar and chart or without. The
-// Play tab, laid out as chess apps do (the players' strips above and below the board, one panel
-// right of it), has the board elsewhere than the analysis board.
-for (const analysis of [false, true]) {
-  test(`the board keeps its place: running game and finished game, analysis boards${analysis ? ' with the engine' : ''}`, async ({
+// the analysis board has it in one place. The Play tab, laid out as chess apps do (the players'
+// strips above and below the board, one panel right of it), has the board elsewhere than the
+// analysis board. Without an engine every game has the Play tab's screen, the board in its place.
+for (const engine of [false, true]) {
+  test(`the board keeps its place: running game, finished game, ${engine ? 'analysis boards' : 'replays'}`, async ({
     page,
   }) => {
-    await mockSaved(page, recordView(), analysis);
-    if (analysis) await mockAnalysis(page);
+    await mockSaved(page, recordView(), engine);
     let current: Record<string, unknown> = sessionOver({
       seats: HUMANS,
       status: 'waiting_human',
@@ -516,8 +563,12 @@ for (const analysis of [false, true]) {
     expect(await slotBox(page)).toEqual(running);
 
     await page.goto(`/#/game/uttt/analysis/saved/${SAVED}`);
-    await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
+    await expect(shown(page.getByRole('button', { name: 'First move' }))).toBeVisible();
     const board = await slotBox(page);
+    if (!engine) {
+      expect(board).toEqual(running);
+      return;
+    }
 
     // The analysis board of the game just played, too.
     await mockSessionView(page);
@@ -527,12 +578,14 @@ for (const analysis of [false, true]) {
   });
 }
 
-test('the analysis board fits the window, with the playback bar and a table as tall as the board, and so does a finished game', async ({
+test('the analysis board fits the window, with the playback bar and a side as tall as the board, and so does a finished game', async ({
   page,
 }) => {
   await mockSaved(page);
   await page.route('**/api/sessions/ab12', (route) => route.fulfill({ json: sessionOver() }));
   await mockSessionView(page);
+  // With the engine on, its lines and its chart come below, and the page may scroll to them.
+  await page.addInitScript("localStorage.setItem('studio.analysis.on', '0')");
   const pages = [
     { name: 'analysis board', hash: `/#/game/uttt/analysis/saved/${SAVED}` },
     { name: 'analysis board of a game just played', hash: '/#/game/uttt/analysis/session/ab12' },
@@ -552,8 +605,8 @@ test('the analysis board fits the window, with the playback bar and a table as t
       expect(fit.scroll, name).toBeLessThanOrEqual(fit.inner);
       const bar = await shown(page.getByTestId('playback')).boundingBox();
       expect(bar!.y + bar!.height, name).toBeLessThanOrEqual(viewport.height);
-      // The analysis board's table is as tall as the squares; the Play tab's panel is as tall as
-      // the players' strips and the board between them.
+      // The analysis board's engine and table are together as tall as the squares; the Play tab's
+      // panel is as tall as the players' strips and the board between them.
       const play = where === 'finished game';
       const top = await shown(
         play ? page.getByTestId('player-1') : page.locator('.uttt-board'),
@@ -562,7 +615,8 @@ test('the analysis board fits the window, with the playback bar and a table as t
         play ? page.getByTestId('player-0') : page.locator('.uttt-board'),
       ).boundingBox();
       const table = await shown(page.locator(play ? '.side-right' : '.panel.table')).boundingBox();
-      expect(Math.abs(table!.y - top!.y), name).toBeLessThanOrEqual(1);
+      const first = play ? table : await shown(page.getByTestId('engine-panel')).boundingBox();
+      expect(Math.abs(first!.y - top!.y), name).toBeLessThanOrEqual(1);
       expect(
         Math.abs(table!.y + table!.height - (bottom!.y + bottom!.height)),
         name,
@@ -617,7 +671,7 @@ const tabLink = (page: Page, name: 'Play' | 'History') =>
 const HUMAN_GAME = { seats: HUMANS };
 
 test('the end block of a finished game leads to its analysis board and back', async ({ page }) => {
-  await mockGames(page);
+  await mockEngine(page);
   await page.route('**/api/sessions/ab12', (route) =>
     route.fulfill({ json: sessionOver(HUMAN_GAME) }),
   );
@@ -627,15 +681,15 @@ test('the end block of a finished game leads to its analysis board and back', as
   // Rematch, New game, Analysis board, in that order, for every mode.
   const block = page.getByTestId('end-block');
   await expect(block.getByRole('button')).toHaveText(['Rematch', 'New game']);
-  await expect(block.getByRole('link')).toHaveText(['Replay']);
+  await expect(block.getByRole('link')).toHaveText(['Analysis board']);
   await expect(block.getByRole('link')).toHaveAttribute(
     'href',
     '#/game/uttt/analysis/session/ab12',
   );
-  await block.getByRole('link', { name: 'Replay' }).click();
+  await block.getByRole('link', { name: 'Analysis board' }).click();
 
   await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/session\/ab12$/);
-  await expect(page.getByRole('heading', { name: 'Replay' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Analysis board' })).toBeVisible();
   await expect(shown(page.getByText('Played here'))).toBeVisible();
   await expect(page.getByRole('button', { name: 'Last move' })).toBeDisabled();
   await expect(tabLink(page, 'Play')).toHaveAttribute('aria-current', 'page');
@@ -649,8 +703,43 @@ test('the end block of a finished game leads to its analysis board and back', as
   await expect(tabLink(page, 'Play')).toHaveAttribute('aria-current', 'page');
 });
 
+test('the analysis board opens where the game was looked at, one of the history at its start', async ({
+  page,
+}) => {
+  await mockSaved(page);
+  await page.route('**/api/sessions/ab12', (route) =>
+    route.fulfill({ json: sessionOver(HUMAN_GAME) }),
+  );
+  await mockSessionView(page);
+  await page.goto('/#/game/uttt/ab12');
+  const slider = shown(page.getByRole('slider', { name: 'Position in the game' }));
+  await expect(slider).toHaveValue('4');
+  await page.getByRole('button', { name: 'Previous move' }).click();
+  await expect(slider).toHaveValue('3');
+  await page.getByTestId('end-block').getByRole('link', { name: 'Analysis board' }).click();
+  await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/session\/ab12$/);
+  await expect(page.getByRole('heading', { name: 'Analysis board' })).toBeVisible();
+  await expect(slider).toHaveValue('3');
+  await page.goto(`/#/game/uttt/analysis/saved/${SAVED}`);
+  await expect(slider).toHaveValue('0');
+});
+
+test('a replay says when the list of games did not load, and tries again', async ({ page }) => {
+  await mockSaved(page, recordView(), false);
+  let down = true;
+  await page.route('**/api/games', (route) =>
+    down ? route.fulfill({ status: 500, json: { error: 'broken' } }) : route.fallback(),
+  );
+  await page.goto(`/#/game/uttt/analysis/saved/${SAVED}`);
+  await expect(shown(page.getByRole('alert'))).toContainText('The game could not be loaded');
+  down = false;
+  await shown(page.getByRole('button', { name: 'Try again' })).click();
+  await expect(page.getByTestId('replay-tab')).toBeVisible();
+  await expect(shown(page.getByLabel('Moves', { exact: true }))).toContainText('5 3');
+});
+
 test('a game just played is saved and exported from its analysis board', async ({ page }) => {
-  await mockGames(page);
+  await mockEngine(page);
   await page.route('**/api/sessions/ab12', (route) => route.fulfill({ json: sessionOver() }));
   await mockSessionView(page);
   let saves = 0;
@@ -672,7 +761,7 @@ test('a game just played is saved and exported from its analysis board', async (
 /** A page where the finished game `ab12` of two people can be replayed; the requests to start a game are collected. */
 async function mockRematch(page: Page): Promise<Record<string, unknown>[]> {
   const created: Record<string, unknown>[] = [];
-  await mockGames(page);
+  await mockEngine(page);
   await page.route('**/api/sessions/ab12', (route) =>
     route.request().method() === 'DELETE'
       ? route.fulfill({ status: 204, body: '' })
@@ -715,7 +804,7 @@ test('Rematch on the analysis board starts a game in the Play tab, as the end bl
   const other = await page.context().newPage();
   const createdThere = await mockRematch(other);
   await other.goto('/#/game/uttt/ab12');
-  await other.getByTestId('end-block').getByRole('link', { name: 'Replay' }).click();
+  await other.getByTestId('end-block').getByRole('link', { name: 'Analysis board' }).click();
   await expect(other).toHaveURL(/#\/game\/uttt\/analysis\/session\/ab12$/);
   await shown(other.getByTestId('analysis-actions'))
     .getByRole('button', { name: 'Rematch' })
@@ -739,7 +828,7 @@ test('New game on the analysis board opens the setup menu with the mode just pla
     (route) => route.fulfill({ json: [] }),
   );
   await page.goto('/#/game/uttt/ab12');
-  await page.getByTestId('end-block').getByRole('link', { name: 'Replay' }).click();
+  await page.getByTestId('end-block').getByRole('link', { name: 'Analysis board' }).click();
   await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/session\/ab12$/);
 
   await shown(page.getByTestId('analysis-actions'))
@@ -764,7 +853,7 @@ test('New game on the analysis board opens the setup menu with the mode just pla
 test('a game the Play tab does not hold has no Rematch or New game on its analysis board', async ({
   page,
 }) => {
-  await mockGames(page);
+  await mockEngine(page);
   await page.route('**/api/sessions/ab12', (route) => route.fulfill({ json: sessionOver() }));
   await mockSessionView(page);
   // Straight to the address (a reload, a pasted link): the Play tab shows no game.
@@ -779,7 +868,7 @@ test('a game the Play tab does not hold has no Rematch or New game on its analys
 });
 
 test('the analysis board of a game still being played shows no moves', async ({ page }) => {
-  await mockGames(page);
+  await mockEngine(page);
   await page.route('**/api/sessions/ab12', (route) =>
     route.fulfill({
       json: sessionOver({
@@ -815,7 +904,7 @@ test('the analysis board of a game still being played shows no moves', async ({ 
 test('the analysis board of an unknown session shows the error and the way back', async ({
   page,
 }) => {
-  await mockGames(page);
+  await mockEngine(page);
   await page.route('**/api/sessions/nope', (route) =>
     route.fulfill({ status: 404, json: { error: 'no session "nope"' } }),
   );

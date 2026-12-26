@@ -52,8 +52,8 @@ fn request(body: serde_json::Value) -> CreateRequest {
 
 #[test]
 fn a_think_time_becomes_iterations() {
-    assert_eq!(iterations(100, 12.5), 1250);
-    assert_eq!(iterations(10, 0.0001), 1);
+    assert_eq!(iterations(12.5), 1250);
+    assert_eq!(iterations(0.0001), 1);
     assert_eq!(median(&mut [3.0, 1.0, 2.0]), 2.0);
     assert_eq!(median(&mut [4.0, 1.0, 2.0, 3.0]), 2.5);
     assert_eq!(median(&mut []), 0.0);
@@ -68,7 +68,7 @@ fn a_request_is_validated_with_the_servers_messages() {
         .map(|_| ())
         .unwrap_err()
     };
-    let bot = json!({"kind": "bot", "release": "uttt-v001", "think_ms": 100, "mode": "fixed"});
+    let bot = json!({"kind": "bot", "release": "uttt-v001", "mode": "fixed"});
     let human = json!({"kind": "human"});
     assert_eq!(
         request::validate(
@@ -99,19 +99,13 @@ fn a_request_is_validated_with_the_servers_messages() {
     );
     assert_eq!(
         check(
-            json!({"game": "uttt", "seed": 1, "seats": [human, {"kind": "bot", "release": "nope", "think_ms": 100, "mode": "fixed"}]})
+            json!({"game": "uttt", "seed": 1, "seats": [human, {"kind": "bot", "release": "nope", "mode": "fixed"}]})
         ),
         "unknown release \"nope\""
     );
     assert_eq!(
         check(
-            json!({"game": "uttt", "seed": 1, "seats": [human, {"kind": "bot", "release": "uttt-v001", "think_ms": 5, "mode": "fixed"}]})
-        ),
-        "think_ms must be a number from 10 to 10000"
-    );
-    assert_eq!(
-        check(
-            json!({"game": "uttt", "seed": 1, "seats": [human, {"kind": "bot", "release": "uttt-v001", "think_ms": 100}]})
+            json!({"game": "uttt", "seed": 1, "seats": [human, {"kind": "bot", "release": "uttt-v001"}]})
         ),
         "mode must be \"fixed\" or \"realtime\""
     );
@@ -132,8 +126,7 @@ fn a_request_is_validated_with_the_servers_messages() {
 #[test]
 fn a_human_seat_is_refused_in_a_game_without_human_play() {
     let releases = || vec!["ice-and-fire-v001".to_string()];
-    let bot =
-        json!({"kind": "bot", "release": "ice-and-fire-v001", "think_ms": 100, "mode": "fixed"});
+    let bot = json!({"kind": "bot", "release": "ice-and-fire-v001", "mode": "fixed"});
     let human = json!({"kind": "human"});
     for seats in [
         json!([human, bot]),
@@ -150,7 +143,7 @@ fn a_human_seat_is_refused_in_a_game_without_human_play() {
     let body = json!({"game": "ice-and-fire", "seed": 1, "seats": [bot, bot]});
     let new = request::validate(request(body), true, false, &[], releases).unwrap();
     assert_eq!(new.seats[0].name(), "ice-and-fire-v001");
-    let unknown = json!({"kind": "bot", "release": "nope", "think_ms": 100, "mode": "fixed"});
+    let unknown = json!({"kind": "bot", "release": "nope", "mode": "fixed"});
     let body = json!({"game": "ice-and-fire", "seed": 1, "seats": [bot, unknown]});
     assert_eq!(
         request::validate(request(body), true, false, &[], releases).unwrap_err(),
@@ -167,8 +160,7 @@ fn a_human_seat_is_refused_in_a_game_without_human_play() {
 #[test]
 fn a_seat_may_name_a_baseline_bot_and_nothing_else() {
     let baselines = ["ice-and-fire-bronze".to_string()];
-    let seat =
-        |name: &str| json!({"kind": "bot", "release": name, "think_ms": 100, "mode": "fixed"});
+    let seat = |name: &str| json!({"kind": "bot", "release": name, "mode": "fixed"});
     let check = |names: [&str; 2]| {
         let body =
             json!({"game": "ice-and-fire", "seed": 1, "seats": [seat(names[0]), seat(names[1])]});
@@ -282,19 +274,19 @@ fn a_bot_seat_has_a_time_limit() {
     let seats = [
         SeatConfig::Bot {
             release: "uttt-v001".to_string(),
-            think_ms: 100,
             mode: Mode::Fixed,
         },
         SeatConfig::Bot {
             release: "uttt-v001".to_string(),
-            think_ms: 200,
             mode: Mode::Realtime,
         },
     ];
     let state = GameState::new(game.as_ref(), 5, 0, seats);
     let (live, _) = state.position(game.as_ref());
     assert_eq!(state.limit_for(0, &live).as_millis(), 10_500);
-    assert!(state.limit_for(1, &live).as_millis() > 50);
+    // CodinGame's own limit for the first turn, and a little for the machine.
+    let codingame = live.time_limit(1).as_millis();
+    assert_eq!(state.limit_for(1, &live).as_millis(), codingame + 50);
     assert_eq!(state.bot_answers(), 0);
 }
 

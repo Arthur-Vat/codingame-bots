@@ -22,7 +22,6 @@ const SESSION = {
       kind: 'bot',
       name: 'uttt-v003',
       release: 'uttt-v003',
-      think_ms: 100,
       mode: 'fixed',
       fixed_iters: 1000,
     },
@@ -101,7 +100,6 @@ test('playing the computer sends a human seat and a fixed bot seat', async ({ pa
   await expect(dialog.getByRole('button', { name: 'Start' })).toBeFocused();
   await expect(dialog.getByLabel('Release', { exact: true })).toHaveValue('uttt-v003');
   await expect(dialog.getByText('uttt-v003 (latest)')).toBeAttached();
-  await expect(dialog.getByText('≈ 100 ms')).toBeVisible();
   await dialog.getByRole('button', { name: 'Start' }).click();
 
   await expect(page).toHaveURL(/#\/game\/uttt\/ab12$/);
@@ -110,7 +108,7 @@ test('playing the computer sends a human seat and a fixed bot seat', async ({ pa
     opening_plies: 0,
     seats: [
       { kind: 'human', name: 'You' },
-      { kind: 'bot', release: 'uttt-v003', think_ms: 100, mode: 'fixed' },
+      { kind: 'bot', release: 'uttt-v003', mode: 'fixed' },
     ],
   });
   expect(typeof (body as { seed: unknown }).seed).toBe('number');

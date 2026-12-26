@@ -53,6 +53,8 @@ export interface RendererProps {
   heat?: Map<string, number> | null;
   /** A move to outline, for the one hovered in a list of top moves. */
   highlight?: [number, number] | null;
+  /** The evaluation bar, for a game in `chances` to draw against the right edge of its cells. */
+  edge?: ReactNode;
 }
 
 function Uttt({ frame, onAction, ...rest }: RendererProps) {
@@ -93,6 +95,14 @@ export const freeTurns = byId({
 export const renderers: Record<string, ComponentType<RendererProps>> = byId({
   uttt: Uttt,
   'ice-and-fire': IceAndFire,
+});
+
+/**
+ * The first seat's chance of winning in a position, from 0 to 1, as the game's frames have it, or
+ * null. Optional: only a game with an entry has an evaluation bar beside its board.
+ */
+export const chances: Record<string, (frame: unknown) => number | null> = byId({
+  'ice-and-fire': (frame: unknown) => asIceAndFireFrame(frame)?.chance ?? null,
 });
 
 /** What the shell gives a game's stats for one seat, drawn in that player's strip. */
