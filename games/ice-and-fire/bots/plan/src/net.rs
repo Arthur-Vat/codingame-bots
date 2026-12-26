@@ -807,8 +807,8 @@ fn points(
 /// bitboards `new`, and the points by which its guess must be out of the
 /// bounds to stand for the score. Both follow from the cells that changed
 /// hands since all the networks were asked, and from the turn: 95 guesses in a
-/// hundred are within 6 points when next to nothing changed since, and within
-/// 45 when more than 40 cells did, which no fixed margin tells apart (E225).
+/// hundred are within 18 points when none did, and within 76 when more than 20
+/// did, which no fixed margin tells apart (E225).
 fn trust(last: &Lasts, new: &[Bits; PLANES], index: usize, turn: f32) -> (f32, i64) {
     if last.gaps[index] == 0.0 {
         return (0.0, (UNSURE * (5.0 + 0.55 * turn)) as i64);
@@ -824,7 +824,8 @@ fn trust(last: &Lasts, new: &[Bits; PLANES], index: usize, turn: f32) -> (f32, i
 }
 
 /// What multiplies the mean miss of a guess in [`trust`]: as many points are
-/// lost to wrong answers as with the margin of [`sure`], for fewer questions.
+/// lost to wrong answers as with the margin of [`sure`], for fewer questions, when
+/// the wide network counts 1.
 const UNSURE: f32 = 2.6;
 
 /// How much the wide network counts in the mean, where the others count 1.

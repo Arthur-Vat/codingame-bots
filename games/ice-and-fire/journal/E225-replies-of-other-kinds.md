@@ -408,6 +408,27 @@ c2 and w4 are level with l2w (+49.4 [+42.8, +56.0]). The large network alone is 
 
 They play v053 next, 5,000 pairs each.
 
+## The margin with the new weights
+
+The table of the margin's section counts the cells where any of the 51 bitboards changed; the bot counts those that changed hands, of which a few change many bitboards. By these, 95 errors in a hundred are within (24 games at 150 tries a turn, 480,000 scores a bot):
+
+| Bot | 0 to 2 cells | 3-5 | 6-10 | 11-20 | more |
+|---|---|---|---|---|---|
+| l2w, the large network counting twice | 25 | 43 | 54 | 62 | 76 |
+| s64, a first network of 64 units | 27 | 48 | 59 | 60 | 77 |
+| s32, of 32 units | 30 | 55 | 71 | 71 | 96 |
+
+The margin was fitted with the large network counting once. Counting twice, and with a smaller first network, the guesses miss by more for the same margin:
+
+| `UNSURE` | l2w: asked, points lost a score | s64 | s32 |
+|---|---|---|---|
+| 1.8 | 32.8%, 0.053 | 33.0%, 0.064 | 32.7%, 0.091 |
+| 2.6, today's | 36.8%, 0.034 | 37.0%, 0.043 | 36.6%, 0.063 |
+| 3.5 | 41.2%, 0.021 | 41.5%, 0.028 | 41.0%, 0.043 |
+| 5 | 48.0%, 0.011 | 48.7%, 0.016 | 48.0%, 0.023 |
+
+Whether fewer wrong answers are worth more questions is for games to say: **c2a4** (c2a below, at 4) and **s3a5** (s3a, at 4.5) are ready to play.
+
 ## Cheaper scores in the opponent's searches
 
 Counted over 24 games at 600 climbs a turn, of the large network's 590,000 answers a third (192,000) go to the opponent's climbs, which only look for replies: our plans are then scored against these replies in full. There, a guess whose margin is at most `LOOSE` points now stands for the score:
