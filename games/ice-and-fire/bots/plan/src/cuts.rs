@@ -16,6 +16,9 @@ use ice_and_fire_tactics::cut::{cuts_and_gold, Cut};
 
 /// Slots of the cache, one entry each.
 const SLOTS: usize = 1 << 11;
+/// The most cuts asked for. That many are kept whatever the number asked: the
+/// best 3 are the first 3 of the best 8.
+const MOST: usize = 8;
 
 type Key = [[u64; 3]; 12];
 type Entry = (Key, [i64; 2], Vec<Cut>);
@@ -28,7 +31,8 @@ thread_local! {
 /// the same answer, from the cache when a position with the same key was
 /// searched.
 pub fn cuts(state: &State, max_len: usize, limit: usize) -> Vec<Cut> {
-    let key = key(state, max_len, limit);
+    debug_assert!(limit <= MOST);
+    let key = key(state, max_len);
     let hash = key.as_flattened().iter().fold(0u64, |hash, word| {
         (hash.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95)
     });
@@ -36,20 +40,21 @@ pub fn cuts(state: &State, max_len: usize, limit: usize) -> Vec<Cut> {
     let gold = state.gold(state.to_act());
     let hit = CACHE.with(|c| match &c.borrow()[slot] {
         Some((k, [from, to], found)) if *k == key && (*from..*to).contains(&gold) => {
-            Some(found.clone())
+            Some(found.iter().take(limit).cloned().collect())
         }
         _ => None,
     });
     if let Some(found) = hit {
         return found;
     }
-    let (found, golds) = cuts_and_gold(state, max_len, limit);
+    let (mut found, golds) = cuts_and_gold(state, max_len, MOST);
     CACHE.with(|c| c.borrow_mut()[slot] = Some((key, golds, found.clone())));
+    found.truncate(limit);
     found
 }
 
 /// What the finder's answer depends on, but for the gold.
-fn key(state: &State, max_len: usize, limit: usize) -> Key {
+fn key(state: &State, max_len: usize) -> Key {
     let me = state.to_act();
     let opp = 1 - me;
     let theirs = state.owned(opp);
@@ -72,7 +77,7 @@ fn key(state: &State, max_len: usize, limit: usize) -> Key {
         ((active.neighbours() & zone).and_not(own)).words(),
         stranded.words(),
         (state.map().valid & zone).words(),
-        [owed as u64, code, (max_len << 32 | limit) as u64],
+        [owed as u64, code, max_len as u64],
     ]
 }
 

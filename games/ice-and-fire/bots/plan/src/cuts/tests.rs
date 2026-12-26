@@ -30,7 +30,7 @@ fn the_cache_answers_as_the_finder() {
                         "seed {seed}, {gold} gold"
                     );
                     asked += 1;
-                    keys.insert(key(&next, length, limit));
+                    keys.insert(key(&next, length));
                     found += expected.len();
                 }
             }
