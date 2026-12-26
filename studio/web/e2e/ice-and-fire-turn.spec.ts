@@ -201,7 +201,7 @@ for (const [name, use] of [
       await expect(actions(page)).toHaveCount(1);
       await expect(actions(page).first()).toContainText(`(${x}, ${y})`);
       await expect(targets).toHaveCount(0);
-      await expect(unit).toHaveAttribute('style', `transform: translate(${x}px, ${y}px);`);
+      await expect(unit).toHaveAttribute('style', `--at-x: ${x}px; --at-y: ${y}px;`);
 
       // A press without a move is still a click.
       await page.getByRole('button', { name: 'Undo the last action' }).click();
@@ -340,6 +340,44 @@ test('Escape gives up a drag, with the button still down', async ({ page }) => {
   await expect(map(page).locator('.target')).toHaveCount(0);
   await expect(actions(page)).toHaveCount(0);
   await expect(choices(page, 2, 2)).toHaveCount(0);
+});
+
+test('the actions of a turn stay on the board as it ends', async ({ page }) => {
+  test.setTimeout(120_000);
+  await twoHumans(page);
+  const turn = (side: string) =>
+    page.locator('.turn-panel h3', { hasText: `Your turn as ${side}` });
+  // From the second turn on, the board also has the actions of the turn before.
+  for (const [side, x, y, next] of [
+    ['Red', 1, 0, 'Blue'],
+    ['Blue', 10, 11, 'Red'],
+    ['Red', 0, 1, 'Blue'],
+    ['Blue', 11, 10, 'Red'],
+  ] as const) {
+    await train(page, 1, x, y);
+    await expect(actions(page)).toHaveCount(1);
+    // The training's own fade is over.
+    await page.waitForTimeout(400);
+    await page.evaluate(`{
+      const map = document.querySelector('.iaf-svg');
+      const count = () => map.querySelectorAll('.units .unit').length;
+      const ended = { units: count(), fewest: count(), faded: 0 };
+      window.ended = ended;
+      const seen = new MutationObserver(() => { ended.fewest = Math.min(ended.fewest, count()); });
+      seen.observe(map, { childList: true, subtree: true });
+      map.addEventListener('animationstart', (event) => {
+        if (event.target.closest('.units .unit') !== null) ended.faded += 1;
+      });
+    }`);
+    await page.getByRole('button', { name: 'End turn' }).click();
+    await expect(turn(next), `${side}'s turn has ended`).toBeAttached();
+    await page.waitForTimeout(300);
+    const ended = await page.evaluate<{ units: number; fewest: number; faded: number }>(
+      'window.ended',
+    );
+    expect(ended.units, side).toBeGreaterThan(0);
+    expect(ended, side).toEqual({ units: ended.units, fewest: ended.units, faded: 0 });
+  }
 });
 
 test('End turn stays where it is as actions come', async ({ page }) => {

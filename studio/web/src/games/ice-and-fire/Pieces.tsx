@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { doomNote, kindName, seatName, type Building, type Marks, type Point } from './view';
 import { pieceUrl, sideName } from './themes';
 import type { Level, Seat, Unit } from './view';
@@ -10,6 +11,10 @@ const CROSS_PATH = 'M.3 .3L.7 .7M.7 .3L.3 .7';
 export function Piece({ href }: { href: string }) {
   return <image href={href} x={0} y={0} width={1} height={1} />;
 }
+
+/** Where a unit stands, or is held: board.css places it there, and may glide it. */
+export const standingAt = ([x, y]: Point): CSSProperties =>
+  ({ '--at-x': `${x}px`, '--at-y': `${y}px` }) as CSSProperties;
 
 export const unitUrl = (theme: string, { owner, level }: Pick<Unit, 'owner' | 'level'>): string =>
   pieceUrl(theme, `unit-${sideName(owner)}-${level}`);
@@ -64,7 +69,7 @@ export function UnitMark({
   return (
     <g
       className={`unit ${side(owner)}${doomed ? ' doomed' : ''}${state === '' ? '' : ` ${state}`}`}
-      style={{ transform: `translate(${at[0]}px, ${at[1]}px)` }}
+      style={standingAt(at)}
     >
       <title>{`${seatName(owner)} unit level ${level} at ${x},${y}${doomed ? `, ${doomNote(unit)}` : ''}`}</title>
       <Piece href={unitUrl(theme, unit)} />

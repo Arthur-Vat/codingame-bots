@@ -314,3 +314,69 @@ test('every drawing is asked for once, however far the game goes', async ({ page
   expect(asked.slice(count)).toEqual([]);
   expect(asked.filter((url, i) => asked.indexOf(url) < i)).toEqual([]);
 });
+
+test('a streak grows once, when its unit moves, and not again as other units do', async ({
+  page,
+}) => {
+  await openRecord(page);
+  await expect(caption(page)).toHaveText('Start');
+  // The streaks that start to grow though the position before had them.
+  await page.evaluate(`{
+    const titles = () => [...document.querySelectorAll('.move title')].map((t) => t.textContent);
+    window.streaks = { had: [], grown: 0, again: [], keep: () => (window.streaks.had = titles()) };
+    document.addEventListener('animationstart', (event) => {
+      if (event.animationName !== 'iaf-trail') return;
+      const title = event.target.closest('.move').querySelector('title').textContent;
+      window.streaks.grown += 1;
+      if (window.streaks.had.includes(title)) window.streaks.again.push(title);
+    });
+  }`);
+  const step = async (key: string) => {
+    await page.evaluate('window.streaks.keep()');
+    await page.keyboard.press(key);
+    // An animation starts in the frame after the change.
+    await page.evaluate(
+      'new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 30))))',
+    );
+  };
+  const last = Number(await slider(page).getAttribute('max'));
+  for (let i = 0; i < last; i++) await step('ArrowRight');
+  for (let i = 0; i < 15; i++) await step('ArrowLeft');
+  // A jump shows its streaks at once, and the step after it leaves them alone.
+  for (const share of [0.3, 0.8, 0.5, 0.9]) {
+    await slider(page).fill(String(Math.round(last * share)));
+    await step('ArrowRight');
+    await step('ArrowRight');
+  }
+  expect(await page.evaluate('window.streaks.again')).toEqual([]);
+  expect(await page.evaluate<number>('window.streaks.grown')).toBeGreaterThan(5);
+});
+
+test('nothing on the board is animated through a layer of its own', async ({ page }) => {
+  await openRecord(page);
+  await expect(caption(page)).toHaveText('Start');
+  // A browser puts an element whose transform or opacity is animated on its own layer: the pieces
+  // that stay in place, drawn over it, then look blurred until the movement ends (board.css).
+  await page.evaluate(`{
+    window.animated = new Set();
+    for (const type of ['transitionrun', 'animationstart'])
+      document.addEventListener(type, () => {
+        for (const { effect, animationName } of document.getAnimations()) {
+          if (effect.target.closest('.iaf-svg') === null) continue;
+          if (animationName !== undefined) window.animated.add(animationName);
+          for (const frame of effect.getKeyframes())
+            for (const name of Object.keys(frame)) window.animated.add(name);
+        }
+      });
+  }`);
+  const last = Number(await slider(page).getAttribute('max'));
+  for (let i = 0; i < Math.min(last, 60); i++) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(40);
+  }
+  const animated = await page.evaluate<string[]>('[...window.animated]');
+  // Units glide, streaks grow, and what comes and goes fades.
+  expect(animated).toEqual(expect.arrayContaining(['--at-x', '--at-y', 'iaf-trail', 'iaf-come']));
+  for (const name of ['transform', 'translate', 'scale', 'rotate', 'opacity', 'filter'])
+    expect(animated).not.toContain(name);
+});

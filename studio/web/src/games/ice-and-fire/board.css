@@ -133,9 +133,31 @@
   stroke-linecap: round;
 }
 
-/* A unit on a cut-off cell: it stays, and still blocks, until its owner's next turn. */
-.unit.doomed {
-  opacity: 0.45;
+/* What moves and fades on the board goes through these, never through `transform` or `opacity`
+   themselves: a browser puts what it animates on a layer of its own, and what is drawn over it on
+   others, where the pieces that stay in place look blurred until the movement ends. */
+@property --at-x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --at-y {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --seen {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+@property --grown {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
 }
 
 /* From a position to the next, units glide from cell to cell (`GLIDE_MS` in glide.ts), and what
@@ -146,9 +168,17 @@
 }
 
 .unit {
+  transform: translate(var(--at-x), var(--at-y));
+  opacity: var(--seen);
   transition:
-    transform var(--glide) var(--glide-ease),
-    opacity 120ms linear;
+    --at-x var(--glide) var(--glide-ease),
+    --at-y var(--glide) var(--glide-ease),
+    --seen 120ms linear;
+}
+
+/* A unit on a cut-off cell: it stays, and still blocks, until its owner's next turn. */
+.unit.doomed {
+  --seen: 0.45;
 }
 
 .still .unit,
@@ -158,13 +188,16 @@
 }
 
 .fresh {
+  opacity: var(--seen);
   animation: iaf-come var(--glide) linear backwards;
 }
 
 /* Seen only while they fade, so never where motion is reduced. */
 .was,
 .gone {
-  opacity: 0;
+  --seen: 0;
+
+  opacity: var(--seen);
   pointer-events: none;
 }
 
@@ -179,19 +212,19 @@
 
 @keyframes iaf-come {
   from {
-    opacity: 0;
+    --seen: 0;
   }
 }
 
 @keyframes iaf-go {
   from {
-    opacity: 1;
+    --seen: 1;
   }
 }
 
 @keyframes iaf-drop {
   from {
-    transform: scale(1.18);
+    --grown: 1.18;
   }
 }
 
@@ -230,27 +263,25 @@
   stroke-width: 0.09px;
 }
 
-/* The streaks of the units that moved, under the pieces. The newest grows behind its unit. */
+/* The streaks of the units that moved, under the pieces. A new one grows behind its unit. */
 .move {
-  transition: opacity var(--glide) linear;
+  opacity: var(--seen);
+  transition: --seen var(--glide) linear;
 }
 
 .move.earlier {
-  opacity: 0.55;
+  --seen: 0.55;
 }
 
-.move rect {
+.move.new rect {
+  transform: scaleX(var(--grown));
   transform-origin: -0.2px 0;
   animation: iaf-trail var(--glide) var(--glide-ease) backwards;
 }
 
-.still .move rect {
-  animation: none;
-}
-
 @keyframes iaf-trail {
   from {
-    transform: scaleX(0.17);
+    --grown: 0.17;
   }
 }
 
@@ -332,11 +363,13 @@
 .shade {
   fill: rgb(16, 20, 28);
   fill-opacity: 0.3;
+  opacity: var(--seen);
   pointer-events: none;
   animation: iaf-come 130ms linear backwards;
 }
 
 .target {
+  opacity: var(--seen);
   pointer-events: none;
   animation: iaf-come 130ms linear backwards;
 }
@@ -365,36 +398,42 @@
 
 /* The unit under the pointer, over the map. */
 .lifted-unit {
+  transform: translate(var(--at-x), var(--at-y));
   pointer-events: none;
 }
 
 .lifted-unit.home {
-  transition: transform var(--glide) var(--glide-ease);
+  transition:
+    --at-x var(--glide) var(--glide-ease),
+    --at-y var(--glide) var(--glide-ease);
 }
 
 .lift {
+  --grown: 1.18;
+
   transform-box: fill-box;
   transform-origin: center;
-  transform: scale(1.18);
+  transform: scale(var(--grown));
   filter: drop-shadow(0 0.14px 0.1px rgba(0, 0, 0, 0.4));
-  transition: transform 120ms ease-out;
+  transition: --grown 120ms ease-out;
 }
 
 /* Larger than the finger that hides it. */
 .touch .lift {
-  transform: scale(1.7);
+  --grown: 1.7;
 }
 
 .home .lift {
-  transform: none;
+  --grown: 1;
 }
 
 /* Its place meanwhile. */
 .unit.lifted {
-  opacity: 0.3;
+  --seen: 0.3;
 }
 
 .unit.dropped image {
+  transform: scale(var(--grown));
   transform-box: fill-box;
   transform-origin: center;
   animation: iaf-drop 130ms ease-out;

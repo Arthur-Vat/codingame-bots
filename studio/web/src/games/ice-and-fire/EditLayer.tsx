@@ -1,6 +1,6 @@
 import { isSame } from './drag';
 import type { Drag } from './useDrag';
-import { Piece, unitUrl } from './Pieces';
+import { Piece, standingAt, unitUrl } from './Pieces';
 import { changedCells, type Picker, type PickerOption } from './turn';
 import { SIZE, type IceAndFireFrame, type Point, type Seat } from './view';
 
@@ -130,13 +130,13 @@ export function Lifted({
 }) {
   const unit = frame.units.find((u) => u.id === drag.id);
   if (unit === undefined) return null;
-  const [x, y] = drag.home
+  const [x, y]: Point = drag.home
     ? [unit.x, unit.y]
     : [drag.at[0] - 0.5, drag.at[1] - (drag.touch ? 1.05 : 0.62)];
   return (
     <g
       className={`lifted-unit${drag.home ? ' home' : ''}${drag.touch ? ' touch' : ''}`}
-      style={{ transform: `translate(${x}px, ${y}px)` }}
+      style={standingAt([x, y])}
     >
       <g className="lift">
         <Piece href={unitUrl(theme, unit)} />

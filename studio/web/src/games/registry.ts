@@ -2,7 +2,7 @@ import { createElement, type ComponentType, type ReactNode } from 'react';
 import IceAndFireBoard from './ice-and-fire/Board';
 import { uncheckedTurnPositions } from './ice-and-fire/steps';
 import { listLines as iceAndFireLines } from './ice-and-fire/turn';
-import { FreeTurn, TurnPanel, useEditProps } from './ice-and-fire/Editor';
+import { FreeTurn, TurnPanel, useShown } from './ice-and-fire/Editor';
 import {
   asIceAndFireFrame,
   emptyFrame as iceAndFireEmptyFrame,
@@ -70,17 +70,9 @@ function Uttt({ frame, onAction, ...rest }: RendererProps) {
 
 /** The board shows the position; on a human's turn it takes the turn editor's input (`freeTurns`). */
 function IceAndFire({ frame, interactive, ...rest }: RendererProps) {
-  const editing = useEditProps();
-  const checked = asIceAndFireFrame(frame);
-  if (interactive && editing !== null) {
-    return createElement(IceAndFireBoard, {
-      ...rest,
-      frame: editing.frame,
-      edit: editing.edit,
-      interactive,
-    });
-  }
-  return checked ? createElement(IceAndFireBoard, { frame: checked, interactive, ...rest }) : null;
+  const shown = useShown(frame, interactive);
+  if (shown.frame === null) return null;
+  return createElement(IceAndFireBoard, { ...rest, ...shown, frame: shown.frame, interactive });
 }
 
 /**
