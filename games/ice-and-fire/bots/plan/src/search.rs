@@ -752,6 +752,7 @@ impl Search {
             ..self.limit
         };
         let mut theirs = Search::new(opponent, true, limit);
+        net::THEIRS.with(|on| on.set(true));
         let plan = theirs.climb(next, &[], &[], true);
         let mut banned: Vec<u64> = plan.first.into_iter().collect();
         out.push(plan.commands);
@@ -767,6 +768,7 @@ impl Search {
             let Some(first) = plan.first else { break };
             banned.push(first);
         }
+        net::THEIRS.with(|on| on.set(false));
         out.retain(|commands| !commands.is_empty());
         out
     }

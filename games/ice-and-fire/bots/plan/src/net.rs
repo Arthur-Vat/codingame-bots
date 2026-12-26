@@ -414,6 +414,7 @@ thread_local! {
         let mut reader = packed();
         (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
     };
+    pub static THEIRS: Cell<bool> = const { Cell::new(false) };
     static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);
     static CHANGES: RefCell<Changes> = const { RefCell::new([[(0, 0); PLANES * CELLS]; 2]) };
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
@@ -781,7 +782,7 @@ fn points(
                 sum += net.output(&mut last.others[index], changes, seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
                 let guess = points(means[index] + last.gaps[index]);
-                if enough(guess, knob!("sure")) {
+                if enough(guess, margin()) {
                     return (guess, false);
                 }
             }
@@ -805,10 +806,18 @@ pub fn score(state: &State, seat: usize) -> i64 {
     score_between(state, seat, i64::MIN, i64::MAX).0
 }
 
+fn margin() -> i64 {
+    if THEIRS.with(Cell::get) {
+        knob!("theirs")
+    } else {
+        knob!("sure")
+    }
+}
+
 /// Whether the first network's guess `value` is far enough out of `low` and
 /// `high` to stand for the score.
 pub fn settles(value: i64, low: i64, high: i64) -> bool {
-    settles_by(knob!("sure"), value, low, high)
+    settles_by(margin(), value, low, high)
 }
 
 /// Whether `value` is out of `low` and `high` by `sure` points or more.

@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 22] = [
+pub const ALL: [(&str, &[i64]); 23] = [
     ("time", &[100, 140]),
     ("rounds", &[2, 1, 3]),
     ("start", &[1, 0]),
@@ -24,6 +24,7 @@ pub const ALL: [(&str, &[i64]); 22] = [
     ("hand_until", &[8, 5, 11]),
     ("hand_late", &[25, 12, 40]),
     ("sure", &[20, 12, 30]),
+    ("theirs", &[20, 0, -99999]),
     ("far", &[20, 10, 40]),
     ("memory", &[20, 14, 30]),
     ("reply_climbs", &[2, 1, 3]),
