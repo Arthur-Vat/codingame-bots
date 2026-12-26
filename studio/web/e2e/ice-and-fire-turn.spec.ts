@@ -485,13 +485,23 @@ test.describe('on a phone, a long turn', () => {
     }
     const count = await actions(page).count();
     expect(count).toBeGreaterThanOrEqual(5);
+    // They are one row, which slides sideways.
+    const tops = await actions(page).evaluateAll((items) =>
+      items.map((item) => Math.round(item.getBoundingClientRect().top)),
+    );
+    expect(new Set(tops).size).toBe(1);
     const inView = () =>
       actions(page)
         .last()
         .evaluate((item) => {
           const own = item.getBoundingClientRect();
           const list = item.parentElement!.getBoundingClientRect();
-          return own.top >= list.top - 1 && own.bottom <= list.bottom + 1;
+          return (
+            own.top >= list.top - 1 &&
+            own.bottom <= list.bottom + 1 &&
+            own.left >= list.left - 1 &&
+            own.right <= list.right + 1
+          );
         });
     await expect.poll(inView).toBe(true);
     // And while a cell's choices take part of the room.
@@ -644,26 +654,4 @@ test('a turn without any action takes a second press of End turn, never a window
   await end.click();
   await end.click();
   await expect(blue).toBeAttached();
-});
-
-test.describe('on a phone, the actions of a turn', () => {
-  test.use(PHONE);
-
-  test('are one row that slides sideways', async ({ page }) => {
-    test.setTimeout(120_000);
-    await twoHumans(page);
-    await train(page, 1, 1, 0);
-    await train(page, 1, 0, 1);
-    await endBoth(page);
-    await cell(page, 1, 0).click();
-    await cell(page, 2, 0).click();
-    await cell(page, 0, 1).click();
-    await cell(page, 0, 2).click();
-    await train(page, 1, 1, 0);
-    await expect(actions(page)).toHaveCount(3);
-    const tops = await actions(page).evaluateAll((items) =>
-      items.map((item) => Math.round(item.getBoundingClientRect().top)),
-    );
-    expect(new Set(tops).size).toBe(1);
-  });
 });
