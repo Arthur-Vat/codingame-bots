@@ -506,6 +506,8 @@ Tried and left out:
 | Flood the larger side of a joint from its far end in the formula's cut (7% of the time) | 0 to +0.9% |
 | Keep the walk that finds the joints, by land | +5.5% |
 | Walk once the cut finder's chains that take the same cells and end on the same one | 1% of the chains, not written |
+| After a plan, leave out the opponent's actions that lost by 15 points or more after the nearest plan before, away from what differs: 12 tries instead of 21 in its first step | -1.7% |
+| Compile the file in one piece instead of the compiler's 16 | nothing |
 | Rank the tries by the reply asked first, and ask the others for the most promising alone (5% fewer scores, the same choice) | none |
 
 **Played** (runs 51878888105 and 51880782014, 3,000 pairs each over v052; timeouts: 2 of uc, 1 of v052):
@@ -555,6 +557,19 @@ Teaching them by four other networks adds nothing. **Played** until turn 8 in s2
 | e5 | as e4, and half of the hand-made formula instead of 80% | +47.3 [+38.6, +56.0] |
 
 They bring nothing, for 24,000 characters: dropped, and the longer trainings stopped (run 51886065309). It is the third time in this experiment that what tells results better does not play better, after the formula and the cut to come.
+
+## Which turns gain from more time
+
+Each side draws the time of its turns, by phase (run 51886145183, 78,417 games of the bot of the settings' study, before "Less time for the same search"):
+
+| Turns | Time | Elo |
+|---|---|---|
+| 1 | a tenth | +4.5 ± 3.5 |
+| 2 to 6 | 4 times | +8.8 ± 3.5 |
+| **7 to 14** | **1.4 times** | **+30.6 ± 3.5** |
+| 15 on | 1.4 times | +14.8 ± 3.5 |
+
+40% more time in all turns is worth about 50, and most of it is made in turns 7 to 14, where the front lines meet. What the first turns leave unused is worth little there: four times the time brings less than 9.
 
 ## The time left over in the first turns
 
