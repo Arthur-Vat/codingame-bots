@@ -243,7 +243,7 @@ Line 1 of the same batch (**g1**, the 48 million positions of runs 51714087674 a
 | k1: zi, and the margin that follows the turn (below) | +13.2 [+6.6, +19.8] |
 | two4: bf0 then g2 | +12.4 [+5.9, +19.0] |
 
-g2 brings some 12 over bf0 (the five bots that hold bf0 and the new small network average +15.0 ± 2.9), more than its loss on z3's games foretold. Two large networks give it all back in time. The margin shows no gain and no loss.
+g2 brings some 12 over bf0 (the five bots that hold bf0 and the new small network average +15.0 ± 2.9), more than its loss on z3's games foretold. With g1 in its place (**g1a**, run 51931354039, 5,000 pairs, one timeout of ours): **+27.6 [+21.0, +34.2]**, the same. Two large networks give it all back in time. The margin shows no gain and no loss.
 
 ## Games of its own bot
 
