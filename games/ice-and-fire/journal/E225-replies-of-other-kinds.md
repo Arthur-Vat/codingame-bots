@@ -311,3 +311,31 @@ The networks are better than when its share was set (80% of a point's weight up 
 | hh | 105, 40 | +26.2 [+19.6, +32.8] |
 
 The present share is as good as any: left.
+
+## Going on from a trained network
+
+Two of the networks of the batches above, beside o2, over v053 (run 51942181348, 5,000 pairs each; timeouts: one of t2f, two of n1f):
+
+| Variant | Large network | Elo over ice-and-fire-v053 [95%] |
+|---|---|---|
+| **t2f** | g1, trained on for 40,000 steps, taught by bf0, g1 and g2 (run 51931148255, line 2) | **+39.6 [+33.1, +46.2]** |
+| n1f | 256 units on the games of z3's bot alone (run 51925197696, line 1) | +29.7 [+23.1, +36.3] |
+
+On the session's machine, 3,000 steps from g1 at a rate of 0.001 on ten parts of the same games, without teachers and in eight minutes of one core, judge as well as t2f's 40,000. Networks that go on from the same one can also be averaged weight by weight: the mean judges as the mean of their outputs does, at no cost in time (-0.0042 ± 0.0003 for the two, against -0.0028 and -0.0039 alone).
+
+## A network that learns which plan wins
+
+The measure of "which plan wins" can also be a goal. With `--duels 0.3 --duel 3` (branch `claude/ice-and-fire-e225-fits`), 30% of a step's positions come by two, the first positions of a game won and of a game lost from the same start, and the loss of telling them apart is added to the others.
+
+**The judge had to be mended first.** The first tries were judged on seed 990001's 4,953 starts, where the pairs seemed to harm (+0.0020 ± 0.0019 over the control): too few starts. The ten parts of run 51932261716 have 140,911, but half of the games begin from CodinGame's positions, the same file for every run: two starts in three are on a map that the training has seen, where every network that learned from them looks better than it is (n1f's: -0.0042 against -0.0027 elsewhere). `SKIP=DATA` now leaves those maps out of `plans`.
+
+Four trainings of 3,000 steps from g1 or o2, on ten parts of run 51918889224, on maps they never saw, against the control (differences ± twice their standard error, both runs' games in the two columns):
+
+| Training | Games of run 51932261716 (45,221 starts) | The other parts of run 51918889224 (32,276 starts) |
+|---|---|---|
+| Pairs, 30% of the positions, weight 3 | -0.0017 | **-0.0015 ± 0.0008** |
+| Pairs, 50% of the positions, weight 10 | +0.0010 | +0.0004 ± 0.0015 |
+
+(The first column is the difference of two measures against g1, each ± 0.0009.) **The small network gains most:** 4,000 steps from o2 with pairs take it from +0.0088 ± 0.0007 to +0.0040 ± 0.0008 of the mean of the two. That mean gains 0.0020 ± 0.0003 from it, and 0.0027 ± 0.0004 with twice the weight for the large network.
+
+Two bots play v053: **dbg**, both networks trained on pairs, and **dbh**, the same with the large one counting twice and margins a third wider. Five trainings on the 80 parts of both runs (`e225-pairs.txt`, run 51944530237) follow.
