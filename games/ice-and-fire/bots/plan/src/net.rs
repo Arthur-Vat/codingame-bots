@@ -105,7 +105,7 @@ const FINE: f32 = 1024.0;
 /// The pairs of the second layer that count in the wide network's output, then
 /// in the others': the training brings the rest, of [`DENSE`], to next to
 /// nothing (E224).
-const KEPT: [usize; 2] = [8, 12];
+const KEPT: [usize; 2] = [12, 12];
 /// What each number of [`globals`] is divided by.
 #[rustfmt::skip]
 const PER: [f32; GLOBALS] = [20.0, 20.0, 10.0, 10.0, 10.0, 1.0, 1.0, 50.0, 50.0, 20.0, 20.0];
