@@ -334,15 +334,52 @@ At 2.5 and 5 ms, all but none, and 2 then 2, are level. In 4% of the turns the f
 
 **The plans that the short games compare are nearly the same:** at the median the second differs from the first by one command exchanged, and in 40 to 50% of the turns both others do.
 
-Under test in games, over v052, from h1: f3 and f5 (each plan compared differs from the better ones by 3, or 5, commands of one or the other), r2 (random removals, and up to 400 climbs instead of 56), c4 (4 cuts then 4).
+**Played** (run 51870040072, 3,000 pairs each over v052; timeouts: f5 1, r2 2, v052 1 against r2), from h1 but for i3:
 
-**What a greedy climb cannot see, from the code** (the owner asked for a theoretical look first, 2026-12-26). Not measured yet, in the order to try:
+| Bot | What changes | Elo over v052 [95%] |
+|---|---|---|
+| i3 | the small first network above (128 units, 48 pairs) | +42.6 [+34.0, +51.3] |
+| c4 | 4 cuts at the first step, then 4 | +33.2 [+24.6, +41.9] |
+| f3 | each plan compared differs from the better ones by 3 commands or more | +30.0 [+21.4, +38.6] |
+| r2 | random removals, up to 400 climbs instead of 56 | +28.1 [+19.4, +36.8] |
+| f5 | as f3, by 5 commands | +24.8 [+16.1, +33.6] |
+
+h1 had +38.2 and +37.5 over v052. None of the four changes of the search gains; f5 and r2 are behind. i3 is level with h6 and h8.
+
+**What a greedy climb cannot see, from the code** (the owner asked for a theoretical look first, 2026-12-26). All five were then measured (below); none gains.
 
 1. *The actions offered were chosen with the hand-made evaluation.* No training on our own cells (E045), only the mine spots farthest from the enemy (E141), only towers that lower a threat (E026), each training at the lowest level that may enter. Each was judged before the networks (E218); what is never offered can never be found, however good the climb.
 2. *Gold is a budget, and the climb takes the largest gain first, whatever it costs.* A gain of 12 for 30 gold comes before two of 8 for 10 gold each. The known remedy for a greedy choice under a budget is to run it also by gain per cost and keep the better. Never tried here: E127's splits forced the spending, E109 ordered it by a table. Climbs that charge each gold spent a price, another at each restart, would also give plans that differ more to the short games.
 3. *Two actions that gain only together* are found only when offered as one (cuts, a step and a tower). A step that lets another unit of ours take the cell left is not offered.
 4. *Climbs that meet again.* The next action depends only on the state, the replies and the last gains, so a climb that reaches a state seen with the same replies mostly ends at the same end: of about 40 plans a turn, 31 ends differ. Such a climb can stop there.
 5. *The last step of every climb tries all that is left* to show that nothing gains: with about 27 tries a climb and 28 to 42 actions at the root, most tries go there. After a mend, only the actions near what changed need trying again.
+
+**Measured,** each way with 12 ms and the same replies, against those replies, then against replies searched afresh; caches warmed, ways in random order. First on the 75 positions:
+
+| Offered besides today's actions | Known replies | Fresh replies |
+|---|---|---|
+| trainings on our own cells | -2.8 ± 2.7 | |
+| all our mine spots | -0.2 ± 0.5 | |
+| towers without the filter | -1.9 ± 2.4 | |
+| one level higher than needed | -1.5 ± 2.3 | |
+| a step, then a training on the cell left | +0.2 ± 1.7 | -3.3 ± 3.2 |
+| all of them | -2.8 ± 3.7 | |
+
+Then on 582 positions, from turn 6 of 24 recorded games of h1:
+
+| Way | Known replies | Fresh replies |
+|---|---|---|
+| Random removals | -0.2 ± 0.8 | +0.8 ± 1.0 |
+| Climbs that charge each gold spent 0.5, 1 and -0.5 points | -0.1 ± 0.7 | -0.1 ± 1.0 |
+| The same with 0.5 and 1 | 0.0 ± 0.6 | +1.0 ± 1.0 |
+| Both | -0.3 ± 0.9 | +0.4 ± 1.0 |
+| A climb that meets a state already explored stops | +0.2 ± 0.7 | -0.3 ± 0.9 |
+| The last step leaves out the actions whose last gain is below -40 | -3.5 ± 1.3 | -3.4 ± 1.5 |
+| The same below -10 | -5.7 ± 1.5 | -4.0 ± 1.7 |
+| Each step looks at all the actions, not only those that may beat the best so far | -1.3 ± 1.2 | +0.5 ± 1.5 |
+| Each step takes the first action that gains half of the best last gain | -1.3 ± 1.0 | -0.6 ± 1.4 |
+
+The +2.0 of the random removals on 75 positions was luck. 43% of a turn's tries are in the last steps of climbs and 13% follow a position already met, but neither is waste: an action that lost 40 points early in a climb often gains later. The climb is at a local best; more is to be had from what scores the plans than from how they are climbed.
 
 **Two networks of 512 units that see both sides** (run 51831245585) ran out of their time at 88,000 of 110,000 steps and left nothing; not run again, since 1,024 units of one side tell little more than 256 of both.
 
@@ -360,6 +397,36 @@ The networks tell results better without it (i3's pair: 0.4503 and 0.4504 withou
 | 128 units (i3's), its first layer | 0.971 | 0.883 |
 
 So the first layer holds the formula, and the layers after it lose half of what tells two plans apart. Such an output takes 107 weights on i3's first network, in place of some 2,500 characters and part of 7 to 9% of the time. It could then be fitted on something better than the formula.
+
+**Written as a bot** (j1, i3 with such an output in place of the formula): fitted on what i3's own searches ask, 243,573 scores, one set of weights until turn 8 and one after. Within a turn it tells 95% of the formula's variance at turns 1 to 8, 87% at 9 to 15 and 72% later, and is off by 7.8 points once at its share of 25%. The bot is 1,831 characters shorter and takes the same time (-3% to +1%).
+
+## What the networks do not see
+
+**A network judges a position without playing on.** On the first positions of n0 and n40 (66,795 with a result, 38,073 and 28,722), the score of the generator's search tells much beyond i3's two networks. The loss of the results is over that of the networks alone, each fitted on one file and measured on the other:
+
+| Told besides the networks' mean | n0 to n40 | n40 to n0 |
+|---|---|---|
+| the score of a whole search | -0.0205 ± 0.0023 | -0.0205 ± 0.0019 |
+| the side to act climbs once, no reply (30 scores) | -0.0056 ± 0.0019 | -0.0046 ± 0.0017 |
+| the best of passing and its 3 best cuts, by the networks (4 scores) | -0.0029 ± 0.0013 | -0.0034 ± 0.0013 |
+| **the worth of its best cut, by a formula (under 1 µs)** | -0.0026 ± 0.0008 | -0.0020 ± 0.0007 |
+| the other side's best cut, after its income | -0.0002 ± 0.0002 | +0.0001 ± 0.0003 |
+| land reached first, room to move, room to train | -0.0002 to +0.0001 | |
+| the hand-made formula | -0.0004 ± 0.0003 | -0.0004 ± 0.0002 |
+
+(The climb and the 3 cuts on half of the positions.) What separates our networks is 0.001 to 0.005, so most of what is left to gain is in what the next turns bring, not in the board as it stands. The search's score differs from what the networks lead to expect by 36 points (standard deviation): the climb of the side to act tells 20% of that, the rest is in the replies.
+
+**The best cut to come:** cuts of at most 3 trainings that the side to act can pay for, worth 36 points for the root of the cells cut off less 1.5 a gold. Asked again by what the networks think of each cut, by a cost for each cut, by the units, the buildings and the income, the formula tells no more (-0.0025 to -0.0030). Nor does a small layer or trees that also read the 11 numbers (-0.0018 to -0.0033): adding it to the score is enough, and no network has to be trained again.
+
+| Bot, from i3 | When the cut is looked for | Time at equal tries |
+|---|---|---|
+| m2 | always, by the cut finder | +74% |
+| m1 | when both networks are asked, by the cut finder | +24% |
+| m4 | when it can change what the first network settles, by a search of its own, 4 times faster | +22% |
+| m7 | as m4, at most 2 trainings | +4 to +14% |
+| m5 | when both networks are asked, by the same search | +6 to +9% |
+
+In games over v052: m1 and m2 with p0, pc, pj, pn, i3 and j1 (run 51871910553), then m4, m5 and m7.
 
 ## The losses of v052 on CodinGame
 
