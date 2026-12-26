@@ -10,7 +10,7 @@ fn forget() {
     LASTS.with(|lasts| {
         lasts.borrow_mut().fill(Lasts::NONE);
     });
-    SCORES.with(|scores| scores.borrow_mut().fill((0, 0, false)));
+    SCORES.with(|scores| scores.borrow_mut().clear());
 }
 
 fn points(state: &State) -> i64 {

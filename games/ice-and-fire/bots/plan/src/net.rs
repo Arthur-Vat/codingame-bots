@@ -367,8 +367,41 @@ type Changes = [[(u8, u8); PLANES * CELLS]; 2];
 /// last for the others.
 const PLACES: usize = MEMORY_CAP + 1;
 
-/// The slots of [`SCORES`], a power of two.
+/// Scores remembered by 64 bits that stand for what they depend on, one entry
+/// a slot: 32 of these bits, and the score with, as its last bit, whether it is
+/// whole. In 8 bytes, so that the processor's cache holds a table (E224).
+pub struct Known(Vec<(u32, i32)>);
+
+/// The slots of a table, a power of two.
 const SLOTS: usize = 1 << 14;
+
+impl Known {
+    pub fn new() -> Known {
+        Known(vec![(0, 0); SLOTS])
+    }
+
+    /// Forgets all.
+    pub fn clear(&mut self) {
+        self.0.fill((0, 0));
+    }
+
+    /// The slot of `key`, and all its bits folded into 32.
+    fn place(key: u64) -> (usize, u32) {
+        (key as usize % SLOTS, (key ^ (key >> 32)) as u32)
+    }
+
+    /// The score of `key` and whether it is whole, if it is known.
+    pub fn get(&self, key: u64) -> Option<(i64, bool)> {
+        let (slot, check) = Known::place(key);
+        let (known, value) = self.0[slot];
+        (known == check).then_some((i64::from(value >> 1), value & 1 != 0))
+    }
+
+    pub fn set(&mut self, key: u64, (value, whole): (i64, bool)) {
+        let (slot, check) = Known::place(key);
+        self.0[slot] = (check, (value as i32) << 1 | i32::from(whole));
+    }
+}
 
 thread_local! {
     static NET: (Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
@@ -380,7 +413,7 @@ thread_local! {
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
     /// Scores by the [`mark`] of the position, one entry a slot, and whether
     /// all the networks were asked.
-    static SCORES: RefCell<Vec<(u64, i64, bool)>> = RefCell::new(vec![(0, 0, false); SLOTS]);
+    static SCORES: RefCell<Known> = RefCell::new(Known::new());
 }
 
 /// Decodes the weights (30 to 60 ms), for the first turn's time.
@@ -397,7 +430,7 @@ pub fn start() {
             .iter_mut()
             .for_each(|last| last.gaps = [0.0; NETS])
     });
-    SCORES.with(|scores| scores.borrow_mut().fill((0, 0, false)));
+    SCORES.with(|scores| scores.borrow_mut().clear());
     follow(usize::MAX);
 }
 
@@ -793,10 +826,9 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     #[cfg(feature = "analysis")]
     crate::search::playouts::see(state);
     let key = mark(&eval_words(state, seat));
-    let slot = (key as usize) & (SLOTS - 1);
-    let (k, value, whole) = SCORES.with(|scores| scores.borrow()[slot]);
-    if k == key && (whole || settles(value, low, high)) {
-        return (value, whole);
+    let known = SCORES.with(|scores| scores.borrow().get(key));
+    if let Some(score) = known.filter(|&(value, whole)| whole || settles(value, low, high)) {
+        return score;
     }
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
@@ -823,7 +855,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
         settles_by(sure, ours(points), low, high)
     });
     let value = ours(points);
-    SCORES.with(|scores| scores.borrow_mut()[slot] = (key, value, whole));
+    SCORES.with(|scores| scores.borrow_mut().set(key, (value, whole)));
     (value, whole)
 }
 

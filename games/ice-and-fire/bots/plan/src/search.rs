@@ -235,15 +235,12 @@ struct Search {
     salt: u64,
 }
 
-/// The slots of [`RATINGS`], a power of two.
-const RATED: usize = 1 << 14;
-
 thread_local! {
     /// The scores of our plans after a reply, by the plan's end and the reply:
     /// 7 in 10 of those asked are known, and playing a reply again to find its
     /// score by the position took an eighth of the time (E222). With each,
     /// whether it is exact ([`net::score_between`]).
-    static RATINGS: RefCell<Vec<(u64, i64, bool)>> = RefCell::new(vec![(0, 0, false); RATED]);
+    static RATINGS: RefCell<net::Known> = RefCell::new(net::Known::new());
     /// The searches of this turn so far.
     static SEARCHES: Cell<u64> = const { Cell::new(0) };
 }
@@ -506,17 +503,19 @@ impl Search {
                     }
                 }
             }
-            let key = (plan ^ reply.hash).wrapping_mul(0x9e37_79b9_7f4a_7c15);
-            let slot = (key >> 32) as usize % RATED;
-            let (known, mut value, whole) = RATINGS.with(|ratings| ratings.borrow()[slot]);
-            if known != key || !(whole || net::settles(value, bound, worst)) {
+            let key = (plan ^ reply.hash)
+                .wrapping_mul(0x9e37_79b9_7f4a_7c15)
+                .rotate_left(32);
+            let known = RATINGS.with(|ratings| ratings.borrow().get(key));
+            let known = known.filter(|&(value, whole)| whole || net::settles(value, bound, worst));
+            let (value, _) = known.unwrap_or_else(|| {
                 net::follow(index);
                 let turn = turn.get_or_insert_with(|| after_turn(end));
                 let after = then_reply(turn, &reply.commands);
-                let whole;
-                (value, whole) = net::score_between(&after, self.me, bound, worst);
-                RATINGS.with(|ratings| ratings.borrow_mut()[slot] = (key, value, whole));
-            }
+                let score = net::score_between(&after, self.me, bound, worst);
+                RATINGS.with(|ratings| ratings.borrow_mut().set(key, score));
+                score
+            });
             values[index] = value;
             worst = worst.min(value);
             if worst <= bound {
@@ -1087,7 +1086,7 @@ fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
 /// The commands to play in `state` for the player to act, within `limit`.
 pub fn think(state: &State, limit: Limit) -> Thought {
     net::start();
-    RATINGS.with(|ratings| ratings.borrow_mut().fill((0, 0, false)));
+    RATINGS.with(|ratings| ratings.borrow_mut().clear());
     SEARCHES.with(|searches| searches.set(0));
     think_in(state, limit, true, &mut Start::default())
 }
