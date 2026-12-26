@@ -67,7 +67,7 @@ const PLAYED: usize = 3;
 const PLAY_SHARE: f64 = 0.32;
 /// What the win chances weigh in a plan's value: that of the score its climbs
 /// gave it, then those of the scores of the opponent's search and of ours.
-const PLAY_WEIGHTS: [f64; 3] = [0.5, 0.3, 0.7];
+const PLAY_WEIGHTS: [f64; 3] = [0.75, 0.5, 0.5];
 /// The least time, in microseconds at CodinGame's time scale, that each of
 /// their searches must have for these games to be played.
 const PLAY_LEAST_US: f64 = 500.0;
@@ -87,7 +87,7 @@ const PLAY_TRIES_PCT: u64 = 19;
 /// whose own replies were searched, can be played instead: the one with the
 /// best mean of its worst replies, as many as the second number, among the
 /// memory's and its own; on a tie the best plan stays. 15 points before E220.
-pub const NEAR_TIE: (i64, usize) = (7, 99);
+pub const NEAR_TIE: (i64, usize) = (12, 99);
 
 /// E224: how far above the worst reply so far, in points, one must have been
 /// before an action to be left out when the action is tried, unless it enters
