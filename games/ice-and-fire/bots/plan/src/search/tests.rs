@@ -119,3 +119,40 @@ fn deeper_replies_lower_the_best_plan() {
         "{fell} of {positions_seen}"
     );
 }
+
+/// The beam's plan plays by the rules to the end it gives, is no worse than
+/// doing nothing or any one action, and is at times better than the climb's.
+#[test]
+fn a_beam_finds_plans_that_the_climb_misses() {
+    let (mut better, mut worse, mut seen) = (0, 0, 0);
+    for seed in 0..6 {
+        for root in positions(seed, &[12, 20, 28]) {
+            let limit = Limit {
+                soft: None,
+                hard: None,
+                max_evals: u64::MAX,
+            };
+            let mut search = Search::new(root.to_act(), false, limit);
+            let climbed = search.climb(&root, &[], &[], true);
+            let beam = search.beam(&root, &[]);
+            let mut end = root.clone();
+            assert!(apply_all(&mut end, &beam.commands), "seed {seed}");
+            let words = |state: &State| eval_words(state, root.to_act());
+            assert_eq!(words(&end), words(&beam.end), "seed {seed}");
+            let score = search.score(&beam.end, &[], i64::MIN, None);
+            assert!(score >= search.score(&root, &[], i64::MIN, None));
+            for action in search.root_actions.clone().unwrap() {
+                let mut next = root.clone();
+                if apply_all(&mut next, action.commands()) {
+                    let alone = search.score(&next, &[], i64::MIN, None);
+                    assert!(score >= alone, "seed {seed}: {score} under {alone}");
+                }
+            }
+            let climb = search.score(&climbed.end, &[], i64::MIN, None);
+            better += usize::from(score > climb);
+            worse += usize::from(score < climb);
+            seen += 1;
+        }
+    }
+    assert!(better > worse, "{better} better, {worse} worse of {seen}");
+}
