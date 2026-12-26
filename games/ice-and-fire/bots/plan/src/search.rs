@@ -85,6 +85,12 @@ const PLAY_TRIES_PCT: u64 = 19;
 /// memory's and its own; on a tie the best plan stays. 15 points before E220.
 pub const NEAR_TIE: (i64, usize) = (7, 99);
 
+/// E224: how far above the worst reply so far, in points, one must have been
+/// before an action to be left out when the action is tried, unless it enters
+/// a cell near what the action changes. Three in four times the worst reply
+/// stays the same.
+const FAR: i64 = 0;
+
 /// Replies kept in the memory: 8 before E211, 12 before E221.
 pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
 /// The opponent's best cuts added to the memory after a climb.
@@ -167,6 +173,8 @@ struct Reply {
     /// The [`key`] of its commands.
     hash: u64,
     damage: i64,
+    /// The cells it enters or builds on, and those next to them.
+    near: Bits,
 }
 
 /// Where a search starts, and what it leaves to the next: a plan, and the
@@ -210,6 +218,8 @@ struct Search {
     prey: Vec<(usize, i64)>,
     /// The memory's reply that refuted the plan rated last ([`Search::rate`]).
     killer: Cell<usize>,
+    /// What each reply made of that plan, as far as it was asked.
+    values: RefCell<Vec<i64>>,
     /// Tells this search's entries of [`RATINGS`] from the others': a reply
     /// names units by numbers that another search may give to others.
     salt: u64,
@@ -412,12 +422,28 @@ impl Search {
     /// network alone puts far above the worst ([`net::settles`]), which are
     /// left out: of 15,066 final scores, 103 were above the exact worst, by 36
     /// points at most (E222).
-    fn score(&mut self, end: &State, memory: &[Reply], bound: i64) -> i64 {
+    ///
+    /// `from`, the plan that this one adds an action to and what each reply
+    /// makes of it, leaves out the replies already far above the worst that
+    /// enter nothing near what the action changes ([`FAR`]).
+    fn score(
+        &mut self,
+        end: &State,
+        memory: &[Reply],
+        bound: i64,
+        from: Option<(&State, &[i64])>,
+    ) -> i64 {
         self.evals += 1;
-        self.rate(end, memory, bound)
+        self.rate(end, memory, bound, from)
     }
 
-    fn rate(&self, end: &State, memory: &[Reply], bound: i64) -> i64 {
+    fn rate(
+        &self,
+        end: &State,
+        memory: &[Reply],
+        bound: i64,
+        from: Option<(&State, &[i64])>,
+    ) -> i64 {
         if end.outcome() == Some(Outcome::Win(self.me)) {
             return WIN;
         }
@@ -432,10 +458,28 @@ impl Search {
         let mut worst = i64::MAX;
         let mut turn = None;
         let plan = self.salt ^ net::mark(&eval_words(end, self.me));
+        let mut values = self.values.borrow_mut();
+        values.clear();
+        values.resize(memory.len(), i64::MIN);
         let first = self.killer.get().min(memory.len() - 1);
-        let order = std::iter::once(first).chain((0..memory.len()).filter(|&i| i != first));
-        for index in order {
+        let mut order: Vec<usize> = (0..memory.len()).collect();
+        order[..=first].rotate_right(1);
+        let mut changed = None;
+        for at in 0..order.len() {
+            if let (1, Some((_, known))) = (at, from) {
+                order[1..].sort_by_key(|&index| known[index]);
+            }
+            let index = order[at];
             let reply = &memory[index];
+            if let (Some((cur, known)), true) = (from, at > 0) {
+                if known[index] > worst.saturating_add(FAR) {
+                    let changed = *changed.get_or_insert_with(|| self.changed(cur, end));
+                    if (changed & reply.near).is_empty() {
+                        values[index] = known[index];
+                        continue;
+                    }
+                }
+            }
             let key = (plan ^ reply.hash).wrapping_mul(0x9e37_79b9_7f4a_7c15);
             let slot = (key >> 32) as usize % RATED;
             let (known, mut value, whole) = RATINGS.with(|ratings| ratings.borrow()[slot]);
@@ -447,6 +491,7 @@ impl Search {
                 (value, whole) = net::score_between(&after, self.me, bound, worst);
                 RATINGS.with(|ratings| ratings.borrow_mut()[slot] = (key, value, whole));
             }
+            values[index] = value;
             worst = worst.min(value);
             if worst <= bound {
                 self.killer.set(index);
@@ -456,6 +501,25 @@ impl Search {
         #[cfg(feature = "analysis")]
         playouts::offer(end, memory, self.me, worst, bound);
         worst.saturating_add(credit)
+    }
+
+    /// The cells where the plan `next`, one action more than `cur`, changes our
+    /// land, our units, the buildings or the opponent's active land.
+    fn changed(&self, cur: &State, next: &State) -> Bits {
+        let boards = |state: &State| {
+            let (me, them) = (self.me, 1 - self.me);
+            let buildings = state.towers() | state.mines();
+            [
+                state.owned(me),
+                state.units(me),
+                buildings,
+                state.active(them),
+            ]
+        };
+        boards(cur)
+            .into_iter()
+            .zip(boards(next))
+            .fold(Bits::EMPTY, |all, (a, b)| all | a.and_not(b) | b.and_not(a))
     }
 
     /// [`PREY_SHARE`]% of the training cost of the root's opponent units
@@ -488,7 +552,8 @@ impl Search {
         memory: &[Reply],
         gains: &mut Gains,
         lazy: bool,
-    ) -> (Option<(usize, State, i64)>, bool) {
+        known: &[i64],
+    ) -> (Option<(usize, State, i64, Vec<i64>)>, bool) {
         let mut best = None;
         let mut best_score = cur_score;
         for &(old, index) in order {
@@ -518,11 +583,11 @@ impl Search {
                 gains.insert(key(commands), i64::MIN / 4);
                 continue;
             }
-            let score = self.score(&next, memory, best_score);
+            let score = self.score(&next, memory, best_score, Some((cur, known)));
             gains.insert(key(commands), score - cur_score);
             if score > best_score {
                 best_score = score;
-                best = Some((index, next, score));
+                best = Some((index, next, score, self.values.borrow().clone()));
             }
         }
         (best, false)
@@ -535,7 +600,8 @@ impl Search {
         let mut first = None;
         let mut cur = root.clone();
         let mut commands = Vec::new();
-        let mut cur_score = self.score(&cur, memory, i64::MIN);
+        let mut cur_score = self.score(&cur, memory, i64::MIN, None);
+        let mut known = self.values.borrow().clone();
         let mut gains = Gains::default();
         let mut actions = Vec::new();
         let mut order = Vec::new();
@@ -589,14 +655,14 @@ impl Search {
             let mut best = None;
             for lazy in [true, false] {
                 let (found, skipped) = self.pass(
-                    &cur, cur_score, &actions, &order, &mut done, memory, &mut gains, lazy,
+                    &cur, cur_score, &actions, &order, &mut done, memory, &mut gains, lazy, &known,
                 );
                 best = found;
                 if best.is_some() || !skipped {
                     break;
                 }
             }
-            let Some((index, next, score)) = best else {
+            let Some((index, next, score, values)) = best else {
                 break;
             };
             if commands.is_empty() {
@@ -605,6 +671,7 @@ impl Search {
             commands.extend_from_slice(actions[index].commands());
             cur = next;
             cur_score = score;
+            known = values;
         }
         for (k, gain) in gains {
             let hint = self.hints.entry(k).or_insert(gain);
@@ -648,6 +715,7 @@ impl Search {
             root_actions: None,
             prey: Vec::new(),
             killer: Cell::new(0),
+            values: RefCell::default(),
             salt: 0,
         };
         let plan = theirs.climb(next, &[], &[], true);
@@ -679,7 +747,18 @@ impl Search {
             .into_iter()
             .map(|commands| {
                 let damage = self.value(&then_reply(&turn, &commands)) - base;
+                let mut near = Bits::EMPTY;
+                for command in &commands {
+                    if let Command::Train { x, y, .. }
+                    | Command::Move { x, y, .. }
+                    | Command::BuildMine { x, y }
+                    | Command::BuildTower { x, y } = *command
+                    {
+                        near.set(usize::from(y) * SIZE + usize::from(x));
+                    }
+                }
                 Reply {
+                    near: near | near.neighbours(),
                     hash: key(&commands),
                     commands,
                     damage,
@@ -703,7 +782,7 @@ impl Search {
     ) -> Option<Plan> {
         let mut best: Option<(i64, usize)> = None;
         for (index, plan) in plans.iter().enumerate() {
-            let score = self.rate(&plan.end, memory, best.map_or(i64::MIN, |b| b.0));
+            let score = self.rate(&plan.end, memory, best.map_or(i64::MIN, |b| b.0), None);
             if best.is_none_or(|(top, _)| score > top) {
                 best = Some((score, index));
             }
@@ -765,9 +844,9 @@ impl Search {
     /// The score of `plan` for the final choice: the worst over `memory` and
     /// the plan's own replies (E027).
     fn final_score(&self, plan: &Plan, memory: &[Reply]) -> i64 {
-        let score = self.rate(&plan.end, memory, i64::MIN);
+        let score = self.rate(&plan.end, memory, i64::MIN, None);
         match &plan.own {
-            Some(own) if !own.is_empty() => score.min(self.rate(&plan.end, own, i64::MIN)),
+            Some(own) if !own.is_empty() => score.min(self.rate(&plan.end, own, i64::MIN, None)),
             _ => score,
         }
     }
@@ -1025,6 +1104,7 @@ fn think_in(state: &State, limit: Limit, play: bool, start: &mut Start) -> Thoug
         root_actions: None,
         prey: prey(state, me),
         killer: Cell::new(0),
+        values: RefCell::default(),
         salt: salt(),
     };
     let mut memory = std::mem::take(&mut start.memory);
@@ -1077,7 +1157,7 @@ fn think_in(state: &State, limit: Limit, play: bool, start: &mut Start) -> Thoug
         // keeps its replies unsearched.
         let weak = incumbent.is_some_and(|top: i64| {
             let bound = top.saturating_sub(SKIP_WEAK);
-            !stop && !same && search.rate(&plan.end, &memory, bound) <= bound
+            !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
         });
         if !stop && !same && !weak {
             let found =
