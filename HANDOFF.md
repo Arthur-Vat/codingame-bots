@@ -6,22 +6,25 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Waiting for the owner
 
-- **Studio, 2026-12-26:** the owner asked for more themes ("make proposals in an artifact"), stronger Scandinavian minimal pieces, drag and drop onto the cells a unit can reach, a nicer display of those cells, and pieces that glide. Proposals: https://claude.ai/artifact/BLryfqZKeBfP2CrY2fFRiZ (six themes, two Scandinavian sets, a board to try the moves). Their source is on `claude/studio-themes-and-moves` (`art-proposals/`). Nothing changes in the app before they choose.
+- Studio, asked twice, no clear answer: (1) drag new units, towers and mines from a tray; (2) while a unit is dragged, fade the enemy units its move would cut off and show the next income; (3) pick matching pieces and board in one press; (4) a quieter mark than the dashed gold circle on units that can still move; (5) a key that shows the cells the enemy can take.
 - Proposed, no answer yet: a pull request that only records a rank should not run the game's whole test suite (`scripts/ci-scopes.sh` and `codingame-submissions.txt`).
 - Dropped or settled, not to be raised again: the project audit's open decisions, the merge settings on GitHub (2026-12-25).
 
 ## In progress
 
+**Studio: themes and moves,** branch `claude/studio-themes-and-moves` (one pull request): eleven themes, stronger Scandinavian pieces, gliding pieces, drag and drop, a softly shaded board. The owner chose everything in the conversation, and on 2026-12-26: "Alright for all the proposals, you can merge when you are finished and the CI passed" (after the review and its fixes). The drawings' generators are on `claude/studio-theme-proposals`: archive it with the branch after the merge.
+
 **Ice and Fire bot campaign.** The owner, 2026-12-24: "Keep iterating on your own, the goal is to have +40 with judgement, SPRT and then submit indefinitely. Do not ask me for intermediate steps." and "When the SPRT is validated you can directly submit." Then: "Keep going autonomously and now the goal is +80 elo !" (over the current release, at the judgement). Merges are not covered. 4 to 5 tasks at once; at most 14 machines, in parts of about 20 minutes (ADR 0076).
 
 - **ADR 0073 reports owed:** in E223's entry: v047 and v048 against v045; v050 and v051 against v049 (+76.4, +156.2). Left: v050 and v051 against v048, v049 and v050 against v047. Then archive `claude/ice-and-fire-e219-variants`.
 - **E224, v053** (#545, merged): SPRT +87.2 [+58.1, +117.6] over v052, **1st of 107 in Legend, score 39.65** (submission 42113696). Its scratch branches are archived (run 51922886412). Once E225's submission line is on `main`: dispatch the collection for v052's and v053's ranking games.
-- **E225, the next release** (goal +80 over v053), branch `claude/ice-and-fire-e225` (no pull request yet; it carries v053's rank and submission line, and the journal has every number). Best so far: **g1f** +34.2 [+27.6, +40.9] over v053 (large network g1, small one o2; run 51932501206); it is the branch's head. Running at 11:00:
+- **E225, the next release** (goal +80 over v053), branch `claude/ice-and-fire-e225` (no pull request yet; it carries v053's rank and submission line, and the journal has every number). Best so far: **g1f** +34.2 [+27.6, +40.9] over v053 (large network g1, small one o2; run 51932501206); it is the branch's head. Running at 11:30:
+  - screening 51938987617: g1f with less (`hl`) and more (`hh`) of the hand-made formula, over v053;
   - generation 51932261716 (branch `-e225-playouts2`, seed 226): g1o's games, about 26 million positions, for the next trainings and to judge the networks below;
   - trainings 51931148255 (`e225-taught.txt`, branch `-e225-fits`): three networks taught by the large ones;
   - trainings 51925197696 (`e225-own.txt`), lines 0 and 1: 256 units on the newer games.
   Each network is first judged by which plan wins (`plans.rs` on `-e225-fits`) on games it never saw, then packed, then screened.
-- To archive once E225's record is merged: `-e225-fits`, `-playouts`, `-study1`, `-study2`, `-variants`, `-z2n`, `-zr`, `-zg`, `-z5`, `-zh`, `-zi`, `-playouts2`, `-two4`, `-g2a`, `-g1a`, `-g1o`, `-g2o`, `-g1f`, `-g2f`.
+- To archive once E225's record is merged: `-e225-fits`, `-playouts`, `-study1`, `-study2`, `-variants`, `-z2n`, `-zr`, `-zg`, `-z5`, `-zh`, `-zi`, `-playouts2`, `-two4`, `-g2a`, `-g1a`, `-g1o`, `-g2o`, `-g1f`, `-g2f`, `-hl`, `-hh`.
 - **Use of GitHub's 20 machines** (the owner, 2026-12-25, after hearing of GitHub's terms): no cap, "reduce only if it is ineficcient", "make sure that everything is oriented towards iterating fast on the release". So: run all day what serves the next release, stop what no longer does. While machines train, look for gains apart from the network. `claude/background-studies` (games that fill idle machines) stays set aside.
 - **Judgements that grow with the free machines:** merged (#540, ADR 0080): dispatch `screen.yml` with `runners=auto`.
 - **Training in Rust:** merged (#539): `study.yml`, `games/ice-and-fire/guides/training.md`.
