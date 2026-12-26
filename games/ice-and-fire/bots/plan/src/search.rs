@@ -190,7 +190,13 @@ struct Plan {
 /// The gain an action had when last tried, by [`key`].
 type Gains = HashMap<u64, i64, BuildHasherDefault<FxHasher>>;
 
+/// E224: points a plan is credited for each active cell that the opponent
+/// loses to it, and for each that we gain.
+const TAKEN: (i64, i64) = (0, 0);
+
 struct Search {
+    /// The active cells of the opponent and ours at the start, for [`TAKEN`].
+    land: Option<(i64, i64)>,
     me: usize,
     /// Whether this is the opponent's model.
     opponent: bool,
@@ -461,10 +467,15 @@ impl Search {
     /// [`PREY_SHARE`]% of the training cost of the root's opponent units
     /// that the plan ending in `end` removed (E145).
     fn credit(&self, end: &State) -> i64 {
-        if self.prey.is_empty() {
-            return 0;
+        let mut credit = 0;
+        if let Some((theirs, ours)) = self.land {
+            let count = |side: usize| i64::from(end.active(side).count());
+            credit += TAKEN.0 * (theirs - count(1 - self.me)) + TAKEN.1 * (count(self.me) - ours);
         }
-        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
+        if self.prey.is_empty() {
+            return credit;
+        }
+        credit + removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
     }
 
     /// The evaluation of `state` for us.
@@ -647,6 +658,7 @@ impl Search {
             hints: Gains::default(),
             root_actions: None,
             prey: Vec::new(),
+            land: None,
             killer: Cell::new(0),
             salt: 0,
         };
@@ -1024,6 +1036,10 @@ fn think_in(state: &State, limit: Limit, play: bool, start: &mut Start) -> Thoug
         hints: Gains::default(),
         root_actions: None,
         prey: prey(state, me),
+        land: (TAKEN != (0, 0)).then(|| {
+            let count = |side: usize| i64::from(state.active(side).count());
+            (count(1 - me), count(me))
+        }),
         killer: Cell::new(0),
         salt: salt(),
     };

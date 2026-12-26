@@ -77,6 +77,10 @@ const POINTS: f32 = 80.0;
 /// network's score ([`eval_beside`]); 0 for none (v047, v048).
 const HAND: i64 = 40;
 
+/// E224: how much of the difference between the first network and the others is
+/// taken off the score of the side that searches, in percent.
+const DOUBT: i64 = 0;
+
 /// Added to a number and taken away again, rounds it to a multiple of 1/128.
 /// The units' values and the second layer's weights, of multiples of 1/1024,
 /// are so coarse that its sums are exact, whichever units changed before.
@@ -648,6 +652,7 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 fn points(
     state: &State,
     (margins, reaches): ([i64; 2], [Bits; 2]),
+    seat: usize,
     enough: impl Fn(i64, i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
@@ -655,6 +660,14 @@ fn points(
     // The bias goes from one entry to the next every two turns from 4 on.
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
     let points = |output: f32| (output * POINTS) as i64;
+    let doubt = |gap: f32| {
+        let off = 2.0 * gap.abs() * DOUBT as f32 / 100.0;
+        if me == seat {
+            -off
+        } else {
+            off
+        }
+    };
     LASTS.with(|lasts| {
         let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
         NET.with(|(wide, nets)| {
@@ -664,7 +677,7 @@ fn points(
             for (index, net) in nets.iter().enumerate() {
                 sum += net.output(&mut last.others[index], seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
-                let guess = points(means[index] + last.gaps[index]);
+                let guess = points(means[index] + last.gaps[index] + doubt(last.gaps[index]));
                 if enough(guess, SURE[index]) {
                     return (guess, false);
                 }
@@ -672,7 +685,7 @@ fn points(
             sum += wide.output(&mut last.wide, seen, (me, at));
             let mean = sum / (NETS + 1) as f32;
             last.gaps = means.map(|part| mean - part);
-            (points(mean), true)
+            (points(mean + doubt(last.gaps[0])), true)
         })
     })
 }
@@ -741,7 +754,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
             -points - beside
         }
     };
-    let (points, whole) = points(state, (margins, reaches), |points, sure| {
+    let (points, whole) = points(state, (margins, reaches), seat, |points, sure| {
         settles_by(sure, ours(points), low, high)
     });
     let value = ours(points);
