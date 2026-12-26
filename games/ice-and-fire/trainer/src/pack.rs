@@ -374,6 +374,35 @@ fn prune(net: &mut Weights, records: &[Record], count: usize) -> Vec<usize> {
     kept
 }
 
+/// Takes away the pairs of the second layer that count for next to nothing in
+/// the output, which the bot leaves out, and puts their mean on `records` in
+/// the bias: the network written is then the one that plays.
+fn drop_weak(net: &mut Weights, records: &[Record]) {
+    let shape = Shape::of(net.units / 2, net.kind);
+    let records: Vec<&Record> = records.iter().filter(|record| !record.decided()).collect();
+    let mean = |net: &Weights| {
+        let sum: f64 = records
+            .iter()
+            .map(|&record| f64::from(net.output(record)))
+            .sum();
+        sum / records.len().max(1) as f64
+    };
+    let before = mean(net);
+    let out = &mut net.values[shape.out..shape.bias];
+    let largest = out.iter().fold(0f32, |most, x| most.max(x.abs()));
+    for x in out.iter_mut().filter(|x| x.abs() < WEAK * largest) {
+        *x = 0.0;
+    }
+    let lost = (before - mean(net)) as f32;
+    for bias in &mut net.values[shape.bias..shape.decided] {
+        *bias += lost;
+    }
+}
+
+/// How small a weight of the output is, beside the largest, to count for
+/// nothing: those of E223 to E225 are below 1% of it, or above 15%.
+const WEAK: f32 = 0.02;
+
 /// Writes rows of `width` weights, of which only the columns `kept` are not 0.
 fn columns(
     rows: &mut [f32],
@@ -414,6 +443,7 @@ pub fn write(
     let pairs = net.units / 2;
     let shape = Shape::of(pairs, net.kind);
     let mut net = net.clone();
+    drop_weak(&mut net, records);
     let kept = prune(&mut net, records, count);
     // Each rank's share of a cell's weight moves to the bitboards' factors, so
     // that the cells' are of the same size in all.

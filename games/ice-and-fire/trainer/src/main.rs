@@ -254,6 +254,9 @@ fn pack(args: Pack) -> Result<(), String> {
         };
         let rounded = pack::write(&net, step, count, &some, &mut all)?;
         let blur = pack::blur(&net, &rounded, &some);
+        if let Ok(p) = std::env::var("SAVE") {
+            rounded.save(p.as_ref())?;
+        }
         println!(
             "{path}: {count} pairs of {}, {blur:.2} points off",
             net.units / 2
