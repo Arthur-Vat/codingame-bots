@@ -751,6 +751,9 @@ fn threatens_hq(state: &State, margin: i64) -> bool {
     answer
 }
 
+/// How much the wide network counts in the mean, where the others count 1.
+const BESIDE: f32 = 2.0;
+
 /// The margins and the reaches that the networks read, of the side to act and
 /// of the other ([`margin_and_reach`], with the movers of
 /// [`MARGIN_MOVER_LEVEL`]).
@@ -793,8 +796,8 @@ fn points(
                 }
             }
             let seen = (seen.0, &globals(state, margins, reaches));
-            sum += wide.output(&mut last.wide, changes, seen, (me, at));
-            let mean = sum / (NETS + 1) as f32;
+            sum += BESIDE * wide.output(&mut last.wide, changes, seen, (me, at));
+            let mean = sum / (NETS as f32 + BESIDE);
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)
         })
@@ -818,7 +821,7 @@ pub fn settles(value: i64, low: i64, high: i64, turn: u32) -> bool {
 /// within 8 of the score at turn 5, 17 at turn 10, 38 at turn 20, and those far
 /// from 0 miss by more (E225).
 fn sure(value: i64, turn: u32) -> i64 {
-    (i64::from(turn) + value.abs() / 32).min(40)
+    (i64::from(turn) + value.abs() / 32).min(40) * 4 / 3
 }
 
 /// The score for `seat` of `state`, the start of a turn: the networks', and
