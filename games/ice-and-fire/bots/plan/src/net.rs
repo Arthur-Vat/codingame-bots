@@ -20,6 +20,7 @@ mod weights;
 #[cfg(feature = "analysis")]
 pub mod known;
 
+use crate::knob;
 use std::cell::{Cell, RefCell};
 
 use cg_pack::{in_alphabet, BASE};
@@ -366,7 +367,7 @@ type Changes = [[(u8, u8); PLANES * CELLS]; 2];
 /// The slots of [`LASTS`] for each side to act: one a reply of the memory
 /// (`MEMORY_CAP`), whose leaves differ by our plan's changes alone, and the
 /// last for the others.
-const PLACES: usize = MEMORY_CAP + 1;
+const PLACES: usize = MEMORY_CAP + 12;
 
 /// Scores remembered by 64 bits that stand for what they depend on, one entry
 /// a slot: 32 of these bits, and the score with, as its last bit, whether it is
@@ -819,7 +820,7 @@ fn trust(last: &Lasts, new: &[Bits; PLANES], index: usize, turn: f32) -> (f32, i
         old.and_not(new) | new.and_not(old)
     });
     let cells = (changed[0] | changed[1]).count() as f32;
-    let sure = UNSURE * (2.0 + 0.2 * turn * cells.sqrt());
+    let sure = knob!("unsure") as f32 / 10.0 * (2.0 + 0.2 * turn * cells.sqrt());
     (1.0 / (1.0 + cells / 10.0), sure as i64)
 }
 
