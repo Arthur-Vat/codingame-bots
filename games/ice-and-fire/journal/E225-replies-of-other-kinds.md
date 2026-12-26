@@ -742,3 +742,19 @@ On the 9,569 opponent turns without an HQ at stake: what each search from nothin
 A mend finds more than a climb for the same tries, and the first commands are the ones to take out first. In the whole bot, the opponent's search of the short games then finds a reply 10 points worse than all those known, for the plan it would play, in 7% of turns 9 to 14 and 20% of turns 15 to 22 (24 recorded games): nothing keeps that reply today.
 
 **Study 7** (`claude/ice-and-fire-e225-study7`, seed 345) plays: mends in place of a climb or beside, more or fewer cuts offered to the opponent, beams in the attack, the opponent's whole search against our best plan once out of ideas, and the replies of the short games kept for the last choice.
+
+## A command more, first
+
+A mend takes one command out and goes on: each costs a pass over all the actions. The other way round takes one pass for all: put one more action *first*, keep what the rules still accept of the plan, and go on from the best two of these (an *insertion*). The action takes the place of the commands that it leaves no gold or no unit for. On the same turns, for the replies, and on 7,475 of our turns against a memory that stays the same:
+
+| Search | Tries, reply | Points left | Tries, plan | Points left |
+|---|---:|---:|---:|---:|
+| 2 climbs, 1 mend by a beam | 102 | 6.4 | 116 | 13.9 |
+| 2 climbs, 1 insertion | 103 | 4.9 | 121 | 12.6 |
+| 2 climbs, 6 mends by beams | 212 | 2.8 | 228 | 6.5 |
+| 2 climbs, 1 insertion, 3 mends by beams | 200 | 2.3 | 224 | 6.9 |
+| 2 climbs, 1 insertion, 5 mends by climbs | 168 | 2.5 | 205 | 7.0 |
+| 2 climbs, 12 mends by beams | 254 | 2.1 | 274 | 5.0 |
+| 2 climbs, 1 insertion, 5 mends by beams | 242 | 1.7 | 267 | 4.7 |
+
+A clear gain for the replies, a small one for our plans, which mends by beams already serve. *Two plans crossed* (all of one, then what is still possible of the other) find nothing more: dropped. **Study 8** (`claude/ice-and-fire-e225-study8`, seed 346) plays insertions for our plans and for the replies of the attack, before study 7.
