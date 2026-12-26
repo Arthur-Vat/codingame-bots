@@ -134,7 +134,7 @@ fn a_beam_finds_plans_that_the_climb_misses() {
             };
             let mut search = Search::new(root.to_act(), false, limit);
             let climbed = search.climb(&root, &[], &[], true);
-            let beam = search.beam(&root, &[]);
+            let beam = search.beam(&root, Vec::new(), &[], &[], true, BEAM.1);
             let mut end = root.clone();
             assert!(apply_all(&mut end, &beam.commands), "seed {seed}");
             let words = |state: &State| eval_words(state, root.to_act());
