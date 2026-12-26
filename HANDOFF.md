@@ -16,14 +16,12 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 - **ADR 0073 reports owed:** in E223's entry: v047 and v048 against v045; v050 and v051 against v049 (+76.4, +156.2). Left: v050 and v051 against v048, v049 and v050 against v047. Then archive `claude/ice-and-fire-e219-variants`.
 - **E224, v053** (#545, merged): SPRT +87.2 [+58.1, +117.6] over v052, **1st of 107 in Legend, score 39.65** (submission 42113696). Its scratch branches are archived (run 51922886412). Once E225's submission line is on `main`: dispatch the collection for v052's and v053's ranking games.
-- **E225, the next release** (goal +80 over v053), branch `claude/ice-and-fire-e225` (no pull request yet; it carries v053's rank and submission line, and the journal has every number). Best so far: **g1f** +34.2 [+27.6, +40.9] over v053 (large network g1, small one o2; run 51932501206); it is the branch's head. The share of the hand-made formula is right as it is (run 51938987617). Running at 11:45:
-  - screening 51942181348: two new large networks, `n1f` (newer games only) and `t2f` (g1 trained further with teachers), over v053;
-  - trainings that learn which of two plans of one search wins (`--duels`, `--duel`, on `-e225-fits`), tried on the session's machine first;
-  - generation 51932261716 (branch `-e225-playouts2`, seed 226): g1o's games, about 26 million positions, for the next trainings and to judge the networks below;
-  - trainings 51931148255 (`e225-taught.txt`, branch `-e225-fits`): three networks taught by the large ones;
-  - trainings 51925197696 (`e225-own.txt`), lines 0 and 1: 256 units on the newer games.
-  Each network is first judged by which plan wins (`plans.rs` on `-e225-fits`) on games it never saw, then packed, then screened.
-- To archive once E225's record is merged: `-e225-fits`, `-playouts`, `-study1`, `-study2`, `-variants`, `-z2n`, `-zr`, `-zg`, `-z5`, `-zh`, `-zi`, `-playouts2`, `-two4`, `-g2a`, `-g1a`, `-g1o`, `-g2o`, `-g1f`, `-g2f`, `-hl`, `-hh`, `-n1f`, `-t2f`.
+- **E225, the next release** (goal +80 over v053), branch `claude/ice-and-fire-e225` (no pull request yet; it carries v053's rank and submission line, and the journal has every number). Best so far: **t2f** +39.6 [+33.1, +46.2] over v053 (large network tau2, run 51931148255/2, and small one o2; commit `2eb245f6d`; the branch's head still holds g1, +34.2). Training on which of two plans of one search wins (`--duels 0.3 --duel 3`, 8 minutes) judges better on maps never seen, for both networks. Running at 12:15:
+  - screening 51945373028: `dbg`, both networks trained so, and `dbh`, the large one counting twice, over v053;
+  - trainings 51944530237 (`e225-pairs.txt`, branch `-e225-fits`): the same on all 80 parts, 30,000 steps from g1 and g2 (with a control), one new large, one new small;
+  - training 51931148255, line 0 (256 units taught).
+  Judge each network first with `plans.rs` (`-e225-fits`) with `SKIP=` the training's own files (half the games start from maps that every run shares), then pack, then screen. Next: pairs for tau1 and own1, and a pair of networks made of the best of these.
+- To archive once E225's record is merged: `-e225-fits`, `-playouts`, `-study1`, `-study2`, `-variants`, `-z2n`, `-zr`, `-zg`, `-z5`, `-zh`, `-zi`, `-playouts2`, `-two4`, `-g2a`, `-g1a`, `-g1o`, `-g2o`, `-g1f`, `-g2f`, `-hl`, `-hh`, `-n1f`, `-t2f`, `-dbf`, `-dbg`, `-dbh`.
 - **Use of GitHub's 20 machines** (the owner, 2026-12-25, after hearing of GitHub's terms): no cap, "reduce only if it is ineficcient", "make sure that everything is oriented towards iterating fast on the release". So: run all day what serves the next release, stop what no longer does. While machines train, look for gains apart from the network. `claude/background-studies` (games that fill idle machines) stays set aside.
 - **Judgements that grow with the free machines:** merged (#540, ADR 0080): dispatch `screen.yml` with `runners=auto`.
 - **Training in Rust:** merged (#539): `study.yml`, `games/ice-and-fire/guides/training.md`.
