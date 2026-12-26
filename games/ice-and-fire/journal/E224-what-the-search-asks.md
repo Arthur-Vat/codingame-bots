@@ -452,7 +452,41 @@ So the formula does both: it guides the climbs and it corrects the choice, each 
 | cm, cs | 30% or 70% of our cut to come is taken off in our own searches |
 | cx | co and cm together |
 
+**Played** (runs 51874398042 and 51876072440, 2,000 pairs each; timeouts: cm 1, co 1, v052 1 against cm and 2 against co):
+
+| Bot | Elo over v052 [95%] |
+|---|---|
+| **x3** | **+54.5 [+43.8, +65.3]** |
+| tg | +51.8 [+41.3, +62.4] |
+| t2 | +50.0 [+39.5, +60.6] |
+| d25 | +40.5 [+30.1, +51.0] |
+| t5 | +39.4 [+28.9, +50.0] |
+| cm | +33.8 [+23.1, +44.6] |
+| co | +11.5 [+1.0, +22.0] |
+| d50 | +11.1 [+0.7, +21.6] |
+| cx | +5.4 [-5.1, +15.9] |
+| cs | +3.3 [-7.2, +13.8] |
+
+None gains. The cut to come loses however it is counted, and is dropped; so are the points for land taken now and the doubt where the networks differ. x3 is i3 in cleaner code: together about +48 over 7,000 pairs.
+
 **The clean bot:** i3 with the short games written for the release (one game a plan, no switch left) and the deep step they replace taken out. It answers as i3 does on 522 turns of 12 games, in 68,472 characters instead of 71,614.
+
+## Less time for the same search
+
+What scores the plans is at a local best, and the climbs too, so what is left is time: 40% more of it brings 28 to 45 Elo, about 12 for a tenth.
+
+**The networks in whole numbers (n8).** The two networks took 41% of the bot's time. Their first layer now adds 16-bit numbers, and the second keeps the 12 pairs of outputs, of 16, that count (the others weigh under 0.005): 33%, and the whole search takes 7 to 8% less time at equal tries. The scores stay within the 0.1 point that the tests allow.
+
+Tried and left out:
+
+| What | Time |
+|---|---|
+| Keep the first layer of the climb's current plan too, and three positions a place, as starting points | -1 to -2.6% more, for three times the memory |
+| Take the kept position nearest by land rather than the last one | none |
+| Compute the hand-made formula only when it can change the answer (half of its calls) | none |
+| Boards rewritten so that fewer cells change from one plan to the next (31 a call instead of 38.6), with the same outputs | about -3% expected, not written |
+
+Nothing else outside the networks takes more than 7%. Several threads are no way out: a bot on CodinGame has one processor (forum topics 191391 and 22616).
 
 ## The losses of v052 on CodinGame
 
