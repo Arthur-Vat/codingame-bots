@@ -93,8 +93,9 @@ const ONE: f32 = 256.0;
 const WIN_NOW: i64 = 1000;
 /// Points a unit of the network's output is worth.
 const POINTS: f32 = 80.0;
-/// E220: the share of the hand-made evaluation, in percent, added to the
-/// network's score ([`eval_beside`]); 0 for none (v047, v048).
+/// E220: whether a share of the hand-made evaluation is added to the
+/// networks' score ([`eval_beside`]): 0 for none (v047, v048). The share
+/// itself, in percent, depends on the turn (E224, in [`score_between`]).
 const HAND: i64 = 40;
 
 /// The second layer's weights are multiples of 1 over this, and the units'

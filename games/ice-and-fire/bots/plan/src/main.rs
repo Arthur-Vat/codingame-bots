@@ -71,9 +71,11 @@ const FIRST_BUDGET_MS: f64 = 800.0;
 /// `extra_tolerance_ms`); on CodinGame it would time out.
 const THINK_SCALE: f64 = 1.0;
 
-/// The share of the budget that the soft limit marks: the climbs stop 75%
-/// of the way from it to the hard limit (`search::CLIMB_SHARE`, E027; at it before), the
-/// rest being for choosing the plan to play. E189: 0.7, with E190's step.
+/// The share of the budget that the soft limit marks (E189). The climbs of
+/// the turn stop where the short games need the rest (`search::PLAY_SHARE`,
+/// E224), whatever this share; those of the short games' own searches stop
+/// 75% of the way from their soft limit to their hard one
+/// (`search::CLIMB_SHARE`, E027).
 const SOFT_SHARE: f64 = 0.7;
 
 /// The limits of the turn `turn` (1 first) that started at `start`.

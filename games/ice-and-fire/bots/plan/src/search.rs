@@ -839,7 +839,9 @@ impl Search {
     /// one command out of its worst reply and climbs on from there, as
     /// [`Search::mended`] does for our plans. Whether one was found that lowers
     /// the plan by more than [`DEEPER`] points, which `memory` then holds; no
-    /// once each command has been taken out in vain, or out of time.
+    /// once each command has been taken out in vain, or out of time. `tried`
+    /// goes on from where it was when a reply found for another plan becomes
+    /// this one's worst, so that some of its commands may then be passed over.
     fn deepen(&self, plans: &mut [Plan], memory: &mut Vec<Reply>) -> bool {
         while !self.spent() {
             let Some((score, index)) = self.best(plans, memory) else {

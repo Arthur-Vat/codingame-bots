@@ -5,11 +5,11 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 ## One turn
 
 1. `main` calls `session::play` with `limit`. With `--features analysis`, `analysis::main_if_asked` runs first.
-2. `session::play` reads the input as it is, unchecked (`State::trusted`), and calls `search::think`.
-3. `think` is `think_in` with the short games (step 7); their own searches run `think_in` without them.
+2. `session::play` reads the input as it is, unchecked (`State::trusted`), and calls `search::think_from`, with what the last turn's short games found (`Next`).
+3. `think_from` is `think_in` with the short games (step 7), started from the nearest of the last turn's; their own searches run `think_in` without them.
 4. `think_in` returns a `lethal` move or chain if there is one.
 5. Else it loops, from the first turn on (a planned opening played the first turns up to v049, E221), over `Search::climb`, or `Search::forced` once no first action is left. A climb takes its actions from `actions::generate`, adds `blockers`, and tries them in `Search::pass`, which scores with `Search::score`, `rate` and `value` (`net::score`).
-6. After a climb, `Search::answers` gets the opponent's replies (`Search::replies`: `chain_to`, `cuts::cuts`, and climbs from its seat), and `remember` keeps them.
+6. After a climb, `Search::answers` gets the opponent's replies (`Search::replies`: `chain_to`, `cuts::cuts`, and climbs from its seat), and `remember` keeps them. Once no forced first action is left, `Search::deepen` looks for a worse reply to the best plan, and the climbs start over if it finds one (E224).
 7. The plan is chosen by `Search::final_score`; its replies are searched if they were not; `Search::near_tie` breaks near ties. Then `Search::play_on` compares that choice with the best other plans (`compared`) by a short game from each: the opponent's turn, then ours, each found by `think_in` (E224). The climbs stop early enough to leave these games `PLAY_SHARE` of the turn.
 8. The chosen commands are applied again on a copy of the state, and `session::play` prints them with `answer_line` and a debug line on stderr.
 
@@ -19,7 +19,7 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 | --- | --- |
 | `main.rs` | `main`, `limit`, the time budgets (`BUDGET_MS`, `FIRST_BUDGET_MS`, `SOFT_SHARE`, `THINK_SCALE`) |
 | `session.rs` | `play`: the loop over turns |
-| `search.rs` | `think`, `think_in`, `lethal`; `Search` with `climb`, `pass`, `replies`, `answers`, `final_score`, `near_tie`, `play_on`; `Limit`, `Thought`, `Plan`, `Reply`, `Start`; `compared`, `remember`; the search's constants |
+| `search.rs` | `think_from`, `think_in`, `lethal`; `Search` with `climb`, `pass`, `replies`, `answers`, `deepen`, `final_score`, `near_tie`, `play_on`; `Limit`, `Thought`, `Plan`, `Reply`, `Start`, `Next`; `compared`, `remember`; the search's constants |
 | `search/judge.rs` | `Judged`, `set_played`, `take`, `observe`: how the search scores a plan it did not find (analysis builds only) |
 | `search/playouts.rs` | `run`: positions of the bot's own games, for the training ([guide](../../guides/training.md)); `see` and `offer` take them from the search (analysis builds only) |
 | `actions.rs` | `Action`, `generate`: the moves, trainings, buildings and macro actions |
