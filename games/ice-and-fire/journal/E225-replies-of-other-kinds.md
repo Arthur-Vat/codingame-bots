@@ -1,19 +1,19 @@
 ---
 id: E225
 date: 2026-12-26
-pull_request: none
+pull_request: "#548"
 parent: ice-and-fire-v053
 hypothesis: "A search that is less greedy, with networks trained on the bot's own games, beats `ice-and-fire-v053`."
 short: "Beam searches that keep two plans a step, and networks trained on the bot's own games, beat `ice-and-fire-v053`"
 change: "One beam search early in the turn, and beams in place of the climbs that mend the best plan; a large network trained on with teachers, which counts twice, and a first network trained for its place; a margin of the first guess that follows what changed; settings of the search tuned again; the opponent's whole search against our best plan, once out of ideas."
 release: ice-and-fire-v054
-sprt: none
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +82.6 [+52.7, +113.8]
+pairs: 240
+full_time: +82.6 [+52.7, +113.8]
 screening: "p1 +94.7 [+89.3, +100.3] over 8,000 pairs (judgement)"
-decision: pending
-cg_rank: not reported
+decision: promoted
+cg_rank: "Legend, 1st of 108 (1st of 960 overall), score 40.82, ranking ended 2026-12-26: submitted through the API on the owner's approval (submission 42119650, SHA-256 306ba6dc1135082605ad968f3bdefcf77b22d855ced3f85766e183092012d170); 131 of its 160 ranking games won"
 ---
 
 ## In short
@@ -23,7 +23,7 @@ cg_rank: not reported
 - **What gained,** each over v053: the search's settings (+15), networks of newer games (to about +28), going on from a trained network with teachers (to about +40), the large one counting twice (to about +49), a first network made to go first (+58), one beam a turn (+76), mends by beams (mc: +88, then +84), the opponent's whole search (p1: +95).
 - **What did not gain in games:** learning which plan wins (two networks trained so lose 20), a third run of games, networks taught by the search's scores, larger, smaller or two-sided first networks, the large network cut further, guesses in the opponent's climbs, a score that doubts where the networks disagree, beams in the replies (-30), in the short games (-16) or in place of all climbs (-50).
 - **On method:** the greedy step was the limit, not the actions offered, as E224 had thought; a loss measured on recorded plans does not rank networks that are close.
-- **The judgement:** +94.7 [+89.3, +100.3] over v053 in 8,000 pairs (run 52015847035, commit ba1d4300f), for a goal of +80. mc had +84.1 [+78.7, +89.5] (run 51987141638), whose interval held the goal: it was not released.
+- **The judgement:** +94.7 [+89.3, +100.3] over v053 in 8,000 pairs (run 52015847035, commit ba1d4300f), for a goal of +80. mc had +84.1 [+78.7, +89.5] (run 51987141638), whose interval held the goal: it was not released. Its SPRT accepted it at +82.6 [+52.7, +113.8] after 240 pairs (run 52019014901), without a fault on either side.
 - **Known limits:** `ice-and-fire-trainer pack` has no `--no-cuts`, so the pairs of the first network left out were chosen with the real cuts, which it never reads in the bot. A guess kept from other bounds is trusted by its turn and value alone (`settles`), not by what changed since. The opponent's whole search may leave a plan with one searched reply (last section). All three are in the bot that was judged.
 
 *Read below in order of time:* each section says what was known then.
