@@ -33,7 +33,7 @@ struct Fit {
     /// The network's file.
     #[arg(long)]
     out: PathBuf,
-    /// Units of the first layer: 64, 128, 256, 512 or 1024.
+    /// Units of the first layer: 32, 64, 128, 256, 512 or 1024.
     #[arg(long, default_value_t = 64)]
     units: usize,
     /// The network to start from, in place of random weights; it has its own

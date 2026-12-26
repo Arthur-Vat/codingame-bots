@@ -3,18 +3,30 @@ id: E225
 date: 2026-12-26
 pull_request: none
 parent: ice-and-fire-v053
-hypothesis: "A search that finds replies of more kinds, and attacks its best plan while it climbs, beats `ice-and-fire-v053`."
-short: "Replies of more kinds, and the best plan attacked during the climbs, beat `ice-and-fire-v053`"
-change: "In progress."
+hypothesis: "A search that is less greedy, with networks trained on the bot's own games, beats `ice-and-fire-v053`."
+short: "Beam searches that keep two plans a step, and networks trained on the bot's own games, beat `ice-and-fire-v053`"
+change: "One beam search early in the turn, and beams in place of the climbs that mend the best plan; a large network trained on with teachers, which counts twice, and a first network trained for its place; a margin of the first guess that follows what changed; settings of the search tuned again."
 release: none
 sprt: none
 elo: none
 pairs: none
 full_time: none
-screening: none
+screening: "mc +87.8 [+80.2, +95.5] over 4,000 pairs"
 decision: pending
 cg_rank: not reported
 ---
+
+## In short
+
+- **The bot: mc.** *Beams:* after two climbs, one beam search keeps the two best partial plans of each step instead of the best one; the best plan is also mended by such beams, one command taken out at a time. *Two better networks,* both trained on the bot's own games: tau2 (256 units that see both sides, 96 of its 128 pairs), which counts twice, and a first network of 128 units (56 of its 64 pairs) that does without the cuts. *The margin of the first guess* follows how many cells changed hands since the large network last answered. *Smaller ones:* the best plan attacked during the climbs, 14 cuts offered instead of 8, 2 in the replies instead of 3, plans 15 points below the best left without a reply search, 70% for the opponent's search in the short games.
+- **How the networks were trained:** tau2 is line 2 of `games/ice-and-fire/trainer/batches/e225-taught.txt` (run 51931148255), which goes on from line 1 of `e225-games.txt` (g1, run 51914308847); the first network is line 2 of `e225-tiny.txt` (run 51950639293). Lines are counted from 0.
+- **What gained,** each over v053: the search's settings (+15), networks of newer games (to about +28), going on from a trained network with teachers (to about +40), the large one counting twice (to about +49), a first network made to go first (+58), one beam a turn (+76), mends by beams (+88).
+- **What did not gain in games:** learning which plan wins (two networks trained so lose 20), a third run of games, larger, smaller or two-sided first networks, the large network cut further, guesses in the opponent's climbs, a score that doubts where the networks disagree, beams in the replies (-30), in the short games (-16) or in place of all climbs (-50).
+- **On method:** the greedy step was the limit, not the actions offered, as E224 had thought; a loss measured on recorded plans does not rank networks that are close.
+
+*Read below in order of time:* each section says what was known then.
+
+## Where it starts
 
 E224 found that attacking the best plan in the time left gains, and that fewer replies searched lose. This entry goes on from both.
 
@@ -484,6 +496,10 @@ The bots first made for it, on c2 and s32, gave way to these when s28 came out a
 
 s28 stays the branch's bot. All of these bots share its small network, and their mean, near +51, says that s28's own +58 may be partly luck.
 
+## The large network cut, then trained on
+
+The bot keeps 96 of the large network's 128 pairs, the others' weights shared out by least squares. `--keep` of the trainer cuts first and trains on, so that the pairs left make up for the others. `e225-cut.txt` and `e225-cut2.txt` go on from c2's large network for 30,000 steps on the 80 newest parts: 64 pairs with and without teachers (itself, tau2 and g2), 48 and 96 with them.
+
 ## The large network cut, then trained on: the bots
 
 Each beside s28's small network, the large one counting twice. The loss is that of the pair on seed 990001's starts, over s28's:
@@ -595,7 +611,14 @@ Played (run 51982947220):
 
 s28 plays 40 parts of 20 minutes against itself (seed 227, branch `claude/ice-and-fire-e225-playouts3`, 8 machines), as g1o did for the second.
 
+It gave 26.8 million positions, from 959,908 games (run 51961231901). `e225-third.txt` learns from the three runs together, 65% of their positions to fit in the memory (branch `claude/ice-and-fire-e225-fits`, run 51974962733), taught by tau2, c2's large network and g2. On z3-a, over s28's pair, and in games with bn's beam over v053 (run 51985054085, 4,000 pairs each):
 
-## The large network cut, then trained on
+| Bot | What was trained | Loss | Elo over v053 [95%] |
+|---|---|---|---|
+| *bn* | *nothing new* | | *+76.0 [+68.4, +83.6]* |
+| t3k | tau2 cut to 96 pairs, 40,000 steps on | -0.0020 ± 0.0011 | +77.2 [+69.7, +84.9] |
+| t3w | tau2 whole, 40,000 steps on | -0.0020 ± 0.0011 | +76.8 [+69.3, +84.4] |
+| t3s | the first network, 40,000 steps on | -0.0003 ± 0.0003 | +73.0 [+65.4, +80.6] |
+| t3n | a first network from nothing | -0.0004 ± 0.0008 | +70.0 [+62.4, +77.6] |
 
-The bot keeps 96 of the large network's 128 pairs, the others' weights shared out by least squares. `--keep` of the trainer cuts first and trains on, so that the pairs left make up for the others. `e225-cut.txt` and `e225-cut2.txt` go on from c2's large network for 30,000 steps on the 80 newest parts: 64 pairs with and without teachers (itself, tau2 and g2), 48 and 96 with them.
+**No network gains from the third run of games.** Networks of this size, trained this way, seem to have learned what these games teach. The bot keeps tau2 and s28's first network.
