@@ -426,7 +426,16 @@ Beside tau2 counting twice, as s28 but for the first network (loss on z3-a over 
 | f56 | 256 units | 96 of 128 | 1 | -0.0012 ± 0.0008 | +7.6% | 85,665 |
 | fb | 128 units that see both sides | 56 of 64 | 2 | -0.0005 ± 0.0009 | +11.4% | 79,396 |
 
-5,000 pairs each over v053.
+5,000 pairs each over v053 (run 51975058292):
+
+| Bot | Elo over v053 [95%] |
+|---|---|
+| *s28* | *+58.2 [+51.6, +64.8]* |
+| f28 | +52.4 [+45.8, +59.0] |
+| f56 | +49.6 [+43.1, +56.2] |
+| fb | +41.8 [+35.1, +48.4] |
+
+**None beats s28's.** The same size again gives the same strength within the noise; twice the units, or both sides, do not pay for their time. The first network stays as it is until new games teach it more.
 
 ## The margin with the new weights
 
