@@ -26,6 +26,7 @@ use cg_pack::{in_alphabet, BASE};
 use ice_and_fire_engine::state::MAX_TURNS;
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
+use ice_and_fire_tactics::cut::best_worth;
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
 
 use crate::eval::{
@@ -76,6 +77,16 @@ const POINTS: f32 = 80.0;
 /// E220: the share of the hand-made evaluation, in percent, added to the
 /// network's score ([`eval_beside`]); 0 for none (v047, v048).
 const HAND: i64 = 40;
+
+/// E224: the share, in percent, of what the best cut that the side to act can
+/// make is worth ([`next_cut`]) that its score counts: when that side is the
+/// one that searches, and when it is the other.
+const NEXT: (i64, i64) = (0, 0);
+/// What it is worth, in points: for the root of the cells cut off, and less
+/// for each gold it costs.
+const NEXT_WORTH: (f32, f32) = (36.0, 1.5);
+/// The most trainings in it.
+const NEXT_LENGTH: usize = 2;
 
 /// E224: how much of the difference between the first network and the others is
 /// taken off the score of the side that searches, in percent.
@@ -671,7 +682,7 @@ fn points(
     LASTS.with(|lasts| {
         let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
         NET.with(|(wide, nets)| {
-            let mut sum = 0.0;
+            let (mut sum, mut cut) = (0.0, 0);
             // The mean of the networks asked so far, after each.
             let mut means = [0.0; NETS];
             for (index, net) in nets.iter().enumerate() {
@@ -681,11 +692,18 @@ fn points(
                 if enough(guess, SURE[index]) {
                     return (guess, false);
                 }
+                let share = if me == seat { NEXT.0 } else { NEXT.1 };
+                if share != 0 {
+                    cut = best_worth(state, NEXT_LENGTH, NEXT_WORTH) as i64 * share / 100;
+                    if cut != 0 && enough(guess + cut, SURE[index]) {
+                        return (guess + cut, false);
+                    }
+                }
             }
             sum += wide.output(&mut last.wide, seen, (me, at));
             let mean = sum / (NETS + 1) as f32;
             last.gaps = means.map(|part| mean - part);
-            (points(mean + doubt(last.gaps[0])), true)
+            (points(mean + doubt(last.gaps[0])) + cut, true)
         })
     })
 }
