@@ -1182,7 +1182,8 @@ impl Search {
                     let share = hard.map(|hard| hard.saturating_duration_since(now) / left);
                     left -= 1;
                     let limit = Limit {
-                        soft: share.map(|share| now + share.mul_f64(0.6)),
+                        soft: share
+                            .map(|share| now + share.mul_f64(knob!("game_soft") as f64 / 100.0)),
                         hard: share.map(|share| now + share),
                         max_evals: match share {
                             Some(_) => u64::MAX,
@@ -1328,7 +1329,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         (Some(soft), Some(hard)) => Some(soft + (hard - soft).mul_f64(share)),
         _ => None,
     };
-    let mut climbs_until = at(CLIMB_SHARE);
+    let mut climbs_until = at(knob!("game_climbs") as f64 / 100.0);
     if let (Some(soft), Some(hard), true) = (limit.soft, limit.hard, play) {
         let turn = (hard - soft).div_f64(1.0 - SOFT_SHARE);
         climbs_until = hard
@@ -1351,8 +1352,10 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut incumbent: Option<i64> = None;
     // E220: the plan mended last and its next command to take out.
     let mut place = (0, 0);
+    // The forced climbs so far.
+    let mut tried = 0;
     while thought.climbs < knob!("cap") as usize && (plans.is_empty() || !search.spent()) {
-        let mend = if play
+        let mend = if (play || knob!("mend_games") == 1)
             && thought.climbs >= 2
             && match knob!("mend") {
                 0 => thought.climbs % 2 == 1,
@@ -1372,6 +1375,10 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             kept.retain(|&command| after.apply(command));
             search.onward(&after, kept, &memory, &[])
         } else if exhausted {
+            tried += 1;
+            if tried > knob!("forced_max") {
+                forced.clear();
+            }
             let Some(action) = forced.pop() else {
                 if knob!("deep") == 0
                     || !play && knob!("deep_games") == 0
