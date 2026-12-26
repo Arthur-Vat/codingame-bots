@@ -79,7 +79,7 @@ const HAND: i64 = 40;
 
 /// E224: how much of the difference between the first network and the others is
 /// taken off the score of the side that searches, in percent.
-const DOUBT: i64 = 0;
+const DOUBT: i64 = 25;
 
 /// Added to a number and taken away again, rounds it to a multiple of 1/128.
 /// The units' values and the second layer's weights, of multiples of 1/1024,
