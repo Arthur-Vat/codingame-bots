@@ -859,9 +859,6 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
         }
     };
     let (points, whole) = points(state, (margins, reaches), |points, sure, beside| {
-        if beside.is_some_and(|last| settles_by(sure + UNSURE, ours(points + last), low, high)) {
-            return true;
-        }
         let asked = eval_beside(state, me, margins, reaches) * share / 100;
         *beside = Some(asked);
         settles_by(sure, ours(points + asked), low, high)
