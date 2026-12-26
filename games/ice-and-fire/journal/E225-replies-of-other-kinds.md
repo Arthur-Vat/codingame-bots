@@ -85,3 +85,20 @@ Three small settings gain in every study that tried them (three each, E224's and
 ## Leaving tries out
 
 Every try of six games was logged (515,566): what the action gained when last tried, and what it did to each reply then. Both together tell a try that improves the climb's best better than the last gain alone (AUC 0.905 against 0.874; a climb orders its tries by the last gain). But leaving out the tries that both call bad saves 4 to 8% of the evaluations and loses 8 to 18% of the improvements that the full passes find: not tried in games. Ordering by both is in the next study.
+
+## The first stack
+
+**Played** (run 51913010036, 5,000 pairs each over v053; timeouts: 2 of each, 1 of v053 against z2):
+
+| Bot | Elo over v053 [95%] |
+|---|---|
+| **z2** | **+15.4 [+9.0, +21.7]** |
+| z2n, z2 without the attack during the climbs | +7.6 [+1.4, +13.9] |
+
+The attack's 8 ± 9 fits the 8.7 ± 3.2 of the two studies. z2 is the base of what follows.
+
+## The hand-made evaluation only when it counts
+
+It takes 9% of a turn's instructions, and is asked with every score. But the search only needs to know on which side of its bounds a score is, and the evaluation changes little between two plans met by the same reply: by 5 points on average after turn 8, 12 before. So the last one of the same reply now stands for it when the first network's guess is then 35 points or more out of the bounds (20 for that network, 15 more); the threats on the HQs are always asked. About 4 scores in 10 do without it, one in 300 of which is on the wrong side. With 5 points more instead of 15, a score that leaves replies out was the exact worst in 89% of a test's cases, against 94% before and 93% with 15.
+
+At equal tries, z2 takes 3.7% less time (**z3**), some 3 or 4 Elo if time is worth what the studies say. Not played alone.

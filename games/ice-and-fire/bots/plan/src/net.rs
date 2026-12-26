@@ -801,7 +801,7 @@ fn points(
 const SURE: [i64; NETS] = [20];
 /// How many more of them when the hand-made evaluation is not asked either, the
 /// last one of the same reply standing for it (E225): about 4 scores in 10 do
-/// without it, one in 200 of which is then on the wrong side of the bound.
+/// without it, one in 300 of which is then on the wrong side of the bound.
 const UNSURE: i64 = 15;
 
 /// [`score_between`] without bounds.
