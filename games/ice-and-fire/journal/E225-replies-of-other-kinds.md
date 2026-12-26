@@ -422,4 +422,4 @@ Three bots play v053, 5,000 pairs each: **c2l** (c2, 20 points), **c2a** (c2, no
 
 ## The large network cut, then trained on
 
-The bot keeps 96 of the large network's 128 pairs, the others' weights shared out by least squares. `--keep` of the trainer cuts first and trains on, so that the pairs left make up for the others. `e225-cut.txt` goes on from tau2 for 30,000 steps on the 80 newest parts: 64 pairs with and without teachers, 48 with, and 96 without.
+The bot keeps 96 of the large network's 128 pairs, the others' weights shared out by least squares. `--keep` of the trainer cuts first and trains on, so that the pairs left make up for the others. `e225-cut.txt` and `e225-cut2.txt` go on from c2's large network for 30,000 steps on the 80 newest parts: 64 pairs with and without teachers (itself, tau2 and g2), 48 and 96 with them.
