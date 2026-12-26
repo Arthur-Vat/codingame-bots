@@ -46,7 +46,7 @@ const GLOBALS: usize = 11;
 /// sees the mirror image of the other's map over the diagonal through the HQs
 /// (E223), so that the network knows which flank holds what, and scores a
 /// position as its mirror image.
-const HIDDEN: usize = 56;
+const HIDDEN: usize = 96;
 /// The same in the wide network.
 const WIDE: usize = 96;
 /// The sides from which the wide network, then the others, see a position: the
@@ -105,7 +105,7 @@ const FINE: f32 = 1024.0;
 /// The pairs of the second layer that count in the wide network's output, then
 /// in the others': the training brings the rest, of [`DENSE`], to next to
 /// nothing (E224).
-const KEPT: [usize; 2] = [8, 14];
+const KEPT: [usize; 2] = [8, 8];
 /// What each number of [`globals`] is divided by.
 #[rustfmt::skip]
 const PER: [f32; GLOBALS] = [20.0, 20.0, 10.0, 10.0, 10.0, 1.0, 1.0, 50.0, 50.0, 20.0, 20.0];
