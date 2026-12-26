@@ -77,6 +77,30 @@ const POINTS: f32 = 80.0;
 /// network's score ([`eval_beside`]); 0 for none (v047, v048).
 const HAND: i64 = 40;
 
+/// E224: a second output of the first network asked, for the hand-made
+/// evaluation, until turn 8 and after: the weights of its first layer's pairs
+/// (a unit's and its twin's alike), of the numbers and of 1, in fours.
+const SECOND: bool = true;
+#[rustfmt::skip]
+const SECOND_WEIGHTS: [[i8; HIDDEN + GLOBALS + 1]; 2] = [
+    [0, 1, 0, 2, -4, 0, -1, -1, -2, -1, 1, 0, 1, -1, -1, 3, 0, 1, -1, -4, 3, 3, 0, 0, -5, 2, 3, -4, 1, -2, 1, -2, 2, 6, 0, -8, -3, 1, -2, 1, 0, 0, 4, 3, 1, -1, 0, -3, -1, 0, 6, -8, -2, -2, 0, 14, -15, 0, 1, 6],
+    [7, 5, -6, 10, -6, 4, -16, -13, 4, 6, -16, 1, 6, 4, -3, -18, -6, 4, 3, -9, 5, 11, 4, -4, -9, 3, 7, -4, -1, 1, 0, 3, 5, 6, -3, -12, -8, 3, -2, 0, 2, -8, 2, 8, 4, 11, -5, -4, 3, -4, 1, -2, 3, -4, 0, 13, -14, 0, 0, -20],
+];
+
+/// [`SECOND_WEIGHTS`]' output, in points.
+fn second<const V: usize>(last: &Last<HIDDEN, V>, numbers: &[f32; GLOBALS], late: bool) -> f32 {
+    let weights = &SECOND_WEIGHTS[usize::from(late)];
+    let [ones, twins] = &last.units[0];
+    let mut sum = f32::from(weights[HIDDEN + GLOBALS]);
+    for ((one, twin), weight) in ones.iter().zip(twins).zip(weights) {
+        sum += (one + twin) * f32::from(*weight);
+    }
+    for (number, weight) in numbers.iter().zip(&weights[HIDDEN..]) {
+        sum += number * f32::from(*weight);
+    }
+    4.0 * sum
+}
+
 /// Added to a number and taken away again, rounds it to a multiple of 1/128.
 /// The units' values and the second layer's weights, of multiples of 1/1024,
 /// are so coarse that its sums are exact, whichever units changed before.
@@ -654,17 +678,21 @@ fn points(
     let seen = (&planes(state, reaches), &globals(state, margins, reaches));
     // The bias goes from one entry to the next every two turns from 4 on.
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
-    let points = |output: f32| (output * POINTS) as i64;
     LASTS.with(|lasts| {
         let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
         NET.with(|(wide, nets)| {
-            let mut sum = 0.0;
+            let (mut sum, mut beside) = (0.0, 0);
             // The mean of the networks asked so far, after each.
             let mut means = [0.0; NETS];
             for (index, net) in nets.iter().enumerate() {
                 sum += net.output(&mut last.others[index], seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
-                let guess = points(means[index] + last.gaps[index]);
+                if SECOND && index == 0 {
+                    let late = state.game_turn() > 8;
+                    let share = if late { 0.25 } else { 0.8 };
+                    beside = (share * second(&last.others[0], seen.1, late)) as i64;
+                }
+                let guess = ((means[index] + last.gaps[index]) * POINTS) as i64 + beside;
                 if enough(guess, SURE[index]) {
                     return (guess, false);
                 }
@@ -672,7 +700,7 @@ fn points(
             sum += wide.output(&mut last.wide, seen, (me, at));
             let mean = sum / (NETS + 1) as f32;
             last.gaps = means.map(|part| mean - part);
-            (points(mean), true)
+            ((mean * POINTS) as i64 + beside, true)
         })
     })
 }
@@ -724,13 +752,9 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let (margins, reaches) = margins_and_reaches(state);
     let [ours, theirs] = margins;
     let mut beside = 0;
-    if HAND != 0 {
+    if HAND != 0 && !SECOND {
         // Twice as much in the first turns, which few playouts tell apart.
-        let share = if state.game_turn() <= 8 {
-            80
-        } else {
-            25
-        };
+        let share = if state.game_turn() <= 8 { 80 } else { 25 };
         beside += eval_beside(state, me, margins, reaches) * share / 100;
     }
     if takes_hq_now(state, ours) {

@@ -1112,7 +1112,8 @@ impl Search {
                         start.commands.clone_from(&own[game].commands);
                     }
                     let near = found.iter().filter(|(depth, ..)| *depth == turn);
-                    if let Some((_, _, near)) = near.min_by_key(|(_, other, _)| apart(other, &state))
+                    if let Some((_, _, near)) =
+                        near.min_by_key(|(_, other, _)| apart(other, &state))
                     {
                         if start.commands.is_empty() {
                             start.commands.clone_from(&near.commands);
@@ -1129,7 +1130,11 @@ impl Search {
                         state.apply_and_end_turn(&thought.commands);
                     }
                 }
-                let part = if turns > 0 { ON_MEAN as f64 / 100.0 } else { 0.0 };
+                let part = if turns > 0 {
+                    ON_MEAN as f64 / 100.0
+                } else {
+                    0.0
+                };
                 sums[rank] += chance(score) * (1.0 - part) + chance(before) * part;
             }
         }
@@ -1315,15 +1320,14 @@ fn think_in(state: &State, limit: Limit, lean: Option<Lean>, start: &mut Start) 
     let mut place = (0, 0);
     let mend_every = if lean.is_some() { MEND_EVERY } else { ON_MEND };
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
-        let mend =
-            if mend_every > 0
-                && thought.climbs >= mend_every
-                && thought.climbs % mend_every == mend_every - 1
-            {
-                search.mended(state, &plans, &memory, &mut place)
-            } else {
-                None
-            };
+        let mend = if mend_every > 0
+            && thought.climbs >= mend_every
+            && thought.climbs % mend_every == mend_every - 1
+        {
+            search.mended(state, &plans, &memory, &mut place)
+        } else {
+            None
+        };
         let mending = mend.is_some();
         let plan = if let Some(plan) = mend {
             plan
