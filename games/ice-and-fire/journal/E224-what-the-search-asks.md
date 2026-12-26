@@ -599,6 +599,27 @@ Two rounds were played again, on new maps (run 51887757120, 5,000 pairs each ove
 
 The gain of o2 was luck. Neither the second round nor the start from the last turn is kept.
 
+## The replies searched first
+
+The search of the opponent's replies to each new plan took 40% of the time: its best cuts, then two climbs of its turn, each from nothing. Three changes, all in what is searched for a plan that will not be played:
+
+1. *The worst reply first.* The first climb goes on from the reply of the memory that hurts this plan most, instead of starting from nothing.
+2. *Stop at a refutation.* When a reply leaves the plan no better than the best plan so far, the second climb is not made. If that plan is the one to play after all, its replies are searched in full.
+3. *A bar that follows the memory.* The score of the best plan, with which new plans are compared, was never lowered when a new reply lowered it, so a good plan could be left for a bar that no plan reaches. It is now read again when the memory changes.
+
+At equal climbs the search takes 16% less time.
+
+**Where the time goes now.** The climbs of a turn often end before their time, for want of a first action not tried yet (or at 56 climbs), and the short games take what is left:
+
+| Turns | Climbs' time, ms | Of | Turns that end early |
+|---|---|---|---|
+| 2 to 6 | 1.0 | 26.6 | 100% |
+| 7 and 8 | 7.5 | 26.6 | 100% |
+| 9 to 14 | 21.0 | 26.5 | 56% |
+| 15 to 25 | 24.4 | 26.5 | 39% |
+
+(CodinGame's milliseconds, six recorded games). In that time the replies to the best plan can be searched further, from its worst reply without each of its commands in turn, or from the next worst ones. It lowers the best plan 0.2 times a turn at most: the replies found are close to the worst already.
+
 ## The losses of v052 on CodinGame
 
 `codingame-surprise` on the 160 ranking games, judged by v052's own search: 143 of 1,786 normal plies (8.0%) end 50 points or more below the worst reply modeled, 39 (2.2%) lose ten cells or more as foreseen, 2 threats on our HQ were not foreseen. The scale of the score changed with the networks, so the row does not compare with those of older releases.
