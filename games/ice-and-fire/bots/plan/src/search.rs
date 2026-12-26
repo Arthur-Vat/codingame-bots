@@ -193,6 +193,8 @@ struct Plan {
     first: Option<u64>,
     /// The opponent's replies to this plan, once searched (E027).
     own: Option<Vec<Reply>>,
+    /// Whether that search went to its end ([`Search::answers`]).
+    whole: bool,
 }
 
 /// A plan with one action more than the last.
@@ -713,16 +715,24 @@ impl Search {
             end: cur,
             first,
             own: None,
+            whole: false,
         }
     }
 
     /// The replies of the opponent to a plan, on `next`, the state after
     /// our turn ends ([`after_turn`]): its lethal chain, its best cuts
-    /// and its own plans ([`REPLY_CLIMBS`] climbs, E207).
-    fn replies(&self, next: &State) -> Vec<Vec<Command>> {
+    /// and its own plans ([`REPLY_CLIMBS`] climbs, E207); and whether all were
+    /// searched. E224: the first climb goes on from the reply `known`, and
+    /// none follows a reply that leaves us `bar` or less.
+    fn replies(
+        &self,
+        next: &State,
+        known: Option<&[Command]>,
+        bar: i64,
+    ) -> (Vec<Vec<Command>>, bool) {
         let mut out = Vec::new();
         if next.outcome().is_some() {
-            return out;
+            return (out, true);
         }
         let opponent = next.to_act();
         let gold = next.gold(opponent);
@@ -739,32 +749,51 @@ impl Search {
             ..self.limit
         };
         let mut theirs = Search::new(opponent, true, limit);
-        let plan = theirs.climb(next, &[], &[], true);
-        let mut banned: Vec<u64> = plan.first.into_iter().collect();
-        out.push(plan.commands);
+        let mut after = next.clone();
+        let mut kept = known.unwrap_or_default().to_vec();
+        kept.retain(|&command| after.apply(command));
         // E207: more climbs of the opponent's, each barred from the first
         // actions of the ones before, for replies of other kinds.
-        let mut climbs = 1;
-        while climbs < REPLY_CLIMBS && !banned.is_empty() {
-            climbs += 1;
+        let mut banned = Vec::new();
+        let mut whole = true;
+        for climb in 0..REPLY_CLIMBS {
             theirs.evals = 0;
-            let plan = theirs.climb(next, &[], &banned, true);
-            out.push(plan.commands);
-            // A climb that found nothing would bar nothing new.
-            let Some(first) = plan.first else { break };
-            banned.push(first);
+            if climb == 0 && !kept.is_empty() && after.outcome().is_none() {
+                let kept = std::mem::take(&mut kept);
+                out.push(theirs.onward(&after, kept, &[], &[]).commands);
+            } else {
+                let plan = theirs.climb(next, &[], &banned, true);
+                out.push(plan.commands);
+                // A climb that found nothing would bar nothing new.
+                let Some(first) = plan.first else { break };
+                banned.push(first);
+            }
+            let left = |commands: &Vec<Command>| self.value(&then_reply(next, commands));
+            if climb + 1 < REPLY_CLIMBS && out.iter().any(|commands| left(commands) <= bar) {
+                whole = false;
+                break;
+            }
         }
         out.retain(|commands| !commands.is_empty());
-        out
+        (out, whole)
     }
 
-    /// The replies to the plan that ends in `end`, each with its damage.
-    fn answers(&self, end: &State) -> Vec<Reply> {
+    /// The replies to the plan that ends in `end`, each with its damage, and
+    /// whether all were searched: the search starts from the worst of
+    /// `memory` for this plan, and stops at a reply that leaves the plan no
+    /// better than `bar`, the best score so far (E224).
+    fn answers(&self, end: &State, memory: &[Reply], bar: Option<i64>) -> (Vec<Reply>, bool) {
         let turn = after_turn(end);
         // E206: measured from the opponent's pass, so that the replies to
         // weak plans do not fill the memory by their plan's weakness alone.
         let base = self.value(&then_reply(&turn, &[]));
-        self.replies(&turn)
+        let known = memory
+            .iter()
+            .min_by_key(|reply| self.value(&then_reply(&turn, &reply.commands)));
+        let known = known.map(|reply| reply.commands.as_slice());
+        let bar = bar.map_or(i64::MIN, |bar| bar.saturating_sub(self.credit(end)));
+        let (replies, whole) = self.replies(&turn, known, bar);
+        let replies = replies
             .into_iter()
             .map(|commands| {
                 let damage = self.value(&then_reply(&turn, &commands)) - base;
@@ -785,7 +814,8 @@ impl Search {
                     damage,
                 }
             })
-            .collect()
+            .collect();
+        (replies, whole)
     }
 
     /// E220: the best of `plans` against `memory` without one of its commands,
@@ -851,6 +881,7 @@ impl Search {
             end: rest.end,
             first,
             own: None,
+            whole: false,
         }
     }
 
@@ -1038,11 +1069,11 @@ fn apart(a: &State, b: &State) -> u32 {
 /// The replies already found for a plan that ends in the same position as
 /// `end` (E126): plans whose commands differ only in their order often do,
 /// and the replies depend on the position alone.
-fn known_answers(plans: &[Plan], end: &State) -> Option<Vec<Reply>> {
+fn known_answers(plans: &[Plan], end: &State) -> Option<(Vec<Reply>, bool)> {
     plans
         .iter()
         .find(|p| p.own.is_some() && eval_words(&p.end, 0) == eval_words(end, 0))
-        .and_then(|p| p.own.clone())
+        .and_then(|p| Some((p.own.clone()?, p.whole)))
 }
 
 /// The plans that short games compare, [`PLAYED`] at most: the search's choice
@@ -1173,11 +1204,22 @@ fn think_in(state: &State, limit: Limit, play: bool, start: &mut Start) -> Thoug
             !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
         });
         if !stop && !same && !weak {
-            let found =
-                known_answers(&plans, &plan.end).unwrap_or_else(|| search.answers(&plan.end));
+            let (found, whole) = known_answers(&plans, &plan.end)
+                .unwrap_or_else(|| search.answers(&plan.end, &memory, incumbent));
             more = remember(&found, &mut memory);
-            plan.own = Some(found);
-            incumbent = incumbent.max(Some(search.final_score(&plan, &memory)));
+            (plan.own, plan.whole) = (Some(found), whole);
+            let score = search.final_score(&plan, &memory);
+            incumbent = incumbent.max(Some(score));
+            if more {
+                // The new replies may lower the plans before.
+                let mut top = score;
+                for plan in plans.iter().filter(|plan| plan.own.is_some()) {
+                    if search.rate(&plan.end, &memory, top, None) > top {
+                        top = top.max(search.final_score(plan, &memory));
+                    }
+                }
+                incumbent = Some(top);
+            }
         }
         if !same {
             plans.push(plan);
@@ -1240,16 +1282,17 @@ fn think_in(state: &State, limit: Limit, play: bool, start: &mut Start) -> Thoug
     };
     let mut best = pick(&scores);
     // The plan played must have had its replies searched (E027): until the
-    // best has, its replies are searched in the time left, the opponent's
+    // best has, all its replies are searched in the time left, the opponent's
     // climb stopping at the hard limit, and the choice made again.
     search.limit.soft = limit.hard;
     while let Some((_, index)) = best {
-        if plans[index].own.is_some() || late() {
+        if plans[index].whole || late() {
             break;
         }
-        let found = known_answers(&plans, &plans[index].end)
-            .unwrap_or_else(|| search.answers(&plans[index].end));
-        plans[index].own = Some(found);
+        let (found, _) = known_answers(&plans, &plans[index].end)
+            .filter(|&(_, whole)| whole)
+            .unwrap_or_else(|| search.answers(&plans[index].end, &memory, None));
+        (plans[index].own, plans[index].whole) = (Some(found), true);
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));
         best = pick(&scores);
