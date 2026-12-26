@@ -1,5 +1,5 @@
 use super::*;
-use crate::tests::position;
+use crate::tests::{position, positions};
 
 /// A plan that plays nothing, whose own replies were searched or not.
 fn plan(state: &State, searched: bool) -> Plan {
@@ -30,4 +30,60 @@ fn short_games_compare_the_choice_and_the_best_plans_whose_replies_were_searched
     assert_eq!(compared(&plans, &scores, 0), [0, 5, 3]);
     assert_eq!(compared(&plans, &scores, 6), [6, 3, 2]);
     assert_eq!(compared(&plans[..2], &scores[..2], 1), [1, 0]);
+}
+
+/// The score of an action, some replies left out, is never below the worst
+/// reply's and seldom above.
+#[test]
+fn the_replies_left_out_seldom_change_the_worst() {
+    let (mut tried, mut same, mut near) = (0, 0, 0);
+    let (mut fewer, mut replies) = (0, 0);
+    for seed in 0..6 {
+        for root in positions(seed, &[12, 20, 28]) {
+            let limit = Limit {
+                soft: None,
+                hard: None,
+                max_evals: u64::MAX,
+            };
+            let mut search = Search::new(root.to_act(), false, limit);
+            let mut actions = Vec::new();
+            generate(&root, &mut actions, (CUT_LENGTH, MACRO_CUTS));
+            let ends: Vec<State> = (actions.iter())
+                .filter_map(|action| {
+                    let mut next = root.clone();
+                    apply_all(&mut next, action.commands()).then_some(next)
+                })
+                .collect();
+            let mut memory = search.answers(&root);
+            for end in ends.iter().step_by(10) {
+                memory.extend(search.answers(end));
+            }
+            memory.truncate(MEMORY_CAP);
+            search.score(&root, &memory, i64::MIN, None);
+            let known = search.values.borrow().clone();
+            for end in &ends {
+                if end.outcome().is_some() {
+                    continue;
+                }
+                let turn = after_turn(end);
+                let exact = memory.iter().map(|reply| {
+                    let value = search.value(&then_reply(&turn, &reply.commands));
+                    value + search.credit(end)
+                });
+                let exact = exact.min().unwrap();
+                let score = search.score(end, &memory, i64::MIN, Some((&root, &known)));
+                assert!(score >= exact, "seed {seed}: {score} for {exact}");
+                tried += 1;
+                same += usize::from(score == exact);
+                near += usize::from(score <= exact + 10);
+                let values = search.values.borrow();
+                fewer += values.iter().zip(&known).filter(|(a, b)| a == b).count();
+                replies += memory.len();
+            }
+        }
+    }
+    assert!(tried > 300, "{tried}");
+    assert!(100 * same > 90 * tried, "{same} of {tried}");
+    assert!(100 * near > 97 * tried, "{near} of {tried}");
+    assert!(4 * fewer > replies, "{fewer} of {replies} left out");
 }
