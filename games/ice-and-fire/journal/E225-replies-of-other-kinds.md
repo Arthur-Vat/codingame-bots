@@ -690,7 +690,8 @@ Asked by the owner. Both were measured on the 43,239 positions of real CodinGame
 
 60 more cuts leave 99% of those large misses. Of 398 missed moves drawn at random, a beam finds one as bad (to 10 points) in 32%, 20 climbs in 44%, one or the other in 50%. The step that hurts most comes after two others at the median. Among the 53 that took 6 cells or more, the opponent's plan first goes back by 10 points in 40%, which no climb goes through, and a unit's move comes before that step in 64%: the cut finder knows trainings only. The full bot remembers up to 20 replies and attacks its best plan, so it misses less; in its real games, 7 to 8% of the replies still cost 50 points more than foreseen.
 
-**What follows:** the replies are where to look. More of the opponent's climbs once out of ideas are in the study that comes next; then cuts that begin with a unit's move. For the training, games in more styles, and positions of v052's and v053's ranking games against the whole league.
+**Two ideas dropped after a measure.** *Cuts that begin with a unit's move:* offered as replies, they find 0 to 4% of the missed moves. *Training games in more styles:* on 3,967 real positions, the network is off the score of a search by 4 to 7% of a win where such positions are 3 times rarer in training, against 10% where they are common. So what is rare is not what it judges badly.
+
 
 ## The climbs leave little out (study 6)
 
@@ -721,3 +722,39 @@ Asked by the owner. On 6,674 positions of turns 6 to 14, each of another CodinGa
 **A search eight times longer hardly labels better:** the difference is not established, and is 0.004 at most. What the networks lack is what the first 300 tries find, 0.019, against 0.001 to 0.005 between our networks. They already learned from such scores and did not take it in: going from 256 to 512 units, or to 1,024, gave 0.001 to 0.002 (E223, E224), and the third run of games nothing. So neither a longer search nor more of the same games is the way.
 
 **Next, on mc's own games** (run 51991509635): short trainings that go on from tau2, since 3,000 steps judged as well as 40,000 (above, by the loss only, so games must confirm); one of them drawing more of the positions where the network and the search disagree most, which was never tried.
+
+## How to search the opponent's reply
+
+On the 9,569 opponent turns without an HQ at stake: what each search from nothing leaves unfound, against the worst reply that any of them, or the opponent, found. A *mend* takes one command out of the worst reply and climbs on.
+
+| Search | Tries | Points left | Misses 10 points or more |
+|---|---:|---:|---:|
+| 2 climbs, the bot's | 61 | 10.2 | 23.7% |
+| 1 climb, 1 mend | 56 | 10.0 | 23.2% |
+| 1 climb, 2 mends | 67 | 8.7 | 20.2% |
+| 3 climbs | 76 | 8.8 | 21.0% |
+| 2 climbs, 3 mends | 90 | 6.9 | 16.2% |
+| 4 climbs | 91 | 7.9 | 19.2% |
+| 2 climbs, 6 mends | 113 | 5.6 | 12.1% |
+| 8 climbs | 155 | 5.4 | 13.2% |
+| 2 climbs, 6 mends by beams (another run) | 210 | 4.6 | 9.9% |
+
+A mend finds more than a climb for the same tries, and the first commands are the ones to take out first. In the whole bot, the opponent's search of the short games then finds a reply 10 points worse than all those known, for the plan it would play, in 7% of turns 9 to 14 and 20% of turns 15 to 22 (24 recorded games): nothing keeps that reply today.
+
+**Study 7** (`claude/ice-and-fire-e225-study7`, seed 345) plays: mends in place of a climb or beside, more or fewer cuts offered to the opponent, beams in the attack, the opponent's whole search against our best plan once out of ideas, and the replies of the short games kept for the last choice.
+
+## A command more, first
+
+A mend takes one command out and goes on: each costs a pass over all the actions. The other way round takes one pass for all: put one more action *first*, keep what the rules still accept of the plan, and go on from the best two of these (an *insertion*). The action takes the place of the commands that it leaves no gold or no unit for. On the same turns, for the replies, and on 7,475 of our turns against a memory that stays the same:
+
+| Search | Tries, reply | Points left | Tries, plan | Points left |
+|---|---:|---:|---:|---:|
+| 2 climbs, 1 mend by a beam | 102 | 6.4 | 116 | 13.9 |
+| 2 climbs, 1 insertion | 103 | 4.9 | 121 | 12.6 |
+| 2 climbs, 6 mends by beams | 212 | 2.8 | 228 | 6.5 |
+| 2 climbs, 1 insertion, 3 mends by beams | 200 | 2.3 | 224 | 6.9 |
+| 2 climbs, 1 insertion, 5 mends by climbs | 168 | 2.5 | 205 | 7.0 |
+| 2 climbs, 12 mends by beams | 254 | 2.1 | 274 | 5.0 |
+| 2 climbs, 1 insertion, 5 mends by beams | 242 | 1.7 | 267 | 4.7 |
+
+A clear gain for the replies, a small one for our plans, which mends by beams already serve. *Two plans crossed* (all of one, then what is still possible of the other) find nothing more: dropped. **Study 8** (`claude/ice-and-fire-e225-study8`, seed 346) plays insertions for our plans and for the replies of the attack, before study 7.

@@ -1308,8 +1308,8 @@ impl Search {
             // what they found: the next ones start from there.
             let mut found: [Vec<(State, Start)>; 2] = Default::default();
             let learn = round == 0 && knob!("games_learn") == 1;
-            for (index, state, said) in &mut games {
-                for (turn, found) in found.iter_mut().enumerate() {
+            for (turn, found) in found.iter_mut().enumerate() {
+                for (index, state, said) in &mut games {
                     let known = match state.outcome() {
                         Some(Outcome::Win(winner)) => {
                             Some(if winner == self.me { WIN } else { -WIN })
@@ -1319,8 +1319,8 @@ impl Search {
                     };
                     if let Some(score) = known {
                         *said = [score; 2];
-                        left -= 2 - turn as u32;
-                        break;
+                        left -= 1;
+                        continue;
                     }
                     let now = Instant::now();
                     let share = hard.map(|hard| hard.saturating_duration_since(now) / left);
@@ -1349,6 +1349,20 @@ impl Search {
                     let score = thought.score.unwrap_or(0);
                     said[turn] = if turn == 0 { -score } else { score };
                     state.apply_and_end_turn(&thought.commands);
+                }
+                // A plan far enough behind leaves its time to the others.
+                let race = knob!("race");
+                if race > 0 && games.len() > 1 {
+                    let terms = if round == 0 && turn == 0 { 2 } else { 3 };
+                    let value = |(index, _, said): &(usize, State, [i64; 2])| -> f64 {
+                        let all = [scores[*index].unwrap_or(0), said[0], said[1]];
+                        let weights = &PLAY_WEIGHTS[..terms];
+                        let sum: f64 = all.iter().zip(weights).map(|(&score, weight)| weight * chance(score)).sum();
+                        sum / weights.iter().sum::<f64>()
+                    };
+                    let top = games.iter().map(value).fold(0.0, f64::max);
+                    games.retain(|game| value(game) >= top - race as f64 / 100.0);
+                    left = (1 - turn as u32) * games.len() as u32;
                 }
             }
             if round == 0 {
