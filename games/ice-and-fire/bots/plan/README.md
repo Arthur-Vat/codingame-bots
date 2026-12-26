@@ -23,7 +23,7 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 | `search/judge.rs` | `Judged`, `set_played`, `take`, `observe`: how the search scores a plan it did not find (analysis builds only) |
 | `search/playouts.rs` | `run`: positions of the bot's own games, for the training ([guide](../../guides/training.md)); `see` and `offer` take them from the search (analysis builds only) |
 | `actions.rs` | `Action`, `generate`: the moves, trainings, buildings and macro actions |
-| `cuts.rs` | `cuts`: `ice_and_fire_tactics::cut::cuts` behind a cache |
+| `cuts.rs` | `cuts`: `ice_and_fire_tactics::cut::cuts` behind a cache keyed by what its answer reads (E224) |
 | `eval.rs` | `eval_beside`, the hand-made evaluation added to the networks' score; `WEIGHTS`, `TERMS`; `eval_words`, a position's key; its terms, such as `threat_points`, `stuck`, `wall`, `front_threes`, `goal`; `reach`, `exposed`, `threatened`, `exposed_cut` |
 | `eval/whole.rs` | `eval`, `eval_with`: the hand-made evaluation as a whole, with the terms that earned nothing beside the networks, such as `shape`, `idle`, `mines`, `cut_threat`, `kill_threat` (analysis builds only) |
 | `net.rs` | `score`, the learned evaluation that scores the search's leaves (E218): `planes` and `globals` (what the networks read), `Net` (the layers of one), `Last`, `Lasts` and `follow` (the sums kept from one leaf to the next), `score_between` (the mean of the networks, or the first one's guess when it settles the comparison: `SURE`), `load`, `start` |

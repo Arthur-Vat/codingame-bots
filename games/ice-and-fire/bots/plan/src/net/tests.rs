@@ -294,7 +294,7 @@ fn the_second_layer_s_sums_are_exact() {
             let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
             let me = state.to_act();
             let (margins, reaches) = margins_and_reaches(&state);
-            let planes = planes(&state, reaches);
+            let planes = recoded(planes(&state, reaches));
             let numbers = globals(&state, margins, reaches);
             let seen = (&planes, &numbers);
             let kept = net.output(&mut lasts[me], &mut changes, seen, (me, at));
@@ -335,7 +335,7 @@ fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (
             continue;
         }
         let seen = (
-            &planes(state, known.reaches),
+            &recoded(planes(state, known.reaches)),
             &globals(state, known.margins, known.reaches),
         );
         let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);

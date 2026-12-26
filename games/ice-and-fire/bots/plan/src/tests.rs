@@ -115,7 +115,7 @@ fn heavy(gold: i64) -> State {
 
 /// Positions of games on the referee's Bronze maps, played with random turns:
 /// the start and then after each of `plies` turns, both seats in turn.
-fn positions(seed: u64, plies: &[u32]) -> Vec<State> {
+pub(crate) fn positions(seed: u64, plies: &[u32]) -> Vec<State> {
     let map = generate(seed, RefereeLeague::Bronze);
     let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
     let mut rng = Rng::new(seed ^ 0x2545_f491);

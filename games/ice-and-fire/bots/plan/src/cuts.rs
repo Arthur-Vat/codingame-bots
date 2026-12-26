@@ -1,72 +1,80 @@
 //! The cut finder ([`ice_and_fire_tactics::cut::cuts`]) behind a cache keyed
-//! by everything the finder reads.
+//! by what its answer depends on.
 //!
-//! The finder trains only on cells the cutting side does not own, next to
-//! the opponent's land, and scores what the opponent loses and what the
+//! The finder trains only on cells the cutting side does not own, on or next
+//! to the opponent's land, and scores what the opponent loses and what the
 //! cutting side's income gains. So it reads the opponent's land, units and
-//! buildings, the cutting side's land, gold and income, its units on
-//! inactive cells (whose upkeep a reconnection brings back), mines, towers
-//! and the map; never the cutting side's units on its active cells, so moves
-//! inside its land leave the answer as it was.
+//! buildings, and of the cutting side only: the cells it may start from, those
+//! it holds there, its cells cut off from its HQ (which a chain may join again)
+//! with their mines and units, and its gold, of which it says from how much to
+//! how much the answer is the same.
 
 use std::cell::RefCell;
 
-use ice_and_fire_engine::{Bits, State};
-use ice_and_fire_tactics::cut::Cut;
+use ice_and_fire_engine::State;
+use ice_and_fire_tactics::cut::{cuts_and_gold, Cut};
 
 /// Slots of the cache, one entry each.
-const SLOTS: usize = 1 << 10;
+const SLOTS: usize = 1 << 11;
 
-type Entry = (Vec<[u64; 3]>, Vec<Cut>);
+type Key = [[u64; 3]; 12];
+type Entry = (Key, [i64; 2], Vec<Cut>);
 
 thread_local! {
     static CACHE: RefCell<Vec<Option<Entry>>> = RefCell::new(vec![None; SLOTS]);
 }
 
-/// [`ice_and_fire_tactics::cut::cuts`], the same answer, from the cache when
-/// a position with the same key was searched.
-pub fn cuts(state: &State, max_len: usize, budget: i64, limit: usize) -> Vec<Cut> {
-    let key = key(state, [max_len as u64, budget as u64, limit as u64]);
+/// [`ice_and_fire_tactics::cut::cuts`] for all the gold of the player to act,
+/// the same answer, from the cache when a position with the same key was
+/// searched.
+pub fn cuts(state: &State, max_len: usize, limit: usize) -> Vec<Cut> {
+    let key = key(state, max_len, limit);
     let hash = key.as_flattened().iter().fold(0u64, |hash, word| {
         (hash.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95)
     });
     let slot = (hash >> 40) as usize % SLOTS;
+    let gold = state.gold(state.to_act());
     let hit = CACHE.with(|c| match &c.borrow()[slot] {
-        Some((k, found)) if *k == key => Some(found.clone()),
+        Some((k, [from, to], found)) if *k == key && (*from..*to).contains(&gold) => {
+            Some(found.clone())
+        }
         _ => None,
     });
     if let Some(found) = hit {
         return found;
     }
-    let found = ice_and_fire_tactics::cut::cuts(state, max_len, budget, limit);
-    CACHE.with(|c| c.borrow_mut()[slot] = Some((key, found.clone())));
+    let (found, golds) = cuts_and_gold(state, max_len, limit);
+    CACHE.with(|c| c.borrow_mut()[slot] = Some((key, golds, found.clone())));
     found
 }
 
-/// Everything the finder reads of `state`, and its `limits`.
-fn key(state: &State, limits: [u64; 3]) -> Vec<[u64; 3]> {
+/// What the finder's answer depends on, but for the gold.
+fn key(state: &State, max_len: usize, limit: usize) -> Key {
     let me = state.to_act();
     let opp = 1 - me;
-    let stranded = state.units(me).and_not(state.active(me));
-    let counted = state.units(opp) | stranded;
-    let [one, two, three] = [1, 2, 3].map(|level| state.units_of_level(level) & counted);
-    let cells = [
-        state.owned(opp),
-        state.active(opp),
-        state.units(opp),
-        one,
-        two,
-        three,
-        state.mines(),
-        state.towers(),
-        state.owned(me),
-        state.active(me),
-        state.map().valid,
-    ];
+    let theirs = state.owned(opp);
+    let (own, active) = (state.owned(me), state.active(me));
+    let stranded = own.and_not(active);
+    let zone = theirs | theirs.neighbours();
+    let read = theirs | stranded;
     let over = u64::from(state.outcome().is_some());
     let code = me as u64 | over << 1 | (state.league() as u64) << 2;
-    let mut key = cells.map(Bits::words).to_vec();
-    key.push([state.gold(me) as u64, state.income(me) as u64, code]);
-    key.push(limits);
-    key
+    let owed = state.income_of(me) - state.income(me);
+    [
+        theirs.words(),
+        state.active(opp).words(),
+        ((state.units(opp) | state.units(me)) & read).words(),
+        (state.units_of_level(2) & read).words(),
+        (state.units_of_level(3) & read).words(),
+        (state.mines() & read).words(),
+        (state.towers() & theirs).words(),
+        (own & zone).words(),
+        ((active.neighbours() & zone).and_not(own)).words(),
+        stranded.words(),
+        (state.map().valid & zone).words(),
+        [owed as u64, code, (max_len << 32 | limit) as u64],
+    ]
 }
+
+#[cfg(test)]
+mod tests;
