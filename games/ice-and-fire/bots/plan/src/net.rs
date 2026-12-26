@@ -86,7 +86,7 @@ const NEXT_CUT: u8 = 2;
 /// 66,795 results.
 const NEXT_WORTH: (f32, f32) = (36.0, 1.5);
 /// The most trainings in it.
-const NEXT_LENGTH: usize = 4;
+const NEXT_LENGTH: usize = 3;
 
 /// The worth of the best cut that the side to act can make now.
 fn next_cut(state: &State) -> i64 {
@@ -664,6 +664,7 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 fn points(
     state: &State,
     (margins, reaches): ([i64; 2], [Bits; 2]),
+    before: impl Fn(i64, i64) -> bool,
     enough: impl Fn(i64, i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
@@ -674,15 +675,21 @@ fn points(
     LASTS.with(|lasts| {
         let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
         NET.with(|(wide, nets)| {
-            let mut sum = 0.0;
+            let (mut sum, mut cut) = (0.0, 0);
             // The mean of the networks asked so far, after each.
             let mut means = [0.0; NETS];
             for (index, net) in nets.iter().enumerate() {
                 sum += net.output(&mut last.others[index], seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
                 let guess = points(means[index] + last.gaps[index]);
-                if enough(guess, SURE[index]) {
-                    return (guess, false);
+                if NEXT_CUT == 2 && index == 0 {
+                    if before(guess, SURE[index]) {
+                        return (guess, false);
+                    }
+                    cut = next_cut(state);
+                }
+                if enough(guess + cut, SURE[index]) {
+                    return (guess + cut, false);
                 }
             }
             sum += wide.output(&mut last.wide, seen, (me, at));
@@ -691,7 +698,7 @@ fn points(
                 mean += next_cut(state) as f32 / POINTS;
             }
             last.gaps = means.map(|part| mean - part);
-            (points(mean), true)
+            (points(mean) + cut, true)
         })
     })
 }
@@ -748,9 +755,6 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
         let share = if state.game_turn() <= 8 { 80 } else { 25 };
         beside += eval_beside(state, me, margins, reaches) * share / 100;
     }
-    if NEXT_CUT == 2 {
-        beside += next_cut(state);
-    }
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;
     } else if threatens_hq(state, theirs) {
@@ -763,9 +767,21 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
             -points - beside
         }
     };
-    let (points, whole) = points(state, (margins, reaches), |points, sure| {
-        settles_by(sure, ours(points), low, high)
-    });
+    // The cut to come only adds to what the position is worth for the side to
+    // act: it is not searched when the score without it settles.
+    let (points, whole) = points(
+        state,
+        (margins, reaches),
+        |points, sure| {
+            let value = ours(points);
+            if me == seat {
+                settles_by(sure, value, i64::MIN, high)
+            } else {
+                settles_by(sure, value, low, i64::MAX)
+            }
+        },
+        |points, sure| settles_by(sure, ours(points), low, high),
+    );
     let value = ours(points);
     SCORES.with(|scores| scores.borrow_mut()[slot] = (key, value, whole));
     (value, whole)
