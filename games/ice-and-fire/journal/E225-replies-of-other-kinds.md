@@ -383,3 +383,18 @@ Run 51951212836, 5,000 pairs each over v053 (two timeouts of v053 against each, 
 | l1t | tau1 for the large network: 256 units taught from nothing, the results' share at 9 (run 51931148255, line 1) | +31.3 [+24.7, +37.9] |
 
 dbh gained as much over dbg (+6.8) from the same change: together, some 7.5 ± 6.6. l2w is the new base. tau1 had the better measure of the two (-0.0024 ± 0.0004 against tau2's -0.0012 ± 0.0002, over g1's pair) and plays some 10 Elo worse: `plans.rs` does not rank networks this close.
+
+**Four more** play v053, 4,000 pairs each (run 51954432094): **w4**, the large network counting four times; **wx**, the large one alone in the score, the small one only guessing it; **c2**, g1 trained on for 30,000 steps on the 80 parts of runs 51932261716 and 51918889224, without teachers (run 51944530237, line 0); **sc2**, the mean of the weights of c2's network and tau2. At equal tries w4 takes 3.3% more time than l2w, wx 4 to 5%, the others the same.
+
+## First networks made for the role
+
+`e225-tiny.txt` (run 51950639293): 128, 64 and 32 units without the cuts, taught by own1, g1 and g2 beside the results, on the same 80 parts. Beside tau2 counting twice, all their pairs kept but for the 128 units' (56 of 64):
+
+| Bot | First network | Pair's loss on seed 990001, over o2 alone | Time at equal tries, over l2w | Characters |
+|---|---|---|---|---|
+| l2w | o2, 128 units | -0.0050 ± 0.0022 | | 79,038 |
+| s28 | 128 units | -0.0058 ± 0.0027 | +1.9% | 79,297 |
+| s64 | 64 units | -0.0051 ± 0.0026 | -3.3% | 74,645 |
+| s32 | 32 units | -0.0044 ± 0.0025 | -8.2% | 72,083 |
+
+They play v053 next, 5,000 pairs each.
