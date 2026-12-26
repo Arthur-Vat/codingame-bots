@@ -406,7 +406,17 @@ c2 and w4 are level with l2w (+49.4 [+42.8, +56.0]). The large network alone is 
 | s64 | 64 units | -0.0051 ± 0.0026 | -3.3% | 74,645 |
 | s32 | 32 units | -0.0044 ± 0.0025 | -8.2% | 72,083 |
 
-They play v053 next, 5,000 pairs each.
+They play v053, 5,000 pairs each (run 51956321003):
+
+| Bot | Elo over v053 [95%] |
+|---|---|
+| **s28** | **+58.2 [+51.6, +64.8]** |
+| s64 | +47.7 [+41.0, +54.4] |
+| s32 | +38.7 [+32.1, +45.3] |
+
+The first network counts for a third of the score, and its quality tells more than its speed: s32 has 8% more tries and is 20 Elo below s28. s28 is the branch's bot from here. The loss on seed 990001 ranked the three rightly this time, by differences smaller than its intervals.
+
+`e225-first.txt` trains three more, taught by c2's large network, tau2 and g2: 128 units again, 256 units, and 128 that see both sides.
 
 ## The margin with the new weights
 
@@ -427,7 +437,7 @@ The margin was fitted with the large network counting once. Counting twice, and 
 | 3.5 | 41.2%, 0.021 | 41.5%, 0.028 | 41.0%, 0.043 |
 | 5 | 48.0%, 0.011 | 48.7%, 0.016 | 48.0%, 0.023 |
 
-Whether fewer wrong answers are worth more questions is for games to say: **c2a4** (c2a below, at 4) and **s3a5** (s3a, at 4.5) are ready to play.
+Whether fewer wrong answers are worth more questions is for games to say (s8u below).
 
 ## Cheaper scores in the opponent's searches
 
@@ -439,7 +449,7 @@ Counted over 24 games at 600 climbs a turn, of the large network's 590,000 answe
 | 20 | 41,427 | -2.2% | -10.1% |
 | no limit | 0 | -5.5% | -12.3% |
 
-Three bots play v053, 5,000 pairs each: **c2l** (c2, 20 points), **c2a** (c2, no limit) and **s3a** (s32, no limit).
+The bots first made for it, on c2 and s32, gave way to these when s28 came out ahead. They play v053, 4,000 pairs each: **s8c** (s28 with c2's large network), **s8a** (s28, no limit), **s8b** (both) and **s8u** (s8a with `UNSURE` at 4).
 
 ## The large network cut, then trained on
 
