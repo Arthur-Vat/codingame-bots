@@ -6,7 +6,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Waiting for the owner
 
-- Nothing to approve on 2026-12-25 at 23:00.
+- Nothing to approve on 2026-12-26 at 04:30.
 - Proposed, no answer yet: a pull request that only records a rank should not run the game's whole test suite (`scripts/ci-scopes.sh` and `codingame-submissions.txt`).
 - Dropped or settled, not to be raised again: the project audit's open decisions, the merge settings on GitHub (2026-12-25).
 
@@ -18,11 +18,11 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 - **E221, v050** (#532, merged): 2nd of 106 on CodinGame, score 36.72 (recorded in E222's branch).
 - **E222, v051** (#538, merged): 1st of 106 in Legend, score 38.01 (submission 42101256). Its rank: #543, merged, as is the studio's new layout (#541). The collection of its games runs (51751596125). The goal for the next release is +80 again, submission included (the owner, 2026-12-25).
 - **E223, v052** (#544, merged on 2026-12-25 as 0d96997fe): +93.9 [+88.5, +99.4] over v051 at the judgement; **1st of 106 in Legend, score 38.66** (submission 42106222), 126 of 160 ranking games won; 16 of the 34 losses are to zasmu, 12 to Miek93. Its rank and submission line are on `claude/ice-and-fire-e224`, for the next pull request; then dispatch the collection for its games. Its reports against v050 and v049 are still to play.
-- **E224, the release after** (entry and code on `claude/ice-and-fire-e224`, results in its entry; `claude/ice-and-fire-e224-fits` is scratch: its `study.sh` also reads the older runs of games, stored as `study-*` until 2027-01-01). On 2026-12-25 at 23:00:
-  - **Best bot: h1, +38.2 [+27.8, +48.7] over v052** (ff4a7bd23, branch `claude/ice-and-fire-e224-h1`; 76,845 characters): the plan is chosen by short games played on from the 3 best (the opponent's search, then ours), in place of the deep step, with a second network that sees both sides (bf0).
-  - Running: the second round of random settings of these games (run 51859754193, branch `claude/ice-and-fire-e224-tune`); two networks of 512 units of both sides (51831245585); three small ones to be asked first (51860111684).
-  - Then: write the games cleanly in place of the deep step, confirm on new maps, judge (8,000 pairs), freeze v053. No release before +80.
-  - Dropped, each measured in the entry: leaves of the search in the trainings, a very large teacher, the position deciding where the time goes, a model that chooses among the plans, a network of both sides asked first.
+- **E224, the release after** (code, records and results on `claude/ice-and-fire-e224`; no pull request yet). On 2026-12-26 at 04:30:
+  - **The bot is at about +72 over v052** (run 51887757120, 5,000 pairs a variant): short games choose the plan, a small network that sees both sides is asked first. No release before +80 at the judgement.
+  - Since then, not judged yet: the search of the opponent's replies starts from the worst known one and stops at a refutation (-16% of the time), each turn starts from the last turn's short games, two rounds of these.
+  - Running: a screening of these over v052 (variants wr, x0 and x1, on branches `-e224-wr`, `-x0`, `-x1`), and studies of the search's settings (`-e224-small2`, run 51892864549; `-e224-small3`, run 51895792210). Results of a study are on `claude/study/<run>`.
+  - Then: stack what gains, confirm on new maps, judge (8,000 pairs), the whole `scripts/check.sh`, freeze v053, pull request, SPRT, submission.
   - Its scratch branches (`-e224-*`) and the older `-e220-factors`, `-e222-teach`, `-e223-factors` are never to be merged; to archive once v053 is.
 - **Use of GitHub's 20 machines** (the owner, 2026-12-25, after hearing of GitHub's terms): no cap, "reduce only if it is ineficcient", "make sure that everything is oriented towards iterating fast on the release". So: run all day what serves the next release, stop what no longer does. While machines train, look for gains apart from the network. `claude/background-studies` (games that fill idle machines) stays set aside.
 - **Judgements that grow with the free machines:** merged (#540, ADR 0080): dispatch `screen.yml` with `runners=auto`.
