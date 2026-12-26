@@ -67,7 +67,7 @@ const PLAYED: usize = 3;
 const PLAY_SHARE: f64 = 0.32;
 /// What the win chances weigh in a plan's value: that of the score its climbs
 /// gave it, then those of the scores of the opponent's search and of ours.
-const PLAY_WEIGHTS: [f64; 3] = [0.75, 0.5, 0.5];
+const PLAY_WEIGHTS: [f64; 3] = [0.75, 0.7, 0.3];
 /// The least time, in microseconds at CodinGame's time scale, that each of
 /// their searches must have for these games to be played.
 const PLAY_LEAST_US: f64 = 500.0;
@@ -98,8 +98,8 @@ const FAR: i64 = 20;
 
 /// Replies kept in the memory: 8 before E211, 12 before E221.
 pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
-/// The opponent's best cuts added to the memory after a climb.
-const REPLY_CUTS: usize = 3 * CAP_SCALE;
+/// The opponent's best cuts added to the memory after a climb: 3 before E225.
+const REPLY_CUTS: usize = 2 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199, 56 before E224.
 pub(crate) const MAX_CLIMBS: usize = 120 * CAP_SCALE;
 /// E224: the climbs start over once a reply lowers the best plan by more points
@@ -117,14 +117,14 @@ pub(crate) const MEND_EVERY: usize = 2;
 /// points, has its own replies left unsearched, and its first action banned
 /// as after a climb that learns nothing; the plan played still has its
 /// replies searched (E027), the choice of the short games included.
-/// `None`: every new plan's replies are searched (v046). E220: 30 points.
-pub(crate) const SKIP_WEAK: i64 = 30;
+/// 30 points before E225.
+pub(crate) const SKIP_WEAK: i64 = 15;
 /// E198: the cut finder's length and limit for the macro cuts of our own
 /// search's root, whose actions are generated once a turn: v045 uses
-/// `CUT_LENGTH` and `MACRO_CUTS` there too, E199 7 and 8. In the CodinGame games, zasmu
+/// `CUT_LENGTH` and `MACRO_CUTS` there too, E199 7 and 8, E225 7 and 14. In the CodinGame games, zasmu
 /// made the cuts that only 6 or 7 trainings reach about twice as often as
 /// we did.
-pub const ROOT_CUTS: (usize, usize) = (7, 8);
+pub const ROOT_CUTS: (usize, usize) = (7, 14);
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// E207: the opponent's climbs in a reply search, each from a first action
