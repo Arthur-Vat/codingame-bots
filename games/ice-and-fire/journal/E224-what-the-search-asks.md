@@ -1,17 +1,17 @@
 ---
 id: E224
 date: 2026-12-25
-pull_request: none
+pull_request: "#545"
 parent: ice-and-fire-v052
 hypothesis: "Networks that judge the positions the search asks about better, and a search tuned again around them, beat `ice-and-fire-v052`."
 short: "Short games that choose the plan, a network that sees both sides and spare time spent attacking our best plan beat `ice-and-fire-v052`"
-change: "In progress."
-release: none
-sprt: none
+change: "The three best plans compared by short games in place of the deep step; a small network (128 units) asked first, then one of 256 units that sees both sides, both in whole numbers; less time for the same search; replies searched from the worst known one, and the best plan attacked in the time left; 11,628 characters less than v052."
+release: ice-and-fire-v053
+sprt: pending
 elo: none
 pairs: none
 full_time: none
-screening: none
+screening: "y2 +93.6 [+86.8, +100.5] over 5,000 pairs, then +90.5 [+85.0, +95.9] over 8,000 (judgement)"
 decision: pending
 cg_rank: not reported
 ---
@@ -20,7 +20,7 @@ cg_rank: not reported
 
 - **The bot: y2.** *Short games choose the plan:* the three best plans are each followed by a search of the opponent's turn, then one of ours, for up to two rounds, in 32% of the time. *Two networks,* sm128 (128 units, 48 of its 64 pairs) asked first, then bf0 (256 units that see both sides, 96 of its 128 pairs), both in whole numbers.
 - **How these were trained:** the first lines of `games/ice-and-fire/trainer/batches/e224-small.txt` (sm128, run 51860111684, 20 million positions: its newer games were left out by mistake, as in E223) and of `e223-twins18.txt` (bf0, run 51816388365, 44 million).
-- **What gained,** each over v052: the wide network that sees both sides (+11), the short games (+38), the small first network (to about +48), less time for the same search (to about +72), then the worst known reply first, the best plan attacked in the time left and three settings (to +94).
+- **What gained,** each over v052: the wide network that sees both sides (+11), the short games (+38), the small first network (to about +48), less time for the same search (to about +72), then the worst known reply first, the best plan attacked in the time left and three settings (+91, judged).
 - **What did not gain in games:** what tells results better (the best cut to come, networks for the first turns, the networks without the hand-made formula); a second output in place of that formula; other ways to climb; fewer replies searched. *Dropped before any game:* learning the positions the search asks about (the error did not move) and planning the time from the position.
 - **On method:** settings all drawn at random in 75,000 games tell gains of 5 to 10 Elo apart, some 20 settings at a time; a screening tells one or two bots apart at that cost.
 
@@ -693,6 +693,8 @@ An earlier study (run 51892864549, 27,644 games, each ± 6 to 7) found nothing s
 | y1 | b2, the worst known reply first, the best plan attacked, 120 climbs | +80.3 [+73.5, +87.1] |
 
 y1 is 7 ± 10 over b2, played in another run, where the study gave its changes 18: its gain is not shown by these games alone. y2 is 13 ± 10 over y1, about what its three settings gained in "The settings again" (4.6, 4.1 and 3.6). y2 is the bot.
+
+**Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51902249647): y2 has **+90.5 [+85.0, +95.9]** over v052, with one timeout in 16,000 games. The goal was +80.
 
 ## The losses of v052 on CodinGame
 
