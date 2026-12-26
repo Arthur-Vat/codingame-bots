@@ -579,6 +579,18 @@ bn, the simpler, is the new base. A third study draws the beam's settings with a
 
 Four bots on bn, 4,000 pairs each over v053: **mb**, mends by beams of 2 states and the turn's beam of 3 after 2 climbs; **mc**, that beam of 2 states too; **md**, mb with a mend at every climb from the fourth on, as long as the best plan has commands left to take out; **me**, mb with all other climbs but the first made beams of 2 states too.
 
+Played (run 51982947220):
+
+| Bot | Elo over v053, 4,000 pairs [95%] |
+|---|---|
+| *bn* | *+76.0 [+68.4, +83.6]* |
+| md | +88.4 [+80.8, +96.0] |
+| **mc** | **+87.8 [+80.2, +95.5]** |
+| mb | +86.8 [+79.1, +94.5] |
+| me | +36.7 [+29.3, +44.1] |
+
+**Mending by beams gains some 12 more,** as the study said, in all three. The climbs from the start of the turn must stay climbs: made beams (me), they cost 50. Why was not looked into; climbs are many, each from another first action, and beams are fewer and may end alike. mc, whose beams are all alike, is the simplest and the new base.
+
 ## A third generation of games
 
 s28 plays 40 parts of 20 minutes against itself (seed 227, branch `claude/ice-and-fire-e225-playouts3`, 8 machines), as g1o did for the second.
