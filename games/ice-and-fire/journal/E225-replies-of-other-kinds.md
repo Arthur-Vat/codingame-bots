@@ -743,6 +743,21 @@ A mend finds more than a climb for the same tries, and the first commands are th
 
 **Study 7** (`claude/ice-and-fire-e225-study7`, seed 345) plays: mends in place of a climb or beside, more or fewer cuts offered to the opponent, beams in the attack, the opponent's whole search against our best plan once out of ideas, and the replies of the short games kept for the last choice.
 
+76,321 games (run 52009260043), 40% more time worth +36.5 ± 3.5:
+
+| Setting | mc | Tried | Elo |
+|---|---|---|---|
+| Climbs of the opponent's | 2 | 1, 3 | **-61.8, -6.3** (± 4.3) |
+| Its mends | 0 | 1, 2 | +3.2, **-8.1** |
+| Cuts it is offered | 2 | 0, 4 | -1.0, -0.9 |
+| Cuts among its macro actions | 8 | 4, 14 | -2.0, +1.4 |
+| Attacks by beams | no | yes | -1.5 ± 3.5 |
+| Its whole search against our best plan, once out of ideas, for 5% of the turn | no | but for the turns of an attack, always | **+8.5, +6.3** |
+| Replies of the short games kept for the last choice | no | yes | +2.8 ± 3.5 |
+| A race between the plans of the short games, margin | none | 10%, 4% | +3.9, +2.1 |
+
+*Only the opponent's whole search gains.* It serves most where the usual replies are fewest (+14.5 ± 8.7 with one climb): beside mc's two climbs it is worth +5.3 ± 6.1, so the gain to expect from it in mc is about 5, not 8. More thorough replies find worse ones, as measured above, and cost as much as they give. The bot **p1** is mc with that search.
+
 ## A command more, first
 
 A mend takes one command out and goes on: each costs a pass over all the actions. The other way round takes one pass for all: put one more action *first*, keep what the rules still accept of the plan, and go on from the best two of these (an *insertion*). The action takes the place of the commands that it leaves no gold or no unit for. On the same turns, for the replies, and on 7,475 of our turns against a memory that stays the same:
@@ -758,6 +773,8 @@ A mend takes one command out and goes on: each costs a pass over all the actions
 | 2 climbs, 1 insertion, 5 mends by beams | 242 | 1.7 | 267 | 4.7 |
 
 A clear gain for the replies, a small one for our plans, which mends by beams already serve. *Two plans crossed* (all of one, then what is still possible of the other) find nothing more: dropped. **Study 8** (`claude/ice-and-fire-e225-study8`, seed 346) plays insertions for our plans and for the replies of the attack, before study 7.
+
+76,347 games (run 52004287160), 40% more time worth +37.2 ± 3.5: insertions in our plans lose (-7.6 and -6.4 ± 4.3, for one or two), those in the replies of the attack give nothing (+0.6, +0.5). Also: without the forced commands -11.8 ± 3.5, a mend every 3rd climb and not every 2nd -3.2 ± 3.5, an attack every 5th climb and not every 8th -1.2 ± 3.5. Dropped: mc stays as it is.
 
 ## More tries once out of ideas do not help (study 5)
 
