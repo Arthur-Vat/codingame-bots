@@ -184,10 +184,14 @@ struct Reply {
 /// Where a search starts, and what it leaves to the next: a plan, and the
 /// opponent's replies.
 #[derive(Clone, Default)]
-struct Start {
+pub struct Start {
     commands: Vec<Command>,
     memory: Vec<Reply>,
 }
+
+/// Where the short games of a turn ([`Search::play_on`]) began their searches
+/// of our next turn, and what these found: that turn starts from there (E224).
+pub type Next = Vec<(State, Start)>;
 
 /// A plan: the commands and the state after them.
 struct Plan {
@@ -949,6 +953,7 @@ impl Search {
         scores: &[Option<i64>],
         today: Option<usize>,
         full: Limit,
+        next: &mut Next,
     ) -> Option<usize> {
         let today = today?;
         if scores[today].is_none_or(|score| score >= WIN / 4) {
@@ -1015,12 +1020,16 @@ impl Search {
                     if let Some(reply) = own.filter(|_| turn == 0 && round == 0) {
                         start.commands.clone_from(&reply.commands);
                     }
-                    let thought = think_in(state, limit, false, &mut start);
+                    let thought = think_in(state, limit, &mut start, None);
                     found.push((state.clone(), start));
                     let score = thought.score.unwrap_or(0);
                     said[turn] = if turn == 0 { -score } else { score };
                     state.apply_and_end_turn(&thought.commands);
                 }
+            }
+            if round == 0 {
+                let [_, ours] = found;
+                *next = ours;
             }
         }
         let mut best = (f64::MIN, today);
@@ -1103,15 +1112,25 @@ fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
 
 /// The commands to play in `state` for the player to act, within `limit`.
 pub fn think(state: &State, limit: Limit) -> Thought {
+    think_from(state, limit, &mut Next::new())
+}
+
+/// [`think`], from what the short games of our turn before found at the
+/// position nearest to `state`; `next` then holds what this turn's found.
+pub fn think_from(state: &State, limit: Limit, next: &mut Next) -> Thought {
     net::start();
     RATINGS.with(|ratings| ratings.borrow_mut().clear());
     SEARCHES.with(|searches| searches.set(0));
-    think_in(state, limit, true, &mut Start::default())
+    let known = std::mem::take(next).into_iter();
+    let near = known.min_by_key(|(from, _)| apart(from, state));
+    let mut start = near.map(|(_, start)| start).unwrap_or_default();
+    think_in(state, limit, &mut start, Some(next))
 }
 
-/// [`think`]; `play` is false in the searches of its short games
+/// [`think`] from `start`; `next` is none in the searches of its short games
 /// ([`Search::play_on`]), which play none themselves and mend no plan.
-fn think_in(state: &State, limit: Limit, play: bool, start: &mut Start) -> Thought {
+fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Next>) -> Thought {
+    let play = next.is_some();
     let me = state.to_act();
     let mut thought = Thought::default();
     if state.outcome().is_some() {
@@ -1280,9 +1299,9 @@ fn think_in(state: &State, limit: Limit, play: bool, start: &mut Start) -> Thoug
             }
         }
     }
-    if play {
+    if let Some(next) = next {
         let today = best.map(|(_, index)| index);
-        if let Some(index) = search.play_on(&plans, &scores, today, limit) {
+        if let Some(index) = search.play_on(&plans, &scores, today, limit, next) {
             best = Some((scores[index].unwrap_or(i64::MIN), index));
         }
     }
