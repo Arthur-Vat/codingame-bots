@@ -344,7 +344,7 @@ Four trainings of 3,000 steps from g1 or o2, on ten parts of run 51918889224, on
 
 Two bots play v053: **dbg**, both networks trained on pairs, and **dbh**, the same with the large one counting twice and margins a third wider. Five trainings on the 80 parts of both runs (`e225-pairs.txt`, run 51944530237) follow. At equal tries, dbg takes 0.8% more time than t2f and dbh 2.3%. They play in run 51945373028, 5,000 pairs each. A third, with the large one alone trained on pairs (run 51944631223), was stopped before its end to give them its machines.
 
-**They play worse together, and no better alone.** Over v053 (runs 51945373028 and 51947353200; timeouts: one or two of each bot but dbh, none lost by a crash):
+**They play worse together, and no better alone.** Over v053 (runs 51945373028 and 51947353200; timeouts: two of dbf, none of dbh, one of each other):
 
 | Bot | Large network | Small network | Pairs | Elo over ice-and-fire-v053 [95%] |
 |---|---|---|---|---|
@@ -367,6 +367,6 @@ The owner's question (2026-12-26): how does the bot know that the small network 
 | The small network without the gap | 42 | 38 | 39 | 36 | 36 | 38 |
 | The last full score, without any network | 28 | 51 | 96 | 142 | 206 | 349 |
 
-So what changed since tells more than the turn. A margin fitted on it, with a gap that fades, asks the large network for 39.4% of the scores instead of 46.7%, for the same points lost to wrong answers (0.0124 a score; fitted on half of the games, judged on the other half). The last layer of the small network adds next to nothing (0.415 against 0.418, before the fading). Counting changes on all 51 bitboards takes back what it saves; on the two of active land, 40.4% are asked, with a margin of 2.2 x (2 + 0.2 x turn x root of the cells changed). **l22** is t2f with it: 1 to 2% less time at equal tries. **tnl** is the same with a first network of 64 units (run 51860111684, line 1), 2 to 6% less. The timings are rough: the machine was busy.
+So what changed since tells more than the turn. A margin fitted on it, with a gap that fades, asks the large network for 39.4% of the scores instead of 46.7%, for the same points lost to wrong answers (0.0124 a score; fitted on half of the games, judged on the other half). The last layer of the small network adds next to nothing (41.8% asked against 41.9% for a loss of 0.02, on dbg's scores, before the fading). Counting changes on all 51 bitboards takes back what it saves; on the two of active land, 40.4% are asked, with a margin of 2.2 x (2 + 0.2 x turn x root of the cells changed). **l22** is t2f with it: 1 to 2% less time at equal tries. **tnl** is the same with a first network of 64 units (run 51860111684, line 1), 2 to 6% less. The timings are rough: the machine was busy.
 
 Both play v053, 5,000 pairs each. Three small networks without the cuts, of 32, 64 and 128 units, are to be trained for this place (`e225-tiny.txt`).
