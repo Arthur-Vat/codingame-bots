@@ -59,6 +59,26 @@ const EXCHANGED: [usize; PLANES] = [
     0, 3, 4, 1, 2, 8, 9, 10, 5, 6, 7, 12, 11, 14, 13, 15, 17, 16, 19, 18, 21, 20, 23, 22, 25, 24,
     27, 26, 29, 28, 31, 30, 34, 35, 32, 33, 36, 38, 37, 42, 43, 44, 39, 40, 41, 46, 45, 48, 47, 50, 49,
 ];
+/// Bitboards that hold another or lie in it, rewritten in turn so that fewer
+/// cells change from one plan to the next (31.9 a score instead of 38.6): the
+/// first without the second or, when true, what the second holds beside the
+/// first. The weights follow ([`Net::new`]), so the sums stay the same.
+const RECODED: [(usize, usize, bool); 14] = [
+    (5, 22, false),
+    (8, 23, false),
+    (18, 0, true),
+    (19, 0, true),
+    (16, 1, true),
+    (17, 3, true),
+    (16, 5, false),
+    (17, 8, false),
+    (32, 30, false),
+    (34, 31, false),
+    (1, 39, false),
+    (3, 42, false),
+    (40, 1, true),
+    (43, 3, true),
+];
 /// The pairs of the second layer, whose twins have the same weights with the
 /// first layer's twins swapped.
 const DENSE: usize = 16;
@@ -234,7 +254,7 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
         let sums = |weights: &[f32], k: usize| -> [f32; D] {
             std::array::from_fn(|i| weights[k * DENSE + kept[i]])
         };
-        let cells = (0..PLANES * CELLS)
+        let mut cells: Vec<Row<H>> = (0..PLANES * CELLS)
             .map(|i| {
                 let (plane, at) = (i / CELLS, i % CELLS);
                 Row(std::array::from_fn(|unit| {
@@ -245,6 +265,17 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
                 }))
             })
             .collect();
+        for (plane, other, rest) in RECODED {
+            for cell in 0..CELLS {
+                let Row(row) = cells[plane * CELLS + cell];
+                for (sum, weight) in cells[other * CELLS + cell].0.iter_mut().zip(row) {
+                    *sum += weight;
+                }
+                if rest {
+                    cells[plane * CELLS + cell].0 = row.map(|weight| -weight);
+                }
+            }
+        }
         Net {
             cells,
             numbers: (0..GLOBALS as i64 * (2 * MOST + 1))
@@ -452,6 +483,17 @@ fn planes(state: &State, [rx, ry]: [Bits; 2]) -> [Bits; PLANES] {
         x1 & state.units(x).neighbours(), y1 & state.units(y).neighbours(),
         sx.and_not(wx), sy.and_not(wy),
     ]
+}
+
+/// The bitboards of [`planes`] as the first layer sums them ([`RECODED`]).
+fn recoded(mut planes: [Bits; PLANES]) -> [Bits; PLANES] {
+    for (plane, other, rest) in RECODED {
+        let (one, two) = (planes[plane], planes[other]);
+        let (large, small) = if rest { (two, one) } else { (one, two) };
+        debug_assert!(small.and_not(large).is_empty());
+        planes[plane] = large.and_not(small);
+    }
+    planes
 }
 
 /// The numbers the network reads: both sides' gold and income, the turn, the
@@ -682,7 +724,10 @@ fn points(
     enough: impl Fn(i64, i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
-    let seen = (&planes(state, reaches), &globals(state, margins, reaches));
+    let seen = (
+        &recoded(planes(state, reaches)),
+        &globals(state, margins, reaches),
+    );
     // The bias goes from one entry to the next every two turns from 4 on.
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
     let points = |output: f32| (output * POINTS) as i64;
