@@ -502,6 +502,20 @@ The search plays the plan that its score overrates most; two networks that disag
 
 A quarter changes nothing, a half costs some 14 ± 10: where the networks disagree is not where the score is too high. Dropped, and the test stays as it is.
 
+## A beam among the climbs
+
+A climb keeps one partial plan and takes its best action. Our climbs try about 20 actions at the first step and 14 at the later ones, but thanks to the last gains only 4 a step are scored, against 11 replies: 15 tries a climb, for 2.7 actions kept (24 recorded inputs, short games included). A beam keeps the few best partial plans of each step instead, whatever action they come from, and may go through one that scores a little below the best plan so far. It was used for the opening only.
+
+Run once every 16 climbs, from the 5th, on the same inputs, its plan against the best of the turn so far, on the replies known:
+
+| States kept | Points it may lose | Better | Level or the same | Worse | Tries |
+|---|---|---|---|---|---|
+| 3 | 0 | 23.6% | 50.6% | 25.8% | 173 |
+| 4 | 10 | 27.4% | 52.2% | 20.3% | 233 |
+| 8 | 10 | 26.8% | 52.2% | 21.0% | 321 |
+
+What the same tries bring to more climbs was not measured, and a plan better on the replies known may fall to a new one, so games judge: **bm** (4 states, 10 points) and **bn** (3 states, none), on s28, with one beam a turn in place of the 9th climb. 4,000 pairs each over v053.
+
 ## A third generation of games
 
 s28 plays 40 parts of 20 minutes against itself (seed 227, branch `claude/ice-and-fire-e225-playouts3`, 8 machines), as g1o did for the second.
