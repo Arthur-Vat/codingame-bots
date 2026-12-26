@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answer, frame, mockGames, record, recordView } from './fixtures';
+import { answer, frame, mockGames, recordView } from './fixtures';
 
 // Reading a game: the result and the turn in view, Resign, focus and announcements, titles, the
 // board after a game, finished games on a phone and saved games as cards. The API is mocked.
@@ -149,17 +149,17 @@ test('every page has its title, and a game without an engine is replayed', async
   await expect(page).toHaveTitle('History · Ultimate Tic-Tac-Toe · studio');
   await page.goto('/#/game/uttt/ab12');
   await expect(page).toHaveTitle('Ultimate Tic-Tac-Toe · studio');
-  // Opened from the finished game, the board after it starts where the game was looked at.
+  // A game played here is looked back at on its page: an old address of its board leads there.
   const slider = page.getByRole('slider', { name: 'Position in the game' });
-  await page.getByRole('button', { name: 'Previous move' }).click();
-  await expect(slider).toHaveValue('3');
-  await page.route('**/api/sessions/ab12/record', (route) => route.fulfill({ json: record() }));
-  await page.route('**/api/view', (route) => route.fulfill({ json: recordView() }));
-  await page.getByRole('link', { name: 'Replay' }).click();
-  await expect(page).toHaveTitle('Replay · Ultimate Tic-Tac-Toe · studio');
-  await expect(page.getByRole('heading', { name: 'Replay' })).toBeVisible();
-  await expect(slider.filter({ visible: true })).toHaveValue('3');
+  await page.goto('/#/game/uttt/analysis/session/ab12');
+  await expect(page).toHaveURL(/#\/game\/uttt\/ab12$/);
+  await expect(page.getByTestId('play-tab')).toBeVisible();
+  await expect(slider).toHaveValue('4');
+  // A game of the history has the same screen.
   await page.goto('/#/game/uttt/analysis/saved/x1');
+  await expect(page).toHaveTitle('Replay · Ultimate Tic-Tac-Toe · studio');
+  await expect(page.getByRole('heading', { name: 'Replay' })).toBeAttached();
+  await expect(page.getByTestId('replay-tab')).toBeVisible();
   await expect(slider.filter({ visible: true })).toHaveValue('0');
 });
 

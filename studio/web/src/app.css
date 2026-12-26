@@ -391,7 +391,8 @@
   overflow: hidden;
 }
 
-.card .thumb svg {
+.card .thumb svg,
+.card .thumb img {
   display: block;
   width: 100%;
   height: 100%;
@@ -615,8 +616,8 @@
   visibility: hidden;
 }
 
-/* The evaluation bar of a game with chances in its frames: against the right edge of the cells,
-   outside the board, which keeps its place and its size with the bar or without. The side at the
+/* The evaluation bar of a game with chances in its frames: between the board and the panel, level
+   with the cells, with a little space on both sides. Its room is kept, shown or not. The side at the
    board's foot fills it from its foot. Small lines mark the quarters, an amber one the middle. It
    glides as the units do (`--glide`, the game's). */
 .chance {
@@ -628,10 +629,10 @@
   position: absolute;
   top: var(--gutter, 0);
   bottom: 0;
-  left: 100%;
+  left: calc(100% + 10px);
   width: 12px;
   overflow: hidden;
-  border-radius: 0 4px 4px 0;
+  border-radius: 6px;
   background: var(--under);
 }
 
@@ -655,14 +656,12 @@
   content: '';
   position: absolute;
   z-index: 1;
-  inset: 25% 0 25% auto;
-  width: 5px;
+  inset: 25% 0;
   border-block: 2px solid var(--tick);
 }
 
 .chance::after {
   inset: calc(50% - 1.5px) 0 auto;
-  width: auto;
   height: 3px;
   border: 0;
   background: #ffc247;
@@ -674,12 +673,16 @@
 
 /* A phone's board takes the whole width: the bar lies under it, from the left. */
 @media (max-width: 800px) and (orientation: portrait), (max-width: 800px) and (min-height: 521px) {
+  .game.play.has-chance {
+    --eval: 9px;
+  }
+
   .has-chance .board-row {
-    margin-bottom: 4px;
+    margin-bottom: var(--eval);
   }
 
   .chance {
-    inset: calc(100% + 1px) 0 auto var(--gutter, 0);
+    inset: calc(100% + 4px) 0 auto var(--gutter, 0);
     width: auto;
     height: 6px;
     border-radius: 3px;
@@ -693,7 +696,6 @@
 
   .chance::before {
     inset: 0 25%;
-    width: auto;
     border-block: 0;
     border-inline: 2px solid var(--tick);
   }
@@ -706,8 +708,15 @@
 }
 
 @media (max-width: 1000px) and (max-height: 520px) and (orientation: landscape) {
+  .game.play.has-chance {
+    --eval: 8px;
+
+    column-gap: calc(12px + var(--eval));
+  }
+
   .chance {
-    width: 8px;
+    left: calc(100% + 6px);
+    width: 7px;
   }
 }
 
@@ -2364,9 +2373,9 @@ html {
     --bar: calc(60px + env(safe-area-inset-bottom, 0px));
     --mid: 116px;
     /* The board's side: the width, or the height left once the top bar, the bar, the two
-       players' strips (44 px each), the gaps, the evaluation bar and the paddings (32 px) and
-       that room are taken out. */
-    --map: min(100%, 100dvh - var(--top) - var(--bar) - 120px - var(--mid));
+       players' strips (44 px each), the gaps and paddings (28 px), that room and the evaluation
+       bar's, in a game that has one, are taken out. */
+    --map: min(100%, 100dvh - var(--top) - var(--bar) - 116px - var(--eval, 0px) - var(--mid));
 
     flex: 1 1 0;
     min-height: 0;
@@ -2695,7 +2704,7 @@ html {
   }
 
   /* Little text: the players' strips show the game's figures as icons, the turn counter sits in
-     the top bar, and the game's own strip over the map, the money line and the bots' think times
+     the top bar, and the game's own strip over the map, the money line and the bots' names
      are left out. */
   .game.play .iaf-strip,
   .game.play .player .who small,
@@ -3080,7 +3089,7 @@ html {
   }
 
   .phone-bar {
-    left: calc(var(--left) + var(--map) + 6px);
+    left: calc(var(--left) + var(--map) + 6px + var(--eval, 0px));
     border-left: 1px solid var(--line);
     border-top-left-radius: 14px;
   }
@@ -3520,6 +3529,13 @@ html {
   }
 }
 
+/* The evaluation bar's room between the board and the panel. */
+@media (min-width: 1001px), (min-width: 801px) and (min-height: 521px) {
+  .game.play.has-chance {
+    column-gap: 36px;
+  }
+}
+
 /* A narrow strip (a small or low window) has a phone's sizes, so that the name keeps its room. */
 @media (min-width: 1001px), (min-width: 801px) and (min-height: 521px) {
   @container strip (max-width: 520px) {
@@ -3695,10 +3711,13 @@ html {
        panel share what it leaves of the width (less the rail, the gaps and a scroll bar), each
        between its narrowest and its widest. */
     --tall: min(1240px, 100dvh - 32px - var(--notice, 0px));
-    --left: calc(100vw - var(--rail) - 80px - var(--tall));
+    --left: calc(100vw - var(--rail) - 80px - var(--eval, 0px) - var(--tall));
     --cards: clamp(250px, var(--left) * 0.42, 300px);
-    --side: clamp(340px, var(--left) - var(--cards), 420px);
-    --board: max(280px, min(var(--tall), 100vw - var(--rail) - var(--cards) - var(--side) - 80px));
+    --side: clamp(340px - var(--eval, 0px), var(--left) - var(--cards), 420px);
+    --board: max(
+      280px,
+      min(var(--tall), 100vw - var(--rail) - var(--cards) - var(--side) - 80px - var(--eval, 0px))
+    );
   }
 
   #root {
@@ -3802,10 +3821,21 @@ html {
   .game.play {
     --row-max: var(--board);
 
-    grid-template-columns: var(--cards) minmax(0, var(--row-max)) var(--side);
+    grid-template-columns: var(--cards) minmax(0, var(--row-max)) calc(
+        var(--side) + var(--eval, 0px)
+      );
     grid-template-rows: auto;
     gap: 0 16px;
     max-width: none;
+  }
+
+  /* The bar's room, taken from what the window leaves right of the board. */
+  html:has(.game.play.has-chance:not([hidden])) {
+    --eval: 20px;
+  }
+
+  .game.play.has-chance {
+    column-gap: 16px;
   }
 
   .game.play .board-row {
@@ -3818,9 +3848,8 @@ html {
     grid-row: 1;
   }
 
-  /* The evaluation bar has its room, shown or not: nothing moves when it comes. */
   .game.play.has-chance > .side-right {
-    margin-left: 10px;
+    margin-left: var(--eval);
   }
 
   /* The message shows between the two cards, at the middle of the board's height. */

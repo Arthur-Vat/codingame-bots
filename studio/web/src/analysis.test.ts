@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Answer, GameRecord, RecordPlayer, RecordView } from './api';
 import { recallFile, rememberFile } from './loadedFiles';
+import { sessionOfModel } from './replay';
 import {
   exportName,
   formatDate,
@@ -364,5 +365,28 @@ describe('loaded files', () => {
     expect(first).toMatch(/^f[0-9a-z]{8,}$/);
     expect(recallFile(first)).toEqual({ name: 'a.json', text: '{"a":1}' });
     expect(recallFile('missing')).toBeNull();
+  });
+});
+
+describe('sessionOfModel', () => {
+  it('makes a finished session of a record, with its players, turns and result', () => {
+    const person: Partial<GameRecord> = {
+      players: [botPlayer('uttt-v010'), botPlayer('Ann', { kind: 'human' })],
+    };
+    const model = analysisOfRecord(view({ opening_turns: 1 }, person), { kind: 'saved', id: 'x' });
+    const session = sessionOfModel(model);
+    expect(session.status).toBe('over');
+    expect(session.id).toBe('saved/x');
+    expect(session.game).toBe('uttt');
+    expect(session.seats.map((seat) => [seat.kind, seat.name])).toEqual([
+      ['bot', 'uttt-v010'],
+      ['human', 'Ann'],
+    ]);
+    expect(session.to_act).toEqual([]);
+    expect(session.opening_turns).toBe(1);
+    expect(session.turns).toBe(model.turns);
+    expect(session.frames).toBe(model.frames);
+    expect(session.result).toEqual({ winner: 0, end: { kind: 'finished' } });
+    expect(session.progress).toBeNull();
   });
 });

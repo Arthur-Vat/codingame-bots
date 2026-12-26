@@ -230,22 +230,28 @@
   stroke-width: 0.09px;
 }
 
-.move .casing {
-  stroke: var(--ink);
-  stroke-width: 0.15px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  fill: var(--ink);
+/* The streaks of the units that moved, under the pieces. The newest grows behind its unit. */
+.move {
+  transition: opacity var(--glide) linear;
 }
 
-.move .shaft {
-  stroke: var(--mark);
-  stroke-width: 0.08px;
-  stroke-linecap: round;
+.move.earlier {
+  opacity: 0.55;
 }
 
-.move .tip {
-  fill: var(--mark);
+.move rect {
+  transform-origin: -0.2px 0;
+  animation: iaf-trail var(--glide) var(--glide-ease) backwards;
+}
+
+.still .move rect {
+  animation: none;
+}
+
+@keyframes iaf-trail {
+  from {
+    transform: scaleX(0.17);
+  }
 }
 
 /* The turn editor: marks over the map, one square per cell to click, and the picker. */
@@ -268,6 +274,11 @@
 .iaf-map.dragging,
 .iaf-map.dragging .hit {
   cursor: grabbing;
+}
+
+/* The mouse is told of a cell by its note, not by the browser's own tooltips too. */
+.iaf-map:not(.editing) .iaf-svg {
+  pointer-events: none;
 }
 
 /* The unit held by a finger on the first row shows above the map. */
@@ -722,46 +733,4 @@
 .iaf-cell-note b {
   color: #fff;
   font-variant-numeric: tabular-nums;
-}
-
-/* TEMP: the proposals for the moves */
-.trail-edge {
-  fill: rgba(15, 23, 42, 0.16);
-}
-.earlier-moves {
-  opacity: 0.5;
-}
-.moves .dot {
-  fill: #fff;
-  stroke: var(--ink);
-  stroke-width: 0.035px;
-}
-.moves .cell-from {
-  fill: #ffd84a;
-  opacity: 0.38;
-}
-.moves .cell-to {
-  fill: #ffd84a;
-  opacity: 0.6;
-}
-.moves .ghost {
-  opacity: 0.36;
-}
-.moves .by-red {
-  --by: #c8321c;
-}
-.moves .by-blue {
-  --by: #1f5fd0;
-}
-.moves .frame-from {
-  fill: none;
-  stroke: var(--by);
-  stroke-width: 0.045px;
-  stroke-dasharray: 0.12 0.1;
-  opacity: 0.8;
-}
-.moves .frame-to {
-  fill: color-mix(in srgb, var(--by) 22%, transparent);
-  stroke: var(--by);
-  stroke-width: 0.06px;
 }

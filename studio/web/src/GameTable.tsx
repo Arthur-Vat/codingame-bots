@@ -169,6 +169,8 @@ interface MoveListProps {
   atLatest: boolean;
   /** The game's words for how a finished game ended, if it has any. */
   detail: string | null;
+  /** What to add to the words of its end, for a game that was not played here. */
+  endText?: (detail: string) => string;
   /** Whether the list is on screen: a list brought back keeps the shown move in view. */
   active?: boolean;
   onPick: (turn: number) => void;
@@ -183,6 +185,7 @@ export function MoveList({
   shownTurn,
   atLatest,
   detail,
+  endText = (text) => text,
   active = true,
   onPick,
 }: MoveListProps) {
@@ -246,7 +249,7 @@ export function MoveList({
       {result && (
         <Result
           headline={own === null ? result.headline : `${own} · ${result.headline}`}
-          detail={result.detail}
+          detail={endText(result.detail)}
         />
       )}
     </>

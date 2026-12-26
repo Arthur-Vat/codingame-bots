@@ -64,7 +64,7 @@ async function boardBox(page: Page) {
   return box;
 }
 
-test('while the bots play: a spinner over the empty board, nothing of the game, the move advancing', async ({
+test('while the bots play: the two sides over the empty board, nothing of the game, the move advancing', async ({
   page,
 }) => {
   const mock = await mockApi(page, botGoing(2));
@@ -73,7 +73,7 @@ test('while the bots play: a spinner over the empty board, nothing of the game, 
   await expect(spinner).toBeVisible();
   await expect(spinner).toHaveAttribute('role', 'status');
   await expect(spinner).toHaveAttribute('aria-label', 'The bots are playing');
-  await expect(spinner).toContainText('Playing…');
+  await expect(spinner).toHaveText('Move 3');
   await expect(page.getByTestId('board-overlay')).toHaveCount(0);
 
   // Nothing of the game: the first position, no move, no result, no time used, no playback.
@@ -95,6 +95,9 @@ test('while the bots play: a spinner over the empty board, nothing of the game, 
 
   mock.current = botGoing(3);
   await expect(moveRow(page)).toHaveText('4');
+  await expect(spinner).toHaveText('Move 4');
+  // Neither side is marked as the one to move: the names would light up in turn at every move.
+  await expect(page.locator('.player.to-move')).toHaveCount(0);
   await expect(marks(page)).toHaveCount(0);
   await expect(moves(page)).toHaveCount(0);
   await expect(spinner).toBeVisible();
@@ -205,13 +208,15 @@ test('starting another game while the bots play still warns that it ends this on
   await expect(page.getByText('Starting a new game ends the one in progress.')).toBeVisible();
 });
 
-test('the ring spins, and stands still for those who ask for less motion', async ({ page }) => {
+test('the light goes from side to side, and stands still for those who ask for less motion', async ({
+  page,
+}) => {
   await mockApi(page, botGoing(2));
   await page.goto('/#/game/uttt/ab12');
   const animation = () =>
-    page.evaluate<string>("getComputedStyle(document.querySelector('.spinner')).animationName");
+    page.evaluate<string>("getComputedStyle(document.querySelector('.duel-line i')).animationName");
   await expect(page.getByTestId('playing')).toBeVisible();
-  expect(await animation()).toBe('spin');
+  expect(await animation()).toBe('duel');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await animation()).toBe('none');
 });

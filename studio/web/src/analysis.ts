@@ -9,8 +9,18 @@ import type { AnalysisKind } from './route';
 export interface AnalysisPlayer {
   name: string;
   kind: 'human' | 'bot';
-  /** How a bot played, when it is known (think time, iterations, time factor). */
+  /** How a bot played, when it is known (iterations, time factor). */
   settings: string | null;
+}
+
+/** A player with how they played, when it is known. */
+export function playerLine(player: AnalysisPlayer): string {
+  return player.settings === null ? player.name : `${player.name}, ${player.settings}`;
+}
+
+/** Why a game ended, `detail`, with a word of its last answer when the board cannot show it. */
+export function endOf(model: AnalysisModel, detail: string): string {
+  return model.hiddenTurns > 0 ? `${detail}, not shown` : detail;
 }
 
 /** A game on the analysis board, whatever it came from. */

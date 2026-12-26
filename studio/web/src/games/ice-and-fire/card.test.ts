@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { countOf, SeatCard } from './Card';
 import { sample } from './sample';
-import { BOARD_THEMES, groundUrl } from './themes';
+import { BOARD_THEMES, groundUrl, trailColours } from './themes';
 import { upkeepOf } from './turn';
 
 /** The relative luminance of a `#rrggbb` colour (WCAG 2). */
@@ -100,6 +100,18 @@ describe("a player's card", () => {
           );
         }
       }
+    }
+  });
+});
+
+describe('the streaks of the units that moved', () => {
+  it('are seen on the cells of every board', () => {
+    for (const theme of BOARD_THEMES) {
+      const { r, b } = trailColours(theme);
+      // As the streak is painted at the unit: 85% of its colour (Trails.tsx).
+      const seen = (colour: string, ground: string) => contrast(mix(colour, ground, 0.85), ground);
+      expect(seen(r, theme.card.fire.ground), theme.id).toBeGreaterThanOrEqual(2.5);
+      expect(seen(b, theme.card.ice.ground), theme.id).toBeGreaterThanOrEqual(2.5);
     }
   });
 });

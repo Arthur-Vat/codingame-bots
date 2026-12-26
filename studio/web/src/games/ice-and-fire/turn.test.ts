@@ -6,6 +6,7 @@ import {
   answerOf,
   asPreviewReply,
   buildOption,
+  cellNote,
   changedCells,
   createSequencer,
   describeCell,
@@ -363,5 +364,23 @@ describe('what can be done', () => {
     const cleared = listReducer(list, { type: 'clear' });
     expect(cleared.entries).toEqual([]);
     expect(listReducer(cleared, { type: 'undo' }).entries).toEqual(list.entries);
+  });
+});
+
+describe('the note at the mouse', () => {
+  it('says what a cell holds: the piece, else a mine spot, and nothing for bare ground', () => {
+    const frame = sample();
+    frame.buildings.push({ owner: 0, kind: 'mine', x: 3, y: 3 });
+    frame.buildings.push({ owner: 1, kind: 'tower', x: 10, y: 10 });
+    expect(cellNote(frame, [1, 0])).toBe('Level 1 unit');
+    expect(cellNote(frame, [0, 0])).toBe('HQ');
+    expect(cellNote(frame, [3, 3])).toBe('Mine');
+    expect(cellNote(frame, [10, 10])).toBe('Tower');
+    expect(cellNote(frame, [8, 8])).toBe('Mine spot');
+    const [x, y] = frame.void
+      .flatMap((row, y) => row.map((cell, x) => ({ cell, at: [x, y] as [number, number] })))
+      .find(({ cell }) => cell)!.at;
+    expect(cellNote(frame, [x, y])).toBe('Void');
+    expect(cellNote(frame, [6, 6])).toBe('');
   });
 });

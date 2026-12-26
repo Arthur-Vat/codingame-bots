@@ -40,12 +40,12 @@ Clearing the site's data deletes the saved games, so export what matters. They a
 
 The browser engine holds no rules: it calls a WebAssembly program built from the same Rust code as the server ([ADR 0030](../../docs/adr/0030-studio-on-github-pages.md)).
 
-- [`core/`](../core/) (`studio-core`): the server's logic that needs the rules and no process, file or clock (sessions, time limits, records, request and record checks, history rows and filters, think time to iterations). The server calls it too, so the two cannot disagree. Time is passed in, not read.
+- [`core/`](../core/) (`studio-core`): the server's logic that needs the rules and no process, file or clock (sessions, time limits, records, request and record checks, history rows and filters, the time a bot thinks in iterations). The server calls it too, so the two cannot disagree. Time is passed in, not read.
 - [`rules/`](../rules/) (`studio-rules`): `studio_rules::handle(request) -> response`, and a WASI command (`wasm32-wasip1`) reading one request on stdin and printing one response. It keeps nothing between requests: a game in progress travels as a `State`.
 
 A request is a JSON object with a string `op`; the response is `{"ok": value}` or `{"error": "message"}` (never a crash). Shapes:
 
-- `Seat`: `{"kind": "human", "name"}` or `{"kind": "bot", "release", "think_ms", "mode", "fixed_iters"}` (in outputs a bot seat also has `name`);
+- `Seat`: `{"kind": "human", "name"}` or `{"kind": "bot", "release", "mode", "fixed_iters"}` (in outputs a bot seat also has `name`);
 - `Answer`: `{"seat", "lines", "ms"}`; `Result`: `{"winner", "end"}` (the end as in a record);
 - `State`: `{"game", "seed", "opening_plies", "seats", "turns", "result"}`; `Row`: a line of `GET /api/history`.
 

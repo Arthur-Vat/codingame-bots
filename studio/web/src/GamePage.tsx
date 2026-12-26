@@ -15,7 +15,7 @@ import {
 } from './api';
 import type { AfterRequest } from './afterRequest';
 import { Announcer } from './Announcer';
-import { exportName, formatDate } from './analysis';
+import { endOf, exportName, formatDate, playerLine } from './analysis';
 import { recordTextOf } from './recordText';
 import type { Replay } from './replay';
 import { noteLookedAt } from './lookedAt';
@@ -153,11 +153,22 @@ function InfoCard({
           <Row term="Source" value={replay?.model.source ?? 'Played here'} />
         )}
         {replay !== undefined && <Row term="Date" value={formatDate(replay.model.unixTime)} />}
-        {bots === 2 &&
+        {replay !== undefined &&
+          replay.model.players.map((player, index) => (
+            <Row
+              key={index}
+              term={seatMark(index, seatNamesFor(gameId))}
+              value={playerLine(player)}
+            />
+          ))}
+        {replay === undefined &&
+          bots === 2 &&
           session.seats.map((seat, index) => (
             <Row key={index} term={seatMark(index, seatNamesFor(gameId))} value={seat.name} />
           ))}
-        {bots === 1 && bot?.kind === 'bot' && <Row term="Bot" value={bot.release} />}
+        {replay === undefined && bots === 1 && bot?.kind === 'bot' && (
+          <Row term="Bot" value={bot.release} />
+        )}
         {bots === 2 && move !== null && <Row term="Move" value={String(move)} />}
         {clock && <Row term="Clock" value={clockLabel(clock)} />}
         <Row term="Seed" value={String(session.seed)} />
@@ -587,6 +598,7 @@ export function GamePage({
         hidden={!active}
         data-testid={replay === undefined ? 'play-tab' : 'replay-tab'}
       >
+        {replay !== undefined && <h1 className="visually-hidden">Replay</h1>}
         <section className="board-col" ref={boardColumn}>
           {strip(1 - bottom)}
           <div className="board-row">
@@ -744,6 +756,7 @@ export function GamePage({
               shownTurn={shownTurn}
               atLatest={atLatest}
               detail={detail}
+              endText={replay && ((text) => endOf(replay.model, text))}
               active={active}
               onPick={pickTurn}
             />

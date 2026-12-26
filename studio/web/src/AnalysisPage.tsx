@@ -11,9 +11,11 @@ import {
   type LineCount,
 } from './analysisSettings';
 import {
+  endOf,
   exportName,
   formatDate,
   lastFrame,
+  playerLine,
   type AnalysisModel,
   type AnalysisPlayer,
 } from './analysis';
@@ -82,10 +84,6 @@ function AnalysisStrip({ model, seat }: { model: AnalysisModel; seat: number }) 
       )}
     </div>
   );
-}
-
-function playerLine(player: AnalysisPlayer): string {
-  return player.settings === null ? player.name : `${player.name}, ${player.settings}`;
 }
 
 function InfoCard({
@@ -310,7 +308,7 @@ function AnalysisScreen({
       ? resultDetailFor(model.game, finalFrame)
       : null;
   const text = resultText(model.result, model.players, detail, seatNamesFor(model.game));
-  const endDetail = model.hiddenTurns > 0 ? `${text.detail}, not shown` : text.detail;
+  const endDetail = endOf(model, text.detail);
   const resultLine = `${text.headline}${endDetail ? `, ${endDetail}` : ''}`;
 
   // No move of the game is current while a side line is on the board.

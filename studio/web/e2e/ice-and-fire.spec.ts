@@ -4,11 +4,11 @@ import { releasesOf } from './releases';
 
 const [NEWEST, SECOND] = releasesOf('ice-and-fire') as [string, string, ...string[]];
 
-test('a record is loaded into the history and stepped through on the analysis board', async ({
+test('a record is loaded into the history and stepped through on the game screen', async ({
   page,
 }) => {
   await openRecord(page);
-  const board = page.getByRole('group', { name: /^A Code of Ice and Fire board/ });
+  const board = view(page);
   const units = view(page).locator('.unit');
   const next = page.getByRole('button', { name: 'Next action' });
 
@@ -36,7 +36,7 @@ test('a record is loaded into the history and stepped through on the analysis bo
   await expect(view(page).locator('.unit.b')).toHaveCount(1);
   await expect(view(page).locator('.iaf-answer')).toHaveText('Blue: Train level 2 at (11, 10)');
 
-  // Red moves both: an arrow for each move, and the rings are gone.
+  // Red moves both: a streak for each move, and the rings are gone.
   await next.click();
   await expect(view(page).locator('.move')).toHaveCount(1);
   await next.click();

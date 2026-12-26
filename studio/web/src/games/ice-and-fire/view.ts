@@ -209,39 +209,6 @@ export function resultDetail(frame: IceAndFireFrame): string | null {
   return null;
 }
 
-/** The centre of a cell, in the board's units (a cell is 1 x 1). */
-export const centre = ([x, y]: Point): Point => [x + 0.5, y + 0.5];
-
-/**
- * An arrow between two cells' centres: the shaft, kept off the unit's disc, and the head's
- * corners. Null when both ends are one cell.
- */
-export function arrow(
-  from: Point,
-  to: Point,
-): { x1: number; y1: number; x2: number; y2: number; head: string } | null {
-  const [fx, fy] = centre(from);
-  const [tx, ty] = centre(to);
-  const length = Math.hypot(tx - fx, ty - fy);
-  if (length === 0) return null;
-  const ux = (tx - fx) / length;
-  const uy = (ty - fy) / length;
-  const size = 0.3;
-  const tipX = tx - ux * 0.15;
-  const tipY = ty - uy * 0.15;
-  const baseX = tipX - ux * size;
-  const baseY = tipY - uy * size;
-  const half = size * 0.55;
-  const head = [
-    [tipX, tipY],
-    [baseX - uy * half, baseY + ux * half],
-    [baseX + uy * half, baseY - ux * half],
-  ]
-    .map(([px, py]) => `${px?.toFixed(3)},${py?.toFixed(3)}`)
-    .join(' ');
-  return { x1: fx + ux * 0.3, y1: fy + uy * 0.3, x2: baseX, y2: baseY, head };
-}
-
 /** The diagonal strokes, one path, that mark cells as cut off from their owner's HQ. */
 export function hatchPath(cells: readonly Point[]): string {
   const r = (n: number): number => +n.toFixed(2);

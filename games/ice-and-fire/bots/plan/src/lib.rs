@@ -3,6 +3,10 @@
 //! both are made of the same modules, so the bar always shows what the bot of
 //! the current code thinks of a position.
 
+// The modules' tests are the bot's (`main.rs`), and use what it has: a tool that
+// builds this library for tests all the same (`cargo clippy --all-targets`) gets
+// an empty one.
+#![cfg(not(test))]
 // The bot uses what this library does not.
 #![allow(dead_code)]
 
