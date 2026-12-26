@@ -93,6 +93,11 @@ describe('clockOf', () => {
   it('keeps the chosen clock, and has none between bots', () => {
     expect(clockOf(computer)).toEqual({ minutes: 10, incrementSeconds: 0 });
     expect(clockOf({ mode: 'bots', xRelease: 'a', oRelease: 'b' })).toBeNull();
+    expect(clockOf({ mode: 'friend', minutes: 5, incrementSeconds: 2 })).toEqual({
+      minutes: 5,
+      incrementSeconds: 2,
+    });
+    expect(clockOf({ mode: 'friend', minutes: null, incrementSeconds: 2 })).toBeNull();
     expect(clockLabel({ minutes: 0.5, incrementSeconds: 3 })).toBe('½ + 3');
   });
 });

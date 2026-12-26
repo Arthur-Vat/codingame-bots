@@ -9,6 +9,8 @@ export interface SetupChoices {
   release?: string;
   xRelease?: string;
   oRelease?: string;
+  /** Whether two humans play with a time limit. */
+  friendTimed?: boolean;
   friendClock?: { minutes: number; increment: number };
   computerClock?: { minutes: number; increment: number };
   side?: Side;
@@ -35,6 +37,7 @@ export function loadSetup(game: string, bots: readonly string[] = []): SetupChoi
       release: bot(kept.release),
       xRelease: bot(kept.xRelease),
       oRelease: bot(kept.oRelease),
+      friendTimed: typeof kept.friendTimed === 'boolean' ? kept.friendTimed : undefined,
       friendClock: clock(kept.friendClock),
       computerClock: clock(kept.computerClock),
       side: (['x', 'random', 'o'] as const).find((side) => side === kept.side),

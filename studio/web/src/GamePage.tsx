@@ -42,7 +42,7 @@ import {
   turnCounters,
   chances,
 } from './games/registry';
-import { forgetSession, runningGame } from './kept';
+import { forgetSession, runningGame, savedNotes } from './kept';
 import { StatusPanel } from './Panels';
 import { RunningPanel } from './RunningPanel';
 import { loadSetup } from './setupMemory';
@@ -170,7 +170,11 @@ function InfoCard({
           <Row term="Bot" value={bot.release} />
         )}
         {bots === 2 && move !== null && <Row term="Move" value={String(move)} />}
-        {clock && <Row term="Clock" value={clockLabel(clock)} />}
+        {clock !== null ? (
+          <Row term="Clock" value={clockLabel(clock)} />
+        ) : (
+          replay === undefined && bots === 0 && <Row term="Clock" value="No time limit" />
+        )}
         <Row term="Seed" value={String(session.seed)} />
       </dl>
     </section>
@@ -242,6 +246,26 @@ export function GamePage({
   // The position the user looks at while looking back; null follows the latest one.
   const [pinned, setPinned] = useState<{ sessionId: string | null; position: number } | null>(null);
   const toast = useToast();
+  // A finished game played here goes to the history by itself: the next game takes its place.
+  const finished =
+    replay === undefined && session?.status === 'over' && session.turns.length > 0
+      ? session.id
+      : null;
+  const noted = useMemo(() => finished !== null && savedNotes.load(finished) !== null, [finished]);
+  const keeping = useRef<Promise<void>>(Promise.resolve());
+  const kept = useCallback((id: string) => {
+    savedNotes.save(id, true);
+    setSavedSession(id);
+  }, []);
+  useEffect(() => {
+    if (finished === null || noted) return;
+    // Where the browser cannot, Save stays there to be pressed, and says why.
+    keeping.current = saveSession(finished).then(
+      () => kept(finished),
+      () => undefined,
+    );
+  }, [finished, noted, kept]);
+  const inHistory = session?.status === 'over' && (noted || savedSession === session.id);
 
   const game = gamesState.games?.find((candidate) => candidate.id === gameId) ?? null;
   const gameMissing = gamesState.games !== null && game === null;
@@ -313,6 +337,7 @@ export function GamePage({
     setStarting(true);
     try {
       const id = await createSession(request);
+      await keeping.current;
       const old = sessionId ?? running?.id;
       if (old !== undefined) {
         // The old game is forgotten; if the server cannot do it, it drops the session itself.
@@ -377,13 +402,16 @@ export function GamePage({
   const save = async () => {
     if (session === null) return;
     try {
-      // A game that was not played here is saved as the text it came in.
-      const { duplicate } =
-        replay === undefined
-          ? await saveSession(session.id)
-          : await postHistoryText(await recordTextOf(replay.model));
-      // Only a game that is over is saved whole: a game saved while it went on is not "in" the history.
-      if (session.status === 'over') setSavedSession(session.id);
+      let duplicate: boolean;
+      if (replay !== undefined) {
+        // A game that was not played here is saved as the text it came in.
+        ({ duplicate } = await postHistoryText(await recordTextOf(replay.model)));
+        setSavedSession(session.id);
+      } else {
+        ({ duplicate } = await saveSession(session.id));
+        // Only a game that is over is saved whole: one saved while it goes on is not "in" the history.
+        if (session.status === 'over') kept(session.id);
+      }
       toast.show(duplicate ? 'Already in your history' : 'Saved to your history');
     } catch (failure) {
       toast.show(errorMessage(failure));
@@ -686,7 +714,7 @@ export function GamePage({
                   takebackTo={controls.takebackTo}
                   resignSeat={controls.resignSeat}
                   canSave={!playing && session.turns.length > 0}
-                  saved={over && savedSession === session.id}
+                  saved={inHistory}
                   onTakeback={() => {
                     setMenuAt(null);
                     takeback();
@@ -783,7 +811,7 @@ export function GamePage({
                 takebackTo={controls.takebackTo}
                 resignSeat={controls.resignSeat}
                 canSave={!playing && session.turns.length > 0}
-                saved={over && savedSession === session.id}
+                saved={inHistory}
                 onTakeback={takeback}
                 onResign={resign}
                 onSave={() => void save()}
@@ -794,6 +822,7 @@ export function GamePage({
               <EndBlock
                 disabled={pending || starting}
                 onRematch={replay === undefined ? () => void rematch() : undefined}
+                swaps={mode === 'computer'}
                 onNewGame={() => openMenu(mode)}
                 link={
                   replay?.back ??

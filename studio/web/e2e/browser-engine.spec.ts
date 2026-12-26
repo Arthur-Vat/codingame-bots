@@ -143,8 +143,6 @@ test('bot against bot in real time to the end, its playback, and the history kep
   await expect(page.getByTestId('player-0')).toContainText('uttt-v001');
   await expect(page.getByTestId('player-1')).toContainText('uttt-v002');
 
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saved to your history' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
 
   // The saved game is listed, and is still there after the page is loaded again.
@@ -286,10 +284,7 @@ test.describe('where the page cannot be isolated', () => {
     await expect(page.getByRole('img', { name: 'row 4 column 4 X' })).toBeVisible();
     await resign(page);
     await expect(page.getByTestId('result')).toBeVisible();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Saved to your history' }),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
     await page.getByRole('link', { name: 'History', exact: true }).click();
     await expect(page.getByTestId('history-row')).toHaveCount(1);
 
@@ -322,10 +317,7 @@ test.describe('the arena games (ADR 0031)', () => {
     await expect(page.getByRole('img', { name: 'row 4 column 4 X' })).toBeVisible();
     await resign(page);
     await expect(page.getByTestId('result')).toBeVisible();
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Saved to your history' }),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
     await page.getByRole('link', { name: 'History', exact: true }).click();
     const mine = page.getByTestId('history-row');
     await expect(mine).toHaveCount(1);
@@ -612,4 +604,20 @@ test.describe('the engine on the analysis board (the real analysis program, in a
       'Win, draw and loss: X 0% · draw 0% · O 100%',
     );
   });
+});
+
+test('a game between two people is kept in the history when a rematch takes its place', async ({
+  page,
+}) => {
+  await open(page, '/#/game/uttt');
+  await startGame(page, 'Human vs human');
+  await page.getByRole('button', { name: 'play row 4 column 4' }).click();
+  await expect(page.getByRole('img', { name: 'row 4 column 4 X' })).toBeVisible();
+  await resign(page);
+  // At once: the rematch waits for the game to be saved, and only then forgets it.
+  await page.getByRole('button', { name: /^Rematch/ }).click();
+  await expect(page.getByTestId('result')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'play row 4 column 4' })).toBeVisible();
+  await page.getByRole('link', { name: 'History', exact: true }).click();
+  await expect(page.getByTestId('history-row')).toHaveCount(1);
 });

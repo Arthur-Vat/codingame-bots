@@ -193,6 +193,11 @@ export const runningNotes = keptStore<Running>('running', (value) =>
     : null,
 );
 
+// ---- the finished games that are in the history ----
+
+/** The sessions whose finished game went to the history: a reload does not save it again. */
+export const savedNotes = keptStore<true>('saved', (value) => (value === true ? value : null));
+
 /** The last touched game in progress of a game, or null. */
 export function runningGame(gameId: string): Kept<Running> | null {
   return runningNotes.all().find((entry) => entry.state.gameId === gameId) ?? null;
@@ -203,4 +208,5 @@ export function forgetSession(sessionId: string): void {
   runningNotes.remove(sessionId);
   keptClocks.remove(sessionId);
   drafts.remove(sessionId);
+  savedNotes.remove(sessionId);
 }

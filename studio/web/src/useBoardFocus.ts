@@ -23,7 +23,10 @@ export function useBoardFocus(
       wanted.current = false;
       const active = document.activeElement;
       if (active !== null && active !== document.body && active.isConnected) return;
-      const board = column.current?.querySelector<HTMLElement>('[data-testid="board-slot"]');
+      // A map that takes keys is inside the board.
+      const board =
+        column.current?.querySelector<HTMLElement>('.board-wrap [role="application"]') ??
+        column.current?.querySelector<HTMLElement>('[data-testid="board-slot"]');
       board?.focus({ preventScroll: true });
     }, 0);
     return () => clearTimeout(timer);

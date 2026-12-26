@@ -905,6 +905,11 @@
   cursor: default;
 }
 
+/* One button in place of the speeds, on a phone. */
+.playback .next-speed {
+  display: none;
+}
+
 .playback .play {
   background: var(--accent);
   color: #fff;
@@ -1652,7 +1657,10 @@
 .filters input[type='date'] {
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 8px;
+  box-sizing: border-box;
+  /* As tall as the lists beside it. */
+  height: 40px;
   padding: 7px 10px;
   color-scheme: dark;
 }
@@ -1779,8 +1787,8 @@ tr[data-testid='history-row'] {
   text-decoration: underline;
 }
 
-/* On a phone a saved game is a card: no sideways scroll, its actions in view. */
-@media (max-width: 800px), (max-width: 1000px) and (max-height: 520px) {
+/* Where the table does not fit, a saved game is a card: no sideways scroll, its actions in view. */
+@media (max-width: 920px), (max-width: 1000px) and (max-height: 520px) {
   .tbl-wrap table {
     display: block;
     min-width: 0;
@@ -2135,6 +2143,26 @@ tr[data-testid='history-row'] {
   padding: 8px 12px;
 }
 
+/* What a button does besides its name, under it. */
+.after .btn small,
+.turn-panel .row .btn.primary small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.after .btn:has(small) {
+  align-content: center;
+  line-height: 1.15;
+}
+
+.turn-panel .row .btn.primary:has(small) {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.1;
+}
+
 .after .wide {
   flex: 1 1 100%;
 }
@@ -2367,11 +2395,11 @@ html {
   }
 
   .game.play {
-    /* The bar, and above it the least room kept for the turn or the result: the row of actions,
-       then a cell's choices or a line of help. It is kept in every state, so that the board does
+    /* The bar, and above it the least room kept for the turn or the result: the row of actions and
+       a line of help, or a cell's choices. It is kept in every state, so that the board does
        not move. */
     --bar: calc(60px + env(safe-area-inset-bottom, 0px));
-    --mid: 116px;
+    --mid: 78px;
     /* The board's side: the width, or the height left once the top bar, the bar, the two
        players' strips (44 px each), the gaps and paddings (28 px), that room and the evaluation
        bar's, in a game that has one, are taken out. */
@@ -2391,9 +2419,10 @@ html {
     touch-action: manipulation;
   }
 
-  /* The warning of debt, two lines, takes its room from the board, which is still whole. */
-  .game.play:has(.turn-panel .debt) {
-    --mid: 152px;
+  /* The warning of debt, two lines, and the reason of a refused action, three at most, take their
+     room from the board, which is still whole. */
+  .game.play:has(.turn-panel .debt, .turn-list .refused) {
+    --mid: 114px;
   }
 
   /* On the Play tab a toast lies over the top of the board: no clock and no button is there. */
@@ -2496,13 +2525,11 @@ html {
     display: none;
   }
 
-  /* The actions as chips on one row that slides sideways: a piece, its cell and a cross. Where the
-     screen leaves room they wrap, and the list scrolls inside itself. */
+  /* The actions as chips on one row that slides sideways: a piece, its cell and a cross. */
   .game.play .turn-list {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     min-height: 44px;
-    flex-flow: row wrap;
-    align-content: flex-start;
+    flex-flow: row nowrap;
     gap: 6px;
     margin-right: 46px;
     overflow: auto;
@@ -2995,6 +3022,20 @@ html {
   }
 
   .game.play .side-right > .playback .speed {
+    display: none;
+  }
+
+  .playback .next-speed {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* A short phone held upright: a cell's choices take the room of the actions while they are open. */
+@media (max-width: 800px) and (max-height: 739px) and (orientation: portrait) {
+  .game.play .turn-panel:has(.picker-row) :is(.turn-list, .clear) {
     display: none;
   }
 }
@@ -3712,8 +3753,8 @@ html {
        between its narrowest and its widest. */
     --tall: min(1240px, 100dvh - 32px - var(--notice, 0px));
     --left: calc(100vw - var(--rail) - 80px - var(--eval, 0px) - var(--tall));
-    --cards: clamp(250px, var(--left) * 0.42, 300px);
-    --side: clamp(340px - var(--eval, 0px), var(--left) - var(--cards), 420px);
+    --cards: clamp(212px, var(--left) * 0.42, 300px);
+    --side: clamp(300px - var(--eval, 0px), var(--left) - var(--cards), 420px);
     --board: max(
       280px,
       min(var(--tall), 100vw - var(--rail) - var(--cards) - var(--side) - 80px - var(--eval, 0px))
@@ -3979,17 +4020,14 @@ html {
   .banner img {
     position: absolute;
     right: 4px;
-    bottom: -8px;
-    width: var(--head-h);
-    height: var(--head-h);
+    bottom: -6px;
+    /* Its top is under the name, which has the card's whole width. */
+    width: calc(var(--head-h) - 32px);
+    height: calc(var(--head-h) - 32px);
   }
 
   .game.play .board-col > .seat-card {
     grid-template-rows: var(--head-h) auto auto;
-  }
-
-  .game.play .seat-card > .who {
-    padding-right: 74px;
   }
 
   .figures,
@@ -4004,8 +4042,8 @@ html {
   .figures {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: 6px;
-    padding: 11px 16px 10px;
+    column-gap: 4px;
+    padding: 11px clamp(8px, var(--cards) * 0.055, 16px) 10px;
     background: color-mix(in srgb, var(--ground) 80%, var(--away));
   }
 
@@ -4016,12 +4054,12 @@ html {
 
   .figures dt {
     color: var(--soft);
-    font-size: 13px;
+    font-size: clamp(11.5px, var(--cards) * 0.052, 13px);
   }
 
   .figures dd {
     margin: 0;
-    font-size: clamp(18px, var(--cards) * 0.07, 21px);
+    font-size: clamp(16px, var(--cards) * 0.07, 21px);
     font-weight: 700;
     line-height: 1.2;
   }
@@ -4029,7 +4067,7 @@ html {
   .army {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: 12px 10px 10px;
+    padding: 12px clamp(6px, var(--cards) * 0.035, 10px) 10px;
     list-style: none;
     background: color-mix(in srgb, var(--ground) 65%, var(--away));
   }
@@ -4044,8 +4082,8 @@ html {
 
   .army .piece {
     display: block;
-    width: 40px;
-    height: 40px;
+    width: clamp(34px, var(--cards) * 0.16, 40px);
+    height: clamp(34px, var(--cards) * 0.16, 40px);
     border-radius: 8px;
     background-size: cover;
   }
@@ -4063,6 +4101,21 @@ html {
 
   .army .none .piece {
     opacity: 0.4;
+  }
+}
+
+/* The panel is narrow on a small computer: the replay's line takes two. */
+@media (min-width: 1280px) and (max-width: 1499px) and (min-aspect-ratio: 8/5) and (min-height: 520px) {
+  .game.play .side-right > .playback .timeline {
+    height: 64px;
+  }
+
+  .game.play .timeline-caption {
+    display: grid;
+    align-content: center;
+    height: 36px;
+    white-space: normal;
+    text-wrap: balance;
   }
 }
 

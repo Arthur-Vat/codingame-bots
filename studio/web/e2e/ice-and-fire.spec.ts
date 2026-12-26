@@ -42,7 +42,7 @@ test('a record is loaded into the history and stepped through on the game screen
   await next.click();
   await expect(view(page).locator('.move')).toHaveCount(2);
   await expect(view(page).locator('.trained')).toHaveCount(0);
-  await expect(view(page).locator('.iaf-answer')).toHaveText('Red: Unit 1 → (1, 1)');
+  await expect(view(page).locator('.iaf-answer')).toHaveText('Red: Level 1: (1, 0) → (1, 1)');
 
   // The end: the capture of blue's HQ, in the result and on the board.
   await page.getByRole('button', { name: 'Last move' }).click();
@@ -162,8 +162,8 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
   // Our gold counts the training.
   await expect(ours.getByRole('img', { name: /gold/ })).not.toHaveAttribute('aria-label', gold!);
 
-  // The listed actions and a cell's choices are in view together, whole, also when the browser's
-  // own bars leave a short screen.
+  // A cell's choices are in view, whole, and the listed actions with them; where the browser's own
+  // bars leave a short screen, the choices take the actions' place until they are closed.
   for (const height of [844, 664, 640]) {
     await page.setViewportSize({ width: 390, height });
     const board = await page.getByRole('application', { name: /^Turn editor map/ }).boundingBox();
@@ -171,19 +171,25 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
     await page.mouse.click(board!.x + 0.5 * step, board!.y + 1.5 * step);
     const choices = page.getByRole('group', { name: 'Actions at 0, 1' });
     await expect(choices).toBeVisible();
+    const together = height >= 740;
+    await expect(listed).toBeVisible({ visible: together });
+    // Whether the chips (when they are there) are whole between our strip and `below`.
+    const chipFits = async (below: number) => {
+      const chip = (await listed.getByRole('listitem').first().boundingBox())!;
+      const strip = (await ours.boundingBox())!;
+      return chip.y >= strip.y + strip.height && chip.height >= 40 && chip.y + chip.height <= below;
+    };
     // The chip and the row slide in: their places count once they are still.
     await expect
       .poll(
         async () => {
-          const chip = await listed.getByRole('listitem').first().boundingBox();
-          const pieces = await choices.boundingBox();
-          const strip = await ours.boundingBox();
-          const foot = await page.locator('.phone-bar').boundingBox();
+          const pieces = (await choices.boundingBox())!;
+          const strip = (await ours.boundingBox())!;
+          const foot = (await page.locator('.phone-bar').boundingBox())!;
           return (
-            chip!.y >= strip!.y + strip!.height &&
-            chip!.height >= 40 &&
-            chip!.y + chip!.height <= pieces!.y &&
-            pieces!.y + pieces!.height <= foot!.y
+            pieces.y >= strip.y + strip.height &&
+            pieces.y + pieces.height <= foot.y &&
+            (!together || (await chipFits(pieces.y)))
           );
         },
         { message: `at ${height} px` },
@@ -192,6 +198,10 @@ test('on a phone the Play page fits the screen: the map, the strips, the turn an
     expect(await fits()).toBe(true);
     await choices.getByRole('button', { name: 'Close the actions' }).click();
     await expect(choices).toBeHidden();
+    await expect(listed).toBeVisible();
+    await expect
+      .poll(async () => chipFits((await page.locator('.phone-bar').boundingBox())!.y))
+      .toBe(true);
   }
 
   // On the narrowest phones nothing is clipped: each part of the top bar and of the strips ends
@@ -331,11 +341,12 @@ const whole = (element: {
 }) => element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight;
 
 /** Starts a human against human game and waits for the first turn's panel. */
-async function twoHumans(page: Page) {
+async function twoHumans(page: Page, timed = false) {
   await open(page, '/#/game/ice-and-fire');
   const dialog = page.getByRole('dialog', { name: 'Game setup' });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
   await dialog.getByRole('button', { name: 'Human vs human' }).click();
+  if (timed) await dialog.getByRole('checkbox', { name: 'Time limit' }).check();
   await dialog.getByRole('button', { name: 'Start' }).click();
   const panel = page.getByRole('region', { name: 'Your turn' });
   await expect(panel).toBeVisible({ timeout: 60_000 });
@@ -364,8 +375,9 @@ test('the listed actions: a press marks the cell, and a phone says why one was r
   const end = panel.getByRole('button', { name: 'End turn' });
   await end.click();
   await expect(panel.getByRole('heading', { name: 'Your turn as Blue' })).toBeVisible();
-  page.once('dialog', (dialog) => void dialog.accept());
+  // A turn with no action asks for a second press.
   await end.click();
+  await page.getByRole('button', { name: 'End turn with no action?' }).click();
   await expect(panel.getByRole('heading', { name: 'Your turn as Red' })).toBeVisible();
   for (const cell of ['1,0', '0,1']) {
     await map.locator(`[data-cell="${cell}"]`).click();
@@ -375,7 +387,7 @@ test('the listed actions: a press marks the cell, and a phone says why one was r
   await expect(list.getByRole('img', { name: 'refused' })).toHaveCount(2);
 
   // The mouse marks a cell while it is on the action; a press keeps the mark.
-  const first = list.getByRole('button', { name: /^Unit 1 → \(0, 0\)/ });
+  const first = list.getByRole('button', { name: /^Level 1: \(1, 0\) → \(0, 0\)/ });
   const marked = map.locator('.edit-marks .marked');
   await first.click();
   await expect(marked).toHaveCount(1);
@@ -392,9 +404,9 @@ test('the listed actions: a press marks the cell, and a phone says why one was r
   await expect(refusal).toBeHidden();
   await expect(list.locator('.reason').first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 664 });
-  await expect(refusal).toContainText('Unit 2 → (0, 0) is left out');
-  await list.getByRole('button', { name: /^Unit 1 → \(0, 0\)/ }).click();
-  await expect(refusal).toContainText('Unit 1 → (0, 0) is left out');
+  await expect(refusal).toContainText('Level 1: (0, 1) → (0, 0) is left out');
+  await first.click();
+  await expect(refusal).toContainText('Level 1: (1, 0) → (0, 0) is left out');
   for (const viewport of [
     { width: 390, height: 664 },
     { width: 360, height: 640 },
@@ -413,7 +425,7 @@ test('a phone held sideways shows the whole map beside the turn, and an upright 
   page,
 }) => {
   test.setTimeout(120_000);
-  const panel = await twoHumans(page);
+  const panel = await twoHumans(page, true);
   const map = page.getByRole('application', { name: /^Turn editor map/ });
 
   for (const viewport of [
@@ -641,10 +653,14 @@ test('on a wide screen a message leaves the cards’ clocks in view, and long fi
     .click();
   await dialog.getByLabel(/^Red \(moves first\)/).selectOption('ice-and-fire-bronze');
   await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
+  await page.evaluate(`IDBObjectStore.prototype.put = () => {
+    throw new Error('the history is full');
+  }`);
   await dialog.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByTestId('playback')).toBeVisible({ timeout: 180_000 });
 
-  // The message stays 2.6 s: every size is measured at once, with four digits in each figure.
+  // The game could not be saved by itself: the button says why, in a message that stays 2.6 s, so
+  // every size is measured at once, with four digits in each figure.
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.toast')).toBeVisible();
   for (const size of sizes) {
@@ -812,8 +828,7 @@ test('bronze plays random to the end in the browser, and the game is kept under 
   await expect(view(page).locator('.iaf-turn .to-move')).toHaveText('Game over');
 
   // The record names the bots where a release would be, and the history lists it.
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saved to your history' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
   await page.getByRole('link', { name: 'History', exact: true }).click();
   const rows = page.getByTestId('history-row');
   await expect(rows).toHaveCount(1);

@@ -87,7 +87,7 @@ describe('captionOf', () => {
       'Turn 1 · Red · 1 of 2 · Train level 1 at (1, 0)',
       'Turn 1 · Red · 2 of 2 · Train level 2 at (2, 0)',
       'Turn 1 · Blue · 1 of 1 · No action',
-      'Turn 2 · Red · 1 of 2 · Unit 1 → (1, 1)',
+      'Turn 2 · Red · 1 of 2 · Level 1: (1, 0) → (1, 1)',
       'Turn 2 · Red · 2 of 2 · End of turn',
     ]);
   });

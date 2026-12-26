@@ -7,8 +7,6 @@ import { open } from './iceAndFire';
 const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true };
 
 async function twoHumans(page: Page) {
-  // End turn with no action asks first.
-  page.on('dialog', (dialog) => void dialog.accept());
   await open(page, '/#/game/ice-and-fire');
   const dialog = page.getByRole('dialog', { name: 'Game setup' });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
@@ -33,15 +31,23 @@ async function train(page: Page, level: number, x: number, y: number) {
     .click();
 }
 
+/** Ends a turn: one with no action to send asks for a second press. */
+async function endTurn(page: Page) {
+  const end = page.getByRole('button', { name: 'End turn' });
+  await expect(end).toBeEnabled();
+  const sent = await page.locator('.turn-list .accepted').count();
+  await end.click();
+  if (sent === 0) await page.getByRole('button', { name: 'End turn with no action?' }).click();
+}
+
 /** Ends the turn, and the opponent's with no action. */
 async function endBoth(page: Page, mine = 'Red', other = 'Blue') {
   // A phone does not show the heading.
   const heading = (side: string) =>
     page.locator('.turn-panel h3', { hasText: `Your turn as ${side}` });
-  const end = page.getByRole('button', { name: 'End turn' });
-  await end.click();
+  await endTurn(page);
   await expect(heading(other)).toBeAttached();
-  await end.click();
+  await endTurn(page);
   await expect(heading(mine)).toBeAttached();
 }
 
@@ -603,5 +609,61 @@ test.describe('offline', () => {
     lost = false;
     await expect(board).toHaveAttribute('data-pieces', 'bauhaus', { timeout: 15_000 });
     await expect(page.locator('.iaf-theme-lost')).toHaveCount(0);
+  });
+});
+
+test('a turn without any action takes a second press of End turn, never a window of the browser', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  page.on('dialog', () => {
+    throw new Error('a window of the browser was opened');
+  });
+  await twoHumans(page);
+  // Start leaves the keyboard on the map.
+  await expect(map(page)).toBeFocused();
+  const end = page.getByRole('button', { name: 'End turn' });
+  const guide = page.locator('.turn-panel .guide').first();
+  const blue = page.locator('.turn-panel h3', { hasText: 'Your turn as Blue' });
+  await end.click();
+  await expect(end).toHaveAccessibleName('End turn with no action?');
+  await expect(guide).toHaveText('Nothing is played: press End turn again to pass.');
+  // Escape, an action or a few seconds take the question back.
+  await page.keyboard.press('Escape');
+  await expect(end).toHaveAccessibleName('End turn');
+  await end.click();
+  await expect(end).toHaveAccessibleName('End turn with no action?');
+  await cell(page, 1, 0).click();
+  await expect(end).toHaveAccessibleName('End turn');
+  await page.keyboard.press('Escape');
+  await end.click();
+  await expect(end).toHaveAccessibleName('End turn with no action?');
+  await expect(end).toHaveAccessibleName('End turn', { timeout: 6000 });
+  await expect(blue).toHaveCount(0);
+
+  await end.click();
+  await end.click();
+  await expect(blue).toBeAttached();
+});
+
+test.describe('on a phone, the actions of a turn', () => {
+  test.use(PHONE);
+
+  test('are one row that slides sideways', async ({ page }) => {
+    test.setTimeout(120_000);
+    await twoHumans(page);
+    await train(page, 1, 1, 0);
+    await train(page, 1, 0, 1);
+    await endBoth(page);
+    await cell(page, 1, 0).click();
+    await cell(page, 2, 0).click();
+    await cell(page, 0, 1).click();
+    await cell(page, 0, 2).click();
+    await train(page, 1, 1, 0);
+    await expect(actions(page)).toHaveCount(3);
+    const tops = await actions(page).evaluateAll((items) =>
+      items.map((item) => Math.round(item.getBoundingClientRect().top)),
+    );
+    expect(new Set(tops).size).toBe(1);
   });
 });

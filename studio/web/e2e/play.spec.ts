@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseMode, openSetup, pageHeights, setupMenu, showOptions } from './fixtures';
+import {
+  setTimeLimit,
+  chooseMode,
+  openSetup,
+  pageHeights,
+  setupMenu,
+  showOptions,
+} from './fixtures';
 
 // The server is not run by this job: the API is mocked with page.route. The session below is
 // what the server would send; the mock changes it by hand where the server would.
@@ -352,7 +359,7 @@ test('bot against bot shows the move number in the info card, then keeps its pla
   expect(await box(page)).toEqual(live);
 });
 
-test('a finished game shows the end block with Rematch, New game, Save and Export', async ({
+test('a finished game goes to the history by itself, and shows Rematch, New game and Export', async ({
   page,
 }) => {
   const last = frame({ marks: [[4, 4, 0]], points: [5, 3], winner: 0 });
@@ -379,9 +386,13 @@ test('a finished game shows the end block with Rematch, New game, Save and Expor
   await expect(page.getByTestId('end-block').getByRole('link')).toHaveCount(0);
   await expect(page.getByTestId('playback')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saved to your history' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
   expect(mock.posts).toEqual([{ path: '/save', body: {} }]);
+  // Once is enough: a page loaded again does not save it again, even if it was deleted since.
+  await page.reload();
+  await expect(result).toBeVisible();
+  await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
+  expect(mock.posts).toHaveLength(1);
 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export file' }).click();
@@ -394,10 +405,15 @@ test('a finished game shows the end block with Rematch, New game, Save and Expor
   ).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('a duplicate save and the reasons of an end', async ({ page }) => {
+test('a game that could not be saved keeps its Save, which says why, and the reasons of an end', async ({
+  page,
+}) => {
   await page.route('**/api/games', (route) => route.fulfill({ json: GAMES }));
+  let full = true;
   await page.route('**/api/sessions/ab12/save', (route) =>
-    route.fulfill({ json: { id: 'x', duplicate: true } }),
+    full
+      ? route.fulfill({ status: 500, json: { error: 'the history is full' } })
+      : route.fulfill({ json: { id: 'x', duplicate: true } }),
   );
   await page.route('**/api/sessions/ab12', (route) =>
     route.fulfill({
@@ -415,8 +431,15 @@ test('a duplicate save and the reasons of an end', async ({ page }) => {
   await page.goto('/#/game/uttt/ab12');
   await expect(page.getByTestId('result')).toContainText('0–1 · O wins');
   await expect(page.getByTestId('result')).toContainText('Out of time');
-  await page.getByRole('button', { name: 'Save' }).click();
+  // The game saves itself in silence; the button, pressed, says what went wrong.
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByText('the history is full')).toBeVisible();
+  full = false;
+  await save.click();
   await expect(page.getByText('Already in your history')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
 });
 
 test('a failed session shows the server error under the moves', async ({ page }) => {
@@ -447,6 +470,7 @@ test('a human clock that reaches zero ends the game with a timeout, once', async
   // From here on, time passes only when the test says so.
   await page.clock.pauseAt(new Date('2026-01-01T00:00:10Z'));
   const dialog = await chooseMode(setupMenu(page), 'Human vs human');
+  await setTimeLimit(dialog);
   await dialog.getByLabel(/Minutes per side/).fill('0');
   await dialog.getByRole('button', { name: 'Start' }).click();
 
@@ -532,6 +556,7 @@ async function startTimedFriendGame(page: Page) {
   // From here on, time passes only when the test says so.
   await page.clock.pauseAt(new Date('2026-01-01T00:00:10Z'));
   const dialog = await chooseMode(setupMenu(page), 'Human vs human');
+  await setTimeLimit(dialog);
   await dialog.getByLabel(/Minutes per side/).fill('0');
   await dialog.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByTestId('clock-0')).toHaveText('0:30');
@@ -759,6 +784,17 @@ test('on a wide screen nothing covers the board nor another part of a card, and 
       result: { winner: 0, end: { kind: 'finished' } },
     }),
   );
+  // The game was played with clocks, and cannot be saved: Save stays, and says so in a message.
+  const kept = {
+    settings: { minutes: 5, incrementSeconds: 3 },
+    state: { remaining: [300_000, 300_000], turns: [0], expired: null, incrementMs: 3000 },
+  };
+  await page.addInitScript((state) => {
+    localStorage.setItem('studio.clock.ab12', JSON.stringify({ v: 1, touched: Date.now(), state }));
+  }, kept);
+  await page.route('**/api/sessions/ab12/save', (route) =>
+    route.fulfill({ status: 500, json: { error: 'the history is full' } }),
+  );
   await page.goto('/#/game/uttt/ab12');
   const row = page.locator('.game.play .board-row');
   const bounds = async (selector: string) => (await page.locator(selector).boundingBox())!;
@@ -771,7 +807,6 @@ test('on a wide screen nothing covers the board nor another part of a card, and 
   ]) {
     const name = `${viewport.width}x${viewport.height}`;
     await page.setViewportSize(viewport);
-    // A game is saved once a page.
     await page.reload();
     await expect(row).toBeVisible();
     const left = (await row.boundingBox())!.x;
