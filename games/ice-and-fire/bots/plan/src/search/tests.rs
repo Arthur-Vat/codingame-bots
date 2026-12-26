@@ -143,12 +143,11 @@ fn the_opponents_whole_search_answers_the_best_plan_once() {
             assert!(!yes || after < before, "seed {seed}: {before} then {after}");
             assert!(plans[best].probed && memory.len() <= MEMORY_CAP);
             // Again only for a plan that has become the best.
-            let mut asked = 1;
-            while !plans[search.best(&plans, &memory).unwrap().1].probed {
+            for _ in 1..plans.len() {
                 search.probed(&mut plans, &mut memory, limit);
-                asked += 1;
             }
-            assert!(asked <= plans.len());
+            let (_, best) = search.best(&plans, &memory).unwrap();
+            assert!(plans[best].probed);
             assert!(!search.probed(&mut plans, &mut memory, limit));
             positions_seen += 1;
             fell += usize::from(yes);

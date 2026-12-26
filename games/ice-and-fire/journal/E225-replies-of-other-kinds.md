@@ -24,7 +24,7 @@ cg_rank: not reported
 - **What did not gain in games:** learning which plan wins (two networks trained so lose 20), a third run of games, networks taught by the search's scores, larger, smaller or two-sided first networks, the large network cut further, guesses in the opponent's climbs, a score that doubts where the networks disagree, beams in the replies (-30), in the short games (-16) or in place of all climbs (-50).
 - **On method:** the greedy step was the limit, not the actions offered, as E224 had thought; a loss measured on recorded plans does not rank networks that are close.
 - **The judgement:** +94.7 [+89.3, +100.3] over v053 in 8,000 pairs (run 52015847035, commit ba1d4300f), for a goal of +80. mc had +84.1 [+78.7, +89.5] (run 51987141638), whose interval held the goal: it was not released.
-- **Known limits:** `ice-and-fire-trainer pack` has no `--no-cuts`, so the pairs of the first network left out were chosen with the real cuts, which it never reads in the bot. A guess kept from other bounds is trusted by its turn and value alone (`settles`), not by what changed since. Both are in the bot that was judged.
+- **Known limits:** `ice-and-fire-trainer pack` has no `--no-cuts`, so the pairs of the first network left out were chosen with the real cuts, which it never reads in the bot. A guess kept from other bounds is trusted by its turn and value alone (`settles`), not by what changed since. The opponent's whole search may leave a plan with one searched reply (last section). All three are in the bot that was judged.
 
 *Read below in order of time:* each section says what was known then.
 
@@ -803,17 +803,12 @@ A clear gain for the replies, a small one for our plans, which mends by beams al
 
 (The five kinds of tries count only when the first setting is on, for half of the games.) *What is left over is worth nothing to the climbs, and what the short games get counts:* five plans in the same time cost 9 Elo. So study 7 also plays a race: once the opponent's searches are done, a plan more than 4% or 10% of a win behind leaves its time to the others.
 
-## The opponent's whole search, once out of ideas (study 7)
+## The opponent's whole search, once out of ideas
 
-76,321 games (run 52009260043), 40% more time worth +36.5 ± 3.5. Each setting against mc's own:
+In study 7 ("How to search the opponent's reply", above), this setting is worth +8.5 ± 4.3 when it is on but for the turns of an attack, and +5.3 ± 6.1 at mc's own values of the others.
 
-| Setting | mc | Tried | Elo |
-|---|---|---|---|
-| **Once out of ideas, the opponent's whole search against our best plan** | never | 5% of the turn, 10% | **+8.5, +6.3 (± 4.3)** |
-| Climbs that search a reply | 2 | 1, 3 | **-61.8**, -6.3 |
+**p1** takes it so. The search is the bot's own, for the other side, without short games, for 5% of the turn; it starts from the worst reply known to the plan, and its answer joins the replies remembered. When it lowers the plan by more than the usual margin, the climbs start over against it.
 
-At mc's own values of the other settings the first is worth +5.3 ± 6.1. The other settings (mends of the replies beside or in place of a climb, cuts offered to the opponent, beams in the attack, plans dropped from the short games) gave nothing clear.
+It was played once, as a judgement, with no screening before: +94.7 [+89.3, +100.3] over v053, no fault (run 52015847035, 8,000 pairs). Against mc's judgement, on other maps, that is +10.6 ± 7.7, which agrees with the study.
 
-**p1** takes it, at 5%. The search is the bot's own, for the other side, without short games; it starts from the worst reply known to the plan, and its answer joins the replies remembered. When it lowers the plan by more than the usual margin, the climbs start over against it.
-
-It was played once, as a judgement, with no screening before: +94.7 [+89.3, +100.3] over v053, no fault (run 52015847035, 8,000 pairs). Against mc's judgement that is +10.6 ± 7.7, more than the study foretold; the two runs played other maps.
+**For the next release,** from the review: a best plan whose replies were never searched (one far below the best when it was found) takes the whole search's answer as its only searched reply, and its other replies are not searched any more. Search them first. The share of 5% also deserves a named constant.
