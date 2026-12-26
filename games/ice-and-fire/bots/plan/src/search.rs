@@ -73,7 +73,7 @@ const PLAY_WEIGHTS: [f64; 3] = [0.5, 0.3, 0.7];
 const PLAY_LEAST_US: f64 = 500.0;
 /// The rounds of both sides' turns that these games may last, and the least
 /// time for each search of a round after the first.
-const PLAY_ROUNDS: usize = 6;
+const PLAY_ROUNDS: usize = 2;
 const PLAY_MORE_US: f64 = 1500.0;
 /// How long before the turn's hard limit, in the same microseconds, these
 /// games stop, so that a stall of CodinGame's machine near the end of a turn is
