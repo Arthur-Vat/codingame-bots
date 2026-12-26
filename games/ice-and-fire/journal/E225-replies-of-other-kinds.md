@@ -188,7 +188,15 @@ That shortcut had been checked on its own errors, not on all that follows from t
 | zg | 5.8 | 20 |
 | zg without the shortcut (**zh**) | 3.5 | 12 |
 
-So it saves 3% of the time and doubles the wrong answers. Whether that costs what z3 lost beside z2 is not established (13 ± 9 Elo between two screenings). zg, zh and zi (zh with the change below) play v053, 5,000 pairs each (run 51925821971). The branch goes on without the shortcut.
+So it saves 3% of the time and doubles the wrong answers. In games that shows no loss (run 51925821971, 5,000 pairs each over v053, no fault):
+
+| Variant | Elo over v053 [95%] |
+|---|---|
+| zi: zh, and the cuts found for the large network only (below) | +18.4 [+11.9, +24.8] |
+| zg again (+15.4 ± 4.6 with the first time) | +14.2 [+7.7, +20.7] |
+| zh | +12.7 [+6.2, +19.2] |
+
+So the shortcut does not explain z3's +2.4, which chance may have lowered: zr, the same bot with its networks rounded finer, had +5.0. The branch goes on from zi, without the shortcut.
 
 The bot keeps 12 of the 16 pairs of each second layer, and a check of its debug build failed on zg's: a 13th weighs 0.0078 where 0.005 is allowed. On the unseen positions it changes nothing (0.0000), and the packer now takes such pairs away itself, their mean in the bias, so that the network measured is the one that plays.
 
@@ -207,6 +215,23 @@ The large network is asked when the first one's guess is within a margin of the 
 and by more when the guess is far from 0 (14 points under 10, 36 over 200). With a margin of the turn plus a 32nd of the guess, at most 40, the large one is asked for 43.6% of these scores instead of 48.7%, for the same points lost to wrong answers (0.0265 a score). In whole searches (6 games, 1,500 tries): 1.3% less time, and 0.023 points lost a score instead of 0.033, though more answers are wrong by little (6.2 in a thousand against 4.9). In the branch; too small to be screened alone.
 
 Also tried: the scores and the ratings kept in tables of another size than 2^14 slots, at equal tries: 2^12 +2.2% time, 2^13 -1.0%, 2^15 +1.2%, 2^16 +6.4%, 2^18 +8.9%. Kept as they are.
+
+## The large network of the newer games
+
+Line 2 of `e225-games.txt` (**g2**: 256 units that see both sides, on the 28 million positions of run 51782327350 alone), on the unseen positions, against bf0 (0.4556):
+
+| Networks, whole | Loss |
+|---|---|
+| g2 | -0.0007 ± 0.0010 |
+| bf0 and the small one of the same games, zi's pair | -0.0012 ± 0.0005 |
+| g2 and the small one | -0.0014 ± 0.0008 |
+| **bf0 and g2** | **-0.0031 ± 0.0005** |
+| The three of run 51801075662 (512 units), bf0 and g2 | -0.0036 ± 0.0005 |
+
+Alone it judges as bf0 does, but the two do not make the same mistakes. Two ways to use that:
+
+- **Both in the bot,** the second asked only when the small one and the first do not settle the score (**two4**, 97,506 characters, within the limit): 21% more time at equal tries.
+- **One taught by the mean of these five** (`e225-taught.txt`, run 51928731743): 256 units that see both sides, from nothing with the results' share at 3 or at 9, or going on from g2 for 40,000 steps. E224 found that taught networks of one side stop short of their teachers; none that sees both sides was taught to the end.
 
 ## Games of its own bot
 
