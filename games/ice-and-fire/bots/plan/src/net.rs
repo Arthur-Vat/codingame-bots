@@ -86,7 +86,7 @@ const NEXT_CUT: u8 = 2;
 /// 66,795 results.
 const NEXT_WORTH: (f32, f32) = (36.0, 1.5);
 /// The most trainings in it.
-const NEXT_LENGTH: usize = 3;
+const NEXT_LENGTH: usize = 2;
 
 /// The worth of the best cut that the side to act can make now.
 fn next_cut(state: &State) -> i64 {
