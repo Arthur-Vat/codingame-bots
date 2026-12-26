@@ -81,7 +81,7 @@ const HAND: i64 = 40;
 /// E224: the share, in percent, of what the best cut that the side to act can
 /// make is worth ([`next_cut`]) that its score counts: when that side is the
 /// one that searches, and when it is the other.
-const NEXT: (i64, i64) = (0, 0);
+const NEXT: (i64, i64) = (0, 100);
 /// What it is worth, in points: for the root of the cells cut off, and less
 /// for each gold it costs.
 const NEXT_WORTH: (f32, f32) = (36.0, 1.5);
