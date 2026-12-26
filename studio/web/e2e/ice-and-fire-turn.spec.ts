@@ -345,25 +345,39 @@ test('Escape gives up a drag, with the button still down', async ({ page }) => {
 test('the actions of a turn stay on the board as it ends', async ({ page }) => {
   test.setTimeout(120_000);
   await twoHumans(page);
-  await train(page, 1, 1, 0);
-  const end = page.getByRole('button', { name: 'End turn' });
-  await expect(end).toBeEnabled();
-  await expect(page.locator('.unit.r')).toHaveCount(1);
-  // The training's own fade is over.
-  await page.waitForTimeout(400);
-  await page.evaluate(`{
-    window.ended = { without: 0, faded: 0 };
-    const map = document.querySelector('.iaf-svg');
-    const look = () => { if (map.querySelector('.unit.r') === null) window.ended.without += 1; };
-    new MutationObserver(look).observe(map, { childList: true, subtree: true });
-    map.addEventListener('animationstart', (event) => {
-      if (event.target.closest('.unit.r') !== null) window.ended.faded += 1;
-    });
-  }`);
-  await end.click();
-  await expect(page.locator('.turn-panel h3', { hasText: 'Your turn as Blue' })).toBeAttached();
-  await page.waitForTimeout(400);
-  expect(await page.evaluate('window.ended')).toEqual({ without: 0, faded: 0 });
+  const turn = (side: string) =>
+    page.locator('.turn-panel h3', { hasText: `Your turn as ${side}` });
+  // From the second turn on, the board also has the actions of the turn before.
+  for (const [side, x, y, next] of [
+    ['Red', 1, 0, 'Blue'],
+    ['Blue', 10, 11, 'Red'],
+    ['Red', 0, 1, 'Blue'],
+    ['Blue', 11, 10, 'Red'],
+  ] as const) {
+    await train(page, 1, x, y);
+    await expect(actions(page)).toHaveCount(1);
+    // The training's own fade is over.
+    await page.waitForTimeout(400);
+    await page.evaluate(`{
+      const map = document.querySelector('.iaf-svg');
+      const count = () => map.querySelectorAll('.units .unit').length;
+      const ended = { units: count(), fewest: count(), faded: 0 };
+      window.ended = ended;
+      const seen = new MutationObserver(() => { ended.fewest = Math.min(ended.fewest, count()); });
+      seen.observe(map, { childList: true, subtree: true });
+      map.addEventListener('animationstart', (event) => {
+        if (event.target.closest('.units .unit') !== null) ended.faded += 1;
+      });
+    }`);
+    await page.getByRole('button', { name: 'End turn' }).click();
+    await expect(turn(next), `${side}'s turn has ended`).toBeAttached();
+    await page.waitForTimeout(300);
+    const ended = await page.evaluate<{ units: number; fewest: number; faded: number }>(
+      'window.ended',
+    );
+    expect(ended.units, side).toBeGreaterThan(0);
+    expect(ended, side).toEqual({ units: ended.units, fewest: ended.units, faded: 0 });
+  }
 });
 
 test('End turn stays where it is as actions come', async ({ page }) => {

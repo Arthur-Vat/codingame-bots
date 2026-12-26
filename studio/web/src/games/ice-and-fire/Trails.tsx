@@ -1,9 +1,35 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { side } from './Pieces';
 import { splitMarks } from './steps';
 import type { IceAndFireFrame, Marks } from './view';
 
-const keyOf = ({ id, from }: Marks['moved'][number]): string => `${id} ${from[0]},${from[1]}`;
+/** A streak, in the frame of its unit's move: from the cell left, to the right. */
+function Trail({
+  move: { from, to },
+  name,
+  grows,
+  fill,
+}: {
+  move: Marks['moved'][number];
+  name: string;
+  grows: boolean;
+  fill: string;
+}) {
+  // Said once, as the streak comes: an animation taken away before its end would jump there, and
+  // one given back would start over.
+  const [grew] = useState(grows);
+  const [x, y] = from;
+  const angle = (Math.atan2(to[1] - y, to[0] - x) * 180) / Math.PI;
+  return (
+    <g
+      className={grew ? `${name} new` : name}
+      transform={`translate(${x + 0.5} ${y + 0.8}) rotate(${angle})`}
+    >
+      <title>{`Moved from ${x},${y} to ${to[0]},${to[1]}`}</title>
+      <rect x={-0.2} y={-0.17} width={1.2} height={0.34} rx={0.17} fill={fill} />
+    </g>
+  );
+}
 
 /** The streaks of a position, in an order that does not depend on which move is the newest. */
 function trailsOf(frame: IceAndFireFrame) {
@@ -18,21 +44,18 @@ function trailsOf(frame: IceAndFireFrame) {
 
 /**
  * The last turn's moves: at the foot of each unit that moved, a streak from the cell it left. The
- * moves before the action shown are fainter. A streak that the position before did not have grows
+ * moves before the action shown are fainter. A streak that comes with a change of position grows
  * behind its unit as it glides (board.css). The others stay as they are: an animation starts over
- * when its element changes place among the others or its rule applies again, so neither may happen.
+ * when its element changes place among the others, so their order may not depend on the action.
  */
 export function Trails({
   frame,
-  before,
-  still,
+  grows,
   colours,
 }: {
   frame: IceAndFireFrame;
-  /** The position that `frame` follows on the board. */
-  before: IceAndFireFrame;
-  /** The two do not follow each other in the game: nothing grows. */
-  still: boolean;
+  /** The board changes to `frame` from the position before or after it, and not at once. */
+  grows: boolean;
   colours: Record<'r' | 'b', string>;
 }) {
   // Not two boards of a page with one id: a gradient of a hidden board paints nothing.
@@ -40,7 +63,6 @@ export function Trails({
   const seatOf = new Map(frame.units.map((unit) => [unit.id, unit.owner]));
   const trails = trailsOf(frame);
   if (trails.length === 0) return null;
-  const had = new Set(trailsOf(before).map(keyOf));
   return (
     <g className="trails">
       <defs>
@@ -51,29 +73,15 @@ export function Trails({
           </linearGradient>
         ))}
       </defs>
-      {trails.map((move) => {
-        const { id: unit, from, to, name } = move;
-        const [x, y] = from;
-        const angle = (Math.atan2(to[1] - y, to[0] - x) * 180) / Math.PI;
-        const seat = seatOf.get(unit) ?? frame.owner[to[1]]?.[to[0]] ?? 0;
-        return (
-          <g
-            key={keyOf(move)}
-            className={still || had.has(keyOf(move)) ? name : `${name} new`}
-            transform={`translate(${x + 0.5} ${y + 0.8}) rotate(${angle})`}
-          >
-            <title>{`Moved from ${x},${y} to ${to[0]},${to[1]}`}</title>
-            <rect
-              x={-0.2}
-              y={-0.17}
-              width={1.2}
-              height={0.34}
-              rx={0.17}
-              fill={`url(#${id}${side(seat)})`}
-            />
-          </g>
-        );
-      })}
+      {trails.map(({ name, ...move }) => (
+        <Trail
+          key={`${move.id} ${move.from[0]},${move.from[1]}`}
+          move={move}
+          name={name}
+          grows={grows}
+          fill={`url(#${id}${side(seatOf.get(move.id) ?? frame.owner[move.to[1]]?.[move.to[0]] ?? 0)})`}
+        />
+      ))}
     </g>
   );
 }

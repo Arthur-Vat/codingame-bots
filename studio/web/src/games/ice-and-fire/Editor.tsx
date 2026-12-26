@@ -127,7 +127,11 @@ export function useShown(
   const frame = asIceAndFireFrame(given);
   if (editor === null) return { frame };
   if (interactive && editor.editable) return { frame: editor.shown, edit: editor.edit };
-  return { frame: editor.sending && frame === editor.start ? editor.shown : frame };
+  // The page gives the turn's start as a copy, with its last action's marks (steps.ts): it is told
+  // by whose turn it is. Looking back meanwhile shows an older position.
+  const { start } = editor;
+  const atStart = frame?.turn === start.turn && frame.to_move === start.to_move;
+  return { frame: editor.sending && atStart ? editor.shown : frame };
 }
 
 export function FreeTurn(props: FreeTurnProps) {
