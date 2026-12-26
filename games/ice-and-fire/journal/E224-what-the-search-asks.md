@@ -275,6 +275,17 @@ The error on the results, over that of wb1 (0.4529 on n0, 0.4535 on n40): 48 pai
 | h7 | wb1, 48 pairs chosen together | 0.4512, 0.4516 | -10% |
 | h6 | 64 units, 32 pairs | 0.4516, 0.4521 | -12 to -13% |
 
+**More small networks,** taught by the same large ones (run 51860111684), beside bf0 with 96 pairs:
+
+| First network | Error of the pair, n0 and n40 | Time at equal tries, over h1's |
+|---|---|---|
+| 128 units, all of its 56 pairs that change | 0.4501, 0.4502 | |
+| the same, 48 pairs chosen together (i3) | 0.4503, 0.4504 | -12 to -13% |
+| the same, 40 pairs chosen together | 0.4513, 0.4509 | -10 to -14% |
+| 64 units that see both sides, 32 pairs | 0.4503, 0.4514 | -2 to -3% |
+
+i3 costs what h7 does and tells more: a small network trained as such, then cut a little, is the best first network so far.
+
 Under test in games, over v052 on the same maps, with k6 and k7: h6 and h7 with 18% of the time in the short games instead of 32%.
 
 ## Other ways to climb
@@ -311,6 +322,14 @@ At 2.5 and 5 ms, all but none, and 2 then 2, are level. In 4% of the turns the f
 **The plans that the short games compare are nearly the same:** at the median the second differs from the first by one command exchanged, and in 40 to 50% of the turns both others do.
 
 Under test in games, over v052, from h1: f3 and f5 (each plan compared differs from the better ones by 3, or 5, commands of one or the other), r2 (random removals, and up to 400 climbs instead of 56), c4 (4 cuts then 4).
+
+**What a greedy climb cannot see, from the code** (the owner asked for a theoretical look first, 2026-12-26). Not measured yet, in the order to try:
+
+1. *The actions offered were chosen with the hand-made evaluation.* No training on our own cells (E045), only the mine spots farthest from the enemy (E141), only towers that lower a threat (E026), each training at the lowest level that may enter. Each was judged before the networks (E218); what is never offered can never be found, however good the climb.
+2. *Gold is a budget, and the climb takes the largest gain first, whatever it costs.* A gain of 12 for 30 gold comes before two of 8 for 10 gold each. The known remedy for a greedy choice under a budget is to run it also by gain per cost and keep the better. Never tried here: E127's splits forced the spending, E109 ordered it by a table. Climbs that charge each gold spent a price, another at each restart, would also give plans that differ more to the short games.
+3. *Two actions that gain only together* are found only when offered as one (cuts, a step and a tower). A step that lets another unit of ours take the cell left is not offered.
+4. *Climbs that meet again.* The next action depends only on the state, the replies and the last gains, so a climb that reaches a state seen with the same replies mostly ends at the same end: of about 40 plans a turn, 31 ends differ. Such a climb can stop there.
+5. *The last step of every climb tries all that is left* to show that nothing gains: with about 27 tries a climb and 28 to 42 actions at the root, most tries go there. After a mend, only the actions near what changed need trying again.
 
 **Two networks of 512 units that see both sides** (run 51831245585) ran out of their time at 88,000 of 110,000 steps and left nothing; not run again, since 1,024 units of one side tell little more than 256 of both.
 
