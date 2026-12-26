@@ -492,6 +492,10 @@ What scores the plans is at a local best, and the climbs too, so what is left is
 
 With no margin the search takes 7 to 8% less time, with 20 points 6 to 7%.
 
+**The scores remembered in 8 bytes each.** The two tables of scores took 5% of the time in look-ups alone, being too large for the processor's near cache. An entry now takes 8 bytes instead of 24: 32 bits that stand for the position, and the score. Same answers on 12 games, 2 to 3% less time. Twice or four times as many entries gain nothing.
+
+**One search for all the numbers of cuts.** The cut finder was asked for the best 3, 4 or 8 cuts of a position, and searched for each number. The best 3 are the first 3 of the best 8, so one search now serves all: same answers, 1% less time.
+
 Tried and left out:
 
 | What | Time |
@@ -501,6 +505,7 @@ Tried and left out:
 | Compute the hand-made formula only when it can change the answer (half of its calls) | none |
 | Flood the larger side of a joint from its far end in the formula's cut (7% of the time) | 0 to +0.9% |
 | Keep the walk that finds the joints, by land | +5.5% |
+| Walk once the cut finder's chains that take the same cells and end on the same one | 1% of the chains, not written |
 | Rank the tries by the reply asked first, and ask the others for the most promising alone (5% fewer scores, the same choice) | none |
 
 **Played** (runs 51878888105 and 51880782014, 3,000 pairs each over v052; timeouts: 2 of uc, 1 of v052):
@@ -529,6 +534,40 @@ s20 becomes the bot. Its lead on u3 is what 6 to 7% of the time should bring, an
 The margin within which the second network is asked does not matter, and stays at 20. Together these bots are at about +57. None is told apart from its control by its own games.
 
 Nothing else outside the networks takes more than 7%. Several threads are no way out: a bot on CodinGame has one processor (forum topics 191391 and 22616).
+
+## Networks of their own for the first turns
+
+A network that goes on learning from turns 1 to 9 alone (27,500 steps, run 51880405759) tells their results better, on both test sets. Cut to the bot's sizes, which loses nothing, against the bot's pair:
+
+| Turns | The bot's pair | The same, trained on for turns 1 to 9 |
+|---|---|---|
+| 2 to 4 | 0.5092, 0.5134 | 0.5056, 0.5100 |
+| 5 and 6 | 0.5476, 0.5425 | 0.5453, 0.5417 |
+| 7 and 8 | 0.5340, 0.5366 | 0.5282, 0.5328 |
+
+Teaching them by four other networks adds nothing. **Played** until turn 8 in s20 (run 51884902137, 3,000 pairs each over v052, a timeout of v052):
+
+| Bot | Networks until turn 8 | Elo over v052 [95%] |
+|---|---|---|
+| s20 | the bot's | +72.1 [+63.4, +81.0] |
+| e4 | both of their own | +57.6 [+49.0, +66.3] |
+| e3 | the wide one of its own | +57.0 [+48.4, +65.7] |
+| e5 | as e4, and half of the hand-made formula instead of 80% | +47.3 [+38.6, +56.0] |
+
+They bring nothing, for 24,000 characters: dropped, and the longer trainings stopped (run 51886065309). It is the third time in this experiment that what tells results better does not play better, after the formula and the cut to come.
+
+## The time left over in the first turns
+
+At turns 2 to 5 the plans run out after 5 to 15 ms of the 41, and the rest was not used. The short games can go on for more rounds of both sides' turns while each search has 1.5 ms. **Played**, from s0 (run 51883607557, 3,000 pairs each over v052, a timeout of v052):
+
+| Bot | Rounds at most | Elo over v052 [95%] |
+|---|---|---|
+| o2 | 2 | +73.3 [+64.7, +82.1] |
+| so | 6, and each turn starts from the last turn's nearest short game | +64.1 [+55.3, +72.9] |
+| o3 | 6 | +61.6 [+53.0, +70.2] |
+| s0 | 1 | +59.8 [+51.2, +68.4] |
+
+Two rounds are played again, on 5,000 pairs, before they are kept.
 
 ## The losses of v052 on CodinGame
 
