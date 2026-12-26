@@ -89,7 +89,7 @@ pub const NEAR_TIE: (i64, usize) = (7, 99);
 /// before an action to be left out when the action is tried, unless it enters
 /// a cell near what the action changes. Three in four times the worst reply
 /// stays the same.
-const FAR: i64 = 0;
+const FAR: i64 = 20;
 
 /// Replies kept in the memory: 8 before E211, 12 before E221.
 pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
