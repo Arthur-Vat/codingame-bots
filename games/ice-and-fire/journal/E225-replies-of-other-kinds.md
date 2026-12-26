@@ -721,7 +721,16 @@ Asked by the owner. On 6,674 positions of turns 6 to 14, each of another CodinGa
 
 **A search eight times longer hardly labels better:** the difference is not established, and is 0.004 at most. What the networks lack is what the first 300 tries find, 0.019, against 0.001 to 0.005 between our networks. They already learned from such scores and did not take it in: going from 256 to 512 units, or to 1,024, gave 0.001 to 0.002 (E223, E224), and the third run of games nothing. So neither a longer search nor more of the same games is the way.
 
-**Next, on mc's own games** (run 51991509635): short trainings that go on from tau2, since 3,000 steps judged as well as 40,000 (above, by the loss only, so games must confirm); one of them drawing more of the positions where the network and the search disagree most, which was never tried.
+**Learning from what the search says of a position** (`e225-hard.txt`, branch `claude/ice-and-fire-e225-fits`, run 52006659574): four trainings of 20,000 steps that go on from tau2, on mc's own games (run 51991509635) and those of s28. The teachers are the usual three networks. In mc, over v053 (run 52012584314, 4,000 pairs each):
+
+| Bot | Share of the search's score in what is taught | Positions where the search and the teachers disagree most | Elo over v053 [95%] |
+|---|---|---|---|
+| h0 | none | as they come | +78.5 [+70.9, +86.2] |
+| h1 | half | as they come | +86.5 [+79.0, +94.1] |
+| h2 | half | half of each step | +55.3 [+47.8, +62.8] |
+| h3 | all | half of each step | +49.9 [+42.5, +57.4] |
+
+*mc has +87.8 and +84.1.* **None gains, and drawing more of the disputed positions costs about 30 Elo** (h2 against h1). Not looked into: such positions may be those where the search's own score is wrong, or their share may bend the network's scale. A half share of the search's score does no harm, and its gain over none (+8 ± 11) is not established. mc keeps its networks.
 
 ## How to search the opponent's reply
 
