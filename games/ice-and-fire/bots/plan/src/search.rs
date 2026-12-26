@@ -125,6 +125,10 @@ pub(crate) const SKIP_WEAK: i64 = 15;
 /// made the cuts that only 6 or 7 trainings reach about twice as often as
 /// we did.
 pub const ROOT_CUTS: (usize, usize) = (7, 14);
+/// E225: in the opponent's climbs, the first network's guess stands for the
+/// score when its margin is at most this many points: these climbs only look
+/// for replies, which our plans are then scored against in full.
+const LOOSE: i64 = 100_000;
 /// Most plans scored by the opponent's climb in one reply search (E019).
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// E207: the opponent's climbs in a reply search, each from a first action
@@ -492,7 +496,9 @@ impl Search {
         if memory.is_empty() {
             net::follow(usize::MAX);
             let bound = bound.saturating_sub(credit);
-            let (value, _) = net::score_between(&after_turn(end), self.me, bound, i64::MAX);
+            let loose = if self.opponent { LOOSE } else { 0 };
+            let bounds = (bound, i64::MAX);
+            let (value, _) = net::score_about(&after_turn(end), self.me, bounds, loose);
             return value.saturating_add(credit);
         }
         let bound = bound.saturating_sub(credit);
