@@ -465,6 +465,17 @@ The bots first made for it, on c2 and s32, gave way to these when s28 came out a
 
 s28 stays the branch's bot. All of these bots share its small network, and their mean, near +51, says that s28's own +58 may be partly luck.
 
+## The large network cut, then trained on: the bots
+
+Each beside s28's small network, the large one counting twice. The loss is that of the pair on seed 990001's starts, over s28's:
+
+| Bot | Pairs kept | Teachers | Run | Pair's loss | Time at equal tries | Characters |
+|---|---|---|---|---|---|---|
+| k64 | 64 | none | 51957581840/0 | -0.0006 ± 0.0017 | -5.9% | 73,605 |
+| k96 | 96 | itself, tau2, g2 | 51958079578/1 | -0.0022 ± 0.0011 | +2.0% | 79,288 |
+
+c2's large network, which plays some 9 Elo below tau2 here, has -0.0016 ± 0.0014 by the same measure: games decide.
+
 ## A third generation of games
 
 s28 plays 40 parts of 20 minutes against itself (seed 227, branch `claude/ice-and-fire-e225-playouts3`, 8 machines), as g1o did for the second.
