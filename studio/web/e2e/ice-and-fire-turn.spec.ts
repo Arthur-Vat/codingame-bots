@@ -45,6 +45,50 @@ async function endBoth(page: Page, mine = 'Red', other = 'Blue') {
   await expect(heading(mine)).toBeAttached();
 }
 
+/** The mouse, or a finger, from cell to cell. */
+async function pointerOf(page: Page, finger: boolean) {
+  const middle = async (x: number, y: number) => {
+    const box = (await cell(page, x, y).boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  if (!finger) {
+    return {
+      down: async (x: number, y: number) => {
+        const at = await middle(x, y);
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.down();
+      },
+      move: async (x: number, y: number) => {
+        const at = await middle(x, y);
+        await page.mouse.move(at.x, at.y, { steps: 5 });
+      },
+      up: () => page.mouse.up(),
+    };
+  }
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: { x: number; y: number }) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [at] });
+  let from = { x: 0, y: 0 };
+  return {
+    down: async (x: number, y: number) => {
+      from = await middle(x, y);
+      await touch('touchStart', from);
+    },
+    move: async (x: number, y: number) => {
+      const to = await middle(x, y);
+      for (const part of [0.3, 0.6, 1]) {
+        await touch('touchMove', {
+          x: from.x + (to.x - from.x) * part,
+          y: from.y + (to.y - from.y) * part,
+        });
+      }
+    },
+    up: async () => {
+      await touch('touchEnd');
+    },
+  };
+}
+
 for (const [name, use] of [
   ['a computer', { viewport: { width: 1366, height: 768 } }],
   ['a phone', PHONE],
@@ -105,6 +149,56 @@ for (const [name, use] of [
       await expect(actions(page)).toHaveCount(0);
       await cell(page, 11, 11).click();
       await expect(actions(page)).toHaveCount(1);
+    });
+
+    test('a unit is dragged to a cell it can reach, and goes back from another', async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      const panel = await twoHumans(page);
+      await train(page, 1, 1, 0);
+      await endBoth(page);
+      const pointer = await pointerOf(page, name === 'a phone');
+      const targets = map(page).locator('.target');
+      const lifted = map(page).locator('.lifted-unit');
+      const unit = map(page).locator('.unit');
+      const home = await unit.getAttribute('style');
+
+      // Held over the map: the cells it can reach are framed, and nothing is played yet.
+      await pointer.down(1, 0);
+      await pointer.move(5, 5);
+      await expect(lifted).toBeVisible();
+      await expect(targets.first()).toBeVisible();
+      await pointer.up();
+      await expect(lifted).toHaveCount(0);
+      await expect(panel.locator('.guide').first()).toHaveText(
+        'This unit cannot go to (5, 5): drop it on a bright cell.',
+      );
+      await expect(actions(page)).toHaveCount(0);
+      expect(await unit.getAttribute('style')).toBe(home);
+
+      // It stays selected; let go on one of its cells, it moves there.
+      const [x, y] = await targets
+        .first()
+        .locator('.line')
+        .evaluate((line) => [
+          Math.floor(Number(line.getAttribute('x'))),
+          Math.floor(Number(line.getAttribute('y'))),
+        ]);
+      await pointer.down(1, 0);
+      await pointer.move(x!, y!);
+      await expect(map(page).locator('.target.on')).toHaveCount(1);
+      await pointer.up();
+      await expect(actions(page)).toHaveCount(1);
+      await expect(actions(page).first()).toContainText(`(${x}, ${y})`);
+      await expect(targets).toHaveCount(0);
+      await expect(unit).toHaveAttribute('style', `transform: translate(${x}px, ${y}px);`);
+
+      // A press without a move is still a click.
+      await page.getByRole('button', { name: 'Undo the last action' }).click();
+      await expect(unit).toHaveAttribute('style', home!);
+      await cell(page, 1, 0).click();
+      await expect(targets.first()).toBeVisible();
     });
 
     test('Take back undoes an action, asks before a played turn, and Undo follows Clear', async ({
@@ -199,6 +293,26 @@ for (const [name, use] of [
     });
   });
 }
+
+test('Escape gives up a drag, with the button still down', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await twoHumans(page);
+  await train(page, 1, 1, 0);
+  await endBoth(page);
+  const pointer = await pointerOf(page, false);
+  await pointer.down(1, 0);
+  await pointer.move(1, 1);
+  await expect(map(page).locator('.lifted-unit')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(map(page).locator('.lifted-unit')).toHaveCount(0);
+  await pointer.move(2, 2);
+  await expect(map(page).locator('.lifted-unit')).toHaveCount(0);
+  await pointer.up();
+  await expect(map(page).locator('.target')).toHaveCount(0);
+  await expect(actions(page)).toHaveCount(0);
+  await expect(choices(page, 2, 2)).toHaveCount(0);
+});
 
 test('End turn stays where it is as actions come', async ({ page }) => {
   test.setTimeout(120_000);

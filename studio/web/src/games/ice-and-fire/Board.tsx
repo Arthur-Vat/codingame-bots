@@ -1,70 +1,35 @@
 import './board.css';
-import { useState, type KeyboardEvent } from 'react';
+import { memo, useMemo, useState, type KeyboardEvent } from 'react';
 import { CloseIcon } from '../../Icons';
+import { EditMarks, Hits, Lifted, Spotlight, type EditProps } from './EditLayer';
+import { BuildingMark, Piece, RemovedUnits, UnitMark, side, unitUrl } from './Pieces';
 import { focusOption, onPickerKey, optionName } from './focus';
+import { changeBetween, type Change } from './glide';
 import { useShownTheme } from './shownTheme';
 import { splitMarks } from './steps';
-import {
-  boardThemeOf,
-  groundName,
-  groundUrl,
-  mirrored,
-  pieceName,
-  pieceUrl,
-  sideName,
-} from './themes';
+import { boardThemeOf, groundName, groundUrl, mirrored, pieceName, pieceUrl } from './themes';
 import {
   SIZE,
   answerText,
   arrow,
   boardLabel,
-  doomNote,
   hatchPath,
   inactiveCells,
   isDoomed,
-  kindName,
   seatName,
   signed,
   toMoveText,
   turnText,
-  type Building,
   type IceAndFireFrame,
-  type Level,
   type Marks,
   type Point,
   type Seat,
-  type Unit,
 } from './view';
-import { changedCells, describeCell, type Picker, type PickerOption } from './turn';
+import { describeCell, type Picker } from './turn';
+import { useDrag } from './useDrag';
 
+export type { EditProps } from './EditLayer';
 export type { IceAndFireFrame } from './view';
-
-/** What the turn editor adds to the board: the input and what it marks (see Editor.tsx). */
-export interface EditProps {
-  /** The turn's starting frame, to find the cells the commands took. */
-  start: IceAndFireFrame;
-  seat: Seat;
-  /** The unit selected to move, if any. */
-  selected: number | null;
-  /** The units of the seat that can still move. */
-  movable: ReadonlySet<number>;
-  /** The keyboard's cell. */
-  cursor: Point;
-  /** The cell the pointer is on. */
-  hover: Point | null;
-  /** The cells the selected unit can move to. */
-  targets?: readonly Point[];
-  picker: Picker | null;
-  /** The cell of the action pointed at in the turn's list. */
-  marked?: Point | null;
-  /** The reasons of rejected commands by cell key `x,y`. */
-  reasons: ReadonlyMap<string, string>;
-  onCell: (cell: Point, keyboard?: boolean) => void;
-  onHover: (cell: Point | null) => void;
-  onCursor: (cell: Point) => void;
-  onPick: (option: PickerOption) => void;
-  onClosePicker: () => void;
-}
 
 export interface BoardProps {
   frame: IceAndFireFrame;
@@ -84,64 +49,9 @@ const GUTTER = 0.9;
 const gutterOf = (showCoordinates: boolean) => (showCoordinates ? GUTTER : 0);
 const SEATS: Seat[] = [0, 1];
 
-const side = (seat: Seat): 'r' | 'b' => (seat === 0 ? 'r' : 'b');
-
 /* The mark of a mine spot over the ground of an owned cell that has no mine: a small diamond,
    drawn in 0..1 cell units from the cell's corner. */
 const SPOT_PATH = 'M.5 .26L.74 .5L.5 .74L.26 .5Z';
-const CROSS_PATH = 'M.3 .3L.7 .7M.7 .3L.3 .7';
-
-/** A piece, drawn at the full cell: its drawing carries its own margins and shadow. */
-function Piece({ href }: { href: string }) {
-  return <image href={href} x={0} y={0} width={1} height={1} />;
-}
-
-function BuildingMark({ building, theme }: { building: Building; theme: string }) {
-  const { owner, kind, x, y } = building;
-  const name = `${seatName(owner)} ${kindName(kind)} at ${x},${y}`;
-  return (
-    <g className={`building ${kind} ${side(owner)}`} transform={`translate(${x} ${y})`}>
-      <title>{name}</title>
-      <Piece href={pieceUrl(theme, `${kind}-${sideName(owner)}`)} />
-    </g>
-  );
-}
-
-/** A unit; one on a cut-off cell is drawn faded, since it dies at its owner's next turn. */
-function UnitMark({ unit, doomed, theme }: { unit: Unit; doomed: boolean; theme: string }) {
-  const { owner, level, x, y } = unit;
-  return (
-    <g
-      className={`unit ${side(owner)}${doomed ? ' doomed' : ''}`}
-      transform={`translate(${x} ${y})`}
-    >
-      <title>{`${seatName(owner)} unit level ${level} at ${x},${y}${doomed ? `, ${doomNote(unit)}` : ''}`}</title>
-      <Piece href={pieceUrl(theme, `unit-${sideName(owner)}-${level}`)} />
-    </g>
-  );
-}
-
-interface RemovedProps {
-  owner: Seat;
-  level: Level;
-  x: number;
-  y: number;
-  theme: string;
-}
-
-/** A unit the turn removed: its piece, faded, under a cross. */
-function RemovedMark({ owner, level, x, y, theme }: RemovedProps) {
-  return (
-    <g className={`removed ${side(owner)}`} transform={`translate(${x} ${y})`}>
-      <title>{`${seatName(owner)} unit level ${level} removed at ${x},${y}`}</title>
-      <g className="faded">
-        <Piece href={pieceUrl(theme, `unit-${sideName(owner)}-${level}`)} />
-      </g>
-      <path className="cross casing" d={CROSS_PATH} />
-      <path className="cross" d={CROSS_PATH} />
-    </g>
-  );
-}
 
 function SeatSummary({ frame, seat }: { frame: IceAndFireFrame; seat: Seat }) {
   return (
@@ -229,103 +139,6 @@ function PickerView({
   );
 }
 
-/** The layer of the editor: marks, then one clickable square per cell. */
-function EditLayer({ frame, edit }: { frame: IceAndFireFrame; edit: EditProps }) {
-  const taken = changedCells(edit.start, frame);
-  const selectedUnit = frame.units.find((u) => u.id === edit.selected) ?? null;
-  const hover = edit.hover;
-  const aim =
-    selectedUnit !== null && hover !== null ? arrow([selectedUnit.x, selectedUnit.y], hover) : null;
-  return (
-    <>
-      <g className="edit-marks">
-        {taken.map(([x, y]) => (
-          <rect
-            key={`k${x},${y}`}
-            className="taken"
-            x={x + 0.03}
-            y={y + 0.03}
-            width={0.94}
-            height={0.94}
-          />
-        ))}
-        {frame.units
-          .filter((u) => edit.movable.has(u.id))
-          .map((u) => (
-            <circle key={`v${u.id}`} className="movable" cx={u.x + 0.5} cy={u.y + 0.5} r={0.47} />
-          ))}
-        {selectedUnit !== null && (
-          <rect
-            className="selected"
-            x={selectedUnit.x + 0.04}
-            y={selectedUnit.y + 0.04}
-            width={0.92}
-            height={0.92}
-          />
-        )}
-        {edit.targets?.map(([x, y]) => (
-          <circle key={`t${x},${y}`} className="target" cx={x + 0.5} cy={y + 0.5} r={0.16} />
-        ))}
-        {aim !== null && (
-          <g className="aim">
-            <line className="casing" x1={aim.x1} y1={aim.y1} x2={aim.x2} y2={aim.y2} />
-            <polygon className="casing" points={aim.head} />
-            <line className="shaft" x1={aim.x1} y1={aim.y1} x2={aim.x2} y2={aim.y2} />
-            <polygon className="tip" points={aim.head} />
-          </g>
-        )}
-        {edit.picker !== null && (
-          <rect
-            className="selected picked"
-            x={edit.picker.at[0] + 0.04}
-            y={edit.picker.at[1] + 0.04}
-            width={0.92}
-            height={0.92}
-          />
-        )}
-        {edit.marked != null && (
-          <rect
-            className="selected marked"
-            x={edit.marked[0] + 0.04}
-            y={edit.marked[1] + 0.04}
-            width={0.92}
-            height={0.92}
-          />
-        )}
-        <rect
-          className="cursor"
-          x={edit.cursor[0] + 0.02}
-          y={edit.cursor[1] + 0.02}
-          width={0.96}
-          height={0.96}
-        />
-      </g>
-      <g className="hits">
-        {INDEXES.flatMap((y) =>
-          INDEXES.map((x) => {
-            const reason = edit.reasons.get(`${x},${y}`);
-            return (
-              <rect
-                key={`${x},${y}`}
-                className="hit"
-                x={x}
-                y={y}
-                width={1}
-                height={1}
-                data-cell={`${x},${y}`}
-                onClick={() => edit.onCell([x, y])}
-                onMouseEnter={() => edit.onHover([x, y])}
-              >
-                {reason !== undefined && <title>{`Refused: ${reason}`}</title>}
-              </rect>
-            );
-          }),
-        )}
-      </g>
-    </>
-  );
-}
-
 /** The marks over the pieces: a dashed square, a circle or an arrow. */
 function ActionMarks({ marks, earlier }: { marks: Marks; earlier: boolean }) {
   if (marks.built.length + marks.trained.length + marks.moved.length === 0) return null;
@@ -355,39 +168,21 @@ function ActionMarks({ marks, earlier }: { marks: Marks; earlier: boolean }) {
   );
 }
 
-/** The crosses of the units removed. */
-function RemovedUnits({
-  marks,
-  earlier,
-  theme,
-}: {
-  marks: Marks;
-  earlier: boolean;
-  theme: string;
-}) {
-  if (marks.removed.length === 0) return null;
-  return (
-    <g className={earlier ? 'removed-units earlier' : 'removed-units'}>
-      {marks.removed.map(({ id, owner, level, x, y }) => (
-        <RemovedMark key={id} owner={owner} level={level} x={x} y={y} theme={theme} />
-      ))}
-    </g>
-  );
-}
-
 /**
  * The board. It changes all at once: until the drawings of the chosen themes are loaded, it keeps
- * the position and the themes it shows, so that no cell changes before the unit that takes it.
+ * the position and the themes it shows, so that no cell changes before the unit that takes it. The
+ * position it leaves is kept, for what glides and fades from it (glide.ts).
  */
 export default function Board({ frame, ...rest }: BoardProps) {
   const theme = useShownTheme();
   const { pieces, board } = theme;
-  const [drawn, setDrawn] = useState({ frame, pieces, board });
-  if (
-    theme.state !== 'loading' &&
-    (drawn.frame !== frame || drawn.pieces !== pieces || drawn.board !== board)
-  ) {
-    setDrawn({ frame, pieces, board });
+  const [drawn, setDrawn] = useState({ frame, pieces, board, before: frame, step: 0 });
+  if (theme.state !== 'loading') {
+    if (drawn.frame !== frame) {
+      setDrawn({ frame, pieces, board, before: drawn.frame, step: drawn.step + 1 });
+    } else if (drawn.pieces !== pieces || drawn.board !== board) {
+      setDrawn({ ...drawn, pieces, board, before: frame });
+    }
   }
   return (
     <>
@@ -403,42 +198,132 @@ export default function Board({ frame, ...rest }: BoardProps) {
   );
 }
 
+/** The ground of the cells, all or those given. */
+function tilesOf(frame: IceAndFireFrame, board: string, only?: readonly Point[]): Tile[] {
+  const ground = boardThemeOf(board);
+  const built = new Set(frame.buildings.map((b) => `${b.x},${b.y}`));
+  const spotCells = new Set(frame.mine_spots.map(([x, y]) => `${x},${y}`));
+  const cells = only ?? INDEXES.flatMap((y) => INDEXES.map((x): Point => [x, y]));
+  return cells.map(([x, y]) => {
+    const owner = frame.owner[y]?.[x] ?? null;
+    const mineSpot = spotCells.has(`${x},${y}`);
+    const name = groundName({
+      void: frame.void[y]?.[x] === true,
+      owner,
+      active: frame.active[y]?.[x] === true,
+      mineSpot,
+    });
+    return {
+      x,
+      y,
+      href: groundUrl(ground.id, name),
+      flip: ground.mirror && mirrored(x, y),
+      spot: mineSpot && !built.has(`${x},${y}`),
+      owned: owner !== null,
+    };
+  });
+}
+
+function TileImage({ tile, name }: { tile: Tile; name: string }) {
+  const { x, y, href, flip, spot, owned } = tile;
+  return (
+    <image
+      className={name}
+      href={href}
+      x={x}
+      y={y}
+      width={1}
+      height={1}
+      preserveAspectRatio="none"
+      transform={flip ? `matrix(-1 0 0 1 ${2 * x + 1} 0)` : undefined}
+    >
+      {name === 'tile' && spot && !owned && <title>{`Mine spot at ${x},${y}`}</title>}
+    </image>
+  );
+}
+
+/**
+ * The ground, drawn again only when the position changes, not with the pointer. The old ground of
+ * the cells that change fades over the new one, as the units glide.
+ */
+const Ground = memo(function Ground({
+  frame,
+  before,
+  board,
+  step,
+  change,
+}: {
+  frame: IceAndFireFrame;
+  before: IceAndFireFrame;
+  board: string;
+  step: number;
+  change: Change;
+}) {
+  const tiles = tilesOf(frame, board);
+  return (
+    <>
+      <g className="tiles">
+        {tiles.map((tile) => (
+          <TileImage key={`${tile.x},${tile.y}`} tile={tile} name="tile" />
+        ))}
+      </g>
+      {change.ground.length > 0 && (
+        <g key={step} className="was-tiles">
+          {tilesOf(before, board, change.ground).map((tile) => (
+            <TileImage key={`${tile.x},${tile.y}`} tile={tile} name="was" />
+          ))}
+        </g>
+      )}
+      <g className="spots">
+        {tiles
+          .filter(({ spot, owned }) => spot && owned)
+          .map(({ x, y }) => (
+            <path
+              key={`${x},${y}`}
+              className="spot"
+              d={SPOT_PATH}
+              transform={`translate(${x} ${y})`}
+            >
+              <title>{`Mine spot at ${x},${y}`}</title>
+            </path>
+          ))}
+      </g>
+    </>
+  );
+});
+
+interface Drawn {
+  frame: IceAndFireFrame;
+  pieces: string;
+  board: string;
+  /** The position drawn before this one, or this one when nothing is to move. */
+  before: IceAndFireFrame;
+  /** Counts the positions drawn, so that what fades starts anew with each. */
+  step: number;
+}
+
 function BoardView({
   frame,
   pieces,
   board,
+  before,
+  step,
   showCoordinates,
   edit,
-}: BoardProps & { pieces: string; board: string }) {
+}: BoardProps & Drawn) {
   const ground = boardThemeOf(board);
-  const built = new Set(frame.buildings.map((b) => `${b.x},${b.y}`));
-  const spotCells = new Set(frame.mine_spots.map(([x, y]) => `${x},${y}`));
-  const tiles: Tile[] = [];
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      const owner = frame.owner[y]?.[x] ?? null;
-      const mineSpot = spotCells.has(`${x},${y}`);
-      const name = groundName({
-        void: frame.void[y]?.[x] === true,
-        owner,
-        active: frame.active[y]?.[x] === true,
-        mineSpot,
-      });
-      tiles.push({
-        x,
-        y,
-        href: groundUrl(ground.id, name),
-        flip: ground.mirror && mirrored(x, y),
-        spot: mineSpot && !built.has(`${x},${y}`),
-        owned: owner !== null,
-      });
-    }
-  }
+  const change = useMemo(() => changeBetween(before, frame), [before, frame]);
   const marks = splitMarks(frame);
   const answer = answerText(frame);
   const toMove = toMoveText(frame);
   const label = boardLabel(frame);
   const gutter = gutterOf(showCoordinates);
+  const { svg, drag, dropped, handlers } = useDrag(frame, edit, gutter);
+  const stateOf = (id: number): string => {
+    if (drag?.id === id) return 'lifted';
+    if (dropped.has(id)) return 'dropped';
+    return change.fresh.has(id) ? 'fresh' : '';
+  };
 
   return (
     <div
@@ -467,7 +352,7 @@ function BoardView({
         </div>
       </div>
       <div
-        className={`iaf-map${edit === undefined ? '' : ' editing'}`}
+        className={`iaf-map${edit === undefined ? '' : ' editing'}${drag === null || drag.home ? '' : ' dragging'}`}
         {...(edit === undefined
           ? {}
           : {
@@ -486,7 +371,9 @@ function BoardView({
           </div>
         )}
         <svg
-          className="iaf-svg"
+          ref={svg}
+          className={change.still ? 'iaf-svg still' : 'iaf-svg'}
+          {...(edit === undefined ? {} : handlers)}
           viewBox={`${-gutter} ${-gutter} ${SIZE + gutter} ${SIZE + gutter}`}
           preserveAspectRatio="xMidYMid meet"
           aria-hidden="true"
@@ -503,51 +390,47 @@ function BoardView({
               </text>
             ))}
           </g>
-          <g className="tiles">
-            {tiles.map(({ x, y, href, flip, spot, owned }) => (
-              <image
-                key={`${x},${y}`}
-                className="tile"
-                href={href}
-                x={x}
-                y={y}
-                width={1}
-                height={1}
-                preserveAspectRatio="none"
-                transform={flip ? `matrix(-1 0 0 1 ${2 * x + 1} 0)` : undefined}
-              >
-                {spot && !owned && <title>{`Mine spot at ${x},${y}`}</title>}
-              </image>
-            ))}
-          </g>
-          <g className="spots">
-            {tiles
-              .filter(({ spot, owned }) => spot && owned)
-              .map(({ x, y }) => (
-                <path
-                  key={`${x},${y}`}
-                  className="spot"
-                  d={SPOT_PATH}
-                  transform={`translate(${x} ${y})`}
-                >
-                  <title>{`Mine spot at ${x},${y}`}</title>
-                </path>
-              ))}
-          </g>
+          <Ground frame={frame} before={before} board={board} step={step} change={change} />
           <g className="buildings">
             {frame.buildings.map((building) => (
               <BuildingMark
                 key={`${building.x},${building.y}`}
                 building={building}
                 theme={pieces}
+                state={change.built.has(`${building.x},${building.y}`) ? 'fresh' : ''}
               />
             ))}
           </g>
+          {edit !== undefined && <Spotlight frame={frame} edit={edit} />}
+          {change.gone.length + change.razed.length > 0 && (
+            <g key={`gone${step}`} className="leaving" aria-hidden="true">
+              {change.razed.map((building) => (
+                <BuildingMark
+                  key={`${building.x},${building.y}`}
+                  building={building}
+                  theme={pieces}
+                  state="gone"
+                />
+              ))}
+              {change.gone.map(({ id, owner, level, x, y }) => (
+                <g key={id} className="gone" transform={`translate(${x} ${y})`}>
+                  <Piece href={unitUrl(pieces, { owner, level })} />
+                </g>
+              ))}
+            </g>
+          )}
           <RemovedUnits marks={marks.earlier} earlier theme={pieces} />
           <RemovedUnits marks={marks.now} earlier={false} theme={pieces} />
           <g className="units">
             {frame.units.map((unit) => (
-              <UnitMark key={unit.id} unit={unit} doomed={isDoomed(frame, unit)} theme={pieces} />
+              <UnitMark
+                key={unit.id}
+                unit={unit}
+                at={dropped.get(unit.id)}
+                doomed={isDoomed(frame, unit)}
+                theme={pieces}
+                state={stateOf(unit.id)}
+              />
             ))}
           </g>
           <g className="hatches">
@@ -559,7 +442,9 @@ function BoardView({
           </g>
           <ActionMarks marks={marks.earlier} earlier />
           <ActionMarks marks={marks.now} earlier={false} />
-          {edit !== undefined && <EditLayer frame={frame} edit={edit} />}
+          {edit !== undefined && <EditMarks frame={frame} edit={edit} drag={drag} />}
+          {drag !== null && <Lifted frame={frame} drag={drag} theme={pieces} />}
+          {edit !== undefined && <Hits frame={frame} edit={edit} />}
         </svg>
         {edit?.picker != null && (
           <PickerView picker={edit.picker} edit={edit} gutter={gutter} theme={pieces} />

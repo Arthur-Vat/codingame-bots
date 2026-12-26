@@ -327,6 +327,9 @@ describe('Board in the turn editor', () => {
     onCell: () => undefined,
     onHover: () => undefined,
     onCursor: () => undefined,
+    onGrab: () => undefined,
+    onDrop: () => undefined,
+    onMiss: () => undefined,
     onPick: () => undefined,
     onClosePicker: () => undefined,
     ...extra,
@@ -353,6 +356,37 @@ describe('Board in the turn editor', () => {
     const html = render({ frame, edit: edit({ selected: 1 }) });
     expect(count(html, /class="selected"/g)).toBe(1);
     expect(count(html, /class="taken"/g)).toBe(1);
+  });
+
+  it('shades the land the selected unit cannot reach, and frames the cells it can', () => {
+    const targets: [number, number][] = [
+      [2, 1],
+      [1, 2],
+    ];
+    const frame = sample();
+    frame.units.push({ id: 7, owner: 1, level: 1, x: 1, y: 2 });
+    const { x, y } = frame.units.find((unit) => unit.id === 1)!;
+    const html = render({ frame, edit: edit({ selected: 1, targets, hover: [2, 1] }) });
+    const shade = /<path class="shade" d="([^"]*)"/.exec(html)![1]!;
+    // All the land but the two cells and the unit's own: the sample has one void cell.
+    expect(count(shade, /M/g)).toBe(144 - 1 - 3);
+    for (const [cx, cy] of [...targets, [x, y]]) expect(shade).not.toContain(`M${cx} ${cy}h`);
+    expect(count(html, /class="target on"/g)).toBe(1);
+    // Where the unit takes a piece, the frame says so.
+    expect(count(html, /class="target takes"/g)).toBe(1);
+    expect(html).not.toContain('class="movable"');
+  });
+
+  it('shades nothing for a unit with nowhere to go, nor without a selection', () => {
+    expect(render({ edit: edit({ selected: 1, targets: [] }) })).not.toContain('shade');
+    expect(render({ edit: edit({ targets: [[2, 1]] }) })).not.toMatch(/shade|target/);
+  });
+
+  it('marks the cells of the units that can be dragged', () => {
+    const { x, y } = sample().units.find((unit) => unit.id === 1)!;
+    const html = render({ edit: edit() });
+    expect(count(html, /data-grab/g)).toBe(1);
+    expect(html).toContain(`data-cell="${x},${y}" data-grab=""`);
   });
 
   it('shows the picker with named buttons, and the disabled ones', () => {

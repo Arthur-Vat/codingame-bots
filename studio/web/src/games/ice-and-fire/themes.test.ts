@@ -35,6 +35,17 @@ describe('the theme lists', () => {
       ['bauhaus', 'Bauhaus'],
       ['scandinavian', 'Scandinavian minimal'],
       ['deco', 'Art deco'],
+      ['slate', 'Slate'],
+      ['chess', 'Chess club'],
+      ['staff', 'Staff map'],
+      ['origami', 'Origami'],
+      ['greek', 'Greek vase'],
+      ['glass', 'Stained glass'],
+      ['kupka', 'Kupka'],
+      ['klimt', 'Klimt'],
+      ['azulejo', 'Azulejos'],
+      ['pixel', 'Pixels'],
+      ['metro', 'Art nouveau'],
     ]);
     expect(BOARD_THEMES.map((t) => [t.id, t.label, t.mirror])).toEqual([
       ['scandinavian', 'Scandinavian', false],
@@ -44,6 +55,17 @@ describe('the theme lists', () => {
       ['japanese', 'Japanese', true],
       ['bauhaus', 'Bauhaus', false],
       ['deco', 'Art deco', false],
+      ['slate', 'Slate', false],
+      ['chess', 'Chess club', true],
+      ['staff', 'Staff map', true],
+      ['origami', 'Origami', true],
+      ['greek', 'Greek vase', false],
+      ['glass', 'Stained glass', true],
+      ['kupka', 'Kupka', true],
+      ['klimt', 'Klimt', true],
+      ['azulejo', 'Azulejos', true],
+      ['pixel', 'Pixels', true],
+      ['metro', 'Art nouveau', false],
     ]);
   });
 
