@@ -3,7 +3,7 @@ import { requestIsLive, type AfterRequest } from './afterRequest';
 import { AnalysisTab } from './AnalysisPage';
 import { DevNotice } from './DevNotice';
 import { engineChoice } from './engine/detect';
-import { GamePage } from './GamePage';
+import { GamePage, LoadingGame } from './GamePage';
 import { memoryOf, NO_MEMORY, remember, tabHashes, type GameMemory } from './gameTabs';
 import { HistoryPage } from './HistoryPage';
 import { HomePage } from './HomePage';
@@ -112,7 +112,9 @@ export default function App() {
             <StatusPanel text={`The server has no game called ${route.gameId}.`} alert />
           ) : route.tab === 'analysis' && games === null ? (
             // Whether the game has an analysis engine says which board to show.
-            <StatusPanel text="Loading the game…" />
+            <main className="wrap">
+              <LoadingGame state={gamesState} />
+            </main>
           ) : route.tab === 'analysis' && playedHere !== null ? (
             <Redirect hash={playedHere} />
           ) : route.tab === 'analysis' ? (

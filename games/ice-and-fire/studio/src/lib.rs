@@ -54,8 +54,9 @@
 //! - `chance`: the chance that red wins, from 0 to 1 in thousandths, as the
 //!   networks of the plan bot see the position
 //!   ([`ice_and_fire_bot_plan::chance`]), with no search; the result's when the
-//!   game is over (0.5 for a draw). `null` in a preview's frame, so that
-//!   nobody is advised while playing;
+//!   game is over (0.5 for a draw). `null` while the game is played, and in a
+//!   preview's frame, so that nobody is advised while playing
+//!   ([`StudioGame::frames_once_over`]);
 //! - `steps`: the commands of the turn that changed the position, in order,
 //!   each as what it changed from the position before it (the first one from
 //!   the previous frame). A command that leaves the position as it was
@@ -363,13 +364,15 @@ fn military(game: &IceAndFireReferee) -> [i64; 2] {
 }
 
 /// What the command `text` of `seat` changed from `before` to `after`, the position
-/// `game` is in (see "Frames", `steps`), or `None` when it changed nothing.
+/// `game` is in (see "Frames", `steps`), or `None` when it changed nothing; with
+/// the chance once the game is `over`.
 fn step_json(
     seat: usize,
     text: &str,
     before: &Position,
     after: &Position,
     game: &IceAndFireReferee,
+    over: bool,
 ) -> Option<Value> {
     if before == after {
         return None;
@@ -406,7 +409,7 @@ fn step_json(
         "gold": after.gold,
         "income": after.income,
         "military": military(game),
-        "chance": chance(game, Some(seat)),
+        "chance": over.then(|| chance(game, Some(seat))),
     }))
 }
 
@@ -421,12 +424,14 @@ fn is_idle(text: &str) -> bool {
 /// The position after a command is the one [`IceAndFireReferee::run_answer`]
 /// leaves for the answer cut after it. It may run once per turn on a referee,
 /// so each cut answer runs on a clone of `start`. Refused and idle commands
-/// change nothing: their positions are not computed.
+/// change nothing: their positions are not computed. `over`: with the chances,
+/// for a game that is over.
 fn steps_json(
     start: &IceAndFireReferee,
     position: &Position,
     seat: usize,
     answer: &str,
+    over: bool,
 ) -> Vec<Value> {
     let verdicts = start
         .clone()
@@ -442,7 +447,7 @@ fn steps_json(
             game.run_answer(seat, &prefix)
                 .expect("the commands of a line that was read can be read");
             let after = Position::read(&game);
-            steps.extend(step_json(seat, &verdict.text, &before, &after, &game));
+            steps.extend(step_json(seat, &verdict.text, &before, &after, &game, over));
             before = after;
         }
         prefix.push(';');
@@ -600,6 +605,66 @@ fn answers_of(turn: &[RecordedAnswer]) -> Vec<Answer> {
         .collect()
 }
 
+impl IceAndFire {
+    /// The frames from frame `from` on, with the chances of a game that is `over`
+    /// or without them. Reading a position and its steps costs far more than
+    /// playing the turn: the turns before `from` are only played. The chances
+    /// cost the most, above all in the browser, which reads the networks again
+    /// for each request.
+    fn frames_of(
+        &self,
+        setup: &GameSetup,
+        turns: &[Vec<RecordedAnswer>],
+        from: usize,
+        over: bool,
+    ) -> Result<Vec<Value>, ReplayError> {
+        // `checked` judges the turns (seats, number of answers, rules); the
+        // concrete referee follows it to read the position.
+        let mut checked = LiveGame::new(self.new_referee(setup), *setup);
+        let mut game = IceAndFireReferee::new(setup);
+        let spots = mine_spots(&game);
+        let mut position = Position::read(&game);
+        let mut frames = Vec::new();
+        if from == 0 {
+            let chance = over.then(|| chance(&game, None));
+            frames.push(frame(
+                &game,
+                &position,
+                &spots,
+                Value::Null,
+                Vec::new(),
+                chance,
+            ));
+        }
+        for (index, turn) in turns.iter().enumerate() {
+            checked.play(turn.clone()).map_err(|invalid| ReplayError {
+                turn: index,
+                invalid,
+            })?;
+            // The turn at `index` leads to frame `index + 1`.
+            if index + 1 < from {
+                game.play(&answers_of(turn))
+                    .expect("the live game accepted the turn");
+                if index + 2 == from {
+                    position = Position::read(&game);
+                }
+                continue;
+            }
+            let first = turn.first().expect("the live game accepted a turn");
+            let answer = first.lines.first().map_or("", String::as_str);
+            let steps = steps_json(&game, &position, first.seat, answer, over);
+            game.play(&answers_of(turn))
+                .expect("the live game accepted the turn");
+            let after = Position::read(&game);
+            let last = last_json(first.seat, answer, &position, &after);
+            let chance = over.then(|| chance(&game, None));
+            frames.push(frame(&game, &after, &spots, last, steps, chance));
+            position = after;
+        }
+        Ok(frames)
+    }
+}
+
 impl StudioGame for IceAndFire {
     fn info(&self) -> GameInfo {
         GameInfo {
@@ -630,58 +695,21 @@ impl StudioGame for IceAndFire {
         self.frames_from(setup, turns, 0)
     }
 
-    /// Reading a position and its steps costs far more than playing the turn:
-    /// the turns before `from` are only played.
     fn frames_from(
         &self,
         setup: &GameSetup,
         turns: &[Vec<RecordedAnswer>],
         from: usize,
     ) -> Result<Vec<Value>, ReplayError> {
-        // `checked` judges the turns (seats, number of answers, rules); the
-        // concrete referee follows it to read the position.
-        let mut checked = LiveGame::new(self.new_referee(setup), *setup);
-        let mut game = IceAndFireReferee::new(setup);
-        let spots = mine_spots(&game);
-        let mut position = Position::read(&game);
-        let mut frames = Vec::new();
-        if from == 0 {
-            let chance = Some(chance(&game, None));
-            frames.push(frame(
-                &game,
-                &position,
-                &spots,
-                Value::Null,
-                Vec::new(),
-                chance,
-            ));
-        }
-        for (index, turn) in turns.iter().enumerate() {
-            checked.play(turn.clone()).map_err(|invalid| ReplayError {
-                turn: index,
-                invalid,
-            })?;
-            // The turn at `index` leads to frame `index + 1`.
-            if index + 1 < from {
-                game.play(&answers_of(turn))
-                    .expect("the live game accepted the turn");
-                if index + 2 == from {
-                    position = Position::read(&game);
-                }
-                continue;
-            }
-            let first = turn.first().expect("the live game accepted a turn");
-            let answer = first.lines.first().map_or("", String::as_str);
-            let steps = steps_json(&game, &position, first.seat, answer);
-            game.play(&answers_of(turn))
-                .expect("the live game accepted the turn");
-            let after = Position::read(&game);
-            let last = last_json(first.seat, answer, &position, &after);
-            let chance = Some(chance(&game, None));
-            frames.push(frame(&game, &after, &spots, last, steps, chance));
-            position = after;
-        }
-        Ok(frames)
+        self.frames_of(setup, turns, from, false)
+    }
+
+    fn frames_once_over(
+        &self,
+        setup: &GameSetup,
+        turns: &[Vec<RecordedAnswer>],
+    ) -> Result<Vec<Value>, ReplayError> {
+        self.frames_of(setup, turns, 0, true)
     }
 
     fn human_moves(

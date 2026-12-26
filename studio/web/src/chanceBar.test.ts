@@ -12,7 +12,11 @@ describe('percentages', () => {
   it('are whole and make 100, whatever the chance', () => {
     expect(percentages(0.5)).toEqual([50, 50]);
     expect(percentages(0.336)).toEqual([34, 66]);
-    expect(percentages(0.999)).toEqual([100, 0]);
+    // Certain only once the game is won.
+    expect(percentages(0.999)).toEqual([99, 1]);
+    expect(percentages(0.001)).toEqual([1, 99]);
+    expect(percentages(1)).toEqual([100, 0]);
+    expect(percentages(0)).toEqual([0, 100]);
     expect(percentages(-1)).toEqual([0, 100]);
     expect(percentages(2)).toEqual([100, 0]);
   });

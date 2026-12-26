@@ -703,6 +703,41 @@ test('the end block of a finished game leads to its analysis board and back', as
   await expect(tabLink(page, 'Play')).toHaveAttribute('aria-current', 'page');
 });
 
+test('the analysis board opens where the game was looked at, one of the history at its start', async ({
+  page,
+}) => {
+  await mockSaved(page);
+  await page.route('**/api/sessions/ab12', (route) =>
+    route.fulfill({ json: sessionOver(HUMAN_GAME) }),
+  );
+  await mockSessionView(page);
+  await page.goto('/#/game/uttt/ab12');
+  const slider = shown(page.getByRole('slider', { name: 'Position in the game' }));
+  await expect(slider).toHaveValue('4');
+  await page.getByRole('button', { name: 'Previous move' }).click();
+  await expect(slider).toHaveValue('3');
+  await page.getByTestId('end-block').getByRole('link', { name: 'Analysis board' }).click();
+  await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/session\/ab12$/);
+  await expect(page.getByRole('heading', { name: 'Analysis board' })).toBeVisible();
+  await expect(slider).toHaveValue('3');
+  await page.goto(`/#/game/uttt/analysis/saved/${SAVED}`);
+  await expect(slider).toHaveValue('0');
+});
+
+test('a replay says when the list of games did not load, and tries again', async ({ page }) => {
+  await mockSaved(page, recordView(), false);
+  let down = true;
+  await page.route('**/api/games', (route) =>
+    down ? route.fulfill({ status: 500, json: { error: 'broken' } }) : route.fallback(),
+  );
+  await page.goto(`/#/game/uttt/analysis/saved/${SAVED}`);
+  await expect(shown(page.getByRole('alert'))).toContainText('The game could not be loaded');
+  down = false;
+  await shown(page.getByRole('button', { name: 'Try again' })).click();
+  await expect(page.getByTestId('replay-tab')).toBeVisible();
+  await expect(shown(page.getByLabel('Moves', { exact: true }))).toContainText('5 3');
+});
+
 test('a game just played is saved and exported from its analysis board', async ({ page }) => {
   await mockEngine(page);
   await page.route('**/api/sessions/ab12', (route) => route.fulfill({ json: sessionOver() }));

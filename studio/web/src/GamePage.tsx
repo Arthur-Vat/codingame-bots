@@ -24,7 +24,7 @@ import { BoardOverlay } from './BoardOverlay';
 import { botsPlaying, unplayedView } from './botGame';
 import { SeatMark } from './Marks';
 import { ChanceBar } from './ChanceBar';
-import { readChance, writeChance } from './analysisSettings';
+import { setChanceOn, useChanceOn } from './useChanceOn';
 import { PlayingOverlay } from './PlayingOverlay';
 import { downloadText, errorMessage, typesText } from './browser';
 import { BoardSlot } from './BoardSlot';
@@ -178,7 +178,7 @@ function InfoCard({
 }
 
 /** Over the board while the list of games loads, or after it failed to. */
-function LoadingGame({ state }: { state: GamesState }) {
+export function LoadingGame({ state }: { state: GamesState }) {
   return state.error === null ? (
     <div className="rewind" role="status">
       <strong>Loading the game…</strong>
@@ -220,7 +220,7 @@ export function GamePage({
   // The menu has opened by itself since the Play tab was last shown without a game.
   const [autoOpened, setAutoOpened] = useState(false);
   const [coordinates, setCoordinates] = useState(false);
-  const [chanceOn, setChanceOn] = useState(readChance);
+  const chanceOn = useChanceOn();
   // The phone's menu (its button is drawn on phones only). It is open for the moment it was
   // opened in: a move, a new session, a game's end or the setup menu closes it.
   const [menuAt, setMenuAt] = useState<string | null>(null);
@@ -734,7 +734,6 @@ export function GamePage({
                     checked={chanceOn}
                     onChange={(event) => {
                       setChanceOn(event.target.checked);
-                      writeChance(event.target.checked);
                     }}
                   />
                 </label>

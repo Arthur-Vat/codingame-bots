@@ -427,11 +427,23 @@ fn a_game_played_through_the_protocol_matches_the_core() {
     let (_, valid) = core.position(game);
     let frames = core.frames(game, valid);
     assert_eq!(settled["frames"], json!(frames));
-    // A caller that holds the first frames asks for the others only.
+    assert_eq!(settled["frames_from"], 0);
+    // Once the game is over all its frames come again: they may tell more.
+    let again = ok(json!({"op": "settle", "state": state, "frames_from": 3}));
+    assert_eq!(again["frames_from"], 0);
+    assert_eq!(again["frames"], settled["frames"]);
+    // While it is played, a caller that holds the first frames asks for the others only.
+    let mut going = state.clone();
+    going["result"] = Value::Null;
+    going["turns"].as_array_mut().unwrap().truncate(5);
+    let whole = ok(json!({"op": "settle", "state": going}));
+    let frames = whole["frames"].as_array().unwrap();
+    assert_eq!(frames.len(), 6);
     for from in [1, frames.len() - 1, frames.len(), frames.len() + 5] {
-        let rest = ok(json!({"op": "settle", "state": state, "frames_from": from}));
+        let rest = ok(json!({"op": "settle", "state": going, "frames_from": from}));
+        assert_eq!(rest["frames_from"], from);
         assert_eq!(rest["frames"], json!(frames[from.min(frames.len())..]));
-        assert_eq!(rest["result"], settled["result"]);
+        assert_eq!(rest["result"], Value::Null);
     }
     assert_eq!(settled["result"], core.result_json());
     assert_eq!(state["turns"], json!(core.turns_json()));

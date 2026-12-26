@@ -1,9 +1,14 @@
 import type { CSSProperties } from 'react';
 import { seatMark, type SeatNames } from './sessionView';
 
-/** Each side's chance as a whole percentage; the two make 100. */
+/**
+ * Each side's chance as a whole percentage; the two make 100. Only a game that is won is said to be
+ * certain: any other position keeps 1% for the side behind.
+ */
 export function percentages(chance: number): [number, number] {
-  const first = Math.round(Math.min(1, Math.max(0, chance)) * 100);
+  if (chance <= 0) return [0, 100];
+  if (chance >= 1) return [100, 0];
+  const first = Math.min(99, Math.max(1, Math.round(chance * 100)));
   return [first, 100 - first];
 }
 

@@ -836,8 +836,6 @@ fn each_step_rebuilds_the_position_after_its_command() {
 #[test]
 fn a_step_has_the_fields_of_the_format() {
     let frames = frames_of(1, &scripted());
-    let chance = &frames[1]["steps"][0]["chance"];
-    assert!(chance.is_f64());
     assert_eq!(
         frames[1]["steps"],
         json!([{
@@ -850,7 +848,7 @@ fn a_step_has_the_fields_of_the_format() {
             "gold": [11, 20],
             "income": [1, 2],
             "military": [21, 20],
-            "chance": chance,
+            "chance": null,
         }])
     );
 }
@@ -863,7 +861,7 @@ fn the_chance_is_red_s_from_the_start_to_the_result() {
         // One side waits, so that the other takes its HQ.
         let winner = seed as usize % 2;
         let turns = policy_game(seed, [winner == 0, winner == 1], 400);
-        let frames = frames_of(seed, &turns);
+        let frames = IceAndFire.frames_once_over(&setup(seed), &turns).unwrap();
         let (last, played) = frames.split_last().unwrap();
         assert_eq!(last["result"]["winner"], json!(winner), "seed {seed}");
         wins[winner] += 1;
@@ -884,7 +882,21 @@ fn the_chance_is_red_s_from_the_start_to_the_result() {
         }
     }
     assert_eq!(wins, [3, 3]);
-    // Nobody is advised while playing.
+}
+
+#[test]
+fn nobody_is_told_the_chances_while_playing() {
+    // The frames of a game that is over are those of the game played, and the chances.
+    let turns = scripted();
+    let mut over = IceAndFire.frames_once_over(&setup(1), &turns).unwrap();
+    assert!(over.len() > 1);
+    for frame in &mut over {
+        assert!(frame["chance"].take().is_f64());
+        for step in frame["steps"].as_array_mut().unwrap() {
+            assert!(step["chance"].take().is_f64());
+        }
+    }
+    assert_eq!(frames_of(1, &turns), over);
     let preview = IceAndFire
         .preview(&setup(1), &[], 0, "TRAIN 1 1 0")
         .unwrap();

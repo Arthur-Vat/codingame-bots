@@ -281,19 +281,33 @@ impl GameState {
         }
     }
 
-    /// The frames of the first `valid` turns; the start position if those
-    /// turns do not replay.
+    /// The frames of the first `valid` turns, those of a game that is over once
+    /// it is; the start position if those turns do not replay.
     pub fn frames(&self, game: &dyn StudioGame, valid: usize) -> Vec<Value> {
-        self.frames_from(game, valid, 0)
+        self.frames_from(game, valid, 0).1
     }
 
-    /// The [`frames`](GameState::frames) from frame `from` on, for a caller
-    /// that holds the earlier ones.
-    pub fn frames_from(&self, game: &dyn StudioGame, valid: usize, from: usize) -> Vec<Value> {
+    /// The [`frames`](GameState::frames) for a caller that holds those before
+    /// frame `from`, and the number of the first one given: `from`, or 0 once
+    /// the game is over, since its earlier frames then have more to tell.
+    pub fn frames_from(
+        &self,
+        game: &dyn StudioGame,
+        valid: usize,
+        from: usize,
+    ) -> (usize, Vec<Value>) {
         let setup = self.setup();
-        game.frames_from(&setup, &self.turns[..valid], from)
-            .or_else(|_| game.frames_from(&setup, &[], from))
-            .unwrap_or_default()
+        let turns = &self.turns[..valid];
+        if self.result.is_some() {
+            let frames = game
+                .frames_once_over(&setup, turns)
+                .or_else(|_| game.frames_once_over(&setup, &[]));
+            return (0, frames.unwrap_or_default());
+        }
+        let frames = game
+            .frames_from(&setup, turns, from)
+            .or_else(|_| game.frames_from(&setup, &[], from));
+        (from, frames.unwrap_or_default())
     }
 
     /// The moves a human in `seat` may play after the first `valid` turns.

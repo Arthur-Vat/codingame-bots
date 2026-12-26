@@ -70,7 +70,7 @@ interface Session {
   version: number;
   settled: { version: number; value: Settled } | null;
   /** The frames known so far. They do not change as turns are added, so the rules make only the
-      new ones; a takeback empties the list. */
+      new ones, and all of them again once the game is over; a takeback empties the list. */
   frames: unknown[];
   /** When it was last written (`performance.now`), and the write waiting for its moment. */
   keptAt: number;
@@ -440,7 +440,8 @@ export class Sessions {
         state: session.state,
         frames_from: session.frames.length,
       });
-      if (value.frames.length > 0) session.frames = [...session.frames, ...value.frames];
+      // All of them once the game is over, when they have more to tell.
+      session.frames = [...session.frames.slice(0, value.frames_from), ...value.frames];
       session.settled = { version: session.version, value: { ...value, frames: session.frames } };
     }
     return session.settled.value;

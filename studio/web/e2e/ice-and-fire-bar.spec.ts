@@ -48,10 +48,15 @@ test('the bar follows the position, glides with the pieces, and can be turned of
   await expect(bar).toBeVisible();
   const start = await page.evaluate<number>(share);
   expect(Math.abs(start - 50)).toBeLessThan(25);
+  // The same bar grows, over the time the pieces take: one drawn anew would jump.
   await expect(bar.locator('i')).toHaveCSS('transition-duration', /0\.22s/);
+  await bar.locator('i').evaluate((fill) => ((fill as unknown as { same: boolean }).same = true));
   await page.getByRole('button', { name: 'Last move' }).click();
   // Red, at the foot, has captured the HQ.
   await expect.poll(() => page.evaluate<number>(share)).toBeGreaterThan(95);
+  expect(
+    await bar.locator('i').evaluate((fill) => (fill as unknown as { same?: boolean }).same),
+  ).toBe(true);
 
   await page.getByRole('tab', { name: 'Options' }).filter({ visible: true }).click();
   const box = page.getByLabel('Evaluation bar after a game').filter({ visible: true });

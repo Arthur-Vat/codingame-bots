@@ -105,6 +105,17 @@ pub trait StudioGame: Send + Sync {
         Ok(frames.split_off(from.min(frames.len())))
     }
 
+    /// The [`frames`](StudioGame::frames) of a game that is over: as many, in the
+    /// same order, which may also tell what nobody is told while it is played,
+    /// such as who is ahead.
+    fn frames_once_over(
+        &self,
+        setup: &GameSetup,
+        turns: &[Vec<RecordedAnswer>],
+    ) -> Result<Vec<serde_json::Value>, ReplayError> {
+        self.frames(setup, turns)
+    }
+
     /// The moves a human in `seat` may play after `turns`, built from the
     /// referee's turn input for that seat. Empty when `seat` does not act
     /// now, and while the opening is not over.

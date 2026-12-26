@@ -64,6 +64,8 @@ export interface Settled {
   opening_turns: number;
   valid_turns: number;
   to_act: number[];
+  /** The number of the first of `frames`: the one asked for, or 0 once the game is over. */
+  frames_from: number;
   frames: unknown[];
   human_moves: HumanMove[];
   result: GameResult | null;

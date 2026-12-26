@@ -1,6 +1,6 @@
 # 0069. Human play for A Code of Ice and Fire: free turns with a preview
 
-- Status: accepted (owner, 2026-12-10)
+- Status: accepted (owner, 2026-12-10); the setup menu's think time superseded by [0081](0081-one-game-screen-in-the-studio.md)
 - Date: 2026-12-10
 - Scope: framework
 

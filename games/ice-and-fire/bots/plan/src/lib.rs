@@ -29,13 +29,10 @@ use ice_and_fire_engine::State;
 /// The search's modules name it; nothing here has a clock.
 const SOFT_SHARE: f64 = 1.0;
 
-/// The points for which the odds of a win grow by a factor of e, as the search
-/// counts them (`chance` in `search.rs`).
-const POINTS: f64 = 80.0;
-
 /// The chance, from 0 to 1, that `seat` wins from `state`, the start of the turn
-/// of the side to act: what the networks predict, with no search. The first
+/// of the side to act: what the networks predict, as the search
+/// counts it, with no search. The first
 /// call on a thread takes 30 to 60 ms more, to decode their weights.
 pub fn chance(state: &State, seat: usize) -> f64 {
-    1.0 / (1.0 + (-net::score(state, seat) as f64 / POINTS).exp())
+    search::chance(net::score(state, seat))
 }
