@@ -20,6 +20,7 @@ mod weights;
 #[cfg(feature = "analysis")]
 pub mod known;
 
+use crate::knob;
 use std::cell::{Cell, RefCell};
 
 use cg_pack::{in_alphabet, BASE};
@@ -366,7 +367,7 @@ type Changes = [[(u8, u8); PLANES * CELLS]; 2];
 /// The slots of [`LASTS`] for each side to act: one a reply of the memory
 /// (`MEMORY_CAP`), whose leaves differ by our plan's changes alone, and the
 /// last for the others.
-const PLACES: usize = MEMORY_CAP + 1;
+const PLACES: usize = MEMORY_CAP + 12;
 
 /// Scores remembered by 64 bits that stand for what they depend on, one entry
 /// a slot: 32 of these bits, and the score with, as its last bit, whether it is
@@ -776,7 +777,7 @@ fn points(
                 sum += net.output(&mut last.others[index], changes, seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
                 let guess = points(means[index] + last.gaps[index]);
-                if enough(guess, SURE[index]) {
+                if enough(guess, knob!("sure")) {
                     return (guess, false);
                 }
             }
@@ -803,7 +804,7 @@ pub fn score(state: &State, seat: usize) -> i64 {
 /// Whether the first network's guess `value` is far enough out of `low` and
 /// `high` to stand for the score.
 pub fn settles(value: i64, low: i64, high: i64) -> bool {
-    settles_by(SURE[0], value, low, high)
+    settles_by(knob!("sure"), value, low, high)
 }
 
 /// Whether `value` is out of `low` and `high` by `sure` points or more.
