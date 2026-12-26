@@ -284,7 +284,11 @@ fit_line() {
     FIT_FLAGS+=("$flag" "$value")
   done
   [[ -n $FIT_TEACH || $seen != *" --beside "* ]] || die "$at: --beside needs --teach"
-  [[ -z $FIT_INIT || $seen != *" --units "* ]] || die "$at: --units comes from the network of --init"
+  [[ -n $FIT_TEACH || $seen != *" --leaves "* ]] || die "$at: --leaves needs --teach"
+  [[ $seen == *" --leaves "* || $seen != *" --apart "* ]] || die "$at: --apart needs --leaves"
+  for flag in --units --squared --both; do
+    [[ -z $FIT_INIT || $seen != *" $flag "* ]] || die "$at: $flag comes from the network of --init"
+  done
 }
 
 # Writes the network NET (RUN/SHARD) of an earlier fit to FILE, from the branch

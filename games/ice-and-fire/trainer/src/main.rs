@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use clap::{Args, Parser, Subcommand};
 use ice_and_fire_trainer::fit::{self, Settings};
-use ice_and_fire_trainer::net::{Kind, Weights};
+use ice_and_fire_trainer::net::{Kind, Weights, UNITS};
 use ice_and_fire_trainer::pack;
 
 #[derive(Parser)]
@@ -41,7 +41,7 @@ struct Fit {
     #[arg(long, conflicts_with = "units")]
     init: Option<PathBuf>,
     /// The first and the last turn whose positions are learnt, as `1-8`.
-    #[arg(long, value_parser = turns)]
+    #[arg(long, value_parser = turns, conflicts_with = "leaves")]
     turns: Option<(u8, u8)>,
     /// Networks whose mean output is learnt, in place of scores and results.
     #[arg(long, value_delimiter = ',')]
@@ -190,10 +190,8 @@ fn fit(args: Fit) -> Result<(), String> {
     };
     let start = match &args.init {
         Some(path) => Weights::load(path)?,
-        None if [64, 128, 256, 512, 1024].contains(&args.units) => {
-            Weights::random(args.units, args.seed, kind)
-        }
-        None => return Err(format!("--units {}: 64, 128, 256, 512 or 1024", args.units)),
+        None if UNITS.contains(&args.units) => Weights::random(args.units, args.seed, kind),
+        None => return Err(format!("--units {}: one of {UNITS:?}", args.units)),
     };
     let teachers = args
         .teach

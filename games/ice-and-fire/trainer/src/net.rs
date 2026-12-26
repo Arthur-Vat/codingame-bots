@@ -33,6 +33,8 @@ pub const CELLS: usize = 144;
 pub const BIASES: usize = 8;
 /// The first layer's rows.
 const ROWS: usize = PLANES * RANKS;
+/// The sizes of the first layer, in units, that `with_units` knows.
+pub const UNITS: [usize; 5] = [64, 128, 256, 512, 1024];
 /// The areas of 3 by 3 cells whose land a training can also predict.
 pub const AREAS: usize = 16;
 /// The first bytes of a network's file.
@@ -108,7 +110,10 @@ macro_rules! with_units {
                 const $h: usize = 512;
                 $body
             }
-            units => panic!("a network of {units} units: 64, 128, 256, 512 and 1024 are known"),
+            units => panic!(
+                "a network of {units} units: {:?} are known",
+                $crate::net::UNITS
+            ),
         }
     };
 }
@@ -244,7 +249,7 @@ impl Weights {
         };
         let (units, values) = numbers.split_first().ok_or(format!("{name}: cut short"))?;
         let units = u32::from_le_bytes(*units) as usize;
-        if ![64, 128, 256, 512].contains(&units) || values.len() != Shape::of(units / 2, kind).len {
+        if !UNITS.contains(&units) || values.len() != Shape::of(units / 2, kind).len {
             return Err(format!("{name}: {units} units, {} weights", values.len()));
         }
         Ok(Weights {

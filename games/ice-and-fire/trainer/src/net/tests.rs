@@ -186,9 +186,12 @@ fn the_gradient_of_the_land_is_the_slope_of_its_loss() {
 fn a_network_read_back_is_the_same() {
     let path = std::env::temp_dir().join(format!("iaf-net-{}.net", std::process::id()));
     for kind in KINDS {
-        let net = Weights::random(64, 7, kind);
-        net.save(&path).expect("a file");
-        assert_eq!(Weights::load(&path).as_ref(), Ok(&net));
+        for units in UNITS {
+            let net = Weights::random(units, 7, kind);
+            net.save(&path).expect("a file");
+            // Not `assert_eq`, which would print a million weights.
+            assert!(Weights::load(&path).as_ref() == Ok(&net), "{units} units");
+        }
     }
     std::fs::write(&path, b"IAFNET02\x40\0\0\0\0\0\0\0").expect("a file");
     let error = Weights::load(&path).expect_err("one weight only");
