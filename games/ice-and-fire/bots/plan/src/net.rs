@@ -767,7 +767,7 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 fn points(
     state: &State,
     (margins, reaches): ([i64; 2], [Bits; 2]),
-    enough: impl Fn(i64) -> bool,
+    enough: impl Fn(i64, i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
     let seen = (
@@ -787,8 +787,9 @@ fn points(
             for (index, net) in nets.iter().enumerate() {
                 sum += net.output(&mut last.others[index], changes, seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
-                let guess = points(means[index] + last.gaps[index]);
-                if enough(guess) {
+                let (share, sure) = trust(last, seen.0, index, state.game_turn() as f32);
+                let guess = points(means[index] + last.gaps[index] * share);
+                if enough(guess, sure) {
                     return (guess, false);
                 }
             }
@@ -802,13 +803,38 @@ fn points(
     LASTS.with(|lasts| CHANGES.with(|changes| ask(lasts, changes)))
 }
 
+/// How much of the gap kept for the network `index` still holds at the
+/// bitboards `new`, and the points by which its guess must be out of the
+/// bounds to stand for the score. Both follow from the cells that changed
+/// hands since all the networks were asked, and from the turn: 95 guesses in a
+/// hundred are within 6 points when next to nothing changed since, and within
+/// 45 when more than 40 cells did, which no fixed margin tells apart (E225).
+fn trust(last: &Lasts, new: &[Bits; PLANES], index: usize, turn: f32) -> (f32, i64) {
+    if last.gaps[index] == 0.0 {
+        return (0.0, (UNSURE * (5.0 + 0.55 * turn)) as i64);
+    }
+    // The active cells of both sides.
+    let changed = [1, 3].map(|plane| {
+        let (old, new) = (last.wide.planes[plane], new[plane]);
+        old.and_not(new) | new.and_not(old)
+    });
+    let cells = (changed[0] | changed[1]).count() as f32;
+    let sure = UNSURE * (2.0 + 0.2 * turn * cells.sqrt());
+    (1.0 / (1.0 + cells / 10.0), sure as i64)
+}
+
+/// What multiplies the mean miss of a guess in [`trust`]: as many points are
+/// lost to wrong answers as with the margin of [`sure`], for fewer questions.
+const UNSURE: f32 = 2.2;
+
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
     score_between(state, seat, i64::MIN, i64::MAX).0
 }
 
-/// Whether the first network's guess `value` of a score at `turn` is far enough
-/// out of `low` and `high` to stand for it.
+/// Whether a first network's guess `value` of a score at `turn`, kept from
+/// other bounds, is far enough out of `low` and `high` to stand for it: what
+/// changed since the gap it was made with is not kept with it ([`trust`]).
 pub fn settles(value: i64, low: i64, high: i64, turn: u32) -> bool {
     let sure = sure(value, turn);
     value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
@@ -860,8 +886,9 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
             -points - beside
         }
     };
-    let (points, whole) = points(state, (margins, reaches), |points| {
-        settles(ours(points), low, high, state.game_turn())
+    let (points, whole) = points(state, (margins, reaches), |points, sure| {
+        let value = ours(points);
+        value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
     });
     let value = ours(points);
     SCORES.with(|scores| scores.borrow_mut().set(key, (value, whole)));
