@@ -812,3 +812,5 @@ In study 7 ("How to search the opponent's reply", above), this setting is worth 
 It was played once, as a judgement, with no screening before: +94.7 [+89.3, +100.3] over v053, no fault (run 52015847035, 8,000 pairs). Against mc's judgement, on other maps, that is +10.6 ± 7.7, which agrees with the study.
 
 **For the next release,** from the review: a best plan whose replies were never searched (one far below the best when it was found) takes the whole search's answer as its only searched reply, and its other replies are not searched any more. Search them first. The share of 5% also deserves a named constant.
+
+**Against an older release** (ADR 0073, decision 2; run 52017440652, 4,000 pairs each on the same maps): over `ice-and-fire-v052`, v054 has +168.6 [+160.4, +176.9] and v053 +90.0 [+82.4, +97.8]. The gain shows there too, a little smaller (+78.6 ± 11.3).
