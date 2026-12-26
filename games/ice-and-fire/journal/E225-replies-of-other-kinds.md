@@ -290,3 +290,12 @@ So g1 and g2 are as good as each other and better than bf0, as in games. As pack
 The taught small network alone compares plans as well as the whole pair of g1a, and an equal mean is right with it. **g1f** and **g2f** (o2 beside g1 or g2, `FAR` at 30) play v053 (run 51932501206).
 
 Of the 12 pairs of the second layer that the bot computes, g1 uses 8: with 8 the answers are the same for 0.3% less time.
+
+The screening (run 51932501206, 5,000 pairs each, no fault):
+
+| Variant | Elo over ice-and-fire-v053 [95%] |
+|---|---|
+| **g1f** | **+34.2 [+27.6, +40.9]** |
+| g2f | +22.3 [+15.7, +28.8] |
+
+g1f has the best estimate so far, but g1 and g2 are equal on every measure and played equally with zg's small network (+27.6 and +26.9). The mean of the two bots with o2 is +28, and it was +27 without: **o2 brings little in games**, far less than its loss promised, and the gap between g1f and g2f is as much chance as strength.
