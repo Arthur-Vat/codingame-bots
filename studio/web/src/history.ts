@@ -114,7 +114,7 @@ export function sourceTag(source: string): string {
 export function emptyText(filtered: boolean): string {
   return filtered
     ? 'No saved game matches these filters.'
-    : 'No saved games yet. Save one from the replay, or load game files.';
+    : 'No saved games yet. A game played here is saved once it is over; you can also load game files.';
 }
 
 /** What the table says in the arena games when it has no row. */

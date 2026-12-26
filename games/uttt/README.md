@@ -17,7 +17,7 @@ In CodinGame's Legend league, the highest, since 2026-10-07; the last rank recor
 
 ## Try it
 
-**In the browser:** watch games, play against the bots or analyse a position in the [studio](https://arthur-vat.github.io/codingame-bots/).
+**In the browser:** watch games, play against the bots or see who was ahead in a finished game in the [studio](https://arthur-vat.github.io/codingame-bots/).
 
 **On CodinGame:** paste the current release's file into the editor ([how](guides/codingame.md#putting-a-bot-on-codingame)).
 

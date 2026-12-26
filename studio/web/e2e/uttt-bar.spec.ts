@@ -163,6 +163,88 @@ test('the switch turns the bar off: nothing is asked, and it stays off', async (
   expect(mock.posts).toHaveLength(1);
 });
 
+test('leaving the game stops the analysis, and hiding the page does until it is shown again', async ({
+  page,
+}) => {
+  await mockSaved(page);
+  const mock = await mockAnalysis(page);
+  mock.hold = true;
+  await page.goto(REPLAY);
+  await expect.poll(() => mock.posts.length).toBe(1);
+  const show = (state: 'hidden' | 'visible') =>
+    page.evaluate(`{
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: '${state}' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }`);
+  await show('hidden');
+  await expect.poll(() => mock.deletes).toEqual(['m1']);
+  await page.waitForTimeout(500);
+  expect(mock.posts).toHaveLength(1);
+  await show('visible');
+  await expect.poll(() => mock.posts.length).toBe(2);
+
+  await page.getByRole('link', { name: 'Back to history' }).click();
+  await expect.poll(() => mock.deletes).toEqual(['m1', 'm2']);
+  await page.waitForTimeout(500);
+  expect(mock.posts).toHaveLength(2);
+});
+
+test('the analysis waits while bots play each other, behind the replay or on a page that was left', async ({
+  page,
+}) => {
+  await mockSaved(page);
+  const mock = await mockAnalysis(page, { chance: () => 0.8 });
+  const bot = (release: string) => ({
+    kind: 'bot',
+    name: release,
+    release,
+    mode: 'realtime',
+    fixed_iters: null,
+  });
+  const playing = session({
+    seats: [bot('uttt-v010'), bot('uttt-v009')],
+    status: 'bot_thinking',
+    result: null,
+    turns: gameTurns(2),
+    frames: gameFrames(2),
+  });
+  let current = playing;
+  await page.route('**/api/sessions/ab12', (route) => route.fulfill({ json: current }));
+  for (const left of [false, true]) {
+    current = playing;
+    await page.goto('/#/game/uttt/ab12');
+    await expect(page.getByTestId('playing')).toBeVisible();
+    if (left) {
+      await page.getByRole('link', { name: 'Games', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Choose a game' })).toBeVisible();
+    }
+    await page.goto(REPLAY);
+    await expect(page.getByTestId('playback').filter({ visible: true })).toBeVisible();
+    await page.waitForTimeout(1500);
+    expect(mock.posts, `left: ${left}`).toEqual([]);
+    if (left) break;
+    await page.goto('/#/game/uttt/ab12');
+  }
+  // It starts by itself once the bots are done.
+  current = session({ seats: playing.seats });
+  await expect(bar(page)).toHaveAttribute('aria-label', 'Chances of winning: X 80%, O 20%');
+});
+
+test('a game saved before its end has no bar: it may still be going on', async ({ page }) => {
+  await mockSaved(page);
+  await page.route(`**/api/history/${SAVED}/view`, (route) =>
+    route.fulfill({
+      json: recordView({ winner: null, end: { kind: 'aborted', reason: 'unfinished' } }),
+    }),
+  );
+  const mock = await mockAnalysis(page);
+  await page.goto(REPLAY);
+  await expect(page.getByTestId('playback')).toBeVisible();
+  await page.waitForTimeout(700);
+  await expect(bar(page)).toHaveCount(0);
+  expect(mock.posts).toEqual([]);
+});
+
 test('a failed analysis stops quietly, after one more try', async ({ page }) => {
   await mockSaved(page);
   const mock = await mockAnalysis(page, { fail: true });

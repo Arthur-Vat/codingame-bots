@@ -434,3 +434,29 @@ test('a headquarters never lies over the name of its card', async ({ page }) => 
     }
   }
 });
+
+test('the line of the replay is whole at every position, however wide the panel is', async ({
+  page,
+}) => {
+  await openRecord(page);
+  const last = Number(await slider(page).getAttribute('max'));
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 1440, height: 900 },
+    { width: 1536, height: 864 },
+    { width: 1680, height: 1050 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.keyboard.press('Home');
+    for (let at = 0; at <= Math.min(last, 40); at++) {
+      const cut = await caption(page).evaluate((line) =>
+        line.scrollWidth > line.clientWidth || line.scrollHeight > line.clientHeight
+          ? line.textContent
+          : null,
+      );
+      expect(cut, `${size.width}x${size.height}`).toBeNull();
+      await page.keyboard.press('ArrowRight');
+    }
+  }
+});

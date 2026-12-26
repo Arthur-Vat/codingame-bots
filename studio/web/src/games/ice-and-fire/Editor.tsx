@@ -138,6 +138,8 @@ export function useShown(
 
 /** How long End turn asks for a second press before it takes the question back. */
 const SURE_MS = 4000;
+/** A press that follows the question sooner is the end of a double click, not an answer. */
+const SURE_FROM_MS = 250;
 
 export function FreeTurn(props: FreeTurnProps) {
   const { sessionId, editable, keys, botThinking, onSend, children } = props;
@@ -167,6 +169,7 @@ export function FreeTurn(props: FreeTurnProps) {
   const [asked, setAsked] = useState('');
   // End turn was pressed without any action to send: the next press sends the empty turn.
   const [sure, setSure] = useState(false);
+  const sureSince = useRef(0);
   const [pinned, setPinned] = useState<number | null>(null);
   const [pointed, setPointed] = useState<number | null>(null);
   // A new turn starts with an empty list (adjusted while rendering, once per turn).
@@ -370,8 +373,10 @@ export function FreeTurn(props: FreeTurnProps) {
       setSelected(null);
       setNote('');
       setSure(true);
+      sureSince.current = performance.now();
       return;
     }
+    if (accepted.answer === '' && performance.now() - sureSince.current < SURE_FROM_MS) return;
     setSure(false);
     ended.current = true;
     setSent(turnId);
@@ -578,7 +583,14 @@ export function TurnPanel() {
           type="button"
           className="btn primary"
           disabled={accepted === null}
-          onClick={editor.end}
+          onClick={(event) => {
+            // The second click of a double click never answers the question.
+            if (!(editor.sure && event.detail > 1)) editor.end();
+          }}
+          onKeyDown={(event) => {
+            // Enter kept down presses a button again and again.
+            if (event.repeat && event.key === 'Enter') event.preventDefault();
+          }}
         >
           End turn
           {editor.sure && <small>with no action?</small>}

@@ -377,7 +377,10 @@ test('the listed actions: a press marks the cell, and a phone says why one was r
   await expect(panel.getByRole('heading', { name: 'Your turn as Blue' })).toBeVisible();
   // A turn with no action asks for a second press.
   await end.click();
-  await page.getByRole('button', { name: 'End turn with no action?' }).click();
+  await expect(page.getByRole('button', { name: 'End turn with no action?' })).toBeVisible();
+  // Sooner, it would be a double click.
+  await page.waitForTimeout(260);
+  await end.click();
   await expect(panel.getByRole('heading', { name: 'Your turn as Red' })).toBeVisible();
   for (const cell of ['1,0', '0,1']) {
     await map.locator(`[data-cell="${cell}"]`).click();

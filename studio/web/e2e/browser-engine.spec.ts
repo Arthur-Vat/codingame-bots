@@ -492,3 +492,60 @@ test('a game between two people is kept in the history when a rematch takes its 
   await page.getByRole('link', { name: 'History', exact: true }).click();
   await expect(page.getByTestId('history-row')).toHaveCount(1);
 });
+
+test('a finished game that cannot be saved is not lost without a word', async ({ page }) => {
+  await open(page, '/#/game/uttt');
+  await page.evaluate(`{
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...given) {
+      if (window.roomAgain !== true) throw new Error('the history is full');
+      return put.apply(this, given);
+    };
+  }`);
+  await startGame(page, 'Human vs human');
+  await page.getByRole('button', { name: 'play row 4 column 4' }).click();
+  await expect(page.getByRole('img', { name: 'row 4 column 4 X' })).toBeVisible();
+  await resign(page);
+  const rematch = page.getByRole('button', { name: /^Rematch/ });
+  await rematch.click();
+  await expect(page.locator('.toast')).toContainText('The last game could not be saved');
+  await expect(page.getByTestId('result')).toBeVisible();
+  // Said once: the next press goes on without it.
+  await rematch.click();
+  await expect(page.getByTestId('result')).toHaveCount(0);
+
+  // With room again, the next one is kept.
+  await page.evaluate('window.roomAgain = true');
+  await page.getByRole('button', { name: 'play row 4 column 4' }).click();
+  await expect(page.getByRole('img', { name: 'row 4 column 4 X' })).toBeVisible();
+  await resign(page);
+  await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
+});
+
+test('a game that ends while another page is shown is kept when a new one takes its place', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await open(page, '/#/game/uttt');
+  await startGame(page, 'Bot vs bot', async (dialog) => {
+    await dialog.getByLabel(/^X \(moves first\)/).selectOption('uttt-v001');
+    await dialog.getByLabel('O', { exact: true }).selectOption('uttt-v002');
+  });
+  await expect(page.getByTestId('playing')).toBeVisible();
+  const id = /uttt\/([0-9a-f]+)$/.exec(page.url())![1]!;
+  await page.getByRole('link', { name: 'Games', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Choose a game' })).toBeVisible();
+  const over = () =>
+    page.evaluate<boolean>(
+      `(localStorage.getItem('studio.session.${id}') ?? '').includes('"end"')`,
+    );
+  await expect.poll(over, { timeout: 180_000 }).toBe(true);
+
+  await page.goto('/#/game/uttt');
+  await page.getByRole('button', { name: 'New game' }).filter({ visible: true }).first().click();
+  const menu = await chooseMode(setupMenu(page), 'Human vs human');
+  await menu.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: 'play row 4 column 4' })).toBeVisible();
+  await page.getByRole('link', { name: 'History', exact: true }).click();
+  await expect(page.getByTestId('history-row')).toHaveCount(1);
+});
