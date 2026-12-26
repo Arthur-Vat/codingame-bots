@@ -94,7 +94,7 @@ codingame-bots/
 │  │  ├─ training/          reports of the training runs used, E011's class weights
 │  │  └─ studio/            the game's adapter for the studio
 │  └─ ice-and-fire/        A Code of Ice and Fire, laid out alike
-├─ studio/                  local app to play and analyse games (ADR 0025)
+├─ studio/                  local app to play and review games (ADR 0025)
 │  ├─ core/                 the studio's logic that needs the rules, shared by the server and the browser (ADR 0030)
 │  ├─ game/                 the interface a game implements for the studio
 │  ├─ rules/                the rules as a WebAssembly program (JSON requests in, JSON out) for the browser
@@ -126,7 +126,7 @@ codingame-bots/
 - **`cg-review`:** reviews of recorded games, the same for every game. A game's review binary replays a record into a trace, from which `cg-review` writes the reviewer's game file and the metrics, finds moments and summarizes a batch ([ADR 0043](adr/0043-game-reviews-by-haiku.md)).
 - **Bundler:** flattens a bot and the workspace crates it uses into one file and, by default, minifies it ([ADR 0045](adr/0045-minified-releases.md), [ADR 0046](adr/0046-one-minifier.md), [ADR 0068](adr/0068-bundler-folds-constant-switches.md)). `--keep-comments` gives the readable bundle instead. The stages and the source conventions they rely on are in the doc comments of [cg-bundler](../crates/cg-bundler/src/lib.rs) and its modules. The minifier needs rustc 1.90.0.
 - **Game analysis (built):** games played on CodinGame are fetched, converted into records, rebuilt and checked by the game's engine, then profiled and compared with our bot's moves by `cg-review` with parts each game provides ([GAME_ANALYSIS.md](GAME_ANALYSIS.md), [ADR 0056](adr/0056-codingame-game-analysis.md)).
-- **Studio:** an app in the browser to play and analyse games ([ADR 0025](adr/0025-studio.md), [studio/README.md](../studio/README.md)). It runs from a local server, whose game referee is the only judge of the rules, or as static files on GitHub Pages with the rules and bots as WebAssembly ([ADR 0030](adr/0030-studio-on-github-pages.md)). Each game adds an adapter crate and a board renderer.
+- **Studio:** an app in the browser to play and review games ([ADR 0025](adr/0025-studio.md), [studio/README.md](../studio/README.md)). It runs from a local server, whose game referee is the only judge of the rules, or as static files on GitHub Pages with the rules and bots as WebAssembly ([ADR 0030](adr/0030-studio-on-github-pages.md)). Each game adds an adapter crate and a board renderer.
 - **Versions:** `releases/` keeps the exact file pasted for each version, and `readable/` the same bot with its comments and names for each version made since [ADR 0045](adr/0045-minified-releases.md); CI checks that the two play the same games. The arena compiles old versions from the files of `releases/` with `rustc` alone, so history never rebuilds differently.
 
 Because the referee and the engine are written by the same hands, they could agree on a misread rule. Two checks guard against that: `RULES.md` cites the game's official source for every rule, and the `rules-check` bot compares the engine's valid actions with those of real CodinGame games (done for Ultimate Tic-Tac-Toe in Phase 2).
