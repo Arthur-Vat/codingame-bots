@@ -230,6 +230,18 @@ fn inverse(mut a: Vec<f64>, n: usize) -> Vec<f64> {
     a
 }
 
+/// Keeps `count` pairs of units of `net`, chosen on some of `records`, for a
+/// training that goes on from it: the others stay at 0, which nothing moves.
+pub fn keep(net: &mut Weights, records: &[Record], count: usize) {
+    prune(net, &some(records), count);
+}
+
+/// About 12,000 of `records`, spread over all.
+pub fn some(records: &[Record]) -> Vec<Record> {
+    let step = (records.len() / 12_000).max(1);
+    records.iter().step_by(step).copied().collect()
+}
+
 /// Keeps `count` pairs of units of `net` and gives them in order. The pairs are
 /// left out one at a time, each time the one without which the second layer's
 /// sums, as far as they count in the output, change the least on `records`

@@ -185,6 +185,33 @@ fn units_that_never_change_are_left_out() {
     assert!(blur(&net, &pruned, &records) > 0.001);
 }
 
+/// A training that goes on from a network with pairs left out moves the others
+/// and leaves these at 0.
+#[test]
+fn pairs_left_out_stay_out_of_the_training() {
+    let records = samples::records(400, 23);
+    let mut start = Weights::random(64, 20, BOTH);
+    keep(&mut start, &records, 20);
+    let settings = crate::fit::Settings {
+        steps: 20,
+        batch: 64,
+        threads: 1,
+        ..Default::default()
+    };
+    let (net, _) = crate::fit::train(start.clone(), &records, None, &settings, |_| {}).unwrap();
+    let shape = Shape::of(PAIRS * 2, BOTH);
+    let used = |net: &Weights| -> Vec<bool> {
+        let rows = net.values[shape.planes..shape.cells].chunks_exact(PAIRS * 2);
+        let rows: Vec<_> = rows.collect();
+        (0..PAIRS * 2)
+            .map(|k| rows.iter().any(|row| row[k] != 0.0))
+            .collect()
+    };
+    assert_eq!(used(&start).iter().filter(|used| **used).count(), 20);
+    assert_eq!(used(&net), used(&start));
+    assert!(net != start);
+}
+
 /// A unit that says what another says is left out, and the other takes its
 /// weights over.
 #[test]

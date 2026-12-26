@@ -58,6 +58,8 @@ echo 'runs=51714087674 --leaves 0.3' >"$batches/leaves.txt"
 echo 'runs=51714087674 --teach 51714087674/0 --apart 4' >"$batches/apart.txt"
 echo 'runs=51714087674 --both true --init 51714087674/0' >"$batches/both-sides.txt"
 echo 'runs=51714087674 --out x.net' >"$batches/flag.txt"
+echo 'runs=51714087674 --keep 64' >"$batches/keep.txt"
+echo 'runs=51714087674 --init 51714087674/0 --keep 900' >"$batches/keep-many.txt"
 echo 'runs=51714087674 --seed 1 --seed 2' >"$batches/twice.txt"
 echo 'runs=51714087674 --units 128 --init 51714087674/0' >"$batches/both.txt"
 printf 'runs=51714087674 --seed 1\n\nruns=51714087674 --seed 2\n' >"$batches/empty-line.txt"
@@ -180,6 +182,8 @@ bad "fit, results beside no teacher" "--beside needs --teach" "--batch $j/beside
 bad "fit, leaves beside no teacher" "--leaves needs --teach" "--batch $j/leaves.txt" STUDY=fit SHARDS=1
 bad "fit, leaves apart without leaves" "--apart needs --leaves" "--batch $j/apart.txt" STUDY=fit SHARDS=1
 bad "fit, both sides with a start" "--both comes from the network of --init" "--batch $j/both-sides.txt" STUDY=fit SHARDS=1
+bad "fit, pairs to keep without a start" "--keep needs --init" "--batch $j/keep.txt" STUDY=fit SHARDS=1
+bad "fit, too many pairs to keep" "--keep must be" "--batch $j/keep-many.txt" STUDY=fit SHARDS=1
 bad "fit, another flag" "unknown flag '--out'" "--batch $j/flag.txt" STUDY=fit SHARDS=1
 bad "fit, a flag twice" "--seed is given twice" "--batch $j/twice.txt" STUDY=fit SHARDS=1
 bad "fit, units with a start" "--units comes from the network of --init" "--batch $j/both.txt" STUDY=fit SHARDS=1

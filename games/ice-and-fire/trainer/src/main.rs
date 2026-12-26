@@ -40,6 +40,10 @@ struct Fit {
     /// number of units.
     #[arg(long, conflicts_with = "units")]
     init: Option<PathBuf>,
+    /// Pairs of units of that network to keep: the others are left out before
+    /// the training goes on, which makes up for them.
+    #[arg(long, requires = "init")]
+    keep: Option<usize>,
     /// The first and the last turn whose positions are learnt, as `1-8`.
     #[arg(long, value_parser = turns, conflicts_with = "leaves")]
     turns: Option<(u8, u8)>,
@@ -210,7 +214,7 @@ fn fit(args: Fit) -> Result<(), String> {
         squared: args.squared,
         both: args.both,
     };
-    let start = match &args.init {
+    let mut start = match &args.init {
         Some(path) => Weights::load(path)?,
         None if UNITS.contains(&args.units) => Weights::random(args.units, args.seed, kind),
         None => return Err(format!("--units {}: one of {UNITS:?}", args.units)),
@@ -226,6 +230,9 @@ fn fit(args: Fit) -> Result<(), String> {
         for record in &mut records {
             record.numbers[6..].fill(NO_CUTS);
         }
+    }
+    if let Some(count) = args.keep {
+        pack::keep(&mut start, &records, count);
     }
     if args.later > 0.0 {
         if let Some(aims) = &mut aims {
@@ -248,11 +255,7 @@ fn fit(args: Fit) -> Result<(), String> {
 
 fn pack(args: Pack) -> Result<(), String> {
     let records = fit::read(&files(&args.data)?, 1.0)?;
-    let some: Vec<_> = records
-        .iter()
-        .step_by((records.len() / 12_000).max(1))
-        .copied()
-        .collect();
+    let some = pack::some(&records);
     let mut all = pack::Writer::default();
     for name in &args.networks {
         let mut parts = name.split(':');
