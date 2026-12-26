@@ -617,7 +617,7 @@ Every side of every game draws 22 settings at random (run 51891421697, 74,773 ga
 | Replies remembered | 20 | 14: -0.2, 30: +0.9 |
 | Climbs for each reply search | 2 | 1: -7.0, 3: -4.2 |
 | Cuts in it | 3 | 2: +2.3, 5: -1.2 |
-| Cuts offered at our first step | 8 | 5: -3.6, "14": +4.8 |
+| Cuts offered at our first step | 8 | 5: -3.6, 14: +4.8 |
 | Replies left unsearched below the best by | 30 | 15: +2.3, 50: +2.3 |
 | One climb mends in every | 2 | 3: -5.7 |
 | Near tie, points | 7 | 3: -6.5, 12: +3.6 |
@@ -628,19 +628,16 @@ Every side of every game draws 22 settings at random (run 51891421697, 74,773 ga
 | Weight of the plan's own score | 50% | 30%: +2.1, 75%: +4.6 |
 | Weight of the opponent's search | 30% | 50%: +4.1 |
 
-The bot is at its best, or within the noise of it, everywhere. "14" cuts is the same bot as 8, since the finder gives 8 at most: its +4.8 ± 4.3 is luck, and says what the other gains of 4 are worth. The start from the last turn gains here and gained 5 over u1, so it is taken back, with its second round. The finer networks are dropped.
+The bot is at its best, or within the noise of it, everywhere. Of 38 values compared, one or two gains of 4 to 5 are expected by luck alone, so those of 14 cuts, of the two weights and of the wider near tie are played again. The start from the last turn gains here and gained 5 over u1, so it is taken back, with its second round. The finer networks are dropped.
 
-## The replies searched first
+## The replies: worse ones, not fewer
 
-The search of the opponent's replies to each new plan took 40% of the time: its best cuts, then two climbs of its turn, each from nothing. Three changes, all in what is searched for a plan that will not be played:
+The search of the opponent's replies to each new plan takes 40% of the time: its best cuts, then two climbs of its turn, each from nothing. Ways to make it cheaper, and one to make it look further:
 
-1. *The worst reply first.* The first climb goes on from the reply of the memory that hurts this plan most, instead of starting from nothing.
-2. *Stop at a refutation.* When a reply leaves the plan no better than the best plan so far, the second climb is not made. If that plan is the one to play after all, its replies are searched in full.
-3. *A bar that follows the memory.* The score of the best plan, with which new plans are compared, was never lowered when a new reply lowered it, so a good plan could be left for a bar that no plan reaches. It is now read again when the memory changes.
-
-At equal climbs the search takes 16% less time.
-
-**Where the time goes now.** The climbs of a turn often end before their time, for want of a first action not tried yet (or at 56 climbs), and the short games take what is left:
+- *The worst known reply first.* The first climb goes on from the reply of the memory that hurts this plan most.
+- *Stop at a refutation.* No second climb once a reply leaves the plan no better than the best plan so far. With the first change, 16% less time at equal climbs.
+- *A bar that follows the memory.* The best plan's score, with which new plans are compared, is read again when a new reply may have lowered it.
+- *Attack the best plan in the time left.* The climbs of a turn often end before their time, for want of a first action not tried yet or at 56 climbs:
 
 | Turns | Climbs' time, ms | Of | Turns that end early |
 |---|---|---|---|
@@ -649,9 +646,32 @@ At equal climbs the search takes 16% less time.
 | 9 to 14 | 21.0 | 26.5 | 56% |
 | 15 to 25 | 24.4 | 26.5 | 39% |
 
-(CodinGame's milliseconds, six recorded games). In that time the replies to the best plan can be searched further, from its worst reply without each of its commands in turn, or from the next worst ones. It lowers the best plan 0.2 times a turn at most: the replies found are close to the worst already.
+(CodinGame's milliseconds, six recorded games.) There, the worst reply to the best plan is searched further: without each of its commands in turn, climbing on from there, as mending does for our plans; or from the next worst replies. When the plan falls by more than 3 points, the climbs start over against the reply found.
 
-**Before the first change,** the search of the replies had its settings drawn (run 51892864549, 27,644 games; each ± 6 to 7, over the bot of "The settings again"): stop once a reply leaves the plan at the best score +3.1, 15 points below it +6.3; stop after the cuts when one does so by 15 points +5.1; climb on from the worst known reply as one more climb +0.9; our climbs mend two times in three +0.6, three in four +1.9; cuts of at most 5 trainings after a climb's first step -1.6, of 4 -0.2; the opponent's actions left out of its last pass below -20 +3.0, below -80 +1.0; the wide network asked in the opponent's searches only when the small one is at the bounds -7.2, never -2.2; 40% more time +41.2. Nothing here is sure but the time.
+**Drawn at random** (run 51895792210, 73,404 games, from b2; each ± 3.6 to 4.4):
+
+| Setting | Elo |
+|---|---|
+| **The best plan attacked from its worst reply less one command** | **+13.2** |
+| The same from the next worst replies | +3.1 |
+| Both in the short games' searches too | -1.4 |
+| At most 120 climbs, not 56 | +0.3 |
+| The worst known reply first | +5.1; +10.3 ± 6.0 without the stop |
+| The same as one more climb | -0.4 |
+| Stop at a refutation | -4.3; -13.9 ± 10.1 more with the worst known reply first |
+| Stop at one that leaves 15 points less | +0.6 |
+| Stop before the climbs when a cut refutes | +1.9 |
+| The bar that follows the memory | -2.3 |
+| Replies cut short searched in full for the plan played | +1.9 |
+| 14 replies remembered, not 20 | -0.5 |
+| Climbs a search, 1 or 3, not 2 | -1.6, -3.3 |
+| Cuts of at most 5 trainings after the first step | -4.0 |
+| One round of short games, not 2 | -0.9 |
+| 40% more time | +37.3 |
+
+A refuted plan still teaches replies, which is worth more than the time it takes. The attack lowers the best plan only 0.2 times a turn at most, and is the largest gain of the search since the short games: when the plan about to be played has an answer not seen, finding it counts. So the worst known reply comes first, nothing stops the search of the replies, and the best plan is attacked, with up to 120 climbs (y1).
+
+An earlier study (run 51892864549, 27,644 games, each ± 6 to 7) found nothing sure: a stop at a refutation +3.1, at 15 points less +6.3, after the cuts +5.1; our climbs mend two times in three +0.6, three in four +1.9; cuts of at most 5 trainings -1.6, of 4 -0.2; the opponent's last pass without the actions below -20 +3.0, below -80 +1.0; the wide network asked in the opponent's searches only when the small one is at the bounds -7.2, never -2.2.
 
 ## The losses of v052 on CodinGame
 
