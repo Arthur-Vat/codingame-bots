@@ -651,6 +651,8 @@ At equal climbs the search takes 16% less time.
 
 (CodinGame's milliseconds, six recorded games). In that time the replies to the best plan can be searched further, from its worst reply without each of its commands in turn, or from the next worst ones. It lowers the best plan 0.2 times a turn at most: the replies found are close to the worst already.
 
+**Before the first change,** the search of the replies had its settings drawn (run 51892864549, 27,644 games; each ± 6 to 7, over the bot of "The settings again"): stop once a reply leaves the plan at the best score +3.1, 15 points below it +6.3; stop after the cuts when one does so by 15 points +5.1; climb on from the worst known reply as one more climb +0.9; our climbs mend two times in three +0.6, three in four +1.9; cuts of at most 5 trainings after a climb's first step -1.6, of 4 -0.2; the opponent's actions left out of its last pass below -20 +3.0, below -80 +1.0; the wide network asked in the opponent's searches only when the small one is at the bounds -7.2, never -2.2; 40% more time +41.2. Nothing here is sure but the time.
+
 ## The losses of v052 on CodinGame
 
 `codingame-surprise` on the 160 ranking games, judged by v052's own search: 143 of 1,786 normal plies (8.0%) end 50 points or more below the worst reply modeled, 39 (2.2%) lose ten cells or more as foreseen, 2 threats on our HQ were not foreseen. The scale of the score changed with the networks, so the row does not compare with those of older releases.
