@@ -52,7 +52,7 @@ const WIDE: usize = 96;
 /// The sides from which the wide network, then the others, see a position: the
 /// side to act alone, or both, with the same weights in the first layer
 /// (E223).
-const VIEWS: [usize; 2] = [2, 1];
+const VIEWS: [usize; 2] = [2, 2];
 /// The bitboard that shows a side what each shows the other.
 #[rustfmt::skip]
 const EXCHANGED: [usize; PLANES] = [
@@ -105,7 +105,7 @@ const FINE: f32 = 1024.0;
 /// The pairs of the second layer that count in the wide network's output, then
 /// in the others': the training brings the rest, of [`DENSE`], to next to
 /// nothing (E224).
-const KEPT: [usize; 2] = [8, 14];
+const KEPT: [usize; 2] = [8, 10];
 /// What each number of [`globals`] is divided by.
 #[rustfmt::skip]
 const PER: [f32; GLOBALS] = [20.0, 20.0, 10.0, 10.0, 10.0, 1.0, 1.0, 50.0, 50.0, 20.0, 20.0];
