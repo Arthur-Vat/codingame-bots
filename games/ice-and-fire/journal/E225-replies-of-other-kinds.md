@@ -480,7 +480,15 @@ Another network leads the search elsewhere, so the times also differ by what is 
 
 ## A doubt where the networks disagree
 
-The search plays the plan that its score overrates most; two networks that disagree on a plan say where that may be. So the side that searches has a share of the gap between the mean and the small network's output taken off its score, whichever way the gap goes: 0.25 of it (**d25**) or half (**d50**), on s28. At a half, the score is the large network's when it is the lower of the two, and two thirds of the small one's otherwise. It costs no time. Both fail the test `a_score_is_the_opposite_for_the_other_seat`, by design: each side now doubts its own prospects. That test is to be settled in the open if one of them gains. 4,000 pairs each over v053.
+The search plays the plan that its score overrates most; two networks that disagree on a plan say where that may be. So the side that searches has a share of the gap between the mean and the small network's output taken off its score, whichever way the gap goes: 0.25 of it (**d25**) or half (**d50**), on s28. At a half, the score is the large network's when it is the lower of the two, and two thirds of the small one's otherwise. It costs no time. Both fail the test `a_score_is_the_opposite_for_the_other_seat`, by design: each side now doubts its own prospects. 4,000 pairs each over v053 (run 51964409209):
+
+| Bot | Share of the gap | Elo over v053 [95%] |
+|---|---|---|
+| *s28* | *0* | *+58.2 [+51.6, +64.8], 5,000 pairs* |
+| d25 | 0.25 | +57.4 [+50.0, +64.9] |
+| d50 | 0.5 | +44.1 [+36.8, +51.4] |
+
+A quarter changes nothing, a half costs some 14 ± 10: where the networks disagree is not where the score is too high. Dropped, and the test stays as it is.
 
 ## A third generation of games
 
