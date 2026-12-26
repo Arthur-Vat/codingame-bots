@@ -386,6 +386,15 @@ dbh gained as much over dbg (+6.8) from the same change: together, some 7.5 ± 6
 
 **Four more** play v053, 4,000 pairs each (run 51954432094): **w4**, the large network counting four times; **wx**, the large one alone in the score, the small one only guessing it; **c2**, g1 trained on for 30,000 steps on the 80 parts of runs 51932261716 and 51918889224, without teachers (run 51944530237, line 0); **sc2**, the mean of the weights of c2's network and tau2. At equal tries w4 takes 3.3% more time than l2w, wx 4 to 5%, the others the same.
 
+| Bot | Elo over v053, 4,000 pairs [95%] |
+|---|---|
+| c2 | +50.4 [+43.1, +57.7] |
+| w4 | +48.4 [+41.0, +55.9] |
+| sc2 | +45.3 [+37.9, +52.8] |
+| wx | +34.3 [+26.9, +41.8] |
+
+c2 and w4 are level with l2w (+49.4 [+42.8, +56.0]). The large network alone is about 15 Elo below: the small one adds something to the score, not only the guess. The next bots start from l2w or from c2.
+
 ## First networks made for the role
 
 `e225-tiny.txt` (run 51950639293): 128, 64 and 32 units without the cuts, taught by own1, g1 and g2 beside the results, on the same 80 parts. Beside tau2 counting twice, all their pairs kept but for the 128 units' (56 of 64):
@@ -398,3 +407,19 @@ dbh gained as much over dbg (+6.8) from the same change: together, some 7.5 ± 6
 | s32 | 32 units | -0.0044 ± 0.0025 | -8.2% | 72,083 |
 
 They play v053 next, 5,000 pairs each.
+
+## Cheaper scores in the opponent's searches
+
+Counted over 24 games at 600 climbs a turn, of the large network's 590,000 answers a third (192,000) go to the opponent's climbs, which only look for replies: our plans are then scored against these replies in full. There, a guess whose margin is at most `LOOSE` points now stands for the score:
+
+| `LOOSE` | Large network's answers in the opponent's climbs | Time at equal tries, on c2 | On s32 |
+|---|---|---|---|
+| 0 | 192,176 | | -8.6% |
+| 20 | 41,427 | -2.2% | -10.1% |
+| no limit | 0 | -5.5% | -12.3% |
+
+Three bots play v053, 5,000 pairs each: **c2l** (c2, 20 points), **c2a** (c2, no limit) and **s3a** (s32, no limit).
+
+## The large network cut, then trained on
+
+The bot keeps 96 of the large network's 128 pairs, the others' weights shared out by least squares. `--keep` of the trainer cuts first and trains on, so that the pairs left make up for the others. `e225-cut.txt` goes on from tau2 for 30,000 steps on the 80 newest parts: 64 pairs with and without teachers, 48 with, and 96 without.
