@@ -6,7 +6,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Waiting for the owner
 
-- Nothing to approve on 2026-12-26 at 04:30.
+- **Merge of #545** (v053), once its SPRT (run 51906177795) and its checks are green; head c791c033e. Submission is approved in advance, the merge is not.
 - Proposed, no answer yet: a pull request that only records a rank should not run the game's whole test suite (`scripts/ci-scopes.sh` and `codingame-submissions.txt`).
 - Dropped or settled, not to be raised again: the project audit's open decisions, the merge settings on GitHub (2026-12-25).
 
@@ -15,15 +15,10 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 **Ice and Fire bot campaign.** The owner, 2026-12-24: "Keep iterating on your own, the goal is to have +40 with judgement, SPRT and then submit indefinitely. Do not ask me for intermediate steps." and "When the SPRT is validated you can directly submit." Then: "Keep going autonomously and now the goal is +80 elo !" (over the current release, at the judgement). Merges are not covered. 4 to 5 tasks at once; at most 14 machines, in parts of about 20 minutes (ADR 0076).
 
 - **ADR 0073 reports owed:** in E223's entry: v047 and v048 against v045; v050 and v051 against v049 (+76.4, +156.2). Left: v050 and v051 against v048, v049 and v050 against v047. Then archive `claude/ice-and-fire-e219-variants`.
-- **E221, v050** (#532, merged): 2nd of 106 on CodinGame, score 36.72 (recorded in E222's branch).
-- **E222, v051** (#538, merged): 1st of 106 in Legend, score 38.01 (submission 42101256). Its rank: #543, merged, as is the studio's new layout (#541). The collection of its games runs (51751596125). The goal for the next release is +80 again, submission included (the owner, 2026-12-25).
-- **E223, v052** (#544, merged on 2026-12-25 as 0d96997fe): +93.9 [+88.5, +99.4] over v051 at the judgement; **1st of 106 in Legend, score 38.66** (submission 42106222), 126 of 160 ranking games won; 16 of the 34 losses are to zasmu, 12 to Miek93. Its rank and submission line are on `claude/ice-and-fire-e224`, for the next pull request; then dispatch the collection for its games. Its reports against v050 and v049 are still to play.
-- **E224, the release after** (code, records and results on `claude/ice-and-fire-e224`; no pull request yet). On 2026-12-26 at 04:30:
-  - **The bot is at about +72 over v052** (run 51887757120, 5,000 pairs a variant): short games choose the plan, a small network that sees both sides is asked first. No release before +80 at the judgement.
-  - Since then, not judged yet: the search of the opponent's replies starts from the worst known one and stops at a refutation (-16% of the time), each turn starts from the last turn's short games, two rounds of these.
-  - Running: a screening of these over v052 (variants wr, x0 and x1, on branches `-e224-wr`, `-x0`, `-x1`), and studies of the search's settings (`-e224-small2`, run 51892864549; `-e224-small3`, run 51895792210). Results of a study are on `claude/study/<run>`.
-  - Then: stack what gains, confirm on new maps, judge (8,000 pairs), the whole `scripts/check.sh`, freeze v053, pull request, SPRT, submission.
-  - Its scratch branches (`-e224-*`) and the older `-e220-factors`, `-e222-teach`, `-e223-factors` are never to be merged; to archive once v053 is.
+- **E223, v052** (#544, merged on 2026-12-25): **1st of 106 in Legend, score 38.66** (submission 42106222), 126 of 160 ranking games won; 16 of the 34 losses are to zasmu, 12 to Miek93. Its submission line is in #545: once merged, dispatch the collection for its games, before v053's submission if possible.
+- **E224, v053** (#545, opened on 2026-12-26 at 05:59): **+90.5 [+85.0, +95.9] over v052 at the judgement** (run 51902249647, 8,000 pairs). Reviewed twice before the freeze. Then: SPRT accepts, submit, ask for the merge, follow the ranking. Its report against v051 and v050, beside v052's, is played as machines free up (4,000 pairs each).
+- **The next release** (goal +80 again): a study of how far to push the attack on our own best plan runs (51901996919, branch `-e224-small5`, results on `claude/study/51901996919`). Known fix to take in: `Search::deepen`'s `tried` should start again when the reply attacked changes.
+- E224's scratch branches (`-e224-*`) and the older `-e220-factors`, `-e222-teach`, `-e223-factors` are never to be merged; to archive once v053 is merged.
 - **Use of GitHub's 20 machines** (the owner, 2026-12-25, after hearing of GitHub's terms): no cap, "reduce only if it is ineficcient", "make sure that everything is oriented towards iterating fast on the release". So: run all day what serves the next release, stop what no longer does. While machines train, look for gains apart from the network. `claude/background-studies` (games that fill idle machines) stays set aside.
 - **Judgements that grow with the free machines:** merged (#540, ADR 0080): dispatch `screen.yml` with `runners=auto`.
 - **Training in Rust:** merged (#539): `study.yml`, `games/ice-and-fire/guides/training.md`.
