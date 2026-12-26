@@ -767,6 +767,7 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 fn points(
     state: &State,
     (margins, reaches): ([i64; 2], [Bits; 2]),
+    doubt: f32,
     enough: impl Fn(i64, i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
@@ -788,7 +789,8 @@ fn points(
                 sum += net.output(&mut last.others[index], changes, seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
                 let (share, sure) = trust(last, seen.0, index, state.game_turn() as f32);
-                let guess = points(means[index] + last.gaps[index] * share);
+                let gap = last.gaps[index] * share;
+                let guess = points(means[index] + gap - doubt * gap.abs());
                 if enough(guess, sure) {
                     return (guess, false);
                 }
@@ -797,7 +799,7 @@ fn points(
             sum += BESIDE * wide.output(&mut last.wide, changes, seen, (me, at));
             let mean = sum / (NETS as f32 + BESIDE);
             last.gaps = means.map(|part| mean - part);
-            (points(mean), true)
+            (points(mean - doubt * last.gaps[0].abs()), true)
         })
     };
     LASTS.with(|lasts| CHANGES.with(|changes| ask(lasts, changes)))
@@ -827,6 +829,11 @@ fn trust(last: &Lasts, new: &[Bits; PLANES], index: usize, turn: f32) -> (f32, i
 /// lost to wrong answers as with the margin of [`sure`], for fewer questions, when
 /// the wide network counts 1.
 const UNSURE: f32 = 2.6;
+
+/// The share of the gap between the mean and the first network taken off the
+/// score of the side that searches: a search plays the plan that its score
+/// overrates most, and two networks that disagree say where that may be (E225).
+const DOUBT: f32 = 0.25;
 
 /// How much the wide network counts in the mean, where the others count 1.
 const BESIDE: f32 = 2.0;
@@ -890,7 +897,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
             -points - beside
         }
     };
-    let (points, whole) = points(state, (margins, reaches), |points, sure| {
+    let doubt = if me == seat { DOUBT } else { -DOUBT };
+    let (points, whole) = points(state, (margins, reaches), doubt, |points, sure| {
         let value = ours(points);
         value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
     });

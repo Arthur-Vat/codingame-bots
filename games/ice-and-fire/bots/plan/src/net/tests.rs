@@ -14,7 +14,7 @@ fn forget() {
 }
 
 fn points(state: &State) -> i64 {
-    super::points(state, margins_and_reaches(state), |_, _| false).0
+    super::points(state, margins_and_reaches(state), 0.0, |_, _| false).0
 }
 
 /// Red holds the two top rows with a unit at the front, blue the two bottom
