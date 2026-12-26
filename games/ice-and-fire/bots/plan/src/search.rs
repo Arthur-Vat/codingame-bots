@@ -22,6 +22,10 @@
 //! root's other actions in turn, the best gain first (E029): an action that
 //! does not pay alone can open a plan that does.
 //!
+//! Once a turn a beam takes the place of a climb (E225, [`Search::beam`]): it
+//! keeps the few best partial plans of each step, whichever action they come
+//! from, and so finds plans whose first actions are not the best alone.
+//!
 //! Each plan keeps the opponent's replies found for it (E027): the shared
 //! memory holds only the most damaging replies over all plans, so a plan's
 //! own worst reply could leave it. A plan's final score is the worst over the
@@ -108,6 +112,10 @@ const DEEPER: i64 = 3;
 /// E225: one climb in so many attacks the best plan instead ([`Search::deepen`]),
 /// in at most as many steps as the second number.
 const ATTACK: (usize, usize) = (8, 3);
+/// E225: after so many climbs, once a turn, a beam ([`Search::beam`]) takes the
+/// place of one, and keeps at most as many partial plans at each step as the
+/// second number.
+const BEAM: (usize, usize) = (8, 3);
 
 /// E220: from the third climb on, one climb in this many mends the best plan
 /// so far ([`Search::mended`]); 0 for none (v048).
@@ -225,6 +233,18 @@ struct Step {
 
 /// The gain an action had when last tried, by [`key`].
 type Gains = HashMap<u64, i64, BuildHasherDefault<FxHasher>>;
+
+/// A partial plan of [`Search::beam`].
+#[derive(Clone)]
+struct Node {
+    /// Stands for the state it leads to ([`net::mark`]).
+    mark: u64,
+    commands: Vec<Command>,
+    end: State,
+    score: i64,
+    /// What each reply of the memory leaves of it ([`Search::score`]).
+    values: Vec<i64>,
+}
 
 struct Search {
     me: usize,
@@ -732,6 +752,87 @@ impl Search {
             commands,
             end: cur,
             first,
+            own: None,
+            tried: (0, 0),
+        }
+    }
+
+    /// The best plan of a beam from `root` against `memory` (E225): each step
+    /// goes on from the best partial plans of the one before, as many as
+    /// [`BEAM`] says, by every action, and keeps the best of what they make,
+    /// all better than the best plan so far. It ends at a step that keeps none.
+    fn beam(&mut self, root: &State, memory: &[Reply]) -> Plan {
+        let score = self.score(root, memory, i64::MIN, None);
+        let mut best = Node {
+            mark: 0,
+            commands: Vec::new(),
+            end: root.clone(),
+            score,
+            values: self.values.borrow().clone(),
+        };
+        let mut level = vec![best.clone()];
+        let mut actions = Vec::new();
+        while !level.is_empty() {
+            let mut next: Vec<Node> = Vec::new();
+            for node in &level {
+                if node.end.outcome().is_some() {
+                    continue;
+                }
+                match &self.root_actions {
+                    Some(root_actions) if node.commands.is_empty() => {
+                        actions.clone_from(root_actions);
+                    }
+                    _ => generate(&node.end, &mut actions, (MACRO_LENGTH, MACRO_CUTS)),
+                }
+                let replies = memory.iter().map(|reply| reply.commands.as_slice());
+                blockers(&node.end, replies, &mut actions);
+                // The best gain in the climbs first, so that the scores to beat
+                // are high early.
+                let gain = |action: &Action| self.hints.get(&key(action.commands())).copied();
+                actions.sort_by_key(|action| std::cmp::Reverse(gain(action).unwrap_or(0)));
+                for action in &actions {
+                    if self.spent() {
+                        break;
+                    }
+                    let mut end = node.end.clone();
+                    if !apply_all(&mut end, action.commands()) {
+                        continue;
+                    }
+                    // The same actions in another order.
+                    let mark = net::mark(&eval_words(&end, self.me));
+                    if next.iter().any(|other| other.mark == mark) {
+                        continue;
+                    }
+                    let least = next.get(BEAM.1 - 1).map_or(best.score, |last| last.score);
+                    let from = Some((&node.end, node.values.as_slice()));
+                    let score = self.score(&end, memory, least, from);
+                    if score <= least {
+                        continue;
+                    }
+                    let mut commands = node.commands.clone();
+                    commands.extend_from_slice(action.commands());
+                    let values = self.values.borrow().clone();
+                    let at = next.partition_point(|other| other.score >= score);
+                    let made = Node {
+                        mark,
+                        commands,
+                        end,
+                        score,
+                        values,
+                    };
+                    next.insert(at, made);
+                    next.truncate(BEAM.1);
+                }
+            }
+            if let Some(top) = next.first() {
+                best = top.clone();
+            }
+            level = next;
+        }
+        Plan {
+            commands: best.commands,
+            end: best.end,
+            first: None,
             own: None,
             tried: (0, 0),
         }
@@ -1275,7 +1376,10 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         // E225: some climbs attack the best plan instead.
         let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
-        let mend = if play
+        let beam = play && thought.climbs == BEAM.0;
+        let mend = if beam {
+            Some(search.beam(state, &memory))
+        } else if play
             && !attack
             && thought.climbs >= MEND_EVERY
             && thought.climbs % MEND_EVERY == MEND_EVERY - 1
