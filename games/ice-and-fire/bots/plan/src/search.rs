@@ -221,6 +221,8 @@ struct Plan {
     /// The worst reply that [`Search::deepen`] attacked last ([`Reply::hash`]),
     /// and how many of its commands it has taken out.
     tried: (u64, usize),
+    /// Whether the opponent's whole search answered it ([`Search::probed`]).
+    probed: bool,
 }
 
 /// A plan with one action more than the last.
@@ -756,6 +758,7 @@ impl Search {
             first,
             own: None,
             tried: (0, 0),
+            probed: false,
         }
     }
 
@@ -851,6 +854,7 @@ impl Search {
             first: None,
             own: None,
             tried: (0, 0),
+            probed: false,
         }
     }
 
@@ -1021,6 +1025,51 @@ impl Search {
         false
     }
 
+    /// The opponent's whole search, for a twentieth of the turn, against the best
+    /// of `plans` when it was not asked before. Whether its answer lowers the plan
+    /// by more than [`DEEPER`] points.
+    fn probed(&self, plans: &mut [Plan], memory: &mut Vec<Reply>, full: Limit) -> bool {
+        let Some((score, index)) = self.best(plans, memory) else {
+            return false;
+        };
+        let plan = &mut plans[index];
+        if plan.probed || plan.end.outcome().is_some() || self.spent() {
+            return false;
+        }
+        plan.probed = true;
+        let turn = after_turn(&plan.end);
+        if turn.outcome().is_some() {
+            return false;
+        }
+        let now = Instant::now();
+        let share = match (full.soft, full.hard) {
+            (Some(soft), Some(hard)) => Some((hard - soft).div_f64(1.0 - SOFT_SHARE).mul_f64(0.05)),
+            _ => None,
+        };
+        let limit = Limit {
+            soft: share.map(|share| now + share.mul_f64(0.6)),
+            hard: share.map(|share| now + share),
+            max_evals: match share {
+                Some(_) => u64::MAX,
+                None => (full.max_evals * PLAY_TRIES_PCT / 100).max(1),
+            },
+        };
+        let mut start = Start::default();
+        let own = plan.own.iter().flatten();
+        if let Some(reply) = own.min_by_key(|reply| reply.damage) {
+            start.commands.clone_from(&reply.commands);
+        }
+        let found = think_in(&turn, limit, &mut start, None).commands;
+        if found.is_empty() {
+            return false;
+        }
+        let mut own = plan.own.take().unwrap_or_default();
+        own.push(self.reply(&turn, found));
+        remember(&own[own.len() - 1..], memory);
+        plan.own = Some(own);
+        self.final_score(plan, memory) < score - DEEPER
+    }
+
     /// E220: the best of `plans` against `memory` without one of its commands,
     /// and a beam from there, which may not add that command first. `place`
     /// is the plan mended last (its index plus 1) and its next command to take
@@ -1083,6 +1132,7 @@ impl Search {
             first,
             own: None,
             tried: (0, 0),
+            probed: false,
         }
     }
 
@@ -1428,7 +1478,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         let Some(mut plan) = plan else {
             // Without end once no first action is left (E224).
             let steps = if attack { ATTACK.1 } else { usize::MAX };
-            if search.deepen(&mut plans, &mut memory, steps) {
+            let worse = play && !attack && search.probed(&mut plans, &mut memory, limit);
+            if worse || search.deepen(&mut plans, &mut memory, steps) {
                 // The climbs start over against the reply found.
                 exhausted = false;
                 banned.clear();
