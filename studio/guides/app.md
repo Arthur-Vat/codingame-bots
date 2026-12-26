@@ -6,7 +6,7 @@ Every screen, for a person who plays or reviews games.
 
 Ultimate Tic-Tac-Toe and A Code of Ice and Fire are playable, in three modes: **Human vs human** (same screen), **Human vs bot** and **Bot vs bot**.
 
-- **Setup menu** (**Game setup**). It opens with the choices the last game was started with. Clocks, the bot (the latest release by default, else the first baseline bot), your side. Two bots: X defaults to the latest release, O to the second latest (else the second baseline bot). **Advanced mode** adds the seed. How long a bot thinks is not a setting ([the two modes](server.md#server)). It warns that Start ends a game in progress.
+- **Setup menu** (**Game setup**). It opens with the choices the last game was started with. Clocks, the bot (the latest release by default, else the first baseline bot), your side. Two bots: X defaults to the latest release, O to the second latest (else the second baseline bot). **Advanced mode** adds the seed. How long a bot thinks is not a setting ([the two modes](server.md#running-the-server)). It warns that Start ends a game in progress.
 - **Clocks** of human seats (minutes plus increment) run in the front end, which ends the game on a timeout. Resign asks for a second click, in the same place.
 - **A game in progress** is never hidden. The home page's card leads back to it, and the Play page without a session offers **Continue** or **New game**. Where the browser has `CloseWatcher`, a phone's back gesture closes the menu rather than leaving the page.
 - **Failures.** A bot that did not load leaves **Try again** and **New game**; so does a list of games that did not load. A session that no longer exists is said, with New game and the history.
