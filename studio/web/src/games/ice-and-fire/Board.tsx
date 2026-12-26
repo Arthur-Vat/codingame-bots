@@ -57,8 +57,6 @@ export interface BoardProps {
   /** The turn editor's input and marks; absent, the board only shows the position. */
   edit?: EditProps;
   showCoordinates: boolean;
-  heat?: Map<string, number> | null;
-  highlight?: [number, number] | null;
   /** What stands against the right edge of the cells: the evaluation bar. */
   edge?: ReactNode;
 }

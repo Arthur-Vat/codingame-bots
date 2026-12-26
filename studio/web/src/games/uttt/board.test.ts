@@ -85,24 +85,17 @@ describe('Board markup', () => {
     expect(count(live, /<button/g)).toBe(8);
   });
 
-  it('draws won and drawn small boards, the last move and the highlight', () => {
-    const html = renderToStaticMarkup(createElement(Board, props({ highlight: [3, 4] })));
+  it('draws won and drawn small boards and the last move', () => {
+    const html = renderToStaticMarkup(createElement(Board, props()));
     expect(html).toContain('uttt-sb won-o');
     expect(html).toContain('uttt-sb drawn');
     expect(count(html, /uttt-cell last/g)).toBe(1);
-    expect(count(html, /uttt-cell play hl/g)).toBe(1);
   });
 
-  it('draws heat on legal cells only, with a label from 4%', () => {
-    const heat = new Map([
-      ['3,3', 0.6],
-      ['3,4', 0.02],
-      ['0,5', 0.9],
-    ]);
-    const html = renderToStaticMarkup(createElement(Board, props({ heat })));
-    expect(count(html, /class="pct"/g)).toBe(1);
-    expect(html).toContain('>60<');
-    expect(count(html, /--h:/g)).toBe(2);
+  it('draws what stands against its edge', () => {
+    const edge = createElement('b', { id: 'edge' });
+    const html = renderToStaticMarkup(createElement(Board, props({ edge })));
+    expect(html).toContain('<b id="edge"></b></div>');
   });
 });
 

@@ -349,11 +349,6 @@ export function getHistoryView(id: string): Promise<RecordView> {
   return callText('GET', `/api/history/${encodeURIComponent(id)}/view`, undefined, true);
 }
 
-/** The view of a record that is not saved (an object that has no number beyond 2^53). */
-export function postView(record: unknown): Promise<RecordView> {
-  return callText('POST', '/api/view', JSON.stringify(record), true);
-}
-
 /**
  * The view of a record given as text, sent as it is: numbers beyond 2^53 (a bot's seed) would
  * change if the text were parsed in JavaScript and written again.

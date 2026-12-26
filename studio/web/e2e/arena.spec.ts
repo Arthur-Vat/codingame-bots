@@ -49,7 +49,7 @@ interface Api {
   gate: Promise<void> | null;
 }
 
-/** The server's routes the pages of the history and of the analysis board call. */
+/** The server's routes the pages of the history and of a replay call. */
 async function mockApi(page: Page): Promise<Api> {
   const api: Api = { mine: [], viewed: [], saved: [], filtered: [], gate: null };
   await mockGames(page);

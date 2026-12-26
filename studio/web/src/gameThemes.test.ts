@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SettingsStorage } from './analysisSettings';
+import type { SettingsStorage } from './chanceSetting';
 import {
   forgetChosenThemes,
   readTheme,

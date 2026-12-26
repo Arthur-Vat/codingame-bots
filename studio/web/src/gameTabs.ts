@@ -26,7 +26,7 @@ export function memoryOf(memory: GameMemory, gameId: string): TabMemory {
 /**
  * The memory after the app showed `route`. The same object when nothing changes, so that the app
  * can keep its state. The Play tab follows its route exactly (a new game replaces the session, a
- * page without one forgets it); the History tab keeps its set; the analysis board changes
+ * page without one forgets it); the History tab keeps its set; a replay changes
  * nothing.
  */
 export function remember(memory: GameMemory, route: Route): GameMemory {
@@ -51,7 +51,7 @@ export function tabHashes(memory: GameMemory, gameId: string): Record<ShownTab, 
 }
 
 /**
- * The tab marked current for a route of a game's page. The analysis board marks the tab the game
+ * The tab marked current for a route of a game's page. A replay marks the tab the game
  * came from: Play for a game played in this page, History for the others.
  */
 export function currentTab(route: Extract<Route, { page: 'game' }>): ShownTab {

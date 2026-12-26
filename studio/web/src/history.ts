@@ -111,10 +111,10 @@ export function sourceTag(source: string): string {
 }
 
 /** What the table says when it has no row. */
-export function emptyText(filtered: boolean, board = 'Analysis board'): string {
+export function emptyText(filtered: boolean): string {
   return filtered
     ? 'No saved game matches these filters.'
-    : `No saved games yet. Save one from the ${board.toLowerCase()}, or load game files.`;
+    : 'No saved games yet. Save one from the replay, or load game files.';
 }
 
 /** What the table says in the arena games when it has no row. */

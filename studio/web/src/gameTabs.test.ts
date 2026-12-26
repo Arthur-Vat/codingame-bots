@@ -40,7 +40,7 @@ describe('remember', () => {
     expect(tabHashes(memory, 'uttt').play).toBe('#/game/uttt');
   });
 
-  it('remembers nothing of the analysis board', () => {
+  it('remembers nothing of a replay', () => {
     const memory = seen(NO_MEMORY, '#/game/uttt/ab12');
     expect(seen(memory, '#/game/uttt/analysis/session/ab12')).toBe(memory);
     expect(seen(memory, '#/game/uttt/analysis/saved/uttt-1-abc')).toBe(memory);
@@ -81,7 +81,7 @@ describe('currentTab', () => {
     expect(current('#/game/uttt/history/arena')).toBe('history');
   });
 
-  it('marks, on the analysis board, the tab the game came from', () => {
+  it('marks, on a replay, the tab the game came from', () => {
     expect(current('#/game/uttt/analysis/session/ab12')).toBe('play');
     for (const kind of ['saved', 'file', 'arena']) {
       expect(current(`#/game/uttt/analysis/${kind}/x`), kind).toBe('history');

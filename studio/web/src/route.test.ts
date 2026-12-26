@@ -32,7 +32,7 @@ describe('parseRoute', () => {
     });
   });
 
-  it('reads the analysis board of a game of each kind', () => {
+  it('reads the replay address of a game of each kind', () => {
     for (const [kind, id] of [
       ['saved', 'uttt-1-abc'],
       ['file', 'f1'],

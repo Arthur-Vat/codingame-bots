@@ -17,15 +17,6 @@ export interface UtttFrame {
   result: null | { winner: Seat | null };
 }
 
-/** Share of the search (0..1) of each legal move, by the key "row,col". */
-export type HeatMap = Map<string, number>;
-
-/** A heat map reduced to the legal cells, with its largest share. */
-export interface Heat {
-  shares: Map<string, number>;
-  max: number;
-}
-
 export type CellStatus = 'last' | 'play' | null;
 
 export interface CellState {
@@ -33,12 +24,6 @@ export interface CellState {
   /** `last` for the last move, `play` for a cell playable next. */
   status: CellStatus;
   playable: boolean;
-  /** The share of this cell, only on playable cells. */
-  heat: number | null;
-  /** The opacity of the heat colour, 0 without heat. */
-  heatAlpha: number;
-  /** The percentage written in the cell, when its share is at least HEAT_LABEL_MIN. */
-  heatLabel: string | null;
   /** The text a screen reader gets. */
   label: string;
 }
@@ -47,9 +32,6 @@ export interface SmallBoardState {
   won: Seat | null;
   drawn: boolean;
 }
-
-/** Shares under this are drawn with colour only, without a number. */
-export const HEAT_LABEL_MIN = 0.04;
 
 export const cellKey = (row: number, col: number): string => `${row},${col}`;
 
@@ -71,39 +53,15 @@ export function isPlayable(frame: UtttFrame, row: number, col: number): boolean 
   return frame.playable.some(([r, c]) => r === row && c === col);
 }
 
-/** The heat of the legal cells only; null when there is nothing to draw. */
-export function prepareHeat(frame: UtttFrame, heat: HeatMap | null | undefined): Heat | null {
-  if (!heat) return null;
-  const shares = new Map<string, number>();
-  let max = 0;
-  for (const [row, col] of frame.playable) {
-    const share = heat.get(cellKey(row, col));
-    if (share === undefined || !Number.isFinite(share) || share < 0) continue;
-    shares.set(cellKey(row, col), share);
-    max = Math.max(max, share);
-  }
-  return shares.size === 0 ? null : { shares, max };
-}
-
-export function cellState(
-  frame: UtttFrame,
-  row: number,
-  col: number,
-  heat?: Heat | null,
-): CellState {
+export function cellState(frame: UtttFrame, row: number, col: number): CellState {
   const mark = frame.cells[row]?.[col] ?? null;
   const playable = isPlayable(frame, row, col);
   const isLast = frame.last !== null && frame.last[0] === row && frame.last[1] === col;
   const status: CellStatus = isLast ? 'last' : playable ? 'play' : null;
-  const share = playable ? (heat?.shares.get(cellKey(row, col)) ?? null) : null;
-  const max = heat?.max ?? 0;
-  const heatAlpha = share === null ? 0 : 0.12 + 0.7 * (max > 0 ? share / max : 0);
-  const heatLabel =
-    share !== null && share >= HEAT_LABEL_MIN ? String(Math.round(share * 100)) : null;
   let label = `row ${row} column ${col}`;
   if (mark !== null) label += ` ${markName(mark)}`;
   else if (playable) label += ' playable';
-  return { mark, status, playable, heat: share, heatAlpha, heatLabel, label };
+  return { mark, status, playable, label };
 }
 
 export function smallBoardState(

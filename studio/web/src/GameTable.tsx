@@ -120,7 +120,7 @@ function PlainCard({ seat, className, children }: SeatCardProps) {
  * Keeps the shown move of a move list in view; at the latest position of a finished game, shows
  * the end block under the list.
  */
-export function useKeepInView(
+function useKeepInView(
   shownTurn: number,
   turnCount: number,
   over: boolean,
@@ -370,23 +370,21 @@ export function Controls({
 
 /**
  * What to do after a game: play again with the same settings (a game played here), choose new
- * ones, and, when `link` is given, follow it: to the analysis board, or back to the history.
+ * ones, and, when `link` is given, follow it back to the history.
  */
 export function EndBlock({
   onRematch,
   onNewGame,
   link,
   disabled,
-  testId = 'end-block',
 }: {
   onRematch?: () => void;
   onNewGame: () => void;
-  link?: { hash: string; label: string; onOpen?: () => void };
+  link?: { hash: string; label: string };
   disabled: boolean;
-  testId?: string;
 }) {
   return (
-    <div className="after" data-testid={testId}>
+    <div className="after" data-testid="end-block">
       {onRematch !== undefined && (
         <button className="btn" type="button" disabled={disabled} onClick={onRematch}>
           Rematch
@@ -396,11 +394,7 @@ export function EndBlock({
         New game
       </button>
       {link !== undefined && (
-        <a
-          className={onRematch === undefined ? 'btn' : 'btn wide'}
-          href={link.hash}
-          onClick={link.onOpen}
-        >
+        <a className="btn" href={link.hash}>
           {link.label}
         </a>
       )}

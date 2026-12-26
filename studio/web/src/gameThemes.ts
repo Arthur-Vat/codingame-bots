@@ -3,7 +3,7 @@
    options: anything unknown (or a storage that fails) gives the default. */
 
 import { useSyncExternalStore } from 'react';
-import type { SettingsStorage } from './analysisSettings';
+import type { SettingsStorage } from './chanceSetting';
 import { themesFor, type ThemeChoice } from './games/themeChoices';
 
 export type ThemeKind = 'pieces' | 'board';

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { gameFrames, gameTurns, mockGames, record, recordView, showOptions } from './fixtures';
 
-// One page per game, with the Play and History tabs and the analysis board. The API is mocked with page.route.
+// One page per game, with the Play and History tabs and a replay. The API is mocked with page.route.
 
 const SAVED = 'uttt-1760000000-abcdef123456';
 
@@ -228,7 +228,7 @@ test('a finished game keeps its frame while another tab is shown, and takes no k
   await tab(page, 'History').click();
   await page.getByTestId('history-row').getByRole('link', { name: 'Replay' }).click();
   await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
-  // The saved game starts on its first frame. Keys move that analysis board, not the hidden game.
+  // The saved game starts on its first frame. Keys move that replay, not the hidden game.
   await page.keyboard.press('End');
   await expect(page.getByRole('button', { name: 'Last move' })).toBeDisabled();
   await page.keyboard.press('Space');
@@ -291,7 +291,7 @@ test('the addresses of the time before the tabs, and of the Review tab, are unkn
   }
 });
 
-test('the analysis board of another game’s record moves to that game’s page', async ({ page }) => {
+test('a replay of another game’s record moves to that game’s page', async ({ page }) => {
   await mockGames(page);
   await page.route('**/api/games', (route) =>
     route.fulfill({

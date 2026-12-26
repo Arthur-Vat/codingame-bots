@@ -263,8 +263,6 @@ describe('Board markup', () => {
     const html = render({
       interactive: true,
       onAction: () => undefined,
-      heat: new Map([['0,0', 0.5]]),
-      highlight: [1, 1],
     });
     expect(count(html, /<button/g)).toBe(0);
     expect(html).toBe(render());

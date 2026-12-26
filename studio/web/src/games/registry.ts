@@ -21,7 +21,6 @@ import UtttBoard from './uttt/Board';
 export { themes, themesFor, type GameThemes, type ThemeChoice } from './themeChoices';
 import {
   asUtttFrame,
-  cellKey as utttCellKey,
   emptyFrame as utttEmptyFrame,
   resultDetail as utttResultDetail,
 } from './uttt/view';
@@ -49,11 +48,7 @@ export interface RendererProps {
    */
   onAction?: (action: unknown) => void;
   showCoordinates: boolean;
-  /** Key "row,col" to share 0..1 of the search, drawn on legal cells only. */
-  heat?: Map<string, number> | null;
-  /** A move to outline, for the one hovered in a list of top moves. */
-  highlight?: [number, number] | null;
-  /** The evaluation bar, for a game in `chances` to draw against the right edge of its cells. */
+  /** The evaluation bar, for the renderer to draw against the right edge of its cells. */
   edge?: ReactNode;
 }
 
@@ -91,7 +86,7 @@ export const renderers: Record<string, ComponentType<RendererProps>> = byId({
 
 /**
  * The first seat's chance of winning in a position, from 0 to 1, as the game's frames have it, or
- * null. Optional: only a game with an entry has an evaluation bar beside its board.
+ * null. Optional: a game without an entry has an evaluation bar only with an analysis program.
  */
 export const chances: Record<string, (frame: unknown) => number | null> = byId({
   'ice-and-fire': (frame: unknown) => asIceAndFireFrame(frame)?.chance ?? null,
@@ -184,27 +179,6 @@ export const turnSteps: Record<string, (previous: unknown, frame: unknown) => Tu
   'ice-and-fire': uncheckedTurnPositions,
 });
 
-/** Where a move is on the board: the renderer's cell key (for its heat map) and the cell to outline. */
-export interface MoveCell {
-  key: string;
-  at: [number, number];
-}
-
-/**
- * A game's reading of a move's answer text (as the analysis program writes it) into the cell it
- * plays, for the heat map and the outline; null for a text that is no move of the game. The shell
- * does not know a move's shape.
- */
-export const moveCells: Record<string, (text: string) => MoveCell | null> = byId({
-  uttt: (text: string) => {
-    const match = /^([0-8]) ([0-8])$/.exec(text.trim());
-    if (match === null) return null;
-    const row = Number(match[1]);
-    const col = Number(match[2]);
-    return { key: utttCellKey(row, col), at: [row, col] };
-  },
-});
-
 /**
  * A turn's answer text as the move list writes it, one short line per action. Optional: a game
  * without an entry has its text shown as it is.
@@ -225,21 +199,6 @@ export const moveSays: Record<string, (text: string) => string | null> = byId({
 });
 
 /**
- * A game's writing of an action of its renderer (what `onAction` gives) as the move's answer text,
- * the inverse of `moveCells`; null for something that is no action of the game. The shell does not
- * know an action's shape.
- */
-export const actionTexts: Record<string, (action: unknown) => string | null> = byId({
-  uttt: (action: unknown) => {
-    if (typeof action !== 'object' || action === null) return null;
-    const { row, col } = action as { row?: unknown; col?: unknown };
-    const inside = (n: unknown): n is number =>
-      Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 8;
-    return inside(row) && inside(col) ? `${row} ${col}` : null;
-  },
-});
-
-/**
  * The entry of a map keyed by a game's id, or undefined. A game id comes from the address or from
  * a loaded file, so it may be a name every object inherits (`constructor`, `__proto__`): only an
  * entry the map owns counts.
@@ -251,21 +210,6 @@ export function ownEntry<T>(map: Readonly<Record<string, T>>, gameId: string): T
 /** A game's words for how a finished game ended, from the last frame, if it has any. */
 export function resultDetailFor(gameId: string, frame: unknown): string | null {
   return ownEntry(resultDetails, gameId)?.(frame) ?? null;
-}
-
-/** The cell a move of a game plays, if the game can tell. */
-export function moveCellFor(gameId: string, text: string): MoveCell | null {
-  return ownEntry(moveCells, gameId)?.(text) ?? null;
-}
-
-/** The answer text of an action of a game's renderer, if the game can tell. */
-export function actionTextFor(gameId: string, action: unknown): string | null {
-  return ownEntry(actionTexts, gameId)?.(action) ?? null;
-}
-
-/** Whether a game can write its renderer's actions as moves (it can have side lines). */
-export function hasActionTexts(gameId: string): boolean {
-  return ownEntry(actionTexts, gameId) !== undefined;
 }
 
 /** A game's reading of a turn as several positions, if its turns have several actions. */

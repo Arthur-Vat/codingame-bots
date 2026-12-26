@@ -5,14 +5,13 @@ import { sessionOfModel } from './replay';
 import {
   exportName,
   formatDate,
-  lastFrame,
   NO_PLAYBACK,
   playbackFor,
   playbackInterval,
   playbackReducer,
   PLAYBACK_START,
   retime,
-  analysisKey,
+  playbackKey,
   analysisOfRecord,
   shownCursor,
   SPEEDS,
@@ -89,7 +88,6 @@ describe('analysisOfRecord', () => {
       winner: 1,
       end: { kind: 'invalid', seat: 0, reason: 'cell taken' },
     });
-    expect(lastFrame(model)).toBe(2);
   });
 
   it('keeps every turn when all of them replay, and never reads past the list', () => {
@@ -112,14 +110,6 @@ describe('analysisOfRecord', () => {
     expect(model.kind).toBe('arena');
     expect(model.id).toBe('uttt-1-abc');
     expect(model.source).toBe('Arena game (arena match)');
-    expect(model.saved).toBe(false);
-  });
-
-  it('shows a game played here as played here, not saved yet', () => {
-    const model = analysisOfRecord(view(), { kind: 'session', id: 'ab12' });
-    expect(model.kind).toBe('session');
-    expect(model.id).toBe('ab12');
-    expect(model.source).toBe('Played here');
     expect(model.saved).toBe(false);
   });
 
@@ -297,7 +287,7 @@ describe('playbackFor', () => {
     expect(playbackFor(NO_PLAYBACK, 'x', -3).state.cursor).toBe(0);
   });
 
-  it('plays from the last frame by starting over, as the analysis board does', () => {
+  it('plays from the last frame by starting over, as the replay does', () => {
     const atEnd = playbackFor(NO_PLAYBACK, 'x', 4).state;
     expect(playbackReducer(atEnd, { type: 'toggle', last: 4 })).toEqual({
       cursor: 0,
@@ -315,23 +305,23 @@ describe('shownCursor', () => {
   });
 });
 
-describe('analysisKey', () => {
+describe('playbackKey', () => {
   it('steps with the arrows, within the frames', () => {
-    expect(analysisKey('ArrowRight', 1, 5)).toBe(2);
-    expect(analysisKey('ArrowLeft', 1, 5)).toBe(0);
-    expect(analysisKey('ArrowLeft', 0, 5)).toBe(0);
-    expect(analysisKey('ArrowRight', 5, 5)).toBe(5);
+    expect(playbackKey('ArrowRight', 1, 5)).toBe(2);
+    expect(playbackKey('ArrowLeft', 1, 5)).toBe(0);
+    expect(playbackKey('ArrowLeft', 0, 5)).toBe(0);
+    expect(playbackKey('ArrowRight', 5, 5)).toBe(5);
   });
 
   it('jumps with Home and End', () => {
-    expect(analysisKey('Home', 3, 5)).toBe(0);
-    expect(analysisKey('End', 3, 5)).toBe(5);
+    expect(playbackKey('Home', 3, 5)).toBe(0);
+    expect(playbackKey('End', 3, 5)).toBe(5);
   });
 
   it('plays and pauses with Space, and ignores other keys', () => {
-    expect(analysisKey(' ', 3, 5)).toBe('toggle');
-    expect(analysisKey('a', 3, 5)).toBeUndefined();
-    expect(analysisKey('Enter', 3, 5)).toBeUndefined();
+    expect(playbackKey(' ', 3, 5)).toBe('toggle');
+    expect(playbackKey('a', 3, 5)).toBeUndefined();
+    expect(playbackKey('Enter', 3, 5)).toBeUndefined();
   });
 });
 
@@ -350,9 +340,6 @@ describe('formatDate and exportName', () => {
     expect(exportName(file)).toBe('sample.json');
     const named = analysisOfRecord(view(), { kind: 'file', id: 'f1', name: 'a.json' });
     expect(exportName(named)).toBe('a.json');
-    // A game played here is named as the Play tab names it: the game, the UTC day, the seed.
-    const played = analysisOfRecord(view(), { kind: 'session', id: 'ab12' });
-    expect(exportName(played, new Date('2026-10-12T10:00:00Z'))).toBe('uttt-2026-10-12-99.json');
   });
 });
 

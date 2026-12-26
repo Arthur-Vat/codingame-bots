@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  actionTextFor,
   emptyFrameFor,
-  hasActionTexts,
-  moveCellFor,
   ownEntry,
   renderers,
   resultDetailFor,
@@ -21,13 +18,10 @@ describe('the registry lookups', () => {
     expect(resultDetailFor('uttt', { nope: true })).toBeNull();
   });
 
-  it('find the entries of Ice and Fire, which has a board but no moves to read or write', () => {
+  it('find the entries of Ice and Fire, which has a board', () => {
     expect(renderers['ice-and-fire']).toBeTypeOf('function');
     expect(emptyFrameFor('ice-and-fire')).toBeTypeOf('object');
     expect(resultDetailFor('ice-and-fire', { nope: true })).toBeNull();
-    expect(moveCellFor('ice-and-fire', '1 2')).toBeNull();
-    expect(actionTextFor('ice-and-fire', { row: 1, col: 2 })).toBeNull();
-    expect(hasActionTexts('ice-and-fire')).toBe(false);
   });
 
   it("give each game its card picture, and an unknown game the first game's", () => {
@@ -42,42 +36,6 @@ describe('the registry lookups', () => {
       expect(emptyFrameFor(id), id).toBeUndefined();
       expect(resultDetailFor(id, {}), id).toBeNull();
     }
-  });
-
-  it('reads a move as its cell, and nothing else as one', () => {
-    expect(moveCellFor('uttt', '4 5')).toEqual({ key: '4,5', at: [4, 5] });
-    expect(moveCellFor('uttt', ' 0 8 ')).toEqual({ key: '0,8', at: [0, 8] });
-    for (const text of ['', '9 0', '4', '4 5 6', '4,5', 'a b', '-1 0']) {
-      expect(moveCellFor('uttt', text), text).toBeNull();
-    }
-    expect(moveCellFor('nope', '4 5')).toBeNull();
-    expect(moveCellFor('constructor', '4 5')).toBeNull();
-  });
-
-  it('writes an action of the renderer as its move, the inverse of reading a move as a cell', () => {
-    expect(actionTextFor('uttt', { row: 4, col: 5 })).toBe('4 5');
-    for (const text of ['0 0', '4 5', '8 8']) {
-      const at = moveCellFor('uttt', text)?.at;
-      expect(actionTextFor('uttt', { row: at?.[0], col: at?.[1] })).toBe(text);
-    }
-    for (const action of [
-      null,
-      undefined,
-      3,
-      'x',
-      {},
-      { row: 9, col: 0 },
-      { row: 0, col: -1 },
-      { row: 1.5, col: 0 },
-      { row: '1', col: 2 },
-    ]) {
-      expect(actionTextFor('uttt', action), JSON.stringify(action)).toBeNull();
-    }
-    expect(actionTextFor('nope', { row: 4, col: 5 })).toBeNull();
-    expect(actionTextFor('constructor', { row: 4, col: 5 })).toBeNull();
-    expect(hasActionTexts('uttt')).toBe(true);
-    expect(hasActionTexts('nope')).toBe(false);
-    expect(hasActionTexts('constructor')).toBe(false);
   });
 
   it('names the seats of Ice and Fire, and keeps X and O for the rest', () => {

@@ -1,8 +1,8 @@
-/* A stand-in for the analysis routes, for the tests of the live analysis and of the chart: it keeps
+/* A stand-in for the analysis routes, for the tests of the evaluation bar's analyses: it keeps
    the requests it got and the analyses it was told to stop, and answers with what a test sets. */
 
 import type { AnalysisReport, AnalysisRequest, AnalysisState } from './api';
-import type { EngineApi } from './liveAnalysis';
+import type { EngineApi } from './chanceAnalysis';
 
 type Body = AnalysisRequest & { game: string };
 

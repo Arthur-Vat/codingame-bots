@@ -1,11 +1,10 @@
-/* What the analysis board needs, as pure functions: the one model a saved game, an arena game, a
-   file and a game played here are turned into, and the timing and the stepping of the playback. */
+/* What looking back at a game needs, as pure functions: the one model a saved game, an arena game
+   and a file are turned into, and the timing and the stepping of the playback. */
 
 import type { Answer, GameRecord, RecordPlayer, RecordView, SessionResult } from './api';
-import { exportFileName } from './play';
 import type { AnalysisKind } from './route';
 
-/** One player of the game on the analysis board. */
+/** One player of a replayed game. */
 export interface AnalysisPlayer {
   name: string;
   kind: 'human' | 'bot';
@@ -23,10 +22,10 @@ export function endOf(model: AnalysisModel, detail: string): string {
   return model.hiddenTurns > 0 ? `${detail}, not shown` : detail;
 }
 
-/** A game on the analysis board, whatever it came from. */
+/** A replayed game, whatever it came from. */
 export interface AnalysisModel {
-  kind: AnalysisKind;
-  /** The saved game's id, the arena game's id, the id of the loaded file, or the session's id. */
+  kind: Exclude<AnalysisKind, 'session'>;
+  /** The saved game's id, the arena game's id or the id of the loaded file. */
   id: string;
   game: string;
   players: [AnalysisPlayer, AnalysisPlayer];
@@ -64,16 +63,14 @@ function recordPlayer(player: RecordPlayer): AnalysisPlayer {
 export type RecordOrigin =
   | { kind: 'saved'; id: string }
   | { kind: 'file'; id: string; name: string }
-  | { kind: 'arena'; id: string }
-  | { kind: 'session'; id: string };
+  | { kind: 'arena'; id: string };
 
 function sourceText(origin: RecordOrigin, record: GameRecord): string {
   if (origin.kind === 'file') return origin.name;
-  if (origin.kind === 'session') return 'Played here';
   return `${origin.kind === 'arena' ? 'Arena game' : 'Saved'} (${record.source})`;
 }
 
-/** The model of a record with its frames: a saved game, a game played here, or a file shown before it is saved. */
+/** The model of a record with its frames: a saved or arena game, or a file shown before it is saved. */
 export function analysisOfRecord(view: RecordView, origin: RecordOrigin): AnalysisModel {
   const record: GameRecord = view.record;
   const shown = Math.min(view.shown_turns, record.turns.length);
@@ -92,11 +89,6 @@ export function analysisOfRecord(view: RecordView, origin: RecordOrigin): Analys
     unixTime: record.unix_time,
     saved: origin.kind === 'saved',
   };
-}
-
-/** The last frame index of a model, or -1 without frames. */
-export function lastFrame(model: AnalysisModel): number {
-  return model.frames.length - 1;
 }
 
 /** How long the whole game lasts at 1×, in milliseconds. */
@@ -206,8 +198,8 @@ export function shownCursor(state: PlaybackState, last: number): number {
   return clamp(state.cursor, last);
 }
 
-/** What a key does with a game that is over or on the analysis board: a frame to go to, `'toggle'` for Space, or undefined. */
-export function analysisKey(
+/** What a key does with a game that is over: a frame to go to, `'toggle'` for Space, or undefined. */
+export function playbackKey(
   key: string,
   cursor: number,
   last: number,
@@ -238,11 +230,10 @@ export function formatDate(unixSeconds: number): string {
 }
 
 /**
- * The name a record is exported under: `uttt-1-ab…` for a saved or an arena game, the name the
- * Play tab uses (`now` dates it) for a game played here, else the file's own.
+ * The name a record is exported under: `uttt-1-ab…` for a saved or an arena game, else the file's
+ * own.
  */
-export function exportName(model: AnalysisModel, now: Date = new Date()): string {
+export function exportName(model: AnalysisModel): string {
   if (model.kind === 'saved' || model.kind === 'arena') return `${model.id}.json`;
-  if (model.kind === 'session') return exportFileName(model.game, model.seed, now);
   return model.source.toLowerCase().endsWith('.json') ? model.source : `${model.source}.json`;
 }
