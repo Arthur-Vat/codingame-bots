@@ -8,7 +8,7 @@ fn plan(state: &State, searched: bool) -> Plan {
         end: state.clone(),
         first: None,
         own: searched.then(Vec::new),
-        whole: searched,
+        tried: 0,
     }
 }
 
@@ -55,9 +55,9 @@ fn the_replies_left_out_seldom_change_the_worst() {
                     apply_all(&mut next, action.commands()).then_some(next)
                 })
                 .collect();
-            let mut memory = search.answers(&root, &[], None).0;
+            let mut memory = search.answers(&root, &[]);
             for end in ends.iter().step_by(10) {
-                memory.extend(search.answers(end, &[], None).0);
+                memory.extend(search.answers(end, &[]));
             }
             memory.truncate(MEMORY_CAP);
             search.score(&root, &memory, i64::MIN, None);
@@ -89,33 +89,33 @@ fn the_replies_left_out_seldom_change_the_worst() {
     assert!(4 * fewer > replies, "{fewer} of {replies} left out");
 }
 
-/// A search of replies that stops early has found one that leaves the plan no
-/// better than the bar, and most stop when the bar is the plan's own score.
+/// Looking further for replies to the best plan only ever lowers the plans, ends
+/// on its own, and says yes when the best plan fell.
 #[test]
-fn a_search_of_replies_stops_at_one_that_refutes_the_plan() {
-    let (mut searched, mut stopped) = (0, 0);
-    for seed in 0..4 {
+fn deeper_replies_lower_the_best_plan() {
+    let (mut positions_seen, mut fell) = (0, 0);
+    for seed in 0..6 {
         for root in positions(seed, &[12, 20, 28]) {
             let limit = Limit {
                 soft: None,
                 hard: None,
                 max_evals: u64::MAX,
             };
-            let search = Search::new(root.to_act(), false, limit);
-            let worst = |replies: &[Reply]| search.rate(&root, replies, i64::MIN, None);
-            let (all, whole) = search.answers(&root, &[], None);
-            assert!(whole, "no bar stops a search");
-            if all.is_empty() {
-                continue;
-            }
-            for bar in [worst(&all), worst(&all) - 50] {
-                let (found, whole) = search.answers(&root, &all, Some(bar));
-                assert!(whole || worst(&found) <= bar, "seed {seed}: above {bar}");
-                searched += 1;
-                stopped += usize::from(!whole);
-            }
+            let mut search = Search::new(root.to_act(), false, limit);
+            let mut plans = vec![search.climb(&root, &[], &[], true), plan(&root, false)];
+            let mut memory = search.answers(&plans[0].end, &[]);
+            let before = search.best(&plans, &memory).unwrap().0;
+            let yes = search.deepen(&mut plans, &mut memory);
+            let after = search.best(&plans, &memory).unwrap().0;
+            assert!(after <= before, "seed {seed}: {before} then {after}");
+            assert!(!yes || after < before, "seed {seed}: {before} then {after}");
+            assert!(memory.len() <= MEMORY_CAP);
+            positions_seen += 1;
+            fell += usize::from(yes);
         }
     }
-    assert!(3 * stopped > searched, "{stopped} of {searched}");
-    assert!(stopped < searched, "{stopped} of {searched}");
+    assert!(
+        fell > 0 && fell < positions_seen,
+        "{fell} of {positions_seen}"
+    );
 }

@@ -288,12 +288,14 @@ fn a_search_with_more_room_climbs_again_with_a_memory() {
 fn a_search_that_learns_nothing_new_climbs_from_other_first_actions() {
     // E014: once the memory stops growing, each climb is barred from the
     // first actions of the plans found before, so with room enough the
-    // search goes on to its most climbs (it stopped before E014), and the
+    // search goes on (it stopped before E014) to the 56 climbs that were its
+    // most before E224 and beyond, until no first action is left, and the
     // later climbs find other plans. The position is seed 2's (seed 3's
     // until E023, whose evaluation ends a climb there on an empty plan).
     let state = &positions(2, &[30])[1];
     let thought = think(state, evals(1_000_000));
-    assert_eq!(thought.climbs, crate::search::MAX_CLIMBS);
+    assert!(thought.climbs >= 56, "{} climbs", thought.climbs);
+    assert!(thought.climbs <= crate::search::MAX_CLIMBS);
     assert!(thought.plans > 8, "{} plans", thought.plans);
     assert!(thought.memory <= crate::search::MEMORY_CAP);
     let mut scratch = state.clone();
