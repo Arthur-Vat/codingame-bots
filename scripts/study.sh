@@ -65,7 +65,7 @@
 #           what to train: `runs=ID[,ID...]`, the runs of `playouts` to learn
 #           from, then flags of `ice-and-fire-trainer fit`: --units, --steps,
 #           --batch, --rate, --last-rate, --mean, --decay, --seed, --both,
-#           --squared, --land, --thin, --init NET and --teach NET[,NET...], alone or
+#           --squared, --no-cuts, --land, --thin, --init NET and --teach NET[,NET...], alone or
 #           with --beside, --leaves and --apart, where NET is RUN/SHARD, a network of an
 #           earlier `fit`, read from its branch claude/study/RUN. Writes the
 #           network too, STUDY-SHARD.net. Needs GH_TOKEN (permission actions:
@@ -266,7 +266,7 @@ fit_line() {
     case "$flag" in
     --units) [[ $value =~ ^(64|128|256|512|1024)$ ]] || die "$at: --units must be 64, 128, 256, 512 or 1024" ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
-    --squared | --both) [[ $value =~ ^(true|false)$ ]] || die "$at: $flag must be true or false" ;;
+    --squared | --both | --no-cuts) [[ $value =~ ^(true|false)$ ]] || die "$at: $flag must be true or false" ;;
     --beside | --decay | --land | --leaves | --apart | --thin) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
     --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
     --init)
