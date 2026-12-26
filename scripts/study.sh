@@ -67,7 +67,8 @@
 #           --batch, --rate, --last-rate, --mean, --decay, --seed, --both,
 #           --squared, --no-cuts, --land, --thin, --init NET and --teach NET[,NET...], alone or
 #           with --beside, --leaves and --apart, where NET is RUN/SHARD, a network of an
-#           earlier `fit`, read from its branch claude/study/RUN. Writes the
+#           earlier `fit`, read from its branch claude/study/RUN, which exists
+#           once all of that run's shards have ended. Writes the
 #           network too, STUDY-SHARD.net. Needs GH_TOKEN (permission actions:
 #           read) and GITHUB_REPOSITORY for the positions.
 #

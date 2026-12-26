@@ -231,7 +231,7 @@ Line 2 of `e225-games.txt` (**g2**: 256 units that see both sides, on the 28 mil
 Alone it judges as bf0 does, but the two do not make the same mistakes. Two ways to use that:
 
 - **Both in the bot,** the second asked only when the small one and the first do not settle the score (**two4**, 97,506 characters, within the limit): 21% more time at equal tries.
-- **One taught by the mean of these five** (`e225-taught.txt`, run 51928731743): 256 units that see both sides, from nothing with the results' share at 3 or at 9, or going on from g2 for 40,000 steps. E224 found that taught networks of one side stop short of their teachers; none that sees both sides was taught to the end.
+- **One taught by the mean of these five** (`e225-taught.txt`): 256 units that see both sides, from nothing with the results' share at 3 or at 9, or going on from g2 for 40,000 steps. E224 found that taught networks of one side stop short of their teachers; none that sees both sides was taught to the end.
 
 ## Games of its own bot
 
