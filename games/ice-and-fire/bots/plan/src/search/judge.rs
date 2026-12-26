@@ -4,18 +4,24 @@
 //!
 //! A plan's score for the final choice is `Search::final_score`: the worst
 //! evaluation over the search's memory of replies and the plan's own replies
-//! (E027). The plan the search chose gets that score as it stands. A played
-//! plan is scored as a candidate would be: its commands applied in order
-//! (those the rules accept) to the root, the opponent's replies to its end
-//! state searched (`Search::answers`, which has no deadline here), and the
-//! score taken against the final memory and those replies.
+//! (E027). In the search that score is made of what came before it: a first
+//! network's guess may stand for the evaluation of a reply far from the worst,
+//! and the guesses change with the positions seen, so that the replies found
+//! for the same plan can differ and its score by a few points (E225). The two
+//! plans compared here, the one the search chose and the played one, are
+//! therefore judged in the same way ([`Replies`]): from no position seen, the
+//! opponent's replies to the plan's end state are searched
+//! (`Search::answers`, which has no deadline here), and every network is asked
+//! for the score against the final memory and those replies. The played plan is
+//! its commands applied in order (those the rules accept) to the root.
 
 use std::cell::RefCell;
 
-use ice_and_fire_engine::{Command, State};
+use ice_and_fire_engine::{Command, Outcome, State};
+use ice_and_fire_tactics::eval::WIN;
 
 use super::{Plan, Reply, Search};
-use crate::net::score;
+use crate::net;
 
 thread_local! {
     /// The plan to score on this thread's next search, if any.
@@ -53,40 +59,59 @@ pub fn take() -> Option<Judged> {
     JUDGED.with(|j| j.borrow_mut().take())
 }
 
-/// Called by `think` at the final choice: `best` is the chosen plan's score
-/// and index.
-pub(super) fn observe(search: &Search, root: &State, memory: &[Reply], best: Option<(i64, usize)>) {
-    let Some((ours, _)) = best else {
+/// What the opponent may answer to a plan, each reply once, with the evaluation
+/// after it, and the plan's score: the worst of them, and the credit for the
+/// prey it removed.
+struct Replies {
+    modeled: Vec<(Vec<Command>, i64)>,
+    score: i64,
+}
+
+impl Replies {
+    /// Those to the plan whose state is `end`, which depend on `end` and
+    /// `memory` alone.
+    fn to(search: &Search, end: &State, memory: &[Reply]) -> Replies {
+        net::start();
+        let own = search.answers(end, memory);
+        let turn = super::after_turn(end);
+        let mut modeled: Vec<(Vec<Command>, i64)> = Vec::new();
+        if memory.is_empty() {
+            modeled.push((Vec::new(), net::score(&turn, search.me)));
+        }
+        for reply in memory.iter().chain(&own) {
+            if modeled.iter().any(|(known, _)| *known == reply.commands) {
+                continue;
+            }
+            let after = super::then_reply(&turn, &reply.commands);
+            modeled.push((reply.commands.clone(), net::score(&after, search.me)));
+        }
+        let worst = modeled.iter().map(|&(_, score)| score).min();
+        let score = if end.outcome() == Some(Outcome::Win(search.me)) {
+            WIN
+        } else {
+            (worst.unwrap_or(i64::MAX)).saturating_add(search.credit(end))
+        };
+        Replies { modeled, score }
+    }
+}
+
+/// Called by `think` at the final choice: `best` is the chosen plan.
+pub(super) fn observe(search: &Search, root: &State, memory: &[Reply], best: Option<&Plan>) {
+    let Some(best) = best else {
         return;
     };
+    let ours = Replies::to(search, &best.end, memory).score;
     let mut played_end = None;
     let mut modeled = Vec::new();
     let played = PLAYED.with(|p| p.borrow().clone()).map(|commands| {
         let mut end = root.clone();
-        let accepted: Vec<Command> = commands.into_iter().filter(|&c| end.apply(c)).collect();
-        let own = search.answers(&end, memory);
-        // What `final_score` takes the minimum of: with an empty memory,
-        // `rate` scores the end of our turn with no reply; then each reply
-        // of the memory and of the plan's own, counted once.
-        if memory.is_empty() {
-            modeled.push((Vec::new(), score(&super::after_turn(&end), search.me)));
+        for command in commands {
+            end.apply(command);
         }
-        for reply in memory.iter().chain(own.iter()) {
-            if modeled.iter().any(|(c, _)| *c == reply.commands) {
-                continue;
-            }
-            let damage = score(&super::after_reply(&end, &reply.commands), search.me);
-            modeled.push((reply.commands.clone(), damage));
-        }
-        played_end = Some(end.clone());
-        let plan = Plan {
-            commands: accepted,
-            end,
-            first: None,
-            own: Some(own),
-            tried: (0, 0),
-        };
-        search.final_score(&plan, memory)
+        let replies = Replies::to(search, &end, memory);
+        modeled = replies.modeled;
+        played_end = Some(end);
+        replies.score
     });
     JUDGED.with(|j| {
         *j.borrow_mut() = Some(Judged {

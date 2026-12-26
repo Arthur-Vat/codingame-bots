@@ -156,3 +156,55 @@ fn a_beam_finds_plans_that_the_climb_misses() {
     }
     assert!(better > worse, "{better} better, {worse} worse of {seen}");
 }
+
+/// A mended plan plays by the rules to the end it gives, begins with the rest
+/// of the best plan, does not only put back what was taken out, and is no
+/// worse than that rest; each command is taken out once.
+#[test]
+fn a_mended_plan_goes_on_from_the_rest_of_the_best() {
+    let (mut mended, mut longer) = (0, 0);
+    for seed in 0..4 {
+        for root in positions(seed, &[12, 20, 28]) {
+            let limit = Limit {
+                soft: None,
+                hard: None,
+                max_evals: u64::MAX,
+            };
+            let mut search = Search::new(root.to_act(), false, limit);
+            let plans = vec![search.climb(&root, &[], &[], true)];
+            let memory = search.answers(&plans[0].end, &[]);
+            let old = plans[0].commands.clone();
+            let mut place = (0, 0);
+            for at in 0..old.len() {
+                let Some(plan) = search.mended(&root, &plans, &memory, &mut place) else {
+                    continue;
+                };
+                let (mut rest, mut kept) = (root.clone(), Vec::new());
+                for (index, &command) in old.iter().enumerate() {
+                    if index != at && rest.apply(command) {
+                        kept.push(command);
+                    }
+                }
+                assert!(plan.commands.starts_with(&kept), "seed {seed}");
+                assert_ne!(plan.commands[kept.len()..], old[at..=at], "seed {seed}");
+                let mut end = root.clone();
+                assert!(apply_all(&mut end, &plan.commands), "seed {seed}");
+                let words = |state: &State| eval_words(state, root.to_act());
+                assert_eq!(words(&end), words(&plan.end), "seed {seed}");
+                let of = |state: &State| {
+                    let turn = after_turn(state);
+                    let after = memory
+                        .iter()
+                        .map(|reply| then_reply(&turn, &reply.commands));
+                    after.map(|state| search.value(&state)).min().unwrap() + search.credit(state)
+                };
+                // The scores that the beam compares leave a few points out.
+                assert!(of(&plan.end) >= of(&rest) - 10, "seed {seed}");
+                mended += 1;
+                longer += usize::from(plan.commands.len() > kept.len());
+            }
+            assert!(search.mended(&root, &plans, &memory, &mut place).is_none());
+        }
+    }
+    assert!(mended > 50 && longer > mended / 2, "{longer} of {mended}");
+}

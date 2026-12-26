@@ -1549,7 +1549,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     // After the short games, whose searches observe theirs first: the
     // turn's own search is the one recorded.
     #[cfg(feature = "analysis")]
-    judge::observe(&search, state, &memory, best);
+    judge::observe(&search, state, &memory, best.map(|b| &plans[b.1]));
     thought.score = best.map(|(score, _)| score);
     if let Some((_, index)) = best {
         // Each command is checked once more, in order, on a scratch copy.
