@@ -367,15 +367,29 @@ type Changes = [[(u8, u8); PLANES * CELLS]; 2];
 /// last for the others.
 const PLACES: usize = MEMORY_CAP + 1;
 
+/// The networks: the wide one, then the others.
+type Nets = (
+    Net<WIDE, { VIEWS[0] }, { KEPT[0] }>,
+    [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS],
+);
+
+/// The last game turn that the second set of networks scores: they went on
+/// learning from the first 9 turns alone (E224).
+const EARLY: u32 = 8;
+
 /// The slots of [`SCORES`], a power of two.
 const SLOTS: usize = 1 << 14;
 
 thread_local! {
-    static NET: (Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
+    /// The networks of the turns after [`EARLY`], then those until it.
+    static NET: [Nets; 2] = {
         let mut reader = packed();
-        (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
+        std::array::from_fn(|_| {
+            let wide = Net::new(&mut reader);
+            (wide, std::array::from_fn(|_| Net::new(&mut reader)))
+        })
     };
-    static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);
+    static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 4 * PLACES]);
     static CHANGES: RefCell<Changes> = RefCell::new([[(0, 0); PLANES * CELLS]; 2]);
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
     /// Scores by the [`mark`] of the position, one entry a slot, and whether
@@ -732,9 +746,11 @@ fn points(
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
     let points = |output: f32| (output * POINTS) as i64;
     let ask = |lasts: &RefCell<Vec<Lasts>>, changes: &RefCell<Changes>| {
-        let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
+        let early = usize::from(state.game_turn() <= EARLY);
+        let last = &mut lasts.borrow_mut()[4 * PLACE.with(Cell::get) + 2 * early + me];
         let changes = &mut *changes.borrow_mut();
-        NET.with(|(wide, nets)| {
+        NET.with(|sets| {
+            let (wide, nets) = &sets[early];
             let mut sum = 0.0;
             // The mean of the networks asked so far, after each.
             let mut means = [0.0; NETS];
