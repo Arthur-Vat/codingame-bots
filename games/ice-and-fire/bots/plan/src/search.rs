@@ -915,6 +915,8 @@ impl Search {
                 best = (value, index);
             }
         }
+        let [_, ours] = found;
+        NEXT.with(|next| *next.borrow_mut() = ours);
         Some(best.1)
     }
 }
@@ -983,12 +985,34 @@ fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
     memory.iter().map(|r| &r.commands).ne(&before)
 }
 
+thread_local! {
+    /// Where the short games of the turn before started their searches of
+    /// this turn, and what they found.
+    static NEXT: std::cell::RefCell<Vec<(State, Start)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Whether a turn's search starts from the plan of the turn before too, or
+/// from its replies alone.
+const NEXT_PLAN: bool = false;
+
 /// The commands to play in `state` for the player to act, within `limit`.
 pub fn think(state: &State, limit: Limit) -> Thought {
     net::start();
     RATINGS.with(|ratings| ratings.borrow_mut().fill((0, 0, false)));
     SEARCHES.with(|searches| searches.set(0));
-    think_in(state, limit, true, &mut Start::default())
+    let known = NEXT.with(|next| std::mem::take(&mut *next.borrow_mut()));
+    let mut start = known
+        .into_iter()
+        .filter(|(from, _)| {
+            from.to_act() == state.to_act() && from.game_turn() == state.game_turn()
+        })
+        .min_by_key(|(from, _)| apart(from, state))
+        .map(|(_, start)| start)
+        .unwrap_or_default();
+    if !NEXT_PLAN {
+        start.commands.clear();
+    }
+    think_in(state, limit, true, &mut start)
 }
 
 /// [`think`]; `play` is false in the searches of its short games
