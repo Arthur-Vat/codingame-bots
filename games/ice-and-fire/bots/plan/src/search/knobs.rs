@@ -23,7 +23,7 @@ pub const ALL: [(&str, &[i64]); 9] = [
     ("full_every", &[0, 8, 4]),
     ("hint_last", &[0, 1]),
     ("width", &[2, 1]),
-    ("beam_skip", &[100000, 100, 30]),
+    ("beam_skip", &[1000000000000000, 100, 30]),
     ("mend_order", &[0, 1]),
 ];
 
