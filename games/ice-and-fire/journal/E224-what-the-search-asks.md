@@ -16,6 +16,18 @@ decision: pending
 cg_rank: not reported
 ---
 
+## In short
+
+- **The bot: y2.** *Short games choose the plan:* the three best plans are each followed by a search of the opponent's turn, then one of ours, for up to two rounds, in 32% of the time. *Two networks,* sm128 (128 units, 48 of its 64 pairs) asked first, then bf0 (256 units that see both sides, 96 of its 128 pairs), both in whole numbers.
+- **How these were trained:** the first lines of `games/ice-and-fire/trainer/batches/e224-small.txt` (sm128, run 51860111684, 20 million positions: its newer games were left out by mistake, as in E223) and of `e223-twins18.txt` (bf0, run 51816388365, 44 million).
+- **What gained,** each over v052: the wide network that sees both sides (+11), the short games (+38), the small first network (to about +48), less time for the same search (to about +72), then the worst known reply first, the best plan attacked in the time left and three settings (to +94).
+- **What did not gain:** anything that tells results better but was not made for the search (leaves, a second output in place of the hand-made formula, the best cut to come, networks for the first turns); other ways to climb; the time planned from the position; fewer replies searched.
+- **On method:** settings all drawn at random in 75,000 games tell gains of 5 to 10 Elo apart, some 20 settings at a time; a screening tells one or two bots apart at that cost.
+
+*Read below in order of time:* each section says what was known then.
+
+## What was known
+
 E223 ended with a bot limited by how it judges turns: ten times the time brings it 30 Elo, and a far wider search rarely finds a better turn. So this entry works on what the networks learn first, then on the settings of the search.
 
 Errors are those of E223: on pairs of plans of one turn, sets n0 and n40, lower is better. The large network of v052, q53: 0.4501, 0.4511.
@@ -672,6 +684,15 @@ The search of the opponent's replies to each new plan takes 40% of the time: its
 A refuted plan still teaches replies, which is worth more than the time it takes. The attack lowers the best plan only 0.2 times a turn at most, and is the largest gain of the search since the short games: when the plan about to be played has an answer not seen, finding it counts. So the worst known reply comes first, nothing stops the search of the replies, and the best plan is attacked, with up to 120 climbs (y1).
 
 An earlier study (run 51892864549, 27,644 games, each ± 6 to 7) found nothing sure: a stop at a refutation +3.1, at 15 points less +6.3, after the cuts +5.1; our climbs mend two times in three +0.6, three in four +1.9; cuts of at most 5 trainings -1.6, of 4 -0.2; the opponent's last pass without the actions below -20 +3.0, below -80 +1.0; the wide network asked in the opponent's searches only when the small one is at the bounds -7.2, never -2.2.
+
+**Played** (run 51900582421, 5,000 pairs each over v052; timeouts: 2 of y1, 1 of v052 against y2):
+
+| Bot | What it is | Elo over v052 [95%] |
+|---|---|---|
+| **y2** | y1, the plan's own score at 75%, the opponent's search at 50%, near ties within 12 points | **+93.6 [+86.8, +100.5]** |
+| y1 | b2, the worst known reply first, the best plan attacked, 120 climbs | +80.3 [+73.5, +87.1] |
+
+y1 gains 7 over b2, less than the 18 of the study. y2 is ahead of it by 13, about what the three settings gained in "The settings again" (4.6, 4.1 and 3.6). y2 is the bot.
 
 ## The losses of v052 on CodinGame
 
