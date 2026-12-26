@@ -451,6 +451,25 @@ Counted over 24 games at 600 climbs a turn, of the large network's 590,000 answe
 
 The bots first made for it, on c2 and s32, gave way to these when s28 came out ahead. They play v053, 4,000 pairs each: **s8c** (s28 with c2's large network), **s8a** (s28, no limit), **s8b** (both) and **s8u** (s8a with `UNSURE` at 4).
 
+| Bot | Large network | Guesses in the opponent's climbs | Elo over v053, 4,000 pairs [95%] (run 51958390992) |
+|---|---|---|---|
+| *s28* | *tau2* | *no* | *+58.2 [+51.6, +64.8], 5,000 pairs* |
+| s8a | tau2 | yes | +52.6 [+45.2, +60.2] |
+| s8u | tau2 | yes, `UNSURE` 4 | +52.1 [+44.6, +59.5] |
+| s8c | c2's | no | +48.3 [+41.0, +55.8] |
+| s8b | c2's | yes | +43.5 [+36.1, +50.9] |
+
+- **The guesses do not pay for the replies they miss:** -5.6 with tau2 and -4.8 with c2's large network, -5 ± 7 in all, though the bot has 5.5% more tries. Dropped.
+- **tau2 goes better with the new small network** than c2's large one: +10 and +9, 9.5 ± 7 in all. With o2 the two were level.
+- **The wider margin changes nothing** that shows. 2.6 stays.
+
+s28 stays the branch's bot. All of these bots share its small network, and their mean, near +51, says that s28's own +58 may be partly luck.
+
+## A third generation of games
+
+s28 plays 40 parts of 20 minutes against itself (seed 227, branch `claude/ice-and-fire-e225-playouts3`, 8 machines), as g1o did for the second.
+
+
 ## The large network cut, then trained on
 
 The bot keeps 96 of the large network's 128 pairs, the others' weights shared out by least squares. `--keep` of the trainer cuts first and trains on, so that the pairs left make up for the others. `e225-cut.txt` and `e225-cut2.txt` go on from c2's large network for 30,000 steps on the 80 newest parts: 64 pairs with and without teachers (itself, tau2 and g2), 48 and 96 with them.
