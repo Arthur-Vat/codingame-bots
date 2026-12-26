@@ -84,7 +84,7 @@ pub(super) fn observe(search: &Search, root: &State, memory: &[Reply], best: Opt
             end,
             first: None,
             own: Some(own),
-            tried: 0,
+            tried: (0, 0),
         };
         search.final_score(&plan, memory)
     });
