@@ -8,8 +8,8 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 2. `session::play` reads the input as it is, unchecked (`State::trusted`), and calls `search::think_from`, with what the last turn's short games found (`Next`).
 3. `think_from` is `think_in` with the short games (step 7), started from the nearest of the last turn's; their own searches run `think_in` without them.
 4. `think_in` returns a `lethal` move or chain if there is one.
-5. Else it loops, from the first turn on (a planned opening played the first turns up to v049, E221), over `Search::climb`, or `Search::forced` once no first action is left. A climb takes its actions from `actions::generate`, adds `blockers`, and tries them in `Search::pass`, which scores with `Search::score`, `rate` and `value` (`net::score`).
-6. After a climb, `Search::answers` gets the opponent's replies (`Search::replies`: `chain_to`, `cuts::cuts`, and climbs from its seat), and `remember` keeps them. Once no forced first action is left, `Search::deepen` looks for a worse reply to the best plan, and the climbs start over if it finds one (E224).
+5. Else it loops, from the first turn on (a planned opening played the first turns up to v049, E221), over `Search::climb`, or `Search::forced` once no first action is left. After two climbs, one `Search::beam` takes a climb's place: it keeps the two best partial plans at each step (`BEAM`, E225). A climb takes its actions from `actions::generate`, adds `blockers`, and tries them in `Search::pass`, which scores with `Search::score`, `rate` and `value` (`net::score`).
+6. After a climb, `Search::answers` gets the opponent's replies (`Search::replies`: `chain_to`, `cuts::cuts`, and climbs from its seat), and `remember` keeps them. Once no forced first action is left, `Search::deepen` looks for a worse reply to the best plan, and the climbs start over if it finds one (E224). Every `MEND_EVERY` climbs, `Search::mended` takes one command out of the best plan and lets a beam go on from the rest.
 7. The plan is chosen by `Search::final_score`; its replies are searched if they were not; `Search::near_tie` breaks near ties. Then `Search::play_on` compares that choice with the best other plans (`compared`) by a short game from each: the opponent's turn, then ours, each found by `think_in` (E224). The climbs stop early enough to leave these games `PLAY_SHARE` of the turn.
 8. The chosen commands are applied again on a copy of the state, and `session::play` prints them with `answer_line` and a debug line on stderr.
 
@@ -19,14 +19,14 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 | --- | --- |
 | `main.rs` | `main`, `limit`, the time budgets (`BUDGET_MS`, `FIRST_BUDGET_MS`, `SOFT_SHARE`, `THINK_SCALE`) |
 | `session.rs` | `play`: the loop over turns |
-| `search.rs` | `think_from`, `think_in`, `lethal`; `Search` with `climb`, `pass`, `replies`, `answers`, `deepen`, `final_score`, `near_tie`, `play_on`; `Limit`, `Thought`, `Plan`, `Reply`, `Start`, `Next`; `compared`, `remember`; the search's constants |
+| `search.rs` | `think_from`, `think_in`, `lethal`; `Search` with `climb`, `beam`, `mended`, `pass`, `replies`, `answers`, `deepen`, `probed`, `final_score`, `near_tie`, `play_on`; `Limit`, `Thought`, `Plan`, `Reply`, `Start`, `Next`; `compared`, `remember`; the search's constants |
 | `search/judge.rs` | `Judged`, `set_played`, `take`, `observe`: how the search scores a plan it did not find (analysis builds only) |
 | `search/playouts.rs` | `run`: positions of the bot's own games, for the training ([guide](../../guides/training.md)); `see` and `offer` take them from the search (analysis builds only) |
 | `actions.rs` | `Action`, `generate`: the moves, trainings, buildings and macro actions |
 | `cuts.rs` | `cuts`: `ice_and_fire_tactics::cut::cuts` behind a cache keyed by what its answer reads (E224) |
 | `eval.rs` | `eval_beside`, the hand-made evaluation added to the networks' score; `WEIGHTS`, `TERMS`; `eval_words`, a position's key; its terms, such as `threat_points`, `stuck`, `wall`, `front_threes`, `goal`; `reach`, `exposed`, `threatened`, `exposed_cut` |
 | `eval/whole.rs` | `eval`, `eval_with`: the hand-made evaluation as a whole, with the terms that earned nothing beside the networks, such as `shape`, `idle`, `mines`, `cut_threat`, `kill_threat` (analysis builds only) |
-| `net.rs` | `score`, the learned evaluation that scores the search's leaves (E218): `planes` and `globals` (what the networks read), `Net` (the layers of one), `Last`, `Lasts` and `follow` (the sums kept from one leaf to the next), `score_between` (the mean of the networks, or the first one's guess when it settles the comparison: `SURE`), `load`, `start` |
+| `net.rs` | `score`, the learned evaluation that scores the search's leaves (E218): `planes` and `globals` (what the networks read), `Net` (the layers of one), `Last`, `Lasts` and `follow` (the sums kept from one leaf to the next), `score_between` (the mean of the networks, the large one counting twice: `BESIDE`; or the first one's guess when it settles the comparison: `trust` and `settles`), `load`, `start` |
 | `net/known.rs` | `known`: what the training must know of a position besides its state (analysis builds only) |
 | `net/weights.rs` | `WEIGHTS`, packed; written by `ice-and-fire-trainer pack`, never by hand |
 | `strategy.rs` | declares the three below: what the sides may fight for (analysis builds only) |
@@ -47,7 +47,7 @@ The search uses `actions`, `cuts` and `net`; `net` uses the key, the cut count a
 | What the network reads | `planes` or `globals` in `net.rs`, and the same in [`inputs.rs`](../../trainer/src/inputs.rs), then a [new fit](../../guides/training.md): the weights hold for one set of inputs only. An input that reads something new of the position adds it to `eval::eval_words`, or the cache returns stale values. |
 | A term of the hand-made evaluation | `eval.rs`: its function and constants, its line in `terms`; then `analysis/terms.rs` (`raw`, `fixed`, `NAMES`) and `analysis/explain.rs` (`terms`, which does not list every term). The basic terms (gold, income, cells, units, towers, pressure) are computed in `ice_and_fire_tactics::eval` (`side_parts_with`, `pressure`) and only weighed in `eval.rs`. A new weighted term also changes `TERMS` and `WEIGHTS`. A term that reads something new adds it to `eval_words`, or the cache returns stale values. |
 | The root's candidate actions | `actions::generate`, and `ROOT_CUTS` and `blockers` in `search.rs` |
-| The opponent's reply search | `Search::replies`, `answers`, `remember`; `MEMORY_CAP`, `REPLY_*` |
+| The opponent's reply search | `Search::replies`, `answers`, `deepen`, `probed`, `remember`; `MEMORY_CAP`, `REPLY_*` |
 | Which plan is played | `Search::final_score`, `near_tie` (`NEAR_TIE`), `play_on` (`PLAYED`, `PLAY_WEIGHTS`), `PREY_SHARE` |
 | Time limits | `main.rs`: `BUDGET_MS`, `SOFT_SHARE`, `limit`; `search.rs`: `PLAY_SHARE`, `PLAY_MARGIN_US`, `CLIMB_SHARE`, `MAX_CLIMBS` |
 | Constants and switches | each next to its code, with a comment on the experiment that set it |

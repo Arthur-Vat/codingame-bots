@@ -143,15 +143,43 @@ fn a_score_out_of_its_bounds_may_be_one_networks() {
             forget();
             let (value, _) = score_between(&state, 0, low, high);
             alone += usize::from(value != whole);
-            let (low, high) = (
-                low.saturating_sub(SURE[NETS - 1]),
-                high.saturating_add(SURE[NETS - 1]),
-            );
+            // Nothing was asked before: the margin of a first guess, which
+            // follows the turn since E225, 20 points at every turn before.
+            let blank = [Bits::EMPTY; PLANES];
+            let (_, sure) = trust(&Lasts::NONE, &blank, 0, state.game_turn() as f32);
+            assert!(sure >= 11);
+            let (low, high) = (low.saturating_sub(sure), high.saturating_add(sure));
             assert!(value == whole || value <= low || value >= high);
             assert_eq!(score(&state, 0), whole);
         }
     }
     assert!(alone > 100, "{alone}");
+}
+
+/// The margins of a guess, in points: without a gap kept, with one and the
+/// cells that changed hands since, and for a guess kept from other bounds.
+#[test]
+fn a_guess_is_trusted_by_what_changed() {
+    let mut last = Lasts::NONE;
+    let changed = |cells: usize| {
+        let mut planes = [Bits::EMPTY; PLANES];
+        (Bits::ALL.iter().take(cells)).for_each(|cell| planes[1].set(cell));
+        planes
+    };
+    // No gap: the turn alone.
+    assert_eq!(trust(&last, &changed(0), 0, 4.0), (0.0, 18));
+    assert_eq!(trust(&last, &changed(9), 0, 10.0), (0.0, 27));
+    assert_eq!(trust(&last, &changed(0), 0, 20.0), (0.0, 41));
+    // A gap: less of it, and a wider margin, the more cells changed.
+    last.gaps[0] = 0.1;
+    assert_eq!(trust(&last, &changed(0), 0, 20.0), (1.0, 5));
+    assert_eq!(trust(&last, &changed(10), 0, 20.0).0, 0.5);
+    assert_eq!(trust(&last, &changed(4), 0, 10.0).1, 15);
+    assert_eq!(trust(&last, &changed(25), 0, 20.0).1, 57);
+    // Kept: the turn and a 32nd of the guess, at most 40.
+    assert!(settles(320, i64::MIN, 300, 10) && !settles(318, i64::MIN, 300, 10));
+    assert!(settles(-320, -300, i64::MAX, 10) && !settles(-318, -300, i64::MAX, 10));
+    assert!(settles(900, i64::MIN, 860, 30) && !settles(900, i64::MIN, 861, 30));
 }
 
 #[test]

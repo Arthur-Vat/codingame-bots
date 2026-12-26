@@ -203,3 +203,30 @@ fn units_that_say_the_same_are_kept_once() {
     assert!(kept.contains(&one) != kept.contains(&gone));
     assert!(blur(&net, &pruned, &records) < 0.01);
 }
+
+/// A pair of the second layer that hardly counts is left out, and the output
+/// keeps its mean; one that counts stays.
+#[test]
+fn outputs_that_count_for_nothing_are_left_out() {
+    let records = samples::records(200, 19);
+    let mut net = Weights::random(64, 20, BOTH);
+    let shape = Shape::of(PAIRS * 2, BOTH);
+    let out = &mut net.values[shape.out..shape.bias];
+    out.iter_mut().for_each(|x| *x = 1.0);
+    (out[2], out[5], out[7]) = (0.019, -0.019, 0.021);
+    let mut left = net.clone();
+    drop_weak(&mut left, &records);
+    let out = &left.values[shape.out..shape.bias];
+    assert_eq!((out[2], out[5], out[7]), (0.0, 0.0, 0.021));
+    assert_eq!(out.iter().filter(|&&x| x == 0.0).count(), 2);
+    let open: Vec<_> = records.iter().filter(|record| !record.decided()).collect();
+    let mean = |net: &Weights| {
+        open.iter().map(|record| net.output(record)).sum::<f32>() / open.len() as f32
+    };
+    assert!((mean(&net) - mean(&left)).abs() < 1e-4);
+    // Closer than with these weights at 0 alone.
+    let mut cut = left.clone();
+    cut.values[shape.bias..shape.decided].copy_from_slice(&net.values[shape.bias..shape.decided]);
+    let (kept, cut) = (blur(&net, &left, &records), blur(&net, &cut, &records));
+    assert!(kept < cut, "{kept} {cut}");
+}

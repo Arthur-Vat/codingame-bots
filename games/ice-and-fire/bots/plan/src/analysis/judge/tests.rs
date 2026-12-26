@@ -94,6 +94,27 @@ fn the_search_scores_its_own_plan_as_a_played_one() {
     assert!(compared > 0);
 }
 
+/// Judging takes time and forgets the positions seen: the other modes play as
+/// the bot does.
+#[test]
+fn a_search_is_judged_only_when_asked() {
+    let bank = read_bank(&blocks(None)).expect("a bank");
+    let state = bank[0].state().expect("state");
+    let limit = Limit {
+        soft: None,
+        hard: None,
+        max_evals: 60,
+    };
+    let judged = |asked: bool| {
+        if asked {
+            set_played(None);
+        }
+        think(&state, limit);
+        take().is_some()
+    };
+    assert_eq!([false, true, false].map(judged), [false, true, false]);
+}
+
 #[test]
 fn a_line_has_the_documented_fields() {
     let bank = read_bank(&blocks(Some("WAIT"))).expect("a bank");

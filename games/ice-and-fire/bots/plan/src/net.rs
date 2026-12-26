@@ -46,7 +46,7 @@ const GLOBALS: usize = 11;
 /// sees the mirror image of the other's map over the diagonal through the HQs
 /// (E223), so that the network knows which flank holds what, and scores a
 /// position as its mirror image.
-const HIDDEN: usize = 48;
+const HIDDEN: usize = 56;
 /// The same in the wide network.
 const WIDE: usize = 96;
 /// The sides from which the wide network, then the others, see a position: the
@@ -93,10 +93,10 @@ const ONE: f32 = 256.0;
 const WIN_NOW: i64 = 1000;
 /// Points a unit of the network's output is worth.
 const POINTS: f32 = 80.0;
-/// E220: whether a share of the hand-made evaluation is added to the
-/// networks' score ([`eval_beside`]): 0 for none (v047, v048). The share
-/// itself, in percent, depends on the turn (E224, in [`score_between`]).
-const HAND: i64 = 40;
+/// The share of the hand-made evaluation, in percent, added to the networks'
+/// score ([`eval_beside`], E220): in the first eight turns, which few playouts
+/// tell apart, then after them (E224).
+const HAND: [i64; 2] = [80, 25];
 
 /// The second layer's weights are multiples of 1 over this, and the units'
 /// values of 1/128: so coarse that its sums are exact, whichever units changed
@@ -105,7 +105,7 @@ const FINE: f32 = 1024.0;
 /// The pairs of the second layer that count in the wide network's output, then
 /// in the others': the training brings the rest, of [`DENSE`], to next to
 /// nothing (E224).
-const KEPT: [usize; 2] = [12, 12];
+const KEPT: [usize; 2] = [8, 14];
 /// What each number of [`globals`] is divided by.
 #[rustfmt::skip]
 const PER: [f32; GLOBALS] = [20.0, 20.0, 10.0, 10.0, 10.0, 1.0, 1.0, 50.0, 50.0, 20.0, 20.0];
@@ -533,12 +533,21 @@ fn recoded(mut planes: [Bits; PLANES]) -> [Bits; PLANES] {
 /// The numbers the network reads: both sides' gold and income, the turn, the
 /// seat, both margins and the most each side can lose to one cut.
 fn globals(state: &State, margins: [i64; 2], [rx, ry]: [Bits; 2]) -> [i64; GLOBALS] {
+    let mut numbers = first_globals(state, margins);
+    let x = state.to_act();
+    for (number, side, reach) in [(9, x, ry), (10, 1 - x, rx)] {
+        let active = state.active(side);
+        numbers[number] = exposed_cut(active, HQ[side], reach & active).min(80);
+    }
+    numbers
+}
+
+/// The same for the first networks, which read [`NO_CUTS`] in place of the
+/// cuts: these take 7% of the time to find, and the first network settles
+/// most scores (E225).
+fn first_globals(state: &State, margins: [i64; 2]) -> [i64; GLOBALS] {
     let x = state.to_act();
     let y = 1 - x;
-    let cut = |side: usize, reach: Bits| {
-        let active = state.active(side);
-        exposed_cut(active, HQ[side], reach & active).min(80)
-    };
     [
         state.gold(x).clamp(0, 120),
         state.gold(y).clamp(0, 120),
@@ -549,10 +558,13 @@ fn globals(state: &State, margins: [i64; 2], [rx, ry]: [Bits; 2]) -> [i64; GLOBA
         1,
         margins[0].clamp(-200, 100),
         margins[1].clamp(-200, 100),
-        cut(x, ry),
-        cut(y, rx),
+        NO_CUTS,
+        NO_CUTS,
     ]
 }
+
+/// About the mean of the cuts, as the trainer's `--no-cuts` has it.
+const NO_CUTS: i64 = 10;
 
 /// The mirror image of a cell over the diagonal through the HQs.
 #[inline(always)]
@@ -751,7 +763,7 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 
 /// The mean of the networks' scores, in points, of `state`, the start of the
 /// turn of the side to act, for it; or what the first networks make of it, and
-/// false, when `enough` says so of that for the points of [`SURE`].
+/// false, when `enough` says so of that.
 fn points(
     state: &State,
     (margins, reaches): ([i64; 2], [Bits; 2]),
@@ -760,7 +772,7 @@ fn points(
     let me = state.to_act();
     let seen = (
         &recoded(planes(state, reaches)),
-        &globals(state, margins, reaches),
+        &first_globals(state, margins),
     );
     // The bias goes from one entry to the next every two turns from 4 on.
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
@@ -775,13 +787,15 @@ fn points(
             for (index, net) in nets.iter().enumerate() {
                 sum += net.output(&mut last.others[index], changes, seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
-                let guess = points(means[index] + last.gaps[index]);
-                if enough(guess, SURE[index]) {
+                let (share, sure) = trust(last, seen.0, index, state.game_turn() as f32);
+                let guess = points(means[index] + last.gaps[index] * share);
+                if enough(guess, sure) {
                     return (guess, false);
                 }
             }
-            sum += wide.output(&mut last.wide, changes, seen, (me, at));
-            let mean = sum / (NETS + 1) as f32;
+            let seen = (seen.0, &globals(state, margins, reaches));
+            sum += BESIDE * wide.output(&mut last.wide, changes, seen, (me, at));
+            let mean = sum / (NETS as f32 + BESIDE);
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)
         })
@@ -789,26 +803,52 @@ fn points(
     LASTS.with(|lasts| CHANGES.with(|changes| ask(lasts, changes)))
 }
 
-/// The points by which the guess of the score by the first network must be out
-/// of the bounds of [`score_between`] for the others not to be asked, then
-/// that by the first two, and so on: the first of two is within 11 of the score
-/// nine times in ten, 16 nineteen in twenty.
-const SURE: [i64; NETS] = [20];
+/// How much of the gap kept for the network `index` still holds at the
+/// bitboards `new`, and the points by which its guess must be out of the
+/// bounds to stand for the score. Both follow from the cells that changed
+/// hands since all the networks were asked, and from the turn: 95 guesses in a
+/// hundred are within 18 points when none did, and within 76 when more than 20
+/// did, which no fixed margin tells apart (E225).
+fn trust(last: &Lasts, new: &[Bits; PLANES], index: usize, turn: f32) -> (f32, i64) {
+    if last.gaps[index] == 0.0 {
+        return (0.0, (UNSURE * (5.0 + 0.55 * turn)) as i64);
+    }
+    // The active cells of both sides.
+    let changed = [1, 3].map(|plane| {
+        let (old, new) = (last.wide.planes[plane], new[plane]);
+        old.and_not(new) | new.and_not(old)
+    });
+    let cells = (changed[0] | changed[1]).count() as f32;
+    let sure = UNSURE * (2.0 + 0.2 * turn * cells.sqrt());
+    (1.0 / (1.0 + cells / 10.0), sure as i64)
+}
+
+/// What multiplies the mean miss of a guess in [`trust`]: as many points are
+/// lost to wrong answers as with the margin of [`sure`], for fewer questions, when
+/// the wide network counts 1.
+const UNSURE: f32 = 2.6;
+
+/// How much the wide network counts in the mean, where the others count 1.
+const BESIDE: f32 = 2.0;
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
     score_between(state, seat, i64::MIN, i64::MAX).0
 }
 
-/// Whether the first network's guess `value` is far enough out of `low` and
-/// `high` to stand for the score.
-pub fn settles(value: i64, low: i64, high: i64) -> bool {
-    settles_by(SURE[0], value, low, high)
+/// Whether a first network's guess `value` of a score at `turn`, kept from
+/// other bounds, is far enough out of `low` and `high` to stand for it: what
+/// changed since the gap it was made with is not kept with it ([`trust`]).
+pub fn settles(value: i64, low: i64, high: i64, turn: u32) -> bool {
+    let sure = sure(value, turn);
+    value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
 }
 
-/// Whether `value` is out of `low` and `high` by `sure` points or more.
-fn settles_by(sure: i64, value: i64, low: i64, high: i64) -> bool {
-    value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
+/// The points by which it must be out of them: 95 guesses in a hundred are
+/// within 8 of the score at turn 5, 17 at turn 10, 38 at turn 20, and those far
+/// from 0 miss by more (E225).
+fn sure(value: i64, turn: u32) -> i64 {
+    (i64::from(turn) + value.abs() / 32).min(40)
 }
 
 /// The score for `seat` of `state`, the start of a turn: the networks', and
@@ -828,18 +868,16 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     crate::search::playouts::see(state);
     let key = mark(&eval_words(state, seat));
     let known = SCORES.with(|scores| scores.borrow().get(key));
-    if let Some(score) = known.filter(|&(value, whole)| whole || settles(value, low, high)) {
+    if let Some(score) =
+        known.filter(|&(value, whole)| whole || settles(value, low, high, state.game_turn()))
+    {
         return score;
     }
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
     let [ours, theirs] = margins;
-    let mut beside = 0;
-    if HAND != 0 {
-        // Twice as much in the first turns, which few playouts tell apart.
-        let share = if state.game_turn() <= 8 { 80 } else { 25 };
-        beside += eval_beside(state, me, margins, reaches) * share / 100;
-    }
+    let share = HAND[usize::from(state.game_turn() > 8)];
+    let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;
     } else if threatens_hq(state, theirs) {
@@ -853,7 +891,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
         }
     };
     let (points, whole) = points(state, (margins, reaches), |points, sure| {
-        settles_by(sure, ours(points), low, high)
+        let value = ours(points);
+        value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
     });
     let value = ours(points);
     SCORES.with(|scores| scores.borrow_mut().set(key, (value, whole)));
