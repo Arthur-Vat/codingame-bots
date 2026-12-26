@@ -192,7 +192,7 @@ type Gains = HashMap<u64, i64, BuildHasherDefault<FxHasher>>;
 
 /// E224: points a plan is credited for each active cell that the opponent
 /// loses to it, and for each that we gain.
-const TAKEN: (i64, i64) = (0, 0);
+const TAKEN: (i64, i64) = (5, 0);
 
 struct Search {
     /// The active cells of the opponent and ours at the start, for [`TAKEN`].
