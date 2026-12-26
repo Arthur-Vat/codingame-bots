@@ -478,6 +478,18 @@ Each beside s28's small network, the large one counting twice. The loss is that 
 
 Another network leads the search elsewhere, so the times also differ by what is searched: k64 and k6t compute the same sums. The four play v053, 4,000 pairs each. As for the loss, c2's large network, which plays some 9 Elo below tau2 here, has -0.0016 ± 0.0014 by the same measure: games decide.
 
+Played (run 51966932187):
+
+| Bot | Pairs of the large network | Elo over v053, 4,000 pairs [95%] |
+|---|---|---|
+| *s28* | *96, cut after its training (tau2)* | *+58.2 [+51.6, +64.8], 5,000 pairs* |
+| k96 | 96 | +51.4 [+43.9, +58.8] |
+| k6t | 64 | +42.5 [+35.1, +49.9] |
+| k64 | 64 | +39.2 [+31.8, +46.6] |
+| k4t | 48 | +38.8 [+31.6, +46.1] |
+
+**Fewer pairs cost some 10 Elo against k96 and 15 to 20 against s28,** though the loss on the recorded starts called them level. All four go on from c2's large network, and none beats tau2: what follows starts from tau2 again. So a larger network may be worth its time after all: **t128** keeps all of tau2's 128 pairs (81,155 characters). With it play **b1** and **b3**, s28 with the large network counting once (`UNSURE` 2.2) and three times (3.0), since the small one is better than when the weight was set. 4,000 pairs each.
+
 ## A doubt where the networks disagree
 
 The search plays the plan that its score overrates most; two networks that disagree on a plan say where that may be. So the side that searches has a share of the gap between the mean and the small network's output taken off its score, whichever way the gap goes: 0.25 of it (**d25**) or half (**d50**), on s28. At a half, the score is the large network's when it is the lower of the two, and two thirds of the small one's otherwise. It costs no time. Both fail the test `a_score_is_the_opposite_for_the_other_seat`, by design: each side now doubts its own prospects. 4,000 pairs each over v053 (run 51964409209):
