@@ -751,6 +751,10 @@ async function mockRematch(page: Page): Promise<Record<string, unknown>[]> {
       ? route.fulfill({ status: 204, body: '' })
       : route.fulfill({ json: sessionOver(HUMAN_GAME) }),
   );
+  // A finished game goes to the history before the next one takes its place.
+  await page.route('**/api/sessions/ab12/save', (route) =>
+    route.fulfill({ json: { id: SAVED, duplicate: false } }),
+  );
   await page.route('**/api/sessions/cd34', (route) =>
     route.fulfill({
       json: sessionOver({
