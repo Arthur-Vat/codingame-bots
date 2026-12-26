@@ -8,7 +8,7 @@ use std::time::Instant;
 use ice_and_fire_engine::text::{cell, number};
 use ice_and_fire_engine::{answer_line, Bits, State};
 
-use crate::search::{think, Limit};
+use crate::search::{think_from, Limit, Next};
 
 /// Plays turns of a Bronze game until the input ends. `limit` gives the
 /// search's limits from the instant the turn's first line arrived and the
@@ -25,11 +25,12 @@ pub fn play(limit: &dyn Fn(Instant, u32) -> Limit, input: impl BufRead, mut outp
         spots.set(cell(&mut words));
     }
     let mut turn = 0;
+    let mut next = Next::new();
     while let Some(first) = words.next() {
         let start = Instant::now();
         turn += 1;
         let state = State::trusted(spots, turn, &mut once(first).chain(&mut words));
-        let thought = think(&state, limit(start, turn));
+        let thought = think_from(&state, limit(start, turn), &mut next);
         eprintln!(
             "turn {turn}: climbs {} tries {} {:?}",
             thought.climbs,

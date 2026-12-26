@@ -10,7 +10,7 @@ fn forget() {
     LASTS.with(|lasts| {
         lasts.borrow_mut().fill(Lasts::NONE);
     });
-    SCORES.with(|scores| scores.borrow_mut().fill((0, 0, false)));
+    SCORES.with(|scores| scores.borrow_mut().clear());
 }
 
 fn points(state: &State) -> i64 {
@@ -31,8 +31,8 @@ fn board() -> State {
 
 /// The largest weight of a cell, once the network's last layer is seen to
 /// hold something.
-fn largest<const H: usize>(net: &Net<H>) -> u16 {
-    assert!(net.out.iter().flatten().any(|w| *w != 0.0));
+fn largest<const H: usize, const V: usize, const D: usize>(net: &Net<H, V, D>) -> u16 {
+    assert!(net.out.iter().any(|w| *w != 0.0));
     let weights = net.cells.iter().flat_map(|row| &row.0);
     weights.map(|w| w.unsigned_abs()).max().unwrap()
 }
@@ -40,8 +40,9 @@ fn largest<const H: usize>(net: &Net<H>) -> u16 {
 #[test]
 fn the_weights_are_read_to_the_last_byte() {
     let mut reader = packed();
-    let wide: Net<WIDE> = Net::new(&mut reader);
-    let nets: [Net<HIDDEN>; NETS] = std::array::from_fn(|_| Net::new(&mut reader));
+    let wide: Net<WIDE, { VIEWS[0] }, { KEPT[0] }> = Net::new(&mut reader);
+    let nets: [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS] =
+        std::array::from_fn(|_| Net::new(&mut reader));
     assert_eq!(reader.digits.next(), None);
     // No weight of a cell is at the end of its range: none was cut there.
     for largest in nets.iter().map(largest).chain([largest(&wide)]) {
@@ -107,8 +108,11 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
         points(&state);
         LASTS.with(|lasts| {
             let last = &lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()];
-            let others = last.others.iter().flat_map(|last| last.sums.as_flattened());
-            let sums = others.chain(last.wide.sums.as_flattened());
+            let others = last
+                .others
+                .iter()
+                .flat_map(|last| last.sums.as_flattened().as_flattened());
+            let sums = others.chain(last.wide.sums.as_flattened().as_flattened());
             largest = largest.max(sums.map(|sum| sum.unsigned_abs()).max().unwrap());
         });
     }
@@ -272,6 +276,7 @@ fn the_training_reads_what_the_network_reads() {
         }
         assert_eq!(inputs::planes(&record), expected.map(Bits::words));
         let numbers = globals(&state, known.margins, known.reaches);
+        let numbers: [f32; GLOBALS] = std::array::from_fn(|k| numbers[k] as f32 / PER[k]);
         assert_eq!(inputs::numbers(&record), numbers);
         assert_eq!(known.wins, takes_hq_now(&state, known.margins[0]));
     }
@@ -284,26 +289,28 @@ fn the_training_reads_what_the_network_reads() {
 fn the_second_layer_s_sums_are_exact() {
     NET.with(|(net, _)| {
         let mut lasts = [Last::NONE; 2];
+        let mut changes = [[(0, 0); PLANES * CELLS]; 2];
         for state in games() {
             let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
             let me = state.to_act();
             let (margins, reaches) = margins_and_reaches(&state);
-            let planes = planes(&state, reaches);
+            let planes = recoded(planes(&state, reaches));
             let numbers = globals(&state, margins, reaches);
             let seen = (&planes, &numbers);
-            let kept = net.output(&mut lasts[me], seen, (me, at));
+            let kept = net.output(&mut lasts[me], &mut changes, seen, (me, at));
             let mut fresh = Last::NONE;
-            assert_eq!(net.output(&mut fresh, seen, (me, at)), kept);
+            assert_eq!(net.output(&mut fresh, &mut changes, seen, (me, at)), kept);
             assert_eq!(fresh.dense, lasts[me].dense);
         }
     });
 }
 
 /// The mean squares of the output of a random network of `units` units in the
-/// training, and of what the bot's differs by once `H` pairs are packed.
+/// training, which sees positions from `V` sides, and of what the bot's
+/// differs by once `H` pairs are packed.
 #[cfg(feature = "analysis")]
-fn off_once_packed<const H: usize>(units: usize, seed: u64) -> (f32, f32) {
-    use ice_and_fire_trainer::{net::Weights, pack, record::Record};
+fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (f32, f32) {
+    use ice_and_fire_trainer::{net, net::Weights, pack, record::Record};
     let states = games();
     let known: Vec<_> = states.iter().map(known::known).collect();
     let records: Vec<_> = states
@@ -312,22 +319,32 @@ fn off_once_packed<const H: usize>(units: usize, seed: u64) -> (f32, f32) {
         .map(|(state, known)| Record::new(state, known, 0, 0))
         .collect();
     let mut writer = pack::Writer::default();
-    let random = Weights::random(units, seed);
+    let kind = net::Kind {
+        squared: false,
+        both: V == 2,
+    };
+    let random = Weights::random(units, seed, kind);
     let rounded = pack::write(&random, 0.0025, H, &records, &mut writer).unwrap();
-    let net: Net<H> = Net::new(&mut Reader::new(&writer.finish()));
+    let net: Net<H, V, DENSE> = Net::new(&mut Reader::new(&writer.finish()));
     // One for each side to act, as in `LASTS`.
     let mut lasts = [Last::NONE; 2];
+    let mut changes = [[(0, 0); PLANES * CELLS]; 2];
     let (mut told, mut off, mut spread) = (0, 0.0, 0.0);
     for ((state, known), record) in states.iter().zip(&known).zip(&records) {
         if record.decided() {
             continue;
         }
         let seen = (
-            &planes(state, known.reaches),
+            &recoded(planes(state, known.reaches)),
             &globals(state, known.margins, known.reaches),
         );
         let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
-        let output = net.output(&mut lasts[state.to_act()], seen, (state.to_act(), at));
+        let output = net.output(
+            &mut lasts[state.to_act()],
+            &mut changes,
+            seen,
+            (state.to_act(), at),
+        );
         let expected = rounded.output(record);
         off += (output - expected).powi(2);
         spread += expected.powi(2);
@@ -342,15 +359,20 @@ fn off_once_packed<const H: usize>(units: usize, seed: u64) -> (f32, f32) {
 #[test]
 fn a_packed_network_gives_the_training_s_output() {
     // The first layer's weights are rounded once more here.
-    let (spread, off) = off_once_packed::<64>(128, 3);
-    assert!(off < 0.0001 * spread, "{off} {spread}");
+    for (spread, off) in [
+        off_once_packed::<64, 1>(128, 3),
+        off_once_packed::<64, 2>(128, 3),
+    ] {
+        assert!(off < 0.0001 * spread, "{off} {spread}");
+    }
     // So are those of networks that lose units on the way: by less than a tenth
     // of a point, however small a random network's output is.
     for seed in 3..6 {
         for (_, off) in [
-            off_once_packed::<HIDDEN>(256, seed),
-            // A network of at least as many pairs as the bot keeps.
-            off_once_packed::<WIDE>(2 * WIDE.next_power_of_two(), seed),
+            off_once_packed::<HIDDEN, 1>(256, seed),
+            off_once_packed::<WIDE, 1>(256, seed),
+            off_once_packed::<HIDDEN, 2>(256, seed),
+            off_once_packed::<WIDE, 2>(256, seed),
         ] {
             assert!(off.sqrt() * POINTS < 0.1, "seed {seed}: {off}");
         }

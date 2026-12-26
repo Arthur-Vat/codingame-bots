@@ -114,6 +114,9 @@ struct Search<'a> {
     max_len: usize,
     budget: i64,
     nodes: usize,
+    /// The most gold a chain simulated costs, and the least a chain left out
+    /// for want of gold does.
+    costs: [i64; 2],
     path: Vec<Command>,
     /// The cuts found, in the order found.
     found: Vec<Found>,
@@ -147,8 +150,10 @@ impl Search<'_> {
             let level = index as u8 + 1;
             let cost = from.cost + 10 * i64::from(level);
             if cost > self.budget {
+                self.costs[1] = self.costs[1].min(cost);
                 continue;
             }
+            self.costs[0] = self.costs[0].max(cost);
             if self.nodes >= MAX_NODES {
                 return false;
             }
@@ -260,10 +265,18 @@ pub fn cuts(state: &State, max_len: usize, budget: i64, limit: usize) -> Vec<Cut
     search(state, max_len, budget, limit).0
 }
 
-/// [`cuts`], and the number of trainings simulated.
-fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>, usize) {
+/// [`cuts`] for all the gold of the player to act, and from how much gold, up
+/// to less than how much, the answer is the same.
+pub fn cuts_and_gold(state: &State, max_len: usize, limit: usize) -> (Vec<Cut>, [i64; 2]) {
+    let (cuts, _, costs) = search(state, max_len, state.gold(state.to_act()), limit);
+    (cuts, costs)
+}
+
+/// [`cuts`], the number of trainings simulated, and `Search::costs`.
+fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>, usize, [i64; 2]) {
+    let any = [i64::MIN, i64::MAX];
     if state.outcome().is_some() || max_len == 0 || limit == 0 {
-        return (Vec::new(), 0);
+        return (Vec::new(), 0, any);
     }
     let me = state.to_act();
     let opp = 1 - me;
@@ -289,6 +302,7 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
         max_len,
         budget,
         nodes: 0,
+        costs: any,
         path: Vec::with_capacity(max_len),
         found: Vec::with_capacity(ROOM),
         chains: Vec::with_capacity(4 * ROOM),
@@ -297,6 +311,7 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
     run.descend(&start, None);
     let Search {
         nodes,
+        costs,
         found,
         chains,
         ..
@@ -326,7 +341,7 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
             score,
         }
     };
-    (best.into_iter().map(cut).collect(), nodes)
+    (best.into_iter().map(cut).collect(), nodes, costs)
 }
 
 #[cfg(test)]

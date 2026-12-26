@@ -7,11 +7,16 @@ use ice_and_fire_referee::map::generate;
 use ice_and_fire_referee::{IceAndFireReferee, League as RefereeLeague};
 
 use crate::actions::{Action, MACRO_CUTS, MACRO_LENGTH};
-use crate::search::{think, Limit};
+use crate::search::{think_from, Limit, Next, Thought};
 
 /// The actions of `state`, with the macro cuts of a climb's later steps.
 fn actions_of(state: &State, out: &mut Vec<Action>) {
     crate::actions::generate(state, out, (MACRO_LENGTH, MACRO_CUTS));
+}
+
+/// The search with nothing known from the turn before.
+fn think(state: &State, limit: Limit) -> Thought {
+    think_from(state, limit, &mut Next::new())
 }
 
 /// A limit with no deadline: only the number of plans scored ends the
@@ -115,7 +120,7 @@ fn heavy(gold: i64) -> State {
 
 /// Positions of games on the referee's Bronze maps, played with random turns:
 /// the start and then after each of `plies` turns, both seats in turn.
-fn positions(seed: u64, plies: &[u32]) -> Vec<State> {
+pub(crate) fn positions(seed: u64, plies: &[u32]) -> Vec<State> {
     let map = generate(seed, RefereeLeague::Bronze);
     let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
     let mut rng = Rng::new(seed ^ 0x2545_f491);
@@ -283,12 +288,14 @@ fn a_search_with_more_room_climbs_again_with_a_memory() {
 fn a_search_that_learns_nothing_new_climbs_from_other_first_actions() {
     // E014: once the memory stops growing, each climb is barred from the
     // first actions of the plans found before, so with room enough the
-    // search goes on to its most climbs (it stopped before E014), and the
+    // search goes on (it stopped before E014) to the 56 climbs that were its
+    // most before E224 and beyond, until no first action is left, and the
     // later climbs find other plans. The position is seed 2's (seed 3's
     // until E023, whose evaluation ends a climb there on an empty plan).
     let state = &positions(2, &[30])[1];
     let thought = think(state, evals(1_000_000));
-    assert_eq!(thought.climbs, crate::search::MAX_CLIMBS);
+    assert!(thought.climbs >= 56, "{} climbs", thought.climbs);
+    assert!(thought.climbs <= crate::search::MAX_CLIMBS);
     assert!(thought.plans > 8, "{} plans", thought.plans);
     assert!(thought.memory <= crate::search::MEMORY_CAP);
     let mut scratch = state.clone();

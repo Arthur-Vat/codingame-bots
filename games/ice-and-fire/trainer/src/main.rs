@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use clap::{Args, Parser, Subcommand};
 use ice_and_fire_trainer::fit::{self, Settings};
-use ice_and_fire_trainer::net::Weights;
+use ice_and_fire_trainer::net::{Kind, Weights, UNITS};
 use ice_and_fire_trainer::pack;
 
 #[derive(Parser)]
@@ -33,19 +33,52 @@ struct Fit {
     /// The network's file.
     #[arg(long)]
     out: PathBuf,
-    /// Units of the first layer: 64, 128, 256 or 512.
+    /// Units of the first layer: 64, 128, 256, 512 or 1024.
     #[arg(long, default_value_t = 64)]
     units: usize,
     /// The network to start from, in place of random weights; it has its own
     /// number of units.
     #[arg(long, conflicts_with = "units")]
     init: Option<PathBuf>,
+    /// The first and the last turn whose positions are learnt, as `1-8`.
+    #[arg(long, value_parser = turns, conflicts_with = "leaves")]
+    turns: Option<(u8, u8)>,
     /// Networks whose mean output is learnt, in place of scores and results.
     #[arg(long, value_delimiter = ',')]
     teach: Vec<PathBuf>,
     /// The share of the results beside the teachers' mean; without teachers it is 3.
     #[arg(long, default_value_t = Settings::default().beside, requires = "teach")]
     beside: f32,
+    /// The share of the later turns of its playout in a position's score.
+    #[arg(long, default_value_t = 0.0)]
+    later: f32,
+    /// The share of the positions that are read, drawn at random: more games in
+    /// the same memory.
+    #[arg(long, default_value_t = 1.0)]
+    thin: f32,
+    /// The share of a step's positions that are leaves of searches (the bot's
+    /// mode `playouts --leaves`), which only the teachers score.
+    #[arg(long, default_value_t = Settings::default().leaves, requires = "teach")]
+    leaves: f32,
+    /// The weight, for leaves, of the loss of how those of one search compare.
+    #[arg(long, default_value_t = Settings::default().apart, requires = "leaves")]
+    apart: f32,
+    /// The share of its slope that a unit out of 0 to 1 learns by.
+    #[arg(long, default_value_t = Settings::default().leak)]
+    leak: f32,
+    /// The units of the first layer are squared.
+    #[arg(long, action = clap::ArgAction::Set, default_value_t = false, conflicts_with = "init")]
+    squared: bool,
+    /// The first layer sees the position from both sides, with the same weights.
+    #[arg(long, action = clap::ArgAction::Set, default_value_t = false, conflicts_with = "init")]
+    both: bool,
+    /// The share, beside the score's loss, of that of the land each area's side
+    /// wins or loses a few turns later, which only the training predicts.
+    #[arg(long, default_value_t = Settings::default().land)]
+    land: f32,
+    /// How many turns later.
+    #[arg(long, default_value_t = Settings::default().ahead)]
+    ahead: u8,
     /// The share of themselves, times the rate, that the weights lose each step.
     #[arg(long, default_value_t = Settings::default().decay)]
     decay: f32,
@@ -113,9 +146,19 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
     Ok(out)
 }
 
+/// Reads `FIRST-LAST`.
+fn turns(text: &str) -> Result<(u8, u8), String> {
+    let (first, last) = text.split_once('-').ok_or("not FIRST-LAST")?;
+    let turn = |text: &str| text.parse().map_err(|_| format!("{text}: not a turn"));
+    Ok((turn(first)?, turn(last)?))
+}
+
 fn fit(args: Fit) -> Result<(), String> {
     let clock = Instant::now();
-    let records = fit::read(&files(&args.data)?)?;
+    let mut records = fit::read(&files(&args.data)?, args.thin)?;
+    if let Some((first, last)) = args.turns {
+        records.retain(|record| (first..=last).contains(&record.turn));
+    }
     println!(
         "{} positions read in {:.0} s",
         records.len(),
@@ -131,22 +174,42 @@ fn fit(args: Fit) -> Result<(), String> {
         last_rate: args.last_rate,
         mean: args.mean,
         beside: args.beside,
+        leaves: args.leaves,
+        apart: args.apart,
+        leak: args.leak,
+        land: args.land,
+        ahead: args.ahead,
         decay: args.decay,
         seed: args.seed,
         threads,
         ..Settings::default()
     };
+    let kind = Kind {
+        squared: args.squared,
+        both: args.both,
+    };
     let start = match &args.init {
         Some(path) => Weights::load(path)?,
-        None if [64, 128, 256, 512].contains(&args.units) => Weights::random(args.units, args.seed),
-        None => return Err(format!("--units {}: 64, 128, 256 or 512", args.units)),
+        None if UNITS.contains(&args.units) => Weights::random(args.units, args.seed, kind),
+        None => return Err(format!("--units {}: one of {UNITS:?}", args.units)),
     };
     let teachers = args
         .teach
         .iter()
         .map(|path| Weights::load(path))
         .collect::<Result<Vec<_>, _>>()?;
-    let aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
+    let mut aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
+    if args.later > 0.0 {
+        if let Some(aims) = &mut aims {
+            fit::later(aims, &records, args.later);
+        } else {
+            let mut labels = fit::scores(&records);
+            fit::later(&mut labels, &records, args.later);
+            for (record, label) in records.iter_mut().zip(labels) {
+                record.score = (100.0 * label).round() as i16;
+            }
+        }
+    }
     let (net, measure) = fit::train(start, &records, aims.as_deref(), &settings, |line| {
         println!("{line}")
     })?;
@@ -156,7 +219,7 @@ fn fit(args: Fit) -> Result<(), String> {
 }
 
 fn pack(args: Pack) -> Result<(), String> {
-    let records = fit::read(&files(&args.data)?)?;
+    let records = fit::read(&files(&args.data)?, 1.0)?;
     let some: Vec<_> = records
         .iter()
         .step_by((records.len() / 12_000).max(1))

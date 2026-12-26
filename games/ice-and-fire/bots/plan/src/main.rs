@@ -23,6 +23,8 @@
 //! to 7 trainings (E220). The evaluation is the mean of a few small networks
 //! fitted on the scores of the search itself and on the results of games
 //! ([`net`], E218, E219, E222), with a share of the hand-made one before it ([`eval`], E220).
+//! In the last third of the time, the three best plans are compared by a short
+//! game from each: the opponent's turn, then ours, both searched (E224).
 //!
 //! The input never names the league, so the bot plays with all the rules
 //! (Bronze). Each command sent was accepted by the engine, in order, on a
@@ -69,9 +71,11 @@ const FIRST_BUDGET_MS: f64 = 800.0;
 /// `extra_tolerance_ms`); on CodinGame it would time out.
 const THINK_SCALE: f64 = 1.0;
 
-/// The share of the budget that the soft limit marks: the climbs stop 75%
-/// of the way from it to the hard limit (`search::CLIMB_SHARE`, E027; at it before), the
-/// rest being for choosing the plan to play. E189: 0.7, with E190's step.
+/// The share of the budget that the soft limit marks (E189). The climbs of
+/// the turn stop where the short games need the rest (`search::PLAY_SHARE`,
+/// E224), whatever this share; those of the short games' own searches stop
+/// 75% of the way from their soft limit to their hard one
+/// (`search::CLIMB_SHARE`, E027).
 const SOFT_SHARE: f64 = 0.7;
 
 /// The limits of the turn `turn` (1 first) that started at `start`.

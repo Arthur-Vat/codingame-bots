@@ -11,8 +11,8 @@ use std::time::Instant;
 
 use cg_core::rng::Rng;
 
-use crate::net::{accumulate, forward, with_units, Shape, Weights, BLOCK};
-use crate::record::{flag, Record, BYTES};
+use crate::net::{accumulate, forward, land_len, with_units, Kind, Shape, Weights, AREAS, BLOCK};
+use crate::record::{flag, Record, BYTES, GROUP};
 
 /// The log odds of a win, from the network's output, by game turn from 6 to
 /// 14 and after: the slope, the offset, and what blue adds and red loses.
@@ -54,6 +54,17 @@ pub struct Settings {
     pub score: f32,
     /// The same share of the results when networks teach.
     pub beside: f32,
+    /// The share of a step's positions that are leaves of searches, when
+    /// networks teach.
+    pub leaves: f32,
+    /// The weight, for leaves, of the loss of how those of one search compare.
+    pub apart: f32,
+    /// The share of its slope that a unit out of 0 to 1 learns by.
+    pub leak: f32,
+    /// The share of the loss of the land predicted for each area; 0 for none.
+    pub land: f32,
+    /// How many turns ahead that land is.
+    pub ahead: u8,
     pub seed: u64,
     pub threads: usize,
 }
@@ -71,24 +82,119 @@ impl Default for Settings {
             result: 3.0,
             score: 0.2,
             beside: 0.0,
+            leaves: 0.0,
+            apart: 0.0,
+            leak: 0.0,
+            land: 0.0,
+            ahead: 3,
             seed: 1,
             threads: 1,
         }
     }
 }
 
-/// Reads the records of `paths`, in order.
-pub fn read(paths: &[impl AsRef<Path>]) -> Result<Vec<Record>, String> {
+/// Reads the records of `paths`, in order: all of them, or this share, drawn at
+/// random, so that more games fit in the memory. The positions of a playout
+/// share its result: half of them teach nearly as much. The leaves of a search
+/// stay or go together.
+pub fn read(paths: &[impl AsRef<Path>], share: f32) -> Result<Vec<Record>, String> {
     let mut records = Vec::new();
+    let mut rng = Rng::new(1);
+    let (mut leaves, mut kept) = (0, true);
     for path in paths {
         let name = path.as_ref().display();
         let bytes = std::fs::read(path).map_err(|err| format!("{name}: {err}"))?;
         let (chunks, []) = bytes.as_chunks::<BYTES>() else {
             return Err(format!("{name}: not whole records of {BYTES} bytes"));
         };
-        records.extend(chunks.iter().map(Record::read));
+        records.extend(chunks.iter().map(Record::read).filter(|record| {
+            let leaf = record.flags & flag::LEAF != 0;
+            if !leaf || leaves % GROUP == 0 {
+                kept = share >= 1.0 || (rng.unit() as f32) < share;
+            }
+            leaves += usize::from(leaf);
+            kept
+        }));
     }
     Ok(records)
+}
+
+/// The scores of `records` in the network's units, for `later`.
+pub fn scores(records: &[Record]) -> Vec<f32> {
+    let score = |record: &Record| f32::from(record.score.clamp(-900, 900)) / 100.0;
+    records.iter().map(score).collect()
+}
+
+/// Mixes each label with those of the later turns of its playout, on the
+/// flattened scale: `share` of the next turn's, itself so mixed, for the side to
+/// act. What a position leads to is less biased than what its search found, and
+/// blurred by less luck than the result (Sutton's TD(lambda), 1988). The label
+/// of a position where an HQ can fall, which teachers never learnt, is its
+/// search's score.
+pub fn later(labels: &mut [f32], records: &[Record], share: f32) {
+    let flat = |x: f32| (x / 3.0).tanh();
+    let side = |record: &Record| record.flags & flag::BLUE;
+    let at = |record: &Record| 2 * u32::from(record.turn) + u32::from(side(record));
+    let scores = scores(records);
+    let mut next: Option<(&Record, f32)> = None;
+    for ((label, record), score) in labels.iter_mut().zip(records).zip(scores).rev() {
+        let mut mixed = flat(if record.decided() { score } else { *label });
+        // The records of a playout follow each other, from its first turn on.
+        if let Some((after, value)) =
+            next.filter(|(after, _)| after.start == record.start && at(after) > at(record))
+        {
+            let value = if side(after) == side(record) {
+                value
+            } else {
+                -value
+            };
+            mixed = (1.0 - share) * mixed + share * value;
+        }
+        next = Some((record, mixed));
+        *label = 3.0 * mixed.clamp(-0.9999, 0.9999).atanh();
+    }
+}
+
+/// The cells of the area `area`, three rows and three columns.
+const fn area(area: usize) -> [u64; 3] {
+    let mut cells = [0; 3];
+    let mut i = 0;
+    while i < 9 {
+        let (y, x) = (area / 4 * 3 + i / 3, area % 4 * 3 + i % 3);
+        cells[y / 4] |= 1 << (12 * (y % 4) + x);
+        i += 1;
+    }
+    cells
+}
+
+/// What the side to act gains less what the other gains, as a share of each
+/// area, from the record `at` to the last one of its playout with the same side
+/// to act within `ahead` turns; none when there is no such record.
+pub fn land_after(records: &[Record], at: usize, ahead: u8) -> Option<[f32; AREAS]> {
+    let now = &records[at];
+    let side = now.flags & flag::BLUE;
+    // A playout has two records a turn at most, from its first turn on.
+    let last = records[at + 1..]
+        .iter()
+        .take(2 * usize::from(ahead))
+        .take_while(|next| {
+            next.start == now.start && next.turn >= now.turn && next.turn - now.turn <= ahead
+        })
+        .filter(|next| next.turn > now.turn && next.flags & flag::BLUE == side)
+        .last()?;
+    let held = |record: &Record, area: [u64; 3]| {
+        let boards = record.boards();
+        let count = |board: [u64; 3]| -> i32 {
+            (0..3)
+                .map(|i| (board[i] & area[i]).count_ones() as i32)
+                .sum()
+        };
+        count(boards[2]) - count(boards[3])
+    };
+    Some(std::array::from_fn(|i| {
+        let cells = area(i);
+        (held(last, cells) - held(now, cells)) as f32 / 9.0
+    }))
 }
 
 /// The mean output of `teachers` for each record.
@@ -172,6 +278,34 @@ fn taught_loss(z: f32, record: &Record, aim: f32, beside: f32) -> (f32, f32) {
     (value + beside * lost, slope + beside * steep)
 }
 
+/// Adds to the losses of `block`, groups of leaves of one search each, that of
+/// how those of a group compare: `share` times half the square of what each is
+/// off its aim, for one of the sides, less the group's mean. A search only
+/// compares its leaves, so what they are all off by does not matter to it.
+fn compare(
+    losses: &mut [(f32, f32); BLOCK],
+    block: &[&Record; BLOCK],
+    (outs, aims): (&[f32; BLOCK], &[f32; BLOCK]),
+    share: f32,
+) {
+    for from in (0..BLOCK).step_by(GROUP) {
+        let sign = |i: usize| {
+            if block[i].flags & flag::BLUE == 0 {
+                1.0
+            } else {
+                -1.0
+            }
+        };
+        let off = |i: usize| sign(i) * (outs[i] - aims[i]);
+        let mean = (from..from + GROUP).map(off).sum::<f32>() / GROUP as f32;
+        for (i, loss) in losses.iter_mut().enumerate().skip(from).take(GROUP) {
+            let apart = off(i) - mean;
+            loss.0 += share * apart * apart / 2.0;
+            loss.1 += share * apart * sign(i);
+        }
+    }
+}
+
 /// How a network does on the positions kept aside.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Measure {
@@ -193,20 +327,44 @@ impl std::fmt::Display for Measure {
     }
 }
 
-/// The records trained on and those kept aside to measure the network, by
-/// their index.
+/// The records of games trained on and those kept aside to measure the
+/// network, by their index.
 fn split(records: &[Record]) -> (Vec<u32>, Vec<u32>) {
-    let (mut aside, train): (Vec<u32>, Vec<u32>) =
-        (0..records.len() as u32).partition(|&i| records[i as usize].start.is_multiple_of(ASIDE));
+    let (mut aside, train): (Vec<u32>, Vec<u32>) = (0..records.len() as u32)
+        .filter(|&i| records[i as usize].flags & flag::LEAF == 0)
+        .partition(|&i| records[i as usize].start.is_multiple_of(ASIDE));
     let mut rng = Rng::new(0);
     rng.shuffle(&mut aside);
     aside.truncate(MEASURED);
     (train, aside)
 }
 
+/// The index of the first of each search's leaves, which files hold in whole
+/// groups.
+fn groups(records: &[Record]) -> Result<Vec<u32>, String> {
+    let mut groups = Vec::new();
+    let mut at = 0;
+    while at < records.len() {
+        if records[at].flags & flag::LEAF == 0 {
+            at += 1;
+            continue;
+        }
+        let group = records.get(at..at + GROUP).unwrap_or_default();
+        let whole = |leaf: &Record| {
+            leaf.flags & flag::LEAF != 0 && leaf.start == records[at].start && !leaf.decided()
+        };
+        if group.is_empty() || !group.iter().all(whole) {
+            return Err(format!("record {at}: not {GROUP} leaves of one search"));
+        }
+        groups.push(at as u32);
+        at += GROUP;
+    }
+    Ok(groups)
+}
+
 fn measure(
     weights: &[f32],
-    units: usize,
+    (units, kind): (usize, Kind),
     records: &[Record],
     aims: Option<&[f32]>,
     aside: &[u32],
@@ -223,7 +381,7 @@ fn measure(
                     if record.decided() {
                         continue;
                     }
-                    let z = with_units!(units, H => forward::<H>(weights, record).out);
+                    let z = with_units!(units, H => forward::<H>(weights, kind, record).out);
                     mine[0] += 1.0;
                     mine[1] += f64::from(score_loss(z, record).0);
                     if record.result != 0 {
@@ -261,21 +419,31 @@ pub fn train(
     settings: &Settings,
     mut say: impl FnMut(&str),
 ) -> Result<(Weights, Measure), String> {
-    let units = weights.units;
-    let count = Shape::new(units / 2).len;
+    let (units, kind) = (weights.units, weights.kind);
+    let size = Shape::of(units / 2, kind).len;
+    // The weights that predict the land start at 0 and are dropped at the end.
+    let predicts = settings.land > 0.0;
+    let count = size + if predicts { land_len(units / 2) } else { 0 };
+    weights.values.resize(count, 0.0);
     let (train, aside) = split(records);
     if train.is_empty() || aside.is_empty() {
         return Err("too few positions".to_string());
     }
+    // The first leaf of each search.
+    let groups = groups(records)?;
+    if settings.leaves > 0.0 && (groups.is_empty() || aims.is_none()) {
+        return Err("leaves to learn need some, and teachers".to_string());
+    }
     say(&format!(
-        "{} positions to train on, {} kept aside, {units} units, {count} weights",
+        "{} positions to train on, {} searches' leaves, {} kept aside, {units} units, {size} weights",
         train.len(),
+        groups.len(),
         aside.len()
     ));
     let threads = settings.threads.max(1);
     let blocks = settings.batch.div_ceil(threads * BLOCK).max(1);
     let batch = blocks * threads * BLOCK;
-    let measured = |values: &[f32]| measure(values, units, records, aims, &aside, threads);
+    let measured = |values: &[f32]| measure(values, (units, kind), records, aims, &aside, threads);
     let clock = Instant::now();
     let mut mean = weights.values.clone();
     let mut adam = Adam::new(count);
@@ -286,7 +454,7 @@ pub fn train(
     let gate = Barrier::new(threads + 1);
     std::thread::scope(|scope| {
         for (thread, gradient) in gradients.iter().enumerate() {
-            let (shared, gate, train) = (&shared, &gate, &train);
+            let (shared, gate, train, groups) = (&shared, &gate, &train, &groups);
             scope.spawn(move || {
                 let seed = settings.seed.wrapping_mul(1_000_003) + thread as u64;
                 let mut rng = Rng::new(seed);
@@ -298,19 +466,46 @@ pub fn train(
                         let (gradient, total) = &mut *own;
                         gradient.fill(0.0);
                         *total = 0.0;
-                        for _ in 0..blocks {
-                            let drawn: [usize; BLOCK] = std::array::from_fn(|_| {
-                                train[rng.below(train.len() as u64) as usize] as usize
-                            });
-                            let some = drawn.map(|i| &records[i]);
-                            let judge = |i: usize, z: f32| match aims {
-                                Some(aims) => {
-                                    taught_loss(z, some[i], aims[drawn[i]], settings.beside)
+                        for block in 0..blocks {
+                            // Whole blocks of leaves, evenly among the others.
+                            let before = |block: usize| (block as f32 * settings.leaves) as usize;
+                            let leaves = before(block + 1) > before(block);
+                            let mut drawn = [0; BLOCK];
+                            if leaves {
+                                for part in drawn.chunks_mut(GROUP) {
+                                    let first = groups[rng.below(groups.len() as u64) as usize];
+                                    for (i, drawn) in part.iter_mut().enumerate() {
+                                        *drawn = first as usize + i;
+                                    }
                                 }
-                                None => loss(z, some[i], settings),
+                            } else {
+                                drawn.fill_with(|| {
+                                    train[rng.below(train.len() as u64) as usize] as usize
+                                });
+                            }
+                            let some = drawn.map(|i| &records[i]);
+                            let judge = |outs: &[f32; BLOCK]| {
+                                let Some(aims) = aims else {
+                                    return std::array::from_fn(|i| loss(outs[i], some[i], settings));
+                                };
+                                let aims = drawn.map(|i| aims[i]);
+                                let mut losses = std::array::from_fn(|i| {
+                                    taught_loss(outs[i], some[i], aims[i], settings.beside)
+                                });
+                                if leaves {
+                                    compare(&mut losses, &some, (outs, &aims), settings.apart);
+                                }
+                                losses
                             };
-                            *total += with_units!(units, H =>
-                                accumulate::<H>(&values, &some, judge, gradient));
+                            let land = |i: usize| {
+                                let aims = if predicts {
+                                    land_after(records, drawn[i], settings.ahead)
+                                } else {
+                                    None
+                                };
+                                aims.map(|aims| (aims, settings.land))
+                            };
+                            *total += with_units!(units, H => accumulate::<H>((&values, kind), &some, judge, land, gradient, settings.leak));
                         }
                     }
                     gate.wait();
@@ -361,6 +556,7 @@ pub fn train(
         }
     });
     let measure = measured(&mean);
+    mean.truncate(size);
     weights.values = mean;
     Ok((weights, measure))
 }

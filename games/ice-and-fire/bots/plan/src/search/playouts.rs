@@ -4,7 +4,7 @@
 //! ```sh
 //! cargo +1.90.0 run --release -p ice-and-fire-bot-plan --features analysis -- \
 //!   playouts --out FILE.bin --seed N --minutes M [--threads T] [--tries 150] [--sure 200] \
-//!   [--starts BANK [--share 50]]
+//!   [--starts BANK [--share 50]] [--leaves 1]
 //! ```
 //!
 //! On a map of its own, the bot plays both sides up to a turn drawn from 1 to
@@ -21,6 +21,12 @@
 //! search that draws the starts is that of a position of this bank
 //! ([`crate::analysis`]), of turns 1 to [`LAST`], for example from games of
 //! CodinGame.
+//!
+//! With `--leaves 1`, nothing is played out: the bot plays whole games, and
+//! each search leaves [`GROUP`] of the positions it asked the score of, without
+//! a score or a result ([`flag::LEAF`]): networks already trained say what they
+//! are worth. They are what a network is asked in a game, most of them after
+//! plans that no game follows.
 
 use std::cell::RefCell;
 use std::io::Write as _;
@@ -31,9 +37,10 @@ use std::time::{Duration, Instant};
 use cg_core::rng::Rng;
 use ice_and_fire_engine::{League, Outcome, State};
 use ice_and_fire_referee as referee;
-use ice_and_fire_trainer::record::Record;
+use ice_and_fire_trainer::record::{flag, Record, GROUP};
 
-use super::{after_turn, net, then_reply, think, Limit, Reply};
+use super::{after_turn, net, then_reply, Limit, Reply};
+use crate::analysis::think;
 
 /// The last turn a start is drawn from; half the starts are of turns 1 to 6.
 const LAST: u64 = 16;
@@ -75,8 +82,44 @@ impl Draw {
     }
 }
 
+/// The leaves drawn from a search, each as likely as any other, for `--leaves`.
+struct Sample {
+    rng: Rng,
+    /// How many leaves the search has asked the score of.
+    seen: u64,
+    kept: Vec<State>,
+}
+
+/// The leaves drawn from a search, some of which an HQ taken decides.
+const DRAWN: usize = 2 * GROUP;
+
+thread_local! {
+    /// The sample in progress in this thread, if any.
+    static SAMPLE: RefCell<Option<Sample>> = const { RefCell::new(None) };
+}
+
+impl Sample {
+    /// Vitter's algorithm R (1985).
+    fn offer(&mut self, leaf: &State) {
+        self.seen += 1;
+        if self.kept.len() < DRAWN {
+            self.kept.push(leaf.clone());
+            return;
+        }
+        let at = self.rng.below(self.seen) as usize;
+        if at < DRAWN {
+            self.kept[at] = leaf.clone();
+        }
+    }
+}
+
 /// A leaf that the search asks the score of.
 pub fn see(leaf: &State) {
+    SAMPLE.with(|sample| {
+        if let Some(sample) = sample.borrow_mut().as_mut() {
+            sample.offer(leaf);
+        }
+    });
     DRAW.with(|draw| match draw.borrow_mut().as_mut() {
         Some(draw) if !draw.close => draw.offer(1.0, || leaf.clone()),
         _ => {}
@@ -240,6 +283,57 @@ fn play_out(settings: &Settings, mut state: State, start: u32, rng: &mut Rng) ->
     rows.into_iter().map(|(_, record)| record).collect()
 }
 
+/// The records of the leaves of every search of a game of the bot against
+/// itself on a new map; the searches are numbered from `first` on.
+fn leaves(settings: &Settings, first: u32, rng: &mut Rng) -> Vec<Record> {
+    let map = referee::map::generate(rng.next_u64(), referee::League::Bronze);
+    let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+    // As in `from_map`.
+    let loose = rng.below(10) < 3;
+    let mut records = Vec::new();
+    let mut sure = None;
+    for number in first.. {
+        if state.outcome().is_some() {
+            break;
+        }
+        let sample = Sample {
+            rng: Rng::new(rng.next_u64()),
+            seen: 0,
+            kept: Vec::new(),
+        };
+        SAMPLE.with(|cell| *cell.borrow_mut() = Some(sample));
+        let early = loose && state.game_turn() <= 3;
+        let tries = if early { 20 } else { settings.tries };
+        let thought = think(&state, about(tries, rng));
+        let kept = SAMPLE.with(RefCell::take).map_or(Vec::new(), |s| s.kept);
+        let group: Vec<Record> = kept
+            .iter()
+            .map(|leaf| Record::new(leaf, &net::known::known(leaf), 0, number))
+            .filter(|record| !record.decided())
+            .map(|mut record| {
+                record.flags |= flag::LEAF;
+                record
+            })
+            .take(GROUP)
+            .collect();
+        if group.len() == GROUP {
+            records.extend(group);
+        }
+        // Over as a playout is.
+        let me = state.to_act();
+        let named = thought
+            .score
+            .filter(|score| score.abs() >= settings.sure)
+            .map(|score| if score > 0 { me } else { 1 - me });
+        if named.is_some() && named == sure {
+            break;
+        }
+        sure = named;
+        state.play_turn(&thought.commands);
+    }
+    records
+}
+
 /// Runs the mode with its arguments; returns its report.
 pub fn run(args: &[String]) -> Result<String, String> {
     let mut out = None;
@@ -248,6 +342,7 @@ pub fn run(args: &[String]) -> Result<String, String> {
     let mut threads = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
     let (mut tries, mut sure) = (150u64, 200i64);
     let (mut bank, mut share) = (Vec::new(), 50u64);
+    let mut of_leaves = false;
     let mut args = args.iter();
     while let Some(arg) = args.next() {
         let value = args.next().ok_or_else(|| format!("{arg} needs a value"))?;
@@ -269,6 +364,7 @@ pub fn run(args: &[String]) -> Result<String, String> {
                     return Err(bad());
                 }
             }
+            "--leaves" => of_leaves = value.parse::<u8>().map_err(|_| bad())? != 0,
             other => return Err(format!("unknown argument {other}")),
         }
     }
@@ -292,6 +388,17 @@ pub fn run(args: &[String]) -> Result<String, String> {
             let game = games.fetch_add(1, Ordering::Relaxed);
             let mut rng = Rng::new(settings.seed.wrapping_shl(32) | game);
             let mut bytes = Vec::new();
+            if of_leaves {
+                // A game has 200 searches at most.
+                for record in leaves(&settings, (game as u32) << 8, &mut rng) {
+                    record.write(&mut bytes);
+                    written += 1;
+                }
+                let mut file = file.lock().map_err(|_| "a thread panicked")?;
+                file.write_all(&bytes)
+                    .map_err(|err| format!("{path}: {err}"))?;
+                continue;
+            }
             for start in starts(&settings, &mut rng) {
                 played.fetch_add(1, Ordering::Relaxed);
                 // One number for the starts of a search, which are alike.

@@ -55,15 +55,18 @@
 #           --minutes M (1 to 60 a shard), --tries N (1 to 10000) and --sure N
 #           (1 to 10000), the last two as the mode's own defaults; --starts
 #           FILE, a .bank.gz under games/ice-and-fire/ at SHA, with --share N
-#           (1 to 100): N games in a hundred begin from its positions. The
+#           (1 to 100): N games in a hundred begin from its positions;
+#           --leaves 1: instead, positions that the bot's searches asked the
+#           score of, for `fit --leaves`. The
 #           positions, too large to commit, go to target/study/data, which the
 #           workflow keeps for 30 days as the artifacts data-SHARD.
 #   fit     Trainings of networks, one a shard. ARGS: --batch FILE, a .txt
 #           under games/ice-and-fire/ at SHA, whose line SHARD (from 0) says
 #           what to train: `runs=ID[,ID...]`, the runs of `playouts` to learn
 #           from, then flags of `ice-and-fire-trainer fit`: --units, --steps,
-#           --batch, --rate, --last-rate, --mean, --decay, --seed, --init NET
-#           and --teach NET[,NET...], alone or with --beside, where NET is RUN/SHARD, a network of an
+#           --batch, --rate, --last-rate, --mean, --decay, --seed, --both,
+#           --squared, --land, --thin, --init NET and --teach NET[,NET...], alone or
+#           with --beside, --leaves and --apart, where NET is RUN/SHARD, a network of an
 #           earlier `fit`, read from its branch claude/study/RUN. Writes the
 #           network too, STUDY-SHARD.net. Needs GH_TOKEN (permission actions:
 #           read) and GITHUB_REPOSITORY for the positions.
@@ -207,13 +210,14 @@ playouts_args() {
     --minutes) in_range "playouts: $flag" "$value" 60 ;;
     --tries | --sure) in_range "playouts: $flag" "$value" 10000 ;;
     --share) in_range "playouts: $flag" "$value" 100 ;;
+    --leaves) in_range "playouts: $flag" "$value" 1 ;;
     --starts)
       if ! [[ $value =~ ^games/ice-and-fire/[A-Za-z0-9][A-Za-z0-9_./-]{0,199}\.bank\.gz$ ]] || [[ $value == *..* ]]; then
         die "playouts: --starts must be a .bank.gz file of games/ice-and-fire/"
       fi
       git cat-file -e "$sha:$value" 2>/dev/null || die "playouts: no $value at ${sha:0:7}"
       ;;
-    *) die "playouts: unknown argument '$flag' (allowed: --seed, --minutes, --tries, --sure, --starts, --share)" ;;
+    *) die "playouts: unknown argument '$flag' (allowed: --seed, --minutes, --tries, --sure, --starts, --share, --leaves)" ;;
     esac
   done
   [[ $seen == *" --seed "* && $seen == *" --minutes "* ]] || die "playouts: --seed and --minutes are needed"
@@ -260,9 +264,10 @@ fit_line() {
     [[ $seen != *" $flag "* ]] || die "$at: $flag is given twice"
     seen+="$flag "
     case "$flag" in
-    --units) [[ $value =~ ^(64|128|256|512)$ ]] || die "$at: --units must be 64, 128, 256 or 512" ;;
+    --units) [[ $value =~ ^(64|128|256|512|1024)$ ]] || die "$at: --units must be 64, 128, 256, 512 or 1024" ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
-    --beside | --decay) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
+    --squared | --both) [[ $value =~ ^(true|false)$ ]] || die "$at: $flag must be true or false" ;;
+    --beside | --decay | --land | --leaves | --apart | --thin) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
     --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
     --init)
       [[ $value =~ ^$net$ ]] || die "$at: --init must be RUN/SHARD"
@@ -279,7 +284,11 @@ fit_line() {
     FIT_FLAGS+=("$flag" "$value")
   done
   [[ -n $FIT_TEACH || $seen != *" --beside "* ]] || die "$at: --beside needs --teach"
-  [[ -z $FIT_INIT || $seen != *" --units "* ]] || die "$at: --units comes from the network of --init"
+  [[ -n $FIT_TEACH || $seen != *" --leaves "* ]] || die "$at: --leaves needs --teach"
+  [[ $seen == *" --leaves "* || $seen != *" --apart "* ]] || die "$at: --apart needs --leaves"
+  for flag in --units --squared --both; do
+    [[ -z $FIT_INIT || $seen != *" $flag "* ]] || die "$at: $flag comes from the network of --init"
+  done
 }
 
 # Writes the network NET (RUN/SHARD) of an earlier fit to FILE, from the branch

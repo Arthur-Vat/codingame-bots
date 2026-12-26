@@ -210,7 +210,7 @@ fn the_search_stops_at_the_node_limit() {
     // anything: the search tree is far larger than the limit, so the search
     // must stop at it, return, and give deterministic cuts that apply.
     let state = heavy(100_000);
-    let (found, nodes) = search(&state, 10, 100_000, 8);
+    let (found, nodes, _) = search(&state, 10, 100_000, 8);
     assert_eq!(nodes, MAX_NODES, "the limit ends the search");
     assert_eq!(found.len(), 8);
     for cut in &found {
@@ -218,7 +218,7 @@ fn the_search_stops_at_the_node_limit() {
     }
     assert_eq!(found, cuts(&state, 10, 100_000, 8));
     // A short search does not reach the limit.
-    let (short, nodes) = search(&state, 2, 100_000, 8);
+    let (short, nodes, _) = search(&state, 2, 100_000, 8);
     assert!(nodes < MAX_NODES, "{nodes}");
     assert_eq!(short.len(), 8);
 }
@@ -399,10 +399,14 @@ fn the_cuts_are_those_of_the_rules_on_whole_states() {
             for max_len in [1, 3, 5] {
                 // More than the gold held, too: such trainings are refused.
                 for budget in [state.gold(state.to_act()), 35, 60] {
-                    let (cuts, nodes) = search(&state, max_len, budget, usize::MAX);
+                    let (cuts, nodes, golds) = search(&state, max_len, budget, usize::MAX);
                     let (wanted, simulated) = plain(&state, max_len, budget);
                     assert_eq!(cuts, wanted, "seed {seed}, length {max_len}, {budget} gold");
                     assert_eq!(nodes, simulated);
+                    // The same cuts from the least to the most gold said.
+                    for gold in [golds[0].max(0), (golds[1] - 1).min(200)] {
+                        assert_eq!(search(&state, max_len, gold, usize::MAX).0, cuts);
+                    }
                     found += cuts.len();
                 }
             }

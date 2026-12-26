@@ -15,8 +15,9 @@ use std::time::Instant;
 
 use ice_and_fire_engine::answer_line;
 
+use super::think;
 use super::{read_bank, Position};
-use crate::search::{think, Limit};
+use crate::search::Limit;
 
 /// What the search did on one position.
 pub struct Timed {
