@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react';
 import type { SeatCardProps } from '../registry';
-import { useEditProps } from './Editor';
+import { useShown } from './Editor';
 import { useShownTheme } from './shownTheme';
 import { boardThemeOf, groundUrl, pieceName, pieceUrl, sideName } from './themes';
 import { upkeepOf } from './turn';
-import { asIceAndFireFrame, seatName, signed, type IceAndFireFrame, type Seat } from './view';
+import { seatName, signed, type IceAndFireFrame, type Seat } from './view';
 
 /** The pieces a card counts, in the order it shows them, with their names. */
 const COUNTED = [
@@ -34,10 +34,9 @@ export function countOf(
  */
 export function SeatCard({ seat, frame, interactive, className, children }: SeatCardProps) {
   const { pieces, board } = useShownTheme();
-  const editing = useEditProps();
   const side: Seat = seat === 0 ? 0 : 1;
   const { ground, ink, away } = boardThemeOf(board).card[sideName(side)];
-  const checked = interactive && editing !== null ? editing.frame : asIceAndFireFrame(frame);
+  const checked = useShown(frame, interactive).frame;
   const tile = `url("${groundUrl(board, `ground-${sideName(side)}`)}")`;
   return (
     <div

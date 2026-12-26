@@ -437,9 +437,9 @@ function BoardView({
           <RemovedUnits marks={marks.earlier} earlier theme={pieces} />
           <RemovedUnits marks={marks.now} earlier={false} theme={pieces} />
           <Trails
-            now={marks.now.moved}
-            earlier={marks.earlier.moved}
             frame={frame}
+            before={before}
+            still={change.still}
             colours={trailColours(ground)}
           />
           <g className="units">

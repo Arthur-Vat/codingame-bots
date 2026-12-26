@@ -88,6 +88,8 @@ interface Editor {
   /** The frame to draw: the preview's, else the start. */
   shown: IceAndFireFrame;
   editable: boolean;
+  /** The turn has been ended, and the game has not moved on yet. */
+  sending: boolean;
   botThinking: boolean;
   list: TurnList;
   verdicts: PreviewReply | null;
@@ -112,10 +114,20 @@ export function useEditor(): Editor | null {
   return useContext(Ctx);
 }
 
-/** The editor's props for the board, when it takes input. */
-export function useEditProps(): { frame: IceAndFireFrame; edit: EditProps } | null {
+/**
+ * What to draw for the position `given`: the turn being written there, with the editor's props while
+ * it takes input. A turn just ended stays drawn until the game has moved on, so that its actions do
+ * not vanish for the time of the answer.
+ */
+export function useShown(
+  given: unknown,
+  interactive: boolean,
+): { frame: IceAndFireFrame | null; edit?: EditProps } {
   const editor = useEditor();
-  return editor !== null && editor.editable ? { frame: editor.shown, edit: editor.edit } : null;
+  const frame = asIceAndFireFrame(given);
+  if (editor === null) return { frame };
+  if (interactive && editor.editable) return { frame: editor.shown, edit: editor.edit };
+  return { frame: editor.sending && frame === editor.start ? editor.shown : frame };
 }
 
 export function FreeTurn(props: FreeTurnProps) {
@@ -125,6 +137,9 @@ export function FreeTurn(props: FreeTurnProps) {
   const ready = sessionId !== null && parsed !== null && (props.seat === 0 || props.seat === 1);
   const start = parsed ?? emptyFrame();
   const turnId = `${sessionId ?? ''}:${props.turnKey}:${seat}`;
+
+  // The turn whose answer is on its way.
+  const [sent, setSent] = useState<string | null>(null);
 
   // The turn starts with what was written of it before the page was left.
   const drafted = () =>
@@ -344,7 +359,8 @@ export function FreeTurn(props: FreeTurnProps) {
       return;
     }
     ended.current = true;
-    void onSend(seat, accepted.answer);
+    setSent(turnId);
+    void onSend(seat, accepted.answer).finally(() => setSent(null));
   };
 
   const key = (event: KeyboardEvent) => {
@@ -427,6 +443,7 @@ export function FreeTurn(props: FreeTurnProps) {
     start,
     shown,
     editable,
+    sending: sent === turnId,
     botThinking,
     list,
     verdicts: current,

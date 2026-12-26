@@ -1,4 +1,4 @@
-import { useEditProps } from './Editor';
+import { useShown } from './Editor';
 import { BoltIcon, CoinIcon, TrendIcon } from './icons';
 import { useShownTheme } from './shownTheme';
 import { pieceUrl, sideName } from './themes';
@@ -28,14 +28,13 @@ export function SeatStats({
   seat: number;
   interactive: boolean;
 }) {
-  const editing = useEditProps();
-  const checked = interactive && editing !== null ? editing.frame : asIceAndFireFrame(frame);
+  const { frame: checked, edit } = useShown(frame, interactive);
   if (checked === null || (seat !== 0 && seat !== 1)) return null;
   const gold = checked.gold[seat];
   const income = checked.income[seat];
   const power = checked.military[seat];
   // The seat that plays hears its gold change as it lists actions.
-  const playing = interactive && editing !== null && editing.edit.seat === seat;
+  const playing = edit?.seat === seat;
   return (
     <span className="stats" aria-live={playing ? 'polite' : undefined}>
       <span

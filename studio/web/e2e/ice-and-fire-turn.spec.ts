@@ -201,7 +201,7 @@ for (const [name, use] of [
       await expect(actions(page)).toHaveCount(1);
       await expect(actions(page).first()).toContainText(`(${x}, ${y})`);
       await expect(targets).toHaveCount(0);
-      await expect(unit).toHaveAttribute('style', `transform: translate(${x}px, ${y}px);`);
+      await expect(unit).toHaveAttribute('style', `--at-x: ${x}px; --at-y: ${y}px;`);
 
       // A press without a move is still a click.
       await page.getByRole('button', { name: 'Undo the last action' }).click();
@@ -340,6 +340,30 @@ test('Escape gives up a drag, with the button still down', async ({ page }) => {
   await expect(map(page).locator('.target')).toHaveCount(0);
   await expect(actions(page)).toHaveCount(0);
   await expect(choices(page, 2, 2)).toHaveCount(0);
+});
+
+test('the actions of a turn stay on the board as it ends', async ({ page }) => {
+  test.setTimeout(120_000);
+  await twoHumans(page);
+  await train(page, 1, 1, 0);
+  const end = page.getByRole('button', { name: 'End turn' });
+  await expect(end).toBeEnabled();
+  await expect(page.locator('.unit.r')).toHaveCount(1);
+  // The training's own fade is over.
+  await page.waitForTimeout(400);
+  await page.evaluate(`{
+    window.ended = { without: 0, faded: 0 };
+    const map = document.querySelector('.iaf-svg');
+    const look = () => { if (map.querySelector('.unit.r') === null) window.ended.without += 1; };
+    new MutationObserver(look).observe(map, { childList: true, subtree: true });
+    map.addEventListener('animationstart', (event) => {
+      if (event.target.closest('.unit.r') !== null) window.ended.faded += 1;
+    });
+  }`);
+  await end.click();
+  await expect(page.locator('.turn-panel h3', { hasText: 'Your turn as Blue' })).toBeAttached();
+  await page.waitForTimeout(400);
+  expect(await page.evaluate('window.ended')).toEqual({ without: 0, faded: 0 });
 });
 
 test('End turn stays where it is as actions come', async ({ page }) => {
