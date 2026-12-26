@@ -14,40 +14,44 @@ use super::{net, think, Limit};
 use crate::knob;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 52] = [
-    ("time", &[100, 140]),
-    ("on_time", &[25, 10, 17, 33]),
-    ("on_plans", &[3, 0, 2, 4, 5]),
+pub const ALL: [(&str, &[i64]); 56] = [
+    ("time", &[100]),
+    ("time_1", &[100, 10]),
+    ("time_2", &[100, 400]),
+    ("time_7", &[100, 140]),
+    ("time_15", &[100, 140]),
+    ("on_time", &[25]),
+    ("on_plans", &[3]),
     ("on_games", &[1]),
-    ("on_turns", &[1, 0]),
-    ("on_prior", &[75, 40, 150]),
-    ("on_mean", &[30, 0, 60]),
-    ("on_first", &[100, 150, 67]),
-    ("on_memory", &[0, 20, 6]),
-    ("on_drop", &[1000, 3, 8, 16]),
-    ("on_stay", &[0, 10, 25]),
-    ("on_only", &[0, 1]),
-    ("in_soft", &[60, 85, 30]),
-    ("in_reply_evals", &[300, 150]),
-    ("in_reply_climbs", &[2, 1]),
-    ("in_reply_cuts", &[3, 1]),
-    ("in_memory", &[20, 30, 12]),
-    ("in_skip_weak", &[30, 60, 15]),
-    ("in_mend", &[2, 1000]),
-    ("in_root_cuts", &[8, 4]),
-    ("in_sure", &[20, 5]),
-    ("skip_weak", &[30, 15]),
-    ("reply_evals", &[300, 150, 80]),
+    ("on_turns", &[1]),
+    ("on_prior", &[75]),
+    ("on_mean", &[30]),
+    ("on_first", &[100]),
+    ("on_memory", &[0]),
+    ("on_drop", &[1000]),
+    ("on_stay", &[0]),
+    ("on_only", &[0]),
+    ("in_soft", &[60]),
+    ("in_reply_evals", &[300]),
+    ("in_reply_climbs", &[2]),
+    ("in_reply_cuts", &[3]),
+    ("in_memory", &[20]),
+    ("in_skip_weak", &[30]),
+    ("in_mend", &[2]),
+    ("in_root_cuts", &[8]),
+    ("in_sure", &[20]),
+    ("skip_weak", &[30]),
+    ("reply_evals", &[300]),
     ("reply_climbs", &[2]),
     ("mend", &[2]),
-    ("memory", &[20, 12]),
-    ("root_cuts", &[8, 14]),
-    ("hand_late", &[40, 30]),
-    ("sure", &[20, 14]),
-    ("hand_early", &[80, 60]),
+    ("memory", &[20]),
+    ("root_cuts", &[8]),
+    ("hand_late", &[40]),
+    ("sure", &[20]),
+    ("hand_early", &[80]),
     ("climbs", &[56]),
     ("reply_cuts", &[3]),
-    ("near_tie", &[7, 3]),
+    ("near_tie", &[7]),
     ("candidates", &[6]),
     ("more_leaves", &[6]),
     ("extend", &[3]),
@@ -66,7 +70,7 @@ pub const ALL: [(&str, &[i64]); 52] = [
     ("wall", &[100]),
     ("goal", &[100]),
     ("l3_front", &[100]),
-    ("inner_cuts", &[4, 6]),
+    ("inner_cuts", &[4]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
@@ -145,7 +149,13 @@ fn side(knobs: [i64; ALL.len()], turns: &mpsc::Receiver<State>, answers: &mpsc::
     while let Ok(state) = turns.recv() {
         let now = Instant::now();
         let ms = if state.game_turn() == 1 { 800.0 } else { 45.0 };
-        let budget = Duration::from_secs_f64(ms / 1000.0 * scale * knob!("time") as f64 / 100.0);
+        let share = match state.game_turn() {
+            1 => knob!("time_1"),
+            2..=6 => knob!("time_2"),
+            7..=14 => knob!("time_7"),
+            _ => knob!("time_15"),
+        };
+        let budget = Duration::from_secs_f64(ms / 1000.0 * scale * share as f64 / 100.0);
         let limit = Limit {
             soft: Some(now + budget.mul_f64(knob!("soft") as f64 / 100.0)),
             hard: Some(now + budget),
