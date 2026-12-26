@@ -128,3 +128,33 @@ The memory keeps the 20 replies that did most damage to the plan each was found 
 | Steps of an attack | 3 | 1: +1.5, 8: 0.0 |
 
 **None gains: the search is at its best** for these networks, as every setting tried in the three studies says. Over the three, the attack during the climbs is worth about 5 ± 3. What is left is time, and networks that know more.
+
+## The network's own code
+
+The networks take 38% of the time. Several ways to do the same sums were timed on 2026-12-26 at equal tries, one form of each checked to give the same answers. None was faster, so the code stays as it is (the third to the fifth were timed while another job used the machine, so their figures are rougher):
+
+| Way | Time |
+|---|---|
+| Two or three last positions kept, the nearest copied and changed | +3.7%, +5.9% |
+| Two last positions kept, one of them changed in place | +5.6 to +9.7% |
+| The changes added to 16 or 48 units at a time | +16.8%, +3.0% |
+| Bitboards that did not change skipped first (two forms) | +0.7 to +1.0% |
+| Cells that joined and left read bitboard by bitboard | +9.6% |
+| The largest cut found from the cut's side | +0.6% |
+
+One row of weights a cell for all bitboards at once would read 34.4 rows a score; the bot reads about as many (30 to 34 in four games) since its bitboards were rewritten to change less (E224).
+
+The large network is asked for about 38% of the scores. With a small one that guessed the mean perfectly it would be 19%, which would save half of its time: perhaps a tenth of the whole, by an estimate, not a measure. A small network trained only to guess the large one was not tried.
+
+## Networks of the newer games
+
+Judged on 252,589 positions of z3's own games that no network has seen (loss of the result, a fit for each turn; differences ± twice their standard error):
+
+| Networks | Against sm128 and bf0 (0.4549) |
+|---|---|
+| bf0 | +0.0007 ± 0.0004 |
+| sm128 | +0.0046 ± 0.0004 |
+| The same training on the newer games alone (28 million positions, run 51914308847, line 3) | +0.0037 ± 0.0006 |
+| **That one and bf0** | **-0.0005 ± 0.0003** |
+
+Line 0 of that batch gave sm128 again, byte for byte: sm128 had learned from both runs of games. Not played in games yet.
