@@ -349,6 +349,8 @@ struct Lasts {
     /// first two, and so on, when all were last asked: they change little
     /// between two leaves of the same reply.
     gaps: [f32; NETS],
+    /// The last hand-made evaluation asked, at its share.
+    beside: i64,
 }
 
 impl Lasts {
@@ -356,6 +358,7 @@ impl Lasts {
         wide: Last::NONE,
         others: [Last::NONE; NETS],
         gaps: [0.0; NETS],
+        beside: 0,
     };
 }
 
@@ -749,13 +752,15 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
     ([ours, theirs], [rx, ry])
 }
 
-/// The mean of the networks' scores, in points, of `state`, the start of the
-/// turn of the side to act, for it; or what the first networks make of it, and
-/// false, when `enough` says so of that for the points of [`SURE`].
+/// The mean of the networks' scores and the hand-made evaluation, in points, of
+/// `state`, the start of the turn of the side to act, for it; or what the first
+/// networks make of it, and false, when `enough` says so of that for the points
+/// of [`SURE`]. `enough` is given the last hand-made evaluation, which it
+/// replaces when that does not do.
 fn points(
     state: &State,
     (margins, reaches): ([i64; 2], [Bits; 2]),
-    enough: impl Fn(i64, i64) -> bool,
+    enough: impl Fn(i64, i64, &mut i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
     let seen = (
@@ -776,14 +781,14 @@ fn points(
                 sum += net.output(&mut last.others[index], changes, seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
                 let guess = points(means[index] + last.gaps[index]);
-                if enough(guess, SURE[index]) {
-                    return (guess, false);
+                if enough(guess, SURE[index], &mut last.beside) {
+                    return (guess + last.beside, false);
                 }
             }
             sum += wide.output(&mut last.wide, changes, seen, (me, at));
             let mean = sum / (NETS + 1) as f32;
             last.gaps = means.map(|part| mean - part);
-            (points(mean), true)
+            (points(mean) + last.beside, true)
         })
     };
     LASTS.with(|lasts| CHANGES.with(|changes| ask(lasts, changes)))
@@ -794,6 +799,10 @@ fn points(
 /// that by the first two, and so on: the first of two is within 11 of the score
 /// nine times in ten, 16 nineteen in twenty.
 const SURE: [i64; NETS] = [20];
+/// How many more of them when the hand-made evaluation is not asked either, the
+/// last one of the same reply standing for it (E225): about 4 scores in 10 do
+/// without it, one in 200 of which is then on the wrong side of the bound.
+const UNSURE: i64 = 15;
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
@@ -835,21 +844,26 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let (margins, reaches) = margins_and_reaches(state);
     let [ours, theirs] = margins;
     let share = HAND[usize::from(state.game_turn() > 8)];
-    let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
-    if takes_hq_now(state, ours) {
-        beside += WIN_NOW;
+    let threat = if takes_hq_now(state, ours) {
+        WIN_NOW
     } else if threatens_hq(state, theirs) {
-        beside -= WIN / 2;
-    }
+        -WIN / 2
+    } else {
+        0
+    };
     let ours = |points: i64| {
         if me == seat {
-            points + beside
+            points + threat
         } else {
-            -points - beside
+            -points - threat
         }
     };
-    let (points, whole) = points(state, (margins, reaches), |points, sure| {
-        settles_by(sure, ours(points), low, high)
+    let (points, whole) = points(state, (margins, reaches), |points, sure, beside| {
+        if settles_by(sure + UNSURE, ours(points + *beside), low, high) {
+            return true;
+        }
+        *beside = eval_beside(state, me, margins, reaches) * share / 100;
+        settles_by(sure, ours(points + *beside), low, high)
     });
     let value = ours(points);
     SCORES.with(|scores| scores.borrow_mut().set(key, (value, whole)));
