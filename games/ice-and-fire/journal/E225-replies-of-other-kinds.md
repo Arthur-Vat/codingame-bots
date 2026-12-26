@@ -472,10 +472,11 @@ Each beside s28's small network, the large one counting twice. The loss is that 
 | Bot | Pairs kept | Teachers | Run | Pair's loss | Time at equal tries | Characters |
 |---|---|---|---|---|---|---|
 | k64 | 64 | none | 51957581840/0 | -0.0006 ± 0.0017 | -5.9% | 73,605 |
-| k6t | 64 | c2's large one, tau2, g2 | 51957581840/1 | -0.0008 ± 0.0013 | | 73,451 |
+| k6t | 64 | c2's large one, tau2, g2 | 51957581840/1 | -0.0008 ± 0.0013 | -1.1% | 73,451 |
+| k4t | 48 | the same | 51958079578/0 | +0.0003 ± 0.0016 | -3.9% | 70,606 |
 | k96 | 96 | itself, tau2, g2 | 51958079578/1 | -0.0022 ± 0.0011 | +2.0% | 79,288 |
 
-c2's large network, which plays some 9 Elo below tau2 here, has -0.0016 ± 0.0014 by the same measure: games decide.
+Another network leads the search elsewhere, so the times also differ by what is searched: k64 and k6t compute the same sums. The four play v053, 4,000 pairs each. As for the loss, c2's large network, which plays some 9 Elo below tau2 here, has -0.0016 ± 0.0014 by the same measure: games decide.
 
 ## A doubt where the networks disagree
 
