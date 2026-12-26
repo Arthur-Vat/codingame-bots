@@ -167,7 +167,30 @@ As they sit in a bot, cut and rounded, against the bot's pair (0.4555):
 | The same, and the new small network with 48 pairs (9.8 points off the whole one) | -0.0003 ± 0.0004 |
 | **The same with 56 pairs** (2.6 points off: its other 8 never change; **zg**, 1.6% more time) | **-0.0010 ± 0.0003** |
 
-z3, zr and zg play v053, 5,000 pairs each (run 51923496023).
+Over v053, 5,000 pairs each (run 51923496023), no fault in the variants:
+
+| Variant | Elo over v053 [95%] |
+|---|---|
+| zg | +16.6 [+10.1, +23.0] |
+| zr | +5.0 [-1.4, +11.4] |
+| z3 | +2.4 [-3.9, +8.8] |
+
+The new small network gains (zg over zr or z3). z3 itself is a surprise: z2 had +15.4 [+9.0, +21.7], and z3 only skips the hand-made evaluation when the last one of the same reply seems enough.
+
+## The skipped evaluation, taken back
+
+That shortcut had been checked on its own errors, not on all that follows from them: a score that is not exact is also kept and read again. Measured on 6 games at 1,500 tries a turn, against the exact score of one such answer in five:
+
+| Bot | Not exact and on the wrong side of its bounds, in a thousand | Typical error of these scores, in points |
+|---|---|---|
+| z2, before the shortcut | 3.3 | 12 |
+| z3 | 7.0 | 21 |
+| zg | 5.8 | 20 |
+| zg without the shortcut (**zh**) | 3.5 | 12 |
+
+So it saves 3% of the time and doubles the wrong answers. Whether that costs what z3 lost beside z2 is not established (13 ± 9 Elo between two screenings). zg, zh and zi (zh with the change below) play v053, 5,000 pairs each (run 51925821971). The branch goes on without the shortcut.
+
+The bot keeps 12 of the 16 pairs of each second layer, and a check of its debug build failed on zg's: a 13th weighs 0.0078 where 0.005 is allowed. On the unseen positions it changes nothing (0.0000), and the packer now takes such pairs away itself, their mean in the bias, so that the network measured is the one that plays.
 
 ## The cuts found only for the large network
 
