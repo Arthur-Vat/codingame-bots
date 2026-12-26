@@ -240,16 +240,14 @@ fn the_slopes_of_a_group_s_comparison_are_those_of_its_loss() {
         losses
     };
     let sum = |outs: &[f32; BLOCK]| of(outs).iter().map(|loss| f64::from(loss.0)).sum::<f64>();
-    let slopes = of(&outs);
-    for i in 0..BLOCK {
+    for (i, (_, expected)) in of(&outs).into_iter().enumerate() {
         let mut near = [outs, outs];
         near[0][i] -= 0.01;
         near[1][i] += 0.01;
         let slope = (sum(&near[1]) - sum(&near[0])) / 0.02;
         assert!(
-            (slope - f64::from(slopes[i].1)).abs() < 2e-2,
-            "{i}: {slope} {:?}",
-            slopes[i]
+            (slope - f64::from(expected)).abs() < 2e-2,
+            "{i}: {slope} {expected}"
         );
     }
     // What a whole group is off by, for one side, costs nothing.
