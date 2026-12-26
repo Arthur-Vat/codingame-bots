@@ -274,12 +274,6 @@ struct Search {
     /// Tells this search's entries of [`RATINGS`] from the others': a reply
     /// names units by numbers that another search may give to others.
     salt: u64,
-    /// The points a last gain may be below the best so far, and still be tried.
-    slack: i64,
-    /// The order in which the commands of the best plan are taken out.
-    outs: Vec<usize>,
-    /// Whether the climb leaves no action out.
-    full: bool,
 }
 
 thread_local! {
@@ -474,9 +468,6 @@ impl Search {
             killer: Cell::new(0),
             values: RefCell::default(),
             salt: 0,
-            slack: if opponent { knob!("reply_slack") } else { knob!("games_slack") },
-            full: false,
-            outs: Vec::new(),
         }
     }
 
@@ -637,7 +628,7 @@ impl Search {
             if done[index] {
                 continue;
             }
-            if lazy && old != i64::MAX && old.saturating_add(self.slack) <= best_score - cur_score {
+            if lazy && old != i64::MAX && old <= best_score - cur_score {
                 return (best, true);
             }
             if !lazy
@@ -693,7 +684,7 @@ impl Search {
                     Some(root_actions) => actions.clone_from(root_actions),
                     None => {
                         let macro_cuts = if self.opponent {
-                            REPLY_MACRO_CUTS
+                            (REPLY_MACRO_CUTS.0, knob!("reply_macro") as usize)
                         } else {
                             ROOT_CUTS
                         };
@@ -735,7 +726,7 @@ impl Search {
             // A lazy pass, then a full one if the lazy one skipped actions
             // and found no gain.
             let mut best = None;
-            for lazy in [!self.full, false] {
+            for lazy in [true, false] {
                 let (found, skipped) = self.pass(
                     &cur, cur_score, &actions, &order, &mut done, memory, &mut gains, lazy, &known,
                 );
@@ -758,7 +749,7 @@ impl Search {
         }
         for (k, gain) in gains {
             let hint = self.hints.entry(k).or_insert(gain);
-            *hint = if knob!("hint_last") == 1 { gain } else { (*hint).max(gain) };
+            *hint = (*hint).max(gain);
         }
         Plan {
             commands,
@@ -814,11 +805,6 @@ impl Search {
                 // are high early.
                 let gain = |action: &Action| self.hints.get(&key(action.commands())).copied();
                 actions.sort_by_key(|action| std::cmp::Reverse(gain(action).unwrap_or(0)));
-                actions.retain(|action| {
-                    // One that could not be played then may be possible now.
-                    let skip = i64::MIN / 8..=-knob!("beam_skip");
-                    gain(action).is_none_or(|gain| !skip.contains(&gain))
-                });
                 for action in &actions {
                     if self.spent() {
                         break;
@@ -832,7 +818,7 @@ impl Search {
                     if next.iter().any(|other| other.mark == mark) {
                         continue;
                     }
-                    let least = next.get(knob!("width") as usize - 1).map_or(best.score, |last| last.score);
+                    let least = next.get(BEAM.1 - 1).map_or(best.score, |last| last.score);
                     let from = Some((&node.end, node.values.as_slice()));
                     let score = self.score(&end, memory, least, from);
                     if score <= least {
@@ -850,7 +836,7 @@ impl Search {
                         values,
                     };
                     next.insert(at, made);
-                    next.truncate(knob!("width") as usize);
+                    next.truncate(BEAM.1);
                 }
             }
             if let Some(top) = next.first() {
@@ -891,7 +877,7 @@ impl Search {
         if let Some(chain) = chain_to(next, HQ[self.me], gold) {
             out.push(chain.commands);
         }
-        for cut in cuts(next, CUT_LENGTH + REPLY_CUT_EXTRA, REPLY_CUTS) {
+        for cut in cuts(next, CUT_LENGTH + REPLY_CUT_EXTRA, knob!("reply_cuts") as usize) {
             out.push(cut.commands);
         }
         // The opponent's own plan (E019): a climb from its seat, with moves,
@@ -903,17 +889,55 @@ impl Search {
         // E207: more climbs of the opponent's, each barred from the first
         // actions of the ones before, for replies of other kinds.
         let mut banned = Vec::new();
-        for climb in 0..REPLY_CLIMBS {
+        let mut top: Option<(i64, Vec<Command>)> = None;
+        let mut keep = |commands: &[Command]| {
+            let score = self.value(&then_reply(next, commands));
+            if top.as_ref().is_none_or(|(least, _)| score < *least) {
+                top = Some((score, commands.to_vec()));
+            }
+        };
+        let mends = knob!("reply_mends");
+        for climb in 0..knob!("reply_climbs") {
             theirs.evals = 0;
             if climb == 0 && !kept.is_empty() && after.outcome().is_none() {
                 let kept = std::mem::take(&mut kept);
-                out.push(theirs.onward(&after, kept, &[], &[]).commands);
+                let plan = theirs.onward(&after, kept, &[], &[]);
+                if mends > 0 {
+                    keep(&plan.commands);
+                }
+                out.push(plan.commands);
             } else {
                 let plan = theirs.climb(next, &[], &banned, true);
+                if mends > 0 {
+                    keep(&plan.commands);
+                }
                 out.push(plan.commands);
                 // A climb that found nothing would bar nothing new.
                 let Some(first) = plan.first else { break };
                 banned.push(first);
+            }
+        }
+        // The best of these without one of its commands, and a climb from there.
+        let mut at = 0;
+        for _ in 0..mends {
+            let Some((least, plan)) = top.as_mut() else {
+                break;
+            };
+            let Some(&gone) = plan.get(at) else { break };
+            let mut after = next.clone();
+            let mut kept = plan.clone();
+            kept.remove(at);
+            kept.retain(|&command| after.apply(command));
+            at += 1;
+            if after.outcome().is_some() {
+                continue;
+            }
+            theirs.evals = 0;
+            let found = theirs.onward(&after, kept, &[], &[key(&[gone])]).commands;
+            let score = self.value(&then_reply(next, &found));
+            out.push(found.clone());
+            if score < *least {
+                (*least, *plan, at) = (score, found, 0);
             }
         }
         out.retain(|commands| !commands.is_empty());
@@ -1016,7 +1040,12 @@ impl Search {
                 plan.tried.1 += 1;
                 if let Some(gone) = gone.filter(|_| after.outcome().is_none()) {
                     let mut theirs = Search::new(turn.to_act(), true, self.reply_limit());
-                    let found = theirs.onward(&after, kept, &[], &[key(&[gone])]);
+                    let gone = key(&[gone]);
+                    let found = if knob!("attack_beam") == 1 {
+                        theirs.beam(&after, kept, Some(gone), &[])
+                    } else {
+                        theirs.onward(&after, kept, &[], &[gone])
+                    };
                     if !found.commands.is_empty() {
                         own.push(self.reply(&turn, found.commands));
                         remember(&own[own.len() - 1..], memory);
@@ -1061,26 +1090,7 @@ impl Search {
             *place = (index + 1, 0);
         }
         let old = &plans[index].commands;
-        let at = if knob!("mend_order") == 0 {
-            place.1
-        } else {
-            if place.1 == 0 {
-                let mut worth: Vec<(i64, usize)> = (0..old.len())
-                    .map(|out| {
-                        let mut end = root.clone();
-                        for (i, &command) in old.iter().enumerate() {
-                            if i != out {
-                                end.apply(command);
-                            }
-                        }
-                        (-self.rate(&end, memory, i64::MIN, None), out)
-                    })
-                    .collect();
-                worth.sort();
-                self.outs = worth.into_iter().map(|(_, out)| out).collect();
-            }
-            *self.outs.get(place.1)?
-        };
+        let at = place.1;
         let &gone = old.get(at)?;
         place.1 += 1;
         let mut after = root.clone();
@@ -1411,9 +1421,6 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut search = Search::new(me, false, limit_of_climbs);
     search.prey = prey(state, me);
     search.salt = salt();
-    if play {
-        search.slack = knob!("slack");
-    }
     let mut memory = std::mem::take(&mut start.memory);
     let mut plans: Vec<Plan> = Vec::new();
     let mut banned = Vec::new();
@@ -1450,11 +1457,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             kept.retain(|&command| after.apply(command));
             Some(search.onward(&after, kept, &memory, &[]))
         } else if !exhausted {
-            let every = knob!("full_every") as usize;
-            search.full = play && every > 0 && thought.climbs % every == every / 2;
-            let plan = search.climb(state, &memory, &banned, true);
-            search.full = false;
-            Some(plan)
+            Some(search.climb(state, &memory, &banned, true))
         } else if let Some(action) = forced.pop() {
             let Some(plan) = search.forced(state, &action, &memory) else {
                 continue;

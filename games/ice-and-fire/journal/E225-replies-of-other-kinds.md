@@ -640,4 +640,84 @@ Where mc's time goes was measured on the turns of 24 recorded games, here, at th
 
 GitHub's runners play at 0.8 of the full time or so, by the runner. What is left goes to the short games, which then take 40 to 80% of the turn instead of 32%, and which gained nothing from more than two rounds (E224).
 
-**A study asks what to try then** (`claude/ice-and-fire-e225-study5`, seed 343): beams from the best other plans without one command, from the best plan without two, wider beams from the turn's start, and a harder attack on the best plan (6 of the opponent's climbs instead of 2). With a few of each, the search tries 20 to 50% more plans at the same time a turn. Another study, begun before, asks how the mends themselves are best made (`claude/ice-and-fire-e225-study4`, run 51988512319, seed 342).
+**A study asks what to try then** (`claude/ice-and-fire-e225-study5`, seed 343): beams from the best other plans without one command, from the best plan without two, wider beams from the turn's start, and a harder attack on the best plan (6 of the opponent's climbs instead of 2). With a few of each, the search tries 20 to 50% more plans at the same time a turn.
+
+## Why the beams gain
+
+**How the mends are best made** (`claude/ice-and-fire-e225-study4`, run 51988512319, seed 342, 69,434 games, each ± 3.7 with two values and 4.5 with three):
+
+| Setting | mc's | Others |
+|---|---|---|
+| 40% more time | | +40.9 |
+| A plan mended every so many climbs | 2 | 1: -4.3 |
+| States kept by the mends | 2 | 1: -2.3, 3: +1.7 |
+| States kept by the turn's beam | 2 | 1: +1.0, 3: 0.0 |
+| What a mend takes out | one command | two in a row: +2.2, one and all after it: -20.7 |
+| The runner-up mended every third time | no | yes: -1.7 |
+| The turn's 14 cuts offered to the mends | no | yes: -2.5 |
+| The forced climbs made beams | no | yes: -3.8 |
+| Mends in the short games | no | yes: +1.5 |
+| Cuts offered at the turn's start | 14 | 8: -5.1, 20: -0.6 |
+| Best plan attacked every so many climbs | 8 | 5: -1.9, 14: +1.6 |
+| Replies remembered | 20 | 14: -3.8, 26: -1.9 |
+| Replies left out above the worst by | 30 | 20: -2.0, 45: +1.8 |
+| Replies left unsearched below the best by | 15 | 8: -5.7 |
+| Share of the time in the short games | 32% | 25%: -1.8 |
+| Margin of the first guess, times ten | 26 | 20: -1.9, 34: -3.2 |
+
+**Nothing gains: mc stands at the best of all these.**
+
+**One state is as good as two:** both beams with one play +0.5 ± 8.2 beside both with two. A beam of one state is a climb that tries every action at every step, where our climbs stop at the first whose last gain is below the best so far. What the beams brought is thus that nothing is left out, not the second plan. That went unseen in the study before, whose climbs that mend were the lazy ones.
+
+**A study of what the climbs leave out** follows (`claude/ice-and-fire-e225-study6`, run 51994241675, seed 344): actions tried though their last gain is a few points below the best so far, in the turn's climbs, the replies and the short games; some climbs that leave nothing out; beams that skip the actions that lost much; the command that costs least to lose taken out first.
+
+*A mistake on the way:* a change of the analysis build made it judge a plan after every search, which slowed its games by 16% and changed some guesses. The study of the time left was stopped after five minutes and starts again; the training games of seed 228 (run 51991509635) go on, valid but fewer. At its first settings, each study now answers as mc on 8 of 8 recorded games.
+
+## Are positions or cuts missing?
+
+Asked by the owner. Both were measured on the 43,239 positions of real CodinGame games in `cg.bank.gz` (branch `claude/ice-and-fire-e225-playouts3`; 29,596 of our turns, 13,323 of zasmu's, 262 of Yizhi1026's, 58 of testing_llm's), half of our training games starting from them.
+
+**The training positions.** Number by number (cells, units, towers, gold, income), real positions fall outside the middle 99% of the training's in 0 to 3% of cases, for 1% expected. Taken together they can be told apart: a classifier separates real from training positions with an AUC of 0.82 from turn 5 on, and 10.5% of the real ones are 10 times rarer in training. Those are late positions with 3 or 4 towers and 2 mines on each side, where the training has more cells open to a cut. The network's score tells the winner no worse there: at turns 9 to 14, AUC 0.95 for the rarest against 0.89 for the common ones. Those games may simply be more decided, and telling the winner is not the same as ranking plans. *The gap is in the opponents:* nearly all of zasmu, almost none of the others now at the top.
+
+**Our cuts.** On 991 positions of turns 7 to 16, 2,000 tries against 8 times as many, each plan judged as ours: +3.2 ± 2.2 points with the same cuts, +4.1 ± 2.6 with 60 cuts of up to 10 trainings at the turn's start. The larger offer brings +0.9 ± 1.4. The opponent's real plan is better than ours by 10 points in 1.4% of the turns, and in 1 of the 80 where it took 6 cells or more. By our own network's judgement, we miss few cuts.
+
+**The opponent's.** On 9,616 of its turns, a reply search from nothing (2 cuts and 2 climbs, without the replies the bot remembers during a turn) was compared with the real move:
+
+| Real move | Turns | Worse for us than all we imagined, by 10 points | by 30 |
+|---|---:|---:|---:|
+| Any | 9,616 | 11.0% | 5.4% |
+| Took 6 of our cells or more | 607 | 23.9% | 16.5% |
+
+60 more cuts leave 99% of those large misses. Of 398 missed moves drawn at random, a beam finds one as bad (to 10 points) in 32%, 20 climbs in 44%, one or the other in 50%. The step that hurts most comes after two others at the median. Among the 53 that took 6 cells or more, the opponent's plan first goes back by 10 points in 40%, which no climb goes through, and a unit's move comes before that step in 64%: the cut finder knows trainings only. The full bot remembers up to 20 replies and attacks its best plan, so it misses less; in its real games, 7 to 8% of the replies still cost 50 points more than foreseen.
+
+**What follows:** the replies are where to look. More of the opponent's climbs once out of ideas are in the study that comes next; then cuts that begin with a unit's move. For the training, games in more styles, and positions of v052's and v053's ranking games against the whole league.
+
+## The climbs leave little out (study 6)
+
+71,647 games of settings drawn at random, over mc's (run 51994241675; ± 3.6, or 4.4 and 5.1 for settings of three and four values). 40% more time is worth +35.1. No value beats mc's:
+
+| Setting | mc | Tried | Elo |
+|---|---|---|---|
+| Points under the best so far at which our climb still looks further (`slack`) | 0 | 4, 12, 40 | -4.5, -7.0, -7.7 |
+| The same for the replies | 0 | 4, 12 | -6.0, -0.6 |
+| The same in the short games | 0 | 4, 12 | -4.3, -4.8 |
+| A climb in so many tries every action | never | 8th, 4th | +3.4, +0.4 |
+| Last steps begin with the hint | no | yes | -4.5 |
+| States a beam keeps | 2 | 1 | -3.0 |
+| A beam skips actions so many points worse | never | 100, 30 | +2.0, -3.2 |
+| Mends begin with the command whose loss costs least | no | yes | -7.4 |
+
+## Would a stronger teacher teach more?
+
+Asked by the owner. On 6,674 positions of turns 6 to 14, each of another CodinGame game: how well the winner is foreseen by the networks' score, alone or with the score of mc's search (cross-entropy, fitted on nine tenths and measured on the last; less is better).
+
+| Foreseen by | Loss |
+|---|---|
+| The networks' score alone | 0.4596 |
+| With that of a search of 300 tries | -0.0188 ± 0.0052 |
+| With that of a search of 2,400 tries | -0.0199 ± 0.0054 |
+| *The longer search against the shorter* | *-0.0011 ± 0.0030* |
+
+**A search eight times longer hardly labels better:** the difference is not established, and is 0.004 at most. What the networks lack is what the first 300 tries find, 0.019, against 0.001 to 0.005 between our networks. They already learned from such scores and did not take it in: going from 256 to 512 units, or to 1,024, gave 0.001 to 0.002 (E223, E224), and the third run of games nothing. So neither a longer search nor more of the same games is the way.
+
+**Next, on mc's own games** (run 51991509635): short trainings that go on from tau2, since 3,000 steps judged as well as 40,000 (above, by the loss only, so games must confirm); one of them drawing more of the positions where the network and the search disagree most, which was never tried.
