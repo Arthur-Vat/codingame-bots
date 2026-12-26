@@ -481,6 +481,17 @@ What scores the plans is at a local best, and the climbs too, so what is left is
 
 **The boards rewritten (u3).** Fourteen of the 51 boards lie in another or hold one, so a cell that changes often changes in both. The larger is now read without the smaller, with weights changed to match: 31.9 cells change a score instead of 38.6, for the same outputs. 1.4% less time.
 
+**Replies far from the worst are left out (s20).** A try is scored by the worst of up to 20 replies, and three times in four the worst stays the same one from an action to the next. On 54,131 tries that beat the best so far, a rule was weighed against asking all 15 replies held on average: leave out a reply that was, before the action, more than some margin above the worst reply so far, unless it enters a cell next to one that the action changes.
+
+| Margin | Replies asked | Score too high | by more than 10 points |
+|---|---|---|---|
+| 0 | 9.3 | 1.4% | 0.5% |
+| **20** | **10.6** | **0.7%** | **0.3%** |
+| 40 | 11.6 | 0.5% | 0.2% |
+| 0, whatever the action changes | 5.3 | 6.0% | 3.2% |
+
+With no margin the search takes 7 to 8% less time, with 20 points 6 to 7%.
+
 Tried and left out:
 
 | What | Time |
@@ -490,6 +501,7 @@ Tried and left out:
 | Compute the hand-made formula only when it can change the answer (half of its calls) | none |
 | Flood the larger side of a joint from its far end in the formula's cut (7% of the time) | 0 to +0.9% |
 | Keep the walk that finds the joints, by land | +5.5% |
+| Rank the tries by the reply asked first, and ask the others for the most promising alone (5% fewer scores, the same choice) | none |
 
 **Played** (runs 51878888105 and 51880782014, 3,000 pairs each over v052; timeouts: 2 of uc, 1 of v052):
 
@@ -503,6 +515,16 @@ Tried and left out:
 | q12 | n8, within 12 points | +54.3 [+45.6, +63.0] |
 | **n8** | the networks in whole numbers | **+51.8 [+43.0, +60.6]** |
 | wm | as ws, the replies alone | +48.5 [+39.8, +57.2] |
+
+Then u3 and the replies left out (run 51882397444, 3,000 pairs each over v052; timeouts: 1 of s0, 1 of v052):
+
+| Bot | Margin | Elo over v052 [95%] |
+|---|---|---|
+| **s20** | 20 points | **+72.1 [+63.4, +81.0]** |
+| u3 | all replies asked | +66.3 [+57.8, +75.0] |
+| s0 | 0 | +59.8 [+51.2, +68.4] |
+
+s20 becomes the bot. Its lead on u3 is what 6 to 7% of the time should bring, and is within the noise.
 
 The margin within which the second network is asked does not matter, and stays at 20. Together these bots are at about +57. None is told apart from its control by its own games.
 
