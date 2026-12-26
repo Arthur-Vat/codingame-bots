@@ -696,7 +696,7 @@ y1 is 7 ± 10 over b2, played in another run, where the study gave its changes 1
 
 **Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51902249647): y2 has **+90.5 [+85.0, +95.9]** over v052, with one timeout in 16,000 games. The goal was +80. The SPRT (run 51906177795) accepts it as `ice-and-fire-v053`, with no fault in 480 games.
 
-**Against older releases** (ADR 0073, decision 2; run 51906244163, 4,000 pairs each on the same maps): over `ice-and-fire-v051`, v053 has +194.0 [+185.3, +202.9] and v052 +88.2 [+80.4, +96.0]. The gain shows there whole.
+**Against older releases** (ADR 0073, decision 2; run 51906244163, 4,000 pairs each on the same maps): over `ice-and-fire-v051`, v053 has +194.0 [+185.3, +202.9] and v052 +88.2 [+80.4, +96.0]. Over `ice-and-fire-v050` (run 51911920713, the same number): v053 +269.5 [+259.6, +279.8], v052 +177.2 [+168.8, +185.8]. The gain shows there whole.
 
 ## The losses of v052 on CodinGame
 
