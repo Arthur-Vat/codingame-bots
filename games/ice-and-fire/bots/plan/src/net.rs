@@ -14,12 +14,14 @@
 //! the leaves it looks at (E219, E220).
 
 // Packed characters include ones that clippy takes for invisible.
+mod fine;
 #[allow(clippy::invisible_characters)]
 mod weights;
 
 #[cfg(feature = "analysis")]
 pub mod known;
 
+use crate::knob;
 use std::cell::{Cell, RefCell};
 
 use cg_pack::{in_alphabet, BASE};
@@ -311,7 +313,11 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
 
 /// The packed weights.
 fn packed() -> Reader {
-    Reader::new(weights::WEIGHTS)
+    Reader::new(if knob!("fine") == 1 {
+        fine::WEIGHTS
+    } else {
+        weights::WEIGHTS
+    })
 }
 
 /// The first layer's sums of a position that a network saw before.
@@ -365,7 +371,7 @@ type Changes = [[(u8, u8); PLANES * CELLS]; 2];
 /// The slots of [`LASTS`] for each side to act: one a reply of the memory
 /// (`MEMORY_CAP`), whose leaves differ by our plan's changes alone, and the
 /// last for the others.
-const PLACES: usize = MEMORY_CAP + 1;
+const PLACES: usize = MEMORY_CAP + 12;
 
 /// Scores remembered by 64 bits that stand for what they depend on, one entry
 /// a slot: 32 of these bits, and the score with, as its last bit, whether it is
@@ -775,7 +781,7 @@ fn points(
                 sum += net.output(&mut last.others[index], changes, seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
                 let guess = points(means[index] + last.gaps[index]);
-                if enough(guess, SURE[index]) {
+                if enough(guess, knob!("sure")) {
                     return (guess, false);
                 }
             }
@@ -802,7 +808,7 @@ pub fn score(state: &State, seat: usize) -> i64 {
 /// Whether the first network's guess `value` is far enough out of `low` and
 /// `high` to stand for the score.
 pub fn settles(value: i64, low: i64, high: i64) -> bool {
-    settles_by(SURE[0], value, low, high)
+    settles_by(knob!("sure"), value, low, high)
 }
 
 /// Whether `value` is out of `low` and `high` by `sure` points or more.
@@ -836,7 +842,11 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let mut beside = 0;
     if HAND != 0 {
         // Twice as much in the first turns, which few playouts tell apart.
-        let share = if state.game_turn() <= 8 { 80 } else { 25 };
+        let share = if i64::from(state.game_turn()) <= knob!("hand_until") {
+            knob!("hand_early")
+        } else {
+            knob!("hand_late")
+        };
         beside += eval_beside(state, me, margins, reaches) * share / 100;
     }
     if takes_hq_now(state, ours) {
