@@ -8,6 +8,7 @@ fn plan(state: &State, searched: bool) -> Plan {
         end: state.clone(),
         first: None,
         own: searched.then(Vec::new),
+        short: false,
     }
 }
 

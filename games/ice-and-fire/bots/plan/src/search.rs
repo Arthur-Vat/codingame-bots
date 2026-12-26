@@ -202,6 +202,8 @@ struct Plan {
     first: Option<u64>,
     /// The opponent's replies to this plan, once searched (E027).
     own: Option<Vec<Reply>>,
+    /// Whether they are not all searched.
+    short: bool,
 }
 
 /// A plan with one action more than the last.
@@ -221,6 +223,8 @@ struct Search {
     me: usize,
     /// The best final score so far.
     top: i64,
+    /// Whether the last replies searched stopped early.
+    short: std::cell::Cell<bool>,
     /// Whether this is the opponent's model.
     opponent: bool,
     limit: Limit,
@@ -430,6 +434,7 @@ impl Search {
         Search {
             me,
             top: i64::MIN / 2,
+            short: std::cell::Cell::new(false),
             opponent,
             limit,
             evals: 0,
@@ -729,6 +734,7 @@ impl Search {
             end: cur,
             first,
             own: None,
+            short: false,
         }
     }
 
@@ -737,6 +743,7 @@ impl Search {
     /// and its own plans ([`REPLY_CLIMBS`] climbs, E207).
     fn replies(&self, next: &State, floor: i64, known: Option<&[Command]>) -> Vec<Vec<Command>> {
         let mut out = Vec::new();
+        self.short.set(false);
         if next.outcome().is_some() {
             return out;
         }
@@ -757,6 +764,7 @@ impl Search {
                 .iter()
                 .any(|commands| self.value(&then_reply(next, commands)) <= floor - knob!("early"))
         {
+            self.short.set(true);
             return out;
         }
         // The opponent's own plan (E019): a climb from its seat, with moves,
@@ -783,6 +791,7 @@ impl Search {
                 !commands.is_empty()
                     && self.value(&then_reply(next, commands)) <= floor - knob!("refuted")
             }) {
+                self.short.set(true);
                 return out;
             }
             theirs.evals = 0;
@@ -799,6 +808,7 @@ impl Search {
                     && self.value(&then_reply(next, commands)) <= floor - knob!("refuted")
             });
         let mut climbs = if refuted { i64::MAX } else { 1 };
+        self.short.set(refuted);
         if let Some(known) = known.filter(|_| !refuted) {
             climbs += 1;
             if first.is_none() {
@@ -918,6 +928,7 @@ impl Search {
             end: rest.end,
             first,
             own: None,
+            short: false,
         }
     }
 
@@ -1283,7 +1294,18 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
                 .unwrap_or_else(|| search.answers(&plan.end, &memory));
             more = remember(&found, &mut memory);
             plan.own = Some(found);
+            plan.short = search.short.get();
             incumbent = incumbent.max(Some(search.final_score(&plan, &memory)));
+            if more && knob!("fresh") == 1 {
+                // The new replies lower the plans before too.
+                incumbent = Some(search.final_score(&plan, &memory));
+                for plan in plans.iter().filter(|plan| plan.own.is_some()) {
+                    let top = incumbent.unwrap_or(i64::MIN);
+                    if search.rate(&plan.end, &memory, top, None) > top {
+                        incumbent = incumbent.max(Some(search.final_score(plan, &memory)));
+                    }
+                }
+            }
             search.top = incumbent.unwrap_or(i64::MIN / 2);
         }
         if !same {
@@ -1350,13 +1372,17 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     // best has, its replies are searched in the time left, the opponent's
     // climb stopping at the hard limit, and the choice made again.
     search.limit.soft = limit.hard;
+    search.top = i64::MIN / 2;
     while let Some((_, index)) = best {
-        if plans[index].own.is_some() || late() {
+        let short = plans[index].short && knob!("whole") == 1;
+        if plans[index].own.is_some() && !short || late() {
             break;
         }
         let found = known_answers(&plans, &plans[index].end)
+            .filter(|_| !short)
             .unwrap_or_else(|| search.answers(&plans[index].end, &memory));
         plans[index].own = Some(found);
+        plans[index].short = false;
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));
         best = pick(&scores);
