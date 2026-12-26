@@ -7,12 +7,12 @@ hypothesis: "Networks that judge the positions the search asks about better, and
 short: "Short games that choose the plan, a network that sees both sides and spare time spent attacking our best plan beat `ice-and-fire-v052`"
 change: "The three best plans compared by short games in place of the deep step; a small network (128 units) asked first, then one of 256 units that sees both sides, both in whole numbers; less time for the same search; replies searched from the worst known one, and the best plan attacked in the time left; 11,628 characters less than v052."
 release: ice-and-fire-v053
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +87.2 [+58.1, +117.6]
+pairs: 240
+full_time: +87.2 [+58.1, +117.6]
 screening: "y2 +93.6 [+86.8, +100.5] over 5,000 pairs, then +90.5 [+85.0, +95.9] over 8,000 (judgement)"
-decision: pending
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -694,7 +694,7 @@ An earlier study (run 51892864549, 27,644 games, each ± 6 to 7) found nothing s
 
 y1 is 7 ± 10 over b2, played in another run, where the study gave its changes 18: its gain is not shown by these games alone. y2 is 13 ± 10 over y1, about what its three settings gained in "The settings again" (4.6, 4.1 and 3.6). y2 is the bot.
 
-**Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51902249647): y2 has **+90.5 [+85.0, +95.9]** over v052, with one timeout in 16,000 games. The goal was +80.
+**Judged** over 8,000 pairs on maps of its own (ADR 0073, run 51902249647): y2 has **+90.5 [+85.0, +95.9]** over v052, with one timeout in 16,000 games. The goal was +80. The SPRT (run 51906177795) accepts it as `ice-and-fire-v053`, with no fault in 480 games.
 
 ## The losses of v052 on CodinGame
 
