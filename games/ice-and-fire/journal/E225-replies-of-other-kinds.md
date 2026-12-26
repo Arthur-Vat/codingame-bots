@@ -672,3 +672,22 @@ GitHub's runners play at 0.8 of the full time or so, by the runner. What is left
 **A study of what the climbs leave out** follows (`claude/ice-and-fire-e225-study6`, run 51994241675, seed 344): actions tried though their last gain is a few points below the best so far, in the turn's climbs, the replies and the short games; some climbs that leave nothing out; beams that skip the actions that lost much; the command that costs least to lose taken out first.
 
 *A mistake on the way:* a change of the analysis build made it judge a plan after every search, which slowed its games by 16% and changed some guesses. The study of the time left was stopped after five minutes and starts again; the training games of seed 228 (run 51991509635) go on, valid but fewer. At its first settings, each study now answers as mc on 8 of 8 recorded games.
+
+## Are positions or cuts missing?
+
+Asked by the owner. Both were measured on the 43,239 positions of real CodinGame games in `cg.bank.gz` (branch `claude/ice-and-fire-e225-playouts3`; 29,596 of our turns, 13,323 of zasmu's, 262 of Yizhi1026's, 58 of testing_llm's), half of our training games starting from them.
+
+**The training positions.** Number by number (cells, units, towers, gold, income), real positions fall outside the middle 99% of the training's in 0 to 3% of cases, for 1% expected. Taken together they can be told apart: a classifier separates real from training positions with an AUC of 0.82 from turn 5 on, and 10.5% of the real ones are 10 times rarer in training. Those are late positions with 3 or 4 towers and 2 mines on each side, where the training has more cells open to a cut. The network's score tells the winner no worse there: at turns 9 to 14, AUC 0.95 for the rarest against 0.89 for the common ones. Those games may simply be more decided, and telling the winner is not the same as ranking plans. *The gap is in the opponents:* nearly all of zasmu, almost none of the others now at the top.
+
+**Our cuts.** On 991 positions of turns 7 to 16, 2,000 tries against 8 times as many, each plan judged as ours: +3.2 ± 2.2 points with the same cuts, +4.1 ± 2.6 with 60 cuts of up to 10 trainings at the turn's start. The larger offer brings +0.9 ± 1.4. The opponent's real plan is better than ours by 10 points in 1.4% of the turns, and in 1 of the 80 where it took 6 cells or more. By our own network's judgement, we miss few cuts.
+
+**The opponent's.** On 9,616 of its turns, a reply search from nothing (2 cuts and 2 climbs, without the replies the bot remembers during a turn) was compared with the real move:
+
+| Real move | Turns | Worse for us than all we imagined, by 10 points | by 30 |
+|---|---:|---:|---:|
+| Any | 9,616 | 11.0% | 5.4% |
+| Took 6 of our cells or more | 607 | 23.9% | 16.5% |
+
+60 more cuts leave 99% of those large misses. Of 398 missed moves drawn at random, a beam finds one as bad (to 10 points) in 32%, 20 climbs in 44%, one or the other in 50%. The step that hurts most comes after two others at the median. Among the 53 that took 6 cells or more, the opponent's plan first goes back by 10 points in 40%, which no climb goes through, and a unit's move comes before that step in 64%: the cut finder knows trainings only. The full bot remembers up to 20 replies and attacks its best plan, so it misses less; in its real games, 7 to 8% of the replies still cost 50 points more than foreseen.
+
+**What follows:** the replies are where to look. More of the opponent's climbs once out of ideas are in the study that comes next; then cuts that begin with a unit's move. For the training, games in more styles, and positions of v052's and v053's ranking games against the whole league.
