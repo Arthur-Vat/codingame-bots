@@ -472,9 +472,14 @@ Each beside s28's small network, the large one counting twice. The loss is that 
 | Bot | Pairs kept | Teachers | Run | Pair's loss | Time at equal tries | Characters |
 |---|---|---|---|---|---|---|
 | k64 | 64 | none | 51957581840/0 | -0.0006 ± 0.0017 | -5.9% | 73,605 |
+| k6t | 64 | c2's large one, tau2, g2 | 51957581840/1 | -0.0008 ± 0.0013 | | 73,451 |
 | k96 | 96 | itself, tau2, g2 | 51958079578/1 | -0.0022 ± 0.0011 | +2.0% | 79,288 |
 
 c2's large network, which plays some 9 Elo below tau2 here, has -0.0016 ± 0.0014 by the same measure: games decide.
+
+## A doubt where the networks disagree
+
+The search plays the plan that its score overrates most; two networks that disagree on a plan say where that may be. So the side that searches has a share of the gap between the mean and the small network's output taken off its score, whichever way the gap goes: 0.25 of it (**d25**) or half (**d50**), on s28. At a half, the score is the large network's when it is the lower of the two, and two thirds of the small one's otherwise. It costs no time. Both fail the test `a_score_is_the_opposite_for_the_other_seat`, by design: each side now doubts its own prospects. That test is to be settled in the open if one of them gains. 4,000 pairs each over v053.
 
 ## A third generation of games
 
