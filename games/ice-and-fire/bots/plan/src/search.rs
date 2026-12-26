@@ -766,6 +766,27 @@ impl Search {
             ..self.limit
         };
         let mut theirs = Search::new(opponent, true, limit);
+        let onward = |theirs: &mut Search, known: &[Command]| {
+            theirs.evals = 0;
+            let mut after = next.clone();
+            let mut kept = known.to_vec();
+            kept.retain(|&command| after.apply(command));
+            (after.outcome().is_none() && !kept.is_empty())
+                .then(|| theirs.onward(&after, kept, &[], &[]).commands)
+        };
+        let first = known.filter(|_| knob!("warm") == 2);
+        if let Some(known) = first {
+            net::THEIRS.with(|on| on.set(true));
+            out.extend(onward(&mut theirs, known));
+            net::THEIRS.with(|on| on.set(false));
+            if out.iter().any(|commands| {
+                !commands.is_empty()
+                    && self.value(&then_reply(next, commands)) <= floor - knob!("refuted")
+            }) {
+                return out;
+            }
+            theirs.evals = 0;
+        }
         net::THEIRS.with(|on| on.set(true));
         let plan = theirs.climb(next, &[], &[], true);
         let mut banned: Vec<u64> = plan.first.into_iter().collect();
@@ -780,13 +801,8 @@ impl Search {
         let mut climbs = if refuted { i64::MAX } else { 1 };
         if let Some(known) = known.filter(|_| !refuted) {
             climbs += 1;
-            theirs.evals = 0;
-            let mut after = next.clone();
-            let mut kept = known.to_vec();
-            kept.retain(|&command| after.apply(command));
-            if after.outcome().is_none() && !kept.is_empty() {
-                let plan = theirs.onward(&after, kept, &[], &[]);
-                out.push(plan.commands);
+            if first.is_none() {
+                out.extend(onward(&mut theirs, known));
             }
         }
         while climbs < knob!("reply_climbs") && !banned.is_empty() {
@@ -811,7 +827,7 @@ impl Search {
         let base = self.value(&then_reply(&turn, &[]));
         let known = memory
             .iter()
-            .filter(|_| knob!("warm") == 1)
+            .filter(|_| knob!("warm") > 0)
             .min_by_key(|reply| self.value(&then_reply(&turn, &reply.commands)));
         let known = known.map(|reply| reply.commands.as_slice());
         let floor = self.top.saturating_sub(self.credit(end));
