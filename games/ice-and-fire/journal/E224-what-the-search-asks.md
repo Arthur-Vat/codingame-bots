@@ -477,6 +477,10 @@ What scores the plans is at a local best, and the climbs too, so what is left is
 
 **The networks in whole numbers (n8).** The two networks took 41% of the bot's time. Their first layer now adds 16-bit numbers, and the second keeps the 12 pairs of outputs, of 16, that count (the others weigh under 0.005): 33%, and the whole search takes 7 to 8% less time at equal tries. The scores stay within the 0.1 point that the tests allow.
 
+**The cut finder's cache (u1).** It was keyed by the whole position, so an action far from the opponent's land made it search again. Its key is now what the finder reads: the opponent's land and what stands there, our cells next to it, our cells cut off, and between which two amounts of gold the answer is the same. Same answers, 4% less time.
+
+**The boards rewritten (u3).** Fourteen of the 51 boards lie in another or hold one, so a cell that changes often changes in both. The larger is now read without the smaller, with weights changed to match: 31.9 cells change a score instead of 38.6, for the same outputs. 1.4% less time.
+
 Tried and left out:
 
 | What | Time |
@@ -484,7 +488,23 @@ Tried and left out:
 | Keep the first layer of the climb's current plan too, and three positions a place, as starting points | -1 to -2.6% more, for three times the memory |
 | Take the kept position nearest by land rather than the last one | none |
 | Compute the hand-made formula only when it can change the answer (half of its calls) | none |
-| Boards rewritten so that fewer cells change from one plan to the next (31 a call instead of 38.6), with the same outputs | about -3% expected, not written |
+| Flood the larger side of a joint from its far end in the formula's cut (7% of the time) | 0 to +0.9% |
+| Keep the walk that finds the joints, by land | +5.5% |
+
+**Played** (runs 51878888105 and 51880782014, 3,000 pairs each over v052; timeouts: 2 of uc, 1 of v052):
+
+| Bot | What it is | Elo over v052 [95%] |
+|---|---|---|
+| ws | u1, each turn starts from the plan and the replies of the nearest of the last turn's short games | +64.2 [+55.4, +73.0] |
+| q16 | n8, the second network asked within 16 points instead of 20 | +60.6 [+51.8, +69.4] |
+| q28 | n8, within 28 points | +60.6 [+51.9, +69.3] |
+| **u1** | the cut finder's cache | **+58.8 [+50.2, +67.5]** |
+| uc | u1, the finder never trains on land that its own chain has cut off (-2% time) | +56.3 [+47.7, +65.0] |
+| q12 | n8, within 12 points | +54.3 [+45.6, +63.0] |
+| **n8** | the networks in whole numbers | **+51.8 [+43.0, +60.6]** |
+| wm | as ws, the replies alone | +48.5 [+39.8, +57.2] |
+
+The margin within which the second network is asked does not matter, and stays at 20. Together these bots are at about +57. None is told apart from its control by its own games.
 
 Nothing else outside the networks takes more than 7%. Several threads are no way out: a bot on CodinGame has one processor (forum topics 191391 and 22616).
 
