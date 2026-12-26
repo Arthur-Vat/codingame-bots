@@ -195,6 +195,20 @@ output="$(cd "$repo" && scripts/study.sh run oracle "${first:0:7}" 0 1 "" 2>&1)"
 expect "run, short sha: status" "$status" 1
 contains "run, short sha" "$output" "bad sha"
 
+# A run whose artifacts hold no positions stops the training, with a gh that
+# makes the folder of an artifact of another study.
+mkdir -p "$tmp_dir/bin"
+cat >"$tmp_dir/bin/gh" <<'EOF'
+#!/usr/bin/env bash
+while [[ $1 != --dir ]]; do shift; done
+mkdir -p "$2/study-0" && touch "$2/study-0/fit.csv"
+EOF
+chmod +x "$tmp_dir/bin/gh"
+status=0
+output="$(cd "$repo" && PATH="$tmp_dir/bin:$PATH" GITHUB_REPOSITORY=o/r scripts/study.sh run fit "$first" 0 2 "--batch $j/good.txt" 2>&1)" || status=$?
+expect "run, no positions: status" "$status" 1
+contains "run, no positions" "$output" "fit: no positions in run 51714087674"
+
 # ---- collect ----
 collect() { # collect <dir> <out> [KEY=value]...: sets output, status
   local dir="$1" dest="$2"

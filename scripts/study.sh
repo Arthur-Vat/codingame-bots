@@ -402,6 +402,7 @@ run() {
     mkdir -p "$work/nets"
     for from in "${FIT_RUNS[@]}"; do
       gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'data-*' --dir "$work/data/$from"
+      [[ -n "$(find "$work/data/$from" -name '*.bin' -print -quit)" ]] || die "fit: no positions in run $from"
     done
     if [[ -n $FIT_INIT ]]; then
       fetch_net "$FIT_INIT" "$work/nets/init.net"
