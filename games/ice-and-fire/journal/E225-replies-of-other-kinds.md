@@ -372,3 +372,14 @@ So what changed since tells more than the turn. A margin fitted on it, with a ga
 Both play v053, 5,000 pairs each. Three small networks without the cuts, of 32, 64 and 128 units, are to be trained for this place (`e225-tiny.txt`).
 
 **Played** (run 51949299960, 5,000 pairs each over v053, a timeout of each of l22 and v053): **l22 +41.2 [+34.6, +47.8]**, tnl +16.8 [+10.3, +23.4]. l22 is level with t2f (+39.6), as its time foretold, and is the new base. The 64 units cost 24 ± 9: they guess nearly as well, but their output is half of the mean that the search plays for. Whether a tiny network that only guesses, and counts for less in the mean, does better is still to be seen.
+
+## How much each network counts
+
+Run 51951212836, 5,000 pairs each over v053 (two timeouts of v053 against each, none of ours):
+
+| Bot | What changes in l22 | Elo over ice-and-fire-v053 [95%] |
+|---|---|---|
+| **l2w** | the large network counts twice in the mean, margins of the first guess 2.6 instead of 2.2 | **+49.4 [+42.8, +56.0]** |
+| l1t | tau1 for the large network: 256 units taught from nothing, the results' share at 9 (run 51931148255, line 1) | +31.3 [+24.7, +37.9] |
+
+dbh gained as much over dbg (+6.8) from the same change: together, some 7.5 ± 6.6. l2w is the new base. tau1 had the better measure of the two (-0.0024 ± 0.0004 against tau2's -0.0012 ± 0.0002, over g1's pair) and plays some 10 Elo worse: `plans.rs` does not rank networks this close.
