@@ -96,7 +96,7 @@ const POINTS: f32 = 80.0;
 /// The share of the hand-made evaluation, in percent, added to the networks'
 /// score ([`eval_beside`], E220): in the first eight turns, which few playouts
 /// tell apart, then after them (E224).
-const HAND: [i64; 2] = [80, 25];
+const HAND: [i64; 2] = [55, 12];
 
 /// The second layer's weights are multiples of 1 over this, and the units'
 /// values of 1/128: so coarse that its sums are exact, whichever units changed
