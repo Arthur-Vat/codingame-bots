@@ -34,7 +34,7 @@ pub const BIASES: usize = 8;
 /// The first layer's rows.
 const ROWS: usize = PLANES * RANKS;
 /// The sizes of the first layer, in units, that `with_units` knows.
-pub const UNITS: [usize; 5] = [64, 128, 256, 512, 1024];
+pub const UNITS: [usize; 6] = [32, 64, 128, 256, 512, 1024];
 /// The areas of 3 by 3 cells whose land a training can also predict.
 pub const AREAS: usize = 16;
 /// The first bytes of a network's file.
@@ -90,6 +90,10 @@ fn bend(x: f32, squared: bool) -> f32 {
 macro_rules! with_units {
     ($units:expr, $h:ident => $body:expr) => {
         match $units {
+            32 => {
+                const $h: usize = 16;
+                $body
+            }
             64 => {
                 const $h: usize = 32;
                 $body

@@ -264,7 +264,7 @@ fit_line() {
     [[ $seen != *" $flag "* ]] || die "$at: $flag is given twice"
     seen+="$flag "
     case "$flag" in
-    --units) [[ $value =~ ^(64|128|256|512|1024)$ ]] || die "$at: --units must be 64, 128, 256, 512 or 1024" ;;
+    --units) [[ $value =~ ^(32|64|128|256|512|1024)$ ]] || die "$at: --units must be 32, 64, 128, 256, 512 or 1024" ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
     --squared | --both | --no-cuts) [[ $value =~ ^(true|false)$ ]] || die "$at: $flag must be true or false" ;;
     --beside | --decay | --land | --leaves | --apart | --duels | --duel | --thin) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
