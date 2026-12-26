@@ -99,6 +99,17 @@ describe('the registry lookups', () => {
       'Bauhaus',
       'Scandinavian minimal',
       'Art deco',
+      'Slate',
+      'Chess club',
+      'Staff map',
+      'Origami',
+      'Greek vase',
+      'Stained glass',
+      'Kupka',
+      'Klimt',
+      'Azulejos',
+      'Pixels',
+      'Art nouveau',
     ]);
     expect(offered.board.options.map((o) => o.id)).toEqual([
       'scandinavian',
@@ -108,6 +119,17 @@ describe('the registry lookups', () => {
       'japanese',
       'bauhaus',
       'deco',
+      'slate',
+      'chess',
+      'staff',
+      'origami',
+      'greek',
+      'glass',
+      'kupka',
+      'klimt',
+      'azulejo',
+      'pixel',
+      'metro',
     ]);
     // The gallery shows each by drawings that exist, and the pieces on the chosen board's ground.
     for (const option of [...offered.pieces.options, ...offered.board.options]) {

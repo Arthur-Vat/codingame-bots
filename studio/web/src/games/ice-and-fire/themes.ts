@@ -37,6 +37,17 @@ export const PIECE_THEMES: readonly PieceTheme[] = [
   { id: 'bauhaus', label: 'Bauhaus' },
   { id: 'scandinavian', label: 'Scandinavian minimal' },
   { id: 'deco', label: 'Art deco' },
+  { id: 'slate', label: 'Slate' },
+  { id: 'chess', label: 'Chess club' },
+  { id: 'staff', label: 'Staff map' },
+  { id: 'origami', label: 'Origami' },
+  { id: 'greek', label: 'Greek vase' },
+  { id: 'glass', label: 'Stained glass' },
+  { id: 'kupka', label: 'Kupka' },
+  { id: 'klimt', label: 'Klimt' },
+  { id: 'azulejo', label: 'Azulejos' },
+  { id: 'pixel', label: 'Pixels' },
+  { id: 'metro', label: 'Art nouveau' },
 ];
 
 export const BOARD_THEMES: readonly BoardTheme[] = [
@@ -100,6 +111,105 @@ export const BOARD_THEMES: readonly BoardTheme[] = [
     card: {
       fire: { ground: '#6b1a12', ink: '#f6e2a8', away: '#000000' },
       ice: { ground: '#13305c', ink: '#f6e2a8', away: '#000000' },
+    },
+    mirror: false,
+  },
+  {
+    id: 'slate',
+    label: 'Slate',
+    card: {
+      fire: { ground: '#a54a3a', ink: '#fff3ea', away: '#000000' },
+      ice: { ground: '#3570ab', ink: '#f1f7ff', away: '#000000' },
+    },
+    mirror: false,
+  },
+  {
+    id: 'chess',
+    label: 'Chess club',
+    card: {
+      fire: { ground: '#e2ae92', ink: '#33170d', away: '#ffffff' },
+      ice: { ground: '#a9c4d8', ink: '#12273a', away: '#ffffff' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'staff',
+    label: 'Staff map',
+    card: {
+      fire: { ground: '#eba596', ink: '#33170d', away: '#ffffff' },
+      ice: { ground: '#a3c2e2', ink: '#12273a', away: '#ffffff' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'origami',
+    label: 'Origami',
+    card: {
+      fire: { ground: '#f5b69c', ink: '#33170d', away: '#ffffff' },
+      ice: { ground: '#b0cfec', ink: '#12273a', away: '#ffffff' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'greek',
+    label: 'Greek vase',
+    card: {
+      fire: { ground: '#d67c49', ink: '#33170d', away: '#ffffff' },
+      ice: { ground: '#7fa8c6', ink: '#12273a', away: '#ffffff' },
+    },
+    mirror: false,
+  },
+  {
+    id: 'glass',
+    label: 'Stained glass',
+    card: {
+      fire: { ground: '#e6b3a3', ink: '#33170d', away: '#ffffff' },
+      ice: { ground: '#b2cbdf', ink: '#12273a', away: '#ffffff' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'kupka',
+    label: 'Kupka',
+    card: {
+      fire: { ground: '#e7ab94', ink: '#33170d', away: '#ffffff' },
+      ice: { ground: '#a6c2e0', ink: '#12273a', away: '#ffffff' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'klimt',
+    label: 'Klimt',
+    card: {
+      fire: { ground: '#ce6743', ink: '#1c0904', away: '#ffffff' },
+      ice: { ground: '#679caf', ink: '#12273a', away: '#ffffff' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'azulejo',
+    label: 'Azulejos',
+    card: {
+      fire: { ground: '#f3c6b3', ink: '#33170d', away: '#ffffff' },
+      ice: { ground: '#bdd4ee', ink: '#12273a', away: '#ffffff' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'pixel',
+    label: 'Pixels',
+    card: {
+      fire: { ground: '#d78962', ink: '#33170d', away: '#ffffff' },
+      ice: { ground: '#a6cfe8', ink: '#12273a', away: '#ffffff' },
+    },
+    mirror: true,
+  },
+  {
+    id: 'metro',
+    label: 'Art nouveau',
+    card: {
+      fire: { ground: '#e6b49d', ink: '#33170d', away: '#ffffff' },
+      ice: { ground: '#b3cadb', ink: '#12273a', away: '#ffffff' },
     },
     mirror: false,
   },

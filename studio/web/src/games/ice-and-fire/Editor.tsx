@@ -16,7 +16,7 @@ import { loadDraft, saveDraft } from '../../kept';
 import { CheckIcon, CloseIcon, TakebackIcon, TrashIcon } from '../../Icons';
 import { isTextEntry } from '../../play';
 import { TurnDraftContext } from '../../turnDraft';
-import type { EditProps } from './Board';
+import type { EditProps } from './EditLayer';
 import { focusMap, focusOption, inPicker, onPickerKey, optionName } from './focus';
 import { CoinIcon } from './icons';
 import { useShownTheme } from './shownTheme';
@@ -396,7 +396,8 @@ export function FreeTurn(props: FreeTurnProps) {
     movable,
     cursor,
     hover,
-    targets: destinationsOf(choices, selected),
+    targets: choices === null ? undefined : destinationsOf(choices, selected),
+    pending: asked !== '',
     picker,
     marked: markedText === undefined ? null : targetOf(markedText),
     reasons,
@@ -406,6 +407,17 @@ export function FreeTurn(props: FreeTurnProps) {
     },
     onHover: setHover,
     onCursor: setCursor,
+    onGrab: (id) => {
+      closePicker();
+      setNote('');
+      setSelected(id);
+    },
+    onDrop: (id, cell) => {
+      setCursor(cell);
+      setSelected(null);
+      act({ type: 'add', text: moveCommand(id, cell) });
+    },
+    onMiss: ([x, y]) => setNote(`This unit cannot go to (${x}, ${y}): drop it on a bright cell.`),
     onPick: pick,
     onClosePicker: closePicker,
   };

@@ -287,6 +287,17 @@ test('the board is drawn with the default themes, and the choice is made in the 
     'Bauhaus',
     'Scandinavian minimal',
     'Art deco',
+    'Slate',
+    'Chess club',
+    'Staff map',
+    'Origami',
+    'Greek vase',
+    'Stained glass',
+    'Kupka',
+    'Klimt',
+    'Azulejos',
+    'Pixels',
+    'Art nouveau',
   ]);
 
   // The board changes at once, behind the gallery, which stays open to try several.
