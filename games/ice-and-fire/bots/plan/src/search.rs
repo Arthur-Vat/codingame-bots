@@ -1141,13 +1141,9 @@ fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
     memory.iter().map(|r| &r.commands).ne(&before)
 }
 
-/// The commands to play in `state` for the player to act, within `limit`.
-pub fn think(state: &State, limit: Limit) -> Thought {
-    think_from(state, limit, &mut Next::new())
-}
-
-/// [`think`], from what the short games of our turn before found at the
-/// position nearest to `state`; `next` then holds what this turn's found.
+/// The commands to play in `state` for the player to act, within `limit`,
+/// from what the short games of our turn before found at the position nearest
+/// to `state`; `next` then holds what this turn's found.
 pub fn think_from(state: &State, limit: Limit, next: &mut Next) -> Thought {
     net::start();
     RATINGS.with(|ratings| ratings.borrow_mut().clear());
@@ -1158,7 +1154,7 @@ pub fn think_from(state: &State, limit: Limit, next: &mut Next) -> Thought {
     think_in(state, limit, &mut start, Some(next))
 }
 
-/// [`think`] from `start`; `next` is none in the searches of its short games
+/// [`think_from`] from `start`; `next` is none in the searches of its short games
 /// ([`Search::play_on`]), which play none themselves and mend no plan.
 fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Next>) -> Thought {
     let play = next.is_some();

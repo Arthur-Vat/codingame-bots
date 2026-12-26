@@ -7,11 +7,16 @@ use ice_and_fire_referee::map::generate;
 use ice_and_fire_referee::{IceAndFireReferee, League as RefereeLeague};
 
 use crate::actions::{Action, MACRO_CUTS, MACRO_LENGTH};
-use crate::search::{think, Limit};
+use crate::search::{think_from, Limit, Next, Thought};
 
 /// The actions of `state`, with the macro cuts of a climb's later steps.
 fn actions_of(state: &State, out: &mut Vec<Action>) {
     crate::actions::generate(state, out, (MACRO_LENGTH, MACRO_CUTS));
+}
+
+/// The search with nothing known from the turn before.
+fn think(state: &State, limit: Limit) -> Thought {
+    think_from(state, limit, &mut Next::new())
 }
 
 /// A limit with no deadline: only the number of plans scored ends the

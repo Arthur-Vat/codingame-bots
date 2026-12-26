@@ -20,10 +20,11 @@ use std::fmt::Write as _;
 use ice_and_fire_engine::{answer_line, Command};
 use ice_and_fire_tactics::eval::WIN;
 
+use super::think;
 use super::{read_bank, Position};
 use crate::net::score;
 use crate::search::judge::{set_played, take};
-use crate::search::{think, Limit};
+use crate::search::Limit;
 
 /// The tries of a search when `--tries` is not given.
 pub const TRIES: u64 = 600;

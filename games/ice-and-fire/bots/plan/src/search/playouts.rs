@@ -39,7 +39,8 @@ use ice_and_fire_engine::{League, Outcome, State};
 use ice_and_fire_referee as referee;
 use ice_and_fire_trainer::record::{flag, Record, GROUP};
 
-use super::{after_turn, net, then_reply, think, Limit, Reply};
+use super::{after_turn, net, then_reply, Limit, Reply};
+use crate::analysis::think;
 
 /// The last turn a start is drawn from; half the starts are of turns 1 to 6.
 const LAST: u64 = 16;

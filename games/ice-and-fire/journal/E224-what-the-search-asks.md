@@ -597,7 +597,7 @@ Two rounds were played again, on new maps (run 51887757120, 5,000 pairs each ove
 | b0 | s20 | +72.3 [+65.6, +79.1] |
 | b1 | two rounds | +70.1 [+63.3, +76.9] |
 
-The gain of o2 was luck. Neither the second round nor the start from the last turn is kept.
+The gain of o2 was luck. Both are left out here, then taken back after "The settings again" below.
 
 ## The settings again
 

@@ -31,10 +31,11 @@ use std::fmt::Write as _;
 use ice_and_fire_engine::{Command, State};
 
 use super::judge::{commands_of, TRIES};
+use super::think;
 use super::{read_bank, Position};
 use crate::net::score;
 use crate::search::judge::{set_played, take};
-use crate::search::{think, Limit};
+use crate::search::Limit;
 
 /// What the search expected of one position, and what happened.
 #[derive(Clone, Debug, PartialEq, Eq)]

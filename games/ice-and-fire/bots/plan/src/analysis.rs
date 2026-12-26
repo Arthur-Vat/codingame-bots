@@ -91,7 +91,13 @@ use ice_and_fire_tactics::eval::evaluate;
 
 use crate::eval::whole::eval_with;
 use crate::eval::WEIGHTS;
-use crate::search::{think, Limit};
+use crate::search::{think_from, Limit, Next, Thought};
+
+/// [`think_from`] with nothing known from the turn before, so that the answer
+/// depends on the position alone.
+pub fn think(state: &State, limit: Limit) -> Thought {
+    think_from(state, limit, &mut Next::new())
+}
 
 /// The evaluation with one of its terms removed, for the whole search (both
 /// our plans and the opponent's replies).
