@@ -80,7 +80,7 @@ const HAND: i64 = 40;
 
 /// E224: whether a score counts the best cut that the side to act can make
 /// next: 0 no, 1 only when all the networks are asked, 2 always.
-const NEXT_CUT: u8 = 2;
+const NEXT_CUT: u8 = 1;
 /// What it is worth, in tenths of a point: for the root of the cells cut off,
 /// and less for each gold it costs. Fitted on what the networks' mean gets
 /// wrong of 66,795 results.
