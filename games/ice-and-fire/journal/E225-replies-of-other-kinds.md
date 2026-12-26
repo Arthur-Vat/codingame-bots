@@ -758,3 +758,21 @@ A mend takes one command out and goes on: each costs a pass over all the actions
 | 2 climbs, 1 insertion, 5 mends by beams | 242 | 1.7 | 267 | 4.7 |
 
 A clear gain for the replies, a small one for our plans, which mends by beams already serve. *Two plans crossed* (all of one, then what is still possible of the other) find nothing more: dropped. **Study 8** (`claude/ice-and-fire-e225-study8`, seed 346) plays insertions for our plans and for the replies of the attack, before study 7.
+
+## More tries once out of ideas do not help (study 5)
+
+68,644 games (run 51999322904), 40% more time worth +42.1 ± 3.7. Once the search has nothing left to climb, to mend or to attack, it goes on with other plans instead of leaving its time to the short games:
+
+| Setting | mc | Tried | Elo |
+|---|---|---|---|
+| From which turn | never | 2, 9 | +0.3, -1.4 (± 4.5) |
+| The best other plans without one command (how many) | 3 | 0, 8 | -4.0, -0.6 |
+| The best plan without two commands | no | neighbours, any | -0.5, -0.6 |
+| Wider beams from the turn's start, up to | 8 | none, 64 | -1.7, +1.9 |
+| A harder attack, 6 climbs a reply | no | yes | -2.6 ± 3.7 |
+| Until which share of the climbs' time | 100% | 60% | +0.1 ± 3.7 |
+| Short games' share of the time | 32% | 25%, 20% | **-5.4, -7.0** |
+| Rounds of the short games | 2 | 1 | -3.4 ± 3.7 |
+| Plans they compare | 3 | 5 | **-9.0 ± 3.7** |
+
+(The five kinds of tries count only when the first setting is on, for half of the games.) *What is left over is worth nothing to the climbs, and what the short games get counts:* five plans in the same time cost 9 Elo. So study 7 also plays a race: once the opponent's searches are done, a plan more than 4% or 10% of a win behind leaves its time to the others.
