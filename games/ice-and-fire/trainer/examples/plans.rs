@@ -79,6 +79,10 @@ fn main() {
     let outs: HashMap<&str, Vec<f32>> = names
         .iter()
         .map(|&n| {
+            // The score of the generator's search, in place of a network.
+            if n == "/score" {
+                return (n, fit::scores(&firsts));
+            }
             let (file, cuts) = n.split_once('@').unwrap_or((n, ""));
             let net = Weights::load(Path::new(file)).unwrap();
             let mut seen = firsts.clone();
@@ -133,9 +137,8 @@ fn main() {
             .map(|p| {
                 Path::new(p)
                     .parent()
-                    .unwrap()
-                    .file_name()
-                    .unwrap()
+                    .and_then(|folder| folder.file_name())
+                    .unwrap_or("1234567search".as_ref())
                     .to_string_lossy()
                     .chars()
                     .skip(7)

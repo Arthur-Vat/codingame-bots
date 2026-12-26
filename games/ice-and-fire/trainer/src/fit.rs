@@ -64,6 +64,9 @@ pub struct Settings {
     pub duels: f32,
     /// The weight, for those, of the loss of telling which one won.
     pub duel: f32,
+    /// The share of what the search's scores of the two say, in place of the
+    /// results, in what those learn.
+    pub scored: f32,
     /// The share of its slope that a unit out of 0 to 1 learns by.
     pub leak: f32,
     /// The share of the loss of the land predicted for each area; 0 for none.
@@ -91,6 +94,7 @@ impl Default for Settings {
             apart: 0.0,
             duels: 0.0,
             duel: 0.0,
+            scored: 0.0,
             leak: 0.0,
             land: 0.0,
             ahead: 3,
@@ -344,16 +348,21 @@ fn duels(records: &[Record], train: &[u32]) -> Vec<Duel> {
 }
 
 /// Adds to the losses of `block`, pairs of a plan that won and one that lost,
-/// `share` times that of telling them apart by the outputs `outs`.
+/// `share` times that of telling them apart by the outputs `outs`: the first
+/// one won, for `1 - scored`, and for the rest it is as likely better as the
+/// search's scores of the two say.
 fn oppose(
     losses: &mut [(f32, f32); BLOCK],
     block: &[&Record; BLOCK],
     outs: &[f32; BLOCK],
-    share: f32,
+    (share, scored): (f32, f32),
 ) {
+    let flat = |record: &Record| 3.0 * (f32::from(record.score) / 300.0).tanh();
     for won in (0..BLOCK).step_by(2) {
         let [k, ..] = ODDS[usize::from(block[won].turn).saturating_sub(6).min(8)];
-        let (lost, steep) = cross_entropy(k * (outs[won] - outs[won + 1]), 1.0);
+        let better = k * (flat(block[won]) - flat(block[won + 1]));
+        let aim = 1.0 - scored + scored / (1.0 + (-better).exp());
+        let (lost, steep) = cross_entropy(k * (outs[won] - outs[won + 1]), aim);
         losses[won].0 += share * lost;
         losses[won].1 += share * k * steep;
         losses[won + 1].1 -= share * k * steep;
@@ -565,7 +574,7 @@ pub fn train(
                                     let mut losses =
                                         std::array::from_fn(|i| loss(outs[i], some[i], settings));
                                     if duel {
-                                        oppose(&mut losses, &some, outs, settings.duel);
+                                        oppose(&mut losses, &some, outs, (settings.duel, settings.scored));
                                     }
                                     return losses;
                                 };
@@ -574,7 +583,7 @@ pub fn train(
                                     taught_loss(outs[i], some[i], aims[i], settings.beside)
                                 });
                                 if duel {
-                                    oppose(&mut losses, &some, outs, settings.duel);
+                                    oppose(&mut losses, &some, outs, (settings.duel, settings.scored));
                                 }
                                 if leaves {
                                     compare(&mut losses, &some, (outs, &aims), settings.apart);

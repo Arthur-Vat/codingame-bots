@@ -83,6 +83,10 @@ struct Fit {
     /// The weight, for those, of the loss of telling which one won.
     #[arg(long, default_value_t = Settings::default().duel, requires = "duels")]
     duel: f32,
+    /// The share of the search's scores, in place of the results, in what those
+    /// learn.
+    #[arg(long, default_value_t = Settings::default().scored, requires = "duels")]
+    scored: f32,
     /// The share, beside the score's loss, of that of the land each area's side
     /// wins or loses a few turns later, which only the training predicts.
     #[arg(long, default_value_t = Settings::default().land)]
@@ -193,6 +197,7 @@ fn fit(args: Fit) -> Result<(), String> {
         apart: args.apart,
         duels: args.duels,
         duel: args.duel,
+        scored: args.scored,
         leak: args.leak,
         land: args.land,
         ahead: args.ahead,

@@ -328,7 +328,7 @@ fn the_slopes_of_a_duel_are_those_of_its_loss() {
     let outs: [f32; BLOCK] = std::array::from_fn(|i| (i as f32 * 0.7).sin());
     let losses = |outs: &[f32; BLOCK]| {
         let mut losses = [(0.0, 0.0); BLOCK];
-        oppose(&mut losses, &block, outs, 1.5);
+        oppose(&mut losses, &block, outs, (1.5, 0.4));
         losses
     };
     let total = |outs: &[f32; BLOCK]| losses(outs).iter().map(|loss| loss.0).sum::<f32>();
