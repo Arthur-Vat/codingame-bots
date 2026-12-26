@@ -814,7 +814,11 @@ impl Search {
                 // are high early.
                 let gain = |action: &Action| self.hints.get(&key(action.commands())).copied();
                 actions.sort_by_key(|action| std::cmp::Reverse(gain(action).unwrap_or(0)));
-                actions.retain(|action| gain(action).is_none_or(|gain| gain > -knob!("beam_skip")));
+                actions.retain(|action| {
+                    // One that could not be played then may be possible now.
+                    let skip = i64::MIN / 8..=-knob!("beam_skip");
+                    gain(action).is_none_or(|gain| !skip.contains(&gain))
+                });
                 for action in &actions {
                     if self.spent() {
                         break;
@@ -1583,10 +1587,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             best = Some((scores[index].unwrap_or(i64::MIN), index));
         }
     }
-    // After the short games, whose searches observe theirs first: the
-    // turn's own search is the one recorded.
     #[cfg(feature = "analysis")]
-    judge::observe(&search, state, &memory, best.map(|b| &plans[b.1]));
+    judge::observe(&search, state, &memory, best.map(|b| &plans[b.1]), play);
     thought.score = best.map(|(score, _)| score);
     if let Some((_, index)) = best {
         // Each command is checked once more, in order, on a scratch copy.

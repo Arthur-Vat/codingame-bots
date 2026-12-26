@@ -15,7 +15,7 @@
 //! for the score against the final memory and those replies. The played plan is
 //! its commands applied in order (those the rules accept) to the root.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use ice_and_fire_engine::{Command, Outcome, State};
 use ice_and_fire_tactics::eval::WIN;
@@ -26,6 +26,9 @@ use crate::net;
 thread_local! {
     /// The plan to score on this thread's next search, if any.
     static PLAYED: RefCell<Option<Vec<Command>>> = const { RefCell::new(None) };
+    /// Whether the next search is judged: judging takes time and forgets the
+    /// positions seen, which would change the searches of every other mode.
+    static ASKED: Cell<bool> = const { Cell::new(false) };
     /// What the last search scored.
     static JUDGED: RefCell<Option<Judged>> = const { RefCell::new(None) };
 }
@@ -47,8 +50,9 @@ pub struct Judged {
     pub modeled: Vec<(Vec<Command>, i64)>,
 }
 
-/// Sets the played plan the next search on this thread scores.
+/// Has the next search on this thread judged, with this played plan if any.
 pub fn set_played(commands: Option<Vec<Command>>) {
+    ASKED.with(|asked| asked.set(true));
     PLAYED.with(|p| *p.borrow_mut() = commands);
     JUDGED.with(|j| *j.borrow_mut() = None);
 }
@@ -56,6 +60,7 @@ pub fn set_played(commands: Option<Vec<Command>>) {
 /// What the last search on this thread scored, `None` if it did not get to
 /// the final choice (a lethal plan).
 pub fn take() -> Option<Judged> {
+    ASKED.with(|asked| asked.set(false));
     JUDGED.with(|j| j.borrow_mut().take())
 }
 
@@ -95,9 +100,16 @@ impl Replies {
     }
 }
 
-/// Called by `think` at the final choice: `best` is the chosen plan.
-pub(super) fn observe(search: &Search, root: &State, memory: &[Reply], best: Option<&Plan>) {
-    let Some(best) = best else {
+/// Called by `think` at the final choice: `best` is the chosen plan, and `play`
+/// says that the search is the turn's own, not one of its short games.
+pub(super) fn observe(
+    search: &Search,
+    root: &State,
+    memory: &[Reply],
+    best: Option<&Plan>,
+    play: bool,
+) {
+    let Some(best) = best.filter(|_| play && ASKED.with(Cell::get)) else {
         return;
     };
     let ours = Replies::to(search, &best.end, memory).score;
