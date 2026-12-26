@@ -763,11 +763,11 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 
 /// The mean of the networks' scores, in points, of `state`, the start of the
 /// turn of the side to act, for it; or what the first networks make of it, and
-/// false, when `enough` says so of that for the points of [`SURE`].
+/// false, when `enough` says so of that.
 fn points(
     state: &State,
     (margins, reaches): ([i64; 2], [Bits; 2]),
-    enough: impl Fn(i64, i64) -> bool,
+    enough: impl Fn(i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
     let seen = (
@@ -788,7 +788,7 @@ fn points(
                 sum += net.output(&mut last.others[index], changes, seen, (me, at));
                 means[index] = sum / (index + 1) as f32;
                 let guess = points(means[index] + last.gaps[index]);
-                if enough(guess, SURE[index]) {
+                if enough(guess) {
                     return (guess, false);
                 }
             }
@@ -802,26 +802,23 @@ fn points(
     LASTS.with(|lasts| CHANGES.with(|changes| ask(lasts, changes)))
 }
 
-/// The points by which the guess of the score by the first network must be out
-/// of the bounds of [`score_between`] for the others not to be asked, then
-/// that by the first two, and so on: the first of two is within 11 of the score
-/// nine times in ten, 16 nineteen in twenty.
-const SURE: [i64; NETS] = [20];
-
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
     score_between(state, seat, i64::MIN, i64::MAX).0
 }
 
-/// Whether the first network's guess `value` is far enough out of `low` and
-/// `high` to stand for the score.
-pub fn settles(value: i64, low: i64, high: i64) -> bool {
-    settles_by(SURE[0], value, low, high)
+/// Whether the first network's guess `value` of a score at `turn` is far enough
+/// out of `low` and `high` to stand for it.
+pub fn settles(value: i64, low: i64, high: i64, turn: u32) -> bool {
+    let sure = sure(value, turn);
+    value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
 }
 
-/// Whether `value` is out of `low` and `high` by `sure` points or more.
-fn settles_by(sure: i64, value: i64, low: i64, high: i64) -> bool {
-    value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
+/// The points by which it must be out of them: 95 guesses in a hundred are
+/// within 8 of the score at turn 5, 17 at turn 10, 38 at turn 20, and those far
+/// from 0 miss by more (E225).
+fn sure(value: i64, turn: u32) -> i64 {
+    (i64::from(turn) + value.abs() / 32).min(40)
 }
 
 /// The score for `seat` of `state`, the start of a turn: the networks', and
@@ -841,7 +838,9 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     crate::search::playouts::see(state);
     let key = mark(&eval_words(state, seat));
     let known = SCORES.with(|scores| scores.borrow().get(key));
-    if let Some(score) = known.filter(|&(value, whole)| whole || settles(value, low, high)) {
+    if let Some(score) =
+        known.filter(|&(value, whole)| whole || settles(value, low, high, state.game_turn()))
+    {
         return score;
     }
     let me = state.to_act();
@@ -861,8 +860,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
             -points - beside
         }
     };
-    let (points, whole) = points(state, (margins, reaches), |points, sure| {
-        settles_by(sure, ours(points), low, high)
+    let (points, whole) = points(state, (margins, reaches), |points| {
+        settles(ours(points), low, high, state.game_turn())
     });
     let value = ours(points);
     SCORES.with(|scores| scores.borrow_mut().set(key, (value, whole)));

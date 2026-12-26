@@ -525,7 +525,9 @@ impl Search {
                 .wrapping_mul(0x9e37_79b9_7f4a_7c15)
                 .rotate_left(32);
             let known = RATINGS.with(|ratings| ratings.borrow().get(key));
-            let known = known.filter(|&(value, whole)| whole || net::settles(value, bound, worst));
+            let known = known.filter(|&(value, whole)| {
+                whole || net::settles(value, bound, worst, end.game_turn())
+            });
             let (value, _) = known.unwrap_or_else(|| {
                 net::follow(index);
                 let turn = turn.get_or_insert_with(|| after_turn(end));

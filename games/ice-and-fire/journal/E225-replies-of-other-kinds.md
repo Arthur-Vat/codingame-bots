@@ -196,6 +196,18 @@ The bot keeps 12 of the 16 pairs of each second layer, and a check of its debug 
 
 The most a side can lose to one cut is two of the eleven numbers that both networks read, and takes 7% of the time to find. The small one can do without: with 10 for both, about their mean, zg's pair loses 0.0004 ± 0.0001, all of it after turn 9, with no new training. So the first network reads that constant, and the cuts are found when the large one is asked, for about 4 scores in 10: **3.6% less time** than zg (**z5**, branch `claude/ice-and-fire-e225-z5`). The next small networks are trained that way (`--no-cuts true`, branch `claude/ice-and-fire-e225-fits`).
 
+## When the first network is sure
+
+The large network is asked when the first one's guess is within a margin of the bounds, 20 points at every turn since E222. On 191,706 scores of 12 games (300 tries a turn, zi), the guess is off by at most, 95 times in a hundred:
+
+| Turns | 4-5 | 6-7 | 8-9 | 10-11 | 12-14 | 15-18 | 19-25 |
+|---|---|---|---|---|---|---|---|
+| Points | 8 | 10 | 14 | 17 | 23 | 31 | 38 |
+
+and by more when the guess is far from 0 (14 points under 10, 36 over 200). With a margin of the turn plus a 32nd of the guess, at most 40, the large one is asked for 43.6% of these scores instead of 48.7%, for the same points lost to wrong answers (0.0265 a score). In whole searches (6 games, 1,500 tries): 1.3% less time, and 0.023 points lost a score instead of 0.033, though more answers are wrong by little (6.2 in a thousand against 4.9). In the branch; too small to be screened alone.
+
+Also tried: the scores and the ratings kept in tables of another size than 2^14 slots, at equal tries: 2^12 +2.2% time, 2^13 -1.0%, 2^15 +1.2%, 2^16 +6.4%, 2^18 +8.9%. Kept as they are.
+
 ## Games of its own bot
 
 z3's bot played 544,604 training games (run 51918889224: 15.5 million positions, half of the games from CodinGame's positions). Four networks learn from them (`e225-own.txt`): 256 units that see both sides, on these games with those of run 51782327350, and on these alone; a small one taught as sm128 was; and a small one taught by bf0 alone, to guess it better and ask for it less.

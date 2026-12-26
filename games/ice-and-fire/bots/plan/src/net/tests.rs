@@ -14,7 +14,7 @@ fn forget() {
 }
 
 fn points(state: &State) -> i64 {
-    super::points(state, margins_and_reaches(state), |_, _| false).0
+    super::points(state, margins_and_reaches(state), |_| false).0
 }
 
 /// Red holds the two top rows with a unit at the front, blue the two bottom
@@ -144,8 +144,8 @@ fn a_score_out_of_its_bounds_may_be_one_networks() {
             let (value, _) = score_between(&state, 0, low, high);
             alone += usize::from(value != whole);
             let (low, high) = (
-                low.saturating_sub(SURE[NETS - 1]),
-                high.saturating_add(SURE[NETS - 1]),
+                low.saturating_sub(sure(value, state.game_turn())),
+                high.saturating_add(sure(value, state.game_turn())),
             );
             assert!(value == whole || value <= low || value >= high);
             assert_eq!(score(&state, 0), whole);
