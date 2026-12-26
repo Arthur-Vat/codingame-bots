@@ -83,9 +83,9 @@ thread_local! {
     static BESIDE: std::cell::Cell<i64> = const { std::cell::Cell::new(100) };
 }
 
-/// A mark of the share set, for the keys of scores remembered.
+/// A mark of the share set, 0 for 100, for the keys of scores remembered.
 pub fn part_key() -> u64 {
-    (BESIDE.with(std::cell::Cell::get) as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+    (100 - BESIDE.with(std::cell::Cell::get) as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
 }
 
 /// Sets the share of the hand-made part in the scores asked next.
