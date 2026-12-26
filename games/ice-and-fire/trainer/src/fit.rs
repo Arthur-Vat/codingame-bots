@@ -298,10 +298,10 @@ fn compare(
         };
         let off = |i: usize| sign(i) * (outs[i] - aims[i]);
         let mean = (from..from + GROUP).map(off).sum::<f32>() / GROUP as f32;
-        for i in from..from + GROUP {
+        for (i, loss) in losses.iter_mut().enumerate().skip(from).take(GROUP) {
             let apart = off(i) - mean;
-            losses[i].0 += share * apart * apart / 2.0;
-            losses[i].1 += share * apart * sign(i);
+            loss.0 += share * apart * apart / 2.0;
+            loss.1 += share * apart * sign(i);
         }
     }
 }
