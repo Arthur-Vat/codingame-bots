@@ -93,10 +93,10 @@ const ONE: f32 = 256.0;
 const WIN_NOW: i64 = 1000;
 /// Points a unit of the network's output is worth.
 const POINTS: f32 = 80.0;
-/// E220: whether a share of the hand-made evaluation is added to the
-/// networks' score ([`eval_beside`]): 0 for none (v047, v048). The share
-/// itself, in percent, depends on the turn (E224, in [`score_between`]).
-const HAND: i64 = 40;
+/// The share of the hand-made evaluation, in percent, added to the networks'
+/// score ([`eval_beside`], E220): in the first eight turns, which few playouts
+/// tell apart, then after them (E224).
+const HAND: [i64; 2] = [80, 25];
 
 /// The second layer's weights are multiples of 1 over this, and the units'
 /// values of 1/128: so coarse that its sums are exact, whichever units changed
@@ -834,12 +834,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
     let [ours, theirs] = margins;
-    let mut beside = 0;
-    if HAND != 0 {
-        // Twice as much in the first turns, which few playouts tell apart.
-        let share = if state.game_turn() <= 8 { 80 } else { 25 };
-        beside += eval_beside(state, me, margins, reaches) * share / 100;
-    }
+    let share = HAND[usize::from(state.game_turn() > 8)];
+    let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;
     } else if threatens_hq(state, theirs) {
