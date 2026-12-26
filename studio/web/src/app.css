@@ -3025,7 +3025,7 @@ html {
     display: none;
   }
 
-  .playback .next-speed {
+  .game.play .next-speed {
     display: block;
     font-size: 14px;
     font-weight: 600;
@@ -4043,7 +4043,7 @@ html {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     column-gap: 4px;
-    padding: 11px clamp(8px, var(--cards) * 0.055, 16px) 10px;
+    padding: 11px clamp(6px, var(--cards) * 0.055 - 4px, 16px) 10px;
     background: color-mix(in srgb, var(--ground) 80%, var(--away));
   }
 
@@ -4059,7 +4059,7 @@ html {
 
   .figures dd {
     margin: 0;
-    font-size: clamp(16px, var(--cards) * 0.07, 21px);
+    font-size: clamp(15px, var(--cards) * 0.07, 21px);
     font-weight: 700;
     line-height: 1.2;
   }
@@ -4104,18 +4104,24 @@ html {
   }
 }
 
-/* The panel is narrow on a small computer: the replay's line takes two. */
-@media (min-width: 1280px) and (max-width: 1499px) and (min-aspect-ratio: 8/5) and (min-height: 520px) {
-  .game.play .side-right > .playback .timeline {
-    height: 64px;
+/* Where the panel is narrow beside a wide board, the replay's line takes two. */
+@media (min-width: 1280px) and (min-aspect-ratio: 8/5) and (min-height: 520px) {
+  .game.play .side-right > .playback {
+    container: playback / inline-size;
   }
 
-  .game.play .timeline-caption {
-    display: grid;
-    align-content: center;
-    height: 36px;
-    white-space: normal;
-    text-wrap: balance;
+  @container playback (max-width: 379px) {
+    .game.play .timeline {
+      height: 64px;
+    }
+
+    .game.play .timeline-caption {
+      display: grid;
+      align-content: center;
+      height: 36px;
+      white-space: normal;
+      text-wrap: balance;
+    }
   }
 }
 

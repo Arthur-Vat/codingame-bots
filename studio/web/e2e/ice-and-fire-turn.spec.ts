@@ -31,13 +31,21 @@ async function train(page: Page, level: number, x: number, y: number) {
     .click();
 }
 
+/** Answers the question of an empty turn, not so soon that it would be a double click. */
+async function passTurn(page: Page) {
+  const sure = page.getByRole('button', { name: 'End turn with no action?' });
+  await expect(sure).toBeVisible();
+  await page.waitForTimeout(260);
+  await sure.click();
+}
+
 /** Ends a turn: one with no action to send asks for a second press. */
 async function endTurn(page: Page) {
   const end = page.getByRole('button', { name: 'End turn' });
   await expect(end).toBeEnabled();
   const sent = await page.locator('.turn-list .accepted').count();
   await end.click();
-  if (sent === 0) await page.getByRole('button', { name: 'End turn with no action?' }).click();
+  if (sent === 0) await passTurn(page);
 }
 
 /** Ends the turn, and the opponent's with no action. */
@@ -651,7 +659,19 @@ test('a turn without any action takes a second press of End turn, never a window
   await expect(end).toHaveAccessibleName('End turn', { timeout: 6000 });
   await expect(blue).toHaveCount(0);
 
-  await end.click();
-  await end.click();
+  // Neither a double click nor Enter kept down answers it.
+  await end.dblclick();
+  await expect(end).toHaveAccessibleName('End turn with no action?');
+  await page.keyboard.press('Escape');
+  await end.focus();
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(40);
+  }
+  await page.keyboard.up('Enter');
+  await expect(end).toHaveAccessibleName('End turn with no action?');
+  await expect(blue).toHaveCount(0);
+
+  await passTurn(page);
   await expect(blue).toBeAttached();
 });

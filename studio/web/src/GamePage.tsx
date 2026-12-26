@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useStat
 import {
   createSession,
   deleteSession,
+  getSession,
   getRecordText,
   postAnswer,
   postEnd,
@@ -253,6 +254,8 @@ export function GamePage({
       : null;
   const noted = useMemo(() => finished !== null && savedNotes.load(finished) !== null, [finished]);
   const keeping = useRef<Promise<void>>(Promise.resolve());
+  // The finished game that could not be saved, once the user was told.
+  const warned = useRef<string | null>(null);
   const kept = useCallback((id: string) => {
     savedNotes.save(id, true);
     setSavedSession(id);
@@ -331,14 +334,35 @@ export function GamePage({
       ? -1
       : turnOfFrame(frameOfPosition(timeline, shown), shownSession.opening_turns);
 
+  /**
+   * Saves the game that a new one is about to replace if it is over and not in the history yet: the
+   * one shown, or one that ended while no page showed it. Throws, once a game, when it cannot.
+   */
+  const keepOld = async (id: string) => {
+    await keeping.current;
+    if (savedNotes.load(id) !== null || warned.current === id) return;
+    const old = await getSession(id).catch(() => null);
+    if (old?.status !== 'over' || old.turns.length === 0) return;
+    try {
+      await saveSession(id);
+      kept(id);
+    } catch (failure) {
+      warned.current = id;
+      throw new Error(
+        `The last game could not be saved (${errorMessage(failure)}). Press again to go on without it.`,
+        { cause: failure },
+      );
+    }
+  };
+
   const launch = async (request: SessionRequest, newClock: ClockSettings | null) => {
     if (launching.current) return;
     launching.current = true;
     setStarting(true);
     try {
-      const id = await createSession(request);
-      await keeping.current;
       const old = sessionId ?? running?.id;
+      if (old !== undefined) await keepOld(old);
+      const id = await createSession(request);
       if (old !== undefined) {
         // The old game is forgotten; if the server cannot do it, it drops the session itself.
         deleteSession(old).catch(() => undefined);

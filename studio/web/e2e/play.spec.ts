@@ -95,6 +95,9 @@ interface Mock {
   next: Record<string, unknown> | null;
 }
 
+/** The ends asked: a finished game is then saved by itself, at its own time. */
+const endsOf = (mock: Mock) => mock.posts.filter(({ path }) => path === '/end');
+
 async function mockApi(page: Page, initial: Record<string, unknown>): Promise<Mock> {
   const mock: Mock = { current: initial, posts: [], next: null };
   await page.route('**/api/games', (route) => route.fulfill({ json: GAMES }));
@@ -585,7 +588,7 @@ test('a clock that hits zero while a move is in flight reports the timeout after
 
   release();
   await expect
-    .poll(() => mock.posts)
+    .poll(() => endsOf(mock))
     .toEqual([{ path: '/end', body: { seat: 0, reason: 'timeout' } }]);
   await expect(page.getByTestId('result')).toContainText('Out of time');
 });
@@ -654,7 +657,7 @@ test('the Play tab goes on while another tab is shown: its clock runs and its ti
   await tabs.getByRole('link', { name: 'History' }).click();
   await page.clock.runFor(16_000);
   await expect
-    .poll(() => mock.posts)
+    .poll(() => endsOf(mock))
     .toEqual([{ path: '/end', body: { seat: 0, reason: 'timeout' } }]);
   await tabs.getByRole('link', { name: 'Play' }).click();
   await expect(page.getByTestId('result')).toContainText('Out of time');
@@ -897,7 +900,7 @@ test('resigning takes a second click, and the question goes away', async ({ page
   await resign.click();
   await confirm.click();
   await expect
-    .poll(() => mock.posts)
+    .poll(() => endsOf(mock))
     .toEqual([{ path: '/end', body: { seat: 1, reason: 'resign' } }]);
 });
 
