@@ -231,8 +231,22 @@ Line 2 of `e225-games.txt` (**g2**: 256 units that see both sides, on the 28 mil
 Alone it judges as bf0 does, but the two do not make the same mistakes. Two ways to use that:
 
 - **Both in the bot,** the second asked only when the small one and the first do not settle the score (**two4**, 97,506 characters, within the limit): 21% more time at equal tries.
-- **One taught by the mean of these five** (`e225-taught.txt`): 256 units that see both sides, from nothing with the results' share at 3 or at 9, or going on from g2 for 40,000 steps. E224 found that taught networks of one side stop short of their teachers; none that sees both sides was taught to the end.
+- **One taught by the mean of the best** (`e225-taught.txt`, run 51931148255): 256 units that see both sides, from nothing with the results' share at 3 or at 9, or going on from g1 (below) for 40,000 steps. E224 found that taught networks of one side stop short of their teachers; none that sees both sides was taught to the end.
+
+Line 1 of the same batch (**g1**, the 48 million positions of runs 51714087674 and 51782327350) came last: -0.0016 ± 0.0009 against bf0, the best alone. The mean of bf0, g1 and g2 is at -0.0040 ± 0.0006, as that of six with the three of 512 units, so these three are the teachers. Of g1's 128 pairs about 92 count: with 96, 112 or 128 it judges the same, with 88 +0.0002.
+
+**In games** (run 51929108829, 5,000 pairs each over v053; timeouts: one of g2a, one of v053 against each of the two others):
+
+| Variant | Elo over v053 [95%] |
+|---|---|
+| **g2a: g2 in place of bf0** | **+26.9 [+20.3, +33.4]** |
+| k1: zi, and the margin that follows the turn (below) | +13.2 [+6.6, +19.8] |
+| two4: bf0 then g2 | +12.4 [+5.9, +19.0] |
+
+g2 brings some 12 over bf0 (the five bots that hold bf0 and the new small network average +15.0 ± 2.9), more than its loss on z3's games foretold. Two large networks give it all back in time. The margin shows no gain and no loss.
 
 ## Games of its own bot
 
 z3's bot played 544,604 training games (run 51918889224: 15.5 million positions, half of the games from CodinGame's positions). Four networks learn from them (`e225-own.txt`): 256 units that see both sides, on these games with those of run 51782327350, and on these alone; a small one taught as sm128 was; and a small one taught by bf0 alone, to guess it better and ask for it less.
+
+The two small ones (run 51925197696), packed with 56 pairs, beside g1, against the small one of zg without the cuts: taught as sm128 was (**o2**) **-0.0009 ± 0.0003**, taught by bf0 alone +0.0008 ± 0.0004, dropped. With twice the weight for the large network the pair of g1 and o2 gains 0.0003 ± 0.0001 more: left, since the guess of the small one would then be further off.
