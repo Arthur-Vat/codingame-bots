@@ -256,3 +256,37 @@ The two small ones (run 51925197696), packed with 56 pairs, beside g1, against t
 A try leaves out the replies that the plan before it kept more than 20 points above the worst, when nothing near them changes (`FAR`, E224). A test asks that the score then found be the exact worst in more than 90% of 555 cases, and within 10 points in more than 97%. With o2 asked first it fails: 496 with g1, 489 to 500 with g2 (the bot before: 515 to 528), 552 of 555 within 10 points. The margin for the large network does not matter (15, 20, 25 or the turn's: 496 to 499); the replies left out do: 502, 506 and 520 exact with 25, 30 and 40 points. So `FAR` is 30 with these networks: 38% of the replies left out instead of 41%, for 1 to 3% more time (a noisy measure). E225's third study had no difference between 20 and 40 (+0.8 ± 3).
 
 The second generation of games (branch `claude/ice-and-fire-e225-playouts2`, seed 226, 40 parts of 20 minutes) is played by g1o: the newer the games and the more of them, the better the networks so far.
+
+## A sharper measure: which plan wins
+
+The loss of the results on whole games hardly told g1 and g2 from bf0, and games did (+12). The search asks something else: which of several plans for one turn is best. The training games hold it: each start is played out from several plans of one search. Of ten parts of run 51918889224, 128,602 starts have plans that win and plans that lose; each network says which of two such plans wins (`plans.rs` on the branch `claude/ice-and-fire-e225-fits`: the cross-entropy, one slope a network, each start of weight 1; differences ± twice their standard error by start). None of these learned from these games:
+
+| Networks, whole | Loss, against bf0 (0.3616) |
+|---|---|
+| **g2** | **-0.0037 ± 0.0007** |
+| **g1** | **-0.0033 ± 0.0006** |
+| q53 (512 units, one side) | -0.0008 ± 0.0006 |
+| sm128 | +0.0025 ± 0.0006 |
+| The small one of zg | +0.0029 ± 0.0006 |
+| bf0, g1 and g2 | -0.0049 ± 0.0004 |
+
+So g1 and g2 are as good as each other and better than bf0, as in games. As packed in the bots, against g1a's pair (0.3609):
+
+| Networks, packed | Loss |
+|---|---|
+| g1 three times and zg's small one without the cuts | -0.0018 ± 0.0002 |
+| g1 alone | -0.0026 ± 0.0003 |
+| zg's small one without the cuts | +0.0073 ± 0.0003 |
+| sm128, the small one of v053, with the cuts | +0.0109 ± 0.0005 |
+
+**A small network too weak spoils the mean.** o2 learned from these games, so it is judged on others (seed 990001, 4,953 starts), against the same pair:
+
+| Networks, packed | Loss |
+|---|---|
+| **g1 and o2** | **-0.0032 ± 0.0012** |
+| g1 twice and o2 | -0.0034 ± 0.0012 |
+| o2 alone | +0.0002 ± 0.0025 |
+
+The taught small network alone compares plans as well as the whole pair of g1a, and an equal mean is right with it. **g1f** and **g2f** (o2 beside g1 or g2, `FAR` at 30) play v053 (run 51932501206).
+
+Of the 12 pairs of the second layer that the bot computes, g1 uses 8: with 8 the answers are the same for 0.3% less time.
