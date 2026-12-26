@@ -184,3 +184,22 @@ fn units_that_never_change_are_left_out() {
     prune(&mut pruned, &records, 21);
     assert!(blur(&net, &pruned, &records) > 0.001);
 }
+
+/// A unit that says what another says is left out, and the other takes its
+/// weights over.
+#[test]
+fn units_that_say_the_same_are_kept_once() {
+    let records = samples::records(200, 19);
+    let mut net = Weights::random(64, 20, BOTH);
+    let shape = Shape::of(PAIRS * 2, BOTH);
+    let mut pruned = net.clone();
+    let kept = prune(&mut pruned, &records, 12);
+    let (one, gone) = (kept[0], kept[1]);
+    for row in net.values[shape.planes..shape.cells].chunks_exact_mut(PAIRS * 2) {
+        row[gone] = row[one];
+    }
+    let mut pruned = net.clone();
+    let kept = prune(&mut pruned, &records, 22);
+    assert!(kept.contains(&one) != kept.contains(&gone));
+    assert!(blur(&net, &pruned, &records) < 0.01);
+}

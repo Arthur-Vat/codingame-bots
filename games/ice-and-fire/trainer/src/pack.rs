@@ -204,62 +204,165 @@ fn digits(size: f32, step: f32) -> u8 {
     (size / step).log2().round().clamp(0.0, 20.0) as u8
 }
 
-/// The number that is always 1 ([`crate::inputs::numbers`]).
-const ONE: usize = 6;
+/// What is added to the mean squares of the second layer's inputs, so that
+/// those that never change, or that follow from others, do not stop
+/// [`inverse`].
+const RIDGE: f64 = 1e-7;
 
-/// Keeps `count` pairs of units of `net`, those whose values tell the most of
-/// the output on `records`; gives them in order. The others, which stay at 0 or
-/// at 1 nearly everywhere when a third or fewer are left out, are replaced by
-/// their means, from each side, which join the weights of the number that is
-/// always 1.
+/// The inverse of a symmetric matrix of `n` rows whose pivots are above 0.
+fn inverse(mut a: Vec<f64>, n: usize) -> Vec<f64> {
+    for k in 0..n {
+        let pivot = 1.0 / a[k * n + k];
+        a[k * n + k] = 1.0;
+        a[k * n..][..n].iter_mut().for_each(|x| *x *= pivot);
+        let of_pivot = a[k * n..][..n].to_vec();
+        for (i, row) in a.chunks_exact_mut(n).enumerate() {
+            let by = row[k];
+            if i != k && by != 0.0 {
+                row[k] = 0.0;
+                for (x, y) in row.iter_mut().zip(&of_pivot) {
+                    *x -= by * y;
+                }
+            }
+        }
+    }
+    a
+}
+
+/// Keeps `count` pairs of units of `net` and gives them in order. The pairs are
+/// left out one at a time, each time the one without which the second layer's
+/// sums, as far as they count in the output, change the least on `records`
+/// once the weights of the others make up for it: by least squares, so that
+/// units that say the same are not both kept (E224).
 fn prune(net: &mut Weights, records: &[Record], count: usize) -> Vec<usize> {
     let pairs = net.units / 2;
+    let mut kept: Vec<usize> = (0..pairs).collect();
+    if count >= pairs {
+        return kept;
+    }
     let shape = Shape::of(pairs, net.kind);
-    // From each side, where the second layer's weights start, and the sums of
-    // the units' values and of their squares.
-    let mut views = Vec::new();
-    for (records, dense) in seen(net, records).iter().zip([shape.dense, shape.theirs]) {
-        let mut sums = vec![[0f64; 2]; pairs];
-        for record in records {
+    // The second layer reads, from each side that sees the position, the units
+    // then their twins, then the numbers.
+    let views = seen(net, records);
+    let starts = &[shape.dense, shape.theirs][..views.len()];
+    let groups = 2 * views.len();
+    let n = groups * pairs + GLOBALS;
+    let mut inputs = vec![0f32; 2 * records.len() * n];
+    for (view, records) in views.iter().enumerate() {
+        for (record, rows) in records.iter().zip(inputs.chunks_exact_mut(2 * n)) {
             with_units!(net.units, H => {
                 let pass = forward::<H>(&net.values, net.kind, record);
-                for side in 0..2 {
-                    for (sum, x) in sums.iter_mut().zip(pass.inputs(side)) {
-                        let x = f64::from(x);
-                        *sum = [sum[0] + x, sum[1] + x * x];
+                for (side, row) in rows.chunks_exact_mut(n).enumerate() {
+                    for (twins, side) in [side, 1 - side].into_iter().enumerate() {
+                        let from = (2 * view + twins) * pairs;
+                        for (x, unit) in row[from..][..pairs].iter_mut().zip(pass.inputs(side)) {
+                            *x = unit;
+                        }
+                    }
+                    if view == 0 {
+                        for (x, number) in row[groups * pairs..]
+                            .iter_mut()
+                            .zip(pass.inputs(side).skip(pairs))
+                        {
+                            *x = number;
+                        }
                     }
                 }
             });
         }
-        views.push((dense, sums));
     }
-    let count_seen = 2.0 * records.len().max(1) as f64;
-    let row = |dense: usize, k: usize| dense + k * DENSE..dense + (k + 1) * DENSE;
-    let told = |k: usize| -> f64 {
-        let of_view = |(dense, sums): &(usize, Vec<[f64; 2]>)| {
-            let [mean, square] = sums[k].map(|sum| sum / count_seen);
-            let weights: f32 = net.values[row(*dense, k)].iter().map(|x| x * x).sum();
-            (square - mean * mean) * f64::from(weights)
-        };
-        views.iter().map(of_view).sum()
+    // Where the weights of an input start, a row of `PAIRS`.
+    let place = |input: usize| match (input / pairs, input % pairs) {
+        (group, k) if group < groups => starts[group / 2] + k * DENSE + group % 2 * PAIRS,
+        _ => shape.given + (input - groups * pairs) * PAIRS,
     };
-    let mut order: Vec<(f64, usize)> = (0..pairs).map(|k| (told(k), k)).collect();
-    order.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let left_out = order.split_off(count.min(pairs));
-    for (_, k) in left_out {
-        for (dense, sums) in &views {
-            let mean = (sums[k][0] / count_seen) as f32;
-            for (i, at) in row(*dense, k).enumerate() {
-                net.values[shape.given + ONE * PAIRS + i % PAIRS] += mean * net.values[at];
-                net.values[at] = 0.0;
+    let mut weights: Vec<[f64; PAIRS]> = (0..n)
+        .map(|input| std::array::from_fn(|i| f64::from(net.values[place(input) + i])))
+        .collect();
+    // The mean products of the inputs, and how often each sum is above 0.
+    let mut products = vec![0f64; n * n];
+    let mut counts = [0f64; PAIRS];
+    let all = 2.0 * records.len().max(1) as f64;
+    for row in inputs.chunks_exact(n) {
+        let mut sums = [0f64; PAIRS];
+        for ((&x, weights), products) in row.iter().zip(&weights).zip(products.chunks_exact_mut(n))
+        {
+            if x == 0.0 {
+                continue;
             }
+            let x = f64::from(x);
+            for (sum, weight) in sums.iter_mut().zip(weights) {
+                *sum += x * weight;
+            }
+            for (sum, &y) in products.iter_mut().zip(row) {
+                *sum += x * f64::from(y) / all;
+            }
+        }
+        for (count, sum) in counts.iter_mut().zip(sums) {
+            *count += f64::from(u8::from(sum > 0.0)) / all;
+        }
+    }
+    (0..n).for_each(|i| products[i * n + i] += RIDGE);
+    let worth: [f64; PAIRS] = std::array::from_fn(|i| {
+        let out = f64::from(net.values[shape.out + i]);
+        out * out * counts[i]
+    });
+    let mut inverse = inverse(products, n);
+    while kept.len() > count {
+        // For the inputs of a pair, the inverse of their part of the inverse.
+        let part = |k: usize| -> (Vec<usize>, Vec<f64>) {
+            let own: Vec<usize> = (0..groups).map(|group| group * pairs + k).collect();
+            let of = |&i: &usize| own.iter().map(move |&j| (i, j));
+            let part = own.iter().flat_map(of).map(|(i, j)| inverse[i * n + j]);
+            let part = self::inverse(part.collect(), groups);
+            (own, part)
+        };
+        let loss = |k: usize| -> f64 {
+            let (own, part) = part(k);
+            let mut loss = 0.0;
+            for (i, row) in own.iter().zip(part.chunks_exact(groups)) {
+                for (j, by) in own.iter().zip(row) {
+                    for (worth, (x, y)) in worth.iter().zip(weights[*i].iter().zip(weights[*j])) {
+                        loss += worth * by * x * y;
+                    }
+                }
+            }
+            loss
+        };
+        let losses = kept.iter().map(|&k| loss(k));
+        let least = losses.enumerate().min_by(|a, b| a.1.total_cmp(&b.1));
+        let k = kept.remove(least.map_or(0, |(at, _)| at));
+        let (own, part) = part(k);
+        // Without these inputs: their weights go to the others, and the inverse is
+        // that of the products of those left.
+        let rows: Vec<Vec<f64>> = own
+            .iter()
+            .map(|&i| inverse[i * n..][..n].to_vec())
+            .collect();
+        let gone: Vec<[f64; PAIRS]> = own.iter().map(|&i| weights[i]).collect();
+        for (at, row) in inverse.chunks_exact_mut(n).enumerate() {
+            for (j, by) in part.chunks_exact(groups).enumerate() {
+                let by: f64 = by.iter().zip(&rows).map(|(by, row)| by * row[at]).sum();
+                for (weight, gone) in weights[at].iter_mut().zip(gone[j]) {
+                    *weight -= by * gone;
+                }
+                for (x, y) in row.iter_mut().zip(&rows[j]) {
+                    *x -= by * y;
+                }
+            }
+        }
+        for &i in &own {
+            weights[i] = [0.0; PAIRS];
         }
         for at in (shape.planes..shape.cells).skip(k).step_by(pairs) {
             net.values[at] = 0.0;
         }
     }
-    let mut kept: Vec<usize> = order.into_iter().map(|(_, k)| k).collect();
-    kept.sort_unstable();
+    for (input, weights) in weights.iter().enumerate() {
+        for (value, weight) in net.values[place(input)..].iter_mut().zip(weights) {
+            *value = *weight as f32;
+        }
+    }
     kept
 }
 

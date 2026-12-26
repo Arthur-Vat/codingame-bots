@@ -40,7 +40,7 @@ target/release/ice-and-fire-trainer pack --data target/p --source "E223, run ID"
   --out games/ice-and-fire/bots/plan/src/net/weights.rs a.net:0.002:256 b.net:0.004:88
 ```
 
-Each network of `pack` is `FILE:STEP:PAIRS`: the size of the rounding's steps, and the pairs of units kept. It prints how many points off this leaves the network: 3 to 6 are fine. A network trained with a strong decay has small weights and needs the finer step. The bot reads the networks in that order: the first has `WIDE` pairs, the `NETS` others `HIDDEN`, constants of its `src/net.rs` to set by hand. It asks the second one first, then those after it, then the first one, and stops once the score is clear.
+Each network of `pack` is `FILE:STEP:PAIRS`: the size of the rounding's steps, and the pairs of units kept, whose weights take over those of the pairs left out. It prints how many points off this leaves the network: 3 to 6 are fine. A network trained with a strong decay has small weights and needs the finer step. The bot reads the networks in that order: the first has `WIDE` pairs, the `NETS` others `HIDDEN`, constants of its `src/net.rs` to set by hand. It asks the second one first, then those after it, then the first one, and stops once the score is clear.
 
 ## When the network's inputs change
 
