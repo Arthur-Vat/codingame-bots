@@ -556,6 +556,29 @@ What the same tries bring to more climbs was not measured, and a plan better on 
 
 bn, the simpler, is the new base. A third study draws the beam's settings with a few others at random (`claude/ice-and-fire-e225-study3`, 24 parts): how often, after how many climbs, how many states, how many points it may lose, whether its gains teach the climbs, a beam after each new reply that breaks the best plan, one in the short games, and beams in place of the climbs that mend and of the opponent's climb from nothing.
 
+**What it says** (run 51977392384, 73,882 games, each ± 3.6 to 5.1):
+
+| Setting | bn's | Others |
+|---|---|---|
+| 40% more time | | +47.8 |
+| **Mending by a beam, states kept** | none, a climb | **2: +11.9**, 3: +11.5 |
+| Climbs before the beam of the turn | 8 | **2: +4.4**, 18: -7.0 |
+| States that it keeps | 3 | 2: +3.6, 5: -3.3, 8: -14.1 |
+| Points that it may lose | 0 | 10: -3.1, 30: -6.1 |
+| Beams a turn | one | none: -4.6, every 24 climbs: -1.8, every 8: -4.1 |
+| Its gains teach the climbs | no | yes: +1.7 |
+| A beam once a reply breaks the best plan | no | yes: -0.6 |
+| One in the searches of the short games | no | yes: -15.6 |
+| The opponent's climb from nothing made a beam of 2 | no | yes: -30.0 |
+| A plan mended every so many climbs | 2 | 3: -17.0 |
+| Best plan attacked during the climbs | yes | no: -4.4 |
+| Replies left unsearched below the best by | 15 | 30: -1.4 |
+| Share of the time in the short games | 32% | 25%: +0.4, 40%: -6.2 |
+
+**A beam that mends is worth more than the beam of the turn,** and partly does its work: when the climbs mend, no beam costs 12 ± 7; when beams mend, it costs nothing (+3 ± 7). Both together, the turn's early, are the best pair: +15.0 ± 6.8 over the climbs that mend with a late beam. A narrow beam that never goes below the best plan is best everywhere; the replies and the short games need their many cheap climbs. A plan mended less often costs so much that more often is worth a try.
+
+Four bots on bn, 4,000 pairs each over v053: **mb**, mends by beams of 2 states and the turn's beam of 3 after 2 climbs; **mc**, that beam of 2 states too; **md**, mb with a mend at every climb from the fourth on, as long as the best plan has commands left to take out; **me**, mb with all other climbs but the first made beams of 2 states too.
+
 ## A third generation of games
 
 s28 plays 40 parts of 20 minutes against itself (seed 227, branch `claude/ice-and-fire-e225-playouts3`, 8 machines), as g1o did for the second.
