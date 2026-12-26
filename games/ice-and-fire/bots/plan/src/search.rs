@@ -86,7 +86,8 @@ const PLAY_TRIES_PCT: u64 = 19;
 /// reply) is within the first number, in points, of the best plan's, and
 /// whose own replies were searched, can be played instead: the one with the
 /// best mean of its worst replies, as many as the second number, among the
-/// memory's and its own; on a tie the best plan stays. 15 points before E220.
+/// memory's and its own; on a tie the best plan stays. 15 points before E220,
+/// 7 before E224.
 pub const NEAR_TIE: (i64, usize) = (12, 99);
 
 /// E224: how far above the worst reply so far, in points, one must have been
