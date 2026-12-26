@@ -26,6 +26,7 @@ use cg_pack::{in_alphabet, BASE};
 use ice_and_fire_engine::state::MAX_TURNS;
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
+use ice_and_fire_tactics::cut::cuts;
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
 
 use crate::eval::{
@@ -76,6 +77,25 @@ const POINTS: f32 = 80.0;
 /// E220: the share of the hand-made evaluation, in percent, added to the
 /// network's score ([`eval_beside`]); 0 for none (v047, v048).
 const HAND: i64 = 40;
+
+/// E224: whether a score counts the best cut that the side to act can make
+/// next: 0 no, 1 only when all the networks are asked, 2 always.
+const NEXT_CUT: u8 = 2;
+/// What it is worth, in tenths of a point: for the root of the cells cut off,
+/// and less for each gold it costs. Fitted on what the networks' mean gets
+/// wrong of 66,795 results.
+const NEXT_WORTH: (i64, i64) = (330, 14);
+/// The most trainings in it: 3 tell as much as 7 in half the time.
+const NEXT_LENGTH: usize = 3;
+
+/// The worth of the best cut that the side to act can make now.
+fn next_cut(state: &State) -> i64 {
+    let gold = state.gold(state.to_act());
+    cuts(state, NEXT_LENGTH, gold, 1).first().map_or(0, |cut| {
+        let root = (cut.cells as f64).sqrt();
+        (NEXT_WORTH.0 as f64 * root) as i64 / 10 - NEXT_WORTH.1 * cut.cost / 10
+    })
+}
 
 /// Added to a number and taken away again, rounds it to a multiple of 1/128.
 /// The units' values and the second layer's weights, of multiples of 1/1024,
@@ -670,7 +690,10 @@ fn points(
                 }
             }
             sum += wide.output(&mut last.wide, seen, (me, at));
-            let mean = sum / (NETS + 1) as f32;
+            let mut mean = sum / (NETS + 1) as f32;
+            if NEXT_CUT == 1 {
+                mean += next_cut(state) as f32 / POINTS;
+            }
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)
         })
@@ -726,12 +749,11 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let mut beside = 0;
     if HAND != 0 {
         // Twice as much in the first turns, which few playouts tell apart.
-        let share = if state.game_turn() <= 8 {
-            80
-        } else {
-            25
-        };
+        let share = if state.game_turn() <= 8 { 80 } else { 25 };
         beside += eval_beside(state, me, margins, reaches) * share / 100;
+    }
+    if NEXT_CUT == 2 {
+        beside += next_cut(state);
     }
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;
