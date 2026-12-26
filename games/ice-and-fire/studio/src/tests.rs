@@ -168,6 +168,7 @@ fn a_frame_has_the_fields_of_the_format() {
     let fields = [
         "active",
         "buildings",
+        "chance",
         "gold",
         "income",
         "last",
@@ -782,7 +783,14 @@ fn each_step_rebuilds_the_position_after_its_command() {
             for k in 1..=commands.len() {
                 let mut cut = game.clone();
                 cut.run_answer(seat, &commands[..k].join(";")).unwrap();
-                let real = frame(&cut, &Position::read(&cut), &[], Value::Null, Vec::new());
+                let real = frame(
+                    &cut,
+                    &Position::read(&cut),
+                    &[],
+                    Value::Null,
+                    Vec::new(),
+                    None,
+                );
                 if STEPPED.iter().any(|&key| real[key] != position[key]) {
                     let step = left.next().expect("a command that changes something");
                     assert_eq!(step["text"], json!(commands[k - 1].trim()));
@@ -828,6 +836,8 @@ fn each_step_rebuilds_the_position_after_its_command() {
 #[test]
 fn a_step_has_the_fields_of_the_format() {
     let frames = frames_of(1, &scripted());
+    let chance = &frames[1]["steps"][0]["chance"];
+    assert!(chance.is_f64());
     assert_eq!(
         frames[1]["steps"],
         json!([{
@@ -840,8 +850,45 @@ fn a_step_has_the_fields_of_the_format() {
             "gold": [11, 20],
             "income": [1, 2],
             "military": [21, 20],
+            "chance": chance,
         }])
     );
+}
+
+#[test]
+fn the_chance_is_red_s_from_the_start_to_the_result() {
+    let chance_of = |value: &Value| value["chance"].as_f64().unwrap();
+    let mut wins = [0, 0];
+    for seed in 1..=6 {
+        // One side waits, so that the other takes its HQ.
+        let winner = seed as usize % 2;
+        let turns = policy_game(seed, [winner == 0, winner == 1], 400);
+        let frames = frames_of(seed, &turns);
+        let (last, played) = frames.split_last().unwrap();
+        assert_eq!(last["result"]["winner"], json!(winner), "seed {seed}");
+        wins[winner] += 1;
+        assert_eq!(chance_of(last), if winner == 0 { 1.0 } else { 0.0 });
+        // An even start; near the end the networks know who wins.
+        let first = chance_of(&frames[0]);
+        assert!((0.35..=0.65).contains(&first), "seed {seed}: {first}");
+        let before = chance_of(played.last().unwrap());
+        let ahead = if winner == 0 { before } else { 1.0 - before };
+        assert!(ahead > 0.9, "seed {seed}: {ahead}");
+        for frame in &frames {
+            // In thousandths, and the last step's is the frame's.
+            let thousandths = chance_of(frame) * 1000.0;
+            assert!((thousandths - thousandths.round()).abs() < 1e-9);
+            if let Some(step) = frame["steps"].as_array().unwrap().last() {
+                assert_eq!(step["chance"], frame["chance"], "seed {seed}");
+            }
+        }
+    }
+    assert_eq!(wins, [3, 3]);
+    // Nobody is advised while playing.
+    let preview = IceAndFire
+        .preview(&setup(1), &[], 0, "TRAIN 1 1 0")
+        .unwrap();
+    assert_eq!(preview["frame"]["chance"], Value::Null);
 }
 
 #[test]

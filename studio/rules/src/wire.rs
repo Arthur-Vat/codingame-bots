@@ -8,12 +8,13 @@ use cg_arena::record::RecordedAnswer;
 use cg_arena::referee::SEATS;
 use cg_arena::runner::EndReason;
 use serde::Deserialize;
-use studio_core::request::{think_ms_message, MAX_OPENING_PLIES, THINK_MS};
+use studio_core::request::MAX_OPENING_PLIES;
 use studio_core::session::{GameResult, GameState, Mode, SeatConfig};
 use studio_game::StudioGame;
 
 /// A seat. A bot seat in an output also has a `name`, equal to its
-/// release; it is ignored in an input.
+/// release; it is ignored in an input, and so is the `think_ms` of a game kept
+/// by a page of the time when it was chosen.
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SeatWire {
@@ -22,7 +23,6 @@ pub enum SeatWire {
     },
     Bot {
         release: String,
-        think_ms: u64,
         mode: Mode,
         #[serde(default)]
         fixed_iters: Option<u64>,
@@ -63,19 +63,11 @@ pub fn to_state(wire: StateWire, game: &dyn StudioGame) -> Result<GameState, Str
             SeatWire::Human { name } => SeatConfig::Human { name },
             SeatWire::Bot {
                 release,
-                think_ms,
                 mode,
                 fixed_iters: iters,
             } => {
-                if !THINK_MS.contains(&think_ms) {
-                    return Err(think_ms_message());
-                }
                 fixed_iters[index] = iters;
-                SeatConfig::Bot {
-                    release,
-                    think_ms,
-                    mode,
-                }
+                SeatConfig::Bot { release, mode }
             }
         });
     }

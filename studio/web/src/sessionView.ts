@@ -24,7 +24,7 @@ export function statusText(session: Session, names: SeatNames = DEFAULT_SEAT_NAM
     case 'bot_thinking': {
       const seat = session.to_act[0];
       return seat === undefined
-        ? 'A bot is thinking…'
+        ? 'The bots are playing…'
         : `${session.seats[seat]?.name ?? 'A bot'} is thinking…`;
     }
     case 'waiting_human': {

@@ -1,7 +1,6 @@
-/* How fast a release searches, for "think time" (the server's speed.rs, in the browser). A
-   computer seat in "fixed" mode plays a number of iterations, so that a takeback can replay it
-   exactly; the number is the think time times the release's speed in iterations per
-   millisecond, measured here, in this browser, by letting the release play itself. The measure
+/* How fast a release searches (the server's speed.rs, in the browser). A computer seat in "fixed"
+   mode plays a number of iterations, so that a takeback can replay it exactly; the number is
+   `THINK_MS` times the release's speed in iterations per millisecond, measured here, in this browser, by letting the release play itself. The measure
    is kept in localStorage under the release's name and the SHA-256 of its file. */
 
 import type { BotFactory } from './bot';
@@ -13,9 +12,12 @@ export const MEASURE_ITERS = 3000;
 /** No answer of the measuring game may take longer than this. */
 export const MEASURE_LIMIT_MS = 120_000;
 
-/** The iterations for `thinkMs` at `rate` iterations per millisecond. */
-export function iterations(thinkMs: number, rate: number): number {
-  return Math.max(1, Math.round(thinkMs * rate));
+/** How long a bot thinks at each turn against a human (studio-core's speed.rs has the same). */
+const THINK_MS = 100;
+
+/** The iterations of a turn at `rate` iterations per millisecond. */
+export function iterations(rate: number): number {
+  return Math.max(1, Math.round(THINK_MS * rate));
 }
 
 /** The median of `samples`; 0 when there are none. */
@@ -98,7 +100,7 @@ export interface MeasureOptions {
  */
 export async function measure(options: MeasureOptions): Promise<number> {
   const { rules, makeBot, module, game, release } = options;
-  const seat = { kind: 'bot', release, think_ms: 10, mode: 'fixed' };
+  const seat = { kind: 'bot', release, mode: 'fixed' };
   const state = rules.call<RulesState>({
     op: 'new',
     request: { game, seed: 1, opening_plies: 0, seats: [seat, seat] },

@@ -2,15 +2,10 @@
 //! (`POST /api/sessions` of the server, the `new` request of the browser's
 //! program).
 
-use std::ops::RangeInclusive;
-
 use cg_arena::referee::SEATS;
 use serde::Deserialize;
 
 use crate::session::{Mode, SeatConfig};
-
-/// The smallest and largest think time a computer seat accepts.
-pub const THINK_MS: RangeInclusive<u64> = 10..=10_000;
 
 /// The largest number of opening plies a request may ask for.
 pub const MAX_OPENING_PLIES: u32 = 81;
@@ -28,14 +23,8 @@ pub struct CreateRequest {
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SeatRequest {
-    Human {
-        name: Option<String>,
-    },
-    Bot {
-        release: String,
-        think_ms: Option<u64>,
-        mode: Option<Mode>,
-    },
+    Human { name: Option<String> },
+    Bot { release: String, mode: Option<Mode> },
 }
 
 /// A checked request: what a new game needs.
@@ -45,15 +34,6 @@ pub struct NewGame {
     pub seed: u64,
     pub opening_plies: u32,
     pub seats: [SeatConfig; SEATS],
-}
-
-/// The message of a think time out of range.
-pub fn think_ms_message() -> String {
-    format!(
-        "think_ms must be a number from {} to {}",
-        THINK_MS.start(),
-        THINK_MS.end()
-    )
 }
 
 /// The message of a human seat in a game without human play.
@@ -109,25 +89,14 @@ pub fn validate(
                     .unwrap_or_else(|| format!("Player {}", index + 1));
                 seats.push(SeatConfig::Human { name });
             }
-            SeatRequest::Bot {
-                release,
-                think_ms,
-                mode,
-            } => {
+            SeatRequest::Bot { release, mode } => {
                 if !known.contains(&release) && !baselines.contains(&release) {
                     return Err(format!("unknown release {release:?}"));
                 }
-                let Some(think_ms) = think_ms.filter(|ms| THINK_MS.contains(ms)) else {
-                    return Err(think_ms_message());
-                };
                 let Some(mode) = mode else {
                     return Err("mode must be \"fixed\" or \"realtime\"".to_string());
                 };
-                seats.push(SeatConfig::Bot {
-                    release,
-                    think_ms,
-                    mode,
-                });
+                seats.push(SeatConfig::Bot { release, mode });
             }
         }
     }

@@ -28,7 +28,7 @@ use serde_json::{json, Value};
 use studio_core::session::{GameState, Next, SEVERAL_SEATS};
 use studio_game::StudioGame;
 
-pub use studio_core::session::{other, time_scale, GameResult, Mode, SeatConfig};
+pub use studio_core::session::{other, GameResult, Mode, SeatConfig};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {

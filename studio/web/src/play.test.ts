@@ -27,7 +27,6 @@ const bot = {
   kind: 'bot',
   name: 'uttt-v010',
   release: 'uttt-v010',
-  think_ms: 100,
   mode: 'fixed',
   fixed_iters: 2500,
 } as const;
@@ -261,7 +260,7 @@ describe('rematchRequest', () => {
   it('swaps the sides against the computer', () => {
     const request = rematchRequest(session({ seats: [human, bot] }), 5);
     expect(request.seats).toEqual([
-      { kind: 'bot', release: 'uttt-v010', think_ms: 100, mode: 'fixed' },
+      { kind: 'bot', release: 'uttt-v010', mode: 'fixed' },
       { kind: 'human', name: 'You' },
     ]);
   });

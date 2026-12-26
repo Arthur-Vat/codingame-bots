@@ -1,12 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  getHistoryRecordText,
-  getRecordText,
-  postHistoryText,
-  postView,
-  saveSession,
-  type GameSummary,
-} from './api';
+import { postHistoryText, postView, saveSession, type GameSummary } from './api';
 import { heatShares, requestMoves, selectLines } from './analysisView';
 import {
   readEngineOn,
@@ -24,7 +17,6 @@ import {
   type AnalysisModel,
   type AnalysisPlayer,
 } from './analysis';
-import { arenaRecordText } from './arena';
 import { BoardSlot } from './BoardSlot';
 import { downloadText, errorMessage, takesSpace, typesText } from './browser';
 import {
@@ -41,11 +33,12 @@ import { EvalBar } from './EvalBar';
 import { EvalChart } from './EvalChart';
 import { EndBlock, Result, Row, useKeepInView } from './GameTable';
 import { boardName } from './labels';
+import { recordTextOf } from './recordText';
+import { sessionOfModel, type Replay } from './replay';
 import { lookedAt } from './lookedAt';
 import { MoveText, moveTitle } from './MoveText';
 import { PlayerName } from './PlayerName';
 import { SeatMark } from './Marks';
-import { recallFile } from './loadedFiles';
 import { frameAfterTurn, timeUsed, turnOfFrame } from './play';
 import { PlaybackBar } from './PlaybackBar';
 import { routeHash, type AnalysisKind } from './route';
@@ -208,20 +201,6 @@ function MoveRow({ number, children }: { number: number; children: ReactNode }) 
       {children}
     </>
   );
-}
-
-/**
- * The text of the record to save or export, whatever the game came from: as the server or the page
- * has it, byte for byte (a number beyond 2^53, a seed, would change if it were parsed and written
- * again).
- */
-async function recordTextOf(model: AnalysisModel): Promise<string> {
-  if (model.kind === 'saved') return getHistoryRecordText(model.id);
-  if (model.kind === 'session') return getRecordText(model.id);
-  if (model.kind === 'arena') return arenaRecordText(model.id);
-  const file = recallFile(model.id);
-  if (file === null) throw new Error('This file is no longer loaded.');
-  return file.text;
 }
 
 /** Where the way back leads, and what it says. */
@@ -636,6 +615,7 @@ function AnalysisLoader({
   id,
   back,
   actions,
+  replay,
 }: {
   gameId: string;
   game: GameSummary | null;
@@ -643,9 +623,11 @@ function AnalysisLoader({
   id: string;
   back: BackLink;
   actions: AfterActions | null;
+  replay: (replay: Replay) => ReactNode;
 }) {
   const { model, error, playing } = useAnalysis(kind, id);
-  if (model === null) {
+  const session = useMemo(() => (model === null ? null : sessionOfModel(model)), [model]);
+  if (model === null || session === null) {
     if (playing) {
       return (
         <StatusPanel text="This game is still being played.">
@@ -674,6 +656,8 @@ function AnalysisLoader({
       />
     );
   }
+  // Without an analysis engine there is nothing more to show than on the game's own page.
+  if (game?.analysis !== true) return replay({ model, session, back });
   // A new game starts from its first frame, with its own playback.
   return (
     <AnalysisScreen
@@ -687,8 +671,8 @@ function AnalysisLoader({
 }
 
 /**
- * The analysis board of a game: a game of the history, a file or a game just played, with
- * playback, Save and Export. `back` leads to where the game came from; `actions` (Rematch and New
+ * A game of the history, a file or a game just played, with playback, Save and Export: on the
+ * analysis board when the game has an analysis engine, else on the game's own page (`replay`). `back` leads to where the game came from; `actions` (Rematch and New
  * game) is given only for a game the Play tab still holds.
  */
 export function AnalysisTab({
@@ -697,12 +681,14 @@ export function AnalysisTab({
   board,
   back,
   actions,
+  replay,
 }: {
   gameId: string;
   game: GameSummary | null;
   board: { kind: AnalysisKind; id: string };
   back: BackLink;
   actions: AfterActions | null;
+  replay: (replay: Replay) => ReactNode;
 }) {
   return (
     <AnalysisLoader
@@ -712,6 +698,7 @@ export function AnalysisTab({
       id={board.id}
       back={back}
       actions={actions}
+      replay={replay}
     />
   );
 }

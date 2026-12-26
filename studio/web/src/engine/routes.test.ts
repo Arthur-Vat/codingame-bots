@@ -192,27 +192,14 @@ describe('starting a game', () => {
     await refused(
       {
         ...friends,
-        seats: [
-          friends.seats[0],
-          { kind: 'bot', release: 'uttt-v999', think_ms: 100, mode: 'fixed' },
-        ],
+        seats: [friends.seats[0], { kind: 'bot', release: 'uttt-v999', mode: 'fixed' }],
       },
       'unknown release "uttt-v999"',
     );
     await refused(
       {
         ...friends,
-        seats: [
-          friends.seats[0],
-          { kind: 'bot', release: 'uttt-v001', think_ms: 5, mode: 'fixed' },
-        ],
-      },
-      'think_ms must be a number from 10 to 10000',
-    );
-    await refused(
-      {
-        ...friends,
-        seats: [friends.seats[0], { kind: 'bot', release: 'uttt-v001', think_ms: 50 }],
+        seats: [friends.seats[0], { kind: 'bot', release: 'uttt-v001' }],
       },
       'mode must be',
     );
@@ -229,7 +216,7 @@ describe('starting a game', () => {
     const { engine } = await testEngine({ makeBot: null });
     const withBot = {
       ...friends,
-      seats: [friends.seats[0], { kind: 'bot', release: 'uttt-v001', think_ms: 50, mode: 'fixed' }],
+      seats: [friends.seats[0], { kind: 'bot', release: 'uttt-v001', mode: 'fixed' }],
     };
     const refused = await request(engine, 'POST', '/api/sessions', withBot);
     expect(refused.status).toBe(409);

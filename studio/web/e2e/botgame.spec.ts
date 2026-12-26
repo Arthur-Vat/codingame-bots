@@ -8,7 +8,6 @@ const bot = (name: string) => ({
   kind: 'bot',
   name,
   release: name,
-  think_ms: 100,
   mode: 'realtime',
   fixed_iters: null,
 });
@@ -91,7 +90,7 @@ test('while the bots play: a spinner over the empty board, nothing of the game, 
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Export file' })).toBeDisabled();
   // The status and the move being played are the only hints of progress.
-  await expect(page.locator('.info dd').first()).toHaveText('uttt-v010 is thinking…');
+  await expect(page.locator('.info dd').first()).toHaveText('The bots are playing…');
   await expect(moveRow(page)).toHaveText('3');
 
   mock.current = botGoing(3);

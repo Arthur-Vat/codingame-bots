@@ -51,6 +51,11 @@
 //! - `result`: `null`, or `{"winner": 0 | 1 | null, "end": "hq" | "turns"}`:
 //!   `"hq"` when the loser's HQ cell is owned by the winner, else `"turns"`
 //!   (100 game turns played; `winner` is `null` for a draw);
+//! - `chance`: the chance that red wins, from 0 to 1 in thousandths, as the
+//!   networks of the plan bot see the position
+//!   ([`ice_and_fire_bot_plan::chance`]), with no search; the result's when the
+//!   game is over (0.5 for a draw). `null` in a preview's frame, so that
+//!   nobody is advised while playing;
 //! - `steps`: the commands of the turn that changed the position, in order,
 //!   each as what it changed from the position before it (the first one from
 //!   the previous frame). A command that leaves the position as it was
@@ -64,7 +69,8 @@
 //!   - `razed`: `[[x, y], ...]`, the cells whose building is no longer there
 //!     (or no longer the same: `built` then has the new one);
 //!   - `built`: the buildings added, as in the frame's `buildings`;
-//!   - `gold`, `income`, `military`: as the frame's, after the command.
+//!   - `gold`, `income`, `military`: as the frame's, after the command;
+//!   - `chance`: as the frame's, if the turn ended after the command.
 //!
 //!   The last step comes before the turn's end, so the frame itself may still
 //!   differ from it: the next seat's start of turn pays its income and kills
@@ -118,6 +124,7 @@
 use cg_arena::live::{LiveGame, ReplayError};
 use cg_arena::record::RecordedAnswer;
 use cg_arena::referee::{Answer, GameSetup, Outcome, Referee};
+use ice_and_fire_engine::{League, State};
 use ice_and_fire_referee::{IceAndFireReferee, Refusal, SIZE};
 use serde_json::{json, Value};
 use studio_game::{live_game, GameInfo, HumanMove, PreviewError, StudioGame};
@@ -327,14 +334,38 @@ fn building_json(building: &Building) -> Value {
     })
 }
 
+/// The chance that red wins from the position `game` is in (see "Frames",
+/// `chance`); `acted`, when its commands were carried out on `game` and its
+/// turn is not over yet, is the seat that gave them: the turn is then ended.
+fn chance(game: &IceAndFireReferee, acted: Option<usize>) -> f64 {
+    match game.outcome() {
+        Some(Outcome::Win(winner)) => return if winner == 0 { 1.0 } else { 0.0 },
+        Some(Outcome::Draw) => return 0.5,
+        None => {}
+    }
+    let seat = acted.unwrap_or_else(|| game.players_to_act()[0]);
+    let mut state = State::read(
+        &game.initial_input(seat),
+        &game.turn_input(seat),
+        League::Bronze,
+        game.game_turn(),
+    )
+    .expect("the engine reads what the referee sends");
+    if acted.is_some() {
+        state.end_turn();
+    }
+    (ice_and_fire_bot_plan::chance(&state, 0) * 1000.0).round() / 1000.0
+}
+
 /// The seats' military power.
 fn military(game: &IceAndFireReferee) -> [i64; 2] {
     [game.military_power(0), game.military_power(1)]
 }
 
-/// What the command `text` changed from `before` to `after`, the position
+/// What the command `text` of `seat` changed from `before` to `after`, the position
 /// `game` is in (see "Frames", `steps`), or `None` when it changed nothing.
 fn step_json(
+    seat: usize,
     text: &str,
     before: &Position,
     after: &Position,
@@ -375,6 +406,7 @@ fn step_json(
         "gold": after.gold,
         "income": after.income,
         "military": military(game),
+        "chance": chance(game, Some(seat)),
     }))
 }
 
@@ -410,7 +442,7 @@ fn steps_json(
             game.run_answer(seat, &prefix)
                 .expect("the commands of a line that was read can be read");
             let after = Position::read(&game);
-            steps.extend(step_json(&verdict.text, &before, &after, &game));
+            steps.extend(step_json(seat, &verdict.text, &before, &after, &game));
             before = after;
         }
         prefix.push(';');
@@ -523,13 +555,14 @@ fn result_json(outcome: Outcome, position: &Position) -> Value {
 }
 
 /// The frame of the position `game` is in, read as `position`; `last` is the
-/// frame's `last` field and `steps` its `steps`.
+/// frame's `last` field, `steps` its `steps` and `chance` its `chance`.
 fn frame(
     game: &IceAndFireReferee,
     position: &Position,
     mine_spots: &[(usize, usize)],
     last: Value,
     steps: Vec<Value>,
+    chance: Option<f64>,
 ) -> Value {
     let outcome = game.outcome();
     let buildings: Vec<Value> = position.buildings.iter().map(building_json).collect();
@@ -553,6 +586,7 @@ fn frame(
         "last": last,
         "steps": steps,
         "result": outcome.map(|outcome| result_json(outcome, position)),
+        "chance": chance,
     })
 }
 
@@ -612,7 +646,15 @@ impl StudioGame for IceAndFire {
         let mut position = Position::read(&game);
         let mut frames = Vec::new();
         if from == 0 {
-            frames.push(frame(&game, &position, &spots, Value::Null, Vec::new()));
+            let chance = Some(chance(&game, None));
+            frames.push(frame(
+                &game,
+                &position,
+                &spots,
+                Value::Null,
+                Vec::new(),
+                chance,
+            ));
         }
         for (index, turn) in turns.iter().enumerate() {
             checked.play(turn.clone()).map_err(|invalid| ReplayError {
@@ -635,7 +677,8 @@ impl StudioGame for IceAndFire {
                 .expect("the live game accepted the turn");
             let after = Position::read(&game);
             let last = last_json(first.seat, answer, &position, &after);
-            frames.push(frame(&game, &after, &spots, last, steps));
+            let chance = Some(chance(&game, None));
+            frames.push(frame(&game, &after, &spots, last, steps, chance));
             position = after;
         }
         Ok(frames)
@@ -703,7 +746,7 @@ impl StudioGame for IceAndFire {
             .collect();
         let choices = choices(&game, &after, seat);
         Ok(json!({
-            "frame": frame(&game, &after, &spots, last, Vec::new()),
+            "frame": frame(&game, &after, &spots, last, Vec::new(), None),
             "commands": commands,
             "legal": choices.legal,
             "short": choices.short,

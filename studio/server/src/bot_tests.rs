@@ -99,7 +99,7 @@ fn a_computer_game_replays_after_a_takeback(bot: &str) {
         &state,
         json!([
             {"kind": "human", "name": "Me"},
-            {"kind": "bot", "release": bot, "think_ms": 10, "mode": "fixed"},
+            {"kind": "bot", "release": bot, "mode": "fixed"},
         ]),
     );
     let session = wait_for(&state, &id, "the bot to be ready", |s| {
@@ -181,7 +181,7 @@ fn a_computer_game_replays_after_a_takeback(bot: &str) {
 fn a_bot_against_a_bot_plays_to_the_end() {
     let started = Instant::now();
     let state = bot_state();
-    let bot = json!({"kind": "bot", "release": RELEASE, "think_ms": 100, "mode": "realtime"});
+    let bot = json!({"kind": "bot", "release": RELEASE, "mode": "realtime"});
     let id = create(&state, json!([bot, bot]));
     let session = wait_for(&state, &id, "the end of the game", |s| {
         s["status"] == "over"
@@ -212,7 +212,7 @@ fn a_bot_against_a_bot_plays_to_the_end() {
 /// The turns of a game of `bot` against itself in "fixed" mode, played to
 /// the end: the lines of every answer.
 fn fixed_game(state: &State, game: &str, bot: &str) -> Value {
-    let seat = json!({"kind": "bot", "release": bot, "think_ms": 10, "mode": "fixed"});
+    let seat = json!({"kind": "bot", "release": bot, "mode": "fixed"});
     let id = create_game(state, game, json!([seat, seat]));
     let session = wait_for(state, &id, "the end of the game", |s| s["status"] == "over");
     assert!(session["result"].is_object(), "{session}");
@@ -286,8 +286,8 @@ fn the_baseline_bots_of_ice_and_fire_replay_identically() {
 #[test]
 fn a_game_without_release_plays_baseline_bots_to_the_end() {
     let state = bot_state();
-    let bronze = json!({"kind": "bot", "release": "ice-and-fire-bronze", "think_ms": 100, "mode": "realtime"});
-    let random = json!({"kind": "bot", "release": "ice-and-fire-random", "think_ms": 100, "mode": "realtime"});
+    let bronze = json!({"kind": "bot", "release": "ice-and-fire-bronze", "mode": "realtime"});
+    let random = json!({"kind": "bot", "release": "ice-and-fire-random", "mode": "realtime"});
     let id = create_game(&state, "ice-and-fire", json!([bronze, random]));
     let session = wait_for(&state, &id, "the end of the game", |s| {
         s["status"] == "over"
@@ -313,7 +313,7 @@ fn a_name_that_is_not_a_bot_of_the_game_is_refused_before_any_path_is_made() {
         "ice-and-fire-bronze",
         "greedy",
     ] {
-        let bot = json!({"kind": "bot", "release": name, "think_ms": 10, "mode": "fixed"});
+        let bot = json!({"kind": "bot", "release": name, "mode": "fixed"});
         let (status, error) = call(
             &state,
             "POST",
@@ -345,7 +345,7 @@ fn a_human_turn_and_the_bots_reply_of_a_free_turn_game_are_taken_back() {
         "ice-and-fire",
         json!([
             {"kind": "human", "name": "Me"},
-            {"kind": "bot", "release": "ice-and-fire-wood3", "think_ms": 10, "mode": "fixed"},
+            {"kind": "bot", "release": "ice-and-fire-wood3", "mode": "fixed"},
         ]),
     );
     let session = wait_for(&state, &id, "the bot to be ready", |s| {

@@ -17,6 +17,7 @@ import {
   isPoint,
   isSeat,
   isStep,
+  isChance,
   isUnit,
 } from './shape';
 
@@ -75,6 +76,8 @@ export interface Step {
   gold: [number, number];
   income: [number, number];
   military: [number, number];
+  /** Red's chance of winning if the turn ended here, from 0 to 1. */
+  chance?: number | null;
 }
 
 /** The JSON frame of games/ice-and-fire/studio. Grids are 12 rows (y) of 12 entries (x). */
@@ -92,6 +95,8 @@ export interface IceAndFireFrame {
   to_move: Seat | null;
   last: Last | null;
   result: null | { winner: Seat | null; end: 'hq' | 'turns' };
+  /** Red's chance of winning, from 0 to 1, by the plan bot's networks; null in the turn editor. */
+  chance?: number | null;
   /** The turn's commands that changed the position; absent, the turn has one position. */
   steps?: Step[];
   /** Set by steps.ts on a position seen action by action: what the last action alone changed. */
@@ -123,6 +128,7 @@ export function asIceAndFireFrame(value: unknown): IceAndFireFrame | null {
     isOwner(v['to_move']) &&
     (v['last'] === null || isLast(v['last'])) &&
     (v['result'] === null || isResult(v['result'])) &&
+    isChance(v['chance']) &&
     (v['steps'] === undefined || allOf(v['steps'], isStep)) &&
     (v['now'] === undefined || isNow(v['now']));
   return ok ? (v as unknown as IceAndFireFrame) : null;

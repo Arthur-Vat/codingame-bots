@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
 import {
   createSession,
   deleteSession,
@@ -7,6 +7,7 @@ import {
   postEnd,
   postMove,
   postTakeback,
+  postHistoryText,
   saveSession,
   type GameSummary,
   type Session,
@@ -14,11 +15,16 @@ import {
 } from './api';
 import type { AfterRequest } from './afterRequest';
 import { Announcer } from './Announcer';
-import { boardName } from './labels';
+import { exportName, formatDate } from './analysis';
+import { recordTextOf } from './recordText';
+import type { Replay } from './replay';
 import { noteLookedAt } from './lookedAt';
 import { useBoardFocus } from './useBoardFocus';
 import { BoardOverlay } from './BoardOverlay';
 import { botsPlaying, unplayedView } from './botGame';
+import { SeatMark } from './Marks';
+import { ChanceBar } from './ChanceBar';
+import { readChance, writeChance } from './analysisSettings';
 import { PlayingOverlay } from './PlayingOverlay';
 import { downloadText, errorMessage, typesText } from './browser';
 import { BoardSlot } from './BoardSlot';
@@ -34,6 +40,7 @@ import {
   seatNamesFor,
   seatStats,
   turnCounters,
+  chances,
 } from './games/registry';
 import { forgetSession, runningGame } from './kept';
 import { StatusPanel } from './Panels';
@@ -75,7 +82,6 @@ import {
   buildSessionRequest,
   clockLabel,
   clockOf,
-  thinkLabel,
   DEFAULT_MODE,
   type ClockSettings,
   type Mode,
@@ -95,6 +101,8 @@ const GAME_BLURBS: Record<string, string> = {
 interface Props {
   gameId: string;
   sessionId: string | null;
+  /** A finished game to show in place of a session: one of the history, an arena game or a file. */
+  replay?: Replay;
   /** Whether the Play tab is the one shown. The page stays mounted while another tab is shown, so a game goes on (its clocks, its bots), but it takes no key and opens no dialog. */
   active: boolean;
   gamesState: GamesState;
@@ -110,6 +118,7 @@ function InfoCard({
   game,
   gameId,
   session,
+  replay,
   move,
   clock,
   problem,
@@ -117,6 +126,7 @@ function InfoCard({
   game: GameSummary | null;
   gameId: string;
   session: Session | null;
+  replay: Replay | undefined;
   /** The number of the move being played, from the real session (a game of two bots hides its moves). */
   move: number | null;
   clock: ClockSettings | null;
@@ -139,18 +149,15 @@ function InfoCard({
       <dl>
         <dt>Status</dt>
         <dd>{statusText(session, seatNamesFor(gameId))}</dd>
-        {session.status === 'over' && <Row term="Source" value="Played here" />}
+        {session.status === 'over' && (
+          <Row term="Source" value={replay?.model.source ?? 'Played here'} />
+        )}
+        {replay !== undefined && <Row term="Date" value={formatDate(replay.model.unixTime)} />}
         {bots === 2 &&
           session.seats.map((seat, index) => (
-            <Row
-              key={index}
-              term={seatMark(index, seatNamesFor(gameId))}
-              value={`${seat.name}${seat.kind === 'bot' ? `, ${thinkLabel(seat.think_ms)}` : ''}`}
-            />
+            <Row key={index} term={seatMark(index, seatNamesFor(gameId))} value={seat.name} />
           ))}
-        {bots === 1 && bot?.kind === 'bot' && (
-          <Row term="Bot" value={`${bot.release}, ${thinkLabel(bot.think_ms)}`} />
-        )}
+        {bots === 1 && bot?.kind === 'bot' && <Row term="Bot" value={bot.release} />}
         {bots === 2 && move !== null && <Row term="Move" value={String(move)} />}
         {clock && <Row term="Clock" value={clockLabel(clock)} />}
         <Row term="Seed" value={String(session.seed)} />
@@ -183,6 +190,7 @@ const TIMEOUT_RETRY_MS = 1000;
 export function GamePage({
   gameId,
   sessionId,
+  replay,
   active,
   gamesState,
   clock,
@@ -190,7 +198,10 @@ export function GamePage({
   request,
   onRequestDone,
 }: Props) {
-  const { session, error, apply } = useSession(sessionId);
+  const live = useSession(sessionId);
+  const { error, apply } = live;
+  const session = replay?.session ?? live.session;
+  const menuId = useId();
   // The setup menu: null while it is closed, else the mode it opened with.
   const [dialogMode, setDialogMode] = useState<Mode | null>(null);
   // The mode last chosen in the menu, which the menu opens with next.
@@ -198,6 +209,7 @@ export function GamePage({
   // The menu has opened by itself since the Play tab was last shown without a game.
   const [autoOpened, setAutoOpened] = useState(false);
   const [coordinates, setCoordinates] = useState(false);
+  const [chanceOn, setChanceOn] = useState(readChance);
   // The phone's menu (its button is drawn on phones only). It is open for the moment it was
   // opened in: a move, a new session, a game's end or the setup menu closes it.
   const [menuAt, setMenuAt] = useState<string | null>(null);
@@ -213,7 +225,9 @@ export function GamePage({
   // After a failed timeout report, the next try waits a moment.
   const [backingOff, setBackingOff] = useState(false);
   // The session whose finished game was saved from this page (it reads "In your history").
-  const [savedSession, setSavedSession] = useState<string | null>(null);
+  const [savedSession, setSavedSession] = useState<string | null>(
+    replay?.model.saved === true ? replay.session.id : null,
+  );
   // The position the user looks at while looking back; null follows the latest one.
   const [pinned, setPinned] = useState<{ sessionId: string | null; position: number } | null>(null);
   const toast = useToast();
@@ -237,14 +251,14 @@ export function GamePage({
   const running = sessionId === null ? runningGame(gameId) : null;
   // A session the engine does not have any more.
   const gone = sessionId !== null && error?.status === 404 ? sessionId : null;
-  useRunningNote(session, gone);
+  useRunningNote(replay === undefined ? session : null, gone);
   // A page that is not shown opens no menu.
   if (!active && dialogMode !== null) setDialogMode(null);
   // The Play tab shown with no game opens the menu by itself, once: not again after it was closed,
   // but again the next time the tab is shown without a game. A session in the address never opens
   // it, and it waits for the game list to know the game. (Adjusted while rendering, so it runs
   // once also in strict mode.)
-  if (!active || sessionId !== null) {
+  if (!active || sessionId !== null || replay !== undefined) {
     if (autoOpened) setAutoOpened(false);
   } else if (game !== null && !autoOpened && running === null) {
     setAutoOpened(true);
@@ -267,9 +281,10 @@ export function GamePage({
   const pinnedAt = pinned !== null && pinned.sessionId === sessionId ? pinned.position : null;
   const looked = pinnedAt === null ? latest : Math.min(pinnedAt, latest);
   // A game that is over stays here with its playback: it starts on the position that was looked at,
-  // and a game between two bots on its first one, paused.
+  // and a game between two bots, or one that was not played here, on its first one, paused.
   const over = shownSession?.status === 'over';
-  const startAt = over && sessionMode(shownSession) === 'bots' ? 0 : looked;
+  const startAt =
+    over && (replay !== undefined || sessionMode(shownSession) === 'bots') ? 0 : looked;
   const playback = usePlayback(latest, startAt, over ? shownSession.id : null, {
     active,
     keys: active && dialogMode === null,
@@ -351,7 +366,11 @@ export function GamePage({
   const save = async () => {
     if (session === null) return;
     try {
-      const { duplicate } = await saveSession(session.id);
+      // A game that was not played here is saved as the text it came in.
+      const { duplicate } =
+        replay === undefined
+          ? await saveSession(session.id)
+          : await postHistoryText(await recordTextOf(replay.model));
       // Only a game that is over is saved whole: a game saved while it went on is not "in" the history.
       if (session.status === 'over') setSavedSession(session.id);
       toast.show(duplicate ? 'Already in your history' : 'Saved to your history');
@@ -362,6 +381,10 @@ export function GamePage({
   const exportFile = async () => {
     if (session === null) return;
     try {
+      if (replay !== undefined) {
+        downloadText(exportName(replay.model), await recordTextOf(replay.model));
+        return;
+      }
       downloadText(
         exportFileName(session.game, session.seed, new Date()),
         await getRecordText(session.id),
@@ -523,6 +546,21 @@ export function GamePage({
     countedFrame === undefined ? null : (ownEntry(turnCounters, gameId)?.(countedFrame) ?? null);
   const Avatar = ownEntry(seatAvatars, gameId);
   const Card = ownEntry(seatCards, gameId);
+  const picture = (seat: number) =>
+    Avatar === undefined ? (
+      <SeatMark seat={seat} className="chip" game={gameId} />
+    ) : (
+      <Avatar seat={seat} />
+    );
+  // How far two bots are in a game that is not shown: its turn, or its move.
+  const played = session?.frames.at(-1);
+  const turn = playing ? (ownEntry(turnCounters, gameId)?.(played) ?? null) : null;
+  const progress =
+    turn === null
+      ? `Move ${session === null ? 0 : session.turns.length + 1}`
+      : `Turn ${turn.replace('/', ' of ')}`;
+  // Once a game is over: during one, the bar would help a player.
+  const chance = ownEntry(chances, gameId);
   const strip = (seat: number) => (
     <PlayerStrip
       gameId={gameId}
@@ -545,9 +583,9 @@ export function GamePage({
         </div>
       )}
       <main
-        className={`wrap game play tab-${panelTab}${menuOpen ? ' menu-open' : ''}${session === null ? ' no-game' : ''}${over ? ' over' : ''}${takesTurns ? ' takes-turns' : ''}`}
+        className={`wrap game play tab-${panelTab}${menuOpen ? ' menu-open' : ''}${session === null ? ' no-game' : ''}${over ? ' over' : ''}${takesTurns ? ' takes-turns' : ''}${chance === undefined ? '' : ' has-chance'}`}
         hidden={!active}
-        data-testid="play-tab"
+        data-testid={replay === undefined ? 'play-tab' : 'replay-tab'}
       >
         <section className="board-col" ref={boardColumn}>
           {strip(1 - bottom)}
@@ -576,7 +614,9 @@ export function GamePage({
                 ) : (
                   <>
                     <BoardOverlay overlay={overlayFor(shownSession)} />
-                    {playing && <PlayingOverlay />}
+                    {playing && (
+                      <PlayingOverlay sides={[picture(0), picture(1)]} progress={progress} />
+                    )}
                   </>
                 )
               }
@@ -587,6 +627,15 @@ export function GamePage({
                   interactive={playable && frame !== undefined}
                   onAction={onAction}
                   showCoordinates={coordinates}
+                  edge={
+                    over && chanceOn && chance !== undefined ? (
+                      <ChanceBar
+                        chance={chance(shownFrame)}
+                        bottom={bottom}
+                        names={seatNamesFor(gameId)}
+                      />
+                    ) : null
+                  }
                 />
               ) : undefined}
             </BoardSlot>
@@ -615,7 +664,7 @@ export function GamePage({
               </span>
             )}
           </div>
-          <div className="side side-left" id="play-menu">
+          <div className="side side-left" id={menuId}>
             {/* The phone's menu holds the table's buttons too: there, the table shows none. */}
             {menuOpen && session !== null && (
               <section className="panel menu-controls" aria-label="Game">
@@ -640,6 +689,7 @@ export function GamePage({
               game={game}
               gameId={gameId}
               session={shownSession}
+              replay={replay}
               move={session === null ? null : moveBeingPlayed(session)}
               clock={clock}
               problem={gameMissing ? problem : null}
@@ -664,6 +714,19 @@ export function GamePage({
                   onChange={(event) => setCoordinates(event.target.checked)}
                 />
               </label>
+              {chance !== undefined && (
+                <label className="switch">
+                  Evaluation bar after a game
+                  <input
+                    type="checkbox"
+                    checked={chanceOn}
+                    onChange={(event) => {
+                      setChanceOn(event.target.checked);
+                      writeChance(event.target.checked);
+                    }}
+                  />
+                </label>
+              )}
               <p className="hint">
                 {over
                   ? 'Keys: ← → step, Home/End jump, Space plays.'
@@ -718,16 +781,23 @@ export function GamePage({
             {over && mode !== null && (
               <EndBlock
                 disabled={pending || starting}
-                onRematch={() => void rematch()}
+                onRematch={replay === undefined ? () => void rematch() : undefined}
                 onNewGame={() => openMenu(mode)}
-                boardName={boardName(game)}
-                onOpenBoard={() => noteLookedAt(shownSession.id, playback.cursor)}
-                analysisHash={routeHash({
-                  page: 'game',
-                  gameId,
-                  tab: 'analysis',
-                  board: { kind: 'session', id: shownSession.id },
-                })}
+                link={
+                  replay?.back ??
+                  (game?.analysis === true
+                    ? {
+                        label: 'Analysis board',
+                        onOpen: () => noteLookedAt(shownSession.id, playback.cursor),
+                        hash: routeHash({
+                          page: 'game',
+                          gameId,
+                          tab: 'analysis',
+                          board: { kind: 'session', id: shownSession.id },
+                        }),
+                      }
+                    : undefined)
+                }
               />
             )}
           </section>
@@ -766,7 +836,7 @@ export function GamePage({
             type="button"
             className="btn"
             aria-expanded={menuOpen}
-            aria-controls="play-menu"
+            aria-controls={menuId}
             onClick={toggleMenu}
           >
             <OptionsIcon />
@@ -811,7 +881,9 @@ export function GamePage({
           <div className="menu-backdrop" aria-hidden="true" onClick={() => setMenuAt(null)} />
         )}
       </main>
-      {active && <Announcer gameId={gameId} session={shownSession} detail={detail} />}
+      {active && replay === undefined && (
+        <Announcer gameId={gameId} session={shownSession} detail={detail} />
+      )}
       <Toast text={active ? toast.text : null} />
       {active && dialogMode !== null && game !== null && (
         <SetupDialog

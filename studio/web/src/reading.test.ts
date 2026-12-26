@@ -148,7 +148,7 @@ describe('announcement', () => {
   it('knows whose side the human is on', () => {
     const seats: Session['seats'] = [
       { kind: 'human', name: 'You' },
-      { kind: 'bot', name: 'b', release: 'b', think_ms: 1, mode: 'fixed', fixed_iters: 1 },
+      { kind: 'bot', name: 'b', release: 'b', mode: 'fixed', fixed_iters: 1 },
     ];
     const end = { kind: 'finished' } as const;
     expect(ownResult({ seats, result: { winner: 0, end } })).toBe('You won');

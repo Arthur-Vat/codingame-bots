@@ -1,8 +1,18 @@
 import './board.css';
-import { memo, useMemo, useState, type KeyboardEvent } from 'react';
+import {
+  memo,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { CloseIcon } from '../../Icons';
+import { CellNote } from './CellNote';
 import { EditMarks, Hits, Lifted, Spotlight, type EditProps } from './EditLayer';
 import { BuildingMark, Piece, RemovedUnits, UnitMark, buildingUrl, side, unitUrl } from './Pieces';
+import { MoveMarks } from './MoveMarks';
 import { focusOption, onPickerKey, optionName } from './focus';
 import { changeBetween, type Change } from './glide';
 import { useShownTheme } from './shownTheme';
@@ -41,6 +51,8 @@ export interface BoardProps {
   showCoordinates: boolean;
   heat?: Map<string, number> | null;
   highlight?: [number, number] | null;
+  /** What stands against the right edge of the cells: the evaluation bar. */
+  edge?: ReactNode;
 }
 
 const INDEXES = Array.from({ length: SIZE }, (_, i) => i);
@@ -161,9 +173,8 @@ function ActionMarks({ marks, earlier }: { marks: Marks; earlier: boolean }) {
           <title>{`Trained level ${level} unit at ${x},${y}`}</title>
         </circle>
       ))}
-      {marks.moved.map(({ id, from, to }) => (
-        <MoveArrow key={`m${id}`} from={from} to={to} />
-      ))}
+      {localStorage.getItem('studio.moves') === 'arrow' &&
+        marks.moved.map(({ id, from, to }) => <MoveArrow key={`m${id}`} from={from} to={to} />)}
     </g>
   );
 }
@@ -310,6 +321,7 @@ function BoardView({
   step,
   showCoordinates,
   edit,
+  edge,
 }: BoardProps & Drawn) {
   const ground = boardThemeOf(board);
   const change = useMemo(() => changeBetween(before, frame), [before, frame]);
@@ -319,6 +331,7 @@ function BoardView({
   const label = boardLabel(frame);
   const gutter = gutterOf(showCoordinates);
   const { svg, drag, dropped, handlers } = useDrag(frame, edit, gutter);
+  const map = useRef<HTMLDivElement>(null);
   const stateOf = (id: number): string => {
     if (drag?.id === id) return 'lifted';
     if (dropped.has(id)) return 'dropped';
@@ -352,6 +365,8 @@ function BoardView({
         </div>
       </div>
       <div
+        ref={map}
+        style={{ '--gutter': `${(gutter / (SIZE + gutter)) * 100}%` } as CSSProperties}
         className={`iaf-map${edit === undefined ? '' : ' editing'}${drag === null || drag.home ? '' : ' dragging'}`}
         {...(edit === undefined
           ? {}
@@ -418,6 +433,8 @@ function BoardView({
           )}
           <RemovedUnits marks={marks.earlier} earlier theme={pieces} />
           <RemovedUnits marks={marks.now} earlier={false} theme={pieces} />
+          <MoveMarks marks={marks.earlier} frame={frame} theme={pieces} earlier />
+          <MoveMarks marks={marks.now} frame={frame} theme={pieces} earlier={false} />
           <g className="units">
             {frame.units.map((unit) => (
               <UnitMark
@@ -443,6 +460,14 @@ function BoardView({
           {drag !== null && <Lifted frame={frame} drag={drag} theme={pieces} />}
           {edit !== undefined && <Hits frame={frame} edit={edit} />}
         </svg>
+        {edge}
+        <CellNote
+          frame={frame}
+          map={map}
+          gutter={gutter}
+          playing={edit !== undefined}
+          hidden={drag !== null || edit?.picker != null}
+        />
         {edit?.picker != null && (
           <PickerView picker={edit.picker} edit={edit} gutter={gutter} theme={pieces} />
         )}

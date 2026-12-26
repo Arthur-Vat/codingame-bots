@@ -140,7 +140,7 @@
 
 /* From a position to the next, units glide from cell to cell (`GLIDE_MS` in glide.ts), and what
    comes and goes fades with them. A far jump in the game changes at once (`still`). */
-.iaf-svg {
+.iaf-map {
   --glide: 220ms;
   --glide-ease: cubic-bezier(0.3, 0.1, 0.2, 1);
 }
@@ -665,4 +665,103 @@
   .board-wrap.bare .board-slot:has(> .iaf) {
     aspect-ratio: auto;
   }
+}
+
+/* The note at the mouse: the cell framed, and above it its coordinates and what it holds. */
+.iaf-cell-note {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.iaf-cell-note i {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.55);
+}
+
+.iaf-cell-note span {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.94);
+  color: #e2e8f0;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 5px));
+}
+
+.iaf-cell-note .under {
+  transform: translate(-50%, 5px);
+}
+
+.iaf-cell-note .from-left {
+  margin-left: -20px;
+  transform: translate(0, calc(-100% - 5px));
+}
+
+.iaf-cell-note .from-right {
+  margin-left: 20px;
+  transform: translate(-100%, calc(-100% - 5px));
+}
+
+.iaf-cell-note .under.from-left {
+  transform: translate(0, 5px);
+}
+
+.iaf-cell-note .under.from-right {
+  transform: translate(-100%, 5px);
+}
+
+.iaf-cell-note b {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* TEMP: the proposals for the moves */
+.trail-edge {
+  fill: rgba(15, 23, 42, 0.16);
+}
+.earlier-moves {
+  opacity: 0.5;
+}
+.moves .dot {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 0.035px;
+}
+.moves .cell-from {
+  fill: #ffd84a;
+  opacity: 0.38;
+}
+.moves .cell-to {
+  fill: #ffd84a;
+  opacity: 0.6;
+}
+.moves .ghost {
+  opacity: 0.36;
+}
+.moves .by-red {
+  --by: #c8321c;
+}
+.moves .by-blue {
+  --by: #1f5fd0;
+}
+.moves .frame-from {
+  fill: none;
+  stroke: var(--by);
+  stroke-width: 0.045px;
+  stroke-dasharray: 0.12 0.1;
+  opacity: 0.8;
+}
+.moves .frame-to {
+  fill: color-mix(in srgb, var(--by) 22%, transparent);
+  stroke: var(--by);
+  stroke-width: 0.06px;
 }

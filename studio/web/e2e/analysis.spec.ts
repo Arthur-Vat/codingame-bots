@@ -46,7 +46,6 @@ function sessionOver(patch: Record<string, unknown> = {}) {
         kind: 'bot',
         name: 'uttt-v010',
         release: 'uttt-v010',
-        think_ms: 100,
         mode: 'realtime',
         fixed_iters: null,
       },
@@ -54,7 +53,6 @@ function sessionOver(patch: Record<string, unknown> = {}) {
         kind: 'bot',
         name: 'uttt-v009',
         release: 'uttt-v009',
-        think_ms: 100,
         mode: 'realtime',
         fixed_iters: null,
       },
@@ -296,7 +294,7 @@ test('a finished session stays in the Play tab, and is saved and exported there'
   // The game's facts are in the Options tab; the result, the end block and the buttons in Play.
   await showOptions(page);
   await expect(shown(page.getByText('Played here'))).toBeVisible();
-  await expect(page.getByText('uttt-v010, ≈ 100 ms').first()).toBeVisible();
+  await expect(shown(page.locator('.info').getByText('uttt-v010'))).toBeVisible();
   await page.getByRole('tab', { name: 'Play' }).click();
   await expect(page.getByTestId('result')).toContainText('0–1 · O wins');
   await expect(page.getByTestId('playback')).toBeVisible();

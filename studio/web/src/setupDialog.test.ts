@@ -149,15 +149,11 @@ describe('the setup menu', () => {
     expect(html).toContain('aria-label="Random side"');
     expect(html).not.toContain('aria-label="Play X"');
     expect(html).toMatch(/<option value="ice-and-fire-v002" selected="">/);
-    expect(html).not.toContain('plays at its own speed');
   });
 
-  it('says beside the think time that a baseline bot of Ice and Fire plays at its own speed', () => {
-    const game = { seatNames: ['Red', 'Blue'] as const, game: 'ice-and-fire' };
-    const html = render('computer', [], true, game, ['ice-and-fire-bronze']);
-    expect(html).toContain('This bot plays at its own speed.');
-    expect(render('computer', ['uttt-v001'], true, undefined, ['uttt-greedy'])).not.toContain(
-      'own speed',
-    );
+  it('has no think time to choose', () => {
+    for (const mode of ['computer', 'bots'] as const) {
+      expect(render(mode, ['uttt-v002', 'uttt-v001'])).not.toMatch(/think|≈/i);
+    }
   });
 });

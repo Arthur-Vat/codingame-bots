@@ -56,7 +56,6 @@ const bot = (release: string, mode: 'fixed' | 'realtime' = 'fixed') => ({
   kind: 'bot',
   name: release,
   release,
-  think_ms: 100,
   mode,
   fixed_iters: mode === 'fixed' ? 2500 : null,
 });

@@ -11,7 +11,7 @@ import { keptClocks } from './kept';
 import { goToHash, useGames, useRoute } from './hooks';
 import { routeHash } from './route';
 import { pageTitle } from './labels';
-import { StatusPanel } from './Panels';
+import { Redirect, StatusPanel } from './Panels';
 import type { ClockSettings } from './setup';
 import { TopBar } from './TopBar';
 
@@ -68,6 +68,20 @@ export default function App() {
     goToHash(routeHash({ page: 'game', gameId, tab: 'play', sessionId }));
   };
 
+  // A game played here stays on its own page, unless there is an engine to analyse it.
+  const playedHere =
+    route.page === 'game' &&
+    route.tab === 'analysis' &&
+    route.board.kind === 'session' &&
+    games?.find((candidate) => candidate.id === route.gameId)?.analysis !== true
+      ? routeHash({
+          page: 'game',
+          gameId: route.gameId,
+          tab: 'play',
+          sessionId: route.board.id,
+        })
+      : null;
+
   return (
     <>
       <TopBar route={route} games={games} tabs={tabs} />
@@ -96,6 +110,11 @@ export default function App() {
           />
           {route.tab !== 'play' && games !== null && !games.some((g) => g.id === route.gameId) ? (
             <StatusPanel text={`The server has no game called ${route.gameId}.`} alert />
+          ) : route.tab === 'analysis' && games === null ? (
+            // Whether the game has an analysis engine says which board to show.
+            <StatusPanel text="Loading the game…" />
+          ) : route.tab === 'analysis' && playedHere !== null ? (
+            <Redirect hash={playedHere} />
           ) : route.tab === 'analysis' ? (
             <AnalysisTab
               key={`${route.board.kind}/${route.board.id}`}
@@ -125,6 +144,20 @@ export default function App() {
                     }
               }
               actions={afterActions(route.gameId, route.board)}
+              replay={(replay) => (
+                <GamePage
+                  key={replay.session.id}
+                  gameId={route.gameId}
+                  sessionId={null}
+                  replay={replay}
+                  active
+                  gamesState={gamesState}
+                  clock={null}
+                  onStarted={(sessionId, clock) => setSessionClock({ sessionId, clock })}
+                  request={null}
+                  onRequestDone={() => undefined}
+                />
+              )}
             />
           ) : route.tab === 'history' ? (
             // Each set starts with its own filters and its own list.

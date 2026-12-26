@@ -9,7 +9,6 @@ const bot = (name: string) => ({
   kind: 'bot',
   name,
   release: name,
-  think_ms: 100,
   mode: 'fixed',
   fixed_iters: 100,
 });

@@ -38,8 +38,8 @@ pub enum Mode {
     /// A fixed number of iterations, from the measured speed of the
     /// release: a takeback can replay it exactly.
     Fixed,
-    /// The release's own time budget, scaled by `think_ms / 100`: the mode
-    /// of bots playing each other.
+    /// The release's own time budget, as on CodinGame: the mode of bots
+    /// playing each other.
     Realtime,
 }
 
@@ -55,14 +55,8 @@ impl Mode {
 /// Who plays a seat.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SeatConfig {
-    Human {
-        name: String,
-    },
-    Bot {
-        release: String,
-        think_ms: u64,
-        mode: Mode,
-    },
+    Human { name: String },
+    Bot { release: String, mode: Mode },
 }
 
 impl SeatConfig {
@@ -106,11 +100,9 @@ pub fn other(seat: usize) -> usize {
     1 - seat
 }
 
-/// The `CG_TIME_SCALE` of a "realtime" seat: its think time over the 100 ms
-/// of a CodinGame turn.
-pub fn time_scale(think_ms: u64) -> f64 {
-    think_ms as f64 / 100.0
-}
+/// How long a bot that plays a fixed number of iterations may take for an
+/// answer, which it plays or replays: far more than it needs.
+pub const FIXED_LIMIT: Duration = Duration::from_millis(10_500);
 
 /// What happens next in a game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -280,15 +272,12 @@ impl GameState {
         match &self.seats[seat] {
             SeatConfig::Human { .. } => Duration::ZERO,
             SeatConfig::Bot {
-                think_ms,
-                mode: Mode::Fixed,
-                ..
-            } => Duration::from_millis(10_000u64.saturating_add(think_ms.saturating_mul(5))),
+                mode: Mode::Fixed, ..
+            } => FIXED_LIMIT,
             SeatConfig::Bot {
-                think_ms,
                 mode: Mode::Realtime,
                 ..
-            } => live.time_limit(seat).mul_f64(time_scale(*think_ms)) + Duration::from_millis(50),
+            } => live.time_limit(seat) + Duration::from_millis(50),
         }
     }
 
@@ -329,15 +318,10 @@ impl GameState {
     pub fn seat_json(&self, seat: usize) -> Value {
         match &self.seats[seat] {
             SeatConfig::Human { name } => json!({"kind": "human", "name": name}),
-            SeatConfig::Bot {
-                release,
-                think_ms,
-                mode,
-            } => json!({
+            SeatConfig::Bot { release, mode } => json!({
                 "kind": "bot",
                 "name": release,
                 "release": release,
-                "think_ms": think_ms,
                 "mode": mode.as_str(),
                 "fixed_iters": self.fixed_iters[seat],
             }),
@@ -373,19 +357,12 @@ impl GameState {
                 time_scale: 1.0,
                 fixed_iters: None,
             },
-            SeatConfig::Bot {
-                release,
-                think_ms,
-                mode,
-            } => Player {
+            SeatConfig::Bot { release, mode } => Player {
                 name: release.clone(),
                 kind: PlayerKind::Bot,
                 bot_seed: Some(bot_seed(self.seed, seat, release)),
                 command: Some(release.clone()),
-                time_scale: match mode {
-                    Mode::Fixed => 1.0,
-                    Mode::Realtime => time_scale(*think_ms),
-                },
+                time_scale: 1.0,
                 fixed_iters: match mode {
                     Mode::Fixed => self.fixed_iters[seat],
                     Mode::Realtime => None,

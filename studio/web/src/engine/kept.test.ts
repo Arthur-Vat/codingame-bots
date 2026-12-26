@@ -18,7 +18,6 @@ const human = { kind: 'human', name: 'me' };
 const bot = (mode: 'fixed' | 'realtime') => ({
   kind: 'bot',
   release: 'uttt-v001',
-  think_ms: 100,
   mode,
 });
 

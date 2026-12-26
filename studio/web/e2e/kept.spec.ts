@@ -36,7 +36,6 @@ async function startGame(page: Page, mode: SetupMode, adjust?: (menu: Locator) =
 
 const fastBot = async (menu: Locator) => {
   await menu.getByLabel('Release', { exact: true }).selectOption('uttt-v001');
-  await menu.getByLabel(/^Think time/).fill('0');
 };
 
 async function playTwo(page: Page) {
@@ -87,12 +86,10 @@ test('a game against a bot survives a reload, and two bots play theirs after one
   await cells(page).first().click({ timeout: 60_000 });
   await expect(moves(page)).toHaveCount(4, { timeout: 60_000 });
 
-  // A slow bot game, reloaded while it is played.
+  // A bot game, reloaded while it is played.
   await page.goto('/#/game/uttt');
   await page.getByRole('group', { name: 'Game in progress' }).getByRole('button').click();
-  await startGame(page, 'Bot vs bot', async (menu) => {
-    await menu.getByLabel(/^Think time/).fill('3');
-  });
+  await startGame(page, 'Bot vs bot');
   await expect(page.getByTestId('playing')).toBeVisible({ timeout: 60_000 });
   await page.reload();
   await expect(page.getByTestId('result')).toBeVisible({ timeout: 120_000 });
@@ -183,10 +180,19 @@ test.describe('on a phone', () => {
       };
     }`);
     await open(page, '/#/game/uttt');
-    await startGame(page, 'Human vs bot', async (menu) => {
-      // The slider's last step, two seconds: time to open the menu.
-      await menu.getByLabel(/^Think time/).fill('6');
-    });
+    // A first game measures the bot's speed. Said to be 20 times faster, the bot then takes about
+    // two seconds a move: time to open the menu.
+    await startGame(page, 'Human vs bot');
+    await expect(cells(page).first()).toBeVisible({ timeout: 120_000 });
+    await page.evaluate(`{
+      const speeds = JSON.parse(localStorage.getItem('studio.speed.v1'));
+      for (const release in speeds) speeds[release] *= 20;
+      localStorage.setItem('studio.speed.v1', JSON.stringify(speeds));
+    }`);
+    await page.goto('/#/game/uttt');
+    await page.getByRole('group', { name: 'Game in progress' }).getByRole('button').click();
+    await startGame(page, 'Human vs bot');
+    await expect(cells(page).first()).toBeVisible({ timeout: 60_000 });
     const waiting = () => page.evaluate<number>('window.watching.size');
     const options = page.getByRole('button', { name: 'Options' });
     await cells(page).first().click();
@@ -309,7 +315,6 @@ test('the setup menu: the last choices, no sideways scroll, Start in view and Ta
   await expect(start).toBeFocused();
 
   await menu.getByLabel('X (moves first)').selectOption('uttt-v002');
-  await menu.getByLabel(/^Think time/).fill('0');
   await start.click();
   await expect(page.getByTestId('result')).toBeVisible({ timeout: 120_000 });
   await page.reload();
@@ -320,5 +325,4 @@ test('the setup menu: the last choices, no sideways scroll, Start in view and Ta
     'true',
   );
   await expect(menu.getByLabel('X (moves first)')).toHaveValue('uttt-v002');
-  await expect(menu.getByLabel(/^Think time/)).toHaveValue('0');
 });

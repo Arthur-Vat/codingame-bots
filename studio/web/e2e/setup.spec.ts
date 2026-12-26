@@ -16,7 +16,6 @@ const bot = (release: string) => ({
   kind: 'bot',
   name: release,
   release,
-  think_ms: 100,
   mode: 'realtime',
   fixed_iters: null,
 });
@@ -183,7 +182,6 @@ test('switching modes keeps what was chosen in each mode', async ({ page }) => {
   await expect(menu).toBeVisible();
 
   await menu.getByLabel('Release', { exact: true }).selectOption('uttt-v009');
-  await menu.getByLabel(/^Think time/).fill('4');
   await menu.getByLabel(/^Your minutes/).fill('2');
   await menu.getByRole('button', { name: 'Play O' }).click();
 
@@ -196,11 +194,9 @@ test('switching modes keeps what was chosen in each mode', async ({ page }) => {
   await expect(menu.getByLabel(/^X \(moves first\)/)).toHaveValue('uttt-v010');
   await menu.getByLabel(/^X \(moves first\)/).selectOption('uttt-v001');
   await menu.getByLabel('O', { exact: true }).selectOption('uttt-v010');
-  await menu.getByLabel(/^Think time/).fill('6');
 
   await chooseMode(menu, 'Human vs bot');
   await expect(menu.getByLabel('Release', { exact: true })).toHaveValue('uttt-v009');
-  await expect(menu.getByLabel(/^Think time/)).toHaveValue('4');
   await expect(menu.getByLabel(/^Your minutes/)).toHaveValue('2');
   await expect(menu.getByRole('button', { name: 'Play O' })).toHaveAttribute(
     'aria-pressed',
@@ -213,21 +209,16 @@ test('switching modes keeps what was chosen in each mode', async ({ page }) => {
   await chooseMode(menu, 'Bot vs bot');
   await expect(menu.getByLabel(/^X \(moves first\)/)).toHaveValue('uttt-v001');
   await expect(menu.getByLabel('O', { exact: true })).toHaveValue('uttt-v010');
-  await expect(menu.getByLabel(/^Think time/)).toHaveValue('6');
 });
 
-test('bot against bot: one think time for both, or one for each in advanced mode', async ({
+test('bot against bot: the two releases, in real time, with no think time to choose', async ({
   page,
 }) => {
   const created = await mockApi(page);
   await page.goto('/#/game/uttt');
   const menu = await chooseMode(setupMenu(page), 'Bot vs bot');
-  await expect(menu.getByLabel(/^X think/)).toHaveCount(0);
-  await expect(menu.getByLabel(/^Think time/)).toHaveValue('2');
-  await expect(menu.getByText('≈ 100 ms')).toBeVisible();
-
-  // Advanced mode off: both bots take the shared time.
-  await menu.getByLabel(/^Think time/).fill('4');
+  await menu.getByLabel('Advanced mode').check();
+  await expect(menu.getByText(/think/i)).toHaveCount(0);
   await menu.getByRole('button', { name: 'Start' }).click();
   await expect(page).toHaveURL(/#\/game\/uttt\/ab12$/);
   expect(created).toHaveLength(1);
@@ -235,53 +226,10 @@ test('bot against bot: one think time for both, or one for each in advanced mode
     game: 'uttt',
     opening_plies: 0,
     seats: [
-      { kind: 'bot', release: 'uttt-v010', think_ms: 500, mode: 'realtime' },
-      { kind: 'bot', release: 'uttt-v009', think_ms: 500, mode: 'realtime' },
+      { kind: 'bot', release: 'uttt-v010', mode: 'realtime' },
+      { kind: 'bot', release: 'uttt-v009', mode: 'realtime' },
     ],
   });
-
-  // Advanced mode on: each bot has its own, starting from the shared one.
-  await openSetup(page);
-  await chooseMode(menu, 'Bot vs bot');
-  await menu.getByLabel(/^Think time/).fill('5');
-  await menu.getByLabel('Advanced mode').check();
-  await expect(menu.getByLabel(/^X think/)).toHaveValue('5');
-  await expect(menu.getByLabel(/^O think/)).toHaveValue('5');
-  await menu.getByLabel(/^X think/).fill('0');
-  await menu.getByLabel(/^O think/).fill('6');
-  await menu.getByRole('button', { name: 'Start' }).click();
-  await expect.poll(() => created.length).toBe(2);
-  expect(created[1]).toMatchObject({
-    seats: [
-      { kind: 'bot', release: 'uttt-v010', think_ms: 25, mode: 'realtime' },
-      { kind: 'bot', release: 'uttt-v009', think_ms: 2000, mode: 'realtime' },
-    ],
-  });
-
-  // Turned off again, the shared time is back for both, as it was last chosen.
-  await openSetup(page);
-  await chooseMode(menu, 'Bot vs bot');
-  await menu.getByLabel('Advanced mode').check();
-  await menu.getByLabel('Advanced mode').uncheck();
-  await expect(menu.getByLabel(/^Think time/)).toHaveValue('5');
-});
-
-test('the times of the two bots survive a switch of mode and advanced mode off and on', async ({
-  page,
-}) => {
-  await mockApi(page);
-  await page.goto('/#/game/uttt');
-  const menu = await chooseMode(setupMenu(page), 'Bot vs bot');
-  await menu.getByLabel('Advanced mode').check();
-  await menu.getByLabel(/^X think/).fill('0');
-  await menu.getByLabel(/^O think/).fill('6');
-
-  await chooseMode(menu, 'Human vs bot');
-  await menu.getByLabel('Advanced mode').uncheck();
-  await menu.getByLabel('Advanced mode').check();
-  await chooseMode(menu, 'Bot vs bot');
-  await expect(menu.getByLabel(/^X think/)).toHaveValue('0');
-  await expect(menu.getByLabel(/^O think/)).toHaveValue('6');
 });
 
 test('a game against a release sends the request of the choices made', async ({ page }) => {
@@ -292,7 +240,6 @@ test('a game against a release sends the request of the choices made', async ({ 
   await expect(menu.getByLabel('Release', { exact: true })).toHaveValue('uttt-v010');
   await menu.getByLabel('Release', { exact: true }).selectOption('uttt-v009');
   await menu.getByRole('button', { name: 'Play O' }).click();
-  await menu.getByLabel(/^Think time/).fill('4');
   await menu.getByLabel(/^Your minutes/).fill('2');
   await menu.getByLabel(/^Increment/).fill('4');
   await menu.getByLabel('Advanced mode').check();
@@ -306,7 +253,7 @@ test('a game against a release sends the request of the choices made', async ({ 
       seed: 1234,
       opening_plies: 0,
       seats: [
-        { kind: 'bot', release: 'uttt-v009', think_ms: 500, mode: 'fixed' },
+        { kind: 'bot', release: 'uttt-v009', mode: 'fixed' },
         { kind: 'human', name: 'You' },
       ],
     },

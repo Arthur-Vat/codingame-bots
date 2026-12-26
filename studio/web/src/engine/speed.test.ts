@@ -31,11 +31,11 @@ describe('median', () => {
 });
 
 describe('iterations', () => {
-  it('is the think time times the rate, rounded, and at least 1', () => {
-    expect(iterations(100, 2.5)).toBe(250);
-    expect(iterations(10, 0.123)).toBe(1);
-    expect(iterations(10, 0.0001)).toBe(1);
-    expect(iterations(1000, 3.3333)).toBe(3333);
+  it('is 100 ms times the rate, rounded, and at least 1', () => {
+    expect(iterations(2.5)).toBe(250);
+    expect(iterations(0.123)).toBe(12);
+    expect(iterations(0.0001)).toBe(1);
+    expect(iterations(33.3333)).toBe(3333);
   });
 });
 

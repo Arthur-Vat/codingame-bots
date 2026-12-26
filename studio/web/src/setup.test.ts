@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  botThinkIndexes,
   buildSessionRequest,
   clockLabel,
   clockOf,
@@ -21,7 +20,6 @@ import {
 const computer: SetupForm = {
   mode: 'computer',
   release: 'uttt-v010',
-  thinkMs: 100,
   side: 'x',
   minutes: 10,
   incrementSeconds: 0,
@@ -48,20 +46,15 @@ describe('buildSessionRequest', () => {
       opening_plies: 0,
       seats: [
         { kind: 'human', name: 'You' },
-        { kind: 'bot', release: 'uttt-v010', think_ms: 100, mode: 'fixed' },
+        { kind: 'bot', release: 'uttt-v010', mode: 'fixed' },
       ],
     });
   });
 
   it('seats the human as O after the bot', () => {
-    const request = buildSessionRequest(
-      'uttt',
-      { ...computer, side: 'o', thinkMs: 500 },
-      7,
-      () => 0,
-    );
+    const request = buildSessionRequest('uttt', { ...computer, side: 'o' }, 7, () => 0);
     expect(request.seats).toEqual([
-      { kind: 'bot', release: 'uttt-v010', think_ms: 500, mode: 'fixed' },
+      { kind: 'bot', release: 'uttt-v010', mode: 'fixed' },
       { kind: 'human', name: 'You' },
     ]);
   });
@@ -74,21 +67,19 @@ describe('buildSessionRequest', () => {
     expect(buildSessionRequest('uttt', random, 1, () => 0.99).seats[1].kind).toBe('human');
   });
 
-  it('makes two real-time bots with their own releases and think times', () => {
+  it('makes two real-time bots with their own releases', () => {
     const form: SetupForm = {
       mode: 'bots',
       xRelease: 'uttt-v010',
       oRelease: 'uttt-v009',
-      xThinkMs: 25,
-      oThinkMs: 2000,
     };
     expect(buildSessionRequest('uttt', form, 99, () => 0)).toEqual({
       game: 'uttt',
       seed: 99,
       opening_plies: 0,
       seats: [
-        { kind: 'bot', release: 'uttt-v010', think_ms: 25, mode: 'realtime' },
-        { kind: 'bot', release: 'uttt-v009', think_ms: 2000, mode: 'realtime' },
+        { kind: 'bot', release: 'uttt-v010', mode: 'realtime' },
+        { kind: 'bot', release: 'uttt-v009', mode: 'realtime' },
       ],
     });
   });
@@ -101,9 +92,7 @@ describe('buildSessionRequest', () => {
 describe('clockOf', () => {
   it('keeps the chosen clock, and has none between bots', () => {
     expect(clockOf(computer)).toEqual({ minutes: 10, incrementSeconds: 0 });
-    expect(
-      clockOf({ mode: 'bots', xRelease: 'a', oRelease: 'b', xThinkMs: 25, oThinkMs: 25 }),
-    ).toBeNull();
+    expect(clockOf({ mode: 'bots', xRelease: 'a', oRelease: 'b' })).toBeNull();
     expect(clockLabel({ minutes: 0.5, incrementSeconds: 3 })).toBe('½ + 3');
   });
 });
@@ -181,16 +170,6 @@ describe('baseline bots', () => {
     expect(baselineLabel('uttt-greedy', 'uttt')).toBe('greedy');
     expect(baselineLabel('uttt-greedy', 'other')).toBe('uttt-greedy');
     expect(baselineLabel('uttt-greedy', undefined)).toBe('uttt-greedy');
-  });
-});
-
-describe('botThinkIndexes', () => {
-  it('gives both bots the shared think time when advanced mode is off', () => {
-    expect(botThinkIndexes(false, 2, 0, 6)).toEqual([2, 2]);
-  });
-
-  it('gives each bot its own think time when advanced mode is on', () => {
-    expect(botThinkIndexes(true, 2, 0, 6)).toEqual([0, 6]);
   });
 });
 

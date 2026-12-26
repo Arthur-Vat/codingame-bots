@@ -9,6 +9,11 @@ publish.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 
+# The evaluation alone, for the studio; `main.rs` is the bot, whose tests cover both.
+[lib]
+test = false
+doctest = false
+
 [dependencies]
 cg-core.workspace = true
 cg-pack.workspace = true

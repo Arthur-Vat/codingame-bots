@@ -16,7 +16,6 @@ const bot = {
   kind: 'bot',
   name: 'uttt-v010',
   release: 'uttt-v010',
-  think_ms: 100,
   mode: 'fixed',
   fixed_iters: null,
 } as const;

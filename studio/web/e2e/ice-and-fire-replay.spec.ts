@@ -18,7 +18,6 @@ async function finishedGame(page: Page): Promise<void> {
   await dialog.getByRole('button', { name: 'Bot vs bot' }).click();
   await dialog.getByLabel(/^Red \(moves first\)/).selectOption('ice-and-fire-bronze');
   await dialog.getByLabel('Blue', { exact: true }).selectOption('ice-and-fire-random');
-  await dialog.getByLabel(/^Think time/).fill('0');
   await dialog.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByTestId('playback')).toBeVisible({ timeout: 180_000 });
 }

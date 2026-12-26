@@ -52,8 +52,8 @@ fn new_game(request: Value) -> Value {
     ok(json!({"op": "new", "request": request, "releases": releases()}))
 }
 
-fn bot(release: &str, think_ms: u64, mode: &str) -> Value {
-    json!({"kind": "bot", "release": release, "think_ms": think_ms, "mode": mode})
+fn bot(release: &str, mode: &str) -> Value {
+    json!({"kind": "bot", "release": release, "mode": mode})
 }
 
 /// Plays a whole game of first legal moves through `settle` and `play`.
@@ -97,12 +97,7 @@ fn the_games_are_listed() {
 
 #[test]
 fn a_baseline_bot_takes_a_seat_without_being_in_the_releases() {
-    let seats = |name: &str| {
-        json!([
-            bot("ice-and-fire-bronze", 100, "fixed"),
-            bot(name, 100, "fixed")
-        ])
-    };
+    let seats = |name: &str| json!([bot("ice-and-fire-bronze", "fixed"), bot(name, "fixed")]);
     let request = |name: &str| {
         json!({"op": "new", "releases": [],
                "request": {"game": "ice-and-fire", "seed": 1, "seats": seats(name)}})
@@ -124,7 +119,7 @@ fn a_baseline_bot_takes_a_seat_without_being_in_the_releases() {
 #[test]
 fn a_new_game_has_no_turns_and_no_result() {
     let state = new_game(json!({"game": "uttt", "seed": 123, "seats": [
-        {"kind": "human", "name": " Ann "}, bot("uttt-v010", 100, "fixed")]}));
+        {"kind": "human", "name": " Ann "}, bot("uttt-v010", "fixed")]}));
     assert_eq!(state["game"], "uttt");
     assert_eq!(state["seed"], 123);
     assert_eq!(state["opening_plies"], 0);
@@ -134,7 +129,7 @@ fn a_new_game_has_no_turns_and_no_result() {
     assert_eq!(
         state["seats"][1],
         json!({"kind": "bot", "name": "uttt-v010", "release": "uttt-v010",
-               "think_ms": 100, "mode": "fixed", "fixed_iters": null})
+               "mode": "fixed", "fixed_iters": null})
     );
     assert_eq!(new_game(two_humans())["seats"][1]["name"], "Player 2");
 }
@@ -161,21 +156,15 @@ fn a_new_game_is_validated_like_a_session() {
         "seats must hold exactly 2 seats"
     );
     assert_eq!(
-        fail(json!({"game": "uttt", "seed": 1, "seats": [human, bot("uttt-v999", 100, "fixed")]})),
+        fail(json!({"game": "uttt", "seed": 1, "seats": [human, bot("uttt-v999", "fixed")]})),
         "unknown release \"uttt-v999\""
-    );
-    assert_eq!(
-        fail(
-            json!({"game": "uttt", "seed": 1, "seats": [human, bot("uttt-v001", 10_001, "fixed")]})
-        ),
-        "think_ms must be a number from 10 to 10000"
     );
     // A mode that is neither fixed nor realtime is refused when the body is
     // read, as the server does.
-    assert!(fail(
-        json!({"game": "uttt", "seed": 1, "seats": [human, bot("uttt-v001", 100, "slow")]})
-    )
-    .contains("unknown variant"));
+    assert!(
+        fail(json!({"game": "uttt", "seed": 1, "seats": [human, bot("uttt-v001", "slow")]}))
+            .contains("unknown variant")
+    );
     assert!(error(json!({"op": "new", "request": two_humans()})).starts_with("invalid request"));
 }
 
@@ -184,7 +173,7 @@ fn a_game_with_free_turns_takes_human_seats_and_lists_no_moves() {
     // The refusal of a human seat in a game without human play is tested in
     // `studio-core`: every registered game has human play now.
     let human = json!({"kind": "human"});
-    let ice_bot = bot("ice-and-fire-v001", 100, "fixed");
+    let ice_bot = bot("ice-and-fire-v001", "fixed");
     let releases = json!(["ice-and-fire-v001"]);
     let new = |seats: Value| {
         json!({"op": "new", "releases": releases,
@@ -196,7 +185,7 @@ fn a_game_with_free_turns_takes_human_seats_and_lists_no_moves() {
     }
     // Two bots are checked as before.
     assert_eq!(
-        error(new(json!([ice_bot, bot("nope", 100, "fixed")]))),
+        error(new(json!([ice_bot, bot("nope", "fixed")]))),
         "unknown release \"nope\""
     );
     let state = ok(new(json!([human, human])));
@@ -309,7 +298,7 @@ fn settle_says_who_acts_and_what_the_moves_are() {
 fn settle_gives_a_bot_what_it_is_asked() {
     let state = new_game(
         json!({"game": "uttt", "seed": 18_446_744_073_709_551_000_u64, "seats": [
-            bot("uttt-v010", 100, "fixed"), bot("uttt-v001", 200, "realtime")]}),
+            bot("uttt-v010", "fixed"), bot("uttt-v001", "realtime")]}),
     );
     let settled = ok(json!({"op": "settle", "state": state}));
     let next = &settled["next"];
@@ -755,14 +744,21 @@ fn filter_agrees_with_the_servers_list() {
     assert!(times.windows(2).all(|pair| pair[0] >= pair[1]), "{times:?}");
 }
 
+/// A page of the time when a think time was chosen kept it with its games.
+#[test]
+fn a_game_kept_with_a_think_time_is_still_read() {
+    let mut state = new_game(json!({"game": "uttt", "seed": 1, "seats": [
+        bot("uttt-v001", "fixed"), {"kind": "human"}]}));
+    let settled = ok(json!({"op": "settle", "state": state}));
+    state["seats"][0]["think_ms"] = json!(500);
+    assert_eq!(ok(json!({"op": "settle", "state": state})), settled);
+}
+
 #[test]
 fn a_bad_request_is_an_error_and_never_a_panic() {
     let state = new_game(two_humans());
     let mut bad_seat = state.clone();
     bad_seat["turns"] = json!([[{"seat": 7, "lines": [], "ms": 0.0}]]);
-    let mut bad_think = new_game(json!({"game": "uttt", "seed": 1, "seats": [
-        bot("uttt-v001", 100, "fixed"), {"kind": "human"}]}));
-    bad_think["seats"][0]["think_ms"] = json!(5);
     let mut bad_result = state.clone();
     bad_result["result"] = json!({"winner": 5, "end": {"kind": "finished"}});
     let mut unknown_game = state.clone();
@@ -810,7 +806,6 @@ fn a_bad_request_is_an_error_and_never_a_panic() {
         r#"{"op":"filter_body","query":5,"body":""}"#.to_string(),
         r#"{"op":"filter_body","query":"","body":"[{\"id\":1}]"}"#.to_string(),
         json!({"op": "settle", "state": bad_seat}).to_string(),
-        json!({"op": "settle", "state": bad_think}).to_string(),
         json!({"op": "settle", "state": bad_result}).to_string(),
         json!({"op": "settle", "state": unknown_game}).to_string(),
         json!({"op": "settle", "state": one_seat}).to_string(),
@@ -832,10 +827,6 @@ fn a_bad_request_is_an_error_and_never_a_panic() {
     }
     assert_eq!(error(json!({"op": "nope"})), "unknown op \"nope\"");
     assert!(error(json!({"op": "settle", "state": bad_seat})).contains("seat 7 is not a seat"));
-    assert_eq!(
-        error(json!({"op": "settle", "state": bad_think})),
-        "think_ms must be a number from 10 to 10000"
-    );
     assert_eq!(
         error(json!({"op": "settle", "state": unknown_game})),
         "unknown game \"chess\""
