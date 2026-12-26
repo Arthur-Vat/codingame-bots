@@ -1,9 +1,24 @@
 //! plans DATA[,DATA...] NET[+NET...]...: how well networks tell, of two plans for one turn, the one whose game wins, where the two end differently: the cross-entropy, one slope for each network; with the difference from the first and twice its standard error, by game start.
 use ice_and_fire_trainer::{fit, net::Weights};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // SKIP=DATA[,DATA...]: the starts on a map of these files are left out; ONLY=DATA...: the others.
+    let maps = |name: &str| -> Option<HashSet<[u64; 3]>> {
+        let files = std::env::var(name).ok()?;
+        let mut maps = HashSet::new();
+        for file in files.split(',') {
+            maps.extend(
+                fit::read(&[file], 1.0)
+                    .unwrap()
+                    .iter()
+                    .map(|r| r.boards()[0]),
+            );
+        }
+        Some(maps)
+    };
+    let (skip, only) = (maps("SKIP"), maps("ONLY"));
     let mut firsts = Vec::new();
     let mut starts: Vec<Vec<usize>> = Vec::new();
     for file in args[0].split(',') {
@@ -23,6 +38,11 @@ fn main() {
                 .into_iter()
                 .filter(|&i| !records[i].decided() && records[i].result != 0)
                 .collect();
+            let map = list.first().map(|&i| records[i].boards()[0]);
+            let on = |maps: &HashSet<[u64; 3]>| map.is_some_and(|map| maps.contains(&map));
+            if skip.as_ref().is_some_and(on) || only.as_ref().is_some_and(|maps| !on(maps)) {
+                continue;
+            }
             let won = list.iter().filter(|&&i| records[i].result > 0).count();
             if won == 0 || won == list.len() {
                 continue;

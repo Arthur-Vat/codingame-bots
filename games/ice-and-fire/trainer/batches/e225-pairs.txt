@@ -1,0 +1,5 @@
+runs=51932261716,51918889224 --init 51914308847/1 --steps 30000 --rate 0.001 --seed 61 --decay 0.03
+runs=51932261716,51918889224 --init 51914308847/1 --steps 30000 --rate 0.001 --seed 61 --decay 0.03 --duels 0.3 --duel 3
+runs=51932261716,51918889224 --init 51914308847/2 --steps 30000 --rate 0.001 --seed 62 --decay 0.03 --duels 0.3 --duel 3
+runs=51932261716,51918889224 --units 256 --seed 63 --decay 0.03 --both true --duels 0.3 --duel 3
+runs=51932261716,51918889224 --units 128 --seed 64 --decay 0.03 --no-cuts true --beside 3 --teach 51816388365/0,51914308847/1,51914308847/2 --duels 0.3 --duel 3
