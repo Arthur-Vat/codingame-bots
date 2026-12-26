@@ -3,8 +3,8 @@ id: E224
 date: 2026-12-25
 pull_request: none
 parent: ice-and-fire-v052
-hypothesis: "Networks that also learn the positions the search asks about, and how those of one search compare, with the search's settings tuned again around them, beat `ice-and-fire-v052`."
-short: "Networks that learn what the search asks, and settings tuned again around them, beat `ice-and-fire-v052`"
+hypothesis: "Networks that judge the positions the search asks about better, and a search tuned again around them, beat `ice-and-fire-v052`."
+short: "Short games that choose the plan, a network that sees both sides and spare time spent attacking our best plan beat `ice-and-fire-v052`"
 change: "In progress."
 release: none
 sprt: none
@@ -21,7 +21,7 @@ cg_rank: not reported
 - **The bot: y2.** *Short games choose the plan:* the three best plans are each followed by a search of the opponent's turn, then one of ours, for up to two rounds, in 32% of the time. *Two networks,* sm128 (128 units, 48 of its 64 pairs) asked first, then bf0 (256 units that see both sides, 96 of its 128 pairs), both in whole numbers.
 - **How these were trained:** the first lines of `games/ice-and-fire/trainer/batches/e224-small.txt` (sm128, run 51860111684, 20 million positions: its newer games were left out by mistake, as in E223) and of `e223-twins18.txt` (bf0, run 51816388365, 44 million).
 - **What gained,** each over v052: the wide network that sees both sides (+11), the short games (+38), the small first network (to about +48), less time for the same search (to about +72), then the worst known reply first, the best plan attacked in the time left and three settings (to +94).
-- **What did not gain:** anything that tells results better but was not made for the search (leaves, a second output in place of the hand-made formula, the best cut to come, networks for the first turns); other ways to climb; the time planned from the position; fewer replies searched.
+- **What did not gain in games:** what tells results better (the best cut to come, networks for the first turns, the networks without the hand-made formula); a second output in place of that formula; other ways to climb; fewer replies searched. *Dropped before any game:* learning the positions the search asks about (the error did not move) and planning the time from the position.
 - **On method:** settings all drawn at random in 75,000 games tell gains of 5 to 10 Elo apart, some 20 settings at a time; a screening tells one or two bots apart at that cost.
 
 *Read below in order of time:* each section says what was known then.
@@ -91,7 +91,7 @@ A gain of 0.002, about what going from 256 to 512 units gave. The other three of
 
 So 256 units that see both sides judge as well as 512 that see one (q53, v052's large network: 0.4501, 0.4511), for half the weights of the first layer. With wb1, v052's small network (0.4529, 0.4535 alone), bf0 is at 0.4494, 0.4499, and q53 at 0.4499, 0.4508. Two bots of it with wb1, over v052, 2,000 pairs each: **va** keeps its 128 pairs (78,731 characters, a try 4 to 8% longer), **vb** 96 of them, packed more coarsely (74,867 characters, about as fast).
 
-In v052, a large network of 512 units that sees both sides makes a try 18% longer than q53 does (measured with q53 itself and weights of 0 for the other side), which should cost some 7 Elo. Two of them are being trained in full (`e224-both.txt`): one on results alone, one taught by q51, q52 and q53.
+In v052, a large network of 512 units that sees both sides makes a try 18% longer than q53 does (measured with q53 itself and weights of 0 for the other side), which should cost some 7 Elo. Two of them were trained in full (`e224-both.txt`, on the branch `claude/ice-and-fire-e224-fits` as the next batch): one on results alone, one taught by q51, q52 and q53.
 
 Smaller ones (`e224-both2.txt`, run 51833857794): 128 units on results alone, in full, 0.4519 and 0.4530 (n0 and n40), and taught 0.4522 and 0.4527, both under the 256 units of one side that v052 asks first (0.4529 and 0.4535). Pairs, whole:
 
@@ -115,7 +115,7 @@ A pair of wc's kind errs as little as the best three of before. A try takes it 2
 | we | -20.9 [-31.3, -10.5] |
 | wf | -23.7 [-34.2, -13.2] |
 
-All four ask a network of both sides first, which no bot did before; va and vb, which gain, ask wb1 first. It is not a mistake in the code: with the two networks always asked, first and second can be exchanged without a move changing (12 games of each of two pairs). The time explains 4 to 8 points. At equal tries (800) they lose nothing: we over va25 +5.4 [-9.8, +20.7], 900 pairs; the same two pairs, both networks always asked, -8.9 [-26.2, +8.2], 700 pairs. So it is the time, more on GitHub's machines than here, or chance; the bots are timed there (run 51859665272).
+All four ask a network of both sides first, which no bot did before; va and vb, which gain, ask wb1 first. It is not a mistake in the code: with the two networks always asked, first and second can be exchanged without a move changing (12 games of each of two pairs). The time explains 4 to 8 points. At equal tries (800) they lose nothing: we over va25 +5.4 [-9.8, +20.7], 900 pairs; the same two pairs, both networks always asked, -8.9 [-26.2, +8.2], 700 pairs. So it is the time or chance. Timed on three of GitHub's machines (run 51859665272), over v052's bot at equal tries: va25 +2 to +3%, vb25 -4 to -6%, we +10 to +13%, wf +11 to +13%, wc and wd +26 to +27%, which does not explain more than those 4 to 8 points.
 
 ## The search's settings, all drawn at once
 
@@ -423,7 +423,7 @@ So the first layer holds the formula, and the layers after it lose half of what 
 | i3 | everywhere, with the small first network | +49.8 [+39.4, +60.4] |
 | j1 | i3 with the second output in its place | +36.3 [+25.8, +46.8] |
 
-So the formula does both: it guides the climbs and it corrects the choice, each worth about half of its 49 Elo (pu was not played). i3 repeats its +42.6: about +45 over 5,000 pairs. The second output does not do better than the formula it copies, and the characters it saves are not needed now: not taken.
+So the formula does both: it guides the climbs and it corrects the choice: of its 49 Elo, the climbs alone bring 23 and the choice alone 16, each ± 15 (pu was not played). i3 repeats its +42.6: about +45 over 5,000 pairs. The second output does not do better than the formula it copies, and the characters it saves are not needed now: not taken.
 
 ## What the networks do not see
 
@@ -491,7 +491,7 @@ What scores the plans is at a local best, and the climbs too, so what is left is
 
 **The cut finder's cache (u1).** It was keyed by the whole position, so an action far from the opponent's land made it search again. Its key is now what the finder reads: the opponent's land and what stands there, our cells next to it, our cells cut off, and between which two amounts of gold the answer is the same. Same answers, 4% less time.
 
-**The boards rewritten (u3).** Fourteen of the 51 boards lie in another or hold one, so a cell that changes often changes in both. The larger is now read without the smaller, with weights changed to match: 31.9 cells change a score instead of 38.6, for the same outputs. 1.4% less time.
+**The boards rewritten (u3).** In 14 pairs among the 51 boards, one lies in the other, so a cell that changes often changes in both. The larger is now read without the smaller, with weights changed to match: 31.9 cells change a score instead of 38.6, for the same outputs. 1.4% less time.
 
 **Replies far from the worst are left out (s20).** A try is scored by the worst of up to 20 replies, and three times in four the worst stays the same one from an action to the next. On 54,131 tries that beat the best so far, a rule was weighed against asking all 15 replies held on average: leave out a reply that was, before the action, more than some margin above the worst reply so far, unless it enters a cell next to one that the action changes.
 
@@ -640,7 +640,7 @@ Every side of every game draws 22 settings at random (run 51891421697, 74,773 ga
 | Weight of the plan's own score | 50% | 30%: +2.1, 75%: +4.6 |
 | Weight of the opponent's search | 30% | 50%: +4.1 |
 
-The bot is at its best, or within the noise of it, everywhere. Of 38 values compared, one or two gains of 4 to 5 are expected by luck alone, so those of 14 cuts, of the two weights and of the wider near tie are played again. The start from the last turn gains here and gained 5 over u1, so it is taken back, with its second round. The finer networks are dropped.
+The bot is at its best, or within the noise of it, everywhere. Of 38 values compared, one or two gains of 4 to 5 are expected by luck alone, so they are to be shown again: the two weights and the wider near tie are, together, in y2 below; 14 cuts is in a later study (run 51901996919). The start from the last turn gains here and gained 5 over u1, so it is taken back, with its second round. The finer networks are dropped.
 
 ## The replies: worse ones, not fewer
 
@@ -692,7 +692,7 @@ An earlier study (run 51892864549, 27,644 games, each ± 6 to 7) found nothing s
 | **y2** | y1, the plan's own score at 75%, the opponent's search at 50%, near ties within 12 points | **+93.6 [+86.8, +100.5]** |
 | y1 | b2, the worst known reply first, the best plan attacked, 120 climbs | +80.3 [+73.5, +87.1] |
 
-y1 gains 7 over b2, less than the 18 of the study. y2 is ahead of it by 13, about what the three settings gained in "The settings again" (4.6, 4.1 and 3.6). y2 is the bot.
+y1 is 7 ± 10 over b2, played in another run, where the study gave its changes 18: its gain is not shown by these games alone. y2 is 13 ± 10 over y1, about what its three settings gained in "The settings again" (4.6, 4.1 and 3.6). y2 is the bot.
 
 ## The losses of v052 on CodinGame
 

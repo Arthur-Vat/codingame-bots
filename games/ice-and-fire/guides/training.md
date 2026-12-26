@@ -1,6 +1,6 @@
 # Training the bot's networks
 
-How to make a network for the plan bot: play games, fit, pack, compare. What each network was fitted on, and what was learned, is in the [journal](../journal/README.md) (E218 to E223).
+How to make a network for the plan bot: play games, fit, pack, compare. What each network was fitted on, and what was learned, is in the [journal](../journal/README.md) (E218 to E224).
 
 ## The steps
 
@@ -23,6 +23,7 @@ gh api -X POST $W -f ref=main -f 'inputs[study]=fit' -f 'inputs[ref]=claude/my-b
 
 - A batch holds one training a line: `runs=ID,ID --units 256 --seed 1 --decay 0.01 --beside 3 --teach RUN/0,RUN/2`. `runs` are playouts; `RUN/K` is the network of line K of an earlier fit. `--init RUN/K` goes on from that network.
 - A large network needs a strong decay and a full training: 512 units with `--decay 0.03` or `0.1` judge better than any mean of smaller ones, and no better than 256 units when trained in short or without that decay (E223).
+- `--both true` makes the network see the position from both sides with the same weights: 256 units then judge as well as 512 of one side, for half the weights ([E224](../journal/E224-what-the-search-asks.md)).
 - To try an idea on 256 units, `--steps 27500` is enough: taught by good networks, it reaches in 22 minutes the error of a full training without such teachers.
 - Keep a batch whose networks are used: it says how they were made.
 - Networks are committed by the study to `claude/study/<run>`. Positions stay 30 days as artifacts of their run.
@@ -40,7 +41,9 @@ target/release/ice-and-fire-trainer pack --data target/p --source "E223, run ID"
   --out games/ice-and-fire/bots/plan/src/net/weights.rs a.net:0.002:256 b.net:0.004:88
 ```
 
-Each network of `pack` is `FILE:STEP:PAIRS`: the size of the rounding's steps, and the pairs of units kept, whose weights take over those of the pairs left out. It prints how many points off this leaves the network: 3 to 6 are fine. A network trained with a strong decay has small weights and needs the finer step. The bot reads the networks in that order: the first has `WIDE` pairs, the `NETS` others `HIDDEN`, constants of its `src/net.rs` to set by hand. It asks the second one first, then those after it, then the first one, and stops once the score is clear.
+Each network of `pack` is `FILE:STEP:PAIRS`: the size of the rounding's steps, and the pairs of units kept, whose weights take over those of the pairs left out. It prints how many points off this leaves the network: 3 to 6 are fine. A network trained with a strong decay has small weights and needs the finer step.
+
+The bot reads the networks in that order: the first has `WIDE` pairs, the `NETS` others `HIDDEN`, constants of its `src/net.rs` to set by hand. `VIEWS` says from how many sides each sees the position (2 for one trained with `--both true`), and `KEPT` how many of the second layer's 16 pairs its output is read from: 12 lose nothing with a strong decay, to be checked for a new network. It asks the second one first, then those after it, then the first one, and stops once the score is clear.
 
 ## When the network's inputs change
 
