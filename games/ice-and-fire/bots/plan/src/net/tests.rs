@@ -14,7 +14,7 @@ fn forget() {
 }
 
 fn points(state: &State) -> i64 {
-    super::points(state, margins_and_reaches(state), |_| false).0
+    super::points(state, margins_and_reaches(state), |_, _| false).0
 }
 
 /// Red holds the two top rows with a unit at the front, blue the two bottom
@@ -143,10 +143,11 @@ fn a_score_out_of_its_bounds_may_be_one_networks() {
             forget();
             let (value, _) = score_between(&state, 0, low, high);
             alone += usize::from(value != whole);
-            let (low, high) = (
-                low.saturating_sub(sure(value, state.game_turn())),
-                high.saturating_add(sure(value, state.game_turn())),
-            );
+            // Nothing was asked before: the margin of a first guess.
+            let blank = [Bits::EMPTY; PLANES];
+            let (_, sure) = trust(&Lasts::NONE, &blank, 0, state.game_turn() as f32);
+            assert!(sure >= 11);
+            let (low, high) = (low.saturating_sub(sure), high.saturating_add(sure));
             assert!(value == whole || value <= low || value >= high);
             assert_eq!(score(&state, 0), whole);
         }
