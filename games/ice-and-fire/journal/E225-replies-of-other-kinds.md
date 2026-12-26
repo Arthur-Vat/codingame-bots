@@ -691,3 +691,33 @@ Asked by the owner. Both were measured on the 43,239 positions of real CodinGame
 60 more cuts leave 99% of those large misses. Of 398 missed moves drawn at random, a beam finds one as bad (to 10 points) in 32%, 20 climbs in 44%, one or the other in 50%. The step that hurts most comes after two others at the median. Among the 53 that took 6 cells or more, the opponent's plan first goes back by 10 points in 40%, which no climb goes through, and a unit's move comes before that step in 64%: the cut finder knows trainings only. The full bot remembers up to 20 replies and attacks its best plan, so it misses less; in its real games, 7 to 8% of the replies still cost 50 points more than foreseen.
 
 **What follows:** the replies are where to look. More of the opponent's climbs once out of ideas are in the study that comes next; then cuts that begin with a unit's move. For the training, games in more styles, and positions of v052's and v053's ranking games against the whole league.
+
+## The climbs leave little out (study 6)
+
+71,647 games of settings drawn at random, over mc's (run 51994241675; ± 3.6, or 4.4 and 5.1 for settings of three and four values). 40% more time is worth +35.1. No value beats mc's:
+
+| Setting | mc | Tried | Elo |
+|---|---|---|---|
+| Points under the best so far at which our climb still looks further (`slack`) | 0 | 4, 12, 40 | -4.5, -7.0, -7.7 |
+| The same for the replies | 0 | 4, 12 | -6.0, -0.6 |
+| The same in the short games | 0 | 4, 12 | -4.3, -4.8 |
+| A climb in so many tries every action | never | 8th, 4th | +3.4, +0.4 |
+| Last steps begin with the hint | no | yes | -4.5 |
+| States a beam keeps | 2 | 1 | -3.0 |
+| A beam skips actions so many points worse | never | 100, 30 | +2.0, -3.2 |
+| Mends begin with the command whose loss costs least | no | yes | -7.4 |
+
+## Would a stronger teacher teach more?
+
+Asked by the owner. On 6,674 positions of turns 6 to 14, each of another CodinGame game: how well the winner is foreseen by the networks' score, alone or with the score of mc's search (cross-entropy, fitted on nine tenths and measured on the last; less is better).
+
+| Foreseen by | Loss |
+|---|---|
+| The networks' score alone | 0.4596 |
+| With that of a search of 300 tries | -0.0188 ± 0.0052 |
+| With that of a search of 2,400 tries | -0.0199 ± 0.0054 |
+| *The longer search against the shorter* | *-0.0011 ± 0.0030* |
+
+**A search eight times longer hardly labels better:** the difference is not established, and is 0.004 at most. What the networks lack is what the first 300 tries find, 0.019, against 0.001 to 0.005 between our networks. They already learned from such scores and did not take it in: going from 256 to 512 units, or to 1,024, gave 0.001 to 0.002 (E223, E224), and the third run of games nothing. So neither a longer search nor more of the same games is the way.
+
+**Next, on mc's own games** (run 51991509635): short trainings that go on from tau2, since 3,000 steps judged as well as 40,000 (above, by the loss only, so games must confirm); one of them drawing more of the positions where the network and the search disagree most, which was never tried.
