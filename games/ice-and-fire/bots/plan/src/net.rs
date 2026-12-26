@@ -77,6 +77,22 @@ const POINTS: f32 = 80.0;
 /// network's score ([`eval_beside`]); 0 for none (v047, v048).
 const HAND: i64 = 40;
 
+thread_local! {
+    /// E224: the share, in percent, of [`HAND`]'s part that the scores asked
+    /// next count ([`beside_at`]).
+    static BESIDE: std::cell::Cell<i64> = const { std::cell::Cell::new(100) };
+}
+
+/// A mark of the share set, for the keys of scores remembered.
+pub fn part_key() -> u64 {
+    (BESIDE.with(std::cell::Cell::get) as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+}
+
+/// Sets the share of the hand-made part in the scores asked next.
+pub fn beside_at(share: i64) {
+    BESIDE.with(|beside| beside.set(share));
+}
+
 /// Added to a number and taken away again, rounds it to a multiple of 1/128.
 /// The units' values and the second layer's weights, of multiples of 1/1024,
 /// are so coarse that its sums are exact, whichever units changed before.
@@ -714,7 +730,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     #[cfg(feature = "analysis")]
     crate::search::playouts::see(state);
-    let key = mark(&eval_words(state, seat));
+    let part = BESIDE.with(std::cell::Cell::get);
+    let key = mark(&eval_words(state, seat)) ^ part_key();
     let slot = (key as usize) & (SLOTS - 1);
     let (k, value, whole) = SCORES.with(|scores| scores.borrow()[slot]);
     if k == key && (whole || settles(value, low, high)) {
@@ -724,10 +741,10 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let (margins, reaches) = margins_and_reaches(state);
     let [ours, theirs] = margins;
     let mut beside = 0;
-    if HAND != 0 {
+    if part != 0 {
         // Twice as much in the first turns, which few playouts tell apart.
         let share = if state.game_turn() <= 8 { 80 } else { 25 };
-        beside += eval_beside(state, me, margins, reaches) * share / 100;
+        beside += eval_beside(state, me, margins, reaches) * share * part / 10_000;
     }
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;
