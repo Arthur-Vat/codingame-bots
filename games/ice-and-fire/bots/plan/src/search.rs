@@ -30,6 +30,7 @@
 //! before the hard limit, and if it then scores lower, the next best is
 //! checked in turn.
 
+use crate::knob;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
@@ -225,6 +226,17 @@ struct Step {
 
 /// The gain an action had when last tried, by [`key`].
 type Gains = HashMap<u64, i64, BuildHasherDefault<FxHasher>>;
+
+/// A state of [`Search::beam`].
+#[derive(Clone)]
+struct Node {
+    mark: u64,
+    first: Option<u64>,
+    commands: Vec<Command>,
+    end: State,
+    score: i64,
+    values: Vec<i64>,
+}
 
 struct Search {
     me: usize,
@@ -737,6 +749,86 @@ impl Search {
         }
     }
 
+    /// Scratch: a beam from `root`, not beginning with `banned`; its plan goes after `kept`.
+    #[allow(clippy::too_many_arguments)]
+    fn beam(&mut self, root: &State, kept: Vec<Command>, memory: &[Reply], banned: &[u64], cached: bool, width: usize, slack: i64) -> Plan {
+        let score = self.score(root, memory, i64::MIN, None);
+        let start = Node { mark: 0, first: None, commands: Vec::new(), end: root.clone(), score, values: self.values.borrow().clone() };
+        let mut best = start.clone();
+        let mut level = vec![start];
+        let mut actions = Vec::new();
+        let mut gains = Gains::default();
+        while !level.is_empty() {
+            let mut next: Vec<Node> = Vec::new();
+            for node in &level {
+                if node.end.outcome().is_some() {
+                    continue;
+                }
+                let origin = node.commands.is_empty();
+                if origin && cached && self.root_actions.is_none() {
+                    let cuts = if self.opponent { REPLY_MACRO_CUTS } else { ROOT_CUTS };
+                    generate(&node.end, &mut actions, cuts);
+                    self.root_actions = Some(actions.clone());
+                }
+                match &self.root_actions {
+                    Some(root_actions) if origin && cached => actions.clone_from(root_actions),
+                    _ => generate(&node.end, &mut actions, (MACRO_LENGTH, MACRO_CUTS)),
+                }
+                let replies = memory.iter().map(|reply| reply.commands.as_slice());
+                blockers(&node.end, replies, &mut actions);
+                let hopeless = if self.opponent { HOPELESS.1 } else { HOPELESS.0 };
+                let hint = |action: &Action| self.hints.get(&key(action.commands())).copied();
+                actions.retain(|action| hint(action).is_none_or(|gain| gain >= hopeless) && !(origin && banned.contains(&key(action.commands()))));
+                actions.sort_by_key(|action| std::cmp::Reverse(hint(action).unwrap_or(0)));
+                for action in &actions {
+                    if self.spent() {
+                        break;
+                    }
+                    let mut end = node.end.clone();
+                    if !apply_all(&mut end, action.commands()) {
+                        continue;
+                    }
+                    let mark = net::mark(&eval_words(&end, self.me));
+                    if next.iter().any(|n| n.mark == mark) {
+                        continue;
+                    }
+                    let mut bound = best.score.saturating_sub(slack);
+                    if next.len() == width {
+                        bound = bound.max(next[width - 1].score);
+                    }
+                    let score = self.score(&end, memory, bound, Some((&node.end, &node.values)));
+                    if knob!("beam_learn") == 1 {
+                        let gain = gains.entry(key(action.commands())).or_insert(i64::MIN / 4);
+                        *gain = (*gain).max(score - node.score);
+                    }
+                    if score <= bound {
+                        continue;
+                    }
+                    let mut commands = node.commands.clone();
+                    commands.extend_from_slice(action.commands());
+                    let values = self.values.borrow().clone();
+                    let at = next.partition_point(|n| n.score >= score);
+                    let first = node.first.or(Some(key(action.commands())));
+                    next.insert(at, Node { mark, first, commands, end, score, values });
+                    next.truncate(width);
+                }
+            }
+            if let Some(top) = next.first() {
+                if top.score > best.score {
+                    best = top.clone();
+                }
+            }
+            level = next;
+        }
+        for (k, gain) in gains {
+            let hint = self.hints.entry(k).or_insert(gain);
+            *hint = (*hint).max(gain);
+        }
+        let mut commands = kept;
+        commands.extend(best.commands);
+        Plan { commands, end: best.end, first: best.first, own: None, tried: (0, 0) }
+    }
+
     /// The limit of a climb of the opponent's.
     fn reply_limit(&self) -> Limit {
         Limit {
@@ -777,7 +869,12 @@ impl Search {
                 let kept = std::mem::take(&mut kept);
                 out.push(theirs.onward(&after, kept, &[], &[]).commands);
             } else {
-                let plan = theirs.climb(next, &[], &banned, true);
+                let width = knob!("reply_beam") as usize;
+                let plan = if width > 0 {
+                    theirs.beam(next, Vec::new(), &[], &banned, true, width, 0)
+                } else {
+                    theirs.climb(next, &[], &banned, true)
+                };
                 out.push(plan.commands);
                 // A climb that found nothing would bar nothing new.
                 let Some(first) = plan.first else { break };
@@ -943,7 +1040,12 @@ impl Search {
         if after.outcome().is_some() {
             return None;
         }
-        let mut plan = self.onward(&after, commands, memory, &[key(&[gone])]);
+        let width = knob!("mend_beam") as usize;
+        let mut plan = if width > 0 {
+            self.beam(&after, commands, memory, &[key(&[gone])], false, width, 0)
+        } else {
+            self.onward(&after, commands, memory, &[key(&[gone])])
+        };
         plan.first = None;
         Some(plan)
     }
@@ -1253,7 +1355,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut climbs_until = at(CLIMB_SHARE);
     if let (Some(soft), Some(hard), true) = (limit.soft, limit.hard, play) {
         let turn = (hard - soft).div_f64(1.0 - SOFT_SHARE);
-        climbs_until = hard.checked_sub(turn.mul_f64(PLAY_SHARE) + scaled(PLAY_MARGIN_US));
+        climbs_until = hard.checked_sub(turn.mul_f64(knob!("on_share") as f64 / 100.0) + scaled(PLAY_MARGIN_US));
     }
     let limit_of_climbs = Limit {
         soft: climbs_until,
@@ -1267,6 +1369,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut banned = Vec::new();
     // Set when no first action left improves the plan (E029).
     let mut exhausted = false;
+    let mut fresh = false;
     let mut forced: Vec<Action> = Vec::new();
     // E200: the best final score of the plans whose replies were searched.
     let mut incumbent: Option<i64> = None;
@@ -1274,11 +1377,23 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut place = (0, 0);
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         // E225: some climbs attack the best plan instead.
-        let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
-        let mend = if play
+        let attack = play && knob!("attack") > 0 && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
+        let (at, every) = (knob!("beam_at"), knob!("beam_every"));
+        let now = thought.climbs as i64;
+        let width = knob!("beam_width") as usize;
+        let mut beaming = play && every > 0 && now >= at && (now - at) % every == 0;
+        beaming |= play && fresh && knob!("beam_fresh") == 1;
+        beaming |= !play && now == 1 && knob!("beam_games") == 1;
+        let mend = if !attack && beaming {
+            fresh = false;
+            let slack = knob!("beam_slack");
+            let mut plan = search.beam(state, Vec::new(), &memory, &[], true, width, slack);
+            plan.first = None;
+            Some(plan)
+        } else if play
             && !attack
-            && thought.climbs >= MEND_EVERY
-            && thought.climbs % MEND_EVERY == MEND_EVERY - 1
+            && thought.climbs >= knob!("mend") as usize
+            && thought.climbs % knob!("mend") as usize == knob!("mend") as usize - 1
         {
             search.mended(state, &plans, &memory, &mut place)
         } else {
@@ -1313,6 +1428,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             if search.deepen(&mut plans, &mut memory, steps) {
                 // The climbs start over against the reply found.
                 exhausted = false;
+                fresh = true;
                 banned.clear();
                 incumbent = search.best(&plans, &memory).map(|(top, _)| top);
             } else if !attack {
@@ -1329,7 +1445,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         // E200: a plan already below the best searched one by the margin
         // keeps its replies unsearched.
         let weak = incumbent.is_some_and(|top: i64| {
-            let bound = top.saturating_sub(SKIP_WEAK);
+            let bound = top.saturating_sub(knob!("skip_weak"));
             !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
         });
         if !stop && !same && !weak {
@@ -1446,6 +1562,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     start.memory = memory;
     thought
 }
+
+#[cfg(feature = "analysis")]
+pub mod knobs;
 
 #[cfg(test)]
 mod tests;
