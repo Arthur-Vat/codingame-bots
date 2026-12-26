@@ -993,7 +993,7 @@ thread_local! {
 
 /// Whether a turn's search starts from the plan of the turn before too, or
 /// from its replies alone.
-const NEXT_PLAN: bool = false;
+const NEXT_PLAN: bool = true;
 
 /// The commands to play in `state` for the player to act, within `limit`.
 pub fn think(state: &State, limit: Limit) -> Thought {
