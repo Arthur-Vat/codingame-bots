@@ -157,4 +157,22 @@ Judged on 252,589 positions of z3's own games that no network has seen (loss of 
 | The same training on the newer games alone (28 million positions, run 51914308847, line 3) | +0.0037 ± 0.0006 |
 | **That one and bf0** | **-0.0005 ± 0.0003** |
 
-Line 0 of that batch gave sm128 again, byte for byte: sm128 had learned from both runs of games. Not played in games yet.
+Line 0 of that batch gave sm128 again, byte for byte: sm128 had learned from both runs of games.
+
+As they sit in a bot, cut and rounded, against the bot's pair (0.4555):
+
+| Pair | Loss |
+|---|---|
+| The bot's networks rounded to 0.00125 instead of 0.003 and 0.002 (zr) | -0.0004 ± 0.0002 |
+| The same, and the new small network with 48 pairs (9.8 points off the whole one) | -0.0003 ± 0.0004 |
+| **The same with 56 pairs** (2.6 points off: its other 8 never change; **zg**, 1.6% more time) | **-0.0010 ± 0.0003** |
+
+z3, zr and zg play v053, 5,000 pairs each (run 51923496023).
+
+## The cuts found only for the large network
+
+The most a side can lose to one cut is two of the eleven numbers that both networks read, and takes 7% of the time to find. The small one can do without: with 10 for both, about their mean, zg's pair loses 0.0004 ± 0.0001, all of it after turn 9, with no new training. So the first network reads that constant, and the cuts are found when the large one is asked, for about 4 scores in 10: **3.6% less time** than zg (**z5**, branch `claude/ice-and-fire-e225-z5`). The next small networks are trained that way (`--no-cuts true`, branch `claude/ice-and-fire-e225-fits`).
+
+## Games of its own bot
+
+z3's bot played 544,604 training games (run 51918889224: 15.5 million positions, half of the games from CodinGame's positions). Four networks learn from them (`e225-own.txt`): 256 units that see both sides, on these games with those of run 51782327350, and on these alone; a small one taught as sm128 was; and a small one taught by bf0 alone, to guess it better and ask for it less.
