@@ -76,6 +76,13 @@ struct Fit {
     /// takes the bot long to find: a constant stands for both.
     #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
     no_cuts: bool,
+    /// The share of a step's positions that are two plans of one search, one
+    /// that won its game and one that lost it.
+    #[arg(long, default_value_t = Settings::default().duels, requires = "duel")]
+    duels: f32,
+    /// The weight, for those, of the loss of telling which one won.
+    #[arg(long, default_value_t = Settings::default().duel, requires = "duels")]
+    duel: f32,
     /// The share, beside the score's loss, of that of the land each area's side
     /// wins or loses a few turns later, which only the training predicts.
     #[arg(long, default_value_t = Settings::default().land)]
@@ -184,6 +191,8 @@ fn fit(args: Fit) -> Result<(), String> {
         beside: args.beside,
         leaves: args.leaves,
         apart: args.apart,
+        duels: args.duels,
+        duel: args.duel,
         leak: args.leak,
         land: args.land,
         ahead: args.ahead,

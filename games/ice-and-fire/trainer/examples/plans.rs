@@ -28,7 +28,7 @@ fn main() {
                 continue;
             }
             let from = firsts.len();
-            firsts.extend(list.iter().map(|&i| records[i].clone()));
+            firsts.extend(list.iter().map(|&i| records[i]));
             starts.push((from..firsts.len()).collect());
         }
     }

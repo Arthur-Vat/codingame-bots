@@ -59,6 +59,11 @@ pub struct Settings {
     pub leaves: f32,
     /// The weight, for leaves, of the loss of how those of one search compare.
     pub apart: f32,
+    /// The share of a step's positions that are two plans of one search, one
+    /// whose game was won and one whose game was lost.
+    pub duels: f32,
+    /// The weight, for those, of the loss of telling which one won.
+    pub duel: f32,
     /// The share of its slope that a unit out of 0 to 1 learns by.
     pub leak: f32,
     /// The share of the loss of the land predicted for each area; 0 for none.
@@ -84,6 +89,8 @@ impl Default for Settings {
             beside: 0.0,
             leaves: 0.0,
             apart: 0.0,
+            duels: 0.0,
+            duel: 0.0,
             leak: 0.0,
             land: 0.0,
             ahead: 3,
@@ -306,6 +313,53 @@ fn compare(
     }
 }
 
+/// What the plans of one search led to: the first positions of the games won by
+/// the side to act, and those of the games it lost.
+type Duel = [Vec<u32>; 2];
+
+/// The searches whose plans led to both, by the index of their records, among
+/// those trained on.
+fn duels(records: &[Record], train: &[u32]) -> Vec<Duel> {
+    let mut duels = Vec::new();
+    // The games of a search follow each other.
+    let same = |a: &u32, b: &u32| records[*a as usize].start == records[*b as usize].start;
+    for search in train.chunk_by(same) {
+        let first = |i: &&u32| records[**i as usize].turn;
+        let Some(turn) = search.iter().map(|i| first(&i)).min() else {
+            continue;
+        };
+        let ended = |sign: i8| -> Vec<u32> {
+            let these = |i: &&u32| {
+                let record = &records[**i as usize];
+                first(i) == turn && record.result == sign && !record.decided()
+            };
+            search.iter().filter(these).copied().collect()
+        };
+        let duel = [ended(1), ended(-1)];
+        if duel.iter().all(|games| !games.is_empty()) {
+            duels.push(duel);
+        }
+    }
+    duels
+}
+
+/// Adds to the losses of `block`, pairs of a plan that won and one that lost,
+/// `share` times that of telling them apart by the outputs `outs`.
+fn oppose(
+    losses: &mut [(f32, f32); BLOCK],
+    block: &[&Record; BLOCK],
+    outs: &[f32; BLOCK],
+    share: f32,
+) {
+    for won in (0..BLOCK).step_by(2) {
+        let [k, ..] = ODDS[usize::from(block[won].turn).saturating_sub(6).min(8)];
+        let (lost, steep) = cross_entropy(k * (outs[won] - outs[won + 1]), 1.0);
+        losses[won].0 += share * lost;
+        losses[won].1 += share * k * steep;
+        losses[won + 1].1 -= share * k * steep;
+    }
+}
+
 /// How a network does on the positions kept aside.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Measure {
@@ -440,6 +494,17 @@ pub fn train(
         groups.len(),
         aside.len()
     ));
+    let duels = if settings.duels > 0.0 {
+        duels(records, &train)
+    } else {
+        Vec::new()
+    };
+    if settings.duels > 0.0 {
+        if duels.is_empty() || settings.leaves > 0.0 {
+            return Err("duels need searches with games won and lost, and no leaves".to_string());
+        }
+        say(&format!("{} searches with games won and lost", duels.len()));
+    }
     let threads = settings.threads.max(1);
     let blocks = settings.batch.div_ceil(threads * BLOCK).max(1);
     let batch = blocks * threads * BLOCK;
@@ -455,6 +520,7 @@ pub fn train(
     std::thread::scope(|scope| {
         for (thread, gradient) in gradients.iter().enumerate() {
             let (shared, gate, train, groups) = (&shared, &gate, &train, &groups);
+            let duels = &duels;
             scope.spawn(move || {
                 let seed = settings.seed.wrapping_mul(1_000_003) + thread as u64;
                 let mut rng = Rng::new(seed);
@@ -470,12 +536,22 @@ pub fn train(
                             // Whole blocks of leaves, evenly among the others.
                             let before = |block: usize| (block as f32 * settings.leaves) as usize;
                             let leaves = before(block + 1) > before(block);
+                            let fought = |block: usize| (block as f32 * settings.duels) as usize;
+                            let duel = fought(block + 1) > fought(block);
                             let mut drawn = [0; BLOCK];
                             if leaves {
                                 for part in drawn.chunks_mut(GROUP) {
                                     let first = groups[rng.below(groups.len() as u64) as usize];
                                     for (i, drawn) in part.iter_mut().enumerate() {
                                         *drawn = first as usize + i;
+                                    }
+                                }
+                            } else if duel {
+                                for part in drawn.chunks_mut(2) {
+                                    let of = &duels[rng.below(duels.len() as u64) as usize];
+                                    for (games, drawn) in of.iter().zip(part) {
+                                        *drawn =
+                                            games[rng.below(games.len() as u64) as usize] as usize;
                                     }
                                 }
                             } else {
@@ -486,12 +562,20 @@ pub fn train(
                             let some = drawn.map(|i| &records[i]);
                             let judge = |outs: &[f32; BLOCK]| {
                                 let Some(aims) = aims else {
-                                    return std::array::from_fn(|i| loss(outs[i], some[i], settings));
+                                    let mut losses =
+                                        std::array::from_fn(|i| loss(outs[i], some[i], settings));
+                                    if duel {
+                                        oppose(&mut losses, &some, outs, settings.duel);
+                                    }
+                                    return losses;
                                 };
                                 let aims = drawn.map(|i| aims[i]);
                                 let mut losses = std::array::from_fn(|i| {
                                     taught_loss(outs[i], some[i], aims[i], settings.beside)
                                 });
+                                if duel {
+                                    oppose(&mut losses, &some, outs, settings.duel);
+                                }
                                 if leaves {
                                     compare(&mut losses, &some, (outs, &aims), settings.apart);
                                 }

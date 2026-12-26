@@ -305,3 +305,38 @@ fn a_share_of_the_records_keeps_searches_whole() {
     let rest = half.len() - whole * GROUP;
     assert!((900..=1100).contains(&rest), "{rest} positions of 2000");
 }
+
+#[test]
+fn a_duel_is_two_plans_of_one_search_that_ended_apart() {
+    let mut records = crate::samples::records(12, 5);
+    // Searches 1 to 3, two games of two turns each: won and lost, both won, a draw and a loss.
+    let ends = [[1, -1], [1, 1], [0, -1]];
+    for (i, record) in records.iter_mut().enumerate() {
+        record.start = 1 + i as u32 / 4;
+        record.turn = 7 + (i % 2) as u8;
+        record.result = ends[i / 4][i % 4 / 2];
+        record.flags &= flag::BLUE;
+    }
+    let all: Vec<u32> = (0..12).collect();
+    assert_eq!(duels(&records, &all), [[vec![0], vec![2]]]);
+}
+
+#[test]
+fn the_slopes_of_a_duel_are_those_of_its_loss() {
+    let records = crate::samples::records(BLOCK, 9);
+    let block: [&Record; BLOCK] = std::array::from_fn(|i| &records[i]);
+    let outs: [f32; BLOCK] = std::array::from_fn(|i| (i as f32 * 0.7).sin());
+    let losses = |outs: &[f32; BLOCK]| {
+        let mut losses = [(0.0, 0.0); BLOCK];
+        oppose(&mut losses, &block, outs, 1.5);
+        losses
+    };
+    let total = |outs: &[f32; BLOCK]| losses(outs).iter().map(|loss| loss.0).sum::<f32>();
+    for i in 0..BLOCK {
+        let [mut less, mut more] = [outs; 2];
+        less[i] -= 0.01;
+        more[i] += 0.01;
+        let steep = (total(&more) - total(&less)) / 0.02;
+        assert!((steep - losses(&outs)[i].1).abs() < 0.01, "output {i}");
+    }
+}
