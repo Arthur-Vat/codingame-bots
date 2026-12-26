@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { SPEEDS, speedLabel } from './analysis';
+import { SPEEDS, speedAfter, speedLabel } from './analysis';
 import { BackIcon, FirstIcon, ForwardIcon, LastIcon, PauseIcon, PlayIcon } from './Icons';
 
 interface Props {
@@ -90,6 +90,15 @@ export function PlaybackBar({
       </button>
       <button type="button" aria-label="Last move" disabled={atEnd} onClick={() => onGoto(last)}>
         <LastIcon />
+      </button>
+      {/* On a phone, which has no room for them all: each press takes the next one. */}
+      <button
+        type="button"
+        className="next-speed"
+        aria-label={`Speed ${speedLabel(speed)}`}
+        onClick={() => onSpeed(speedAfter(speed))}
+      >
+        {speedLabel(speed)}
       </button>
       <div className="speed" role="group" aria-label="Speed">
         {SPEEDS.map((value) => (

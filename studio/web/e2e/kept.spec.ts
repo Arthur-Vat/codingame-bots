@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { chooseMode, setupMenu, type SetupMode } from './fixtures';
+import { setTimeLimit, chooseMode, setupMenu, type SetupMode } from './fixtures';
 
 // What is kept across a reload and on the way out of a game, with the real browser engine.
 
@@ -54,7 +54,7 @@ test('a game between two people survives a reload, with its clocks, and at its e
   page,
 }) => {
   await open(page, '/#/game/uttt');
-  await startGame(page, 'Human vs human');
+  await startGame(page, 'Human vs human', setTimeLimit);
   await playTwo(page);
   await expect.poll(() => seconds(clocks(page).last())).toBeLessThan(599);
   const before = await seconds(clocks(page).last());
@@ -101,7 +101,7 @@ test('a game left by Games or Back is found again, and its clock has not restart
   page,
 }) => {
   await open(page, '/#/game/uttt');
-  await startGame(page, 'Human vs human');
+  await startGame(page, 'Human vs human', setTimeLimit);
   await playTwo(page);
   await expect.poll(() => seconds(clocks(page).last())).toBeLessThan(599);
   const before = await seconds(clocks(page).last());

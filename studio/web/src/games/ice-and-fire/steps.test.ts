@@ -34,7 +34,7 @@ describe('turnPositions', () => {
 
   it('ends on the frame, apart, when the end of the turn changes the board', () => {
     const positions = turnPositions(second, third);
-    expect(positions.map((p) => p.label)).toEqual(['Unit 1 → (1, 1)', 'End of turn']);
+    expect(positions.map((p) => p.label)).toEqual(['Level 1: (1, 0) → (1, 1)', 'End of turn']);
     const [moved, ended] = positions.map((p) => p.frame) as [IceAndFireFrame, IceAndFireFrame];
     expect(moved.units.map((u) => u.id)).toEqual([1, 2, 9]);
     expect(moved.last).toMatchObject({ removed: [], moved: [{ id: 1 }] });

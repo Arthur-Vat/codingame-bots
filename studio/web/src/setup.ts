@@ -38,7 +38,8 @@ export const DEFAULT_MODE: Mode = 'computer';
 
 /** What the owner chose in the setup menu, one shape per mode. */
 export type SetupForm =
-  | { mode: 'friend'; minutes: number; incrementSeconds: number }
+  /** Without a limit when `minutes` is null. */
+  | { mode: 'friend'; minutes: number | null; incrementSeconds: number }
   | {
       mode: 'computer';
       release: string;
@@ -54,9 +55,9 @@ export interface ClockSettings {
   incrementSeconds: number;
 }
 
-/** The clock a form asks for, or null when no human plays. */
+/** The clock a form asks for, or null when no human plays, or without a time limit. */
 export function clockOf(form: SetupForm): ClockSettings | null {
-  return form.mode === 'bots'
+  return form.mode === 'bots' || form.minutes === null
     ? null
     : { minutes: form.minutes, incrementSeconds: form.incrementSeconds };
 }

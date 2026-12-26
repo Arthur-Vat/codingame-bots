@@ -310,29 +310,13 @@ test('a finished session stays in the Play tab, and is saved and exported there'
   await expect(page.getByTestId('playback')).toBeVisible();
   const start = await slotBox(page);
 
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saved to your history' })).toBeVisible();
-  expect(posts).toEqual(['POST']);
   await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
+  expect(posts).toEqual(['POST']);
   expect(await slotBox(page)).toEqual(start);
 
   const exported = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export file' }).click();
   expect((await exported).suggestedFilename()).toMatch(/^uttt-\d{4}-\d{2}-\d{2}-5\.json$/);
-});
-
-test('saving a game that is in the history already says so', async ({ page }) => {
-  await mockGames(page);
-  await page.route('**/api/sessions/ab12', (route) => route.fulfill({ json: sessionOver() }));
-  await page.route('**/api/sessions/ab12/save', (route) =>
-    route.fulfill({ json: { id: SAVED, duplicate: true } }),
-  );
-  await page.goto('/#/game/uttt/ab12');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Already in your history' }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
 });
 
 test('a saved game is already in the history and exports its record', async ({ page }) => {

@@ -4,7 +4,7 @@ import { open, openRecord } from './iceAndFire';
 
 // Reading a game of A Code of Ice and Fire, with the real rules (the browser engine).
 
-test('the move list says each action in words, one a line, the raw text in the title', async ({
+test('the move list says each action in a few characters, one a line, the raw text in the title', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -13,7 +13,7 @@ test('the move list says each action in words, one a line, the raw text in the t
   const first = list.locator('button').first();
   await expect(first).toHaveAttribute('title', /^(MOVE|TRAIN|BUILD|WAIT)/);
   await expect(list).not.toContainText(/MOVE \d|TRAIN \d/);
-  await expect(list).toContainText(/Level \d at \(\d+, \d+\)/);
+  await expect(list).toContainText(/L\d at \d+,\d+/);
   // No action is broken over two lines, and none sticks out of its cell.
   const broken = await page.evaluate<string[]>(`
     [...document.querySelectorAll('.moves button .action')]

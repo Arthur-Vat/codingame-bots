@@ -130,7 +130,7 @@ export function turnPositions(previous: IceAndFireFrame, frame: IceAndFireFrame)
   delete before.steps;
   delete before.now;
   for (const [index, step] of steps.entries()) {
-    const label = labelOf(step.text);
+    const label = labelOf(step.text, before);
     const after = applied(before, step);
     if (index === steps.length - 1 && sameBoard(after, frame)) {
       add(before, frame, label);

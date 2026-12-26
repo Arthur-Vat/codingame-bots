@@ -76,12 +76,6 @@ export function PlayerStrip({
         {formatClock(left)}
       </span>
     );
-  } else {
-    clock = (
-      <span className="clock" data-testid={`clock-${seat}`}>
-        –
-      </span>
-    );
   }
   return (
     <Card
@@ -136,7 +130,11 @@ function useKeepInView(
       return;
     }
     const current = element.querySelector<HTMLElement>('button.cur');
-    if (current === null) return;
+    if (current === null) {
+      // The position before the first turn.
+      if (shownTurn < 0) element.scrollTop = 0;
+      return;
+    }
     if (current.offsetTop < element.scrollTop) {
       element.scrollTop = current.offsetTop;
     } else if (
@@ -219,7 +217,11 @@ export function MoveList({
       title={moveTitle(gameId, move.text)}
       onClick={() => onPick(move.turn)}
     >
-      <MoveText gameId={gameId} text={move.text} />
+      <MoveText
+        gameId={gameId}
+        text={move.text}
+        before={session.frames[move.turn - session.opening_turns]}
+      />
     </button>
   );
   const own = session.result ? ownResult(session) : null;
@@ -374,11 +376,14 @@ export function Controls({
  */
 export function EndBlock({
   onRematch,
+  swaps = false,
   onNewGame,
   link,
   disabled,
 }: {
   onRematch?: () => void;
+  /** Whether a rematch swaps the sides (`rematchRequest`). */
+  swaps?: boolean;
   onNewGame: () => void;
   link?: { hash: string; label: string };
   disabled: boolean;
@@ -388,6 +393,7 @@ export function EndBlock({
       {onRematch !== undefined && (
         <button className="btn" type="button" disabled={disabled} onClick={onRematch}>
           Rematch
+          {swaps && <small>sides swapped</small>}
         </button>
       )}
       <button className="btn" type="button" disabled={disabled} onClick={onNewGame}>

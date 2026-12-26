@@ -3,17 +3,24 @@ import { announcement, ownResult } from './announce';
 import type { Session } from './api';
 import { moveLines, moveSays } from './games/registry';
 import { listLines } from './games/ice-and-fire/turn';
+import { emptyFrame } from './games/ice-and-fire/view';
 import { otherGameNotes } from './history';
 import { pageTitle, splitName } from './labels';
 
 describe('listLines', () => {
   it('writes each action in plain words', () => {
     expect(listLines('MOVE 15 7 8;TRAIN 1 11 10; BUILD MINE 3 3;BUILD TOWER 4 3')).toEqual([
-      'Unit 15 → (7, 8)',
-      'Level 1 at (11, 10)',
-      'Mine at (3, 3)',
-      'Tower at (4, 3)',
+      'Unit 15 → 7,8',
+      'L1 at 11,10',
+      'Mine at 3,3',
+      'Tower at 4,3',
     ]);
+  });
+
+  it('says which level moves, and from where, when it knows the board', () => {
+    const start = emptyFrame();
+    start.units = [{ id: 15, owner: 0, level: 2, x: 7, y: 7 }];
+    expect(listLines('MOVE 15 7 8;MOVE 16 1 1', start)).toEqual(['L2 7,7 → 7,8', 'Unit 16 → 1,1']);
   });
 
   it('says "No action" for a turn that does nothing', () => {

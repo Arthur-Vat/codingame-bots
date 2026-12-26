@@ -137,7 +137,7 @@ test('the slider goes through the actions by mouse and by keys, one position at 
 
   // A click on a turn of the move list shows its last action.
   await page.getByTitle('MOVE 2 2 1;MOVE 1 1 1').click();
-  await expect(caption(page)).toHaveText('Turn 2 · Red · 2 of 2 · Unit 1 → (1, 1)');
+  await expect(caption(page)).toHaveText('Turn 2 · Red · 2 of 2 · Level 1: (1, 0) → (1, 1)');
 });
 
 test('inside a turn the earlier marks fade, and the last position shows the whole turn', async ({
@@ -379,4 +379,58 @@ test('nothing on the board is animated through a layer of its own', async ({ pag
   expect(animated).toEqual(expect.arrayContaining(['--at-x', '--at-y', 'iaf-trail', 'iaf-come']));
   for (const name of ['transform', 'translate', 'scale', 'rotate', 'opacity', 'filter'])
     expect(animated).not.toContain(name);
+});
+
+test('the first move of a replay scrolls its list to the start', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openRecord(page);
+  const list = page.getByLabel('Moves', { exact: true }).filter({ visible: true });
+  const top = () =>
+    list.evaluate((element) => Math.max(element.scrollTop, element.parentElement!.scrollTop));
+  await page.keyboard.press('End');
+  await expect.poll(top).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'First move' }).click();
+  await expect.poll(top).toBe(0);
+});
+
+test('on a phone one button goes through the speeds', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openRecord(page);
+  const speed = page.getByRole('button', { name: /^Speed/ }).filter({ visible: true });
+  await expect(speed).toHaveCount(1);
+  for (const now of ['1×', '2×', '4×', '0.25×', '0.5×', '1×']) {
+    await expect(speed).toHaveAccessibleName(`Speed ${now}`);
+    await speed.click();
+  }
+});
+
+test('a headquarters never lies over the name of its card', async ({ page }) => {
+  await openRecord(page);
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 1366, height: 768 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(size);
+    for (const seat of [0, 1]) {
+      const card = page.getByTestId(`player-${seat}`).filter({ visible: true });
+      const name = card.locator('.id b');
+      await name.evaluate((element) => (element.textContent = 'ice-and-fire-v100'));
+      const said = `${size.width}x${size.height}, seat ${seat}`;
+      expect(await name.evaluate((b) => b.scrollWidth <= b.clientWidth), said).toBe(true);
+      // What the name's letters cover must be the card's ground, never the picture.
+      const over = await page.evaluate<number>(`(() => {
+        const element = document.querySelector('[data-testid="player-${seat}"]');
+        const text = document.createRange();
+        text.selectNodeContents(element.querySelector('.id b'));
+        const a = text.getBoundingClientRect();
+        const b = element.querySelector('.banner img').getBoundingClientRect();
+        return Math.min(a.right, b.right) > Math.max(a.left, b.left)
+          ? Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+          : 0;
+      })()`);
+      expect(over, said).toBeLessThanOrEqual(0);
+    }
+  }
 });
