@@ -14,8 +14,8 @@ origami-board 72248ad98bf5d1e25ae1fe37ac522a1b
 origami-pieces aabc16c3bb2315caea7486291c8e5417
 greek-board b08cdc3dc65144749602813b6bd1cb1f
 greek-pieces d40abd0f2d7b12b6531f3e89bdab5516
-glass-board 7ea396d84dee47bd8be516ecc1d90798
-glass-pieces c74d74858d27753441600eeb355d7a60
+glass-board 7fc5aeb938278b7175866594f2167d5a
+glass-pieces 7e4d06104ee89f765d458426fe7b5acc
 moves-ground 214461da5acc1e9268875014e63d5f88
 ground-fire e7ec30c35afb8fe0aaf9d89b28e7eab7
 ground-ice 86c4b0abdc1d11cd3d0d4e57d4490654
@@ -25,3 +25,13 @@ unit-fire-3 daa3a2149d3b3ba10eab69abbe83708a
 unit-ice-1 e7ae73bea25f604cea40b65ca170059f
 unit-ice-2 3fdae41908d586f169bca63c7cd786b9
 unit-ice-3 98f3b9ee50982fc2998ff231e737b2e5
+nouveau-board bdff2a98f55ec1650d8b967c9fb13f2c
+nouveau-pieces 1b1b746a5cd852e6bcb34dc3ce8ce592
+kupka-board 24b69eeadfd31a0cb2301975f38d9d0d
+kupka-pieces 8634ac6d5bd4a2972a759821ad1f42a1
+klimt-board 91f73aff8add450f2a4495ab9ffb901c
+klimt-pieces 860b07d1323516ac036979d1d08a542f
+azulejo-board 5b66cf3dbb99dc83fd70794168a5b19d
+azulejo-pieces 1830e1c297538c41951b60b7dd4ddd0c
+pixel-board 49376216f00afd67fa708e91f2e9afd6
+pixel-pieces 75cf1aa00db93e3cabe7b5ea92e9915c

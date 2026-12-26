@@ -53,6 +53,6 @@ def row(pieces, ground, px=640):
     return s.svg(b, 6, 2, px)
 if __name__ == '__main__':
     os.makedirs(H + '/svg', exist_ok=True)
-    for p, g in (('scandinavian', 'scandinavian'), ('scandinavian-a', 'scandinavian'), ('scandinavian-b', 'scandinavian'), ('slate', 'slate'), ('chess', 'chess'), ('staff', 'staff'), ('origami', 'origami'), ('greek', 'greek'), ('glass', 'glass')):
+    for p, g in (('scandinavian', 'scandinavian'), ('scandinavian-a', 'scandinavian'), ('scandinavian-b', 'scandinavian'), ('slate', 'slate'), ('chess', 'chess'), ('staff', 'staff'), ('origami', 'origami'), ('greek', 'greek'), ('glass', 'glass'), ('nouveau', 'nouveau'), ('kupka', 'kupka'), ('klimt', 'klimt'), ('azulejo', 'azulejo'), ('pixel', 'pixel')):
         m = g not in ('scandinavian', 'slate', 'greek')
         open(f'{H}/svg/{p}-board.svg', 'w').write(board(p, g, mirror=m)); open(f'{H}/svg/{p}-row.svg', 'w').write(row(p, g))

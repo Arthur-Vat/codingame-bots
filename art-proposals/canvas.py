@@ -31,7 +31,7 @@ a{{color:{ACC}}}a:hover{{color:#b5d2ff}}
 </body>
 </html>
 ''')
-def art(name, svg): open(f'{A}/{name}.svg', 'w').write(svg); return '/_blob/' + URL[name]
+def art(name, svg): open(f'{A}/{name}.svg', 'w').write(svg); return '/_blob/' + URL.get(name, 'TODO-' + name)
 boards = {}; order = []
 def place(name, x, y, w, h, title, **k):
     boards[f'{name}.dc.html'] = dict(x=x, y=y, w=w, h=h, title=title, **k); order.append(f'{name}.dc.html')
@@ -62,7 +62,12 @@ THEMES = (('slate', 'Slate', 'Flat tokens in the studio’s own colours. Level 1
           ('staff', 'Staff map', 'Blocks on a paper map, with military map signs. Level 1, 2, 3: one, two, three bars.', True),
           ('origami', 'Origami', 'Folded paper with sharp facets. Level 1, 2, 3: bird, fox, crane.', True),
           ('greek', 'Greek vase', 'Painted roundels on clay. Level 1, 2, 3: helmet, crest, tall crest and laurel.', False),
-          ('glass', 'Stained glass', 'Leaded glass, bright colours. Level 1, 2, 3: spear, shield, banner.', True))
+          ('glass', 'Stained glass', 'Pale panes and few leads, with deep-coloured pieces. Level 1, 2, 3: footman, knight, king.', True),
+          ('nouveau', 'Art nouveau', 'Enamel and gold, with finer flowers. Level 1, 2, 3: one, two, three poppies or irises.', True),
+          ('kupka', 'Kupka', 'Painted in brush strokes, after his discs and cathedrals of 1911 to 1913. Level 1, 2, 3: one, two, three discs.', True),
+          ('klimt', 'Klimt', 'Gold leaf and spirals. Level 1, 2, 3: a figure, a halo, two figures under rays.', True),
+          ('azulejo', 'Azulejos', 'Dark glazed pieces on pale tiles. Level 1, 2, 3: ships with one, two, three sails.', True),
+          ('pixel', 'Pixels', 'An old console game. Level 1, 2, 3: footman, knight, king.', True))
 for i, (k, n, t, m) in enumerate(THEMES):
     b = art(f'{k}-board', C.board(k, k, px=640, mirror=m)); r = art(f'{k}-pieces', C.row(k, k, 640))
     f = n.replace(' ', '')
@@ -72,7 +77,7 @@ for i, (k, n, t, m) in enumerate(THEMES):
 <img src="{b}" alt="A game drawn with the {n} theme" style="display: block; width: 640px; height: 640px; border-radius: 8px">
 <img src="{r}" alt="The six pieces of each side" style="display: block; width: 640px; height: 213px; border-radius: 8px">
 </div>''')
-    place(f, (i % 3) * 816, 1360 + (i // 3) * 1160, 736, 1040, n)
+    place(f, (i % 3) * 816, 1360 + (i // 3) * 1160 + (430 if i > 5 else 0), 736, 1040, n)
 
 # moving a unit: works in Play
 N, X0, Y0 = 8, 1, 1
@@ -95,7 +100,7 @@ const ART = %s;
 const pc = (v) => (v * 100) / N + '%%';
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = this.fresh(); this.board = null; this.timers = []; }
-  fresh() { return { units: UNITS.map((u) => ({ ...u })), land: [], sel: null, drag: null, look: (this.state && this.state.look) || 'outline', ms: (this.state && this.state.ms) || 220, note: 'Drag a red unit, or press it and then a cell.' }; }
+  fresh() { return { units: UNITS.map((u) => ({ ...u })), land: [], sel: null, drag: null, look: (this.state && this.state.look) || 0.3, note: 'Drag a red unit, or press it and then a cell.' }; }
   componentWillUnmount() { this.timers.forEach(clearTimeout); }
   still() { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   owner(s, x, y) {
@@ -141,29 +146,27 @@ class Component extends DCLogic {
   }
   blue() {
     this.timers.forEach(clearTimeout); this.setState({ ...this.fresh(), note: 'Blue plays four moves, one after the other.' });
-    this.timers = BLUE.map(([id, x, y], i) => setTimeout(() => this.go(id, x, y), 350 + i * (this.state.ms + 160)));
+    this.timers = BLUE.map(([id, x, y], i) => setTimeout(() => this.go(id, x, y), 350 + i * (220 + 160)));
   }
   renderVals() {
-    const s = this.state, still = this.still(), ms = still ? 0 : s.ms; const sel = s.units.find((q) => q.id === s.sel && !q.dead);
+    const s = this.state, still = this.still(), ms = still ? 0 : 220; const sel = s.units.find((q) => q.id === s.sel && !q.dead);
     const cells = sel ? this.cells(s, sel) : []; const d = s.drag && s.drag.on ? s.drag : null;
     const over = d ? Math.floor(d.px) + ',' + Math.floor(d.py) : '';
     const has = (x, y) => cells.some((c) => c.x === x && c.y === y);
-    const dim = []; if (sel && s.look === 'spotlight') for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!has(x, y) && !(x === sel.x && y === sel.y) && this.owner(s, x, y) !== 'void') dim.push({ left: pc(x), top: pc(y) });
+    const dim = []; if (sel) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!has(x, y) && !(x === sel.x && y === sel.y) && this.owner(s, x, y) !== 'void') dim.push({ left: pc(x), top: pc(y), shade: 'rgba(16,20,28,' + s.look + ')' });
     const opt = (list, now, set) => list.map(([id, label]) => ({ label, on: id === now, off: id !== now, pick: () => set(id) }));
     return {
       setBoard: (el) => { this.board = el; }, down: (e) => this.down(e), move: (e) => this.move(e), up: () => this.up(), note: s.note,
       land: s.land.map((c) => ({ src: ART['ground-' + c.side], left: pc(c.x), top: pc(c.y), time: ms + 'ms' })), dim,
       marks: cells.map((c) => { const hot = over === c.x + ',' + c.y; return { left: pc(c.x), top: pc(c.y), label: (c.take ? 'Take ' : 'Move to ') + (c.x + 1) + ', ' + (c.y + 1),
         key: (e) => { if (e.detail === 0) this.go(sel.id, c.x, c.y); },
-        frame: s.look !== 'dots', dot: s.look === 'dots' && !c.take, ring: s.look === 'dots' && c.take,
-        line: c.take ? '#ff9d1f' : '#ffffff', fill: hot ? 'rgba(255,255,255,.62)' : s.look === 'outline' ? 'rgba(255,255,255,.26)' : 'rgba(255,255,255,.1)', size: hot ? '46%%' : '30%%' }; }),
+        line: c.take ? '#ff9d1f' : '#ffffff', fill: hot ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.12)' }; }),
       home: sel ? [{ left: pc(sel.x), top: pc(sel.y), src: ART['unit-' + sel.side + '-' + sel.level], ghost: !!d }] : [],
       units: s.units.map((u) => { const g = d && d.id === u.id; return { src: ART['unit-' + u.side + '-' + u.level], left: g ? pc(d.px - 0.5) : pc(u.x), top: g ? pc(d.py - 0.62) : pc(u.y),
         label: (u.side === 'fire' ? 'Red' : 'Blue') + ' level ' + u.level + ' at ' + (u.x + 1) + ', ' + (u.y + 1), key: (e) => { if (e.detail === 0 && u.side === 'fire') this.setState({ sel: s.sel === u.id ? null : u.id }); },
         z: g ? 9 : u.id === s.sel ? 6 : 4, scale: g ? 'scale(1.18)' : 'none', shadow: g ? 'drop-shadow(0 9px 6px rgba(0,0,0,.38))' : 'none', fade: u.dead ? 0 : 1, hand: u.side === 'fire' ? (g ? 'grabbing' : 'grab') : 'default',
         tab: u.dead || u.side !== 'fire' ? -1 : 0, trans: g ? 'transform 120ms ease-out, filter 120ms ease-out' : 'left ' + ms + 'ms cubic-bezier(.3,.1,.2,1), top ' + ms + 'ms cubic-bezier(.3,.1,.2,1), transform 140ms ease-out, filter 140ms ease-out, opacity ' + Math.round(ms * 0.5) + 'ms linear ' + Math.round(ms * 0.45) + 'ms' }; }),
-      looks: opt([['outline', 'Outline'], ['spotlight', 'Spotlight'], ['dots', 'Dots']], s.look, (look) => this.setState({ look })),
-      speeds: opt([[140, 'Quick'], [220, 'Medium'], [380, 'Slow']], s.ms, (v) => this.setState({ ms: v })),
+      looks: opt([[0.2, 'Light'], [0.3, 'Softer'], [0.46, 'As before']], s.look, (look) => this.setState({ look })),
       blue: () => this.blue(), reset: () => { this.timers.forEach(clearTimeout); this.setState(this.fresh()); }
     };
   }
@@ -190,19 +193,16 @@ page('Moves', 'Moving a unit', 1100, 800, f'''<div style="width: 1100px; height:
 <div ref="{{{{ setBoard }}}}" onPointerDown="{{{{ down }}}}" onPointerMove="{{{{ move }}}}" onPointerUp="{{{{ up }}}}" onPointerCancel="{{{{ up }}}}" style="position: relative; flex: none; width: 640px; height: 640px; border-radius: 8px; overflow: hidden; touch-action: none; user-select: none">
 <img src="{ground}" alt="Part of a map" draggable="false" style="display: block; width: 640px; height: 640px">
 <sc-for list="{{{{ land }}}}" as="c" hint-placeholder-count="0"><img src="{{{{ c.src }}}}" alt="" draggable="false" style="{CELL}; left: {{{{ c.left }}}}; top: {{{{ c.top }}}}; animation: come {{{{ c.time }}}} linear"></sc-for>
-<sc-for list="{{{{ dim }}}}" as="c" hint-placeholder-count="0"><div style="{CELL}; left: {{{{ c.left }}}}; top: {{{{ c.top }}}}; background: rgba(16,20,28,.46)"></div></sc-for>
+<sc-for list="{{{{ dim }}}}" as="c" hint-placeholder-count="0"><div style="{CELL}; left: {{{{ c.left }}}}; top: {{{{ c.top }}}}; background: {{{{ c.shade }}}}"></div></sc-for>
 <sc-for list="{{{{ home }}}}" as="c" hint-placeholder-count="0"><div style="{CELL}; left: {{{{ c.left }}}}; top: {{{{ c.top }}}}; background: rgba(255,255,255,.34)"><sc-if value="{{{{ c.ghost }}}}" hint-placeholder-val="{{{{ false }}}}"><img src="{{{{ c.src }}}}" alt="" draggable="false" style="display: block; width: 100%; height: 100%; opacity: .35"></sc-if></div></sc-for>
 <sc-for list="{{{{ units }}}}" as="u" hint-placeholder-count="12"><button type="button" aria-label="{{{{ u.label }}}}" tabindex="{{{{ u.tab }}}}" onClick="{{{{ u.key }}}}" style="{CELL}; left: {{{{ u.left }}}}; top: {{{{ u.top }}}}; z-index: {{{{ u.z }}}}; opacity: {{{{ u.fade }}}}; transform: {{{{ u.scale }}}}; filter: {{{{ u.shadow }}}}; transition: {{{{ u.trans }}}}; cursor: {{{{ u.hand }}}}; padding: 0; border: 0; background: transparent"><img src="{{{{ u.src }}}}" alt="" draggable="false" style="display: block; width: 100%; height: 100%"></button></sc-for>
 <sc-for list="{{{{ marks }}}}" as="m" hint-placeholder-count="0"><button type="button" aria-label="{{{{ m.label }}}}" onClick="{{{{ m.key }}}}" style="{CELL}; left: {{{{ m.left }}}}; top: {{{{ m.top }}}}; z-index: 5; display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; animation: come 130ms linear">
-<sc-if value="{{{{ m.frame }}}}" hint-placeholder-val="{{{{ true }}}}"><span style="grid-area: 1/1; width: 84%; height: 84%; box-sizing: border-box; border: 4px solid {{{{ m.line }}}}; border-radius: 12px; background: {{{{ m.fill }}}}; box-shadow: 0 0 0 1.5px rgba(20,24,31,.55), inset 0 0 0 1.5px rgba(20,24,31,.35)"></span></sc-if>
-<sc-if value="{{{{ m.dot }}}}" hint-placeholder-val="{{{{ false }}}}"><span style="grid-area: 1/1; width: {{{{ m.size }}}}; height: {{{{ m.size }}}}; border-radius: 50%; background: #17324f; box-shadow: 0 0 0 3px #ffffff; opacity: .92"></span></sc-if>
-<sc-if value="{{{{ m.ring }}}}" hint-placeholder-val="{{{{ false }}}}"><span style="grid-area: 1/1; width: 88%; height: 88%; box-sizing: border-box; border: 6px solid #ff9d1f; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(20,24,31,.6)"></span></sc-if>
+<span style="grid-area: 1/1; width: 84%; height: 84%; box-sizing: border-box; border: 3px solid {{{{ m.line }}}}; border-radius: 12px; background: {{{{ m.fill }}}}; box-shadow: 0 0 0 1.5px rgba(20,24,31,.55), inset 0 0 0 1.5px rgba(20,24,31,.35)"></span>
 </button></sc-for>
 </div>
 <div style="display: flex; flex-direction: column; gap: 30px; width: 320px">
 <p style="margin: 0; min-height: 50px; font-size: 17px; line-height: 1.45; color: {INK}">{{{{ note }}}}</p>
-{choice('Cells it can reach', 'looks')}
-{choice('Speed of the glide', 'speeds')}
+{choice('Strength of the spotlight', 'looks')}
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <button type="button" onClick="{{{{ blue }}}}" style="{btn('#ffffff', '#14181f', '#ffffff')}">Play Blue’s turn</button>
 <button type="button" onClick="{{{{ reset }}}}" style="{btn('transparent', INK, LINE)}">Start again</button>
@@ -212,6 +212,6 @@ page('Moves', 'Moving a unit', 1100, 800, f'''<div style="width: 1100px; height:
 </div>
 </div>''', script)
 place('Moves', 1680, 0, 1100, 800, 'Moving a unit (press Play)', is_interactive=True)
-notes = {'t1': dict(x=0, y=1010, text='New themes', kind='title1', maxW=2368)}
+notes = {'t1': dict(x=0, y=1010, text='New themes', kind='title1', maxW=2368), 't2': dict(x=0, y=3760, text='More themes', kind='title1', maxW=2368)}
 now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 json.dump({'v': 3, 'createdOnFiles': {'v': 1, 'at': now}, 'title': 'Ice and Fire themes and moves', 'launch': {'view': 'canvas'}, 'pages': [], 'boards': boards, 'order': order, 'notes': notes, 'designSystems': []}, open(R + '/canvas.json', 'w'), indent=1)
