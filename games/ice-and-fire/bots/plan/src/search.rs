@@ -93,8 +93,8 @@ pub const NEAR_TIE: (i64, usize) = (12, 99);
 /// E224: how far above the worst reply so far, in points, one must have been
 /// before an action to be left out when the action is tried, unless it enters
 /// a cell near what the action changes. Three in four times the worst reply
-/// stays the same.
-const FAR: i64 = 20;
+/// stays the same. 20 before E225, whose networks move the others' scores more.
+const FAR: i64 = 30;
 
 /// Replies kept in the memory: 8 before E211, 12 before E221.
 pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
