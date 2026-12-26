@@ -102,3 +102,29 @@ The attack's 8 ± 9 fits the 8.7 ± 3.2 of the two studies. z2 is the base of wh
 It takes 9% of a turn's instructions, and is asked with every score. But the search only needs to know on which side of its bounds a score is, and the evaluation changes little between two plans met by the same reply: by 5 points on average after turn 8, 12 before. So the last one of the same reply now stands for it when the first network's guess is then 35 points or more out of the bounds (20 for that network, 15 more); the threats on the HQs are always asked. About 4 scores in 10 do without it, one in 300 of which is on the wrong side. With 5 points more instead of 15, a score that leaves replies out was the exact worst in 89% of a test's cases, against 94% before and 93% with 15.
 
 At equal tries, z2 takes 3.7% less time (**z3**), some 3 or 4 Elo if time is worth what the studies say. Not played alone.
+
+## Which replies are kept, and three other ideas
+
+The memory keeps the 20 replies that did most damage to the plan each was found for, whichever that plan. Four ideas nobody had tried, drawn with the other settings (branch `claude/ice-and-fire-e225-study2`, run 51914394676, 86,727 games, from z2), each ± 3.3 to 4.1:
+
+| Setting | z2's | Others |
+|---|---|---|
+| 40% more time | | **+44.3** |
+| Places of the memory kept for the replies worst for the best plan | none | 8: +2.3, all 20: -12.0 |
+| Tries ordered by the last gain and by what each reply said of it | no | yes: +0.4 |
+| The best plan given one more action that leaves its worst reply as it is and helps against the others | no | yes: -2.5 |
+| Plans of the short games at least so many cells apart | any | 5: +2.7, 12: -26.2 (often fewer than three plans are left) |
+| Points that make a win chance in the short games | 80 | 50: +2.9, 120: -0.7 |
+| Share of the time in the short games | 32% | 25%: -3.6, 40%: -2.8 |
+| Weight of the opponent's search | 70% | 90%: -8.3 |
+| Weight of the plan's own score | 75% | 100%: +1.2 |
+| Replies remembered | 20 | 14: 0.0, 26: -0.4 |
+| Cuts in the reply search | 2 | 1: -0.8 |
+| Replies left unsearched below the best by | 15 | 8: +0.5 |
+| Near tie, points | 12 | 20: -4.1 |
+| A plan mended every so many climbs | 2 | 3: -3.7 |
+| Points above the worst that leave a reply out | 20 | 40: +0.8 |
+| Best plan attacked every so many climbs | 8 | never: -0.6, 5: -0.6 |
+| Steps of an attack | 3 | 1: +1.5, 8: 0.0 |
+
+**None gains: the search is at its best** for these networks, as every setting tried in the three studies says. Over the three, the attack during the climbs is worth about 5 ± 3. What is left is time, and networks that know more.
