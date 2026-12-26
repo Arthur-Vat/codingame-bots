@@ -418,6 +418,16 @@ The first network counts for a third of the score, and its quality tells more th
 
 `e225-first.txt` trains three more, taught by c2's large network, tau2 and g2: 128 units again, 256 units, and 128 that see both sides.
 
+Beside tau2 counting twice, as s28 but for the first network (loss on z3-a over s28's, time at equal tries):
+
+| Bot | First network | Pairs kept | Line | Loss | Time | Characters |
+|---|---|---|---|---|---|---|
+| f28 | 128 units | 56 of 64 | 0 | -0.0001 ± 0.0007 | +0.7% | 79,126 |
+| f56 | 256 units | 96 of 128 | 1 | -0.0012 ± 0.0008 | +7.6% | 85,665 |
+| fb | 128 units that see both sides | 56 of 64 | 2 | -0.0005 ± 0.0009 | +11.4% | 79,396 |
+
+5,000 pairs each over v053.
+
 ## The margin with the new weights
 
 The table of the margin's section counts the cells where any of the 51 bitboards changed; the bot counts those that changed hands, of which a few change many bitboards. By these, 95 errors in a hundred are within (24 games at 150 tries a turn, 480,000 scores a bot):
