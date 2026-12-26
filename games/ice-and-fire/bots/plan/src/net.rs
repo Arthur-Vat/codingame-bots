@@ -46,7 +46,7 @@ const GLOBALS: usize = 11;
 /// sees the mirror image of the other's map over the diagonal through the HQs
 /// (E223), so that the network knows which flank holds what, and scores a
 /// position as its mirror image.
-const HIDDEN: usize = 48;
+const HIDDEN: usize = 56;
 /// The same in the wide network.
 const WIDE: usize = 96;
 /// The sides from which the wide network, then the others, see a position: the
@@ -533,12 +533,21 @@ fn recoded(mut planes: [Bits; PLANES]) -> [Bits; PLANES] {
 /// The numbers the network reads: both sides' gold and income, the turn, the
 /// seat, both margins and the most each side can lose to one cut.
 fn globals(state: &State, margins: [i64; 2], [rx, ry]: [Bits; 2]) -> [i64; GLOBALS] {
+    let mut numbers = first_globals(state, margins);
+    let x = state.to_act();
+    for (number, side, reach) in [(9, x, ry), (10, 1 - x, rx)] {
+        let active = state.active(side);
+        numbers[number] = exposed_cut(active, HQ[side], reach & active).min(80);
+    }
+    numbers
+}
+
+/// The same for the first networks, which read [`NO_CUTS`] in place of the
+/// cuts: these take 7% of the time to find, and the first network settles
+/// most scores (E225).
+fn first_globals(state: &State, margins: [i64; 2]) -> [i64; GLOBALS] {
     let x = state.to_act();
     let y = 1 - x;
-    let cut = |side: usize, reach: Bits| {
-        let active = state.active(side);
-        exposed_cut(active, HQ[side], reach & active).min(80)
-    };
     [
         state.gold(x).clamp(0, 120),
         state.gold(y).clamp(0, 120),
@@ -549,10 +558,13 @@ fn globals(state: &State, margins: [i64; 2], [rx, ry]: [Bits; 2]) -> [i64; GLOBA
         1,
         margins[0].clamp(-200, 100),
         margins[1].clamp(-200, 100),
-        cut(x, ry),
-        cut(y, rx),
+        NO_CUTS,
+        NO_CUTS,
     ]
 }
+
+/// About the mean of the cuts, as the trainer's `--no-cuts` has it.
+const NO_CUTS: i64 = 10;
 
 /// The mirror image of a cell over the diagonal through the HQs.
 #[inline(always)]
@@ -760,7 +772,7 @@ fn points(
     let me = state.to_act();
     let seen = (
         &recoded(planes(state, reaches)),
-        &globals(state, margins, reaches),
+        &first_globals(state, margins),
     );
     // The bias goes from one entry to the next every two turns from 4 on.
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
@@ -780,6 +792,7 @@ fn points(
                     return (guess, false);
                 }
             }
+            let seen = (seen.0, &globals(state, margins, reaches));
             sum += wide.output(&mut last.wide, changes, seen, (me, at));
             let mean = sum / (NETS + 1) as f32;
             last.gaps = means.map(|part| mean - part);

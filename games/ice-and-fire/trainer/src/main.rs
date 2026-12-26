@@ -72,6 +72,10 @@ struct Fit {
     /// The first layer sees the position from both sides, with the same weights.
     #[arg(long, action = clap::ArgAction::Set, default_value_t = false, conflicts_with = "init")]
     both: bool,
+    /// The network does not read the most each side can lose to one cut, which
+    /// takes the bot long to find: a constant stands for both.
+    #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
+    no_cuts: bool,
     /// The share, beside the score's loss, of that of the land each area's side
     /// wins or loses a few turns later, which only the training predicts.
     #[arg(long, default_value_t = Settings::default().land)]
@@ -153,6 +157,10 @@ fn turns(text: &str) -> Result<(u8, u8), String> {
     Ok((turn(first)?, turn(last)?))
 }
 
+/// What stands for the cuts with `--no-cuts`, about their mean: `NO_CUTS` of
+/// the bot's `src/net.rs`.
+const NO_CUTS: i16 = 10;
+
 fn fit(args: Fit) -> Result<(), String> {
     let clock = Instant::now();
     let mut records = fit::read(&files(&args.data)?, args.thin)?;
@@ -199,6 +207,12 @@ fn fit(args: Fit) -> Result<(), String> {
         .map(|path| Weights::load(path))
         .collect::<Result<Vec<_>, _>>()?;
     let mut aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
+    // Once the teachers, which read them, have seen the positions.
+    if args.no_cuts {
+        for record in &mut records {
+            record.numbers[6..].fill(NO_CUTS);
+        }
+    }
     if args.later > 0.0 {
         if let Some(aims) = &mut aims {
             fit::later(aims, &records, args.later);
