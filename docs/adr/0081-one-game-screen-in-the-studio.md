@@ -1,6 +1,6 @@
 # 0081. The studio has one game screen, and nobody chooses how long a bot thinks
 
-- Status: accepted (owner, 2026-12-26)
+- Status: accepted (owner, 2026-12-26); decision 2's analysis board superseded and decision 3 completed by [0082](0082-no-analysis-board.md)
 - Date: 2026-12-26
 - Supersedes: [0025](0025-studio.md), decision 5, for the think time that the owner picks; [0069](0069-ice-and-fire-human-play-free-turns.md), for the think time of the setup menu
 - Scope: framework

@@ -36,7 +36,7 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0029](0029-ci-scoped-by-area-and-game.md) | CI scoped by area and game | Accepted; the league's part of decision 6 superseded by 0038; decision 3 completed by 0054 |
 | [0030](0030-studio-on-github-pages.md) | The studio also runs in the browser, published on GitHub Pages | Accepted; decision 6 completed by 0031, decision 2 by 0032, decision 4 by 0040 |
 | [0031](0031-arena-games-archive.md) | Arena games: one archive per game on GitHub, shown read-only in the studio | Accepted; the league sample's source in decision 2 superseded by 0038; decision 2's league sample at publication superseded by 0049 |
-| [0032](0032-analysis-engine.md) | Analysis: one program per game, run as WebAssembly in the page or natively by the local server | Accepted |
+| [0032](0032-analysis-engine.md) | Analysis: one program per game, run as WebAssembly in the page or natively by the local server | Accepted; decision 5 completed and decision 6 superseded by 0082 |
 | [0033](0033-no-daily-scheduled-session.md) | No daily scheduled session | Accepted; the usage line of decision 3 superseded by 0034; decision 1 superseded for the weekly league results pull request by 0051, and for the daily collection of CodinGame games by 0057 |
 | [0034](0034-no-usage-monitoring.md) | No usage monitoring | Accepted; decision 2 completed by 0071 |
 | [0035](0035-new-game-lifecycle.md) | A lifecycle for each new game | Accepted |
@@ -79,7 +79,8 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0077](0077-codingame-games-collected-by-hand.md) | CodinGame games are collected by hand, after each submission | Accepted |
 | [0078](0078-experiments-hold-sixteen-machines.md) | Experiments hold sixteen machines together | Accepted |
 | [0080](0080-fixed-size-runs-grow-with-the-free-machines.md) | A fixed-size run grows with the free machines | Accepted |
-| [0081](0081-one-game-screen-in-the-studio.md) | The studio has one game screen, and nobody chooses how long a bot thinks | Accepted |
+| [0081](0081-one-game-screen-in-the-studio.md) | The studio has one game screen, and nobody chooses how long a bot thinks | Accepted; decision 2's analysis board superseded and decision 3 completed by 0082 |
+| [0082](0082-no-analysis-board.md) | No analysis board: the analysis engine fills the evaluation bar | Accepted |
 
 ## Ultimate Tic-Tac-Toe (`uttt`)
 
