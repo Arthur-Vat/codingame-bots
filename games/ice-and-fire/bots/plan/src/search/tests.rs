@@ -9,6 +9,7 @@ fn plan(state: &State, searched: bool) -> Plan {
         first: None,
         own: searched.then(Vec::new),
         tried: (0, 0),
+        fresh: 0,
     }
 }
 

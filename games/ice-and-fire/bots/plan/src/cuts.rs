@@ -18,7 +18,7 @@ use ice_and_fire_tactics::cut::{cuts_and_gold, Cut};
 const SLOTS: usize = 1 << 11;
 /// The most cuts asked for. That many are kept whatever the number asked: the
 /// best 3 are the first 3 of the best 8.
-const MOST: usize = 8;
+const MOST: usize = 14;
 
 type Key = [[u64; 3]; 12];
 type Entry = (Key, [i64; 2], Vec<Cut>);
