@@ -109,6 +109,8 @@ struct Search<'a> {
     zone: Bits,
     /// The cells a level may enter but for the towers' protection.
     open: [Bits; 3],
+    /// The opponent's active cells there.
+    theirs: Bits,
     /// The opponent's towers.
     towers: Bits,
     max_len: usize,
@@ -140,7 +142,9 @@ impl Search<'_> {
             Some(cell) => Bits::around(cell),
         } & self.zone;
         let levels = usize::from(self.state.league().max_level());
-        for cell in options.and_not(mine.own).iter() {
+        // What the chain has already cut off brings nothing more.
+        let dead = self.theirs.and_not(theirs.active);
+        for cell in options.and_not(mine.own | dead).iter() {
             let blocked = guarded(theirs.active, self.towers & theirs.own, cell);
             let Some(index) =
                 (0..levels).find(|&index| self.open[index].test(cell) && (index == 2 || !blocked))
@@ -303,6 +307,7 @@ fn search(
         own: mine,
         zone: theirs | theirs.neighbours(),
         open: state.open_by_level(me),
+        theirs: start.lands[1].active,
         towers: state.towers(),
         max_len,
         budget,
