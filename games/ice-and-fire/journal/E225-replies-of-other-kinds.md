@@ -338,4 +338,8 @@ Four trainings of 3,000 steps from g1 or o2, on ten parts of run 51918889224, on
 
 (The first column is the difference of two measures against g1, each ± 0.0009.) **The small network gains most:** 4,000 steps from o2 with pairs take it from +0.0088 ± 0.0007 to +0.0040 ± 0.0008 of the mean of the two. That mean gains 0.0020 ± 0.0003 from it, and 0.0027 ± 0.0004 with twice the weight for the large network.
 
-Two bots play v053: **dbg**, both networks trained on pairs, and **dbh**, the same with the large one counting twice and margins a third wider. Five trainings on the 80 parts of both runs (`e225-pairs.txt`, run 51944530237) follow.
+**The dose.** Five of them from g1, on both sets of games together (77,497 starts on maps never seen), against the control: 15% of the positions at weight 6, -0.0019 ± 0.0004; 30% at 3, -0.0017 ± 0.0005; 30% at 1.5, -0.0014 ± 0.0004; 50% at 2, -0.0007 ± 0.0007; 50% at 10, +0.0007 ± 0.0010. A moderate dose helps, whichever it is; half of the positions is too many. All lose from turn 15 on.
+
+**What the search says of the two plans** can take the place of who won (`--scored SHARE`), for the small network: +0.0005 ± 0.0001 for a half, +0.0014 ± 0.0003 for the whole, against results alone. It helps from turn 10 on (-0.0013 ± 0.0005 at turns 10 to 14) and harms before, where most is decided. Dropped.
+
+Two bots play v053: **dbg**, both networks trained on pairs, and **dbh**, the same with the large one counting twice and margins a third wider. Five trainings on the 80 parts of both runs (`e225-pairs.txt`, run 51944530237) follow. At equal tries, dbg takes 0.8% more time than t2f and dbh 2.3%. They play in run 51945373028, 5,000 pairs each. A third, with the large one alone trained on pairs (run 51944631223), was stopped before its end to give them its machines.
