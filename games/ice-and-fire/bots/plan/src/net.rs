@@ -806,7 +806,7 @@ fn points(
             let seen = (seen.0, &globals(state, margins, reaches));
             sum += BESIDE * wide.output(&mut last.wide, changes, seen, (me, at));
             let near = NEAR.with(|net| net.output(&mut last.near, state, reaches, seen.1));
-            let mean = sum / (NETS as f32 + BESIDE) + near;
+            let mean = sum / (NETS as f32 + BESIDE) + CORRECTS * near;
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)
         })
@@ -841,6 +841,10 @@ const UNSURE: f32 = 2.6;
 
 /// How much the wide network counts in the mean, where the others count 1.
 const BESIDE: f32 = 2.0;
+
+/// How much of what the correction ([`near`]) says is added to the mean. At 1,
+/// as it was trained, it gains nothing in games (E226).
+const CORRECTS: f32 = 2.0 / 3.0;
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
