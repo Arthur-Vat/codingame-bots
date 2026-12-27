@@ -1021,7 +1021,7 @@ impl Search {
             }
             plan.own = Some(own);
             let now = self.final_score(plan, memory);
-            if now < score - knob!("deeper") {
+            if now < score - DEEPER {
                 return true;
             }
         }
@@ -1083,7 +1083,7 @@ impl Search {
         }
         remember(&own[had..], memory);
         plan.own = Some(own);
-        self.final_score(plan, memory) < score - knob!("deeper")
+        self.final_score(plan, memory) < score - DEEPER
     }
 
     /// E220: the best of `plans` against `memory` without one of its commands,
@@ -1325,9 +1325,12 @@ impl Search {
         let mut best = (f64::MIN, today);
         for (index, _, said) in games {
             let scores = [scores[index].unwrap_or(0), said[0], said[1]];
-            let value = (scores.into_iter().zip(PLAY_WEIGHTS))
-                .map(|(score, weight)| weight * chance(score))
-                .sum();
+            let temp = knob!("play_temp") as f64;
+            let [own, theirs, ours] = scores.map(|s| 1.0 / (1.0 + (-s as f64 / temp).exp()));
+            let mean = PLAY_WEIGHTS[1] * theirs + PLAY_WEIGHTS[2] * ours;
+            let least = (PLAY_WEIGHTS[1] + PLAY_WEIGHTS[2]) * theirs.min(ours);
+            let least_share = [0.0, 1.0, 0.5][knob!("play_min") as usize];
+            let value = PLAY_WEIGHTS[0] * own + (1.0 - least_share) * mean + least_share * least;
             if value > best.0 {
                 best = (value, index);
             }
@@ -1371,13 +1374,17 @@ fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize) -> Vec<usize> 
         .filter(|&index| index != today && scores[index].is_some() && plans[index].own.is_some())
         .collect();
     order.sort_by_key(|&index| std::cmp::Reverse(scores[index]));
-    let mut ends = Vec::new();
+    let mut ends: Vec<usize> = Vec::new();
     std::iter::once(today)
         .chain(order)
         .filter(|&index| {
-            let end = eval_words(&plans[index].end, 0);
-            let new = !ends.contains(&end);
-            ends.push(end);
+            let least = knob!("play_apart").max(1) as u32;
+            let new = ends
+                .iter()
+                .all(|&other| apart(&plans[index].end, &plans[other].end) >= least);
+            if new {
+                ends.push(index);
+            }
             new
         })
         .take(PLAYED)

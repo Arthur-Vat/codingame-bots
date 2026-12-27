@@ -305,7 +305,8 @@ pub const STUCK_CAP: i64 = 2;
 /// What the level 1 units of `seat` on its active cells cost it for standing
 /// away from a cell they could take (E121), by the switches above.
 pub(crate) fn stuck(state: &State, seat: usize) -> i64 {
-    stuck_with(state, seat, (STUCK_STEP, STUCK_FROM, STUCK_CAP))
+    let from = crate::knob!("stuck_from") as u32;
+    stuck_with(state, seat, (STUCK_STEP, from, STUCK_CAP))
 }
 
 /// [`stuck`] with the switches `(step, from, cap)`: from game turn
