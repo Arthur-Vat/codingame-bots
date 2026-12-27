@@ -393,4 +393,8 @@ Counting less of the correction on turns 7 to 12 is worth more here (+17 ± 10) 
 
 **Next** (run 52108960479, branch `claude/ice-and-fire-e226-weights`, commit d503709, seed 4435, 33 shards), around `a`, which it plays at its default settings (the same 200 choices of the speed bank): the weight of the correction and of the formula in seven phases, that of the large network and the credit for removed units in three.
 
+**Result: every weight is at its best.** 126,466 games, each value ± 3.3 Elo: none of the 40 other values gains more than +1.7, and most lose, by up to 5.9. So `a` stays as it is, and the weights are not studied again until a network changes.
+
+**The small network and its correction alone, tested again** (run 52117438741, commit fe633b3, seed 4436, 21 shards). Without the large network, that pair foresaw results better than v054's two and lost 37 to 48 Elo, but its correction counted 1, which costs the other corrections 38. It now plays `a` at 0.4 to 0.95 up to turn 6, 0.25 to 0.65 up to turn 12 and 0.35 to 0.85 after, with the formula at 25 or 45% after turn 8; a try takes some 27% less time than `a`'s on the speed bank. The same study leaves `a`'s correction out when the last one, faded, already puts the score out of the bounds. Four longer trainings of that pair's correction run beside it (run 52117350081, `near4.txt`: 16, 24 and 32 units, 150 minutes, where the one played had 22).
+
 **What the correction can see** (run 52105747090, branch `claude/ice-and-fire-e226-conv`, commit a1c2cc0): five trainings, judged by the loss on the positions kept aside before any game: cells within two steps (13), the 5 by 5 around (25), the sums of our half of the map apart from the other's, two steps and halves together, and today's shape again.
