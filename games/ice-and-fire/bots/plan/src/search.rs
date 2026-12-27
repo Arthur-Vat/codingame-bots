@@ -566,7 +566,7 @@ impl Search {
             let index = order[at];
             let reply = &memory[index];
             if let (Some((cur, known)), true) = (from, at > 0) {
-                if known[index] > worst.saturating_add(inner(FAR, knob!("s_far"))) {
+                if known[index] > worst.saturating_add(inner(knob!("m_far"), knob!("s_far"))) {
                     let changed = *changed.get_or_insert_with(|| self.changed(cur, end));
                     if (changed & reply.near).is_empty() {
                         values[index] = known[index];
@@ -673,7 +673,7 @@ impl Search {
             if !lazy
                 && old
                     < if self.opponent {
-                        HOPELESS.1
+                        -knob!("m_hopeless")
                     } else {
                         HOPELESS.0
                     }
@@ -864,7 +864,9 @@ impl Search {
                     if next.iter().any(|other| other.mark == mark) {
                         continue;
                     }
-                    let least = next.get(BEAM.1 - 1).map_or(best.score, |last| last.score);
+                    let least = next
+                        .get(knob!("m_width") as usize - 1)
+                        .map_or(best.score, |last| last.score);
                     let from = Some((&node.end, node.values.as_slice()));
                     let score = self.score(&end, memory, least, from);
                     if score <= least {
@@ -882,7 +884,7 @@ impl Search {
                         values,
                     };
                     next.insert(at, made);
-                    next.truncate(BEAM.1);
+                    next.truncate(knob!("m_width") as usize);
                 }
             }
             if let Some(top) = next.first() {
@@ -1994,7 +1996,7 @@ fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
     }
     // Stable: the older reply stays first on a tie.
     memory.sort_by_key(|reply| reply.damage);
-    memory.truncate(MEMORY_CAP);
+    memory.truncate(knob!("m_memory") as usize);
     memory.iter().map(|r| &r.commands).ne(&before)
 }
 
@@ -2098,14 +2100,15 @@ fn think_so(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             }
         }
         // E225: some climbs attack the best plan instead.
-        let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
+        let attack =
+            play && thought.climbs % knob!("m_attack") as usize == knob!("m_attack") as usize - 1;
         let beam = play && thought.climbs == BEAM.0;
         let mend = if beam {
             Some(search.beam(state, Vec::new(), None, &memory))
         } else if play
             && !attack
-            && thought.climbs >= MEND_EVERY
-            && thought.climbs % MEND_EVERY == MEND_EVERY - 1
+            && thought.climbs >= knob!("m_mend") as usize
+            && thought.climbs % knob!("m_mend") as usize == knob!("m_mend") as usize - 1
         {
             search.mended(state, &plans, &memory, &mut place)
         } else {
@@ -2157,7 +2160,7 @@ fn think_so(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         // E200: a plan already below the best searched one by the margin
         // keeps its replies unsearched.
         let weak = incumbent.is_some_and(|top: i64| {
-            let bound = top.saturating_sub(inner(SKIP_WEAK, knob!("s_weak")));
+            let bound = top.saturating_sub(inner(knob!("m_weak"), knob!("s_weak")));
             !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
         });
         if !stop && !same && !weak {
@@ -2245,7 +2248,13 @@ fn think_so(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     // E152: a near tie is broken by the mean of the plans' worst replies.
     if let Some((top, index)) = best {
         if !late() {
-            if let Some(other) = search.near_tie(&plans, &scores, &memory, (top, index), NEAR_TIE) {
+            if let Some(other) = search.near_tie(
+                &plans,
+                &scores,
+                &memory,
+                (top, index),
+                (knob!("m_tie"), NEAR_TIE.1),
+            ) {
                 best = Some((scores[other].unwrap_or(i64::MIN), other));
             }
         }
