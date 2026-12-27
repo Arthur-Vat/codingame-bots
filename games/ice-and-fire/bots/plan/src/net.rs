@@ -348,11 +348,14 @@ impl<const H: usize, const V: usize, const D: usize> Last<H, V, D> {
 struct Lasts {
     wide: Last<WIDE, { VIEWS[0] }, { KEPT[0] }>,
     others: [Last<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS],
-    near: near::Seen,
+    near: near::Seen<32>,
+    alone: near::Seen<16>,
     /// The mean of all the networks' outputs less that of the first one, the
     /// first two, and so on, when all were last asked: they change little
     /// between two leaves of the same reply.
     gaps: [f32; NETS],
+    /// The same with the correction beside the first one.
+    corrected: f32,
 }
 
 impl Lasts {
@@ -360,7 +363,9 @@ impl Lasts {
         wide: Last::NONE,
         others: [Last::NONE; NETS],
         near: near::Seen::NONE,
+        alone: near::Seen::NONE,
         gaps: [0.0; NETS],
+        corrected: 0.0,
     };
 }
 
@@ -410,7 +415,8 @@ impl Known {
 }
 
 thread_local! {
-    static NEAR: [near::Near; 3] = [0, 1, 2].map(near::Near::new);
+    static NEAR: [near::Near<32>; 2] = [0, 1].map(near::Near::new);
+    static ALONE: near::Near<16> = near::Near::new(2);
     static NET: (Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
         let mut reader = packed();
         (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
@@ -427,6 +433,7 @@ thread_local! {
 pub fn load() {
     NET.with(|_| ());
     NEAR.with(|_| ());
+    ALONE.with(|_| ());
 }
 
 /// Forgets the scores and the gaps of the turns before, so that a turn's
@@ -788,36 +795,69 @@ fn points(
         let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
         let changes = &mut *changes.borrow_mut();
         NET.with(|(wide, nets)| {
-            let mut sum = 0.0;
-            // The mean of the networks asked so far, after each.
-            let mut means = [0.0; NETS];
-            for (index, net) in nets.iter().enumerate() {
-                sum += net.output(&mut last.others[index], changes, seen, (me, at));
-                means[index] = sum / (index + 1) as f32;
-                let (share, sure) = trust(last, seen.0, index, state.game_turn() as f32);
-                let guess = points(means[index] + last.gaps[index] * share);
+            let near = crate::knob!("near") as usize;
+            // Which correction, and what it counts beside the mean of the networks.
+            let (which, weight) = [
+                (0, 0.0),
+                (0, 2.0 / 3.0),
+                (1, 1.0),
+                (1, 0.5),
+                (1, 2.0 / 3.0),
+                (2, 1.0),
+            ][near];
+            let correction = |last: &mut near::Seen<32>, alone: &mut near::Seen<16>| {
+                if near == 0 {
+                    return 0.0;
+                }
+                let numbers = &globals(state, margins, reaches);
+                if near == 5 {
+                    return ALONE.with(|net| net.output(alone, state, reaches, numbers));
+                }
+                weight * NEAR.with(|nets| nets[which].output(last, state, reaches, numbers))
+            };
+            let sum = nets[0].output(&mut last.others[0], changes, seen, (me, at));
+            // 0: the correction is asked with the wide network; 1: with the first
+            // one; 2: between both, when the first is within a wider margin.
+            let order = crate::knob!("order");
+            let (share, sure) = trust(last, seen.0, 0, state.game_turn() as f32);
+            if order != 1 {
+                let guess = points(sum + last.gaps[0] * share);
+                let sure = if order == 2 {
+                    sure * crate::knob!("wider") / 10
+                } else {
+                    sure
+                };
                 if enough(guess, sure) {
                     return (guess, false);
                 }
             }
-            let seen = (seen.0, &globals(state, margins, reaches));
-            let near = crate::knob!("near");
-            if near == 5 {
-                // The small network and its own correction, without the wide one.
-                sum += NEAR.with(|nets| nets[2].output(&mut last.near, state, reaches, seen.1));
+            let early = order != 0;
+            let mut guessed = sum;
+            if early {
+                guessed += correction(&mut last.near, &mut last.alone);
+                if near == 5 && order == 1 {
+                    return (points(guessed), true);
+                }
+                let guess = points(guessed + last.corrected * share);
+                if near != 5 && enough(guess, sure) {
+                    return (guess, false);
+                }
+            }
+            let near_says = if early {
+                guessed - sum
+            } else {
+                correction(&mut last.near, &mut last.alone)
+            };
+            let mean = if near == 5 {
                 last.wide.planes = *seen.0;
-                last.gaps = means.map(|part| sum - part);
-                return (points(sum), true);
-            }
-            sum += BESIDE * wide.output(&mut last.wide, changes, seen, (me, at));
-            if near != 0 {
-                // 1: the short training at 2; 2, 3 and 4: the longer at 3, 1.5 and 2.
-                let (which, weight) = [(0, 2.0), (1, 3.0), (1, 1.5), (1, 2.0)][near as usize - 1];
-                sum += weight
-                    * NEAR.with(|nets| nets[which].output(&mut last.near, state, reaches, seen.1));
-            }
-            let mean = sum / (NETS as f32 + BESIDE);
-            last.gaps = means.map(|part| mean - part);
+                sum
+            } else {
+                let seen = (seen.0, &globals(state, margins, reaches));
+                (sum + BESIDE * wide.output(&mut last.wide, changes, seen, (me, at)))
+                    / (NETS as f32 + BESIDE)
+            } + near_says;
+            last.gaps = [mean - sum];
+            last.corrected = mean - guessed;
             (points(mean), true)
         })
     };

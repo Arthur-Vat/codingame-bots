@@ -12,7 +12,7 @@ mod weights;
 use cg_pack::{in_alphabet, BASE};
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 
-use weights::{HEAD, SCALES, UNITS, WEIGHTS};
+use weights::{HEAD, SCALES, WEIGHTS};
 
 /// The bitboards it reads.
 const PLANES: usize = 20;
@@ -28,18 +28,18 @@ const COARSE: f32 = 8.0;
 /// A cell's units.
 #[derive(Clone, Copy)]
 #[repr(align(16))]
-struct Row([i16; UNITS]);
+struct Row<const U: usize>([i16; U]);
 
 /// The weights, decoded.
-pub struct Near {
+pub struct Near<const U: usize> {
     /// What a cell of each [`kind`] adds to the 9 around it.
-    kinds: Vec<[Row; 9]>,
+    kinds: Vec<[Row<U>; 9]>,
     /// The same of a cell of the map, a mine spot and either HQ.
-    fixed: [[Row; 9]; 4],
+    fixed: [[Row<U>; 9]; 4],
     /// The units of each cell of an empty map.
-    empty: Vec<Row>,
+    empty: Vec<Row<U>>,
     /// Each second unit's weights, in steps of its own.
-    head: Vec<([[i16; UNITS]; AREAS], f32)>,
+    head: Vec<([[i16; U]; AREAS], f32)>,
     numbers: [[f32; HEAD]; NUMBERS],
     base: [f32; HEAD],
     out: [f32; HEAD],
@@ -49,24 +49,24 @@ pub struct Near {
 
 /// The sums of a position seen before.
 #[derive(Clone)]
-pub struct Seen {
+pub struct Seen<const U: usize> {
     planes: [Bits; PLANES],
     areas: [Bits; AREAS],
     kinds: [u8; CELLS],
-    units: Vec<Row>,
+    units: Vec<Row<U>>,
     /// The map's cells around each, itself too, with their places in the kernel.
-    around: Vec<Vec<(u8, u8)>>,
-    sums: [[i16; UNITS]; AREAS],
+    around: Vec<([(u8, u8); 9], u8)>,
+    sums: [[i16; U]; AREAS],
 }
 
-impl Seen {
-    pub const NONE: Seen = Seen {
+impl<const U: usize> Seen<U> {
+    pub const NONE: Seen<U> = Seen {
         planes: [Bits::EMPTY; PLANES],
         areas: [Bits::EMPTY; AREAS],
         kinds: [0; CELLS],
         units: Vec::new(),
         around: Vec::new(),
-        sums: [[0; UNITS]; AREAS],
+        sums: [[0; U]; AREAS],
     };
 }
 
@@ -112,8 +112,8 @@ fn on(kind: usize) -> Vec<usize> {
 
 /// A cell's units as the areas sum them, in steps of [`COARSE`].
 #[inline(always)]
-fn coarse(units: &Row) -> [i16; UNITS] {
-    let mut out = [0; UNITS];
+fn coarse<const U: usize>(units: &Row<U>) -> [i16; U] {
+    let mut out = [0; U];
     for (out, unit) in out.iter_mut().zip(&units.0) {
         *out = ((*unit).max(0) + 4) >> 3;
     }
@@ -121,8 +121,8 @@ fn coarse(units: &Row) -> [i16; UNITS] {
 }
 
 /// The sum of the products.
-#[inline(always)]
-fn dot(a: &[i16; UNITS], b: &[i16; UNITS]) -> i32 {
+#[inline(never)]
+fn dot(a: &[i16], b: &[i16]) -> i32 {
     a.iter()
         .zip(b)
         .map(|(a, b)| i32::from(*a) * i32::from(*b))
@@ -160,14 +160,14 @@ fn planes(state: &State, [rx, ry]: [Bits; 2]) -> [Bits; PLANES] {
     ]
 }
 
-impl Near {
+impl<const U: usize> Near<U> {
     /// The one trained for a short time, the longer one, or that of the small network.
-    pub fn new(which: usize) -> Near {
-        let (weights, scales) = [
-            (WEIGHTS, &SCALES),
-            (longer::WEIGHTS, &longer::SCALES),
-            (alone::WEIGHTS, &alone::SCALES),
-        ][which];
+    pub fn new(which: usize) -> Near<U> {
+        let (weights, scales): (&str, &[f32]) = match which {
+            0 => (WEIGHTS, &SCALES),
+            1 => (longer::WEIGHTS, &longer::SCALES),
+            _ => (alone::WEIGHTS, &alone::SCALES),
+        };
         let alphabet: Vec<u32> = (0..0x10000).filter(|&c| in_alphabet(c)).collect();
         let digits: Vec<u32> = weights
             .chars()
@@ -190,8 +190,8 @@ impl Near {
                 })
                 .collect()
         };
-        let first = read(UNITS, 9 * PLANES + 6);
-        let head = read(HEAD, AREAS * UNITS + NUMBERS + 1);
+        let first = read(U, 9 * PLANES + 6);
+        let head = read(HEAD, AREAS * U + NUMBERS + 1);
         let out = read(1, HEAD);
         let turns = read(2, 41);
         let row = |of: &dyn Fn(&[f32]) -> f32| {
@@ -229,19 +229,19 @@ impl Near {
                 .collect(),
             head: (0..HEAD)
                 .map(|i| {
-                    let weights = &head[i][..AREAS * UNITS];
+                    let weights = &head[i][..AREAS * U];
                     let largest = weights.iter().fold(1e-6f32, |most, w| most.max(w.abs()));
                     let step = largest / 1000.0;
                     let of = |area: usize| {
                         std::array::from_fn(|unit: usize| {
-                            (weights[area * UNITS + unit] / step).round() as i16
+                            (weights[area * U + unit] / step).round() as i16
                         })
                     };
                     (std::array::from_fn(of), step * COARSE / (24.0 * ONE))
                 })
                 .collect(),
-            numbers: std::array::from_fn(|k| std::array::from_fn(|i| head[i][AREAS * UNITS + k])),
-            base: std::array::from_fn(|i| head[i][AREAS * UNITS + NUMBERS]),
+            numbers: std::array::from_fn(|k| std::array::from_fn(|i| head[i][AREAS * U + k])),
+            base: std::array::from_fn(|i| head[i][AREAS * U + NUMBERS]),
             out: std::array::from_fn(|i| out[0][i]),
             turns: (0..41).map(|t| [turns[0][t], turns[1][t]]).collect(),
         }
@@ -251,7 +251,7 @@ impl Near {
     /// those of the wide network ([`super::globals`]).
     pub fn output(
         &self,
-        seen: &mut Seen,
+        seen: &mut Seen<U>,
         state: &State,
         reaches: [Bits; 2],
         numbers: &[i64; super::GLOBALS],
@@ -269,23 +269,28 @@ impl Near {
             seen.around = (0..CELLS)
                 .map(|cell| {
                     let (y, x) = (cell / SIZE, cell % SIZE);
-                    (0..9)
-                        .filter_map(|k| {
-                            // The kernel's cell `k` is where the bit is, from the unit's.
-                            let at = if turned == 0 { 8 - k } else { k };
-                            let (y, x) = (y + at / 3, x + at % 3);
-                            if y == 0 || x == 0 || y > SIZE || x > SIZE {
-                                return None;
-                            }
-                            let to = (y - 1) * SIZE + x - 1;
-                            valid.test(to).then_some((to as u8, k as u8))
-                        })
-                        .collect()
+                    let mut all = [(0, 0); 9];
+                    let mut count = 0;
+                    for k in 0..9 {
+                        // The kernel's cell `k` is where the bit is, from the unit's.
+                        let at = if turned == 0 { 8 - k } else { k };
+                        let (y, x) = (y + at / 3, x + at % 3);
+                        if y == 0 || x == 0 || y > SIZE || x > SIZE {
+                            continue;
+                        }
+                        let to = (y - 1) * SIZE + x - 1;
+                        if valid.test(to) {
+                            all[count] = (to as u8, k as u8);
+                            count += 1;
+                        }
+                    }
+                    (all, count as u8)
                 })
                 .collect();
             for (plane, rows) in FIXED.iter().zip(&self.fixed) {
                 for cell in new[*plane].iter() {
-                    for &(to, k) in &seen.around[cell] {
+                    let (all, count) = &seen.around[cell];
+                    for &(to, k) in &all[..usize::from(*count)] {
                         let units = &mut seen.units[usize::from(to)].0;
                         for (unit, weight) in units.iter_mut().zip(&rows[usize::from(k)].0) {
                             *unit += *weight;
@@ -320,14 +325,13 @@ impl Near {
             if old == kind {
                 continue;
             }
-            for &(to, k) in &seen.around[cell] {
+            let (all, count) = &seen.around[cell];
+            for &(to, k) in &all[..usize::from(*count)] {
                 let (gone, come) = (&gone[usize::from(k)].0, &come[usize::from(k)].0);
                 let row = &mut seen.units[usize::from(to)].0;
-                let mut units = *row;
-                for ((unit, gone), come) in units.iter_mut().zip(gone).zip(come) {
-                    *unit = unit.wrapping_sub(*gone).wrapping_add(*come);
-                }
-                *row = units;
+                let units = *row;
+                *row =
+                    std::array::from_fn(|i| units[i].wrapping_sub(gone[i]).wrapping_add(come[i]));
             }
         }
         for (area, sums) in areas.iter().zip(&mut seen.sums) {
@@ -341,10 +345,7 @@ impl Near {
         (seen.planes, seen.areas) = (new, areas);
         let mut units = self.base;
         for (unit, (weights, step)) in units.iter_mut().zip(&self.head) {
-            let mut total = 0i32;
-            for (sums, weights) in seen.sums.iter().zip(weights) {
-                total += dot(sums, weights);
-            }
+            let total = dot(seen.sums.as_flattened(), weights.as_flattened());
             *unit += total as f32 * step;
         }
         let of = |k: usize, low: i64, high: i64, per: f32| numbers[k].clamp(low, high) as f32 / per;
