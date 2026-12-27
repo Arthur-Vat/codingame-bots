@@ -358,7 +358,7 @@ The third idea taken from other engines, checked on 359,230 positions of turns 4
 
 The scores are as right for each kind of position as for the others: dropped.
 
-**Smaller corrections** (run 52079040082): 16 units a cell and 16 or 32 after, 24 and 16, 32 and 32, 150 minutes each: 0.4389, 0.4392, 0.4388 and 0.4383 on the positions kept aside, against 0.4373 for the one in the bot and 0.4468 without. None takes its place.
+**Smaller corrections** (run 52079040082): 16 units a cell and 16 or 32 after, 24 and 16, 32 and 32, 150 minutes each: 0.4389, 0.4392, 0.4388 and 0.4383 on the positions kept aside, against 0.4373 for the one in the bot (110 minutes) and 0.4468 without. None takes its place. The bot's shape trained for 240 minutes: 0.4372, so more training brings nothing either.
 
 ## The correction confirmed, and what it counts by phase
 
