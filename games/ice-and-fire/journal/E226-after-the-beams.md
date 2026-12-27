@@ -383,4 +383,14 @@ Run 52099417523 (commit 64d1f2b, seed 4434): 109,881 games between settings draw
 
 **Screened over v054** (run 52106382722, 4,000 pairs each; branch `claude/ice-and-fire-e226-bot`): `n`, the correction at 2/3 (52b7cd0); `a`, at 0.67, 0.4 and 0.6 by phase (4122b43); `b`, `a` with 35% of the formula after turn 8 and the large network counting 1.6 (75b87c7), values between those tried, each within the noise alone.
 
+| Bot | Elo over v054, 4,000 pairs |
+|---|---|
+| `n` | +21.6 [+14.2, +29.0] |
+| `a` | **+39.0 [+31.6, +46.4]** |
+| `b` | +37.5 [+30.1, +44.9] |
+
+Counting less of the correction on turns 7 to 12 is worth more here (+17 ± 10) than in the study (+5 ± 4); being the best of three, `a` may owe part of it to luck. The two changes of `b` add nothing.
+
+**Next** (run 52108960479, branch `claude/ice-and-fire-e226-weights`, commit d503709, seed 4435, 33 shards), around `a`, which it plays at its default settings (the same 200 choices of the speed bank): the weight of the correction and of the formula in seven phases, that of the large network and the credit for removed units in three.
+
 **What the correction can see** (run 52105747090, branch `claude/ice-and-fire-e226-conv`, commit a1c2cc0): five trainings, judged by the loss on the positions kept aside before any game: cells within two steps (13), the 5 by 5 around (25), the sums of our half of the map apart from the other's, two steps and halves together, and today's shape again.
