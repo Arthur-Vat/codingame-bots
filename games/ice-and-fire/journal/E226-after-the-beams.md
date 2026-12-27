@@ -327,3 +327,19 @@ Measured on 165 games of the bot against itself (branch `claude/ice-and-fire-e22
 | A cut and a tower beside it | 90 | +0.6 ± 0.1 | 2.0% |
 
 A cut has a free cell of ours beside it, and 15 gold left for the tower, in 41% of the turns; with the tower, the plan beats both the plan played and the cut alone by 0.2 points on average. **Neither kind finds as much as today's mends for the same tries: both dropped, with no game played.** That mends still add points does not mean more of them would win games: more tries once out of ideas gave nothing (study 5, E225).
+
+## The last weights of the networks, moved by games
+
+Run 52094231123 (branch `claude/ice-and-fire-e226-weights`, commit 42a1169, seed 4433): 87,275 games between settings drawn at random, equal time. Each of the 22 output weights of the two networks at 75% or 125% of its value, and the correction in four ways:
+
+| Correction, and what it counts beside the mean | Elo over the first training at 2/3 |
+|---|---|
+| None | -10.9 ± 4.6 |
+| First training, 1 | -27.3 ± 4.6 |
+| Longer training, 2/3 | **+9.8 ± 4.6** |
+
+**The better correction does play better, once it counts 2/3:** about +21 over none. It had lost at 1, which costs the first one 38 Elo too: this explains most of what the section above left open.
+
+The weights, Elo from 75% to 125%, each ± 3.3. Large network: +3.7, -0.4, +0.2, -2.8, -0.2, +5.5, +1.2, +4.6. Small one: -5.0, -1.3, +1.0, -1.7, +2.6, +3.9, +4.1, +1.3, +0.4, +1.6, +2.1, +1.8, -0.7, -1.7. Together they differ from 0 by more than chance (chi-squared 56 for 22 weights, expected 22 ± 7), but for each alone some 40% of its square is noise.
+
+**Next, on new games** (run 52099417523, commit 64d1f2b, seed 4434, 28 shards): the weights moved together along these numbers, by three lengths; the three corrections again; what the correction counts, by phase of the game; and the settings that may have moved with it (the formula's share, the large network's, the margin of the first network's guesses).
