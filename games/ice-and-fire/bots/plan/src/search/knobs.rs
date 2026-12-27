@@ -15,14 +15,14 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 56] = [
-    ("played", &[3]),
+pub const ALL: [(&str, &[i64]); 62] = [
+    ("played", &[3, 4, 5]),
     ("time", &[100]),
     ("near", &[4]),
     ("unsure", &[26]),
     ("play_min", &[0]),
     ("play_temp", &[80]),
-    ("play_apart", &[0]),
+    ("play_apart", &[0, 5]),
     ("stuck_from", &[7]),
     ("p_share", &[5]),
     ("p_first", &[0]),
@@ -60,18 +60,24 @@ pub const ALL: [(&str, &[i64]); 56] = [
     ("stage", &[0]),
     ("more", &[0]),
     ("split", &[50]),
-    ("inner", &[60, 35, 85]),
-    ("back", &[0]),
+    ("inner", &[60]),
     ("rounds", &[2]),
     ("clip", &[0]),
-    ("cross", &[0, 1, 2]),
-    ("share", &[32, 26, 38]),
-    ("s_far", &[30, 15, 60]),
-    ("s_climbs", &[2, 1]),
-    ("s_rcuts", &[2, 1]),
-    ("s_macro", &[8, 4]),
-    ("s_root", &[14, 7]),
-    ("s_weak", &[15, 5, 30]),
+    ("cross", &[2]),
+    ("share", &[32, 40]),
+    ("s_far", &[30]),
+    ("s_climbs", &[2]),
+    ("s_rcuts", &[2]),
+    ("s_macro", &[8]),
+    ("s_root", &[14]),
+    ("s_weak", &[15]),
+    ("xside", &[0, 1, 2]),
+    ("pass", &[1, 2]),
+    ("keep", &[0, 1]),
+    ("swap", &[0, 1]),
+    ("w_own", &[75, 45, 120]),
+    ("w_theirs", &[70]),
+    ("w_ours", &[30, 15, 50]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
