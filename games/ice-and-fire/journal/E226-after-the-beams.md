@@ -519,3 +519,15 @@ Run 52132344586: 86,370 games between settings drawn at random, equal time.
 **A search of a short game can start from what the one before found one turn down:** the opponent's search remembers our replies to it, and ours starts from the best of them. With the same tries, our answers are better by 8.2 ± 5.9, 11.0 ± 7.1 and 7.1 ± 7.5 points in the three games, for 2% more work. It plays next.
 
 **Four of the correction's 16 second units say nothing** (outputs of at most 0.01): without them, the same 201 answers, 288 characters less and 0.4% less work.
+
+**The opponent answers again once our answers are known: +7.0 ± 4.1** (run 52157099714, 83,686 games, seed 4442):
+
+| Setting | Bot | Tried | Elo over it |
+|---|---|---|---|
+| The opponent's answer chosen again, against our answers too | no | yes; and our score after another answer is the opponent's | **+7.0**, +4.0 (± 4.1) |
+| Weight of the opponent's search | 0.7 | 0.45, 1 | +0.8, -2.1 (± 4.1) |
+| Weight of ours | 0.3 | 0.15, 0.5 | -0.8, +2.6 (± 4.1) |
+| Climbs that look for a reply, within the short games | 2 | 3 | -1.9 ± 3.3 |
+| Cuts offered to a reply there | 2 | 3 | -1.4 ± 3.3 |
+
+The best of eight, so it plays again on new games, with a third way: the game goes on from the new answer, our best known answer to it tried against all replies known. On the speed bank 62 games are answered otherwise; our score after them is lower in 45 and higher in 17: the line that was scored before flattered the plan. Less than 1% more work.
