@@ -192,11 +192,34 @@ pub struct Thought {
 #[derive(Clone)]
 struct Reply {
     commands: Vec<Command>,
+    /// E226: our answer to them and the opponent's next turn, or nothing: what
+    /// the plan is worth is then read after all three.
+    then: Vec<Vec<Command>>,
     /// The [`key`] of its commands.
     hash: u64,
     damage: i64,
     /// The cells it enters or builds on, and those next to them.
     near: Bits,
+}
+
+impl Reply {
+    /// Where it leads from `turn` ([`after_turn`] of a plan).
+    fn after(&self, turn: &State) -> State {
+        let mut next = then_reply(turn, &self.commands);
+        for commands in &self.then {
+            next.apply_and_end_turn(commands);
+        }
+        next
+    }
+
+    /// The points taken off a score read further, where the network says more.
+    fn off(&self) -> i64 {
+        if self.then.is_empty() {
+            0
+        } else {
+            knob!("long_off")
+        }
+    }
 }
 
 /// Where a search starts, and what it leaves to the next: a plan, and the
@@ -558,8 +581,15 @@ impl Search {
             let (value, _) = known.unwrap_or_else(|| {
                 net::follow(index);
                 let turn = turn.get_or_insert_with(|| after_turn(end));
-                let after = then_reply(turn, &reply.commands);
-                let score = net::score_between(&after, self.me, bound, worst);
+                let after = reply.after(turn);
+                let off = reply.off();
+                let (value, whole) = net::score_between(
+                    &after,
+                    self.me,
+                    bound.saturating_add(off),
+                    worst.saturating_add(off),
+                );
+                let score = (value - off, whole);
                 RATINGS.with(|ratings| ratings.borrow_mut().set(key, score));
                 score
             });
@@ -918,6 +948,7 @@ impl Search {
         let turn = after_turn(end);
         let known = memory
             .iter()
+            .filter(|reply| reply.then.is_empty())
             .min_by_key(|reply| self.value(&then_reply(&turn, &reply.commands)));
         self.replies(&turn, known.map(|reply| reply.commands.as_slice()))
             .into_iter()
@@ -942,6 +973,7 @@ impl Search {
             }
         }
         Reply {
+            then: Vec::new(),
             near: near | near.neighbours(),
             hash: key(&commands),
             commands,
@@ -991,6 +1023,7 @@ impl Search {
             } else {
                 let turn = after_turn(&plan.end);
                 let worst = (memory.iter().chain(&own))
+                    .filter(|reply| reply.then.is_empty())
                     .min_by_key(|reply| self.value(&then_reply(&turn, &reply.commands)));
                 let (hash, commands) =
                     worst.map_or((0, &[][..]), |reply| (reply.hash, &reply.commands[..]));
@@ -1077,6 +1110,9 @@ impl Search {
         }
         let mut own = plan.own.take().unwrap_or_default();
         let had = own.len();
+        if knob!("long") != 0 {
+            own.extend(self.further(&turn, &found, share, limit.max_evals));
+        }
         own.push(self.reply(&turn, found));
         for other in start.others {
             own.push(self.reply(&turn, other));
@@ -1084,6 +1120,49 @@ impl Search {
         remember(&own[had..], memory);
         plan.own = Some(own);
         self.final_score(plan, memory) < score - DEEPER
+    }
+
+    /// E226: the reply `found`, our best answer to it by a search of ours for
+    /// `share` of time, and the opponent's worst reply to that, as one.
+    fn further(
+        &self,
+        turn: &State,
+        found: &[Command],
+        share: Option<Duration>,
+        max_evals: u64,
+    ) -> Option<Reply> {
+        let ours = then_reply(turn, found);
+        if ours.outcome().is_some() {
+            return None;
+        }
+        let now = Instant::now();
+        let limit = Limit {
+            soft: share.map(|share| now + share.mul_f64(0.6)),
+            hard: share.map(|share| now + share),
+            max_evals,
+        };
+        let mut start = Start::default();
+        let answer = think_in(&ours, limit, &mut start, None).commands;
+        let theirs = then_reply(&ours, &answer);
+        if theirs.outcome().is_some() {
+            return None;
+        }
+        let next = start
+            .memory
+            .iter()
+            .min_by_key(|reply| self.value(&then_reply(&theirs, &reply.commands)))?;
+        let then = vec![answer, next.commands.clone()];
+        let hash = then.iter().fold(key(found), |hash, commands| {
+            hash.rotate_left(17) ^ key(commands)
+        });
+        Some(Reply {
+            commands: found.to_vec(),
+            then,
+            hash,
+            // Always kept, and looked at whatever an action changes.
+            damage: -WIN,
+            near: turn.map().valid,
+        })
     }
 
     /// E220: the best of `plans` against `memory` without one of its commands,
@@ -1217,7 +1296,7 @@ impl Search {
             let mut values: Vec<i64> = memory
                 .iter()
                 .chain(own)
-                .map(|reply| self.value(&after_reply(&plan.end, &reply.commands)))
+                .map(|reply| self.value(&reply.after(&after_turn(&plan.end))) - reply.off())
                 .collect();
             if values.is_empty() {
                 return self.value(&plan.end).saturating_add(credit);
@@ -1432,7 +1511,10 @@ fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize) -> Vec<usize> 
 fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
     let before: Vec<_> = memory.iter().map(|r| r.commands.clone()).collect();
     for reply in found {
-        if memory.iter().any(|r| r.commands == reply.commands) {
+        if memory
+            .iter()
+            .any(|r| r.commands == reply.commands && r.then == reply.then)
+        {
             continue;
         }
         memory.push(reply.clone());
