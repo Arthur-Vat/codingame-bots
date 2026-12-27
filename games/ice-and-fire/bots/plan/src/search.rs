@@ -1215,9 +1215,42 @@ impl Search {
         near_choice(scores, &searched, (top, index), near, |i| mean(&plans[i]))
     }
 
+    /// E226: the best in `state`, the place of a short game, of `answer`, what its
+    /// own search found, and of what those of the same turn `found` in the others,
+    /// each scored against every reply that one of them knows. With the replies of
+    /// its own search alone, a plan looks better than another when its search only
+    /// missed the answer that the other's found.
+    fn crossed(
+        &self,
+        state: &State,
+        answer: Vec<Command>,
+        found: &[(State, Start)],
+    ) -> (i64, Vec<Command>) {
+        let me = state.to_act();
+        let mut search = Search::new(me, false, self.limit);
+        search.prey = prey(state, me);
+        search.salt = salt();
+        let mut memory = Vec::new();
+        for (_, start) in found {
+            remember(&start.memory, &mut memory);
+        }
+        let mut best = (i64::MIN, Vec::new());
+        let others = found.iter().map(|(_, start)| start.commands.clone());
+        for mut commands in std::iter::once(answer).chain(others) {
+            let mut end = state.clone();
+            commands.retain(|&command| end.apply(command));
+            let score = search.rate(&end, &memory, best.0, None);
+            if score > best.0 {
+                best = (score, commands);
+            }
+        }
+        best
+    }
+
     /// E224: the plan to play among `plans`, `today` being the search's choice:
     /// from each of the best ([`compared`]), the opponent plays the turn that a
-    /// search finds for it, then a search of ours says what that is worth. The
+    /// search finds for it, then a search of ours says what that is worth. Each
+    /// answer found is tried in the other games too ([`Search::crossed`]). The
     /// best mean win chance ([`PLAY_WEIGHTS`]) is played, `today` on a tie.
     /// `None`, which keeps `today`, when it wins, is the only one, or time is
     /// short.
@@ -1246,11 +1279,14 @@ impl Search {
         if candidates.len() < 2 || hard.is_some_and(|hard| short(hard, PLAY_LEAST_US, left)) {
             return None;
         }
-        // Each game: its plan, where it is, and what the opponent's last search,
-        // then ours, says of the plan for us.
-        let mut games: Vec<(usize, State, [i64; 2])> = candidates
+        // Each game: its plan, where it is, and what is said of the plan for us:
+        // its own score, then those of the opponent's last search and of ours.
+        let mut games: Vec<(usize, State, [i64; 3])> = candidates
             .into_iter()
-            .map(|index| (index, after_turn(&plans[index].end), [0; 2]))
+            .map(|index| {
+                let own = scores[index].unwrap_or(0);
+                (index, after_turn(&plans[index].end), [own, 0, 0])
+            })
             .collect();
         for round in 0..PLAY_ROUNDS {
             left = 2 * games.len() as u32;
@@ -1261,20 +1297,28 @@ impl Search {
             // Where the opponent's searches and ours of this round started, and
             // what they found: the next ones start from there.
             let mut found: [Vec<(State, Start)>; 2] = Default::default();
-            for (index, state, said) in &mut games {
-                for (turn, found) in found.iter_mut().enumerate() {
-                    let known = match state.outcome() {
-                        Some(Outcome::Win(winner)) => {
-                            Some(if winner == self.me { WIN } else { -WIN })
+            for (turn, found) in found.iter_mut().enumerate() {
+                // The games that are not over, whose searches share the time left.
+                let mut on: Vec<_> = games
+                    .iter_mut()
+                    .filter_map(|(index, state, said)| {
+                        let over = match state.outcome() {
+                            Some(Outcome::Win(winner)) => {
+                                Some(if winner == self.me { WIN } else { -WIN })
+                            }
+                            Some(Outcome::Draw) => Some(0),
+                            None => said[1..].iter().copied().find(|s| s.abs() >= WIN / 4),
+                        };
+                        if let Some(score) = over {
+                            said[1..].fill(score);
+                            return None;
                         }
-                        Some(Outcome::Draw) => Some(0),
-                        None => said.iter().copied().find(|score| score.abs() >= WIN / 4),
-                    };
-                    if let Some(score) = known {
-                        *said = [score; 2];
-                        left -= 2 - turn as u32;
-                        break;
-                    }
+                        Some((*index, state, said))
+                    })
+                    .collect();
+                left = ((2 - turn) * on.len()) as u32;
+                let mut answers = Vec::new();
+                for (index, state, _) in &on {
                     let now = Instant::now();
                     let share = hard.map(|hard| hard.saturating_duration_since(now) / left);
                     left -= 1;
@@ -1294,11 +1338,21 @@ impl Search {
                     if let Some(reply) = own.filter(|_| turn == 0 && round == 0) {
                         start.commands.clone_from(&reply.commands);
                     }
-                    let thought = think_in(state, limit, &mut start, None);
-                    found.push((state.clone(), start));
-                    let score = thought.score.unwrap_or(0);
-                    said[turn] = if turn == 0 { -score } else { score };
-                    state.apply_and_end_turn(&thought.commands);
+                    answers.push(think_in(state, limit, &mut start, None).commands);
+                    found.push(((**state).clone(), start));
+                }
+                for ((index, state, said), answer) in on.iter_mut().zip(answers) {
+                    let (score, commands) = self.crossed(state, answer, found);
+                    said[1 + turn] = if turn == 0 { -score } else { score };
+                    if turn == 0 && round == 0 {
+                        let end = &plans[*index].end;
+                        let after = after_turn(end);
+                        let replies: Vec<Reply> = (found.iter())
+                            .map(|(_, start)| self.reply(&after, start.commands.clone()))
+                            .collect();
+                        said[0] = said[0].min(self.rate(end, &replies, i64::MIN, None));
+                    }
+                    state.apply_and_end_turn(&commands);
                 }
             }
             if round == 0 {
@@ -1308,8 +1362,7 @@ impl Search {
         }
         let mut best = (f64::MIN, today);
         for (index, _, said) in games {
-            let scores = [scores[index].unwrap_or(0), said[0], said[1]];
-            let value = (scores.into_iter().zip(PLAY_WEIGHTS))
+            let value = (said.into_iter().zip(PLAY_WEIGHTS))
                 .map(|(score, weight)| weight * chance(score))
                 .sum();
             if value > best.0 {
