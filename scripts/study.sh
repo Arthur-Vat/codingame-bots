@@ -396,7 +396,7 @@ run() {
     { echo "shard,games,playouts,positions" && sed -E "s/^([0-9]+) games, ([0-9]+) playouts, ([0-9]+) positions$/$shard,\\1,\\2,\\3/" "$base.md"; } >"$base.csv"
     ;;
   fit)
-    # Scratch (E226): a line of the batch is `RUN[,RUN...] CHANNELS [a]WIDTH[+...][d|f][z] MINUTES RATE SEED NET[@CUTS]:SHARE...`.
+    # Scratch (E226): a line of the batch is `RUN[,RUN...] CHANNELS [a]WIDTH[+...][d|f][z][D|DD|R|S|M|W] MINUTES RATE SEED NET[@CUTS]:SHARE...`.
     local line words from file net nets=()
     line="$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
     read -r -a words <<<"$line"
@@ -419,7 +419,7 @@ run() {
     python3 --version
     python3 -m pip install -q --break-system-packages --target "$work/site" torch==2.9.1 numpy --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
     rm -f "$base.csv" "$base.net" "$base.done"
-    (cd "$src/games/ice-and-fire/trainer/conv" && DATA="$work/data" OUT="$work" HID="$(tr -cd 0-9 <<<"${words[2]}")" BASE="$(grep -vc a <<<"${words[2]}")" DEEP="$(tr -cd + <<<"${words[2]}" | wc -c)" SEE="$(tr -cd dfz <<<"${words[2]}")" PYTHONPATH="$work/site" python3 near.py train net "${words[1]}" "${words[3]}" "${words[4]}" "${words[5]}") 2>&1 | tee "$base.md"
+    (cd "$src/games/ice-and-fire/trainer/conv" && DATA="$work/data" OUT="$work" HID="$(tr -cd 0-9 <<<"${words[2]}")" BASE="$(grep -vc a <<<"${words[2]}")" DEEP="$(tr -cd + <<<"${words[2]}" | wc -c)" SEE="$(tr -cd dfz <<<"${words[2]}")" TEACH="$(tr -cd A-Z <<<"${words[2]}")" PYTHONPATH="$work/site" python3 near.py train net "${words[1]}" "${words[3]}" "${words[4]}" "${words[5]}") 2>&1 | tee "$base.md"
     cp "$work/net.near" "$base.net"
     { echo "shard,last" && echo "$shard,$(tail -n 1 "$base.md" | tr ',' ' ')"; } >"$base.csv"
     ;;
