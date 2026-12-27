@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { arenaRow, serveArena } from './arena';
-import { chooseMode, setupMenu, type SetupMode } from './fixtures';
+import { chooseMode, setupMenu, showOptions, type SetupMode } from './fixtures';
 import { ORIGIN } from './origin';
 import { releasesOf } from './releases';
 import { gameFile } from './uttt-game';
@@ -166,8 +166,8 @@ test('bot against bot in real time to the end, its playback, and the history kep
   await page.getByLabel('Release', { exact: true }).selectOption('');
   await expect(rows).toHaveCount(1);
 
-  // Analysis board opens it from the browser's storage.
-  await rows.first().getByRole('link', { name: 'Analysis board' }).click();
+  // Replay opens it from the browser's storage.
+  await rows.first().getByRole('link', { name: 'Replay' }).click();
   await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/saved\/uttt-\d+-[0-9a-f]{12}$/);
   await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
   await page.getByRole('link', { name: 'History', exact: true }).click();
@@ -218,9 +218,10 @@ test('bot against bot in real time to the end, its playback, and the history kep
   await expect(page.getByRole('alert', { name: 'Refused files' })).toContainText('nonsense.json');
   await expect(rows).toHaveCount(1);
 
-  // ... and a file can be opened on the analysis board without being saved.
+  // ... and a file can be replayed without being saved.
   await page.getByLabel('Open a file').setInputFiles(loadable);
   await expect(page).toHaveURL(/#\/game\/uttt\/analysis\/file\/f[0-9a-z]+$/);
+  await showOptions(page);
   await expect(page.getByText('game.json')).toBeVisible();
   await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
 });
@@ -244,13 +245,11 @@ test('64-bit seeds stay exact when a file is loaded, shown and exported', async 
   await page.getByTestId('history-row').first().getByRole('button', { name: 'Export' }).click();
   expect(await readFile(await (await fromList).path(), 'utf8')).toBe(text);
 
-  // The saved game's board shows the seed, and exports the same text.
-  await page
-    .getByTestId('history-row')
-    .first()
-    .getByRole('link', { name: 'Analysis board' })
-    .click();
+  // The saved game's replay shows the seed, and exports the same text.
+  await page.getByTestId('history-row').first().getByRole('link', { name: 'Replay' }).click();
+  await showOptions(page);
   await expect(page.getByText('18446744073709551557')).toBeVisible();
+  await page.getByRole('tab', { name: 'Play' }).filter({ visible: true }).click();
   const fromSaved = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export file' }).click();
   expect(await readFile(await (await fromSaved).path(), 'utf8')).toBe(text);
@@ -258,14 +257,16 @@ test('64-bit seeds stay exact when a file is loaded, shown and exported', async 
   // A file opened without saving it: same seed shown, same text exported.
   await page.getByRole('link', { name: 'History', exact: true }).click();
   await page.getByLabel('Open a file').setInputFiles(file);
+  await showOptions(page);
   await expect(page.getByText('18446744073709551557')).toBeVisible();
+  await page.getByRole('tab', { name: 'Play' }).filter({ visible: true }).click();
   const fromFile = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export file' }).click();
   expect(await readFile(await (await fromFile).path(), 'utf8')).toBe(text);
 });
 
 test.describe('where the page cannot be isolated', () => {
-  // No service worker, so no isolation: games between people, the history and the analysis board work, and
+  // No service worker, so no isolation: games between people, the history and replays work, and
   // what needs a bot says why it cannot.
   test.use({ serviceWorkers: 'block' });
 
@@ -299,10 +300,10 @@ test.describe('where the page cannot be isolated', () => {
 test.describe('the arena games (ADR 0031)', () => {
   // Playwright's interception does not see the requests that a service worker handles, so these
   // tests run without ours: on a full load the page waits ten seconds for it, and the history and
-  // the analysis board works all the same.
+  // replays work all the same.
   test.use({ serviceWorkers: 'block' });
 
-  test('the arena games are read from the site itself, filtered by the rules, analysed, saved and exported', async ({
+  test('the arena games are read from the site itself, filtered by the rules, replayed, saved and exported', async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -373,7 +374,7 @@ test.describe('the arena games (ADR 0031)', () => {
     const otherFilter = parsed.winner === 0 ? 'O wins' : 'X wins';
     await page.getByLabel('Result').selectOption({ label: winnerFilter });
     await expect(listed).toHaveCount(1);
-    await expect(listed.first().getByRole('link', { name: 'Analysis board' })).toHaveAttribute(
+    await expect(listed.first().getByRole('link', { name: 'Replay' })).toHaveAttribute(
       'href',
       `#/game/uttt/analysis/arena/${id}`,
     );
@@ -383,7 +384,7 @@ test.describe('the arena games (ADR 0031)', () => {
     );
     await page.getByLabel('Result').selectOption({ label: otherFilter });
     await expect(listed).toHaveCount(1);
-    await expect(listed.first().getByRole('link', { name: 'Analysis board' })).toHaveAttribute(
+    await expect(listed.first().getByRole('link', { name: 'Replay' })).toHaveAttribute(
       'href',
       '#/game/uttt/analysis/arena/uttt-1-decoy',
     );
@@ -397,15 +398,15 @@ test.describe('the arena games (ADR 0031)', () => {
     expect(file.suggestedFilename()).toBe(`${id}.json`);
     expect(await readFile(await file.path(), 'utf8')).toBe(text);
 
-    // Analysis board replays the record with the rules, from the published text.
-    await listed.first().getByRole('link', { name: 'Analysis board' }).click();
+    // Replay shows the record with the rules, from the published text.
+    await listed.first().getByRole('link', { name: 'Replay' }).click();
     await expect(page).toHaveURL(new RegExp(`#/game/uttt/analysis/arena/${id}$`));
     await expect(page.getByRole('button', { name: 'First move' })).toBeVisible();
     await expect(page.getByTestId('result').filter({ visible: true })).toBeVisible();
     expect(arena.requests.at(-1)).toBe(`${ORIGIN}/arena-games/records/${id}.json`);
 
     // Save copies it to my games, as a game of the studio like any other.
-    await page.getByRole('button', { name: 'Save to history' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
     await expect(
       page.getByRole('status').filter({ hasText: 'Saved to your history' }),
     ).toBeVisible();
@@ -417,7 +418,7 @@ test.describe('the arena games (ADR 0031)', () => {
     await expect(mine).toHaveCount(1);
     // Saved again, it is the same game.
     await page.goto(`/#/game/uttt/analysis/arena/${id}`);
-    await page.getByRole('button', { name: 'Save to history' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
     await expect(
       page.getByRole('status').filter({ hasText: 'Already in your history' }),
     ).toBeVisible();
@@ -444,7 +445,7 @@ test("without arena-games files, the static host's fallback page counts as nothi
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-/** Opens a game file on the analysis board, as "Open a file" in the History does. */
+/** Opens a game file's replay, as "Open a file" in the History does. */
 async function openGame(page: Page, turns: number): Promise<void> {
   await open(page, '/#/game/uttt/history');
   await page.getByLabel('Open a file').setInputFiles({
@@ -458,152 +459,22 @@ async function openGame(page: Page, turns: number): Promise<void> {
 
 const shownOnly = (locator: Locator) => locator.filter({ visible: true });
 
-test.describe('the engine on the analysis board (the real analysis program, in a Web Worker)', () => {
-  test('a line, the bar and the heat map, Keep thinking, three lines and the switch', async ({
-    page,
-  }) => {
-    test.setTimeout(180_000);
-    await page.setViewportSize({ width: 1536, height: 730 });
-    await openGame(page, 8);
-    const panel = page.getByTestId('engine-panel');
-    const lines = panel.getByTestId('engine-line');
-    const engine = `${releasesOf('uttt')[0]} engine`;
-    await expect(panel.getByText(engine)).toBeVisible();
-
-    // The engine is on by default: a line with its chip, the bar and the stat line appear.
-    await expect(lines).toHaveCount(1, { timeout: 60_000 });
-    await expect(lines.getByTestId('engine-chip')).toHaveText(/^[XO] \d+%$/);
-    await expect(page.getByTestId('evalbar')).toBeVisible();
-    await expect(panel.getByTestId('engine-stat')).toHaveText(/ · [\d,]+ iterations$/);
-    await expect(panel.getByTestId('engine-position')).toHaveText(
-      /^X to move · X \d+% · draw \d+% · O \d+%$/,
-    );
-
-    // Three lines can be shown.
-    await panel.getByRole('button', { name: 'Show 3 lines ▾' }).click();
-    await expect(lines).toHaveCount(3);
-    await panel.getByRole('button', { name: 'Show 1 line ▴' }).click();
-    await expect(lines).toHaveCount(1);
-
-    // The heat map: percentages on legal cells, and on those only.
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('button', { name: '7 6' })).toHaveAttribute('aria-current', 'true');
-    await page.getByLabel('Heatmap of best moves').check();
-    const heated = shownOnly(page.locator('.uttt-cell.heat'));
-    await expect.poll(() => heated.count(), { timeout: 60_000 }).toBeGreaterThan(0);
-    await expect(shownOnly(page.locator('.uttt-cell.heat:not(.play)'))).toHaveCount(0);
-    await expect(shownOnly(page.locator('.uttt-cell.heat .pct')).first()).toHaveText(/^\d+$/);
-    await page.getByLabel('Heatmap of best moves').uncheck();
-    await expect(heated).toHaveCount(0);
-
-    // After about 2 seconds the engine stops by itself; Keep thinking goes on until Stop.
-    const iterations = async () =>
-      Number(
-        ((await panel.getByTestId('engine-stat').textContent()) ?? '')
-          .match(/([\d,]+) iterations/)?.[1]
-          ?.replace(/,/g, ''),
-      );
-    await expect(panel.getByRole('button', { name: 'Keep thinking' })).toBeEnabled();
-    await panel.getByRole('button', { name: 'Keep thinking' }).click();
-    await expect(panel.getByTestId('engine-stat')).toHaveText(/^(2\.[5-9]|[3-9]\.\d) s · /, {
-      timeout: 20_000,
-    });
-    const before = await iterations();
-    await expect.poll(iterations, { timeout: 20_000 }).toBeGreaterThan(before);
-    await panel.getByRole('button', { name: 'Stop' }).click();
-    await expect(panel.getByRole('button', { name: 'Keep thinking' })).toBeVisible();
-    const stopped = await panel.getByTestId('engine-stat').textContent();
-    await page.keyboard.press('ArrowRight');
-    await expect(lines).toHaveCount(1, { timeout: 60_000 });
-    expect(await panel.getByTestId('engine-stat').textContent()).not.toBe(stopped);
-
-    // The switch turns it off, and it stays off after a reload.
-    await panel.getByRole('checkbox', { name: engine }).uncheck();
-    await expect(lines).toHaveCount(0);
-    await expect(page.getByTestId('evalbar')).toHaveCount(0);
-    await expect(page.getByTestId('eval-chart')).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('studio.analysis.on'))).toBe('0');
+test('the evaluation bar of a finished game, from the real analysis program in a Web Worker', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  // A game of 42 moves that O has won.
+  await openGame(page, 42);
+  const bar = shownOnly(page.getByTestId('chance'));
+  await expect(bar).toHaveAttribute('aria-label', /^Chances of winning: X \d+%, O \d+%$/, {
+    timeout: 60_000,
   });
-
-  test('a side line from the board and from a line: the real rules replay it and the engine follows', async ({
-    page,
-  }) => {
-    test.setTimeout(180_000);
-    await page.setViewportSize({ width: 1536, height: 730 });
-    await openGame(page, 8);
-    const panel = page.getByTestId('engine-panel');
-    const lines = panel.getByTestId('engine-line');
-    const side = page.getByTestId('side-line');
-    const sideMoves = side.locator('.sideline-moves button');
-    await expect(lines).toHaveCount(1, { timeout: 60_000 });
-
-    // A move the game did not play (its first is 1 0): X in the middle. The rules send O to the
-    // small board in the middle, which has 8 cells left.
-    await shownOnly(page.getByRole('button', { name: 'play row 4 column 4' })).click();
-    await expect(sideMoves).toHaveText(['4 4']);
-    await expect(shownOnly(page.getByRole('img', { name: 'row 4 column 4 X' }))).toBeVisible();
-    await expect(shownOnly(page.getByRole('button', { name: /^play row/ }))).toHaveCount(8);
-    await expect(panel.getByTestId('engine-position')).toHaveText(/^O to move · /, {
-      timeout: 60_000,
-    });
-
-    // The engine's line for O goes on the side line after that move.
-    await expect(lines).toHaveCount(1, { timeout: 60_000 });
-    await lines.first().click();
-    await expect(sideMoves).not.toHaveCount(1);
-    await expect(sideMoves.nth(1)).toHaveAttribute('aria-current', 'true');
-    await expect(sideMoves.first()).not.toHaveAttribute('aria-current', 'true');
-    await page.keyboard.press('Home');
-    await expect(shownOnly(page.getByRole('img', { name: 'row 4 column 4 X' }))).toHaveCount(0);
-
-    // Escape: back to the game's first frame.
-    await page.keyboard.press('Escape');
-    await expect(side).toHaveCount(0);
-    await expect(shownOnly(page.getByRole('img', { name: 'row 4 column 4 X' }))).toHaveCount(0);
-    await expect(lines).toHaveCount(1, { timeout: 60_000 });
+  await page.keyboard.press('End');
+  await expect(bar).toHaveAttribute('aria-label', 'Chances of winning: X 0%, O 100%', {
+    timeout: 180_000,
   });
-
-  test('the chart fills in the background and jumps to the frame clicked; it is in view', async ({
-    page,
-  }) => {
-    test.setTimeout(240_000);
-    await page.setViewportSize({ width: 1536, height: 730 });
-    await openGame(page, 8);
-    const chart = page.getByTestId('eval-chart');
-    await expect(chart).toBeVisible();
-    // The window shows the board, its playback bar and the chart, without scrolling.
-    const shownChart = await chart.boundingBox();
-    expect(shownChart!.y + shownChart!.height).toBeLessThanOrEqual(730);
-    const squares = await shownOnly(page.locator('.uttt-board')).boundingBox();
-    const playback = await page.getByTestId('playback').boundingBox();
-    expect(playback!.y + playback!.height).toBeLessThanOrEqual(730);
-    expect(squares!.y + squares!.height).toBeLessThanOrEqual(730);
-
-    await expect(page.getByTestId('chart-pending')).toHaveCount(0, { timeout: 180_000 });
-    const plot = await chart.locator('svg').boundingBox();
-    await page.mouse.click(plot!.x + plot!.width * 0.5, plot!.y + plot!.height / 2);
-    await expect(page.getByRole('button', { name: '4 2' })).toHaveAttribute('aria-current', 'true');
-    await expect(page.getByTestId('chart-cursor')).toHaveAttribute('x1', '500');
-  });
-
-  test('a finished game shows its result from the program and the bar at the result', async ({
-    page,
-  }) => {
-    test.setTimeout(180_000);
-    await openGame(page, 42);
-    await page.keyboard.press('End');
-    const panel = page.getByTestId('engine-panel');
-    await expect(panel.getByTestId('engine-position')).toHaveText('Game over · O wins', {
-      timeout: 60_000,
-    });
-    await expect(panel.getByTestId('engine-line')).toHaveCount(0);
-    await expect(page.getByTestId('evalbar')).toHaveAttribute(
-      'aria-label',
-      'Win, draw and loss: X 0% · draw 0% · O 100%',
-    );
-  });
+  await page.keyboard.press('Home');
+  await expect(bar).toHaveAttribute('aria-label', /^Chances of winning: X ([1-9]\d?)%, O \d+%$/);
 });
 
 test('a game between two people is kept in the history when a rematch takes its place', async ({

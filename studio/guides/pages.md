@@ -26,4 +26,4 @@ A bot reads its input with a blocking read on a `SharedArrayBuffer`, which brows
 
 - The dev server sets those headers.
 - A static host that cannot (GitHub Pages, `npm run preview`) is helped by `public/coi-sw.js`, our service worker that adds them to same-origin responses: the first visit registers it and reloads once (a `sessionStorage` key stops a second reload). Nothing is loaded from another origin.
-- Where the page cannot be isolated (no service worker, such as some private windows), games between people, the history and the analysis board work; a game with a bot is refused: "This browser does not let bots run on this page (cross-origin isolation is unavailable)".
+- Where the page cannot be isolated (no service worker, such as some private windows), games between people, the history and replays work; a game with a bot is refused: "This browser does not let bots run on this page (cross-origin isolation is unavailable)".

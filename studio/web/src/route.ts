@@ -1,5 +1,5 @@
 /**
- * What the analysis board shows: a saved game, a file loaded in the browser, an arena game
+ * What an `analysis` address names: a saved game, a file loaded in the browser, an arena game
  * published with the site (ADR 0031), or a game played in this page (by its session id).
  */
 export type AnalysisKind = 'saved' | 'file' | 'arena' | 'session';
@@ -9,7 +9,7 @@ const ANALYSIS_KINDS: readonly string[] = ['saved', 'file', 'arena', 'session'];
 /** Whose games the history lists: the visitor's own, or the arena games published with the site. */
 export type HistorySet = 'mine' | 'arena';
 
-/** The views of a game's page: the two tabs, and the analysis board, which is not a tab. */
+/** The views of a game's page: the two tabs, and a replay (`analysis`), which is not a tab. */
 export type GameTab = 'play' | 'history' | 'analysis';
 
 /** The tabs the top bar shows. */

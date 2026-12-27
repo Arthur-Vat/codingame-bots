@@ -2,7 +2,7 @@
    stays there behind a replay), remembered in the browser. */
 
 import { useSyncExternalStore } from 'react';
-import { readChance, writeChance } from './analysisSettings';
+import { readChance, writeChance } from './chanceSetting';
 
 const listeners = new Set<() => void>();
 /** Read from the browser's storage the first time it is asked for. */

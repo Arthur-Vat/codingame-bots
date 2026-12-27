@@ -5,7 +5,7 @@ import { moveLines, moveSays } from './games/registry';
 import { listLines } from './games/ice-and-fire/turn';
 import { emptyFrame } from './games/ice-and-fire/view';
 import { otherGameNotes } from './history';
-import { boardName, pageTitle, splitName } from './labels';
+import { pageTitle, splitName } from './labels';
 
 describe('listLines', () => {
   it('writes each action in plain words', () => {
@@ -48,16 +48,8 @@ describe('splitName', () => {
 });
 
 describe('titles', () => {
-  const uttt = { name: 'Ultimate Tic-Tac-Toe', analysis: true };
-  const iaf = { name: 'A Code of Ice and Fire', analysis: false };
-
-  it('names the board after a game by its engine', () => {
-    expect([boardName(uttt), boardName(iaf), boardName(null)]).toEqual([
-      'Analysis board',
-      'Replay',
-      'Analysis board',
-    ]);
-  });
+  const uttt = { name: 'Ultimate Tic-Tac-Toe' };
+  const iaf = { name: 'A Code of Ice and Fire' };
 
   it('names every page', () => {
     expect(pageTitle({ page: 'home' }, null)).toBe('studio');

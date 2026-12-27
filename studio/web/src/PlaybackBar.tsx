@@ -11,8 +11,6 @@ interface Props {
   /** Whether a step is one action of a turn, not a whole move. */
   byAction?: boolean;
   playing: boolean;
-  /** False in a side line, where there is nothing to play along. */
-  canPlay?: boolean;
   speed: number;
   onGoto: (position: number) => void;
   onToggle: () => void;
@@ -29,7 +27,6 @@ export function PlaybackBar({
   caption,
   byAction = false,
   playing,
-  canPlay = true,
   speed,
   onGoto,
   onToggle,
@@ -78,7 +75,7 @@ export function PlaybackBar({
         type="button"
         className="play"
         aria-label={playing ? 'Pause' : 'Play'}
-        disabled={last < 1 || !canPlay}
+        disabled={last < 1}
         onClick={onToggle}
       >
         {playing ? <PauseIcon /> : <PlayIcon />}

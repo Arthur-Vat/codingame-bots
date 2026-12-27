@@ -565,12 +565,9 @@
   min-width: 0;
 }
 
-.board-row,
-.chart-row {
-  /* As wide as the column allows, up to 900 px for the board, and no taller than the window leaves:
-     its height is its width less the 30 px of the eval bar, right of the board, and its gap (see
-     "The game page and the analysis board fit the window" below). The chart under the board has the
-     board's row to itself, and keeps to the squares inside it. */
+.board-row {
+  /* As wide as the column allows, up to 900 px for the board, and no taller than the window leaves
+     (see "The game page fits the window" below). */
   width: min(100%, var(--row-max));
 }
 
@@ -579,44 +576,7 @@
   gap: 14px;
 }
 
-/* The win, draw and loss bar: as tall as the squares and level with them (the coordinates' 18 px
-   are above them), O on top, draw, X at the bottom. */
-.evalbar {
-  width: 16px;
-  flex: none;
-  align-self: stretch;
-  margin-top: 18px;
-  display: flex;
-  flex-direction: column;
-  border-radius: 2px;
-  overflow: hidden;
-  background: var(--wdl-d);
-}
-
-.evalbar > div {
-  flex-basis: 0;
-  min-height: 0;
-  transition: flex-grow 0.2s;
-}
-
-.evalbar .o {
-  background: var(--wdl-o);
-}
-
-.evalbar .d {
-  background: var(--wdl-d);
-}
-
-.evalbar .x {
-  background: var(--wdl-x);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.evalbar.off {
-  visibility: hidden;
-}
-
-/* The evaluation bar of a game with chances in its frames: between the board and the panel, level
+/* The evaluation bar of a finished game: between the board and the panel, level
    with the cells, with a little space on both sides. Its room is kept, shown or not. The side at the
    board's foot fills it from its foot. Small lines mark the quarters, an amber one the middle. It
    glides as the units do (`--glide`, the game's). */
@@ -718,86 +678,6 @@
     left: calc(100% + 6px);
     width: 7px;
   }
-}
-
-/* The evaluation chart: under the playback bar, as wide as the squares and level with them (the
-   18 px of the left coordinates before them, the bar's 30 px after). */
-.chart-row {
-  padding-left: 18px;
-  padding-right: 30px;
-  box-sizing: border-box;
-}
-
-.chart {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 8px;
-  padding: 6px 12px;
-}
-
-.chart-title {
-  grid-column: 1 / -1;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.chart-scale {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  color: var(--muted);
-  font: 10px var(--mono);
-  line-height: 1;
-  text-align: right;
-}
-
-.chart svg {
-  display: block;
-  width: 100%;
-  height: 64px;
-  overflow: visible;
-  cursor: pointer;
-  touch-action: none;
-  user-select: none;
-}
-
-.chart svg * {
-  vector-effect: non-scaling-stroke;
-}
-
-.chart .grid line {
-  stroke: var(--line);
-  stroke-width: 1;
-}
-
-.chart .grid .faint {
-  opacity: 0.45;
-}
-
-.chart .area {
-  fill: rgba(99, 102, 241, 0.14);
-}
-
-.chart .curve {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.chart .pending {
-  fill: rgba(255, 255, 255, 0.04);
-}
-
-.chart .cursor {
-  stroke: var(--amber);
-  stroke-width: 1.5;
-}
-
-.chart .dot {
-  stroke: var(--amber);
-  stroke-width: 9;
-  stroke-linecap: round;
 }
 
 .board-wrap {
@@ -2192,11 +2072,11 @@ tr[data-testid='history-row'] {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
-/* The game page and the analysis board fit the window at every width: the board is as large as the
+/* The game page fits the window at every width: the board is as large as the
    column and the window's height allow, up to 900 px. The height left for the board is the
    window's, less the top bar (--head: 53 px with its border, none beside a rail) and the development notice if any (--notice),
    the page's padding (16 px twice) and the
-   playback bar's room (--bar); the 30 px more in the width are the eval bar and its gap.
+   playback bar's room (--bar).
    In the wide layout the panels at its sides are exactly as tall as the squares; below 1181 px
    they stack under or beside the board and the page may scroll for them, never for the board. */
 .game {
@@ -2204,7 +2084,7 @@ tr[data-testid='history-row'] {
      between them and the 12 px above. */
   --bar: 104px;
   /* The widest the board's row gets: 900 px for the board, and no wider than the window's height
-     leaves (the board is square), plus the eval bar and its gap. */
+     leaves (the board is square), plus 30 px. */
   --row-max: min(
     930px,
     max(280px, 100dvh - var(--head) - 32px - var(--bar) - var(--notice, 0px)) + 30px
@@ -2239,23 +2119,6 @@ tr[data-testid='history-row'] {
     height: 92px;
   }
 
-  /* The chart is under the playback bar, in view: the board gives it its height (--chart). */
-  .game:has(.chart-row) {
-    --chart: 96px;
-    --row-max: min(
-      930px,
-      max(280px, 100dvh - var(--head) - 32px - var(--bar) - var(--chart) - var(--notice, 0px)) +
-        30px
-    );
-  }
-
-  .chart-row {
-    grid-column: 2;
-    grid-row: 3;
-    justify-self: center;
-    margin-top: 8px;
-  }
-
   /* The side panels take the board's height and no more (their content does not size the row),
      from the top of the squares: the 18 px above them are the coordinates' room. */
   .game > .side {
@@ -2277,12 +2140,6 @@ tr[data-testid='history-row'] {
   .game > .side-right {
     grid-column: 3;
     grid-row: 1;
-  }
-
-  /* The engine's panel keeps its own height at the top of the column, level with the squares; the
-     table fills what is left down to their bottom. */
-  .side-right .engine {
-    flex: none;
   }
 
   .side-right .table {
@@ -2330,31 +2187,6 @@ html {
 
   .moves {
     height: 180px;
-  }
-}
-
-/* The analysis board on a phone or a tablet held upright: the board first and as wide as it can,
-   then its moves, then the facts and the settings. */
-@media (max-width: 800px) {
-  .game:not(.play) > .side-left {
-    order: 3;
-  }
-
-  /* A game without an engine has no use for the bar's room. */
-  .game:not(.play):not(:has(> .side-right > .engine)) .evalbar {
-    display: none;
-  }
-}
-
-@media (min-width: 801px) and (max-width: 1180px) and (orientation: portrait) {
-  .game:not(.play) {
-    --row-max: min(930px, 100dvh - var(--head) - 32px - var(--bar) - var(--notice, 0px) - 300px);
-
-    grid-template-columns: minmax(0, var(--row-max));
-  }
-
-  .game:not(.play) > .side-left {
-    grid-row: 3;
   }
 }
 
@@ -4231,7 +4063,7 @@ html {
   color: var(--muted);
 }
 
-/* The analysis board: the way back, and the links among the buttons of an end block. */
+/* The way back from a game that cannot be shown, and the links among the buttons of an end block. */
 .back-link {
   font-size: 13px;
   padding-inline: 2px;
@@ -4256,271 +4088,4 @@ html {
 .empty-page .back-link {
   display: inline-block;
   margin-top: 12px;
-}
-
-/* The engine's panel, at the top of the right column. */
-.engine {
-  display: flex;
-  flex-direction: column;
-}
-
-.engine-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-}
-
-.engine-switch {
-  flex: none;
-}
-
-.engine-name {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.engine-name b {
-  color: var(--fg-strong);
-  font-weight: 600;
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.engine-name small {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
-}
-
-.engine-keep {
-  flex: none;
-  border: 0;
-  border-radius: 4px;
-  padding: 6px 10px;
-  background: var(--panel-2);
-  color: var(--fg-strong);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.engine-keep:hover:not(:disabled) {
-  background: var(--line);
-}
-
-.engine-keep.on {
-  background: var(--accent);
-  color: #fff;
-}
-
-.engine-keep:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.engine-error {
-  margin: 0;
-  padding: 8px 12px;
-  border-top: 1px solid var(--line);
-  color: #f0a497;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.engine-lines {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-  /* The room of the lines asked for is kept while they are waited for, so the table below does not jump. */
-  min-height: calc(var(--n) * 33px);
-}
-
-.engine-line {
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-}
-
-/* The line's content, a button when the board can follow the line. */
-.engine-pick {
-  display: grid;
-  grid-template-columns: 62px minmax(0, 1fr);
-  gap: 8px;
-  align-items: baseline;
-  width: 100%;
-  padding: 7px 12px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-
-button.engine-pick {
-  cursor: pointer;
-}
-
-button.engine-pick:disabled {
-  cursor: default;
-}
-
-.engine-line:last-child {
-  border-bottom: 0;
-}
-
-.engine-line:hover {
-  background: var(--panel-2);
-}
-
-.engine-chip {
-  font-family: var(--mono);
-  font-weight: 700;
-  font-size: 12px;
-  border-radius: 3px;
-  padding: 2px 5px;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.engine-chip.x {
-  background: var(--wdl-x);
-  color: var(--fg-strong);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.engine-chip.o {
-  background: var(--wdl-o);
-  color: #222;
-}
-
-.engine-moves {
-  font-family: var(--mono);
-  color: var(--fg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.engine-moves .n {
-  color: var(--muted);
-  margin-right: 2px;
-}
-
-.engine-moves .first {
-  color: var(--fg-strong);
-  font-weight: 700;
-}
-
-.engine-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-top: 1px solid var(--line);
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
-.engine-foot > span {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.engine-more {
-  flex: none;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: var(--accent-text);
-  font-size: 12px;
-}
-
-.engine-more:hover {
-  text-decoration: underline;
-}
-
-.engine-problem {
-  margin: 0;
-  padding: 6px 12px;
-  border-top: 1px solid var(--line);
-  color: #f0a497;
-  font-size: 11.5px;
-  overflow-wrap: anywhere;
-}
-
-/* A side line on the analysis board: its moves (they wrap, and scroll past a few rows) and the way
-   back. It sits under the top player's strip and takes its room from the move list. */
-.sideline {
-  flex: none;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px 8px 6px 12px;
-  border-top: 1px solid var(--line);
-  background: var(--panel-2);
-}
-
-.sideline-moves {
-  flex: 1;
-  min-width: 0;
-  max-height: 84px;
-  overflow-y: auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 4px;
-  font-family: var(--mono);
-  font-size: 13px;
-  position: relative;
-}
-
-.sideline-moves .n {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.sideline-moves button {
-  border: 0;
-  border-radius: 3px;
-  background: none;
-  padding: 2px 5px;
-  color: var(--fg-strong);
-  font: inherit;
-}
-
-.sideline-moves button:hover {
-  background: var(--panel);
-}
-
-.sideline-moves button.cur {
-  background: var(--accent-soft);
-  color: #fff;
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
-
-.sideline-back {
-  flex: none;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: var(--panel);
-  padding: 3px 8px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.sideline-back:hover {
-  border-color: var(--accent);
-}
-
-.engine-pick:focus-visible,
-.sideline button:focus-visible {
-  outline-offset: -2px;
 }

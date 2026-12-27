@@ -15,7 +15,7 @@ export function percentages(chance: number): [number, number] {
 /**
  * The evaluation bar, against the right edge of the cells: red and blue share it as they share the
  * chances of winning, the side at the foot of the board at its foot. `chance` is the first seat's, from 0
- * to 1; without one (the start of a session, a frame of an older file) the bar is not drawn.
+ * to 1; without one (not computed yet, a frame of an older file) the bar is not drawn.
  */
 export function ChanceBar({
   chance,

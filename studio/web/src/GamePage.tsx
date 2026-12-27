@@ -14,18 +14,17 @@ import {
   type Session,
   type SessionRequest,
 } from './api';
-import type { AfterRequest } from './afterRequest';
 import { Announcer } from './Announcer';
 import { endOf, exportName, formatDate, playerLine } from './analysis';
 import { recordTextOf } from './recordText';
 import type { Replay } from './replay';
-import { noteLookedAt } from './lookedAt';
 import { useBoardFocus } from './useBoardFocus';
 import { BoardOverlay } from './BoardOverlay';
 import { botsPlaying, unplayedView } from './botGame';
 import { SeatMark } from './Marks';
 import { ChanceBar } from './ChanceBar';
 import { setChanceOn, useChanceOn } from './useChanceOn';
+import { useChances } from './useChances';
 import { PlayingOverlay } from './PlayingOverlay';
 import { downloadText, errorMessage, typesText } from './browser';
 import { BoardSlot } from './BoardSlot';
@@ -48,6 +47,7 @@ import { StatusPanel } from './Panels';
 import { RunningPanel } from './RunningPanel';
 import { loadSetup } from './setupMemory';
 import { useCloseWatcher } from './useCloseWatcher';
+import { useBotsPlaying, useNoteOfBots } from './useBotsPlaying';
 import { useRunningNote } from './useRunningNote';
 import { BackIcon, ForwardIcon, OptionsIcon } from './Icons';
 import { TakebackButton } from './TakebackButton';
@@ -110,9 +110,6 @@ interface Props {
   /** The clock chosen for this session, kept by the app until a later change runs it. */
   clock: ClockSettings | null;
   onStarted: (sessionId: string, clock: ClockSettings | null) => void;
-  /** Rematch or New game asked on the analysis board of the session; run once, then cleared. */
-  request: AfterRequest | null;
-  onRequestDone: () => void;
 }
 
 function InfoCard({
@@ -211,8 +208,6 @@ export function GamePage({
   gamesState,
   clock,
   onStarted,
-  request,
-  onRequestDone,
 }: Props) {
   const live = useSession(sessionId);
   const { error, apply } = live;
@@ -290,6 +285,7 @@ export function GamePage({
   // A session the engine does not have any more.
   const gone = sessionId !== null && error?.status === 404 ? sessionId : null;
   useRunningNote(replay === undefined ? session : null, gone);
+  useNoteOfBots(replay === undefined ? session : null);
   // A page that is not shown opens no menu.
   if (!active && dialogMode !== null) setDialogMode(null);
   // The Play tab shown with no game opens the menu by itself, once: not again after it was closed,
@@ -333,6 +329,20 @@ export function GamePage({
     shownSession === null
       ? -1
       : turnOfFrame(frameOfPosition(timeline, shown), shownSession.opening_turns);
+  // The evaluation bar: its chances come in the frames, else from the game's analysis engine. Only
+  // once a game is over: during one, the bar would help a player. So a game saved before its end
+  // has none either: it may still be going on.
+  const chanceInFrame = ownEntry(chances, gameId);
+  const analysed = chanceInFrame === undefined && game?.analysis === true;
+  const unfinished = shownSession?.result?.end.kind === 'aborted';
+  const hasBar = (chanceInFrame !== undefined || analysed) && !unfinished;
+  const wantsAnalysis = active && chanceOn && analysed && over && !unfinished;
+  const slowed = useBotsPlaying(wantsAnalysis);
+  const analysedChance = useChances(
+    wantsAnalysis ? shownSession : null,
+    frameOfPosition(timeline, shown),
+    !slowed,
+  );
 
   /**
    * Saves the game that a new one is about to replace if it is over and not in the history yet: the
@@ -558,33 +568,6 @@ export function GamePage({
   }
   const toggleMenu = () => setMenuAt(menuOpen ? null : menuMoment);
 
-  // Rematch or New game asked on the analysis board of this session, once the Play tab is shown
-  // with the finished game. The request is cleared as it is taken; a request taken already (the
-  // effect runs twice in strict mode) is not run again.
-  const requested =
-    request !== null &&
-    active &&
-    over &&
-    request.gameId === gameId &&
-    request.sessionId === sessionId &&
-    session?.id === sessionId
-      ? request
-      : null;
-  const handled = useRef<AfterRequest | null>(null);
-  const runRequest = useEffectEvent((taken: AfterRequest) => {
-    onRequestDone();
-    if (taken.action === 'rematch') {
-      void rematch();
-    } else if (mode !== null) {
-      openMenu(mode);
-    }
-  });
-  useEffect(() => {
-    if (requested === null || handled.current === requested) return;
-    handled.current = requested;
-    runRequest(requested);
-  }, [requested]);
-
   const free = game?.free_turns === true ? ownEntry(freeTurns, gameId) : undefined;
   // A game whose turns are written in a panel looks after its own focus, but for the start and the
   // end.
@@ -623,8 +606,6 @@ export function GamePage({
     turn === null
       ? `Move ${session === null ? 0 : session.turns.length + 1}`
       : `Turn ${turn.replace('/', ' of ')}`;
-  // Once a game is over: during one, the bar would help a player.
-  const chance = ownEntry(chances, gameId);
   const strip = (seat: number) => (
     <PlayerStrip
       gameId={gameId}
@@ -647,7 +628,7 @@ export function GamePage({
         </div>
       )}
       <main
-        className={`wrap game play tab-${panelTab}${menuOpen ? ' menu-open' : ''}${session === null ? ' no-game' : ''}${over ? ' over' : ''}${takesTurns ? ' takes-turns' : ''}${chance === undefined ? '' : ' has-chance'}`}
+        className={`wrap game play tab-${panelTab}${menuOpen ? ' menu-open' : ''}${session === null ? ' no-game' : ''}${over ? ' over' : ''}${takesTurns ? ' takes-turns' : ''}${hasBar ? ' has-chance' : ''}`}
         hidden={!active}
         data-testid={replay === undefined ? 'play-tab' : 'replay-tab'}
       >
@@ -693,9 +674,9 @@ export function GamePage({
                   onAction={onAction}
                   showCoordinates={coordinates}
                   edge={
-                    over && chanceOn && chance !== undefined ? (
+                    over && chanceOn && hasBar ? (
                       <ChanceBar
-                        chance={chance(shownFrame)}
+                        chance={chanceInFrame ? chanceInFrame(shownFrame) : analysedChance}
                         bottom={bottom}
                         names={seatNamesFor(gameId)}
                       />
@@ -779,7 +760,7 @@ export function GamePage({
                   onChange={(event) => setCoordinates(event.target.checked)}
                 />
               </label>
-              {chance !== undefined && (
+              {hasBar && (
                 <label className="switch">
                   Evaluation bar after a game
                   <input
@@ -849,21 +830,7 @@ export function GamePage({
                 onRematch={replay === undefined ? () => void rematch() : undefined}
                 swaps={mode === 'computer'}
                 onNewGame={() => openMenu(mode)}
-                link={
-                  replay?.back ??
-                  (game?.analysis === true
-                    ? {
-                        label: 'Analysis board',
-                        onOpen: () => noteLookedAt(shownSession.id, playback.cursor),
-                        hash: routeHash({
-                          page: 'game',
-                          gameId,
-                          tab: 'analysis',
-                          board: { kind: 'session', id: shownSession.id },
-                        }),
-                      }
-                    : undefined)
-                }
+                link={replay?.back}
               />
             )}
           </section>

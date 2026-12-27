@@ -1,5 +1,5 @@
 /* Ultimate Tic-Tac-Toe's board. Tokens come from the approved mockup. The board never moves
-   or resizes during a game: the coordinate gutters are always reserved, and marks, heat and
+   or resizes during a game: the coordinate gutters are always reserved, and marks and
    the hover dot are drawn over the cells without changing their size. */
 .uttt {
   --sq: #b4c2ca;
@@ -12,6 +12,11 @@
   --o-edge: #3b4650;
   --gutter: 18px;
 
+  /* The evaluation bar's sides, X and O, and its place. */
+  --side-0: var(--x);
+  --side-1: var(--o);
+
+  position: relative;
   container-type: inline-size;
   width: 100%;
   aspect-ratio: 1;
@@ -124,23 +129,6 @@
   background: var(--last);
 }
 
-.uttt-cell.heat,
-.uttt-board:not(.free) .uttt-cell.play.heat {
-  background: rgba(54, 146, 231, var(--h));
-}
-
-.uttt-cell .pct {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-family: var(--mono, ui-monospace, Consolas, monospace);
-  font-size: max(8px, 2.1cqw);
-  font-weight: 700;
-  color: #0e2a44;
-  pointer-events: none;
-}
-
 .uttt-cell .cell-btn {
   position: absolute;
   inset: 0;
@@ -151,7 +139,7 @@
   cursor: pointer;
 }
 
-/* A dark ring: 3:1 and more on the light cells and on the heat's blue. */
+/* A dark ring: 3:1 and more on the light cells. */
 .uttt-cell .cell-btn:focus-visible {
   outline: 3px solid var(--accent-edge, #3730a3);
   outline-offset: -3px;
@@ -164,14 +152,6 @@
   border-radius: 50%;
   background: rgba(20, 85, 30, 0.55);
   pointer-events: none;
-}
-
-.uttt-cell.legal:hover .pct {
-  opacity: 0;
-}
-
-.uttt-cell.hl {
-  box-shadow: inset 0 0 0 3px #e0a50d;
 }
 
 .uttt-cell .mark {
@@ -263,4 +243,12 @@
 .uttt-win .dash {
   stroke: var(--accent, #3692e7);
   stroke-width: 3.5;
+}
+
+/* The evaluation bar's ring and quarter marks: X's near black would be lost in the dark page, and
+   white marks on O's white. */
+.uttt .chance {
+  --tick: rgba(128, 138, 150, 0.8);
+
+  box-shadow: 0 0 0 1px var(--muted);
 }

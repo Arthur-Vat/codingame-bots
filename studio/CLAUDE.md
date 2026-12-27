@@ -21,7 +21,7 @@ The studio reads releases from `games/<game>/releases/`, which `.ignore` hides f
 | Front end; two engines; the server and its API | [guides/frontend.md](guides/frontend.md); [guides/engines.md](guides/engines.md); [guides/server.md](guides/server.md) |
 | How a game plugs in; the analysis program | [guides/games.md](guides/games.md); [guides/analysis.md](guides/analysis.md) |
 | Screens; saved and arena games; the published site | [guides/app.md](guides/app.md); [guides/records.md](guides/records.md); [guides/pages.md](guides/pages.md) |
-| Decisions | ADRs [0025](../docs/adr/0025-studio.md), [0030](../docs/adr/0030-studio-on-github-pages.md), [0032](../docs/adr/0032-analysis-engine.md) |
+| Decisions | ADRs [0025](../docs/adr/0025-studio.md), [0030](../docs/adr/0030-studio-on-github-pages.md), [0032](../docs/adr/0032-analysis-engine.md), [0081](../docs/adr/0081-one-game-screen-in-the-studio.md), [0082](../docs/adr/0082-no-analysis-board.md) |
 
 ## Commands and tests
 

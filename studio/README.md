@@ -11,7 +11,7 @@ It exists in two forms that behave the same:
 
 - **Play:** a friend on the same screen, or any released bot, with clocks.
 - **Watch:** two bots of your choice, played back at the speed you want.
-- **Review:** go back through any game with a slider. In A Code of Ice and Fire, action by action, beside a bar that says who is ahead. In Ultimate Tic-Tac-Toe, also try other moves, and see the best ones and the chances to win.
+- **Review:** go back through any game with a slider. Once it is over, a bar beside the board says who is ahead. A Code of Ice and Fire goes action by action.
 - **Keep:** save, export and import games, and open those of the arena.
 
 ## Try it

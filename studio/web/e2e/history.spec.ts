@@ -222,7 +222,7 @@ test('the history is the game’s own: its query, its releases, its links', asyn
   );
 });
 
-test('Analysis board opens the saved game', async ({ page }) => {
+test('Replay opens the saved game', async ({ page }) => {
   await mockHistory(page);
   await page.goto('/#/game/uttt/history');
   await rows(page).nth(1).getByRole('link', { name: 'Replay' }).click();
@@ -354,7 +354,7 @@ test('a file can be opened without being saved, then saved from its page', async
   expect((await exported).suggestedFilename()).toBe('sample.json');
 });
 
-test('a file names its game: the analysis board opens on that game’s page when the app has it', async ({
+test('a file names its game: its replay opens on that game’s page when the app has it', async ({
   page,
 }) => {
   await mockHistory(page);

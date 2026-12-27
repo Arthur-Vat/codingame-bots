@@ -1,5 +1,5 @@
 import type { AnalysisModel } from './analysis';
-import { getHistoryRecordText, getRecordText } from './api';
+import { getHistoryRecordText } from './api';
 import { arenaRecordText } from './arena';
 import { recallFile } from './loadedFiles';
 
@@ -10,7 +10,6 @@ import { recallFile } from './loadedFiles';
  */
 export async function recordTextOf(model: AnalysisModel): Promise<string> {
   if (model.kind === 'saved') return getHistoryRecordText(model.id);
-  if (model.kind === 'session') return getRecordText(model.id);
   if (model.kind === 'arena') return arenaRecordText(model.id);
   const file = recallFile(model.id);
   if (file === null) throw new Error('This file is no longer loaded.');

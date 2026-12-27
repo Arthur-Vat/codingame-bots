@@ -1,6 +1,6 @@
 /* The positions of a game as the board steps through them: one after each action for a game whose
    turns have several (`turnSteps` of the registry), else one a frame. The page's cursor counts
-   positions; the engine, the evaluation chart, the side lines and the move list count frames. */
+   positions; the evaluation bar's analyses and the move list count frames. */
 
 import type { Answer } from './api';
 import { seatNamesFor, turnStepsFor } from './games/registry';

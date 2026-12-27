@@ -35,7 +35,6 @@ import {
 } from './history';
 import { seatNamesFor } from './games/registry';
 import type { GamesState } from './hooks';
-import { boardName } from './labels';
 import { rememberFile } from './loadedFiles';
 import { formatDate } from './analysis';
 import { routeHash, type HistorySet } from './route';
@@ -90,7 +89,6 @@ async function readText(file: File): Promise<string | null> {
 
 function Row({
   gameId,
-  board,
   set,
   entry,
   confirming,
@@ -101,8 +99,6 @@ function Row({
   onExport,
 }: {
   gameId: string;
-  /** What the board a game opens on is called. */
-  board: string;
   set: HistorySet;
   entry: HistoryEntry;
   confirming: boolean;
@@ -144,7 +140,7 @@ function Row({
       <td className="acts">
         <div className="row-actions">
           <a className="ctrl" href={href}>
-            {board}
+            Replay
           </a>
           <button className="ctrl" type="button" onClick={onExport}>
             Export
@@ -212,7 +208,6 @@ export function HistoryPage({
   const arena = set === 'arena';
   const releases = releaseOptions(gamesState.games, gameId);
   const names = seatNamesFor(gameId);
-  const board = boardName(gamesState.games?.find((game) => game.id === gameId));
   const change = (patch: Partial<HistoryFilters>) => {
     setFilters((previous) => ({ ...previous, ...patch }));
     setConfirming(null);
@@ -266,7 +261,7 @@ export function HistoryPage({
     }
   };
 
-  /** Opens a file on the analysis board without adding it to the history. */
+  /** Opens a file's replay without adding it to the history. */
   const openFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
     const file = input.files?.[0];
@@ -434,9 +429,7 @@ export function HistoryPage({
         )}
         {entries !== null && entries.length === 0 && (
           <div className="empty-page" data-testid="history-empty">
-            {arena
-              ? arenaEmptyText(filtersActive(filters))
-              : emptyText(filtersActive(filters), board)}
+            {arena ? arenaEmptyText(filtersActive(filters)) : emptyText(filtersActive(filters))}
           </div>
         )}
         {entries !== null && entries.length > 0 && (
@@ -458,7 +451,6 @@ export function HistoryPage({
                   <Row
                     key={entry.id}
                     gameId={gameId}
-                    board={board}
                     set={set}
                     entry={entry}
                     confirming={confirming === entry.id}

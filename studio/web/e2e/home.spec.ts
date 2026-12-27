@@ -77,8 +77,6 @@ test('a card opens the game page and its setup menu with the three ways to start
     await expect(menu.getByRole('button', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByText('Press New game to start a game.')).toBeVisible();
-  // Analysis does not exist yet: no switch for its heat map.
-  await expect(page.getByLabel('Heatmap of best moves')).toHaveCount(0);
 });
 
 test('playing the computer sends a human seat and a fixed bot seat', async ({ page }) => {

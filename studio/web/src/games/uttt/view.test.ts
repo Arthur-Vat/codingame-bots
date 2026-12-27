@@ -3,7 +3,6 @@ import {
   asUtttFrame,
   cellState,
   emptyFrame as blankFrame,
-  prepareHeat,
   resultDetail,
   smallBoardState,
   winningLines,
@@ -74,43 +73,6 @@ describe('cellState', () => {
     const frame = afterCentre();
     frame.cells[3]![3] = 1;
     expect(cellState(frame, 3, 3).label).toBe('row 3 column 3 O');
-  });
-
-  it('ignores the heat of cells that are not playable', () => {
-    const frame = afterCentre();
-    const heat = new Map([
-      ['3,3', 0.5],
-      ['0,0', 0.3],
-      ['4,4', 0.2],
-    ]);
-    const prepared = prepareHeat(frame, heat);
-    expect(prepared?.shares.size).toBe(1);
-    expect(cellState(frame, 0, 0, prepared).heat).toBeNull();
-    expect(cellState(frame, 0, 0, prepared).heatAlpha).toBe(0);
-    expect(cellState(frame, 4, 4, prepared).heat).toBeNull();
-    const hot = cellState(frame, 3, 3, prepared);
-    expect(hot.heat).toBe(0.5);
-    expect(hot.heatLabel).toBe('50');
-    expect(hot.heatAlpha).toBeCloseTo(0.82);
-  });
-
-  it('writes a percentage only from 4%', () => {
-    const frame = afterCentre();
-    const heat = new Map([
-      ['3,3', 0.9],
-      ['3,4', 0.04],
-      ['3,5', 0.039],
-    ]);
-    const prepared = prepareHeat(frame, heat);
-    expect(cellState(frame, 3, 4, prepared).heatLabel).toBe('4');
-    expect(cellState(frame, 3, 5, prepared).heatLabel).toBeNull();
-    expect(cellState(frame, 3, 5, prepared).heat).toBe(0.039);
-  });
-
-  it('has no heat without a map or without a legal cell in it', () => {
-    const frame = afterCentre();
-    expect(prepareHeat(frame, null)).toBeNull();
-    expect(prepareHeat(frame, new Map([['0,0', 1]]))).toBeNull();
   });
 });
 

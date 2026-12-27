@@ -1,13 +1,11 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import './board.css';
 import {
   cellState,
   cellKey,
   allCellsPlayable,
-  prepareHeat,
   smallBoardState,
   winningLines,
-  type HeatMap,
   type UtttFrame,
 } from './view';
 
@@ -19,10 +17,8 @@ export interface BoardProps {
   interactive: boolean;
   onCell?: (row: number, col: number) => void;
   showCoordinates: boolean;
-  /** Key "r,c" to share 0..1, drawn on legal cells only. */
-  heat?: HeatMap | null;
-  /** Amber inset outline, for the move hovered in a list of top moves. */
-  highlight?: [number, number] | null;
+  /** The evaluation bar, drawn against the right edge of the cells. */
+  edge?: ReactNode;
 }
 
 const NINE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
@@ -95,15 +91,7 @@ function WinLines({ frame }: { frame: UtttFrame }) {
   );
 }
 
-export default function Board({
-  frame,
-  interactive,
-  onCell,
-  showCoordinates,
-  heat,
-  highlight,
-}: BoardProps) {
-  const prepared = prepareHeat(frame, heat);
+export default function Board({ frame, interactive, onCell, showCoordinates, edge }: BoardProps) {
   return (
     <div className={`uttt${showCoordinates ? '' : ' coords-off'}`}>
       <div className="uttt-coords uttt-coords-top" aria-hidden="true">
@@ -143,29 +131,19 @@ export default function Board({
                   THREE.map((dc) => {
                     const row = boardRow * 3 + dr;
                     const col = boardCol * 3 + dc;
-                    const s = cellState(frame, row, col, prepared);
+                    const s = cellState(frame, row, col);
                     const legal = interactive && s.playable;
                     const classes = ['uttt-cell'];
                     if (s.status) classes.push(s.status);
-                    if (s.heat !== null) classes.push('heat');
                     if (legal) classes.push('legal');
-                    if (highlight && highlight[0] === row && highlight[1] === col) {
-                      classes.push('hl');
-                    }
-                    const style =
-                      s.heat !== null
-                        ? ({ '--h': s.heatAlpha.toFixed(2) } as CSSProperties)
-                        : undefined;
                     return (
                       <div
                         key={cellKey(row, col)}
                         className={classes.join(' ')}
-                        style={style}
                         {...(legal ? {} : { role: 'img', 'aria-label': s.label })}
                       >
                         {s.mark === 0 && <XMark className="mark mark-x" />}
                         {s.mark === 1 && <OMark className="mark mark-o" />}
-                        {s.heatLabel !== null && <span className="pct">{s.heatLabel}</span>}
                         {legal && (
                           <button
                             type="button"
@@ -188,6 +166,7 @@ export default function Board({
         )}
       </div>
       <WinLines frame={frame} />
+      {edge}
     </div>
   );
 }

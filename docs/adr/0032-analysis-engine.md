@@ -1,6 +1,6 @@
 # 0032. Analysis: one program per game, run as WebAssembly in the page or natively by the local server
 
-- Status: accepted (owner, 2026-10-13)
+- Status: accepted (owner, 2026-10-13); decision 5's chart and decision 6 superseded by [0082](0082-no-analysis-board.md)
 - Date: 2026-10-13
 - Completes: [0025](0025-studio.md), decision 6; [0030](0030-studio-on-github-pages.md), decision 2
 - Scope: framework
