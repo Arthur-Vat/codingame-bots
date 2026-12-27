@@ -155,23 +155,33 @@ fn rows(number: u64, seed: u64, [whole, tries, games]: [u64; 3]) -> String {
     let mut text = String::new();
     for choice in choices {
         let start = after_turn(&choice.end);
-        let won: f64 = (0..games)
-            .map(|_| match winner(start.clone(), tries, &mut rng) {
-                Some(winner) => f64::from(u8::from(winner == me)),
-                None => 0.5,
-            })
-            .sum();
+        // The same games by players that think twice as long: what both agree on does
+        // not depend on the player.
+        let [won, again] = [tries, 2 * tries].map(|tries| {
+            (0..games)
+                .map(|_| match winner(start.clone(), tries, &mut rng) {
+                    Some(winner) => f64::from(u8::from(winner == me)),
+                    None => 0.5,
+                })
+                .sum::<f64>()
+        });
+        // What a search of the opponent's turn says, short and long.
+        let searched = [tries / 2, 5 * tries].map(|tries| {
+            let score = think(&start, limit(tries)).score.unwrap_or(0);
+            (-score).to_string()
+        });
         let mut scores = choice.scores.iter().map(i64::to_string).collect::<Vec<_>>();
         scores.resize(5, String::new());
         text += &format!(
-            "{number},{},{me},{},{},{},{},{},{games},{won},{}\n",
+            "{number},{},{me},{},{},{},{},{},{games},{won},{},{again},{}\n",
             state.game_turn(),
             u8::from(choice.played),
             choice.commands,
             choice.apart,
             choice.replies,
             scores.join(","),
-            measures(&start, me)
+            measures(&start, me),
+            searched.join(",")
         );
     }
     text
