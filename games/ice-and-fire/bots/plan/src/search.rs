@@ -55,11 +55,11 @@ use crate::net;
 use crate::SOFT_SHARE;
 
 #[cfg(feature = "analysis")]
+pub mod groups;
+#[cfg(feature = "analysis")]
 pub mod judge;
 #[cfg(feature = "analysis")]
 pub mod playouts;
-#[cfg(feature = "analysis")]
-pub mod groups;
 
 /// How many times the caps below are multiplied: 1 at CodinGame's limits.
 /// A teacher (E117) thinks `THINK_SCALE` times longer and scales its caps
@@ -632,7 +632,9 @@ impl Search {
         if self.prey.is_empty() {
             return 0;
         }
-        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
+        removed_cost(&self.prey, end, self.me)
+            * crate::by_turn!(end.game_turn(), "p6", "p12", "p99")
+            / 100
     }
 
     /// The evaluation of `state` for us.

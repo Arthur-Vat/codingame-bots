@@ -829,11 +829,7 @@ fn points(
                 }
                 let turn = state.game_turn();
                 let weight = if near == 1 || near == 4 {
-                    (match turn {
-                        0..=6 => crate::knob!("near_a"),
-                        7..=12 => crate::knob!("near_b"),
-                        _ => crate::knob!("near_c"),
-                    }) as f32
+                    crate::by_turn!(turn, "c4", "c6", "c8", "c10", "c12", "c16", "c99") as f32
                         / 100.0
                 } else {
                     weight
@@ -878,7 +874,7 @@ fn points(
                 sum
             } else {
                 let seen = (seen.0, &globals(state, margins, reaches));
-                let beside = crate::knob!("beside") as f32 / 100.0;
+                let beside = crate::by_turn!(state.game_turn(), "w6", "w12", "w99") as f32 / 100.0;
                 (sum + beside * wide.output(&mut last.wide, changes, seen, (me, at)))
                     / (NETS as f32 + beside)
             } + near_says;
@@ -967,11 +963,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
     let [ours, theirs] = margins;
-    let share = if i64::from(state.game_turn()) > crate::knob!("hand_until") {
-        crate::knob!("hand_late")
-    } else {
-        crate::knob!("hand_early")
-    };
+    let turn = state.game_turn();
+    let share = crate::by_turn!(turn, "h4", "h6", "h8", "h10", "h12", "h16", "h99");
     let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;

@@ -15,18 +15,15 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 24] = [
+pub const ALL: [(&str, &[i64]); 37] = [
     ("played", &[3]),
     ("time", &[100]),
-    ("near", &[4, 1, 0]),
-    ("hand_early", &[80, 60, 100]),
-    ("hand_late", &[25, 15, 40]),
-    ("unsure", &[26, 20, 34]),
+    ("near", &[4]),
+    ("unsure", &[26]),
     ("play_min", &[0]),
     ("play_temp", &[80]),
     ("play_apart", &[0]),
     ("stuck_from", &[7]),
-    ("hand_until", &[8]),
     ("p_share", &[5]),
     ("p_first", &[0]),
     ("p_late", &[0]),
@@ -35,11 +32,27 @@ pub const ALL: [(&str, &[i64]); 24] = [
     ("long", &[0]),
     ("long_off", &[0]),
     ("p_extra", &[0]),
-    ("near_a", &[67, 40, 90]),
-    ("near_b", &[67, 40, 90]),
-    ("near_c", &[67, 40, 90]),
-    ("step", &[0, 25, 50, 80]),
-    ("beside", &[200, 140, 300]),
+    ("step", &[0]),
+    ("c4", &[67, 40, 95]),
+    ("c6", &[67, 40, 95]),
+    ("c8", &[40, 15, 65]),
+    ("c10", &[40, 15, 65]),
+    ("c12", &[40, 15, 65]),
+    ("c16", &[60, 30, 90]),
+    ("c99", &[60, 30, 90]),
+    ("h4", &[80, 50, 110]),
+    ("h6", &[80, 50, 110]),
+    ("h8", &[80, 50, 110]),
+    ("h10", &[25, 10, 45]),
+    ("h12", &[25, 10, 45]),
+    ("h16", &[25, 10, 45]),
+    ("h99", &[25, 10, 45]),
+    ("w6", &[200, 120, 320]),
+    ("p6", &[25, 10, 45]),
+    ("w12", &[200, 120, 320]),
+    ("p12", &[25, 10, 45]),
+    ("w99", &[200, 120, 320]),
+    ("p99", &[25, 10, 45]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
@@ -99,6 +112,30 @@ pub fn get(at: usize) -> i64 {
         let knobs: &Cell<[i64]> = knobs;
         knobs.as_slice_of_cells()[at].get()
     })
+}
+
+/// The setting of these names that holds at `turn`: up to 4, 6, 8, 10, 12, 16
+/// and after; or, of three, up to 6, 12 and after.
+#[macro_export]
+macro_rules! by_turn {
+    ($turn:expr, $a:literal, $b:literal, $c:literal) => {
+        match $turn {
+            0..=6 => $crate::knob!($a),
+            7..=12 => $crate::knob!($b),
+            _ => $crate::knob!($c),
+        }
+    };
+    ($turn:expr, $a:literal, $b:literal, $c:literal, $d:literal, $e:literal, $f:literal, $g:literal) => {
+        match $turn {
+            0..=4 => $crate::knob!($a),
+            5..=6 => $crate::knob!($b),
+            7..=8 => $crate::knob!($c),
+            9..=10 => $crate::knob!($d),
+            11..=12 => $crate::knob!($e),
+            13..=16 => $crate::knob!($f),
+            _ => $crate::knob!($g),
+        }
+    };
 }
 
 /// The setting `name` of this thread.
