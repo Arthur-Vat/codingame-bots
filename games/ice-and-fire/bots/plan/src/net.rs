@@ -825,7 +825,9 @@ fn points(
                 }
                 let numbers = &globals(state, margins, reaches);
                 if near == 5 {
-                    return ALONE.with(|net| net.output(alone, state, reaches, numbers));
+                    let weight =
+                        crate::by_turn!(state.game_turn(), "q6", "q12", "q99") as f32 / 100.0;
+                    return weight * ALONE.with(|net| net.output(alone, state, reaches, numbers));
                 }
                 let turn = state.game_turn();
                 let weight = if near == 1 || near == 4 {
@@ -864,11 +866,6 @@ fn points(
                     return (guess, false);
                 }
             }
-            let near_says = if early {
-                guessed - sum
-            } else {
-                correction(&mut last.near, &mut last.alone)
-            };
             let mean = if near == 5 {
                 last.wide.planes = *seen.0;
                 sum
@@ -877,9 +874,30 @@ fn points(
                 let beside = crate::by_turn!(state.game_turn(), "w6", "w12", "w99") as f32 / 100.0;
                 (sum + beside * wide.output(&mut last.wide, changes, seen, (me, at)))
                     / (NETS as f32 + beside)
-            } + near_says;
+            };
+            // The correction is left out when what it last said is enough.
+            let stage = crate::knob!("stage");
+            if stage > 0 && near == 4 && share > 0.0 {
+                let says = last.corrected * share;
+                let guess = points(mean + says);
+                if enough(guess, sure * stage / 10) {
+                    last.gaps = [mean + says - sum];
+                    last.corrected = says;
+                    return (guess, false);
+                }
+            }
+            let near_says = if early {
+                guessed - sum
+            } else {
+                correction(&mut last.near, &mut last.alone)
+            };
+            let mean = mean + near_says;
             last.gaps = [mean - sum];
-            last.corrected = mean - guessed;
+            last.corrected = if order == 0 {
+                near_says
+            } else {
+                mean - guessed
+            };
             (points(mean), true)
         })
     };
@@ -964,7 +982,12 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let (margins, reaches) = margins_and_reaches(state);
     let [ours, theirs] = margins;
     let turn = state.game_turn();
-    let share = crate::by_turn!(turn, "h4", "h6", "h8", "h10", "h12", "h16", "h99");
+    let share = crate::by_turn!(turn, "h4", "h6", "h8", "h10", "h12", "h16", "h99")
+        + if turn > 8 && crate::knob!("near") == 5 {
+            crate::knob!("q_hand")
+        } else {
+            0
+        };
     let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;
