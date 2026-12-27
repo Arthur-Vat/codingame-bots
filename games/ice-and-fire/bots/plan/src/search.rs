@@ -1837,7 +1837,7 @@ impl Search {
                     .filter(|&game| !over[game])
                     .map(|game| middles[game].clone())
                     .collect();
-                for (game, (_, _, said)) in games.iter_mut().enumerate() {
+                for (game, (_, state, said)) in games.iter_mut().enumerate() {
                     if over[game] {
                         continue;
                     }
@@ -1857,6 +1857,20 @@ impl Search {
                         said[0] = -score;
                         if knob!("again") == 2 && commands != *answer {
                             said[1] = said[0];
+                        }
+                        // The game goes on from the new answer.
+                        if knob!("again") == 3 && commands != *answer {
+                            let middle = then_reply(before, &commands);
+                            if let (None, Some((score, ours))) = (
+                                middle.outcome(),
+                                self.crossed(&middle, &middles[game].1, &found[1], &[], &[]),
+                            ) {
+                                if std::env::var("AGAINS").is_ok() {
+                                    eprintln!("OURS {} {}", said[1], score);
+                                }
+                                said[1] = score;
+                                *state = then_reply(&middle, &ours);
+                            }
                         }
                     }
                 }
