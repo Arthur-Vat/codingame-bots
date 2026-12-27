@@ -1,6 +1,6 @@
 //! One layer that reads each cell with its 8 neighbours, summed over both lands
-//! and the free cells, which corrects the wide network (E226): that one adds up
-//! what each cell holds, and cannot see what is next to what. The sums follow
+//! and the free cells, which corrects the mean of the networks (E226): these add
+//! up what each cell holds, and hardly see what is next to what. The sums follow
 //! from those of a position seen before by the cells that changed.
 
 #[allow(clippy::invisible_characters)]
