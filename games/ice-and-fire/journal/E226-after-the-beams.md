@@ -482,3 +482,9 @@ Run 52132344586: 86,370 games between settings drawn at random, equal time.
 **Next** (branch `claude/ice-and-fire-e226-weights`, commit 640de96): more of the time for the opponent's searches, a plan dropped once the opponent's answers put it 4 or 10 points of win chance below the best, our own turn searched in the best game alone, and more answers tried in each game: the second-best ones of each search, and the worst replies known to each plan.
 
 **A little faster:** the correction finds what a cell holds from the bitboards' bits that flip, not from 18 bitboards for each cell that changed; same 201 answers on the speed bank.
+
+**Played against v054** (run 52149161905, commit 59b7d6d, 4,000 pairs, no fault): **+65.3 [+57.9, +72.7]**, against +39.0 [+31.6, +46.4] for `a`.
+
+**The main search does not have the same flaw.** It finds some 54 replies a turn at the median and remembers the 20 that hurt most. Tried on the three plans that it compares, the forgotten ones lower 2% of them, and put another plan first in 0.5% of 196 turns of the speed bank.
+
+**The opponent answers before ours are searched.** Given our answers, its score of a plan moves in 35% of the short games (by 20 points on average over all) and its best answer changes in 11%. That is a study of its own.
