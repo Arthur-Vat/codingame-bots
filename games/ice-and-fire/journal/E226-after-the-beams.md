@@ -501,3 +501,15 @@ Run 52132344586: 86,370 games between settings drawn at random, equal time.
 **The main search does not have the same flaw.** It finds some 54 replies a turn at the median and remembers the 20 that hurt most. Tried on the three plans that it compares, the forgotten ones lower 2% of them, and put another plan first in 0.5% of 196 turns of the speed bank.
 
 **The opponent answers before ours are searched.** Given our answers, its score of a plan moves in 35% of the short games (by 20 points on average over all) and its best answer changes in 11%. That is a study of its own.
+
+**None of the four ways to make more of the answers gains** (run 52150312786, 106,501 games, seed 4441):
+
+| Setting | Bot | Tried | Elo over it |
+|---|---|---|---|
+| Share of a round's time for the opponent, % | 50 | 62, 38 | +0.1, -2.6 (± 3.6) |
+| A plan dropped this far below the best after the opponent's turn, points of win chance | never | 4, 10 | +3.3, +0.9 (± 3.6) |
+| Our own turn searched | in each game | in the best game alone | **-16.4 ± 3.0** |
+| Second-best answers of each search tried too | 0 | 2, 5 | -0.4, -0.1 (± 3.6) |
+| Worst known replies of each plan tried too | 0 | 1, 3 | +2.8, -1.1 (± 3.6) |
+
+**The trained corrections compared on the same 450,000 positions** (log loss of the result, over the bot's correction, each scaled by turn on half of the starts and read on the other): the 240-minute training -0.0003 ± 0.0003, the one with two more layers -0.0008 ± 0.0003, the ones taught in other ways +0.0016 to +0.0025, against 0.0093 for having a correction at all. The mean of the bot's and the 240-minute one: -0.0007 ± 0.0001, for twice the time. No training in hand foresees clearly better at the same cost.
