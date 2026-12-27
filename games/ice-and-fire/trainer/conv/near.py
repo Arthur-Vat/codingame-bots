@@ -1,16 +1,19 @@
 """Scratch (E226). near.py train NAME CHANNELS MINUTES LR SEED, with DATA the folder of the positions (each .bin with what the bot's networks say beside it, .f32), OUT that of the network and HID the width after it: one layer that reads each cell with its neighbours, summed over both lands and the free cells, as a correction of the networks' mean. Its sums change only where the board does, so that the search can keep them from one position to the next"""
 import sys, time, math, glob, os
 from conv import *
-PLACES=5; HID=int(os.environ.get("HID","32"))
+PLACES=5; HID=int(os.environ.get("HID","32")); DEEP=int(os.environ.get("DEEP","0"))
 u,w=np.meshgrid(np.arange(12),np.arange(12),indexing='ij'); a_=(u+w)/22; b_=np.abs(u-w)/11
 WHERE=torch.from_numpy(np.stack([a_,a_*a_*2,np.maximum(a_-.5,0)*2,b_,b_*b_*2]).astype(np.float32))[None]
 class Near(nn.Module):
     def __init__(s,C):
         super().__init__(); s.C=C; s.first=nn.Conv2d(PLANES,C,3,padding=1); s.where=nn.Conv2d(PLACES,C,1,bias=False)
-        s.head=nn.Linear(3*C+NUMS,HID); s.out=nn.Linear(HID,2); s.turn=nn.Embedding(41,2); nn.init.zeros_(s.turn.weight); nn.init.normal_(s.out.weight,std=.01); nn.init.zeros_(s.out.bias)
+        s.each=nn.ModuleList([nn.Conv2d(C,C,3,padding=1,groups=C,bias=False) for _ in range(DEEP)]); s.mix=nn.ModuleList([nn.Conv2d(C,C,1) for _ in range(DEEP)])
+        s.head=nn.Linear(3*C*(1+DEEP)+NUMS,HID); s.out=nn.Linear(HID,2); s.turn=nn.Embedding(41,2); nn.init.zeros_(s.turn.weight); nn.init.normal_(s.out.weight,std=.01); nn.init.zeros_(s.out.bias)
     def parts(s,x,g,t):
-        h=F.relu(s.first(x)+s.where(WHERE)); free=x[:,0:1]-x[:,2:3]-x[:,3:4]
-        m=torch.cat([(h*k).sum((2,3))/24 for k in (x[:,4:5],x[:,5:6],free)],1)
+        h=F.relu(s.first(x)+s.where(WHERE))*x[:,0:1]; hs=[h]
+        for e_,m_ in zip(s.each,s.mix): h=F.relu(m_(e_(h)))*x[:,0:1]; hs.append(h)
+        free=x[:,0:1]-x[:,2:3]-x[:,3:4]
+        m=torch.cat([(h*k).sum((2,3))/24 for h in hs for k in (x[:,4:5],x[:,5:6],free)],1)
         z=s.out(F.relu(s.head(torch.cat([m,g],1)))); e=s.turn(t); return z,e
     def forward(s,x,g,t,base):
         z,e=s.parts(x,g,t); return z+(e[:,0].exp()*base)[:,None]+e[:,1:]
