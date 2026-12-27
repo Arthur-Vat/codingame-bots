@@ -28,8 +28,10 @@ struct Row([i16; UNITS]);
 
 /// The weights, decoded.
 pub struct Near {
-    /// What a cell of each bitboard adds to the 9 around it.
-    around: Vec<[Row; 9]>,
+    /// What a cell of each [`kind`] adds to the 9 around it.
+    kinds: Vec<[Row; 9]>,
+    /// The same of a cell of the map, a mine spot and either HQ.
+    fixed: [[Row; 9]; 4],
     /// The units of each cell of an empty map.
     empty: Vec<Row>,
     /// Each second unit's weights, in steps of its own.
@@ -46,6 +48,7 @@ pub struct Near {
 pub struct Seen {
     planes: [Bits; PLANES],
     areas: [Bits; AREAS],
+    kinds: [u8; CELLS],
     units: Vec<Row>,
     /// The map's cells around each, itself too, with their places in the kernel.
     around: Vec<Vec<(u8, u8)>>,
@@ -56,10 +59,51 @@ impl Seen {
     pub const NONE: Seen = Seen {
         planes: [Bits::EMPTY; PLANES],
         areas: [Bits::EMPTY; AREAS],
+        kinds: [0; CELLS],
         units: Vec::new(),
         around: Vec::new(),
         sums: [[0; UNITS]; AREAS],
     };
+}
+
+/// The bitboards that do not change in a game.
+const FIXED: [usize; 4] = [0, 1, 18, 19];
+
+/// What the bitboards that change hold at `cell`, of 120: the land, with the
+/// occupant, and what each side can take.
+#[inline(always)]
+fn kind(planes: &[Bits; PLANES], cell: usize) -> u8 {
+    let bit = |plane: usize| u8::from(planes[plane].test(cell));
+    let land = bit(2) + bit(4) + 3 * bit(3) + bit(5);
+    let occupant = (bit(6) | bit(9))
+        + 2 * (bit(7) | bit(10))
+        + 3 * (bit(8) | bit(11))
+        + 4 * (bit(12) | bit(13))
+        + 5 * (bit(14) | bit(15));
+    30 * (bit(16) + 2 * bit(17)) + 6 * land + occupant
+}
+
+/// The bitboards that a cell of this kind is on.
+fn on(kind: usize) -> Vec<usize> {
+    let (reach, land, occupant) = (kind / 30, kind / 6 % 5, kind % 6);
+    let mut planes = match land {
+        0 => vec![],
+        1 => vec![2],
+        2 => vec![2, 4],
+        3 => vec![3],
+        _ => vec![3, 5],
+    };
+    if occupant > 0 && land > 0 {
+        let theirs = usize::from(land > 2);
+        planes.push(match occupant {
+            4 => 12 + theirs,
+            5 => 14 + theirs,
+            _ => 5 + occupant + 3 * theirs,
+        });
+    }
+    planes.extend((reach & 1 != 0).then_some(16));
+    planes.extend((reach & 2 != 0).then_some(17));
+    planes
 }
 
 /// The sum of the products.
@@ -131,9 +175,15 @@ impl Near {
             }))
         };
         Near {
-            around: (0..PLANES)
-                .map(|plane| std::array::from_fn(|at| row(&|weights| weights[9 * plane + at])))
+            kinds: (0..120)
+                .map(|kind| {
+                    let planes = on(kind);
+                    let of = |weights: &[f32], at| planes.iter().map(|p| weights[9 * p + at]).sum();
+                    std::array::from_fn(|at| row(&|weights| of(weights, at)))
+                })
                 .collect(),
+            fixed: FIXED
+                .map(|plane| std::array::from_fn(|at| row(&|weights| weights[9 * plane + at]))),
             empty: (0..CELLS)
                 .map(|cell| {
                     let (u, w) = ((cell / SIZE) as f32, (cell % SIZE) as f32);
@@ -208,12 +258,23 @@ impl Near {
                         .collect()
                 })
                 .collect();
+            for (plane, rows) in FIXED.iter().zip(&self.fixed) {
+                for cell in new[*plane].iter() {
+                    for &(to, k) in &seen.around[cell] {
+                        let units = &mut seen.units[usize::from(to)].0;
+                        for (unit, weight) in units.iter_mut().zip(&rows[usize::from(k)].0) {
+                            *unit += *weight;
+                        }
+                    }
+                }
+            }
         }
         let areas = [new[4], new[5], valid.and_not(new[2] | new[3])];
         let mut touched = Bits::EMPTY;
         for (old, new) in seen.planes.iter().zip(&new) {
             touched = touched | old.and_not(*new) | new.and_not(*old);
         }
+        let changed = touched;
         let rows = touched | touched.shift_up() | touched.shift_down();
         let touched = (rows | rows.shift_left() | rows.shift_right()) & valid;
         for (area, sums) in seen.areas.iter().zip(&mut seen.sums) {
@@ -223,23 +284,24 @@ impl Near {
                 }
             }
         }
-        for (plane, (old, new)) in seen.planes.iter().zip(&new).enumerate() {
-            for (set, joins) in [(new.and_not(*old), true), (old.and_not(*new), false)] {
-                for cell in set.iter() {
-                    for &(to, k) in &seen.around[cell] {
-                        let weights = &self.around[plane][usize::from(k)];
-                        let units = &mut seen.units[usize::from(to)].0;
-                        if joins {
-                            for (unit, weight) in units.iter_mut().zip(&weights.0) {
-                                *unit = unit.wrapping_add(*weight);
-                            }
-                        } else {
-                            for (unit, weight) in units.iter_mut().zip(&weights.0) {
-                                *unit = unit.wrapping_sub(*weight);
-                            }
-                        }
-                    }
+        for cell in changed.iter() {
+            let kind = kind(&new, cell);
+            let old = std::mem::replace(&mut seen.kinds[cell], kind);
+            let (gone, come) = (
+                &self.kinds[usize::from(old)],
+                &self.kinds[usize::from(kind)],
+            );
+            if old == kind {
+                continue;
+            }
+            for &(to, k) in &seen.around[cell] {
+                let (gone, come) = (&gone[usize::from(k)].0, &come[usize::from(k)].0);
+                let row = &mut seen.units[usize::from(to)].0;
+                let mut units = *row;
+                for ((unit, gone), come) in units.iter_mut().zip(gone).zip(come) {
+                    *unit = unit.wrapping_sub(*gone).wrapping_add(*come);
                 }
+                *row = units;
             }
         }
         for (area, sums) in areas.iter().zip(&mut seen.sums) {
