@@ -544,3 +544,5 @@ The best of eight, so it plays again on new games, with a third way: the game go
 | When a search of a short game may stop, % of its time | 60 | 45, 80 | -1.5, -1.7 (± 3.6) | |
 
 The longer training foresaw the recorded games as well or better and plays worse, so the loss aside does not rank corrections this close. The three small hints were picked as the best of their first study, which flatters the pooled figures. Mending gains more than the points it wins back on the speed bank suggested.
+
+**Searches that start from the replies found one turn down gain nothing** (run 52165020218, 76,773 games, seed 4444): -0.4 ± 4.3 for the first search of a turn, -0.9 ± 4.3 for all. What they find better alone, the answers shared between the games bring anyway. 26% of the turn for the short games instead of 32%: -2.5 ± 3.5.
