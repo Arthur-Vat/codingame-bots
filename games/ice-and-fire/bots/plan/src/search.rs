@@ -1333,6 +1333,7 @@ impl Search {
         answer: &[Command],
         found: &[(State, Start)],
         known: &[Vec<Command>],
+        answers: &[(State, Vec<Command>)],
     ) -> Option<(i64, Vec<Command>)> {
         let me = state.to_act();
         let limit = Limit {
@@ -1346,6 +1347,15 @@ impl Search {
         let mut memory = Vec::new();
         for (_, start) in found {
             remember(&start.memory, &mut memory);
+        }
+        for (turn, commands) in answers {
+            let reply = search.reply(turn, commands.clone());
+            if !memory
+                .iter()
+                .any(|known: &Reply| known.commands == reply.commands)
+            {
+                memory.push(reply);
+            }
         }
         let mut best: Option<(i64, Vec<Command>)> = None;
         let others = found.iter().map(|(_, start)| &start.commands[..]);
@@ -1469,6 +1479,9 @@ impl Search {
             // What a search of each turn weighs, and how many of ours are to come.
             let weighs = [knob!("split") as f64, 100.0 - knob!("split") as f64];
             let ours_most = if knob!("ours") == 1 { 1 } else { usize::MAX };
+            // Where each game stood before the opponent's turn, and that turn.
+            let mut befores: Vec<(State, Vec<Command>)> = Vec::new();
+            let mut middles: Vec<(State, Vec<Command>)> = Vec::new();
             for turn in 0..2 {
                 let sign = [-1, 1][turn];
                 // A game that the opponent's answers put far below the best is over.
@@ -1569,7 +1582,7 @@ impl Search {
                             continue;
                         }
                         if let Some((score, commands)) =
-                            self.crossed(state, &answers[game], &pooled, &known)
+                            self.crossed(state, &answers[game], &pooled, &known, &[])
                         {
                             said[turn] = sign * score;
                             answers[game] = commands;
@@ -1636,7 +1649,7 @@ impl Search {
                             let thought = search(&state, &mut start, 1.0 / 7.0);
                             found[0].push((state.clone(), start));
                             let (score, commands) = self
-                                .crossed(&state, &thought.commands, &found[0], &[])
+                                .crossed(&state, &thought.commands, &found[0], &[], &[])
                                 .unwrap_or((thought.score.unwrap_or(0), thought.commands));
                             answers[game] = commands;
                             owns[game] = answered(index, &found[0]);
@@ -1646,10 +1659,50 @@ impl Search {
                         }
                     }
                 }
+                if knob!("again") > 0 {
+                    let now = (games.iter().zip(&answers))
+                        .map(|((_, state, _), answer)| (state.clone(), answer.clone()))
+                        .collect();
+                    *(if turn == 0 {
+                        &mut befores
+                    } else {
+                        &mut middles
+                    }) = now;
+                }
                 for (game, (_, state, _)) in games.iter_mut().enumerate() {
                     if !over[game] {
                         state.apply_and_end_turn(&answers[game]);
                         leaves[game].push(state.clone());
+                    }
+                }
+            }
+            // The opponent's answer again, now that ours are known.
+            if knob!("again") > 0 {
+                let known: Vec<_> = (0..count)
+                    .filter(|&game| !over[game])
+                    .map(|game| middles[game].clone())
+                    .collect();
+                for (game, (_, _, said)) in games.iter_mut().enumerate() {
+                    if over[game] {
+                        continue;
+                    }
+                    let (before, answer) = &befores[game];
+                    if let Some((score, commands)) =
+                        self.crossed(before, answer, &found[0], &[], &known)
+                    {
+                        if std::env::var("AGAINS").is_ok() {
+                            eprintln!(
+                                "AGAIN {} {} {} {}",
+                                said[0],
+                                -score,
+                                said[1],
+                                u8::from(commands != *answer)
+                            );
+                        }
+                        said[0] = -score;
+                        if knob!("again") == 2 && commands != *answer {
+                            said[1] = said[0];
+                        }
                     }
                 }
             }
