@@ -103,6 +103,8 @@ interface Editor {
   edit: EditProps;
   act: (action: ListAction) => void;
   end: () => void;
+  /** End turn was pressed without any action to send: it asks for a second press. */
+  sure: boolean;
   /** Why the last cell pressed offers nothing; empty otherwise. */
   note: string;
 }
@@ -134,6 +136,11 @@ export function useShown(
   return { frame: editor.sending && atStart ? editor.shown : frame };
 }
 
+/** How long End turn asks for a second press before it takes the question back. */
+const SURE_MS = 4000;
+/** A press that follows the question sooner is the end of a double click, not an answer. */
+const SURE_FROM_MS = 250;
+
 export function FreeTurn(props: FreeTurnProps) {
   const { sessionId, editable, keys, botThinking, onSend, children } = props;
   const parsed = asIceAndFireFrame(props.frame);
@@ -160,6 +167,9 @@ export function FreeTurn(props: FreeTurnProps) {
   const [preview, setPreview] = useState<{ answer: string; reply: PreviewReply } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState('');
+  // End turn was pressed without any action to send: the next press sends the empty turn.
+  const [sure, setSure] = useState(false);
+  const sureSince = useRef(0);
   const [pinned, setPinned] = useState<number | null>(null);
   const [pointed, setPointed] = useState<number | null>(null);
   // A new turn starts with an empty list (adjusted while rendering, once per turn).
@@ -170,6 +180,7 @@ export function FreeTurn(props: FreeTurnProps) {
     setSelected(null);
     setPickerAt(null);
     setNote('');
+    setSure(false);
     setCursor(seat === 0 ? [0, 0] : [SIZE - 1, SIZE - 1]);
     setHover(null);
     setPreview(null);
@@ -272,6 +283,7 @@ export function FreeTurn(props: FreeTurnProps) {
     );
     setList(next);
     setNote('');
+    setSure(false);
     setPinned(null);
     setPointed(null);
     const answer = answerOf(next.entries);
@@ -300,6 +312,7 @@ export function FreeTurn(props: FreeTurnProps) {
     const [x, y] = cell;
     const unit = shown.units.find((u) => u.x === x && u.y === y) ?? null;
     setNote('');
+    setSure(false);
     if (selected !== null) {
       // A void cell is no target: the unit stays selected.
       if (shown.void[y]?.[x] !== false) return;
@@ -342,26 +355,29 @@ export function FreeTurn(props: FreeTurnProps) {
     focused.current = { sessionId, turnId };
     const after = ended.current;
     ended.current = false;
-    if (!same) return;
+    if (!same && document.activeElement?.matches('[data-testid="board-slot"]') !== true) return;
     const at = document.activeElement;
+    // The board around the map, which Start gave the focus to before the turn could be written.
+    const around = at?.matches('[data-testid="board-slot"]') === true;
     const lost = at === null || at === document.body || at.matches(':disabled');
-    if (lost || (after && at.closest('.turn-panel, .iaf') !== null)) focusMap();
+    if (lost || around || (after && at.closest('.turn-panel, .iaf') !== null)) focusMap();
   }, [editable, sessionId, turnId]);
 
   const end = () => {
     if (!editable) return;
     const accepted = acceptedAnswer(list.entries, current);
     if (accepted === null) return;
-    if (
-      accepted.answer === '' &&
-      !window.confirm(
-        list.entries.length === 0
-          ? 'End turn without any action?'
-          : 'Every listed action was refused. End turn without any action?',
-      )
-    ) {
+    // A turn without actions takes a second press.
+    if (accepted.answer === '' && !sure) {
+      closePicker();
+      setSelected(null);
+      setNote('');
+      setSure(true);
+      sureSince.current = performance.now();
       return;
     }
+    if (accepted.answer === '' && performance.now() - sureSince.current < SURE_FROM_MS) return;
+    setSure(false);
     ended.current = true;
     setSent(turnId);
     void onSend(seat, accepted.answer).finally(() => setSent(null));
@@ -380,9 +396,10 @@ export function FreeTurn(props: FreeTurnProps) {
       return;
     }
     if (event.key === 'Escape') {
-      if (picker !== null || selected !== null) event.preventDefault();
+      if (picker !== null || selected !== null || sure) event.preventDefault();
       closePicker();
       setSelected(null);
+      setSure(false);
     } else if (
       (event.key === 'z' && (event.ctrlKey || event.metaKey)) ||
       (event.key === 'Backspace' && !event.ctrlKey && !event.metaKey)
@@ -391,6 +408,7 @@ export function FreeTurn(props: FreeTurnProps) {
       act({ type: 'undo' });
     } else if (
       event.key === 'Enter' &&
+      !event.repeat &&
       !(target instanceof HTMLElement && ['BUTTON', 'A', 'SUMMARY'].includes(target.tagName))
     ) {
       event.preventDefault();
@@ -406,6 +424,13 @@ export function FreeTurn(props: FreeTurnProps) {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, []);
+
+  // The question does not wait for ever, as for a resignation.
+  useEffect(() => {
+    if (!sure) return;
+    const timer = setTimeout(() => setSure(false), SURE_MS);
+    return () => clearTimeout(timer);
+  }, [sure]);
 
   const marked = pointed ?? pinned;
   const markedText = list.entries.find((entry) => entry.key === marked)?.text;
@@ -430,6 +455,7 @@ export function FreeTurn(props: FreeTurnProps) {
     onGrab: (id) => {
       closePicker();
       setNote('');
+      setSure(false);
       setSelected(id);
     },
     onDrop: (id, cell) => {
@@ -459,6 +485,7 @@ export function FreeTurn(props: FreeTurnProps) {
     edit,
     act,
     end,
+    sure,
     note: note === '' ? (nothingThere ?? '') : note,
   };
 
@@ -493,6 +520,11 @@ export function FreeTurn(props: FreeTurnProps) {
 
 /** One line of help under the turn's actions: what to do next. */
 function guideOf(editor: Editor): string {
+  if (editor.sure) {
+    return editor.list.entries.length === 0
+      ? 'Nothing is played: press End turn again to pass.'
+      : 'Every action was refused: press End turn again to pass.';
+  }
   if (editor.note !== '') return editor.note;
   if (editor.edit.picker !== null) return '';
   if (editor.edit.selected !== null) return 'Pick the cell to move it to.';
@@ -507,7 +539,9 @@ function guideOf(editor: Editor): string {
  */
 function refusalOf(editor: Editor): string {
   const { list, verdicts, shown, edit, pinned } = editor;
-  if (edit.picker !== null || edit.selected !== null || editor.note !== '') return '';
+  if (editor.sure || edit.picker !== null || edit.selected !== null || editor.note !== '') {
+    return '';
+  }
   const refused = list.entries.flatMap((entry, index) => {
     const verdict = verdictAt(list.entries, verdicts, index);
     return verdict === null || verdict.ok ? [] : [{ entry, reason: verdict.reason }];
@@ -515,7 +549,7 @@ function refusalOf(editor: Editor): string {
   const said = refused.find(({ entry }) => entry.key === pinned) ?? refused.at(-1);
   return said === undefined
     ? ''
-    : `${labelOf(said.entry.text)} is left out: ${explainReason(shown, said.entry.text, said.reason)}`;
+    : `${labelOf(said.entry.text, editor.start)} is left out: ${explainReason(shown, said.entry.text, said.reason)}`;
 }
 
 /**
@@ -549,9 +583,17 @@ export function TurnPanel() {
           type="button"
           className="btn primary"
           disabled={accepted === null}
-          onClick={editor.end}
+          onClick={(event) => {
+            // The second click of a double click never answers the question.
+            if (!(editor.sure && event.detail > 1)) editor.end();
+          }}
+          onKeyDown={(event) => {
+            // Enter kept down presses a button again and again.
+            if (event.repeat && event.key === 'Enter') event.preventDefault();
+          }}
         >
           End turn
+          {editor.sure && <small>with no action?</small>}
         </button>
         <button
           type="button"
@@ -638,7 +680,7 @@ function ActionList({ editor }: { editor: Editor }) {
               onPointerLeave={(event) => event.pointerType === 'mouse' && point(null)}
             >
               {piece !== null && <img src={pieceUrl(pieces, pieceName(piece, seat))} alt="" />}
-              <span className="long">{labelOf(entry.text)}</span>
+              <span className="long">{labelOf(entry.text, start)}</span>
               <span className="short" aria-hidden="true">
                 {shortLabelOf(entry.text, start)}
               </span>
@@ -651,7 +693,7 @@ function ActionList({ editor }: { editor: Editor }) {
             <button
               type="button"
               className="drop"
-              aria-label={`Delete ${labelOf(entry.text)}`}
+              aria-label={`Delete ${labelOf(entry.text, start)}`}
               onClick={() => editor.act({ type: 'delete', key: entry.key })}
             >
               <CloseIcon />

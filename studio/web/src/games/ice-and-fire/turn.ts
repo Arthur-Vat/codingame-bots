@@ -147,11 +147,24 @@ export function acceptedAnswer(
   return { answer: answerOf(kept), left: entries.length - kept.length };
 }
 
-/** The command's plain-language label: "Unit 3 → (4, 5)", "Train level 2 at (0, 1)", "Mine at (3, 3)". */
-export function labelOf(text: string): string {
+/** The unit a move is about, on the board before it, or undefined. */
+const moverOf = (id: string | undefined, board: IceAndFireFrame | null) =>
+  board?.units.find((unit) => unit.id === Number(id));
+
+/**
+ * The command's plain-language label: "Level 1: (3, 5) → (4, 5)", "Train level 2 at (0, 1)", "Mine at
+ * (3, 3)". `board` is the board before it, which says which unit moves; without it, the label is the
+ * unit's number and its target.
+ */
+export function labelOf(text: string, board: IceAndFireFrame | null = null): string {
   const parts = text.trim().split(/\s+/);
   const [word, a, b, c] = parts;
-  if (word === 'MOVE' && parts.length === 4) return `Unit ${a} → (${b}, ${c})`;
+  if (word === 'MOVE' && parts.length === 4) {
+    const unit = moverOf(a, board);
+    return unit === undefined
+      ? `Unit ${a} → (${b}, ${c})`
+      : `Level ${unit.level}: (${unit.x}, ${unit.y}) → (${b}, ${c})`;
+  }
   if (word === 'TRAIN' && parts.length === 4) return `Train level ${a} at (${b}, ${c})`;
   if (word === 'BUILD' && parts.length === 4) {
     return `${a === 'MINE' ? 'Mine' : a === 'TOWER' ? 'Tower' : 'Build'} at (${b}, ${c})`;
@@ -160,19 +173,25 @@ export function labelOf(text: string): string {
 }
 
 /**
- * A turn's answer line for the move list: one short line per action, "Unit 3 → (4, 5)", "Level 1 at
- * (0, 1)", "Mine at (3, 3)". `WAIT` and `MSG` do nothing (RULES.md, "Commands"), so a turn of only
- * those is "No action"; a part that cannot be read is shown as it is.
+ * A turn's answer line for the move list, whose columns are narrow: one short line per action, "L1
+ * 3,5 → 4,5", "L1 at 0,1", "Mine at 3,3", on the board `start` the turn began with. `WAIT` and `MSG`
+ * do nothing (RULES.md, "Commands"), so a turn of only those is "No action"; a part that cannot be
+ * read is shown as it is.
  */
-export function listLines(answer: string): string[] {
+export function listLines(answer: string, start: IceAndFireFrame | null = null): string[] {
   const lines: string[] = [];
   for (const part of answer.split(';')) {
     const text = part.trim();
     if (text === '' || text === 'WAIT' || text.startsWith('MSG ')) continue;
-    const train = /^TRAIN ([123]) (\d+) (\d+)$/.exec(text);
-    if (train !== null) lines.push(`Level ${train[1]} at (${train[2]}, ${train[3]})`);
-    else if (/^(MOVE \d+|BUILD (MINE|TOWER)) \d+ \d+$/.test(text)) lines.push(labelOf(text));
-    else lines.push(text);
+    const read = /^(?:MOVE \d+|TRAIN [123]|BUILD (?:MINE|TOWER)) (\d+) (\d+)$/.exec(text);
+    const [word, a] = text.split(' ');
+    const cell = read === null ? '' : `${read[1]},${read[2]}`;
+    const unit = word === 'MOVE' ? moverOf(a, start) : undefined;
+    if (read === null) lines.push(text);
+    else if (unit !== undefined) lines.push(`L${unit.level} ${unit.x},${unit.y} → ${cell}`);
+    else if (word === 'MOVE') lines.push(`Unit ${a} → ${cell}`);
+    else if (word === 'TRAIN') lines.push(`L${a} at ${cell}`);
+    else lines.push(`${a === 'MINE' ? 'Mine' : 'Tower'} at ${cell}`);
   }
   return lines.length === 0 ? ['No action'] : lines;
 }

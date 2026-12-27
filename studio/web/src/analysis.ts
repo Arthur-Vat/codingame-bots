@@ -114,6 +114,11 @@ export function speedLabel(speed: number): string {
   return `${speed}×`;
 }
 
+/** The next speed of the list, the first one after the last. */
+export function speedAfter(speed: number): number {
+  return SPEEDS[SPEEDS.findIndex((value) => value === speed) + 1] ?? SPEEDS[0];
+}
+
 /**
  * The time between two positions, in milliseconds: the whole game lasts 120 s at 1×, so the
  * interval is that over the number of steps, but never less than `MIN_STEP_MS`, and shorter at a

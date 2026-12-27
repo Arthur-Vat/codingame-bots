@@ -57,12 +57,16 @@ const over = (patch: Record<string, unknown> = {}, count = 60) =>
   });
 
 async function mockSession(page: Page, initial: Record<string, unknown>) {
-  const mock = { current: initial, next: null as Record<string, unknown> | null, posts: 0 };
+  const mock = {
+    current: initial,
+    next: null as Record<string, unknown> | null,
+    posts: [] as string[],
+  };
   await mockGames(page);
   await page.route('**/api/sessions', (route) => route.fulfill({ json: { id: 'ab12' } }));
   await page.route(/\/api\/sessions\/ab12(\/.*)?$/, async (route) => {
     if (route.request().method() === 'POST') {
-      mock.posts += 1;
+      mock.posts.push(new URL(route.request().url()).pathname.replace(/^.*\//, ''));
       if (mock.next !== null) mock.current = mock.next;
     }
     await route.fulfill({ json: mock.current });
@@ -104,7 +108,8 @@ test('Resign clicked twice in the same place resigns: nothing moves between', as
   expect(await exportFile.boundingBox()).toEqual(exportAt);
   await page.mouse.click(...spot);
   await expect(page.getByTestId('result')).toBeVisible();
-  expect(mock.posts).toBe(1);
+  // One resignation, and the finished game saved by itself.
+  await expect.poll(() => mock.posts).toEqual(['end', 'save']);
 });
 
 test('after a move the board has the focus, and the move and the result are said', async ({

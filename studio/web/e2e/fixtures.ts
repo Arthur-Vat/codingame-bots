@@ -144,6 +144,11 @@ export async function openSetup(page: Page): Promise<Locator> {
   return menu;
 }
 
+/** Turns the time limit of a game between two people on, or off. */
+export async function setTimeLimit(menu: Locator, on = true): Promise<void> {
+  await menu.getByRole('checkbox', { name: 'Time limit' }).setChecked(on);
+}
+
 /** Picks a mode in the open menu and checks it is the selected one. */
 export async function chooseMode(menu: Locator, mode: SetupMode): Promise<Locator> {
   const button = menu.getByRole('button', { name: mode, exact: true });

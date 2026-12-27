@@ -16,6 +16,7 @@ import {
   analysisOfRecord,
   shownCursor,
   SPEEDS,
+  speedAfter,
   speedLabel,
   type PlaybackState,
 } from './analysis';
@@ -177,6 +178,8 @@ describe('playbackInterval', () => {
 
   it('offers the five speeds', () => {
     expect([...SPEEDS]).toEqual([0.25, 0.5, 1, 2, 4]);
+    // One button goes through them on a phone.
+    expect(SPEEDS.map(speedAfter)).toEqual([0.5, 1, 2, 4, 0.25]);
     expect(speedLabel(0.25)).toBe('0.25×');
     expect(speedLabel(4)).toBe('4×');
   });

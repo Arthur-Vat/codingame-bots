@@ -206,11 +206,12 @@ export const moveCells: Record<string, (text: string) => MoveCell | null> = byId
 });
 
 /**
- * A turn's answer text as the move list writes it, one short line per action. Optional: a game
- * without an entry has its text shown as it is.
+ * A turn's answer text as the move list writes it, one short line per action; `before` is the frame
+ * the turn began with, or undefined when it is not known. Optional: a game without an entry has its
+ * text shown as it is.
  */
-export const moveLines: Record<string, (text: string) => string[]> = byId({
-  'ice-and-fire': iceAndFireLines,
+export const moveLines: Record<string, (text: string, before?: unknown) => string[]> = byId({
+  'ice-and-fire': (text, before) => iceAndFireLines(text, asIceAndFireFrame(before)),
 });
 
 /**

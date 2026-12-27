@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+  setTimeLimit,
   chooseMode,
   frame,
   gameFrames,
@@ -187,6 +188,10 @@ test('switching modes keeps what was chosen in each mode', async ({ page }) => {
 
   await chooseMode(menu, 'Human vs human');
   await expect(menu.getByLabel('Release', { exact: true })).toHaveCount(0);
+  // Two people play without a time limit unless they ask for one.
+  await expect(menu.getByRole('checkbox', { name: 'Time limit' })).not.toBeChecked();
+  await expect(menu.getByLabel(/^Minutes per side/)).toHaveCount(0);
+  await setTimeLimit(menu);
   await expect(menu.getByLabel(/^Minutes per side/)).toHaveValue('5');
   await menu.getByLabel(/^Minutes per side/).fill('3');
 
@@ -209,6 +214,30 @@ test('switching modes keeps what was chosen in each mode', async ({ page }) => {
   await chooseMode(menu, 'Bot vs bot');
   await expect(menu.getByLabel(/^X \(moves first\)/)).toHaveValue('uttt-v001');
   await expect(menu.getByLabel('O', { exact: true })).toHaveValue('uttt-v010');
+});
+
+test('two people play without clocks unless they ask for a time limit, which is remembered', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto('/#/game/uttt');
+  const menu = setupMenu(page);
+  await chooseMode(menu, 'Human vs human');
+  await menu.getByRole('button', { name: 'Start' }).click();
+  await expect(menu).toBeHidden();
+  await expect(page.getByTestId('player-0')).toBeVisible();
+  await expect(page.locator('.clock')).toHaveCount(0);
+
+  await page.goto('/#/game/uttt');
+  await openSetup(page);
+  await chooseMode(menu, 'Human vs human');
+  await setTimeLimit(menu);
+  await menu.getByRole('button', { name: 'Start' }).click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator('.clock')).toHaveCount(2);
+
+  await openSetup(page);
+  await expect(menu.getByRole('checkbox', { name: 'Time limit' })).toBeChecked();
 });
 
 test('bot against bot: the two releases, in real time, with no think time to choose', async ({

@@ -148,6 +148,8 @@ export function SetupDialog({
     () => kept.oRelease ?? defaultSecondBot(releases, baselines),
   );
   // The clock of each mode that has one.
+  // Two humans play without a time limit unless they ask for one.
+  const [friendTimed, setFriendTimed] = useState(kept.friendTimed ?? false);
   const [friendClock, setFriendClock] = useState<ClockIndexes>(kept.friendClock ?? DEFAULT_CLOCK);
   const [computerClock, setComputerClock] = useState<ClockIndexes>(
     kept.computerClock ?? DEFAULT_CLOCK,
@@ -188,7 +190,7 @@ export function SetupDialog({
   const start = async () => {
     let form: SetupForm;
     if (mode === 'friend') {
-      form = { mode, minutes, incrementSeconds };
+      form = { mode, minutes: friendTimed ? minutes : null, incrementSeconds };
     } else if (mode === 'computer') {
       form = { mode, release, side, minutes, incrementSeconds };
     } else {
@@ -201,6 +203,7 @@ export function SetupDialog({
       release,
       xRelease,
       oRelease,
+      friendTimed,
       friendClock,
       computerClock,
       side,
@@ -217,7 +220,7 @@ export function SetupDialog({
   const Avatar = game === undefined ? undefined : ownEntry(seatAvatars, game);
   const picture = (seat: number) =>
     Avatar === undefined ? <SeatMark seat={seat} game={game} /> : <Avatar seat={seat} />;
-  const timed = mode === 'friend' || mode === 'computer';
+  const timed = mode === 'computer' || (mode === 'friend' && friendTimed);
   // A game against or between bots needs a bot to choose.
   const noBots = mode !== 'friend' && releases.length + baselines.length === 0;
 
@@ -339,6 +342,17 @@ export function SetupDialog({
               {releases.length > 1 && <p className="hint older">{OLDER_NOTE}</p>}
             </>
           )}
+          {mode === 'friend' && (
+            <label className="switch" htmlFor={id('timed')}>
+              Time limit
+              <input
+                type="checkbox"
+                id={id('timed')}
+                checked={friendTimed}
+                onChange={(event) => setFriendTimed(event.target.checked)}
+              />
+            </label>
+          )}
           {timed && !noBots && (
             <div className="pair">
               <div className="field">
@@ -352,6 +366,7 @@ export function SetupDialog({
                   min={0}
                   max={MINUTES.length - 1}
                   value={clockIndexes.minutes}
+                  aria-valuetext={minutes === 0.5 ? 'half a minute' : String(minutes)}
                   onChange={(event) =>
                     setClockIndexes({ ...clockIndexes, minutes: Number(event.target.value) })
                   }
@@ -367,6 +382,7 @@ export function SetupDialog({
                   min={0}
                   max={INCREMENTS.length - 1}
                   value={clockIndexes.increment}
+                  aria-valuetext={String(incrementSeconds)}
                   onChange={(event) =>
                     setClockIndexes({ ...clockIndexes, increment: Number(event.target.value) })
                   }
