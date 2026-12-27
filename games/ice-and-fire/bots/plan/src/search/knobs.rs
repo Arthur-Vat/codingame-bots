@@ -18,7 +18,7 @@ use crate::net;
 pub const ALL: [(&str, &[i64]); 19] = [
     ("played", &[3]),
     ("time", &[100]),
-    ("near", &[0, 1, 2, 5]),
+    ("near", &[1, 0, 2, 5]),
     ("hand_early", &[80]),
     ("hand_late", &[25]),
     ("unsure", &[26]),
