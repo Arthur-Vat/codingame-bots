@@ -24,8 +24,8 @@ use ice_and_fire_trainer::record::Record;
 
 use super::{after_turn, net, think_from, Limit, Next};
 use crate::analysis::think;
-use ice_and_fire_tactics::cut::cuts;
 use ice_and_fire_engine::state::possibly_cut;
+use ice_and_fire_tactics::cut::cuts;
 
 /// A plan that the short games compared.
 pub struct Choice {
@@ -248,10 +248,7 @@ pub fn run(args: &[String]) -> Result<String, String> {
                             break;
                         }
                         let text = rows(position, seed, settings);
-                        file.lock()
-                            .expect("lock")
-                            .write_all(&text)
-                            .expect("write");
+                        file.lock().expect("lock").write_all(&text).expect("write");
                     }
                 })
                 .expect("thread");

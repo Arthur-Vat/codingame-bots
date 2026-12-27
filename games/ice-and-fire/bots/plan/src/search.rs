@@ -1277,7 +1277,10 @@ impl Search {
                 let end = &plans[index].end;
                 let own = plans[index].own.iter().flatten();
                 let worst = own.min_by_key(|reply| self.value(&after_reply(end, &reply.commands)));
-                vec![worst.map_or_else(|| after_turn(end), |reply| after_reply(end, &reply.commands))]
+                vec![worst.map_or_else(
+                    || after_turn(end),
+                    |reply| after_reply(end, &reply.commands),
+                )]
             })
             .collect();
         for round in 0..PLAY_ROUNDS {

@@ -17,6 +17,8 @@
 #[allow(clippy::invisible_characters)]
 mod weights;
 
+mod near;
+
 #[cfg(feature = "analysis")]
 pub mod known;
 
@@ -345,6 +347,7 @@ impl<const H: usize, const V: usize, const D: usize> Last<H, V, D> {
 struct Lasts {
     wide: Last<WIDE, { VIEWS[0] }, { KEPT[0] }>,
     others: [Last<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS],
+    near: near::Seen,
     /// The mean of all the networks' outputs less that of the first one, the
     /// first two, and so on, when all were last asked: they change little
     /// between two leaves of the same reply.
@@ -355,6 +358,7 @@ impl Lasts {
     const NONE: Lasts = Lasts {
         wide: Last::NONE,
         others: [Last::NONE; NETS],
+        near: near::Seen::NONE,
         gaps: [0.0; NETS],
     };
 }
@@ -405,6 +409,7 @@ impl Known {
 }
 
 thread_local! {
+    static NEAR: near::Near = near::Near::new();
     static NET: (Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
         let mut reader = packed();
         (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
@@ -420,6 +425,7 @@ thread_local! {
 /// Decodes the weights (30 to 60 ms), for the first turn's time.
 pub fn load() {
     NET.with(|_| ());
+    NEAR.with(|_| ());
 }
 
 /// Forgets the scores and the gaps of the turns before, so that a turn's
@@ -795,6 +801,11 @@ fn points(
             }
             let seen = (seen.0, &globals(state, margins, reaches));
             sum += BESIDE * wide.output(&mut last.wide, changes, seen, (me, at));
+            let near = crate::knob!("near");
+            if near != 0 {
+                sum += near as f32
+                    * NEAR.with(|net| net.output(&mut last.near, state, reaches, seen.1));
+            }
             let mean = sum / (NETS as f32 + BESIDE);
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)

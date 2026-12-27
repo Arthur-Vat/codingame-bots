@@ -1,0 +1,256 @@
+//! Scratch (E226): one layer that reads each cell with its neighbours, summed
+//! over both lands and the free cells, which corrects the wide network. Its
+//! sums follow from those of a position seen before by the cells that changed.
+
+#[allow(clippy::invisible_characters)]
+mod weights;
+
+use cg_pack::in_alphabet;
+use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
+
+use weights::{HEAD, SCALES, UNITS, WEIGHTS};
+
+/// The bitboards it reads.
+const PLANES: usize = 20;
+/// The numbers.
+const NUMBERS: usize = 10;
+/// The land of the side to act, the other's, the free cells.
+const AREAS: usize = 3;
+/// What 1 is in a unit's sum.
+const ONE: f32 = 256.0;
+
+/// A cell's units.
+#[derive(Clone, Copy)]
+#[repr(align(16))]
+struct Row([i16; UNITS]);
+
+/// The weights, decoded.
+pub struct Near {
+    /// What a cell of each bitboard adds to the 9 around it.
+    around: Vec<[Row; 9]>,
+    /// The units of each cell of an empty map.
+    empty: Vec<Row>,
+    head: Vec<[f32; HEAD]>,
+    numbers: [[f32; HEAD]; NUMBERS],
+    base: [f32; HEAD],
+    out: [f32; HEAD],
+    /// Added to the output, by turn, then what it is worth in the network's scale.
+    turns: Vec<[f32; 2]>,
+}
+
+/// The sums of a position seen before.
+#[derive(Clone)]
+pub struct Seen {
+    planes: [Bits; PLANES],
+    areas: [Bits; AREAS],
+    units: Vec<Row>,
+    sums: [[i32; UNITS]; AREAS],
+}
+
+impl Seen {
+    pub const NONE: Seen = Seen {
+        planes: [Bits::EMPTY; PLANES],
+        areas: [Bits::EMPTY; AREAS],
+        units: Vec::new(),
+        sums: [[0; UNITS]; AREAS],
+    };
+}
+
+/// The bitboards, x being the side to act, from the cells each can take.
+fn planes(state: &State, [rx, ry]: [Bits; 2]) -> [Bits; PLANES] {
+    let x = state.to_act();
+    let y = 1 - x;
+    let (ox, oy) = (state.owned(x), state.owned(y));
+    let level = |set: Bits, level: u8| set & state.units_of_level(level);
+    let (towers, mines) = (state.towers(), state.mines());
+    [
+        state.map().valid,
+        state.map().spots,
+        ox,
+        oy,
+        state.active(x),
+        state.active(y),
+        level(ox, 1),
+        level(ox, 2),
+        level(ox, 3),
+        level(oy, 1),
+        level(oy, 2),
+        level(oy, 3),
+        towers & ox,
+        towers & oy,
+        mines & ox,
+        mines & oy,
+        rx,
+        ry,
+        Bits::cell(HQ[x]),
+        Bits::cell(HQ[y]),
+    ]
+}
+
+impl Near {
+    pub fn new() -> Near {
+        let alphabet: Vec<u32> = (0..0x10000).filter(|&c| in_alphabet(c)).collect();
+        let mut digits = WEIGHTS.chars().flat_map(|c| {
+            let digit = alphabet.partition_point(|&other| other < u32::from(c)) as i32;
+            [digit / 250 - 125, digit % 250 - 125]
+        });
+        let mut scales = SCALES.iter();
+        // `width` weights for each of `rows` rows, each row with its scale.
+        let mut read = |rows: usize, width: usize| -> Vec<Vec<f32>> {
+            (0..rows)
+                .map(|_| {
+                    let scale = *scales.next().expect("scale");
+                    (0..width)
+                        .map(|_| digits.next().expect("weight") as f32 * scale)
+                        .collect()
+                })
+                .collect()
+        };
+        let first = read(UNITS, 9 * PLANES + 6);
+        let head = read(HEAD, AREAS * UNITS + NUMBERS + 1);
+        let out = read(1, HEAD);
+        let turns = read(2, 41);
+        let row = |of: &dyn Fn(&[f32]) -> f32| {
+            Row(std::array::from_fn(|unit| {
+                (of(&first[unit]) * ONE).round() as i16
+            }))
+        };
+        Near {
+            around: (0..PLANES)
+                .map(|plane| std::array::from_fn(|at| row(&|weights| weights[9 * plane + at])))
+                .collect(),
+            empty: (0..CELLS)
+                .map(|cell| {
+                    let (u, w) = ((cell / SIZE) as f32, (cell % SIZE) as f32);
+                    let (a, b) = ((u + w) / 22.0, (u - w).abs() / 11.0);
+                    let places = [
+                        1.0,
+                        a,
+                        a * a * 2.0,
+                        (a - 0.5).max(0.0) * 2.0,
+                        b,
+                        b * b * 2.0,
+                    ];
+                    row(&|weights| {
+                        let last = &weights[9 * PLANES..];
+                        last.iter().zip(places).map(|(w, p)| w * p).sum()
+                    })
+                })
+                .collect(),
+            head: (0..AREAS * UNITS)
+                .map(|at| std::array::from_fn(|i| head[i][at] / (24.0 * ONE)))
+                .collect(),
+            numbers: std::array::from_fn(|k| std::array::from_fn(|i| head[i][AREAS * UNITS + k])),
+            base: std::array::from_fn(|i| head[i][AREAS * UNITS + NUMBERS]),
+            out: std::array::from_fn(|i| out[0][i]),
+            turns: (0..41).map(|t| [turns[0][t], turns[1][t]]).collect(),
+        }
+    }
+
+    /// The correction, in the unit of the networks' outputs. `numbers` are
+    /// those of the wide network ([`super::globals`]).
+    pub fn output(
+        &self,
+        seen: &mut Seen,
+        state: &State,
+        reaches: [Bits; 2],
+        numbers: &[i64; super::GLOBALS],
+    ) -> f32 {
+        let me = state.to_act();
+        let new = planes(state, reaches);
+        let valid = new[0];
+        // Seat 1 sees the map from the other corner.
+        let turned = if me == 1 { CELLS - 1 } else { 0 };
+        if seen.planes[0] != valid {
+            *seen = Seen::NONE;
+            seen.units = (0..CELLS)
+                .map(|cell| self.empty[turned.abs_diff(cell)])
+                .collect();
+        }
+        let areas = [new[4], new[5], valid.and_not(new[2] | new[3])];
+        let mut touched = Bits::EMPTY;
+        for (old, new) in seen.planes.iter().zip(&new) {
+            touched = touched | old.and_not(*new) | new.and_not(*old);
+        }
+        let rows = touched | touched.shift_up() | touched.shift_down();
+        let touched = (rows | rows.shift_left() | rows.shift_right()) & valid;
+        for (area, sums) in seen.areas.iter().zip(&mut seen.sums) {
+            for cell in (*area & touched).iter() {
+                for (sum, unit) in sums.iter_mut().zip(&seen.units[cell].0) {
+                    *sum -= i32::from((*unit).max(0));
+                }
+            }
+        }
+        for (plane, (old, new)) in seen.planes.iter().zip(&new).enumerate() {
+            for (set, joins) in [(new.and_not(*old), true), (old.and_not(*new), false)] {
+                for cell in set.iter() {
+                    let (y, x) = (cell / SIZE, cell % SIZE);
+                    for (at, weights) in self.around[plane].iter().enumerate() {
+                        // The kernel's cell `at` is where the bit is, from the unit's.
+                        let at = if turned == 0 { 8 - at } else { at };
+                        let (y, x) = (y + at / 3, x + at % 3);
+                        if y == 0 || x == 0 || y > SIZE || x > SIZE {
+                            continue;
+                        }
+                        let to = (y - 1) * SIZE + x - 1;
+                        if !valid.test(to) {
+                            continue;
+                        }
+                        let units = &mut seen.units[to].0;
+                        if joins {
+                            for (unit, weight) in units.iter_mut().zip(&weights.0) {
+                                *unit = unit.wrapping_add(*weight);
+                            }
+                        } else {
+                            for (unit, weight) in units.iter_mut().zip(&weights.0) {
+                                *unit = unit.wrapping_sub(*weight);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (area, sums) in areas.iter().zip(&mut seen.sums) {
+            for cell in (*area & touched).iter() {
+                for (sum, unit) in sums.iter_mut().zip(&seen.units[cell].0) {
+                    *sum += i32::from((*unit).max(0));
+                }
+            }
+        }
+        (seen.planes, seen.areas) = (new, areas);
+        let mut units = self.base;
+        for (sums, weights) in seen.sums.iter().zip(self.head.chunks(UNITS)) {
+            for (sum, weights) in sums.iter().zip(weights) {
+                let sum = *sum as f32;
+                for (unit, weight) in units.iter_mut().zip(weights) {
+                    *unit += sum * weight;
+                }
+            }
+        }
+        let of = |k: usize, low: i64, high: i64, per: f32| numbers[k].clamp(low, high) as f32 / per;
+        let numbers = [
+            of(0, 0, 120, 40.0),
+            of(1, 0, 120, 40.0),
+            of(2, -30, 60, 20.0),
+            of(3, -30, 60, 20.0),
+            of(7, -200, 100, 60.0),
+            of(8, -200, 100, 60.0),
+            of(9, 0, 80, 30.0),
+            of(10, 0, 80, 30.0),
+            of(4, 0, 30, 10.0),
+            of(5, 0, 1, 1.0),
+        ];
+        for (number, weights) in numbers.iter().zip(&self.numbers) {
+            for (unit, weight) in units.iter_mut().zip(weights) {
+                *unit += number * weight;
+            }
+        }
+        let output: f32 = units
+            .iter()
+            .zip(&self.out)
+            .map(|(unit, weight)| unit.max(0.0) * weight)
+            .sum();
+        let [more, scale] = self.turns[(state.game_turn() as usize).min(40)];
+        (output + more) * scale
+    }
+}
