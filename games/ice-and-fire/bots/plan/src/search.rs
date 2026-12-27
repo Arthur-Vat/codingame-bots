@@ -565,7 +565,7 @@ impl Search {
             let index = order[at];
             let reply = &memory[index];
             if let (Some((cur, known)), true) = (from, at > 0) {
-                if known[index] > worst.saturating_add(FAR) {
+                if known[index] > worst.saturating_add(inner(FAR, knob!("s_far"))) {
                     let changed = *changed.get_or_insert_with(|| self.changed(cur, end));
                     if (changed & reply.near).is_empty() {
                         values[index] = known[index];
@@ -722,9 +722,15 @@ impl Search {
                     Some(root_actions) => actions.clone_from(root_actions),
                     None => {
                         let macro_cuts = if self.opponent {
-                            REPLY_MACRO_CUTS
+                            (
+                                REPLY_MACRO_CUTS.0,
+                                inner(REPLY_MACRO_CUTS.1 as i64, knob!("s_macro")) as usize,
+                            )
                         } else {
-                            ROOT_CUTS
+                            (
+                                ROOT_CUTS.0,
+                                inner(ROOT_CUTS.1 as i64, knob!("s_root")) as usize,
+                            )
                         };
                         generate(&cur, &mut actions, macro_cuts);
                         self.root_actions = Some(actions.clone());
@@ -917,7 +923,11 @@ impl Search {
         if let Some(chain) = chain_to(next, HQ[self.me], gold) {
             out.push(chain.commands);
         }
-        for cut in cuts(next, CUT_LENGTH + REPLY_CUT_EXTRA, REPLY_CUTS) {
+        for cut in cuts(
+            next,
+            CUT_LENGTH + REPLY_CUT_EXTRA,
+            inner(REPLY_CUTS as i64, knob!("s_rcuts")) as usize,
+        ) {
             out.push(cut.commands);
         }
         // The opponent's own plan (E019): a climb from its seat, with moves,
@@ -929,7 +939,7 @@ impl Search {
         // E207: more climbs of the opponent's, each barred from the first
         // actions of the ones before, for replies of other kinds.
         let mut banned = Vec::new();
-        for climb in 0..REPLY_CLIMBS {
+        for climb in 0..inner(REPLY_CLIMBS as i64, knob!("s_climbs")) as usize {
             theirs.evals = 0;
             if climb == 0 && !kept.is_empty() && after.outcome().is_none() {
                 let kept = std::mem::take(&mut kept);
@@ -1636,6 +1646,27 @@ pub fn think_from(state: &State, limit: Limit, next: &mut Next) -> Thought {
 /// [`think_from`] from `start`; `next` is none in the searches of its short games
 /// ([`Search::play_on`]), which play none themselves and mend no plan.
 fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Next>) -> Thought {
+    let before = INNER.with(|inner| inner.replace(next.is_none()));
+    let thought = think_so(state, limit, start, next);
+    INNER.with(|inner| inner.set(before));
+    thought
+}
+
+thread_local! {
+    /// Whether the search that runs is one within a turn's search.
+    static INNER: Cell<bool> = const { Cell::new(false) };
+}
+
+/// `usual`, or `within` in a search within a turn's search.
+fn inner(usual: i64, within: i64) -> i64 {
+    if INNER.with(Cell::get) {
+        within
+    } else {
+        usual
+    }
+}
+
+fn think_so(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Next>) -> Thought {
     let play = next.is_some();
     let me = state.to_act();
     let mut thought = Thought::default();
@@ -1655,7 +1686,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut climbs_until = at(CLIMB_SHARE);
     if let (Some(soft), Some(hard), true) = (limit.soft, limit.hard, play) {
         let turn = (hard - soft).div_f64(1.0 - SOFT_SHARE);
-        climbs_until = hard.checked_sub(turn.mul_f64(PLAY_SHARE) + scaled(PLAY_MARGIN_US));
+        climbs_until =
+            hard.checked_sub(turn.mul_f64(knob!("share") as f64 / 100.0) + scaled(PLAY_MARGIN_US));
         // 40% more time for the climbs too, or for the short games alone.
         let more = knob!("more");
         if more > 0 {
@@ -1757,7 +1789,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         // E200: a plan already below the best searched one by the margin
         // keeps its replies unsearched.
         let weak = incumbent.is_some_and(|top: i64| {
-            let bound = top.saturating_sub(SKIP_WEAK);
+            let bound = top.saturating_sub(inner(SKIP_WEAK, knob!("s_weak")));
             !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
         });
         if !stop && !same && !weak {
