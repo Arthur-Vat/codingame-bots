@@ -272,8 +272,20 @@ What it says is larger: 28 points on average against 17, and 9.9 against 5.2 bet
 | Longer training | 65% | 7.7% | 61% | 2.0% |
 | Over the first network alone, 16 units | 60% | 3.5% | all | none |
 
-A wider margin does not mend it: at three times the margin, 43% are settled and 4.0% of them wrongly. So the correction has to come before the large network is asked, which costs 1 to 1.5 µs more a question for those that the first network settled.
+A wider margin does not mend it: at three times the margin, 43% are settled and 4.0% of them wrongly. If these wrong answers were what lost, the correction would have to come before the large network is asked, which costs 1 to 1.5 µs more a question for those that the first network settled.
 
 **The correction over the first network alone** (s16: 16 units, 22 minutes of training on this machine) loses 0.0109 ± 0.0022 less than the bot's score and tells 13.8% between plans, better than the two networks of v054 together (0.0072 and 11.5%), in less time and with 2,700 characters in place of about 19,000.
 
-Under test in games (run 52083158959): each correction asked after the first network's choice, before it, or between both with a wide first margin.
+**In games, they are not what loses** (run 52083158959, 31,313 games between settings drawn at random, equal time; Elo over the bot without a correction):
+
+| Correction | Asked after the first network's choice | Before it | Between both, its first margin three to six times as wide |
+|---|---|---|---|
+| First training | +8.5 ± 10.5 | +0.7 ± 14.1 | -1.4 ± 13.9 |
+| Longer training | -1.5 ± 10.5 | -38.1 ± 14.1 | -18.7 ± 13.7 |
+| Over the first network alone, in place of the large one | -36.6 ± 10.5 | -47.7 ± 14.1 | -35.5 ± 14.2 |
+
+Asked rightly every time, the longer training loses the most. It then takes some 35% more time a try than no correction, which explains a good part of it, but not all: the first training pays the same time and loses nothing. And the correction over the first network alone takes about as much time as v054's networks, foresees results better, and loses 37 to 48 Elo.
+
+**So the loss on plans already found does not tell which network plays better.** Those plans were chosen by v054's networks. A search looks for the plans that its own network overrates, and none of the training games was played with a correction: what a correction overrates was never played out. That is the likely reason, not yet shown. The mean of two networks trained apart holds this back, and s16 has one less.
+
+Under test: training games of the bot with the first correction (seed 231, branch `claude/ice-and-fire-e226-playouts`), whose starts are drawn from its own searches. They tell whether it overrates the plans that it finds, and a correction can then learn from them.
