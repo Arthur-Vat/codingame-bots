@@ -311,3 +311,19 @@ The owner's question (2026-12-27): are there ideas to take from engines of other
 **Already here in another form:** the order of the tries by their last gains, and the best of them kept (its history tables, KataGo's optimistic policy); the reply that refuted the last plan first; the cells that each side can take as inputs (Stockfish 18's threats), and the pairs of neighbours, which the correction above reads.
 
 **Tried here without gain:** the cells' future owner as a second thing to predict (KataGo; E223), more weight to the positions that surprise the search (KataGo; about -30, E225), scores doubted where the networks disagree (E222, E225), the best cut to come added to a score (E224; chess engines play the captures out before they trust the network).
+
+## More ready-made actions
+
+The owner's question (2026-12-27): can the groups of commands offered as one action be improved? Offering more of today's kinds gives nothing (E224; 20 cuts instead of 14, E225). Two kinds were not tried for our own plans: a cut with a tower that guards it, and a unit's move followed by a cut. A tower cannot stand on the cut's path, where each cell holds a unit just trained (the owner's remark; `RULES.md`, BUILD): only on a free cell that was ours, beside the path.
+
+Measured on 165 games of the bot against itself (branch `claude/ice-and-fire-e226-weights`, commit d015ff0, `CG_GROUPS=1` with the mode `playouts`; 900 tries a turn at most, 3,578 turns from turn 6 on, intervals by game). Once the turn's search has ended, each kind of start is scored, a beam goes on from the best two, and the plan is judged against the same memory and replies searched afresh:
+
+| Two more beams from | Tries | Points added to the plan played, over all turns | A plan better by 10 points |
+|---|---|---|---|
+| The plan played without one command (today's mends) | 68 | +2.7 ± 0.4 | 8.0% |
+| A single action | 360 | +2.7 ± 0.4 | 7.5% |
+| A unit's move, then a cut | 178 | +2.2 ± 0.4 | 5.5% |
+| A cut alone | 202 | +1.9 ± 0.3 | 5.8% |
+| A cut and a tower beside it | 90 | +0.6 ± 0.1 | 2.0% |
+
+A cut has a free cell of ours beside it, and 15 gold left for the tower, in 41% of the turns; with the tower, the plan beats both the plan played and the cut alone by 0.2 points on average. **Neither kind finds as much as today's mends for the same tries: both dropped, with no game played.** That mends still add points does not mean more of them would win games: more tries once out of ideas gave nothing (study 5, E225).
