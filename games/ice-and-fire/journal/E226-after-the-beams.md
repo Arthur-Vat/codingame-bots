@@ -124,4 +124,35 @@ Two plans that end within 2 cells of each other already differ by 23.5 points of
 
 ## A slower network for the choice alone
 
-The networks score thousands of positions a turn, so they add up a weight for each cell of each board and see no shape. The choice looks at 3 to 5 plans: a network a thousand times slower fits there. Under test: a small convolutional one (32 channels, 4 layers, 49,000 weights, some 18,000 characters being free), which reads each cell with its neighbours, trained on 17.6 million positions of the games already played.
+The networks score thousands of positions a turn, so they add up a weight for each cell of each board and see no shape. The choice looks at 3 to 5 plans: a network a thousand times slower fits there. **c32** is a convolutional one (32 channels, 4 layers, 49,000 weights), which reads each cell with its neighbours: 16.9 million positions of the games already played, 50 minutes on the session's machine (branch `claude/ice-and-fire-e226-conv`).
+
+On 6,211 turns whose plans were played out, asked after the plan, after its worst reply and after each search of its short game:
+
+| Scores | Tell, of the differences two players agree on | Choosing by them, points a decision |
+|---|---|---|
+| The three of the short games | 26.1% [23.0, 30.1] | +0.08 ± 0.23 |
+| The same and the bot's networks at the four places | 27.2% [24.1, 31.1] | +0.22 ± 0.27 |
+| The same and c32 at the four places | 29.5% [25.6, 33.5] | +0.18 ± 0.41 |
+
+**No clear gain,** for some milliseconds a turn: not built.
+
+## The same network as a teacher
+
+How well each foresees the results of these 29,000 plans (cross-entropy, fitted by turn, on turns left out; against the bot's score, hand-made formula included, 0.5122):
+
+| Score | Loss |
+|---|---|
+| tau2, the bot's large network, before it was packed | -0.0064 ± 0.0013 |
+| The mean of the three teachers used in E225 | -0.0083 ± 0.0013 |
+| c32 | -0.0096 ± 0.0028 |
+| **The three teachers and c32, half each** | **-0.0167 ± 0.0019** |
+
+c32 is hardly better than the others, but it errs elsewhere: the mean gains twice as much. **The fast network does not take it in.** Trained on from tau2 for 5,000 steps on 8 parts of the games labelled by c32, everything else equal:
+
+| Share of c32 in the lessons | Loss | Of what c32 says, left unsaid |
+|---|---|---|
+| None | -0.0064 ± 0.0015 | 6.5% |
+| Half | -0.0048 ± 0.0017 | 6.2% |
+| All | -0.0017 ± 0.0021 | 8.0% |
+
+Even taught by c32 alone it says no more of it: its form is the limit, not the lessons. The trainings were short; a longer one was not tried. What is left unsaid is in no simple pattern either: of 432 (a kind of cell next to another, or with two or three of them around), the best ten explain 9% of it together.
