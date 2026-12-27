@@ -419,7 +419,16 @@ thread_local! {
     static ALONE: near::Near<16> = near::Near::new(2);
     static NET: (Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
         let mut reader = packed();
-        (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
+        let mut wide = Net::new(&mut reader);
+        let mut nets: [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS] = std::array::from_fn(|_| Net::new(&mut reader));
+        let share = |at: usize| crate::search::knobs::get(at) as f32 / 100.0;
+        for (i, weight) in wide.out.iter_mut().enumerate() {
+            *weight *= share(crate::search::knobs::place("w0") + i);
+        }
+        for (i, weight) in nets[0].out.iter_mut().enumerate() {
+            *weight *= share(crate::search::knobs::place("s0") + i);
+        }
+        (wide, nets)
     };
     static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);
     static CHANGES: RefCell<Changes> = const { RefCell::new([[(0, 0); PLANES * CELLS]; 2]) };
@@ -804,6 +813,7 @@ fn points(
                 (1, 0.5),
                 (1, 2.0 / 3.0),
                 (2, 1.0),
+                (0, 1.0),
             ][near];
             let correction = |last: &mut near::Seen<32>, alone: &mut near::Seen<16>| {
                 if near == 0 {
