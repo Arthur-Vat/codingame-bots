@@ -103,4 +103,25 @@ The owner asked (2026-12-27) whether a better network is the way, since the lost
 
 Most of that gain is on turns 4 to 6 and moves all the plans of a turn alike. **Between the plans of a turn, which is what the search needs, they add nothing:** the scores explain 17.4% ± 3.0 of the real differences without them and 16.5% ± 2.6 with them. So the best cuts and the joints do not become inputs.
 
-Two plans that end within 2 cells of each other already differ by 23.5 points of win chance (standard deviation, 235 pairs), those within 3 to 6 by 14.8: part of these differences may be the play-outs' own, small changes growing over the turns, that no score could tell. How much can be known at all is being measured (run 52036278719, seed 403): the same plans played out by players of two strengths, and searched at 300 and 3,000 tries.
+## How much a better score could bring
+
+Two plans that end within 2 cells of each other already differ by 23.5 points of win chance (standard deviation, 235 pairs), those within 3 to 6 by 14.8. Is that luck of the play-outs, or something a score could know? The plans of 3,114 other turns were played out 4 times by a player at 600 tries a turn and 4 times by one at 1,200, and searched at 300 and 3,000 tries (run 52036278719, seed 403, commit of the branch above).
+
+**The two players agree at 0.63 [0.58, 0.67]** on the differences between a turn's plans, noise taken off: more than half of them can be known. Of what they agree on:
+
+| Score | Tells |
+|---|---|
+| The network alone, on the position after the plan | 6.6% [4.4, 9.3] |
+| The plan's worst reply | 10.8% [8.1, 14.1] |
+| The three scores of the short games together | 26.5% [22.8, 30.7] |
+| A search of 3,000 tries from there | 31.4% [27.3, 35.7] |
+| 4 play-outs of one player, for the other | 30% |
+| The three scores, 3,000 tries, 300 tries and the network, fitted | 35.5% |
+
+(The plans are those that the search put first, so its own scores hardly differ between them, which lowers the first two.) Three quarters of what makes a plan better is seen by none of the bot's scores, and a search ten times deeper sees little more: what is missing is how the position turns out over several turns.
+
+**What a choice can gain.** With today's scores and four play-outs of each plan, choosing gains +1.56 ± 0.81 points a decision; with the longest search as well as the scores, +0.52 ± 0.44. The bot can afford neither.
+
+## A slower network for the choice alone
+
+The networks score thousands of positions a turn, so they add up a weight for each cell of each board and see no shape. The choice looks at 3 to 5 plans: a network a thousand times slower fits there. Under test: a small convolutional one (32 channels, 4 layers, 49,000 weights, some 18,000 characters being free), which reads each cell with its neighbours, trained on 17.6 million positions of the games already played.
