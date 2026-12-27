@@ -396,20 +396,31 @@ run() {
     { echo "shard,games,playouts,positions" && sed -E "s/^([0-9]+) games, ([0-9]+) playouts, ([0-9]+) positions$/$shard,\\1,\\2,\\3/" "$base.md"; } >"$base.csv"
     ;;
   fit)
-    # Scratch (E226): a line of conv/batch.txt is `RUN[,RUN...] CHANNELS BLOCKS MINUTES RATE SEED`.
-    local line words from
+    # Scratch (E226): a line of the batch is `RUN[,RUN...] CHANNELS WIDTH MINUTES RATE SEED NET[@CUTS]:SHARE...`.
+    local line words from file net nets=()
     line="$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
     read -r -a words <<<"$line"
-    rm -rf "$work/data"
+    rm -rf "$work/data" "$work/nets"
+    mkdir -p "$work/nets"
+    for net in "${words[@]:6}"; do
+      from="${net%%[@:]*}"
+      fetch_net "$from" "$work/nets/${from/\//-}.net"
+      nets+=("$work/nets/${from/\//-}.net${net#"$from"}")
+    done
     for from in ${words[0]//,/ }; do
       gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'data-*' --dir "$work/data/$from"
     done
     df -h . && lscpu | grep "Model name"
+    local native="${RUNNER_TEMP:-/tmp}/ice-and-fire-trainer"
+    (cd "$src" && CARGO_TARGET_DIR="$native" RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-trainer --example say)
+    while IFS= read -r file; do
+      "$native/release/examples/say" "$file" "${file%.bin}.f32" "${nets[@]}"
+    done < <(find "$work/data" -name '*.bin')
     python3 -m venv "$work/venv"
     "$work/venv/bin/pip" install -q torch==2.9.1 numpy --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
     rm -f "$base.csv" "$base.net" "$base.done"
-    (cd "$src/games/ice-and-fire/trainer/conv" && DATA="$work/data" OUT="$work" "$work/venv/bin/python" conv.py train net "${words[@]:1}") 2>&1 | tee "$base.md"
-    cp "$work/net.pt" "$base.net"
+    (cd "$src/games/ice-and-fire/trainer/conv" && DATA="$work/data" OUT="$work" HID="${words[2]}" "$work/venv/bin/python" near.py train net "${words[1]}" "${words[3]}" "${words[4]}" "${words[5]}") 2>&1 | tee "$base.md"
+    cp "$work/net.near" "$base.net"
     { echo "shard,last" && echo "$shard,$(tail -n 1 "$base.md" | tr ',' ' ')"; } >"$base.csv"
     ;;
   esac
