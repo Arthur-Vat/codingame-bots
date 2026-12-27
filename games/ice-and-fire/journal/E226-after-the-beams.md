@@ -546,3 +546,15 @@ The best of eight, so it plays again on new games, with a third way: the game go
 The longer training foresaw the recorded games as well or better and plays worse, so the loss aside does not rank corrections this close. The three small hints were picked as the best of their first study, which flatters the pooled figures. Mending gains more than the points it wins back on the speed bank suggested.
 
 **Searches that start from the replies found one turn down gain nothing** (run 52165020218, 76,773 games, seed 4444): -0.4 ± 4.3 for the first search of a turn, -0.9 ± 4.3 for all. What they find better alone, the answers shared between the games bring anyway. 26% of the turn for the short games instead of 32%: -2.5 ± 3.5.
+
+**On new games the second answer gains less** (run 52166915947, 95,158 games, seed 4445; "both" pools it with the study where it was first tried):
+
+| Setting | Tried | Elo over the bot | Both |
+|---|---|---|---|
+| The opponent answers again | the score alone; the game goes on from there | +1.9, +3.3 (± 3.8) | +4.3 ± 2.8 for the first |
+| Searches start from the replies found one turn down | the first of a turn; all | +3.9, +4.7 (± 3.8) | +2.0, +2.2 (± 2.8) |
+| Weight of our search 0.5 instead of 0.3 | yes | -0.5 ± 3.1 | +0.6 ± 2.5 |
+
+Each is worth 2 to 4 Elo at most, at the edge of what a study tells. Taken so far: the second answer, the game going on from there, and the mended plan (branch `claude/ice-and-fire-e226-bot`, commit ca9f1a7: 145 tests pass, same choices as the study's settings on 198 of 201 positions).
+
+**Next:** the mended plan with other shares of the time (run 52173014740, seed 4446), and eight settings of the main search, chosen before the correction and the shared answers were there (seed 4447).
