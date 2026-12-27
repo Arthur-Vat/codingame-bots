@@ -17,6 +17,8 @@
 #[allow(clippy::invisible_characters)]
 mod weights;
 
+mod near;
+
 #[cfg(feature = "analysis")]
 pub mod known;
 
@@ -137,6 +139,13 @@ struct Net<const H: usize, const V: usize, const D: usize> {
     bias: [f32; 8],
 }
 
+/// The digits, in base [`BASE`], that the characters stand for.
+fn digits(text: &str) -> Vec<u64> {
+    let alphabet: Vec<u32> = (0..0x10000).filter(|&c| in_alphabet(c)).collect();
+    let digit = |c| alphabet.partition_point(|&other| other < u32::from(c)) as u64;
+    text.chars().map(digit).collect()
+}
+
 /// Reads the numbers that the trainer packed (`pack.rs`, whose writer has the
 /// same models): a binary range coder, whose odds follow the bits seen. A
 /// number is its count of binary digits, one bit for each, then the digits
@@ -152,14 +161,11 @@ struct Reader {
 
 impl Reader {
     fn new(text: &str) -> Reader {
-        let alphabet: Vec<u32> = (0..0x10000).filter(|&c| in_alphabet(c)).collect();
-        let digit = |c| alphabet.partition_point(|&other| other < u32::from(c)) as u64;
-        let digits: Vec<u64> = text.chars().map(digit).collect();
         let mut odds = vec![(1 << 15, 0); 1280];
         // The model of the bits that nothing foretells: it learns nothing.
         odds[1024].1 = 1 << 20;
         Reader {
-            digits: digits.into_iter(),
+            digits: digits(text).into_iter(),
             code: 0,
             range: 1,
             odds,
@@ -345,6 +351,7 @@ impl<const H: usize, const V: usize, const D: usize> Last<H, V, D> {
 struct Lasts {
     wide: Last<WIDE, { VIEWS[0] }, { KEPT[0] }>,
     others: [Last<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS],
+    near: near::Seen,
     /// The mean of all the networks' outputs less that of the first one, the
     /// first two, and so on, when all were last asked: they change little
     /// between two leaves of the same reply.
@@ -355,6 +362,7 @@ impl Lasts {
     const NONE: Lasts = Lasts {
         wide: Last::NONE,
         others: [Last::NONE; NETS],
+        near: near::Seen::NONE,
         gaps: [0.0; NETS],
     };
 }
@@ -409,6 +417,7 @@ thread_local! {
         let mut reader = packed();
         (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
     };
+    static NEAR: near::Near = near::Near::new();
     static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);
     static CHANGES: RefCell<Changes> = const { RefCell::new([[(0, 0); PLANES * CELLS]; 2]) };
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
@@ -420,6 +429,7 @@ thread_local! {
 /// Decodes the weights (30 to 60 ms), for the first turn's time.
 pub fn load() {
     NET.with(|_| ());
+    NEAR.with(|_| ());
 }
 
 /// Forgets the scores and the gaps of the turns before, so that a turn's
@@ -795,6 +805,7 @@ fn points(
             }
             let seen = (seen.0, &globals(state, margins, reaches));
             sum += BESIDE * wide.output(&mut last.wide, changes, seen, (me, at));
+            sum += CORRECTS * NEAR.with(|net| net.output(&mut last.near, state, reaches, seen.1));
             let mean = sum / (NETS as f32 + BESIDE);
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)
@@ -830,6 +841,10 @@ const UNSURE: f32 = 2.6;
 
 /// How much the wide network counts in the mean, where the others count 1.
 const BESIDE: f32 = 2.0;
+
+/// How much [`near`]'s correction does: it was trained on the wide network's
+/// output, which counts [`BESIDE`].
+const CORRECTS: f32 = BESIDE;
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
