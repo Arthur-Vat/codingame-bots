@@ -91,16 +91,16 @@ The bar was 1 point. **Dropped:** the fixed weights are as good as any fit of th
 
 ## What the networks miss is not in the measures tried
 
-The owner asked (2026-12-27) whether a better network is the way, since the lost games were misjudged. On the same plans, 47 measures the networks are not given as such: each side's best cut at its next turn with its gold and with 15 more, the most a one-cell capture cuts off, what reaching each HQ costs, joints, gold, income, land, units, towers, mines.
+The owner asked (2026-12-27) whether a better network is the way, since the lost games were misjudged. On the same plans, 47 measures of the position. New to the networks: each side's best cut of up to 7 trainings at its next turn, with its gold and with 15 more, and the joints of its land. Known to them already, as numbers or from the boards: gold, income, what reaching each HQ costs, the most a one-cell capture cuts off, land, units, towers, mines.
 
 | Fitted on them, beside the score and the turn | Of what the score misses of the result |
 |---|---|
 | Nothing more | 9.7% ± 1.9 |
 | The best cuts | 11.0% ± 2.0 |
-| One-cell cuts, cost of the HQs, joints | 14.5% ± 2.1 |
+| One-cell cuts, cost of the HQs (both known), joints | 14.5% ± 2.1 |
 | Everything | 14.6% ± 2.2 |
 | The search's own score of the plan instead | 19.0% ± 2.6 |
 
-Most of that gain is on turns 4 to 6 and moves all the plans of a turn alike. **Between the plans of a turn, which is what the search needs, they add nothing:** the scores explain 17.4% ± 3.0 of the real differences without them and 16.5% ± 2.6 with them. So none becomes an input.
+Most of that gain is on turns 4 to 6 and moves all the plans of a turn alike. **Between the plans of a turn, which is what the search needs, they add nothing:** the scores explain 17.4% ± 3.0 of the real differences without them and 16.5% ± 2.6 with them. So the best cuts and the joints do not become inputs.
 
 Two plans that end within 2 cells of each other already differ by 23.5 points of win chance (standard deviation, 235 pairs), those within 3 to 6 by 14.8: part of these differences may be the play-outs' own, small changes growing over the turns, that no score could tell. How much can be known at all is being measured (run 52036278719, seed 403): the same plans played out by players of two strengths, and searched at 300 and 3,000 tries.
