@@ -4,17 +4,28 @@ date: 2026-12-26
 pull_request: "none yet"
 parent: ice-and-fire-v054
 hypothesis: "Choosing better among the plans that the search already found beats `ice-and-fire-v054`."
-short: "What comes after the beams, over `ice-and-fire-v054`"
-change: none yet
-release: none
+short: "A layer that reads neighbouring cells, and short games that share their answers, beat `ice-and-fire-v054`"
+change: "A layer that reads each cell with its neighbours corrects the two networks; the answers found in each short game are tried in the others, and the opponent's once more against ours; the best plan is mended when these answers hurt it; a plan far behind is played no further; their scores count as closer to certain."
+release: ice-and-fire-v055
 sprt: pending
 elo: none
 pairs: none
 full_time: none
-screening: none
+screening: "d +77.0 [+69.4, +84.6] over 4,000 pairs"
 decision: pending
 cg_rank: none
 ---
+
+## In short
+
+- **The bot: d.** *The correction:* one layer reads each cell with its 8 neighbours (32 units, summed over both lands and the free cells, then 16, of which 12 say something), and corrects the mean of the two networks, which hardly see what is next to what. It weighs 0.67 until turn 6, 0.4 until turn 12, 0.6 after. *Short games that share:* every answer that a search finds in one of the three games is tried in the others, against all the replies these searches know, and the opponent's answers count in each plan's own score; the opponent answers once more when ours are known. *Then:* the best plan is mended for a tenth of the time left when the answers hurt it, a plan 6 points of win chance behind is dropped, the scores of these games stand for a sharper win chance (50 points instead of 80), and the worst reply known to each plan is tried in the other games.
+- **What gained,** each over v054: the correction (n: +21.6, then a, with its weights by turn: +39.0), the shared answers (c: +65.3), five smaller changes of the short games (d: +77.0, each worth 2 to 4 in the studies, two of them clear of zero on their own).
+- **What did not gain:** the choice between the compared plans fitted to games, a slower network for that choice alone or as a teacher, plans built against a line of three turns, an output for each kind of position, more ready-made actions, corrections that are smaller, deeper, see farther, are taught in other ways or trained for longer, and searches that start from the replies found one turn down.
+- **On method:** corrections this close are ranked by games only: the one trained for longer foresaw recorded games as well and lost 5 Elo.
+- **The judgement of 8,000 pairs was not run:** the owner chose, on 2026-12-27, to submit at +75 or more over the 4,000 pairs of the screening, before the SPRT. The goal was +80, which the interval holds.
+- **How the correction was trained:** `trainer/conv` on the branch `claude/ice-and-fire-e226-conv` (`near.py`, line 3 of run 52065218568, 110 minutes), written as the bot's weights by its `export.py`.
+
+*Read below in order of time:* each section says what was known then.
 
 ## v054 against an older release
 
@@ -571,3 +582,20 @@ Each is worth 2 to 4 Elo at most, at the edge of what a study tells. Taken so fa
 | After the opponent's second answer | the score alone | the game goes on from there | -2.6 ± 3.5 | -0.8 ± 2.6 |
 
 **d** (branch `claude/ice-and-fire-e226-bot`, commit ea5491c; 93,798 characters) takes all of them, the last as the score alone: the second answer, the mended plan, plans dropped, the sharper win chance, the worst known replies. Same choices as the studies' settings on 193 of 201 positions. Its games against v054 are run 52181339603. Five gains of 2 to 4 Elo, only two of them clear of zero, so less than their sum is to be expected.
+
+**d over v054: +77.0 [+69.4, +84.6]** (run 52181339603, 4,000 pairs, no fault of its own, one timeout of v054). Submitted on the owner's word before its SPRT (submission 42128525, SHA-256 c6b99c929aee372363729df6216de577a5098df30a17efa9c036bf70891815af), after two test games against the default bot, won without a timeout.
+
+**The main search's settings still fit** (run 52175015776, 102,865 games, seed 4447; ± 3.0 with two values, 3.7 with three):
+
+| Setting | Bot | Tried | Elo over it |
+|---|---|---|---|
+| One climb in so many attacks the best plan | 8 | 5, 16 | -3.2, +3.1 |
+| Near tie, points | 12 | 6, 20 | -3.1, -0.3 |
+| Replies left out when this far above the worst | 30 | 20, 45 | -0.1, +1.1 |
+| Plans this far below the best left without a reply search | 15 | 8, 25 | -0.1, -0.1 |
+| One climb in so many mends | 2 | 3 | +0.7 |
+| Partial plans that a beam keeps | 2 | 3 | -1.0 |
+| Last gain below which the opponent's climb leaves an action out | -40 | -20 | -0.6 |
+| Replies remembered | 20 | 14 | -1.1 |
+
+They were chosen before the correction and the shared answers, and none is worth moving.

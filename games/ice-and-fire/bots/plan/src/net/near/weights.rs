@@ -1,4 +1,4 @@
-//! Scratch: written by export.py.
+//! The correction's weights (E226): a step for each row, then three weights in two characters.
 
 pub const UNITS: usize = 32;
 pub const HEAD: usize = 12;
