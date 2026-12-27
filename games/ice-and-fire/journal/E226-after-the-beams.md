@@ -208,4 +208,33 @@ Its form is the limit again, not the games, the time or these inputs. **Depth is
 | 2 (64 units) | -0.0084 ± 0.0028 | -0.0156 ± 0.0019 | 15.1% |
 | 3 (48 units) | -0.0123 ± 0.0028 | -0.0178 ± 0.0019 | 16.6% |
 
-The last one, alone, foresees results better than tau2 (-0.0064) with about as many weights, some 60,000 each, but takes far longer to compute as it is. Under test: near with light layers after the first (each unit reads its own neighbours, then the units of a cell are mixed), and such a network alone, in place of tau2.
+The last one, alone, foresees results better than tau2 (-0.0064) with about as many weights, some 60,000 each, but takes far longer to compute as it is.
+
+**Light layers do not have it.** After near's layer, one that only mixes the units of a cell, or that also reads each unit's own neighbours first: -0.0124 and -0.0132, no better than near alone. Three such layers in place of tau2 (48 units): +0.0112, far worse. A whole layer costs about as much as the large network: counted on the speed bank, 15.7 cells change between two questions to it, 41 are next to one, 59 at two steps, of the map's 105.
+
+**Trained together with tau2,** which then learns too (20 minutes): -0.0138 ± 0.0023 and 15.1%. No gain.
+
+**Trained for longer, on the mean of both networks as the bot has it** (110 minutes on GitHub's machines, run 52065218568, three runs of games; two of the five trainings asked for games that GitHub no longer keeps):
+
+| Units a cell, then after | Positions seen, millions | Loss | Tells between plans |
+|---|---|---|---|
+| The two networks alone | | -0.0072 ± 0.0012 | 11.5% |
+| 64, 32 | 30 | -0.0156 ± 0.0022 | 17.2% |
+| 48, 16 | 74 | -0.0159 ± 0.0022 | 17.5% |
+| **32, 16** | 198 | **-0.0164 ± 0.0022** | **17.8%** |
+
+The narrowest has seen the most positions in the same time, and is the best: near needs long trainings, not width. It takes the place of the first one in the bot (`claude/ice-and-fire-e226-bot`). Under test: 16 and 24 units, and 32 for four hours (run 52079040082).
+
+## How much of the error could be known
+
+Asked by the owner (2026-12-27). The 29,056 plans above were each played out 4 or 8 times, at 0.6 to 1.4 times the usual tries so that no two play-outs are the same. A win chance spread around what the score says (normal in log-odds, its width fitted by turn on the counts) tells what the loss would be for who knew each plan's true chance:
+
+| Turns | Nothing known | The networks and the formula | The three scores of the search | The true chances |
+|---|---|---|---|---|
+| 4 to 18 | 0.692 | 0.504 | 0.486 | 0.392 |
+| 4 to 6 | 0.690 | 0.678 | 0.667 | 0.577 |
+| 7 to 9 | 0.690 | 0.569 | 0.540 | 0.466 |
+| 10 to 12 | 0.693 | 0.448 | 0.428 | 0.336 |
+| 13 to 18 | 0.693 | 0.342 | 0.327 | 0.217 |
+
+The networks know 63% of what can be known, and near an eighth of the rest. What the true chances leave is not luck, of which the game has none, but mistakes of the players that nobody can foresee. The shape of the spread is assumed.
