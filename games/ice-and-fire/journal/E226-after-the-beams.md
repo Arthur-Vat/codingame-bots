@@ -462,3 +462,23 @@ Run 52132344586: 86,370 games between settings drawn at random, equal time.
 **In the bot** (59b7d6d on `claude/ice-and-fire-e226-bot`, 92,221 characters): it chooses as the study's setting does on 199 of the speed bank's 201 positions, the two others following from the order in which the networks are asked.
 
 **Next** (run 52140932119, branch `claude/ice-and-fire-e226-weights`, commit c140136, seed 4439, 27 shards), from this bot: 4 or 5 plans compared, plans farther apart, 40% of the turn, what each score weighs, the answers of one side alone tried in the other games, each search in two halves with the answers shared between them, our next turn starting from the shared answers, and a fourth plan taking the place of one that the new answers put below it (one turn in five).
+
+96,257 games, over the bot whose short games share their answers:
+
+| Setting | Bot | Tried | Elo over it |
+|---|---|---|---|
+| Answers shared | both sides' | the opponent's alone, ours alone | **-7.7, -31.5** (± 3.8) |
+| Each search in two halves, answers shared between | no | yes | **-19.1 ± 3.1** |
+| Plans compared | 3 | 4, 5 | -0.5, **-7.4** (± 3.8) |
+| Least cells between them | any | 5 | -1.1 ± 3.1 |
+| Share of the turn | 32% | 40% | -3.4 ± 3.1 |
+| Weight of the plan's own score | 0.75 | 0.45, 1.2 | +1.1, +1.6 (± 3.8) |
+| Weight of our search's | 0.3 | 0.15, 0.5 | -2.2, -3.2 (± 3.8) |
+| A fourth plan in the place of a refuted one | no | yes | -1.5 ± 3.1 |
+| Our next turn starts from the shared answers | no | yes | +0.4 ± 3.1 |
+
+**The gain holds on new games, and nearly all of it is the opponent's answers.** On the speed bank, sharing changes the opponent's answer to a plan in 28% of cases and ours in 16%. The other settings stay.
+
+**Next** (branch `claude/ice-and-fire-e226-weights`, commit 640de96): more of the time for the opponent's searches, a plan dropped once the opponent's answers put it 4 or 10 points of win chance below the best, our own turn searched in the best game alone, and more answers tried in each game: the second-best ones of each search, and the worst replies known to each plan.
+
+**A little faster:** the correction finds what a cell holds from the bitboards' bits that flip, not from 18 bitboards for each cell that changed; same 201 answers on the speed bank.
