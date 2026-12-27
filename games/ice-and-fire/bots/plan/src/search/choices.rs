@@ -23,6 +23,8 @@ use ice_and_fire_referee as referee;
 
 use super::{after_turn, net, think_from, Limit, Next};
 use crate::analysis::think;
+use ice_and_fire_tactics::cut::cuts;
+use ice_and_fire_engine::state::possibly_cut;
 
 /// A plan that the short games compared.
 pub struct Choice {
@@ -76,6 +78,45 @@ fn position(tries: u64, rng: &mut Rng) -> Option<State> {
     Some(state)
 }
 
+/// What the networks say of `start`, where the opponent of `me` acts, then measures
+/// that they are not given: the best cuts of each side at its next turn, with its
+/// gold and with 15 more, and simple counts, the opponent's first.
+fn measures(start: &State, me: usize) -> String {
+    let known = net::known::known(start);
+    let mut out = vec![
+        net::score(start, me),
+        known.margins[0],
+        known.margins[1],
+        known.cuts[0],
+        known.cuts[1],
+    ];
+    for state in [start.clone(), after_turn(start)] {
+        let side = state.to_act();
+        let gold = state.gold(side);
+        for more in [0, 15] {
+            let found = cuts(&state, 7, gold + more, 2);
+            let best = found.first();
+            out.extend(best.map_or([0; 5], |cut| {
+                [cut.score, cut.cells, cut.units, cut.buildings, cut.cost]
+            }));
+            out.push(found.get(1).map_or(0, |cut| cut.score));
+        }
+        let units = state.units(side);
+        out.extend([
+            gold,
+            state.income(side),
+            i64::from(state.active(side).count()),
+            i64::from(units.count()),
+            i64::from((units & state.units_of_level(2)).count()),
+            i64::from((units & state.units_of_level(3)).count()),
+            i64::from((state.towers() & state.owned(side)).count()),
+            i64::from((state.mines() & state.owned(side)).count()),
+            i64::from(possibly_cut(state.active(side)).count()),
+        ]);
+    }
+    out.iter().map(i64::to_string).collect::<Vec<_>>().join(",")
+}
+
 /// The winner of a game that goes on from `state`.
 fn winner(mut state: State, tries: u64, rng: &mut Rng) -> Option<usize> {
     let mut sure = None;
@@ -123,13 +164,14 @@ fn rows(number: u64, seed: u64, [whole, tries, games]: [u64; 3]) -> String {
         let mut scores = choice.scores.iter().map(i64::to_string).collect::<Vec<_>>();
         scores.resize(5, String::new());
         text += &format!(
-            "{number},{},{me},{},{},{},{},{},{games},{won}\n",
+            "{number},{},{me},{},{},{},{},{},{games},{won},{}\n",
             state.game_turn(),
             u8::from(choice.played),
             choice.commands,
             choice.apart,
             choice.replies,
-            scores.join(",")
+            scores.join(","),
+            measures(&start, me)
         );
     }
     text
