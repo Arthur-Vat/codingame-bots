@@ -30,6 +30,8 @@ use ice_and_fire_engine::state::possibly_cut;
 /// A plan that the short games compared.
 pub struct Choice {
     pub end: State,
+    /// The position after its worst reply, then after each search of its short game.
+    pub leaves: Vec<State>,
     pub commands: usize,
     /// How far it ends from the search's own choice, which comes first.
     pub apart: u32,
@@ -141,14 +143,21 @@ fn winner(mut state: State, tries: u64, rng: &mut Rng) -> Option<usize> {
 }
 
 /// `--games 0`: the positions after the plans, in the trainer's format, without a
-/// game: `start` is 8 times the position's number plus the plan's place.
-fn records(number: u64, me: usize, choices: &[Choice]) -> Vec<u8> {
+/// game: `start` is 32 times the position's number plus 4 times the plan's place, plus
+/// 0 after the plan, 1 after its worst reply, 2 and 3 after its short game's searches.
+fn records(number: u64, choices: &[Choice]) -> Vec<u8> {
     let mut out = Vec::new();
     for (place, choice) in choices.iter().enumerate() {
         let start = after_turn(&choice.end);
-        let known = net::known::known(&start);
-        let score = net::score(&start, 1 - me);
-        Record::new(&start, &known, score, number as u32 * 8 + place as u32).write(&mut out);
+        for (which, state) in std::iter::once(&start).chain(&choice.leaves).enumerate() {
+            if state.outcome().is_some() || which > 3 {
+                continue;
+            }
+            let known = net::known::known(state);
+            let score = net::score(state, state.to_act());
+            let name = number as u32 * 32 + place as u32 * 4 + which as u32;
+            Record::new(state, &known, score, name).write(&mut out);
+        }
     }
     out
 }
@@ -167,7 +176,7 @@ fn rows(number: u64, seed: u64, [whole, tries, games]: [u64; 3]) -> Vec<u8> {
     }
     let me = state.to_act();
     if games == 0 {
-        return records(number, me, &choices);
+        return records(number, &choices);
     }
     let mut text = String::new();
     for choice in choices {

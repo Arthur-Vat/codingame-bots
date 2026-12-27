@@ -1271,6 +1271,15 @@ impl Search {
         let mut told: Vec<Vec<i64>> = (games.iter())
             .map(|&(index, _, _)| vec![scores[index].unwrap_or(0)])
             .collect();
+        // Where each game stands after the worst reply known, then each search.
+        let mut leaves: Vec<Vec<State>> = (games.iter())
+            .map(|&(index, _, _)| {
+                let end = &plans[index].end;
+                let own = plans[index].own.iter().flatten();
+                let worst = own.min_by_key(|reply| self.value(&after_reply(end, &reply.commands)));
+                vec![worst.map_or_else(|| after_turn(end), |reply| after_reply(end, &reply.commands))]
+            })
+            .collect();
         for round in 0..PLAY_ROUNDS {
             left = 2 * games.len() as u32;
             // Time left over, as in the first turns, plays the games on.
@@ -1280,7 +1289,7 @@ impl Search {
             // Where the opponent's searches and ours of this round started, and
             // what they found: the next ones start from there.
             let mut found: [Vec<(State, Start)>; 2] = Default::default();
-            for (index, state, said) in &mut games {
+            for ((index, state, said), leaves) in games.iter_mut().zip(&mut leaves) {
                 for (turn, found) in found.iter_mut().enumerate() {
                     let known = match state.outcome() {
                         Some(Outcome::Win(winner)) => {
@@ -1318,6 +1327,7 @@ impl Search {
                     let score = thought.score.unwrap_or(0);
                     said[turn] = if turn == 0 { -score } else { score };
                     state.apply_and_end_turn(&thought.commands);
+                    leaves.push(state.clone());
                 }
             }
             if round == 0 {
@@ -1346,7 +1356,9 @@ impl Search {
             starts
                 .into_iter()
                 .zip(told)
-                .map(|(index, scores)| choices::Choice {
+                .zip(leaves)
+                .map(|((index, scores), leaves)| choices::Choice {
+                    leaves,
                     end: plans[index].end.clone(),
                     commands: plans[index].commands.len(),
                     apart: apart(&plans[index].end, &plans[today].end),
