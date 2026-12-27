@@ -238,3 +238,23 @@ Asked by the owner (2026-12-27). The 29,056 plans above were each played out 4 o
 | 13 to 18 | 0.693 | 0.342 | 0.327 | 0.217 |
 
 The networks know 63% of what can be known, and near an eighth of the rest. What the true chances leave is not luck, of which the game has none, but mistakes of the players that nobody can foresee. The shape of the spread is assumed.
+
+## Plans built against a line, not only a reply
+
+The short games look two turns further but only choose between plans already found. Here the look-ahead takes part in building them: once the opponent's whole search has answered our best plan, a search of ours answers that, and the worst known reply follows. The three turns become one long reply, which every later plan is scored against (our answer as it stands, each command kept if the rules accept it). On 119 turns of the speed bank, that line puts the best plan more than 3 points below its score in 48%, where the reply alone does in 32%.
+
+In games between settings drawn at random (run 52079340417, 36,273 games):
+
+| The line is searched for | Elo over without it |
+|---|---|
+| Once out of ideas, as the opponent's search is | -26.9 ± 7.2 |
+| At the latest after 85% of the climbs' time | -46.1 ± 8.8 |
+| At the latest after 60% | -55.8 ± 8.8 |
+
+| Points taken off what the line says | Elo over without it |
+|---|---|
+| 0 | -30.5 ± 7.2 |
+| 10 | -41.8 ± 8.9 |
+| 25 | -49.9 ± 8.8 |
+
+**Dropped.** The more plans are built against the line, and the more it counts, the more it loses, while searching earlier costs little without the line (-2.4 to -5.9 ± 8.8). So its time is not what loses: our answer in the middle suits the plan that it was found for, and makes every other plan look worse than it is.
