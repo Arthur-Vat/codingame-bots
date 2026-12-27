@@ -98,6 +98,7 @@ const POINTS: f32 = 80.0;
 /// The share of the hand-made evaluation, in percent, added to the networks'
 /// score ([`eval_beside`], E220): in the first eight turns, which few playouts
 /// tell apart, then after them (E224).
+#[allow(dead_code)]
 const HAND: [i64; 2] = [80, 25];
 
 /// The second layer's weights are multiples of 1 over this, and the units'
@@ -822,7 +823,10 @@ fn points(
 /// did, which no fixed margin tells apart (E225).
 fn trust(last: &Lasts, new: &[Bits; PLANES], index: usize, turn: f32) -> (f32, i64) {
     if last.gaps[index] == 0.0 {
-        return (0.0, (UNSURE * (5.0 + 0.55 * turn)) as i64);
+        return (
+            0.0,
+            (crate::knob!("unsure") as f32 / 10.0 * (5.0 + 0.55 * turn)) as i64,
+        );
     }
     // The active cells of both sides.
     let changed = [1, 3].map(|plane| {
@@ -830,13 +834,14 @@ fn trust(last: &Lasts, new: &[Bits; PLANES], index: usize, turn: f32) -> (f32, i
         old.and_not(new) | new.and_not(old)
     });
     let cells = (changed[0] | changed[1]).count() as f32;
-    let sure = UNSURE * (2.0 + 0.2 * turn * cells.sqrt());
+    let sure = crate::knob!("unsure") as f32 / 10.0 * (2.0 + 0.2 * turn * cells.sqrt());
     (1.0 / (1.0 + cells / 10.0), sure as i64)
 }
 
 /// What multiplies the mean miss of a guess in [`trust`]: as many points are
 /// lost to wrong answers as with the margin of [`sure`], for fewer questions, when
 /// the wide network counts 1.
+#[allow(dead_code)]
 const UNSURE: f32 = 2.6;
 
 /// How much the wide network counts in the mean, where the others count 1.
@@ -887,7 +892,11 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
     let [ours, theirs] = margins;
-    let share = HAND[usize::from(i64::from(state.game_turn()) > crate::knob!("hand_until"))];
+    let share = if i64::from(state.game_turn()) > crate::knob!("hand_until") {
+        crate::knob!("hand_late")
+    } else {
+        crate::knob!("hand_early")
+    };
     let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;

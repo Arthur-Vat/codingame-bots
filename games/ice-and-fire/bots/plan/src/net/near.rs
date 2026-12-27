@@ -5,7 +5,7 @@
 #[allow(clippy::invisible_characters)]
 mod weights;
 
-use cg_pack::in_alphabet;
+use cg_pack::{in_alphabet, BASE};
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 
 use weights::{HEAD, SCALES, UNITS, WEIGHTS};
@@ -159,9 +159,14 @@ fn planes(state: &State, [rx, ry]: [Bits; 2]) -> [Bits; PLANES] {
 impl Near {
     pub fn new() -> Near {
         let alphabet: Vec<u32> = (0..0x10000).filter(|&c| in_alphabet(c)).collect();
-        let mut digits = WEIGHTS.chars().flat_map(|c| {
-            let digit = alphabet.partition_point(|&other| other < u32::from(c)) as i32;
-            [digit / 250 - 125, digit % 250 - 125]
+        let digits: Vec<u32> = WEIGHTS
+            .chars()
+            .map(|c| alphabet.partition_point(|&other| other < u32::from(c)) as u32)
+            .collect();
+        // Three weights of 1,500 steps in two characters.
+        let mut digits = digits.chunks(2).flat_map(|pair| {
+            let three = pair[0] * BASE + pair[1];
+            [three / 2_250_000, three / 1500 % 1500, three % 1500].map(|step| step as i32 - 750)
         });
         let mut scales = SCALES.iter();
         // `width` weights for each of `rows` rows, each row with its scale.
