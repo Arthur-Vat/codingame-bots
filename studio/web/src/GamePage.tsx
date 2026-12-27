@@ -340,13 +340,14 @@ export function GamePage({
    */
   const keepOld = async (id: string) => {
     await keeping.current;
-    if (savedNotes.load(id) !== null || warned.current === id) return;
+    if (savedNotes.load(id) !== null) return;
     const old = await getSession(id).catch(() => null);
     if (old?.status !== 'over' || old.turns.length === 0) return;
     try {
       await saveSession(id);
       kept(id);
     } catch (failure) {
+      if (warned.current === id) return;
       warned.current = id;
       throw new Error(
         `The last game could not be saved (${errorMessage(failure)}). Press again to go on without it.`,

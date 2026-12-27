@@ -387,6 +387,8 @@ test('the first move of a replay scrolls its list to the start', async ({ page }
   const list = page.getByLabel('Moves', { exact: true }).filter({ visible: true });
   const top = () =>
     list.evaluate((element) => Math.max(element.scrollTop, element.parentElement!.scrollTop));
+  // The keys work once the replay is there.
+  await expect(caption(page)).toHaveText('Start');
   await page.keyboard.press('End');
   await expect.poll(top).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'First move' }).click();

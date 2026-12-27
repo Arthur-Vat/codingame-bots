@@ -627,7 +627,10 @@ test('a finished game that cannot be saved is not lost without a word', async ({
   await page.evaluate(`{
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (...given) {
-      if (window.roomAgain !== true) throw new Error('the history is full');
+      if (window.roomAgain !== true) {
+        window.refused = (window.refused ?? 0) + 1;
+        throw new Error('the history is full');
+      }
       return put.apply(this, given);
     };
   }`);
@@ -643,12 +646,21 @@ test('a finished game that cannot be saved is not lost without a word', async ({
   await rematch.click();
   await expect(page.getByTestId('result')).toHaveCount(0);
 
-  // With room again, the next one is kept.
-  await page.evaluate('window.roomAgain = true');
+  // That press tries again too: with room by then, the game is kept.
+  const refused = () => page.evaluate<number>('window.refused');
   await page.getByRole('button', { name: 'play row 4 column 4' }).click();
   await expect(page.getByRole('img', { name: 'row 4 column 4 X' })).toBeVisible();
+  const before = await refused();
   await resign(page);
-  await expect(page.getByRole('button', { name: 'In your history' })).toBeDisabled();
+  await expect.poll(refused).toBe(before + 1);
+  await rematch.click();
+  await expect.poll(refused).toBe(before + 2);
+  await expect(rematch).toBeEnabled();
+  await page.evaluate('window.roomAgain = true');
+  await rematch.click();
+  await expect(page.getByTestId('result')).toHaveCount(0);
+  await page.getByRole('link', { name: 'History', exact: true }).click();
+  await expect(page.getByTestId('history-row')).toHaveCount(1);
 });
 
 test('a game that ends while another page is shown is kept when a new one takes its place', async ({
