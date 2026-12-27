@@ -258,6 +258,7 @@ fn a_short_game_takes_the_better_answer_found_in_another() {
         max_evals,
     };
     let mut changed = 0;
+    let mut answered = 0;
     for root in positions(3, &[10, 16, 22]) {
         let found = [10, 400].map(|tries| {
             let mut start = Start::default();
@@ -276,10 +277,18 @@ fn a_short_game_takes_the_better_answer_found_in_another() {
             search.rate(&end, &memory, i64::MIN, None)
         };
         let own = found[0].1.commands.clone();
-        let (score, commands) = search.crossed(&root, own.clone(), &found);
+        let (score, commands) = search.crossed(&root, own.clone(), &found, &[]);
         assert_eq!(score, rated(&commands));
         assert!(score >= rated(&own));
         changed += u32::from(commands != own);
+        // Scored against what the other side plays next too.
+        let after = then_reply(&root, &commands);
+        let mut start = Start::default();
+        think_in(&after, limit(2000), &mut start, None);
+        let next = [(0, after, start.commands)];
+        let (again, _) = search.crossed(&root, own, &found, &next);
+        assert!(again <= score);
+        answered += u32::from(again < score);
     }
-    assert!(changed > 0);
+    assert!(changed > 0 && answered > 0);
 }
