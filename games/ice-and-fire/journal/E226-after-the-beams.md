@@ -558,3 +558,16 @@ The longer training foresaw the recorded games as well or better and plays worse
 Each is worth 2 to 4 Elo at most, at the edge of what a study tells. Taken so far: the second answer, the game going on from there, and the mended plan (branch `claude/ice-and-fire-e226-bot`, commit ca9f1a7: 145 tests pass, same choices as the study's settings on 198 of 201 positions).
 
 **Next:** the mended plan with other shares of the time (run 52173014740, seed 4446), and eight settings of the main search, chosen before the correction and the shared answers were there (seed 4447).
+
+**The mended plan again, and the small hints a third time** (run 52173014740, 76,028 games, seed 4446); the last column pools every study of a setting, without the first where that one picked it:
+
+| Setting | Bot | Tried | Elo over it | Pooled |
+|---|---|---|---|---|
+| Share of the time left to mend, % | 0 | 10, 20 | +3.8, +2.1 (± 4.3) | **+3.6 ± 2.4** for 10 |
+| Points lost before a plan is mended | 1 | 10 | -1.6 ± 3.5 | |
+| A plan dropped this far below the best, points of win chance | never | 4 | +4.0 ± 3.5 | **+2.7 ± 2.2** |
+| Points for a win chance of 73% | 80 | 50 | +2.0 ± 3.5 | +1.8 ± 2.2 |
+| Worst known replies of each plan tried too | 0 | 1 | +0.3 ± 3.5 | +1.5 ± 2.2 |
+| After the opponent's second answer | the score alone | the game goes on from there | -2.6 ± 3.5 | -0.8 ± 2.6 |
+
+**d** (branch `claude/ice-and-fire-e226-bot`, commit ea5491c; 93,798 characters) takes all of them, the last as the score alone: the second answer, the mended plan, plans dropped, the sharper win chance, the worst known replies. Same choices as the studies' settings on 193 of 201 positions. Its games against v054 are run 52181339603. Five gains of 2 to 4 Elo, only two of them clear of zero, so less than their sum is to be expected.
