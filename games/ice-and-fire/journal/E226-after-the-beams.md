@@ -513,3 +513,9 @@ Run 52132344586: 86,370 games between settings drawn at random, equal time.
 | Worst known replies of each plan tried too | 0 | 1, 3 | +2.8, -1.1 (± 3.6) |
 
 **The trained corrections compared on the same 450,000 positions** (log loss of the result, over the bot's correction, each scaled by turn on half of the starts and read on the other): the 240-minute training -0.0003 ± 0.0003, the one with two more layers -0.0008 ± 0.0003, the ones taught in other ways +0.0016 to +0.0025, against 0.0093 for having a correction at all. The mean of the bot's and the 240-minute one: -0.0007 ± 0.0001, for twice the time. No training in hand foresees clearly better at the same cost.
+
+**Mending a plan that the answers hurt wins little back.** The opponent's answers lower the best of the three plans in 28% of 175 turns of the speed bank, by 31 points on average then. The best plan mended against them wins back 1.7 points with 10% of the turn's tries, and 8.8 with as many tries as the turn. It plays in the study that runs (52159062591, seed 4443), with the 240-minute correction, 4 points of `race`, one more known reply, a win chance of 50 points and other lengths of the short games' searches.
+
+**A search of a short game can start from what the one before found one turn down:** the opponent's search remembers our replies to it, and ours starts from the best of them. With the same tries, our answers are better by 8.2 ± 5.9, 11.0 ± 7.1 and 7.1 ± 7.5 points in the three games, for 2% more work. It plays next.
+
+**Four of the correction's 16 second units say nothing** (outputs of at most 0.01): without them, the same 201 answers, 288 characters less and 0.4% less work.
