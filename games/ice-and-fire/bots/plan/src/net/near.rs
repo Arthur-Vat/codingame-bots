@@ -3,6 +3,10 @@
 //! sums follow from those of a position seen before by the cells that changed.
 
 #[allow(clippy::invisible_characters)]
+mod alone;
+#[allow(clippy::invisible_characters)]
+mod longer;
+#[allow(clippy::invisible_characters)]
 mod weights;
 
 use cg_pack::{in_alphabet, BASE};
@@ -157,9 +161,15 @@ fn planes(state: &State, [rx, ry]: [Bits; 2]) -> [Bits; PLANES] {
 }
 
 impl Near {
-    pub fn new() -> Near {
+    /// The one trained for a short time, the longer one, or that of the small network.
+    pub fn new(which: usize) -> Near {
+        let (weights, scales) = [
+            (WEIGHTS, &SCALES),
+            (longer::WEIGHTS, &longer::SCALES),
+            (alone::WEIGHTS, &alone::SCALES),
+        ][which];
         let alphabet: Vec<u32> = (0..0x10000).filter(|&c| in_alphabet(c)).collect();
-        let digits: Vec<u32> = WEIGHTS
+        let digits: Vec<u32> = weights
             .chars()
             .map(|c| alphabet.partition_point(|&other| other < u32::from(c)) as u32)
             .collect();
@@ -168,7 +178,7 @@ impl Near {
             let three = pair[0] * BASE + pair[1];
             [three / 2_250_000, three / 1500 % 1500, three % 1500].map(|step| step as i32 - 750)
         });
-        let mut scales = SCALES.iter();
+        let mut scales = scales.iter();
         // `width` weights for each of `rows` rows, each row with its scale.
         let mut read = |rows: usize, width: usize| -> Vec<Vec<f32>> {
             (0..rows)

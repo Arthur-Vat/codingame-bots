@@ -410,7 +410,7 @@ impl Known {
 }
 
 thread_local! {
-    static NEAR: near::Near = near::Near::new();
+    static NEAR: [near::Near; 3] = [0, 1, 2].map(near::Near::new);
     static NET: (Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
         let mut reader = packed();
         (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
@@ -801,11 +801,20 @@ fn points(
                 }
             }
             let seen = (seen.0, &globals(state, margins, reaches));
-            sum += BESIDE * wide.output(&mut last.wide, changes, seen, (me, at));
             let near = crate::knob!("near");
+            if near == 5 {
+                // The small network and its own correction, without the wide one.
+                sum += NEAR.with(|nets| nets[2].output(&mut last.near, state, reaches, seen.1));
+                last.wide.planes = *seen.0;
+                last.gaps = means.map(|part| sum - part);
+                return (points(sum), true);
+            }
+            sum += BESIDE * wide.output(&mut last.wide, changes, seen, (me, at));
             if near != 0 {
-                sum += near as f32
-                    * NEAR.with(|net| net.output(&mut last.near, state, reaches, seen.1));
+                // 1: the short training at 2; 2, 3 and 4: the longer at 3, 1.5 and 2.
+                let (which, weight) = [(0, 2.0), (1, 3.0), (1, 1.5), (1, 2.0)][near as usize - 1];
+                sum += weight
+                    * NEAR.with(|nets| nets[which].output(&mut last.near, state, reaches, seen.1));
             }
             let mean = sum / (NETS as f32 + BESIDE);
             last.gaps = means.map(|part| mean - part);
