@@ -59,8 +59,48 @@ By opponent: ArturBieniek 7 of 31, Miek93 7 of 25, Yizhi1026 6 of 27, testing_ll
 
 *Tried and refuted in that reading:* turn 1 chosen by play-outs (-5 points), play-outs of 40 to 120 tries (no better than today's choice), a charge on level 1 trainings, new hand-made terms after turn 8.
 
-**What follows,** in order: (1) a small fitted function of the three scores of a plan in place of the fixed weights, if it gains a point or more a decision on turns left out of the fit; (2) the study below; (3) exact speed-ups.
+**What followed:** a fitted function of a plan's three scores in place of the fixed weights, and the study of how the short games choose. Neither gains (below).
 
-## How the short games choose (study 10)
+## How the short games choose is well set too (study 10)
 
-Running (run 52030692771, seed 353, commit d76d149fd): the worse of the two searches counted in place of their mean; win chances that react less to a point; plans compared only when they differ enough; the turn from which stuck units are charged; the turn until which the hand-made formula counts for 80%.
+90,590 games of settings drawn at random, over v054's own (run 52030692771, seed 353, commit d76d149fd; ± 3.9, time ± 3.2). 40% more time is worth +40.1.
+
+| Setting | v054 | Tried | Elo |
+|---|---|---|---|
+| The two searches of a short game, in the choice | weighted (0.7 and 0.3) | the worse of the two, half way | -11.3, -3.3 |
+| Points over which a score turns into a win chance | 80 | 160, 320 | -2.7, -5.9 |
+| Cells, units or buildings by which the compared plans must differ | none | 8, 16 | -3.6, -38.0 |
+| Turn from which stuck units are charged | 7 | 4, 10 | -2.0, -1.6 |
+| Turn until which the hand-made formula counts for 80% | 8 | 6, 10 | -5.6, -9.8 |
+
+**No value beats v054's.**
+
+## A fitted choice between the compared plans does not gain
+
+Five plans a turn, as the short games compare them, on 3,227 turns 4 to 18 of the bot's own games, each plan played out 4 times at about 600 tries a turn (run 52031480666, seed 402, and 679 turns of the same made here; mode `choices`, branch `claude/ice-and-fire-e226-choices`). In points of win chance a decision over the bot's own choice, on turns left out of the fit:
+
+| Choice | Points |
+|---|---|
+| Three plans compared instead of five | -0.47 ± 0.41 |
+| The search's own best plan, no short games | -1.96 ± 0.85 |
+| Its worst reply alone, the opponent's search alone, ours alone | -1.15 ± 0.80, -0.77 ± 0.61, -0.23 ± 0.67 |
+| Weights of the three scores fitted | +0.14 ± 0.34 |
+| The same with more terms (the worse of two, points besides chances, distance between plans, turn) | +0.05 to +0.15, ± 0.34 at most |
+
+The bar was 1 point. **Dropped:** the fixed weights are as good as any fit of these scores.
+
+## What the networks miss is not in the measures tried
+
+The owner asked (2026-12-27) whether a better network is the way, since the lost games were misjudged. On the same plans, 47 measures the networks are not given as such: each side's best cut at its next turn with its gold and with 15 more, the most a one-cell capture cuts off, what reaching each HQ costs, joints, gold, income, land, units, towers, mines.
+
+| Fitted on them, beside the score and the turn | Of what the score misses of the result |
+|---|---|
+| Nothing more | 9.7% ± 1.9 |
+| The best cuts | 11.0% ± 2.0 |
+| One-cell cuts, cost of the HQs, joints | 14.5% ± 2.1 |
+| Everything | 14.6% ± 2.2 |
+| The search's own score of the plan instead | 19.0% ± 2.6 |
+
+Most of that gain is on turns 4 to 6 and moves all the plans of a turn alike. **Between the plans of a turn, which is what the search needs, they add nothing:** the scores explain 17.4% ± 3.0 of the real differences without them and 16.5% ± 2.6 with them. So none becomes an input.
+
+Two plans that end within 2 cells of each other already differ by 23.5 points of win chance (standard deviation, 235 pairs), those within 3 to 6 by 14.8: part of these differences may be the play-outs' own, small changes growing over the turns, that no score could tell. How much can be known at all is being measured (run 52036278719, seed 403): the same plans played out by players of two strengths, and searched at 300 and 3,000 tries.
