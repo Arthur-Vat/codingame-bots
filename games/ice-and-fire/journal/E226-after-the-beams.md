@@ -440,6 +440,19 @@ Seeing farther adds nothing that shows: the layer has what it can take from thes
 
 **No target foresees better, even which of two games is won, when taught just that.** What the layer can say of these positions is learnt whatever the question. Since foreseeing and playing have disagreed before, four of them play: the second, the fourth and the last two (run 52148931069, branch `claude/ice-and-fire-e226-weights`, commit e1b9bc4, seed 4440, 21 shards), from the bot whose short games share their answers, with a few settings of these games tried again beside.
 
+75,630 games, Elo over the correction in the bot:
+
+| Taught | Elo |
+|---|---|
+| Which of two games was won, counting three times | -9.3 ± 5.5 |
+| The mean of the result and the odds | -22.2 ± 5.5 |
+| Turns 5 to 14 alone | -13.8 ± 5.6 |
+| The newest games alone | -21.4 ± 5.6 |
+
+**The bot's own correction is the best of the five.** It has also seen three times as many positions (198 million) as those four on the slower machines of that day (54 to 92 million), so the targets themselves are not told apart by this. In the same games: a win chance of 50 or 120 points instead of 80, +3.7 and -0.8 (± 4.3); one or three rounds instead of two, -9.8 and -1.5 (± 4.3); half the cuts among the macro actions within the short games, -0.8 ± 3.5; a margin of 30 instead of 15 there, +0.7 ± 3.5.
+
+The bot's shape trained for 240 minutes (0.4372, run 52079040082) and its recipe again (0.4384, run 52105747090) play next.
+
 ## Each short game's answer tried in the others
 
 Run 52132344586: 86,370 games between settings drawn at random, equal time.
