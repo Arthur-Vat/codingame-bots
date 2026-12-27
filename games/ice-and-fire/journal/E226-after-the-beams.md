@@ -426,6 +426,20 @@ Counting less of the correction on turns 7 to 12 is worth more here (+17 ± 10) 
 
 Seeing farther adds nothing that shows: the layer has what it can take from these positions. **What it is taught** comes next (run 52132203231, same branch, commit 4b7a319), since a lower loss did not always make a better bot: which of two games from the same start, turn and side was won (half of each step), the result without the search's odds, both mixed, turns 5 to 14 alone, a stronger decay, and the newest games only.
 
+120 minutes each; the last column is the loss of telling, of two positions of the same start, turn and side, which game was won (0.3580 for the networks alone):
+
+| What it is taught | Steps | Loss aside | Which was won |
+|---|---:|---:|---:|
+| Which was won, for half of each step | 61,600 | 0.4392 | 0.3240 |
+| The same, counting three times | 90,294 | 0.4394 | 0.3235 |
+| The result, without the search's odds | 60,533 | 0.4391 | 0.3244 |
+| The mean of the result and the odds | 65,608 | 0.4456 | 0.3284 |
+| Ten times the weight decay | 62,204 | 0.4401 | 0.3254 |
+| Turns 5 to 14 alone (pairs of those turns, 0.3534 for the networks) | 53,144 | 0.4425 | 0.3222 |
+| The newest games alone (other positions aside, 0.4633 and 0.3799 for the networks) | 80,635 | 0.4557 | 0.3483 |
+
+**No target foresees better, even which of two games is won, when taught just that.** What the layer can say of these positions is learnt whatever the question. Since foreseeing and playing have disagreed before, four of them play: the second, the fourth and the last two (run 52148931069, branch `claude/ice-and-fire-e226-weights`, commit e1b9bc4, seed 4440, 21 shards), from the bot whose short games share their answers, with a few settings of these games tried again beside.
+
 ## Each short game's answer tried in the others
 
 Run 52132344586: 86,370 games between settings drawn at random, equal time.
