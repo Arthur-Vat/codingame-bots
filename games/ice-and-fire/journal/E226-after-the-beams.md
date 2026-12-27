@@ -289,3 +289,17 @@ Asked rightly every time, the longer training loses the most. It then takes some
 **So the loss on plans already found does not tell which network plays better.** Those plans were chosen by v054's networks. A search looks for the plans that its own network overrates, and none of the training games was played with a correction: what a correction overrates was never played out. That is the likely reason, not yet shown. The mean of two networks trained apart holds this back, and s16 has one less.
 
 Under test: training games of the bot with the first correction (seed 231, branch `claude/ice-and-fire-e226-playouts`), whose starts are drawn from its own searches. They tell whether it overrates the plans that it finds, and a correction can then learn from them.
+
+## What strong engines do that we do not
+
+The owner's question (2026-12-27): are there ideas to take from engines of other games? Read: the current sources of Stockfish (chess; [search](https://github.com/official-stockfish/Stockfish/blob/master/src/search.cpp), [network](https://github.com/official-stockfish/Stockfish/blob/master/src/nnue/network.cpp)) and KataGo's page on [its methods](https://github.com/lightvector/KataGo/blob/master/docs/KataGoMethods.md) (Go). The gains quoted are theirs, in their games.
+
+**Three not tried here, in the order to try them:**
+
+1. *Weights of the network tuned by games.* Stockfish has moved the last weights of its trained networks at random, a little and all at once, and kept what wins games ([2021](https://m.nextchessmove.com/dev-builds/2807dcfab671bfc7a1bea79f5639dbbd505703ad), [2024](https://m.nextchessmove.com/dev-builds/sf14/5d81071953bd304e57613140b694b03a8241eac9)). It needs no measure on recorded plans, which has just misled us. Here: groups of the output's weights as settings of a study of games. Against it: moving the weights of the hand-made formula so never carried over (E186, E210).
+2. *A correction learned during the game.* Both keep, by kind of position, how far the search's result fell from the network's first word, and take a share of it off the next scores of that kind; KataGo gives it 30 to 60 Elo. Ours corrects only the small network by the large one. Two signs that there is something to learn: at turn 7 the search finds 23 points more than the network, and before a large loss it already puts the position below. To measure first, on recorded games: does the gap at one turn foretell the gap at the next?
+3. *An output for each kind of position.* Stockfish picks its last layers among 192 by the pieces left. By turn alone, it gave little here (E223). By kind (gold to spend, fronts in contact or not) was not tried; it costs few characters and no time.
+
+**Already here in another form:** the order of the tries by their last gains, and the best of them kept (its history tables, KataGo's optimistic policy); the reply that refuted the last plan first; the cells that each side can take as inputs (Stockfish 18's threats), and the pairs of neighbours, which the correction above reads.
+
+**Tried here without gain:** the cells' future owner as a second thing to predict (KataGo; E223), more weight to the positions that surprise the search (KataGo; about -30, E225), scores doubted where the networks disagree (E222, E225), the best cut to come added to a score (E224; chess engines play the captures out before they trust the network).
