@@ -70,19 +70,12 @@ impl Seen {
 /// The bitboards that do not change in a game.
 const FIXED: [usize; 4] = [0, 1, 18, 19];
 
-/// What the bitboards that change hold at `cell`, of 120: the land, with the
-/// occupant, and what each side can take.
-#[inline(always)]
-fn kind(planes: &[Bits; PLANES], cell: usize) -> u8 {
-    let bit = |plane: usize| u8::from(planes[plane].test(cell));
-    let land = bit(2) + bit(4) + 3 * bit(3) + bit(5);
-    let occupant = (bit(6) | bit(9))
-        + 2 * (bit(7) | bit(10))
-        + 3 * (bit(8) | bit(11))
-        + 4 * (bit(12) | bit(13))
-        + 5 * (bit(14) | bit(15));
-    30 * (bit(16) + 2 * bit(17)) + 6 * land + occupant
-}
+/// What each bitboard adds to the kind of its cells, of 120: the land, with
+/// the occupant, and what each side can take; nothing for those that do not
+/// change.
+const KIND: [u8; PLANES] = [
+    0, 0, 6, 18, 6, 6, 1, 2, 3, 1, 2, 3, 4, 4, 5, 5, 30, 60, 0, 0,
+];
 
 /// The bitboards that a cell of this kind is on.
 fn on(kind: usize) -> Vec<usize> {
@@ -282,11 +275,19 @@ impl Near {
             }
         }
         let areas = [new[4], new[5], valid.and_not(new[2] | new[3])];
-        let mut touched = Bits::EMPTY;
-        for (old, new) in seen.planes.iter().zip(&new) {
-            touched = touched | old.and_not(*new) | new.and_not(*old);
+        let mut changed = Bits::EMPTY;
+        let mut kinds = seen.kinds;
+        for ((old, new), adds) in seen.planes.iter().zip(&new).zip(KIND) {
+            let (gone, come) = (old.and_not(*new), new.and_not(*old));
+            changed = changed | gone | come;
+            for cell in gone.iter() {
+                kinds[cell] = kinds[cell].wrapping_sub(adds);
+            }
+            for cell in come.iter() {
+                kinds[cell] = kinds[cell].wrapping_add(adds);
+            }
         }
-        let changed = touched;
+        let touched = changed;
         let rows = touched | touched.shift_up() | touched.shift_down();
         let touched = (rows | rows.shift_left() | rows.shift_right()) & valid;
         for (area, sums) in seen.areas.iter().zip(&mut seen.sums) {
@@ -298,8 +299,7 @@ impl Near {
             }
         }
         for cell in changed.iter() {
-            let kind = kind(&new, cell);
-            let old = std::mem::replace(&mut seen.kinds[cell], kind);
+            let (old, kind) = (seen.kinds[cell], kinds[cell]);
             let (gone, come) = (
                 &self.kinds[usize::from(old)],
                 &self.kinds[usize::from(kind)],
@@ -325,7 +325,7 @@ impl Near {
                 }
             }
         }
-        (seen.planes, seen.areas) = (new, areas);
+        (seen.planes, seen.areas, seen.kinds) = (new, areas, kinds);
         let mut units = self.base;
         for (unit, (weights, step)) in units.iter_mut().zip(&self.head) {
             let mut total = 0i32;
