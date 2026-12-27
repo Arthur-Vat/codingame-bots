@@ -15,13 +15,13 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 62] = [
+pub const ALL: [(&str, &[i64]); 66] = [
     ("played", &[3]),
     ("time", &[100]),
-    ("near", &[4, 11, 13, 14, 16]),
+    ("near", &[4]),
     ("unsure", &[26]),
     ("play_min", &[0]),
-    ("play_temp", &[80, 50, 120]),
+    ("play_temp", &[80]),
     ("play_apart", &[0]),
     ("stuck_from", &[7]),
     ("p_share", &[5]),
@@ -59,18 +59,17 @@ pub const ALL: [(&str, &[i64]); 62] = [
     ("q_hand", &[0]),
     ("stage", &[0]),
     ("more", &[0]),
-    ("split", &[50]),
     ("inner", &[60]),
-    ("rounds", &[2, 1, 3]),
+    ("rounds", &[2]),
     ("clip", &[0]),
     ("cross", &[2]),
     ("share", &[32]),
     ("s_far", &[30]),
     ("s_climbs", &[2]),
     ("s_rcuts", &[2]),
-    ("s_macro", &[8, 4]),
+    ("s_macro", &[8]),
     ("s_root", &[14]),
-    ("s_weak", &[15, 30]),
+    ("s_weak", &[15]),
     ("xside", &[0]),
     ("pass", &[1]),
     ("keep", &[0]),
@@ -78,6 +77,11 @@ pub const ALL: [(&str, &[i64]); 62] = [
     ("w_own", &[75]),
     ("w_theirs", &[70]),
     ("w_ours", &[30]),
+    ("split", &[50, 62, 38]),
+    ("race", &[0, 4, 10]),
+    ("ours", &[3, 1]),
+    ("xmore", &[0, 2, 5]),
+    ("xown", &[0, 1, 3]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {

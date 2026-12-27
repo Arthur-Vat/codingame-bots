@@ -1128,7 +1128,7 @@ impl Search {
             own.extend(self.further(&turn, &found, share, limit.max_evals));
         }
         own.push(self.reply(&turn, found));
-        for other in start.others {
+        for other in start.others.into_iter().take(knob!("p_extra") as usize) {
             own.push(self.reply(&turn, other));
         }
         remember(&own[had..], memory);
@@ -1332,6 +1332,7 @@ impl Search {
         state: &State,
         answer: &[Command],
         found: &[(State, Start)],
+        known: &[Vec<Command>],
     ) -> Option<(i64, Vec<Command>)> {
         let me = state.to_act();
         let limit = Limit {
@@ -1348,7 +1349,15 @@ impl Search {
         }
         let mut best: Option<(i64, Vec<Command>)> = None;
         let others = found.iter().map(|(_, start)| &start.commands[..]);
-        for commands in std::iter::once(answer).chain(others) {
+        let more = knob!("xmore") as usize;
+        let seconds = (found.iter())
+            .flat_map(|(_, start)| start.others.iter().take(more).map(|commands| &commands[..]));
+        let known = known.iter().map(|commands| &commands[..]);
+        for commands in std::iter::once(answer)
+            .chain(others)
+            .chain(seconds)
+            .chain(known)
+        {
             let mut end = state.clone();
             let mut kept = commands.to_vec();
             kept.retain(|&command| end.apply(command));
@@ -1420,6 +1429,7 @@ impl Search {
         let mut owns: Vec<i64> = (games.iter())
             .map(|&(index, _, _)| scores[index].unwrap_or(0))
             .collect();
+        let mut lost = vec![false; games.len()];
         for round in 0..knob!("rounds") as usize {
             left = 2 * games.len() as u32;
             // Time left over, as in the first turns, plays the games on.
@@ -1432,15 +1442,14 @@ impl Search {
             // Both turns of all the games, so that each answer is tried in the
             // other games too ([`Search::crossed`]); each search in one go or two.
             let passes = knob!("pass") as usize;
-            left *= passes as u32;
             let count = games.len();
-            let mut over = vec![false; count];
+            let mut over = lost.clone();
             let mut answers: Vec<Vec<Command>> = vec![Vec::new(); count];
             let crosses = [1, 2].map(|side| knob!("cross") > 0 && knob!("xside") != 3 - side);
             // The search of `turn` from `state`, for one of `left` parts of the time.
-            let search = |state: &State, start: &mut Start, left: u32| {
+            let search = |state: &State, start: &mut Start, part: f64| {
                 let now = Instant::now();
-                let share = hard.map(|hard| hard.saturating_duration_since(now) / left);
+                let share = hard.map(|hard| hard.saturating_duration_since(now).mul_f64(part));
                 let inner = knob!("inner") as f64 / 100.0;
                 let limit = Limit {
                     soft: share.map(|share| now + share.mul_f64(inner)),
@@ -1457,10 +1466,37 @@ impl Search {
                 own.min_by_key(|reply| reply.damage)
                     .map(|reply| reply.commands.clone())
             };
+            // What a search of each turn weighs, and how many of ours are to come.
+            let weighs = [knob!("split") as f64, 100.0 - knob!("split") as f64];
+            let ours_most = if knob!("ours") == 1 { 1 } else { usize::MAX };
             for turn in 0..2 {
                 let sign = [-1, 1][turn];
+                // A game that the opponent's answers put far below the best is over.
+                if turn == 1 && knob!("race") > 0 {
+                    let value = |game: usize, said: &[i64; 2]| {
+                        let [own, theirs] = [owns[game], said[0]].map(chance);
+                        (75.0 * own + 100.0 * theirs) / 1.75
+                    };
+                    let values: Vec<f64> = (games.iter().enumerate())
+                        .map(|(game, (_, _, said))| value(game, said))
+                        .collect();
+                    let top = values.iter().copied().fold(0.0, f64::max);
+                    for (game, value) in values.into_iter().enumerate() {
+                        if !over[game] && value < top - knob!("race") as f64 {
+                            over[game] = true;
+                            lost[game] = true;
+                        }
+                    }
+                }
+                // Our turn is searched first, or alone, in the best game.
+                let mut turn_order: Vec<usize> = (0..count).collect();
+                if turn == 1 && ours_most == 1 {
+                    turn_order
+                        .sort_by_key(|&game| std::cmp::Reverse(owns[game] + games[game].2[0]));
+                }
                 for pass in 0..passes {
-                    for game in 0..count {
+                    let mut searched = 0;
+                    for (at, &game) in turn_order.iter().enumerate() {
                         let (index, state, said) = &mut games[game];
                         let known = match state.outcome() {
                             Some(Outcome::Win(winner)) => {
@@ -1471,7 +1507,6 @@ impl Search {
                         };
                         if let (Some(score), false) = (known, over[game]) {
                             *said = [score; 2];
-                            left -= ((2 - turn) * passes - pass) as u32;
                             over[game] = true;
                         }
                         if over[game] {
@@ -1485,8 +1520,26 @@ impl Search {
                                 start.commands = commands;
                             }
                         }
-                        let thought = search(state, &mut start, left);
-                        left -= 1;
+                        if turn == 1 && searched >= ours_most {
+                            // The answer found in the best game is tried here.
+                            answers[game] = found[1][0].1.commands.clone();
+                            let mut end = state.clone();
+                            answers[game].retain(|&command| end.apply(command));
+                            continue;
+                        }
+                        searched += 1;
+                        let rest = turn_order[at..].iter().filter(|&&game| !over[game]).count();
+                        let on = over.iter().filter(|&&over| !over).count();
+                        let mine = (passes - 1 - pass) * on + rest;
+                        let to_come = if turn == 0 {
+                            weighs[0] * mine as f64
+                                + weighs[1] * (passes * on.min(ours_most)) as f64
+                        } else if ours_most == 1 {
+                            weighs[1]
+                        } else {
+                            weighs[1] * mine as f64
+                        };
+                        let thought = search(state, &mut start, weighs[turn] / to_come);
                         if pass > 0 {
                             found[turn].retain(|(from, _)| apart(from, state) > 0);
                         }
@@ -1498,12 +1551,25 @@ impl Search {
                         continue;
                     }
                     let pooled = found[turn].clone();
+                    // The worst replies known to each of the plans, tried too.
+                    let mut known: Vec<Vec<Command>> = Vec::new();
+                    if turn == 0 && round == 0 {
+                        for (index, _, _) in &games {
+                            let mut own: Vec<_> = plans[*index].own.iter().flatten().collect();
+                            own.sort_by_key(|reply| reply.damage);
+                            for reply in own.into_iter().take(knob!("xown") as usize) {
+                                if !known.contains(&reply.commands) {
+                                    known.push(reply.commands.clone());
+                                }
+                            }
+                        }
+                    }
                     for (game, (_, state, said)) in games.iter_mut().enumerate() {
                         if over[game] {
                             continue;
                         }
                         if let Some((score, commands)) =
-                            self.crossed(state, &answers[game], &pooled)
+                            self.crossed(state, &answers[game], &pooled, &known)
                         {
                             said[turn] = sign * score;
                             answers[game] = commands;
@@ -1567,10 +1633,10 @@ impl Search {
                             if let Some(commands) = worst_known(index) {
                                 start.commands = commands;
                             }
-                            let thought = search(&state, &mut start, left + 1);
+                            let thought = search(&state, &mut start, 1.0 / 7.0);
                             found[0].push((state.clone(), start));
                             let (score, commands) = self
-                                .crossed(&state, &thought.commands, &found[0])
+                                .crossed(&state, &thought.commands, &found[0], &[])
                                 .unwrap_or((thought.score.unwrap_or(0), thought.commands));
                             answers[game] = commands;
                             owns[game] = answered(index, &found[0]);
@@ -1597,7 +1663,10 @@ impl Search {
         }
         let starts = games.iter().map(|&(index, _, _)| index).collect::<Vec<_>>();
         let mut best = (f64::MIN, today);
-        for ((index, _, said), own) in games.into_iter().zip(owns) {
+        for (((index, _, said), own), lost) in games.into_iter().zip(owns).zip(lost) {
+            if lost {
+                continue;
+            }
             let scores = [own, said[0], said[1]];
             let temp = knob!("play_temp") as f64;
             let [own, theirs, ours] = scores.map(|s| 1.0 / (1.0 + (-s as f64 / temp).exp()));
@@ -1958,12 +2027,13 @@ fn think_so(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             }
         }
     }
-    if !play && knob!("p_extra") > 0 {
+    let extra = knob!("p_extra").max(knob!("xmore")) as usize;
+    if !play && extra > 0 {
         let mut order: Vec<usize> = (0..plans.len())
             .filter(|&at| scores[at].is_some() && Some(at) != best.map(|(_, at)| at))
             .collect();
         order.sort_by_key(|&at| std::cmp::Reverse(scores[at]));
-        order.truncate(knob!("p_extra") as usize);
+        order.truncate(extra);
         start.others = order.iter().map(|&at| plans[at].commands.clone()).collect();
         start.others.retain(|commands| !commands.is_empty());
     }
