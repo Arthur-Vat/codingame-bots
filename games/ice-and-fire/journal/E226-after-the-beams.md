@@ -1,29 +1,30 @@
 ---
 id: E226
 date: 2026-12-26
-pull_request: "none yet"
+pull_request: "#552"
 parent: ice-and-fire-v054
 hypothesis: "Choosing better among the plans that the search already found beats `ice-and-fire-v054`."
 short: "A layer that reads neighbouring cells, and short games that share their answers, beat `ice-and-fire-v054`"
 change: "A layer that reads each cell with its neighbours corrects the two networks; the answers found in each short game are tried in the others, and the opponent's once more against ours; the best plan is mended when these answers hurt it; a plan far behind is played no further; their scores count as closer to certain."
 release: ice-and-fire-v055
-sprt: pending
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +54.7 [+29.9, +80.1]
+pairs: 320
+full_time: +54.7 [+29.9, +80.1]
 screening: "d +77.0 [+69.4, +84.6] over 4,000 pairs"
-decision: pending
+decision: promoted
 cg_rank: none
 ---
 
 ## In short
 
 - **The bot: d.** *The correction:* one layer reads each cell with its 8 neighbours (32 units, summed over both lands and the free cells, then 16, of which 12 say something), and corrects the mean of the two networks, which hardly see what is next to what. It weighs 0.67 until turn 6, 0.4 until turn 12, 0.6 after. *Short games that share:* every answer that a search finds in one of the three games is tried in the others, against all the replies these searches know, and the opponent's answers count in each plan's own score; the opponent answers once more when ours are known. *Then:* the best plan is mended for a tenth of the time left when the answers hurt it, a plan 6 points of win chance behind is dropped, the scores of these games stand for a sharper win chance (50 points instead of 80), and the worst reply known to each plan is tried in the other games.
-- **What gained,** each over v054: the correction (n: +21.6, then a, with its weights by turn: +39.0), the shared answers (c: +65.3), five smaller changes of the short games (d: +77.0, each worth 2 to 4 in the studies, two of them clear of zero on their own).
+- **What gained,** each over v054: the correction (n: +21.6, then a, with its weights by turn: +39.0), the shared answers (c, commit 59b7d6d: +65.3), five smaller changes of the short games (d: +77.0, each worth about 1.5 to 4 in the studies, only some of them clear of zero on their own).
 - **What did not gain:** the choice between the compared plans fitted to games, a slower network for that choice alone or as a teacher, plans built against a line of three turns, an output for each kind of position, more ready-made actions, corrections that are smaller, deeper, see farther, are taught in other ways or trained for longer, and searches that start from the replies found one turn down.
 - **On method:** corrections this close are ranked by games only: the one trained for longer foresaw recorded games as well and lost 5 Elo.
 - **The judgement of 8,000 pairs was not run:** the owner chose, on 2026-12-27, to submit at +75 or more over the 4,000 pairs of the screening, before the SPRT. The goal was +80, which the interval holds.
-- **The submitted file is not the released one, but plays the same.** CI found a product that overflows in builds with debug checks, in a number used only by searches without a clock, which the bot on CodinGame never runs. The release was made again without it (SHA-256 a27eeab6d23ca00bf1915e3fb365f6d220c91fbd5083bf2d76ff6be3df0dc1ef); it gives the same answers as the submitted file in 8 games of fixed searches. The SPRT had accepted the first file, at +91.8 [+59.8, +125.5] after 240 pairs (run 52183288402, commit b9463ab); the one that counts is the second file's.
+- **The submitted file is not the released one, but plays the same.** CI found a product that overflows in builds with debug checks, in a number used only by searches without a clock, which the bot on CodinGame never runs. The release was made again without it (SHA-256 a27eeab6d23ca00bf1915e3fb365f6d220c91fbd5083bf2d76ff6be3df0dc1ef); it gives the same answers as the submitted file in 8 games of fixed searches. **The SPRT** accepted the released file at +54.7 [+29.9, +80.1] after 320 pairs (run 52184182687, commit 0412e26), without a fault on either side. It had accepted the first file at +91.8 [+59.8, +125.5] after 240 pairs of the same maps (run 52183288402, commit b9463ab). The screening's +77.0, over 4,000 pairs, says the most.
+- **Known limit:** once the last search of the short games has ended, its answers are tried in the other games without a look at the clock. The review timed 517 positions: this takes 0.3 ms at the median and 2.4 at most, so that 22 to 28 turns ended more than a millisecond after their stop, against none or one for v054. CodinGame's limit is far enough; the next release should keep time for it.
 - **How the correction was trained:** `trainer/conv` on the branch `claude/ice-and-fire-e226-conv` (`near.py`, line 3 of run 52065218568, 110 minutes), written as the bot's weights by its `export.py`.
 
 *Read below in order of time:* each section says what was known then.
@@ -582,7 +583,7 @@ Each is worth 2 to 4 Elo at most, at the edge of what a study tells. Taken so fa
 | Worst known replies of each plan tried too | 0 | 1 | +0.3 ± 3.5 | +1.5 ± 2.2 |
 | After the opponent's second answer | the score alone | the game goes on from there | -2.6 ± 3.5 | -0.8 ± 2.6 |
 
-**d** (branch `claude/ice-and-fire-e226-bot`, commit ea5491c; 93,798 characters) takes all of them, the last as the score alone: the second answer, the mended plan, plans dropped, the sharper win chance, the worst known replies. Same choices as the studies' settings on 193 of 201 positions. Its games against v054 are run 52181339603. Five gains of 2 to 4 Elo, only two of them clear of zero, so less than their sum is to be expected.
+**d** (branch `claude/ice-and-fire-e226-bot`, commit ea5491c; 93,798 characters) takes all of them, the last as the score alone: the second answer, the mended plan, plans dropped, the sharper win chance, the worst known replies. A plan is dropped 6 points of win chance below the best: the 4 points of the study, counted with 80 points of score, are about 6 with the sharper win chance; 6 itself was only played in d. Same choices as the studies' settings on 193 of 201 positions. Its games against v054 are run 52181339603. Five gains of 2 to 4 Elo, only two of them clear of zero, so less than their sum is to be expected.
 
 **d over v054: +77.0 [+69.4, +84.6]** (run 52181339603, 4,000 pairs, no fault of its own, one timeout of v054). Submitted on the owner's word before its SPRT (submission 42128525, SHA-256 c6b99c929aee372363729df6216de577a5098df30a17efa9c036bf70891815af), after two test games against the default bot, won without a timeout.
 
