@@ -208,4 +208,4 @@ Its form is the limit again, not the games, the time or these inputs. **Depth is
 | 2 (64 units) | -0.0084 ± 0.0028 | -0.0156 ± 0.0019 | 15.1% |
 | 3 (48 units) | -0.0123 ± 0.0028 | -0.0178 ± 0.0019 | 16.6% |
 
-The last one, alone, foresees results better than tau2 (-0.0064), with a fraction of its weights. Under test: near with light layers after the first (each unit reads its own neighbours, then the units of a cell are mixed), and such a network alone, in place of tau2.
+The last one, alone, foresees results better than tau2 (-0.0064) with about as many weights, some 60,000 each, but takes far longer to compute as it is. Under test: near with light layers after the first (each unit reads its own neighbours, then the units of a cell are mixed), and such a network alone, in place of tau2.
