@@ -531,3 +531,16 @@ Run 52132344586: 86,370 games between settings drawn at random, equal time.
 | Cuts offered to a reply there | 2 | 3 | -1.4 ± 3.3 |
 
 The best of eight, so it plays again on new games, with a third way: the game goes on from the new answer, our best known answer to it tried against all replies known. On the speed bank 62 games are answered otherwise; our score after them is lower in 45 and higher in 17: the line that was scored before flattered the plan. Less than 1% more work.
+
+**A plan mended against the answers gains a little, a correction trained for 240 minutes loses** (run 52159062591, 108,422 games, seed 4443; "both" adds the study where the setting was first tried):
+
+| Setting | Bot | Tried | Elo over it | Both |
+|---|---|---|---|---|
+| The best plan mended when the answers hurt it, share of the time left, % | 0 | 10 | **+3.5 ± 2.9** | |
+| Correction trained for | 110 minutes | 240 minutes | **-5.3 ± 2.9** | |
+| Worst known replies of each plan tried too | 0 | 1 | +2.3 ± 2.9 | +2.5 ± 2.3 |
+| A plan dropped this far below the best, points of win chance | never | 4 | +1.8 ± 2.9 | +2.4 ± 2.3 |
+| Points for a win chance of 73% | 80 | 50 | +1.6 ± 2.9 | +2.2 ± 2.5 |
+| When a search of a short game may stop, % of its time | 60 | 45, 80 | -1.5, -1.7 (± 3.6) | |
+
+The longer training foresaw the recorded games as well or better and plays worse, so the loss aside does not rank corrections this close. The three small hints were picked as the best of their first study, which flatters the pooled figures. Mending gains more than the points it wins back on the speed bank suggested.
