@@ -400,4 +400,28 @@ Counting less of the correction on turns 7 to 12 is worth more here (+17 ± 10) 
 
 **Where more time pays** (run 52126015698, commit 7153e0b, seed 4437, 26 shards). 40% more time is worth some 40 Elo, yet the climbs often end before their time and leave the rest to the short games. Played on the speed bank in the reverse order, the three short games choose another plan in 27% of the turns: the first ones start colder. The study gives 40% more time to all or to the short games alone, and tries the reverse order, 35 or 65% of a round's time to the opponent, three rounds, the mean of both corrections, and a correction of 20 or 40 points at most. Its setting `inner` is about the opponent's whole search by mistake: the share of its time spent on climbs.
 
-**What the correction can see** (run 52105747090, branch `claude/ice-and-fire-e226-conv`, commit a1c2cc0): five trainings, judged by the loss on the positions kept aside before any game: cells within two steps (13), the 5 by 5 around (25), the sums of our half of the map apart from the other's, two steps and halves together, and today's shape again.
+76,108 games:
+
+| Setting | Bot `a` | Tried | Elo over `a` |
+|---|---|---|---|
+| 40% more time | no | to all, to the short games alone | **+42.4, +31.3** (± 4.3) |
+| Corrections | one | the mean of two | **-16.0 ± 3.5** |
+| Most points of the correction | none | 20, 40 | **-19.8**, -5.4 (± 4.3) |
+| The opponent's share of a round's time | 50% | 35%, 65% | -7.3, +1.3 (± 4.3) |
+| Climbs' share of the opponent's whole search | 60% | 35%, 85% | -3.3, -0.3 (± 4.3) |
+| Order of the short games | best first | best last | -3.8 ± 3.5 |
+| Rounds of the short games | 2 | 3 | -7.2 ± 3.5 |
+
+**Three quarters of what more time brings comes from the short games.** So a search within them that costs less, or starts better, is the way to gain without more time. That is the next study (run 52132344586, branch `claude/ice-and-fire-e226-weights`, commit 0795cde, seed 4438, 24 shards). Within the short games alone it tries one climb of the opponent's instead of two, one cut offered instead of two, half the cuts among the macro actions, half those of our first step, tighter or wider limits on which replies are asked and which plans are dropped, and the climbs' share. It also tries 26 or 38% of the turn for the short games, and each game's answers in the two others (`cross`).
+
+**What the correction can see** (run 52105747090, branch `claude/ice-and-fire-e226-conv`, commit a1c2cc0): five trainings, judged by the loss on the positions kept aside before any game: cells within two steps (13), the 5 by 5 around (25), the sums of our half of the map apart from the other's, two steps and halves together, and today's shape again. At the end, all but the first on slower machines, against 0.4373 for the bot's shape trained 110 minutes, 0.4372 trained 240, and 0.4468 for the networks alone:
+
+| What a cell reads | Steps | Loss aside | On turns up to 9 |
+|---|---:|---:|---:|
+| Within two steps | 113,996 | 0.4374 | 0.4571 |
+| Its neighbours, again | 79,627 | 0.4384 | 0.4569 |
+| Its neighbours, halves apart | 71,650 | 0.4383 | 0.4575 |
+| The 5 by 5 around | 74,459 | 0.4386 | 0.4576 |
+| Within two steps, halves apart | 48,911 | 0.4387 | 0.4568 |
+
+Seeing farther adds nothing that shows: the layer has what it can take from these positions. **What it is taught** comes next (run 52132203231, same branch, commit 4b7a319), since a lower loss did not always make a better bot: which of two games from the same start, turn and side was won (half of each step), the result without the search's odds, both mixed, turns 5 to 14 alone, a stronger decay, and the newest games only.
