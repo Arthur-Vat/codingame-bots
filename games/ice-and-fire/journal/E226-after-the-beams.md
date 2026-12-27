@@ -343,3 +343,19 @@ Run 52094231123 (branch `claude/ice-and-fire-e226-weights`, commit 42a1169, seed
 The weights, Elo from 75% to 125%, each ± 3.3. Large network: +3.7, -0.4, +0.2, -2.8, -0.2, +5.5, +1.2, +4.6. Small one: -5.0, -1.3, +1.0, -1.7, +2.6, +3.9, +4.1, +1.3, +0.4, +1.6, +2.1, +1.8, -0.7, -1.7. Together they differ from 0 by more than chance (chi-squared 56 for 22 weights, expected 22 ± 7), but for each alone some 40% of its square is noise.
 
 **Next, on new games** (run 52099417523, commit 64d1f2b, seed 4434, 28 shards): the weights moved together along these numbers, by three lengths; the three corrections again; what the correction counts, by phase of the game; and the settings that may have moved with it (the formula's share, the large network's, the margin of the first network's guesses).
+
+## No output for each kind of position
+
+The third idea taken from other engines, checked on 359,230 positions of turns 4 to 16 (half of those of `old-0` and `new-6`: runs 51991509635 and 52085991360). The score with its correction, scaled and shifted by turn and seat, was given a scale and a shift of its own for four kinds of position within each turn; fitted on half of the starts, read on the other. For comparison, the correction itself takes 0.0048 ± 0.0004 off the loss.
+
+| Kinds by | Loss |
+|---|---|
+| How far the other side is from our HQ (its margin) | -0.0005 ± 0.0002 |
+| How far we are from its HQ | -0.0003 ± 0.0001 |
+| Its cells that we can take, ours that it can take, the most it can lose to a cut, its gold | -0.0001 each |
+| Our gold, both incomes, cells in contact, units, towers, free cells, how sure the score is | within ± 0.0001 of 0 |
+| All of them together | -0.0009 ± 0.0003 |
+
+The scores are as right for each kind of position as for the others: dropped.
+
+**Smaller corrections** (run 52079040082): 16 units a cell and 16 or 32 after, 24 and 16, 32 and 32, 150 minutes each: 0.4389, 0.4392, 0.4388 and 0.4383 on the positions kept aside, against 0.4373 for the one in the bot and 0.4468 without. None takes its place.
