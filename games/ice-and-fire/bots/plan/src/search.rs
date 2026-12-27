@@ -58,6 +58,8 @@ use crate::SOFT_SHARE;
 pub mod judge;
 #[cfg(feature = "analysis")]
 pub mod playouts;
+#[cfg(feature = "analysis")]
+pub mod groups;
 
 /// How many times the caps below are multiplied: 1 at CodinGame's limits.
 /// A teacher (E117) thinks `THINK_SCALE` times longer and scales its caps
@@ -1763,6 +1765,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     }
     #[cfg(feature = "analysis")]
     judge::observe(&search, state, &memory, best.map(|b| &plans[b.1]), play);
+    #[cfg(feature = "analysis")]
+    groups::observe(&search, state, &memory, best.map(|b| &plans[b.1]), play);
     thought.score = best.map(|(score, _)| score);
     if let Some((_, index)) = best {
         // Each command is checked once more, in order, on a scratch copy.

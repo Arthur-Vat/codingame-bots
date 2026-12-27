@@ -100,6 +100,12 @@ impl Replies {
     }
 }
 
+/// The score of the plan whose state is `end` against `memory` and the replies
+/// searched to it now.
+pub(super) fn fresh(search: &Search, end: &State, memory: &[Reply]) -> i64 {
+    Replies::to(search, end, memory).score
+}
+
 /// Called by `think` at the final choice: `best` is the chosen plan, and `play`
 /// says that the search is the turn's own, not one of its short games.
 pub(super) fn observe(
