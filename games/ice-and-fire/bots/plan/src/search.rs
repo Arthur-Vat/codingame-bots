@@ -239,6 +239,7 @@ pub struct Start {
 pub type Next = Vec<(State, Start)>;
 
 /// A plan: the commands and the state after them.
+#[derive(Clone)]
 struct Plan {
     commands: Vec<Command>,
     end: State,
@@ -1392,11 +1393,12 @@ impl Search {
     /// short.
     fn play_on(
         &self,
-        plans: &[Plan],
-        scores: &[Option<i64>],
+        plans: &mut Vec<Plan>,
+        scores: &mut Vec<Option<i64>>,
         today: Option<usize>,
         full: Limit,
         next: &mut Next,
+        (root, memory): (&State, &[Reply]),
     ) -> Option<usize> {
         let today = today?;
         if scores[today].is_none_or(|score| score >= WIN / 4) {
@@ -1471,7 +1473,7 @@ impl Search {
                 };
                 think_in(state, limit, start, None)
             };
-            let worst_known = |index: usize| {
+            let worst_known = |plans: &[Plan], index: usize| {
                 let own = plans[index].own.iter().flatten();
                 own.min_by_key(|reply| reply.damage)
                     .map(|reply| reply.commands.clone())
@@ -1529,7 +1531,7 @@ impl Search {
                         let mut start = near.map(|(_, start)| start.clone()).unwrap_or_default();
                         // The opponent's starts from the worst reply found for the plan.
                         if turn == 0 && round == 0 && pass == 0 {
-                            if let Some(commands) = worst_known(*index) {
+                            if let Some(commands) = worst_known(plans, *index) {
                                 start.commands = commands;
                             }
                         }
@@ -1602,7 +1604,10 @@ impl Search {
                 }
                 // What the opponent found in each game answers every plan.
                 if knob!("cross") > 1 && turn == 0 && round == 0 {
-                    let answered = |index: usize, found: &[(State, Start)]| {
+                    let answered = |plans: &[Plan],
+                                    scores: &[Option<i64>],
+                                    index: usize,
+                                    found: &[(State, Start)]| {
                         let end = &plans[index].end;
                         let after = after_turn(end);
                         let replies: Vec<Reply> = (found.iter())
@@ -1613,7 +1618,7 @@ impl Search {
                     };
                     for (game, (index, _, _)) in games.iter().enumerate() {
                         if !over[game] {
-                            owns[game] = answered(*index, &found[0]);
+                            owns[game] = answered(plans, scores, *index, &found[0]);
                         }
                     }
                     // A plan that these replies leave above one of the games takes
@@ -1625,7 +1630,7 @@ impl Search {
                         let new = compared(plans, scores, today, 8)
                             .into_iter()
                             .filter(|index| games.iter().all(|(other, _, _)| other != index))
-                            .map(|index| (answered(index, &found[0]), index))
+                            .map(|index| (answered(plans, scores, index, &found[0]), index))
                             .max_by_key(|&(score, index)| (score, std::cmp::Reverse(index)));
                         if let Some((score, index)) =
                             new.filter(|&(score, _)| score > owns[game] + knob!("swap") - 1)
@@ -1643,7 +1648,7 @@ impl Search {
                                 (found[0].iter()).min_by_key(|(from, _)| apart(from, &state));
                             let mut start =
                                 near.map(|(_, start)| start.clone()).unwrap_or_default();
-                            if let Some(commands) = worst_known(index) {
+                            if let Some(commands) = worst_known(plans, index) {
                                 start.commands = commands;
                             }
                             let thought = search(&state, &mut start, 1.0 / 7.0);
@@ -1652,10 +1657,116 @@ impl Search {
                                 .crossed(&state, &thought.commands, &found[0], &[], &[])
                                 .unwrap_or((thought.score.unwrap_or(0), thought.commands));
                             answers[game] = commands;
-                            owns[game] = answered(index, &found[0]);
+                            owns[game] = answered(plans, scores, index, &found[0]);
                             told[game] = vec![scores[index].unwrap_or(0)];
                             leaves[game] = vec![state.clone()];
                             games[game] = (index, state, [-score, 0]);
+                        }
+                    }
+                    // The best plan mended against these replies, when they hurt it.
+                    let on = || (0..count).filter(|&game| !over[game]);
+                    let (Some(least), Some(top)) = (
+                        on().min_by_key(|&game| owns[game]),
+                        on().max_by_key(|&game| (owns[game], std::cmp::Reverse(game))),
+                    ) else {
+                        continue;
+                    };
+                    let was = on().filter_map(|game| scores[games[game].0]).max();
+                    let hurt = was.unwrap_or(0) - owns[top];
+                    if knob!("fix") > 0 && hurt >= knob!("fix_least") {
+                        let now = Instant::now();
+                        let part = knob!("fix") as f64 / 100.0;
+                        let until = hard
+                            .map(|hard| now + hard.saturating_duration_since(now).mul_f64(part));
+                        let mut again = Search::new(
+                            self.me,
+                            false,
+                            Limit {
+                                soft: until,
+                                hard: until,
+                                max_evals: match until {
+                                    Some(_) => u64::MAX,
+                                    None => full.max_evals * knob!("fix") as u64 / 100,
+                                },
+                            },
+                        );
+                        again.prey.clone_from(&self.prey);
+                        again.salt = self.salt;
+                        let old = &plans[games[top].0];
+                        let mut against = memory.to_vec();
+                        let after = after_turn(&old.end);
+                        let new = (found[0].iter())
+                            .map(|(_, start)| self.reply(&after, start.commands.clone()));
+                        for reply in old.own.iter().flatten().cloned().chain(new) {
+                            if !against.iter().any(|r| r.commands == reply.commands) {
+                                against.push(reply);
+                            }
+                        }
+                        let mut mends = vec![old.clone()];
+                        let mut place = (0, 0);
+                        let mut best = owns[top];
+                        let mut tried = 0;
+                        while !again.spent() {
+                            let plan = if tried == 0 && knob!("fix_beam") > 0 {
+                                Some(again.beam(root, Vec::new(), None, &against))
+                            } else {
+                                again.mended(root, &mends, &against, &mut place)
+                            };
+                            let Some(plan) = plan else {
+                                break;
+                            };
+                            tried += 1;
+                            let score = again.rate(&plan.end, &against, best, None);
+                            if score > best {
+                                best = score;
+                                mends.push(plan);
+                            }
+                        }
+                        let mut kept = None;
+                        if let (2.., Some(mut plan)) = (mends.len(), mends.pop()) {
+                            let own = again.answers(&plan.end, &against);
+                            plan.own = Some(own);
+                            let score = again.final_score(&plan, &against);
+                            if score > owns[top] {
+                                kept = Some((plan, score));
+                            }
+                        }
+                        if std::env::var("FIXES").is_ok() {
+                            eprintln!(
+                                "FIX {} {} {} {} {} {}",
+                                state_turn(root),
+                                was.unwrap_or(0),
+                                owns[top],
+                                best,
+                                kept.as_ref().map_or(owns[top], |(_, score)| *score),
+                                tried
+                            );
+                        }
+                        if let Some((plan, score)) = kept {
+                            let index = plans.len();
+                            let state = after_turn(&plan.end);
+                            plans.push(plan);
+                            scores.push(Some(score));
+                            let near =
+                                (found[0].iter()).min_by_key(|(from, _)| apart(from, &state));
+                            let mut start =
+                                near.map(|(_, start)| start.clone()).unwrap_or_default();
+                            if let Some(commands) = worst_known(plans, index) {
+                                start.commands = commands;
+                            }
+                            let thought = search(&state, &mut start, 1.0 / 7.0);
+                            found[0].push((state.clone(), start));
+                            let (said, commands) = self
+                                .crossed(&state, &thought.commands, &found[0], &[], &[])
+                                .unwrap_or((thought.score.unwrap_or(0), thought.commands));
+                            answers[least] = commands;
+                            owns[least] = answered(plans, scores, index, &found[0]);
+                            told[least] = vec![score];
+                            leaves[least] = vec![state.clone()];
+                            games[least] = (index, state, [-said, 0]);
+                            if std::env::var("FIXES").is_ok() {
+                                eprintln!("FIXED {} {:?}", owns[least], owns);
+                            }
                         }
                     }
                 }
@@ -2092,7 +2203,14 @@ fn think_so(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     }
     if let Some(next) = next {
         let today = best.map(|(_, index)| index);
-        if let Some(index) = search.play_on(&plans, &scores, today, limit, next) {
+        if let Some(index) = search.play_on(
+            &mut plans,
+            &mut scores,
+            today,
+            limit,
+            next,
+            (state, &memory),
+        ) {
             best = Some((scores[index].unwrap_or(i64::MIN), index));
         }
     }
