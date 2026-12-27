@@ -417,7 +417,7 @@ impl Known {
 }
 
 thread_local! {
-    static NEAR: [near::Near<32>; 2] = [0, 1].map(near::Near::new);
+    static NEAR: [near::Near<32>; 9] = [0, 1, 3, 4, 5, 6, 7, 8, 9].map(near::Near::new);
     static ALONE: near::Near<16> = near::Near::new(2);
     static NET: (Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
         let mut reader = packed();
@@ -810,7 +810,9 @@ fn points(
         let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
         let changes = &mut *changes.borrow_mut();
         NET.with(|(wide, nets)| {
-            let near = crate::knob!("near") as usize;
+            // From 10 on, the correction of run 52132203231's line `near - 10`.
+            let taught = crate::knob!("near") as usize;
+            let near = if taught >= 10 { 4 } else { taught };
             // Which correction, and what it counts beside the mean of the networks.
             let (which, weight) = [
                 (0, 0.0),
@@ -821,6 +823,7 @@ fn points(
                 (2, 1.0),
                 (0, 1.0),
             ][near.min(5)];
+            let which = if taught >= 10 { taught - 8 } else { which };
             let correction = |last: &mut near::Seen<32>,
                               second: &mut near::Seen<32>,
                               alone: &mut near::Seen<16>| {

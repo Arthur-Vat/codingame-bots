@@ -7,6 +7,20 @@ mod alone;
 #[allow(clippy::invisible_characters)]
 mod longer;
 #[allow(clippy::invisible_characters)]
+mod teach0;
+#[allow(clippy::invisible_characters)]
+mod teach1;
+#[allow(clippy::invisible_characters)]
+mod teach2;
+#[allow(clippy::invisible_characters)]
+mod teach3;
+#[allow(clippy::invisible_characters)]
+mod teach4;
+#[allow(clippy::invisible_characters)]
+mod teach5;
+#[allow(clippy::invisible_characters)]
+mod teach6;
+#[allow(clippy::invisible_characters)]
 mod weights;
 
 use cg_pack::{in_alphabet, BASE};
@@ -166,6 +180,13 @@ impl<const U: usize> Near<U> {
         let (weights, scales): (&str, &[f32]) = match which {
             0 => (WEIGHTS, &SCALES),
             1 => (longer::WEIGHTS, &longer::SCALES),
+            3 => (teach0::WEIGHTS, &teach0::SCALES),
+            4 => (teach1::WEIGHTS, &teach1::SCALES),
+            5 => (teach2::WEIGHTS, &teach2::SCALES),
+            6 => (teach3::WEIGHTS, &teach3::SCALES),
+            7 => (teach4::WEIGHTS, &teach4::SCALES),
+            8 => (teach5::WEIGHTS, &teach5::SCALES),
+            9 => (teach6::WEIGHTS, &teach6::SCALES),
             _ => (alone::WEIGHTS, &alone::SCALES),
         };
         let alphabet: Vec<u32> = (0..0x10000).filter(|&c| in_alphabet(c)).collect();
