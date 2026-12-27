@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 use cg_core::rng::Rng;
 use ice_and_fire_engine::{League, Outcome, State};
 use ice_and_fire_referee as referee;
+use ice_and_fire_trainer::record::Record;
 
 use super::{after_turn, net, think_from, Limit, Next};
 use crate::analysis::think;
@@ -139,19 +140,35 @@ fn winner(mut state: State, tries: u64, rng: &mut Rng) -> Option<usize> {
     }
 }
 
-fn rows(number: u64, seed: u64, [whole, tries, games]: [u64; 3]) -> String {
+/// `--games 0`: the positions after the plans, in the trainer's format, without a
+/// game: `start` is 8 times the position's number plus the plan's place.
+fn records(number: u64, me: usize, choices: &[Choice]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for (place, choice) in choices.iter().enumerate() {
+        let start = after_turn(&choice.end);
+        let known = net::known::known(&start);
+        let score = net::score(&start, 1 - me);
+        Record::new(&start, &known, score, number as u32 * 8 + place as u32).write(&mut out);
+    }
+    out
+}
+
+fn rows(number: u64, seed: u64, [whole, tries, games]: [u64; 3]) -> Vec<u8> {
     let mut rng = Rng::new(seed.wrapping_shl(32) | number);
     let Some(state) = position(tries, &mut rng) else {
-        return String::new();
+        return Vec::new();
     };
     note(Vec::new());
     let thought = think_from(&state, limit(whole), &mut Next::new());
     let choices = SEEN.with(RefCell::take);
     // Decided games teach nothing of the choice.
     if choices.len() < 2 || thought.score.is_none_or(|score| score.abs() >= 400) {
-        return String::new();
+        return Vec::new();
     }
     let me = state.to_act();
+    if games == 0 {
+        return records(number, me, &choices);
+    }
     let mut text = String::new();
     for choice in choices {
         let start = after_turn(&choice.end);
@@ -184,7 +201,7 @@ fn rows(number: u64, seed: u64, [whole, tries, games]: [u64; 3]) -> String {
             searched.join(",")
         );
     }
-    text
+    text.into_bytes()
 }
 
 pub fn run(args: &[String]) -> Result<String, String> {
@@ -206,6 +223,7 @@ pub fn run(args: &[String]) -> Result<String, String> {
         number("--tries")?.unwrap_or(400.0) as u64,
         number("--games")?.unwrap_or(4.0) as u64,
     ];
+    let most = number("--most")?.map_or(u64::MAX, |most| most as u64);
     let end = Instant::now() + Duration::from_secs_f64(minutes * 60.0);
     let file = Mutex::new(std::fs::File::create(&path).map_err(|err| format!("{path}: {err}"))?);
     let positions = AtomicU64::new(0);
@@ -216,10 +234,14 @@ pub fn run(args: &[String]) -> Result<String, String> {
                 .spawn_scoped(scope, || {
                     net::load();
                     while Instant::now() < end {
-                        let text = rows(positions.fetch_add(1, Ordering::Relaxed), seed, settings);
+                        let position = positions.fetch_add(1, Ordering::Relaxed);
+                        if position > most {
+                            break;
+                        }
+                        let text = rows(position, seed, settings);
                         file.lock()
                             .expect("lock")
-                            .write_all(text.as_bytes())
+                            .write_all(&text)
                             .expect("write");
                     }
                 })
