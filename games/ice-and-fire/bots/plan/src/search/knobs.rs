@@ -15,7 +15,8 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 10] = [
+pub const ALL: [(&str, &[i64]); 11] = [
+    ("played", &[3]),
     ("time", &[100, 140]),
     ("play_min", &[0, 1, 2]),
     ("play_temp", &[80, 160, 320]),

@@ -1268,6 +1268,9 @@ impl Search {
             .into_iter()
             .map(|index| (index, after_turn(&plans[index].end), [0; 2]))
             .collect();
+        let mut told: Vec<Vec<i64>> = (games.iter())
+            .map(|&(index, _, _)| vec![scores[index].unwrap_or(0)])
+            .collect();
         for round in 0..PLAY_ROUNDS {
             left = 2 * games.len() as u32;
             // Time left over, as in the first turns, plays the games on.
@@ -1321,7 +1324,11 @@ impl Search {
                 let [_, ours] = found;
                 *next = ours;
             }
+            for (told, (_, _, said)) in told.iter_mut().zip(&games) {
+                told.extend(said);
+            }
         }
+        let starts = games.iter().map(|&(index, _, _)| index).collect::<Vec<_>>();
         let mut best = (f64::MIN, today);
         for (index, _, said) in games {
             let scores = [scores[index].unwrap_or(0), said[0], said[1]];
@@ -1335,6 +1342,20 @@ impl Search {
                 best = (value, index);
             }
         }
+        choices::note(
+            starts
+                .into_iter()
+                .zip(told)
+                .map(|(index, scores)| choices::Choice {
+                    end: plans[index].end.clone(),
+                    commands: plans[index].commands.len(),
+                    apart: apart(&plans[index].end, &plans[today].end),
+                    replies: plans[index].own.as_ref().map_or(0, Vec::len),
+                    scores,
+                    played: index == best.1,
+                })
+                .collect(),
+        );
         Some(best.1)
     }
 }
@@ -1387,7 +1408,7 @@ fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize) -> Vec<usize> 
             }
             new
         })
-        .take(PLAYED)
+        .take(knob!("played") as usize)
         .collect()
 }
 
@@ -1660,6 +1681,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     thought
 }
 
+pub mod choices;
 pub mod knobs;
 
 #[cfg(test)]

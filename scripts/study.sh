@@ -78,7 +78,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-readonly STUDIES="oracle playouts fit factors"
+readonly STUDIES="oracle playouts fit factors choices"
 # More shards than machines: they run in turn, in parts of about 20 minutes
 # (ADR 0076).
 readonly MAX_SHARDS=60
@@ -235,6 +235,9 @@ factors_args() {
   shift
   CHECKED=("$@")
 }
+
+# As oracle_args, for the scratch study `choices`: --seed N --minutes M.
+choices_args() { factors_args "$@"; }
 
 # As oracle_args, for the study `fit`: the batch and each of its lines.
 fit_args() {
@@ -415,6 +418,13 @@ run() {
       --seed "$((CHECKED[1] * 100 + shard))" --minutes "${CHECKED[3]}" --threads "$(nproc)" >"$base.md"
     echo "time scale $scale" >>"$base.md"
     { echo "shard,game,red,turn,ours,theirs,first,second" && sed "s/^/$shard,/" "$work/games.csv"; } >"$base.csv"
+    ;;
+  choices)
+    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
+    rm -f "$base.csv" "$base.done"
+    KNOBS=played=5 "$target_dir/release/ice-and-fire-bot-plan" choices --out "$work/plans.csv" \
+      --seed "$((CHECKED[1] * 100 + shard))" --minutes "${CHECKED[3]}" --threads "$(nproc)" --tries 600 >"$base.md"
+    { echo "shard,position,turn,seat,played,commands,apart,replies,own,theirs,ours,theirs2,ours2,games,won" && sed "s/^/$shard,/" "$work/plans.csv"; } >"$base.csv"
     ;;
   fit)
     fit_line "$((shard + 1))" "$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
