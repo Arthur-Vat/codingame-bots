@@ -240,7 +240,6 @@ fit_args() {
     die "fit: games/ice-and-fire/trainer does not exist at ${sha:0:7}"
   while IFS= read -r line || [[ -n $line ]]; do
     count=$((count + 1))
-    fit_line "$count" "$line"
   done < <(git show "$sha:$2")
   FIT_LINES=$count
   CHECKED=("$@")
@@ -397,37 +396,21 @@ run() {
     { echo "shard,games,playouts,positions" && sed -E "s/^([0-9]+) games, ([0-9]+) playouts, ([0-9]+) positions$/$shard,\\1,\\2,\\3/" "$base.md"; } >"$base.csv"
     ;;
   fit)
-    fit_line "$((shard + 1))" "$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
-    local from net teach=()
-    rm -rf "$work/data" "$work/nets"
-    mkdir -p "$work/nets"
-    for from in "${FIT_RUNS[@]}"; do
+    # Scratch (E226): a line of conv/batch.txt is `RUN[,RUN...] CHANNELS BLOCKS MINUTES RATE SEED`.
+    local line words from
+    line="$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
+    read -r -a words <<<"$line"
+    rm -rf "$work/data"
+    for from in ${words[0]//,/ }; do
       gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'data-*' --dir "$work/data/$from"
-      [[ -n "$(find "$work/data/$from" -name '*.bin' -print -quit)" ]] || die "fit: no positions in run $from"
     done
-    if [[ -n $FIT_INIT ]]; then
-      fetch_net "$FIT_INIT" "$work/nets/init.net"
-      FIT_FLAGS+=(--init "$work/nets/init.net")
-    fi
-    for net in ${FIT_TEACH//,/ }; do
-      fetch_net "$net" "$work/nets/${net/\//-}.net"
-      teach+=("$work/nets/${net/\//-}.net")
-    done
-    if ((${#teach[@]})); then
-      FIT_FLAGS+=(--teach "$(IFS=, && echo "${teach[*]}")")
-    fi
-    # With all the instructions of the runner's processor, for the products:
-    # built outside target/, whose cache may be read on another processor.
-    local native="${RUNNER_TEMP:-/tmp}/ice-and-fire-trainer"
-    (cd "$src" && CARGO_TARGET_DIR="$native" RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-trainer)
+    df -h . && lscpu | grep "Model name"
+    python3 -m venv "$work/venv"
+    "$work/venv/bin/pip" install -q torch==2.9.1 numpy --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
     rm -f "$base.csv" "$base.net" "$base.done"
-    if ! timeout "$STUDY_MINUTES"m "$native/release/ice-and-fire-trainer" fit --data "$work/data" --out "$base.net" \
-      --threads "$(nproc)" "${FIT_FLAGS[@]}" 2>&1 | tee "$base.md"; then
-      die "the training failed or ran out of time on shard $shard"
-    fi
-    # The last line: `score S result R[ from the teachers T points], in N s`
-    { echo "shard,score,result,teachers,seconds" &&
-      tail -n 1 "$base.md" | sed -E "s/^score ([0-9.]+) result ([0-9.]+)( from the teachers ([0-9.]+) points)?, in ([0-9]+) s$/$shard,\\1,\\2,\\4,\\5/"; } >"$base.csv"
+    (cd "$src/games/ice-and-fire/trainer/conv" && DATA="$work/data" OUT="$work" "$work/venv/bin/python" conv.py train net "${words[@]:1}") 2>&1 | tee "$base.md"
+    cp "$work/net.pt" "$base.net"
+    { echo "shard,last" && echo "$shard,$(tail -n 1 "$base.md" | tr ',' ' ')"; } >"$base.csv"
     ;;
   esac
   # The mark of a whole shard: `collect` reports a shard without it as
