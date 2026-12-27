@@ -34,5 +34,5 @@ const SOFT_SHARE: f64 = 1.0;
 /// no search. The first call on a thread takes 30 to 60 ms more, to decode their
 /// weights.
 pub fn chance(state: &State, seat: usize) -> f64 {
-    search::chance(net::score(state, seat))
+    1.0 / (1.0 + (-net::score(state, seat) as f64 / 80.0).exp())
 }
