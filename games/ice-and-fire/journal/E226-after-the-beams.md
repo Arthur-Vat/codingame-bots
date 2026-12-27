@@ -286,9 +286,17 @@ A wider margin does not mend it: at three times the margin, 43% are settled and 
 
 Asked rightly every time, the longer training loses the most. It then takes some 35% more time a try than no correction, which explains a good part of it, but not all: the first training pays the same time and loses nothing. And the correction over the first network alone takes about as much time as v054's networks, foresees results better, and loses 37 to 48 Elo.
 
-**So the loss on plans already found does not tell which network plays better.** Those plans were chosen by v054's networks. A search looks for the plans that its own network overrates, and none of the training games was played with a correction: what a correction overrates was never played out. That is the likely reason, not yet shown. The mean of two networks trained apart holds this back, and s16 has one less.
+**So the loss on plans already found does not tell which network plays better.** A first guess was that a search looks for the plans that its own network overrates, and that no training game was played with a correction, so that what it overrates was never played out.
 
-Under test: training games of the bot with the first correction (seed 231, branch `claude/ice-and-fire-e226-playouts`), whose starts are drawn from its own searches. They tell whether it overrates the plans that it finds, and a correction can then learn from them.
+**That guess is wrong.** The bot with the first correction played 24 parts of training games (run 52085991360, seed 231, branch `claude/ice-and-fire-e226-playouts`). Three of them against three of mc's (run 51991509635), 1.35 million positions each:
+
+| Leaves that searches asked about, turns 7 to 12 | mc's games | Games with the first correction |
+|---|---|---|
+| What the correction is worth in the best mean, turns 7 to 9, 10 to 12 (the bot counts 0.67) | 0.56 ± 0.16, 0.75 ± 0.16 | 0.65 ± 0.16, 0.87 ± 0.16 |
+| Loss that it takes away | -0.0025, -0.0056 | -0.0033, -0.0069 |
+| Points a leaf is worth beside what the networks and it say | +8.7 ± 2.1, +22.9 ± 3.7 | +8.2 ± 2.1, +16.0 ± 3.5 |
+
+It is as right on the leaves of its own searches as on those of others, and these are worth more than is said, not less. The longer training is no different (+7.3 and +14.6 points in the same games). So a correction trained on its own games has nothing more to learn there, and none is trained. Why the better one plays no better is not known; the difference, some 12 ± 7 Elo over two runs, is itself small, and it counted for 1 where the first counts for 0.67.
 
 ## What strong engines do that we do not
 
@@ -296,8 +304,8 @@ The owner's question (2026-12-27): are there ideas to take from engines of other
 
 **Three not tried here, in the order to try them:**
 
-1. *Weights of the network tuned by games.* Stockfish has moved the last weights of its trained networks at random, a little and all at once, and kept what wins games ([2021](https://m.nextchessmove.com/dev-builds/2807dcfab671bfc7a1bea79f5639dbbd505703ad), [2024](https://m.nextchessmove.com/dev-builds/sf14/5d81071953bd304e57613140b694b03a8241eac9)). It needs no measure on recorded plans, which has just misled us. Here: groups of the output's weights as settings of a study of games. Against it: moving the weights of the hand-made formula so never carried over (E186, E210).
-2. *A correction learned during the game.* Both keep, by kind of position, how far the search's result fell from the network's first word, and take a share of it off the next scores of that kind; KataGo gives it 30 to 60 Elo. Ours corrects only the small network by the large one. Two signs that there is something to learn: at turn 7 the search finds 23 points more than the network, and before a large loss it already puts the position below. To measure first, on recorded games: does the gap at one turn foretell the gap at the next?
+1. *Weights of the network tuned by games.* Stockfish has moved the last weights of its trained networks at random, a little and all at once, and kept what wins games ([2021](https://m.nextchessmove.com/dev-builds/2807dcfab671bfc7a1bea79f5639dbbd505703ad), [2024](https://m.nextchessmove.com/dev-builds/sf14/5d81071953bd304e57613140b694b03a8241eac9)). It needs no measure on recorded plans, which has just misled us. Here: groups of the output's weights as settings of a study of games. Against it: moving the weights of the hand-made formula so never carried over (E186, E210). *Running:* the 8 weights of the large network's output and the 14 of the small one's, each at 75% or 125% at random for each side of each game, with the first correction counting 0.67 or 1, and the longer at 0.67 (seed 4433, branch `claude/ice-and-fire-e226-weights`).
+2. *A correction learned during the game.* Both keep, by kind of position, how far the search's result fell from the network's first word, and take a share of it off the next scores of that kind; KataGo gives it 30 to 60 Elo. Ours corrects only the small network by the large one. Two signs that there is something to learn: at turn 7 the search finds 23 points more than the network, and before a large loss it already puts the position below. **Measured, and dropped:** in 1.35 million positions of the same games, the gap between a side's search and the network says nothing of the gap at its next turn (it explains 0.1% of it on turns 7 to 12, 0.2% later), and does not help foretell the result (loss 0.0000). The gap of the opponent's search just before does (6 to 12%), but the bot does not see it, and it is the same for all our plans.
 3. *An output for each kind of position.* Stockfish picks its last layers among 192 by the pieces left. By turn alone, it gave little here (E223). By kind (gold to spend, fronts in contact or not) was not tried; it costs few characters and no time.
 
 **Already here in another form:** the order of the tries by their last gains, and the best of them kept (its history tables, KataGo's optimistic policy); the reply that refuted the last plan first; the cells that each side can take as inputs (Stockfish 18's threats), and the pairs of neighbours, which the correction above reads.
