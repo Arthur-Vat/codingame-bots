@@ -52,7 +52,7 @@ pub struct Seen {
     units: Vec<Row>,
     /// The map's cells around each, itself too, with their places in the kernel.
     around: Vec<Vec<(u8, u8)>>,
-    sums: [[i32; UNITS]; AREAS],
+    sums: [[i16; UNITS]; AREAS],
 }
 
 impl Seen {
@@ -104,6 +104,16 @@ fn on(kind: usize) -> Vec<usize> {
     planes.extend((reach & 1 != 0).then_some(16));
     planes.extend((reach & 2 != 0).then_some(17));
     planes
+}
+
+/// A cell's units as the areas sum them, in steps of [`COARSE`].
+#[inline(always)]
+fn coarse(units: &Row) -> [i16; UNITS] {
+    let mut out = [0; UNITS];
+    for (out, unit) in out.iter_mut().zip(&units.0) {
+        *out = ((*unit).max(0) + 4) >> 3;
+    }
+    out
 }
 
 /// The sum of the products.
@@ -279,8 +289,9 @@ impl Near {
         let touched = (rows | rows.shift_left() | rows.shift_right()) & valid;
         for (area, sums) in seen.areas.iter().zip(&mut seen.sums) {
             for cell in (*area & touched).iter() {
-                for (sum, unit) in sums.iter_mut().zip(&seen.units[cell].0) {
-                    *sum -= i32::from((*unit).max(0));
+                let units = coarse(&seen.units[cell]);
+                for (sum, unit) in sums.iter_mut().zip(&units) {
+                    *sum = sum.wrapping_sub(*unit);
                 }
             }
         }
@@ -306,17 +317,17 @@ impl Near {
         }
         for (area, sums) in areas.iter().zip(&mut seen.sums) {
             for cell in (*area & touched).iter() {
-                for (sum, unit) in sums.iter_mut().zip(&seen.units[cell].0) {
-                    *sum += i32::from((*unit).max(0));
+                let units = coarse(&seen.units[cell]);
+                for (sum, unit) in sums.iter_mut().zip(&units) {
+                    *sum = sum.wrapping_add(*unit);
                 }
             }
         }
         (seen.planes, seen.areas) = (new, areas);
-        let sums = seen.sums.map(|sums| sums.map(|sum| (sum >> 3) as i16));
         let mut units = self.base;
         for (unit, (weights, step)) in units.iter_mut().zip(&self.head) {
             let mut total = 0i32;
-            for (sums, weights) in sums.iter().zip(weights) {
+            for (sums, weights) in seen.sums.iter().zip(weights) {
                 total += dot(sums, weights);
             }
             *unit += total as f32 * step;
