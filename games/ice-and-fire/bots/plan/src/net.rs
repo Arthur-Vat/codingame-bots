@@ -421,12 +421,16 @@ thread_local! {
         let mut reader = packed();
         let mut wide = Net::new(&mut reader);
         let mut nets: [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS] = std::array::from_fn(|_| Net::new(&mut reader));
-        let share = |at: usize| crate::search::knobs::get(at) as f32 / 100.0;
-        for (i, weight) in wide.out.iter_mut().enumerate() {
-            *weight *= share(crate::search::knobs::place("w0") + i);
+        // What the first study of these weights says of each: Elo from 75% to 125%.
+        let step = crate::knob!("step") as f32 / 100.0 / 5.5;
+        let wides = [3.7, -0.4, 0.2, -2.8, -0.2, 5.5, 1.2, 4.6];
+        let smalls = [-5.0, -1.3, 1.0, -1.7, 2.6, 3.9, 4.1, 1.3, 0.4, 1.6, 2.1, 1.8, -0.7, -1.7];
+        assert_eq!((wide.out.len(), nets[0].out.len()), (wides.len(), smalls.len()));
+        for (weight, by) in wide.out.iter_mut().zip(wides) {
+            *weight *= 1.0 + step * by;
         }
-        for (i, weight) in nets[0].out.iter_mut().enumerate() {
-            *weight *= share(crate::search::knobs::place("s0") + i);
+        for (weight, by) in nets[0].out.iter_mut().zip(smalls) {
+            *weight *= 1.0 + step * by;
         }
         (wide, nets)
     };
@@ -823,6 +827,17 @@ fn points(
                 if near == 5 {
                     return ALONE.with(|net| net.output(alone, state, reaches, numbers));
                 }
+                let turn = state.game_turn();
+                let weight = if near == 1 || near == 4 {
+                    (match turn {
+                        0..=6 => crate::knob!("near_a"),
+                        7..=12 => crate::knob!("near_b"),
+                        _ => crate::knob!("near_c"),
+                    }) as f32
+                        / 100.0
+                } else {
+                    weight
+                };
                 weight * NEAR.with(|nets| nets[which].output(last, state, reaches, numbers))
             };
             let sum = nets[0].output(&mut last.others[0], changes, seen, (me, at));
@@ -863,8 +878,9 @@ fn points(
                 sum
             } else {
                 let seen = (seen.0, &globals(state, margins, reaches));
-                (sum + BESIDE * wide.output(&mut last.wide, changes, seen, (me, at)))
-                    / (NETS as f32 + BESIDE)
+                let beside = crate::knob!("beside") as f32 / 100.0;
+                (sum + beside * wide.output(&mut last.wide, changes, seen, (me, at)))
+                    / (NETS as f32 + beside)
             } + near_says;
             last.gaps = [mean - sum];
             last.corrected = mean - guessed;
