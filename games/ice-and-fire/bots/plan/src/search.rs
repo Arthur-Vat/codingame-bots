@@ -1442,6 +1442,8 @@ impl Search {
             .map(|&(index, _, _)| scores[index].unwrap_or(0))
             .collect();
         let mut lost = vec![false; games.len()];
+        // Our searches of the round before.
+        let mut earlier: Vec<(State, Start)> = Vec::new();
         for round in 0..knob!("rounds") as usize {
             left = 2 * games.len() as u32;
             // Time left over, as in the first turns, plays the games on.
@@ -1535,6 +1537,41 @@ impl Search {
                                 start.commands = commands;
                             }
                         }
+                        // The turn before was searched against replies: the best of
+                        // them is where this search starts, if nothing better is known.
+                        let from = if turn == 1 { &found[0] } else { &earlier };
+                        let down = knob!("down");
+                        if down > 1 || (down == 1 && start.commands.is_empty()) {
+                            let worth = |commands: &[Command], most: Option<i64>| {
+                                let mut end = state.clone();
+                                for &command in commands {
+                                    end.apply(command);
+                                }
+                                let most = most.unwrap_or(i64::MIN + 1);
+                                let (low, high) = if sign > 0 {
+                                    (most, i64::MAX)
+                                } else {
+                                    (i64::MIN, -most)
+                                };
+                                let end = after_turn(&end);
+                                sign * net::score_between(&end, self.me, low, high).0
+                            };
+                            let mut most =
+                                (!start.commands.is_empty()).then(|| worth(&start.commands, None));
+                            let mut better = None;
+                            for (_, before) in from {
+                                for reply in &before.memory {
+                                    let worth = worth(&reply.commands, most);
+                                    if most.is_none_or(|most| worth > most) {
+                                        most = Some(worth);
+                                        better = Some(&reply.commands);
+                                    }
+                                }
+                            }
+                            if let Some(commands) = better {
+                                start.commands.clone_from(commands);
+                            }
+                        }
                         if turn == 1 && searched >= ours_most {
                             // The answer found in the best game is tried here.
                             answers[game] = found[1][0].1.commands.clone();
@@ -1560,6 +1597,13 @@ impl Search {
                         }
                         found[turn].push((state.clone(), start));
                         said[turn] = sign * thought.score.unwrap_or(0);
+                        if std::env::var("DOWNS").is_ok() {
+                            eprintln!(
+                                "DOWN {round} {turn} {game} {} {}",
+                                thought.score.unwrap_or(0),
+                                thought.evals
+                            );
+                        }
                         answers[game] = thought.commands;
                     }
                     if !crosses[turn] {
@@ -1818,6 +1862,7 @@ impl Search {
                 }
             }
             if round == 0 {
+                earlier.clone_from(&found[1]);
                 let [_, ours] = found;
                 *next = ours;
             }
