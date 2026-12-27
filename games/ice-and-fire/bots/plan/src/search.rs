@@ -1096,7 +1096,7 @@ impl Search {
             _ => None,
         };
         let limit = Limit {
-            soft: share.map(|share| now + share.mul_f64(0.6)),
+            soft: share.map(|share| now + share.mul_f64(knob!("inner") as f64 / 100.0)),
             hard: share.map(|share| now + share),
             max_evals: match share {
                 Some(_) => u64::MAX,
@@ -1332,7 +1332,10 @@ impl Search {
         if scores[today].is_none_or(|score| score >= WIN / 4) {
             return None;
         }
-        let candidates = compared(plans, scores, today);
+        let mut candidates = compared(plans, scores, today);
+        if knob!("back") == 1 {
+            candidates.reverse();
+        }
         let margin = scaled(PLAY_MARGIN_US);
         let hard = full
             .hard
@@ -1366,7 +1369,7 @@ impl Search {
                 )]
             })
             .collect();
-        for round in 0..PLAY_ROUNDS {
+        for round in 0..knob!("rounds") as usize {
             left = 2 * games.len() as u32;
             // Time left over, as in the first turns, plays the games on.
             if round > 0 && hard.is_none_or(|hard| short(hard, PLAY_MORE_US, left)) {
@@ -1390,7 +1393,12 @@ impl Search {
                         break;
                     }
                     let now = Instant::now();
-                    let share = hard.map(|hard| hard.saturating_duration_since(now) / left);
+                    // The opponent's searches have `split` hundredths of a pair's time.
+                    let split = knob!("split") as f64 / 50.0;
+                    let mine = if turn == 0 { split } else { 2.0 - split };
+                    let shares = f64::from(left / 2) * 2.0 + if turn == 0 { 0.0 } else { mine };
+                    let share =
+                        hard.map(|hard| hard.saturating_duration_since(now).mul_f64(mine / shares));
                     left -= 1;
                     let limit = Limit {
                         soft: share.map(|share| now + share.mul_f64(0.6)),
@@ -1560,10 +1568,19 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         (Some(soft), Some(hard)) => Some(soft + (hard - soft).mul_f64(share)),
         _ => None,
     };
+    let mut limit = limit;
     let mut climbs_until = at(CLIMB_SHARE);
     if let (Some(soft), Some(hard), true) = (limit.soft, limit.hard, play) {
         let turn = (hard - soft).div_f64(1.0 - SOFT_SHARE);
         climbs_until = hard.checked_sub(turn.mul_f64(PLAY_SHARE) + scaled(PLAY_MARGIN_US));
+        // 40% more time for the climbs too, or for the short games alone.
+        let more = knob!("more");
+        if more > 0 {
+            limit.hard = Some(hard + turn.mul_f64(0.4));
+        }
+        if more == 1 {
+            climbs_until = climbs_until.map(|until| until + turn.mul_f64(0.4));
+        }
     }
     let limit_of_climbs = Limit {
         soft: climbs_until,

@@ -349,6 +349,7 @@ struct Lasts {
     wide: Last<WIDE, { VIEWS[0] }, { KEPT[0] }>,
     others: [Last<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS],
     near: near::Seen<32>,
+    second: near::Seen<32>,
     alone: near::Seen<16>,
     /// The mean of all the networks' outputs less that of the first one, the
     /// first two, and so on, when all were last asked: they change little
@@ -363,6 +364,7 @@ impl Lasts {
         wide: Last::NONE,
         others: [Last::NONE; NETS],
         near: near::Seen::NONE,
+        second: near::Seen::NONE,
         alone: near::Seen::NONE,
         gaps: [0.0; NETS],
         corrected: 0.0,
@@ -818,8 +820,10 @@ fn points(
                 (1, 2.0 / 3.0),
                 (2, 1.0),
                 (0, 1.0),
-            ][near];
-            let correction = |last: &mut near::Seen<32>, alone: &mut near::Seen<16>| {
+            ][near.min(5)];
+            let correction = |last: &mut near::Seen<32>,
+                              second: &mut near::Seen<32>,
+                              alone: &mut near::Seen<16>| {
                 if near == 0 {
                     return 0.0;
                 }
@@ -830,13 +834,29 @@ fn points(
                     return weight * ALONE.with(|net| net.output(alone, state, reaches, numbers));
                 }
                 let turn = state.game_turn();
-                let weight = if near == 1 || near == 4 {
+                let weight = if near == 1 || near == 4 || near == 6 {
                     crate::by_turn!(turn, "c4", "c6", "c8", "c10", "c12", "c16", "c99") as f32
                         / 100.0
                 } else {
                     weight
                 };
-                weight * NEAR.with(|nets| nets[which].output(last, state, reaches, numbers))
+                let says = NEAR.with(|nets| {
+                    if near == 6 {
+                        let [first, longer] = [0, 1].map(|which| {
+                            let last = if which == 0 { &mut *second } else { &mut *last };
+                            nets[which].output(last, state, reaches, numbers)
+                        });
+                        return (first + longer) / 2.0;
+                    }
+                    nets[which].output(last, state, reaches, numbers)
+                });
+                let most = crate::knob!("clip") as f32 / POINTS;
+                weight
+                    * if most > 0.0 {
+                        says.clamp(-most, most)
+                    } else {
+                        says
+                    }
             };
             let sum = nets[0].output(&mut last.others[0], changes, seen, (me, at));
             // 0: the correction is asked with the wide network; 1: with the first
@@ -857,7 +877,7 @@ fn points(
             let early = order != 0;
             let mut guessed = sum;
             if early {
-                guessed += correction(&mut last.near, &mut last.alone);
+                guessed += correction(&mut last.near, &mut last.second, &mut last.alone);
                 if near == 5 && order == 1 {
                     return (points(guessed), true);
                 }
@@ -889,7 +909,7 @@ fn points(
             let near_says = if early {
                 guessed - sum
             } else {
-                correction(&mut last.near, &mut last.alone)
+                correction(&mut last.near, &mut last.second, &mut last.alone)
             };
             let mean = mean + near_says;
             last.gaps = [mean - sum];
