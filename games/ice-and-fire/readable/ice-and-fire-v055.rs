@@ -888,7 +888,7 @@ mod net {
 
         #[allow(clippy::invisible_characters)]
         mod weights {
-            //! Scratch: written by export.py.
+            //! The correction's weights (E226): a step for each row, then three weights in two characters.
 
             pub const UNITS: usize = 32;
             pub const HEAD: usize = 12;
@@ -3516,7 +3516,6 @@ mod search {
                 .collect();
             // The answer of a search from `state`, which starts from `known`, for one
             // part in `parts` of the time left.
-            let tries = (full.max_evals * PLAY_TRIES_PCT / 100).max(1);
             let search = |state: &State,
                           known: Option<&Reply>,
                           found: &mut Vec<(State, Start)>,
@@ -3526,7 +3525,10 @@ mod search {
                 let limit = Limit {
                     soft: share.map(|share| now + share.mul_f64(0.6)),
                     hard: share.map(|share| now + share),
-                    max_evals: share.map_or(tries, |_| u64::MAX),
+                    max_evals: match share {
+                        Some(_) => u64::MAX,
+                        None => (full.max_evals * PLAY_TRIES_PCT / 100).max(1),
+                    },
                 };
                 let near = found.iter().min_by_key(|(from, _)| apart(from, state));
                 let mut start: Start = near.map(|(_, start)| start.clone()).unwrap_or_default();
