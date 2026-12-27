@@ -156,3 +156,30 @@ c32 is hardly better than the others, but it errs elsewhere: the mean gains twic
 | All | -0.0017 ± 0.0021 | 8.0% |
 
 Even taught by c32 alone it says no more of it: its form is the limit, not the lessons. The trainings were short; a longer one was not tried. What is left unsaid is in no simple pattern either: of 432 (a kind of cell next to another, or with two or three of them around), the best ten explain 9% of it together.
+
+## One layer of neighbours that corrects the large network
+
+Since the fast network cannot take in what a convolutional one says, the bot gets a small part of one. **near** reads each cell with its 8 neighbours, sums its units over both lands and over the free cells, and adds what a second layer of 16 or 32 units makes of it to the large network's output. It is trained as a correction of tau2, which stays as it is, on the results and, at half weight, on the search's odds. Only the cells next to a change are summed again, and it is asked only where the large network is.
+
+| Score | Loss against the bot's score | Tells between a turn's plans |
+|---|---|---|
+| tau2 alone | -0.0064 ± 0.0013 | 11.5% |
+| The three teachers | -0.0083 ± 0.0013 | 12.1% |
+| **tau2 and near, 64 units a cell, 32 after** | **-0.0133 ± 0.0022** | **15.4%** |
+| **tau2 and near, 32 units a cell, 16 after** | **-0.0134 ± 0.0022** | **15.5%** |
+| One such layer without tau2 (64 units) | +0.0052 ± 0.0030 | 8.3% |
+
+Each trained 18 minutes on the session's machine, alone 25. The narrow one takes about 4,000 characters.
+
+**In games,** the first version of the 64-unit one, whose code was slow (some 65% more time a try), against the same bot without it (run 52063012548, 13,144 games, each side's settings drawn at random):
+
+| Near's weight, the large network's being 2 | Time | Elo |
+|---|---|---|
+| 0 | 100% | 0 |
+| 2 | 100% | -39.5 ± 15.1 |
+| 3 | 100% | -54.2 ± 15.0 |
+| 0 | 167% | +55.6 ± 12.0 |
+| 2 | 167% | +44.1 ± 14.6 |
+| 3 | 167% | +27.9 ± 14.6 |
+
+At equal search it is worth some 30 Elo, all lost to its time in this form. Since then its code takes about 10% more time a try (the 32-unit one; whole numbers of 16 bits, one table a kind of cell). Under test: that version in games, longer trainings over both of the bot's networks, c32's judgement as its lessons, and the cells whose loss cuts land off as an input.
