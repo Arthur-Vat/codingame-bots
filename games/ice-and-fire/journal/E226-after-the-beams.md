@@ -425,3 +425,26 @@ Counting less of the correction on turns 7 to 12 is worth more here (+17 ± 10) 
 | Within two steps, halves apart | 48,911 | 0.4387 | 0.4568 |
 
 Seeing farther adds nothing that shows: the layer has what it can take from these positions. **What it is taught** comes next (run 52132203231, same branch, commit 4b7a319), since a lower loss did not always make a better bot: which of two games from the same start, turn and side was won (half of each step), the result without the search's odds, both mixed, turns 5 to 14 alone, a stronger decay, and the newest games only.
+
+## Each short game's answer tried in the others
+
+Run 52132344586: 86,370 games between settings drawn at random, equal time.
+
+| Setting of the short games | Bot `a` | Tried | Elo over `a` |
+|---|---|---|---|
+| Each answer found tried in the other games | no | yes | **+23.8 ± 4.0** |
+| The same, and the opponent's answers count in each plan's own score | no | yes | **+26.1 ± 4.0** |
+| Climbs of the opponent's within them | 2 | 1 | **-38.7 ± 3.3** |
+| Cuts it is offered within them | 2 | 1 | -3.4 ± 3.3 |
+| Cuts among its macro actions within them | 8 | 4 | +2.2 ± 3.3 |
+| Cuts of our first step within them | 14 | 7 | -2.0 ± 3.3 |
+| Margin of the replies left out within them | 30 | 15, 60 | -3.7, -2.9 (± 4.0) |
+| Margin of the plans left without replies of their own | 15 | 5, 30 | +0.5, +1.9 (± 4.0) |
+| Climbs' share of a search | 60% | 35%, 85% | -3.2, -5.2 (± 4.0) |
+| Share of the turn | 32% | 26%, 38% | -0.6, -5.9 (± 4.0) |
+
+**What gains is comparing the plans on equal terms.** The three plans end in positions that are nearly the same, but each was followed by a search of its own, which finds one answer or another by chance: a plan looked better when the opponent's search had only missed the answer that it found against its neighbour. Now, once the three searches of a side are done, each game takes the best of all their answers, scored against all the replies they know: some 18 more tries a turn. Making the searches cheaper gains nothing: they need all they do.
+
+**In the bot** (59b7d6d on `claude/ice-and-fire-e226-bot`, 92,221 characters): it chooses as the study's setting does on 199 of the speed bank's 201 positions, the two others following from the order in which the networks are asked.
+
+**Next** (run 52140932119, branch `claude/ice-and-fire-e226-weights`, commit c140136, seed 4439, 27 shards), from this bot: 4 or 5 plans compared, plans farther apart, 40% of the turn, what each score weighs, the answers of one side alone tried in the other games, each search in two halves with the answers shared between them, our next turn starting from the shared answers, and a fourth plan taking the place of one that the new answers put below it (one turn in five).
