@@ -71,9 +71,12 @@ const REPLY_CUT_EXTRA: usize = 2;
 const PLAYED: usize = 3;
 /// The share of the turn's time kept for these games.
 const PLAY_SHARE: f64 = 0.32;
-/// What the win chances weigh in a plan's value: that of the score its climbs
+/// What the win chances ([`likely`]) weigh in a plan's value: that of the score its climbs
 /// gave it, then those of the scores of the opponent's search and of ours.
 const PLAY_WEIGHTS: [f64; 3] = [0.75, 0.7, 0.3];
+/// E226: a plan whose win chance is this far below the best's once the opponent
+/// has answered is played no further.
+const PLAY_BEHIND: f64 = 0.06;
 /// The least time, in microseconds at CodinGame's time scale, that each of
 /// their searches must have for these games to be played.
 const PLAY_LEAST_US: f64 = 500.0;
@@ -1390,6 +1393,15 @@ impl Search {
             // The turns played.
             let mut turns: [Vec<Turn>; 2] = Default::default();
             for (turn, found) in found.iter_mut().enumerate() {
+                if turn == 1 {
+                    // A plan that the opponent's answers put far behind is out.
+                    let worth = |said: &[i64; 3]| {
+                        let [own, theirs, _] = PLAY_WEIGHTS;
+                        (own * likely(said[0]) + theirs * likely(said[1])) / (own + theirs)
+                    };
+                    let top = (games.iter()).fold(0.0, |top, game| worth(&game.2).max(top));
+                    games.retain(|(_, _, said)| worth(said) >= top - PLAY_BEHIND);
+                }
                 // The games that are not over, whose searches share the time left.
                 let mut on: Vec<_> = games
                     .iter_mut()
@@ -1415,6 +1427,14 @@ impl Search {
                     let known = plans[*index].worst().filter(|_| turn == 0 && round == 0);
                     answers.push(search(state, known, found, left));
                     left -= 1;
+                }
+                // The worst reply known to each plan is tried in the other games too.
+                for (index, state, _) in on.iter().filter(|_| turn == 0 && round == 0) {
+                    if let Some(reply) = plans[*index].worst() {
+                        let mut start = Start::default();
+                        start.commands.clone_from(&reply.commands);
+                        found.push(((**state).clone(), start));
+                    }
                 }
                 for ((index, state, said), answer) in on.iter_mut().zip(answers) {
                     let (score, commands) = self.crossed(state, answer, found, &[]);
@@ -1459,23 +1479,13 @@ impl Search {
                     scores.push(Some(score));
                 }
             }
-            // The opponent answers again, now that our answers are known, and the
-            // game goes on from there.
+            // The opponent answers again, now that our answers are known.
             let [theirs, ours] = &turns;
-            for (index, state, said) in &mut games {
-                let of = |turns: &'_ [Turn]| turns.iter().position(|turn| turn.0 == *index);
-                let (Some(at), Some(then)) = (of(theirs), of(ours)) else {
-                    continue;
-                };
-                let (_, before, answer) = &theirs[at];
-                let (score, commands) = self.crossed(before, answer.clone(), &found[0], ours);
-                said[1] = -score;
-                let middle = then_reply(before, &commands);
-                if commands != *answer && middle.outcome().is_none() {
-                    let answer = ours[then].2.clone();
-                    let (score, commands) = self.crossed(&middle, answer, &found[1], &[]);
-                    said[2] = score;
-                    *state = then_reply(&middle, &commands);
+            for (index, _, said) in &mut games {
+                let of = |turns: &[Turn]| turns.iter().position(|turn| turn.0 == *index);
+                if let (Some(at), Some(_)) = (of(theirs), of(ours)) {
+                    let (_, before, answer) = &theirs[at];
+                    said[1] = -self.crossed(before, answer.clone(), &found[0], ours).0;
                 }
             }
             if round == 0 {
@@ -1486,7 +1496,7 @@ impl Search {
         let mut best = (f64::MIN, today);
         for (index, _, said) in games {
             let value = (said.into_iter().zip(PLAY_WEIGHTS))
-                .map(|(score, weight)| weight * chance(score))
+                .map(|(score, weight)| weight * likely(score))
                 .sum();
             if value > best.0 {
                 best = (value, index);
@@ -1501,9 +1511,11 @@ fn scaled(micros: f64) -> Duration {
     Duration::from_secs_f64(micros / 1e6 * cg_core::time::time_scale().min(100.0))
 }
 
-/// The win chance that a score stands for.
-pub fn chance(score: i64) -> f64 {
-    1.0 / (1.0 + (-score as f64 / 80.0).exp())
+/// The win chance that a score of the short games ([`Search::play_on`]) stands
+/// for. They come from searches, so they are closer to certain than a network's
+/// (`chance` of the library).
+fn likely(score: i64) -> f64 {
+    1.0 / (1.0 + (-score as f64 / 50.0).exp())
 }
 
 /// How many bits of their [`eval_words`] tell two positions apart.

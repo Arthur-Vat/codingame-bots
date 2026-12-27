@@ -292,3 +292,42 @@ fn a_short_game_takes_the_better_answer_found_in_another() {
     }
     assert!(changed > 0 && answered > 0);
 }
+
+/// A plan mended against the answer of the opponent's search is better than it was
+/// against that answer and against the replies found for either.
+#[test]
+fn a_plan_that_the_opponents_answer_hurts_is_mended_against_it() {
+    let limit = |max_evals| Limit {
+        soft: None,
+        hard: None,
+        max_evals,
+    };
+    let mut mended = 0;
+    for root in positions(3, &[10, 16, 22]) {
+        let me = root.to_act();
+        let mut search = Search::new(me, false, limit(u64::MAX));
+        search.prey = prey(&root, me);
+        search.salt = salt();
+        let mut plan = search.climb(&root, &[], &[], false);
+        plan.own = Some(search.answers(&plan.end, &[]));
+        let after = after_turn(&plan.end);
+        let mut start = Start::default();
+        think_in(&after, limit(2000), &mut start, None);
+        let answer = search.reply(&after, start.commands.clone());
+        let found = [(after, start)];
+        let score = (search.final_score(&plan, &[])).min(search.rate(
+            &plan.end,
+            std::slice::from_ref(&answer),
+            i64::MIN,
+            None,
+        ));
+        let new = search.repaired((&root, &[]), (&plan, score), &found, limit(2000));
+        if let Some((new, better)) = new {
+            assert!(better > score);
+            assert!(search.final_score(&new, &[]) >= better);
+            assert!(search.rate(&new.end, &[answer], i64::MIN, None) >= better);
+            mended += 1;
+        }
+    }
+    assert!(mended > 0);
+}
