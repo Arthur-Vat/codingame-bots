@@ -649,6 +649,10 @@ pub fn main_if_asked() {
             }
         }
     }
+    if args.first().map(String::as_str) == Some("gaps") {
+        println!("{}", crate::net::gaps(&args[1..]).unwrap());
+        std::process::exit(0);
+    }
     if args.first().map(String::as_str) == Some("playouts") {
         match crate::search::playouts::run(&args[1..]) {
             Ok(text) => {

@@ -970,3 +970,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(feature = "analysis")]
+pub fn gaps(args: &[String]) -> Result<String, String> {
+    near::gaps::run(args)
+}

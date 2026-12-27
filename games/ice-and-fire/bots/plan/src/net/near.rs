@@ -258,9 +258,20 @@ impl<const U: usize> Near<U> {
     ) -> f32 {
         let me = state.to_act();
         let new = planes(state, reaches);
-        let valid = new[0];
         // Seat 1 sees the map from the other corner.
         let turned = if me == 1 { CELLS - 1 } else { 0 };
+        self.output_of(seen, new, turned, state.game_turn() as usize, numbers)
+    }
+
+    pub fn output_of(
+        &self,
+        seen: &mut Seen<U>,
+        new: [Bits; PLANES],
+        turned: usize,
+        turn: usize,
+        numbers: &[i64; super::GLOBALS],
+    ) -> f32 {
+        let valid = new[0];
         if seen.planes[0] != valid {
             *seen = Seen::NONE;
             seen.units = (0..CELLS)
@@ -371,7 +382,10 @@ impl<const U: usize> Near<U> {
             .zip(&self.out)
             .map(|(unit, weight)| unit.max(0.0) * weight)
             .sum();
-        let [more, scale] = self.turns[(state.game_turn() as usize).min(40)];
+        let [more, scale] = self.turns[turn.min(40)];
         (output + more) * scale
     }
 }
+
+#[cfg(feature = "analysis")]
+pub mod gaps;
