@@ -258,3 +258,22 @@ In games between settings drawn at random (run 52079340417, 36,273 games):
 | 25 | -49.9 ± 8.8 |
 
 **Dropped.** The more plans are built against the line, and the more it counts, the more it loses, while searching earlier costs little without the line (-2.4 to -5.9 ± 8.8). So its time is not what loses: our answer in the middle suits the plan that it was found for, and makes every other plan look worse than it is.
+
+## Why the better correction played worse
+
+In the same games, the correction trained for longer lost: -5.0 ± 7.1 Elo over no correction where the line above was off (-21.6 ± 10.2 in the 4,436 games where both sides had it off), when the first training had gained 8.3 ± 4.7. Yet it foresees results better, at the leaves of the searches too (-0.0085 ± 0.0021 against -0.0054 ± 0.0020 on 12,578 positions that searches asked about).
+
+What it says is larger: 28 points on average against 17, and 9.9 against 5.2 between the plans of a turn. The bot asks the first network alone when what it says, with the last known gap to the whole, is far enough out of the bounds. The correction came after that choice, so the gap varied more than the margin allows for. On the speed bank, 67,000 questions a row:
+
+| Correction | Settled by the first network | Wrongly | Settled with the correction beside it | Wrongly |
+|---|---|---|---|---|
+| None | 59% | 1.9% | | |
+| First training | 60% | 3.3% | 59% | 1.8% |
+| Longer training | 65% | 7.7% | 61% | 2.0% |
+| Over the first network alone, 16 units | 60% | 3.5% | all | none |
+
+A wider margin does not mend it: at three times the margin, 43% are settled and 4.0% of them wrongly. So the correction has to come before the large network is asked, which costs 1 to 1.5 µs more a question for those that the first network settled.
+
+**The correction over the first network alone** (s16: 16 units, 22 minutes of training on this machine) loses 0.0109 ± 0.0022 less than the bot's score and tells 13.8% between plans, better than the two networks of v054 together (0.0072 and 11.5%), in less time and with 2,700 characters in place of about 19,000.
+
+Under test in games (run 52083158959): each correction asked after the first network's choice, before it, or between both with a wide first margin.
