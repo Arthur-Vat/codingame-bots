@@ -359,3 +359,28 @@ The third idea taken from other engines, checked on 359,230 positions of turns 4
 The scores are as right for each kind of position as for the others: dropped.
 
 **Smaller corrections** (run 52079040082): 16 units a cell and 16 or 32 after, 24 and 16, 32 and 32, 150 minutes each: 0.4389, 0.4392, 0.4388 and 0.4383 on the positions kept aside, against 0.4373 for the one in the bot and 0.4468 without. None takes its place.
+
+## The correction confirmed, and what it counts by phase
+
+Run 52099417523 (commit 64d1f2b, seed 4434): 109,881 games between settings drawn at random, equal time. Elo over the setting of the bot with the longer correction at 2/3, its last weights unmoved:
+
+| Setting | Value (the bot's) | Elo, each ± 3.6 (± 4.1 for the last weights) |
+|---|---|---|
+| Correction | none (longer training) | -22.2 |
+| | first training | -16.0 |
+| Its weight, turns 1 to 6 | 0.40, 0.90 (0.67) | -0.9, +1.5 |
+| Turns 7 to 12 | 0.40, 0.90 (0.67) | **+5.3**, -5.4 |
+| Turns 13 on | 0.40, 0.90 (0.67) | -1.4, -6.4 |
+| The formula's share, to turn 8 | 60, 100 (80) | -2.0, -1.6 |
+| After turn 8 | 15, 40 (25) | -9.5, +3.1 |
+| Margin of the first network's guesses | 20, 34 (26) | -3.0, -0.6 |
+| The large network counts | 1.4, 3 (2) | +3.4, -1.0 |
+| The last weights, moved | 25%, 50%, 80% of the way | +5.1, -6.9, -19.2 |
+
+**The longer correction gains about 21 Elo over none in both runs.** Between turns 7 and 12 it should count less.
+
+**The moved last weights are dropped.** The first run's effects do not carry over: far along them the bot gets worse, and the +5.1 of the shortest step is the best of three. That step also makes the rule that leaves replies out miss the worst one more often: on 8,355 plans of 120 maps, the score with replies left out is the exact one for 89.0% instead of 93.5%, and a unit test (`the_replies_left_out_seldom_change_the_worst`) fails for it. A wider margin for that rule (36 or 45 points instead of 30) wins back only part: 89.9% and 91.1%.
+
+**Screened over v054** (run 52106382722, 4,000 pairs each; branch `claude/ice-and-fire-e226-bot`): `n`, the correction at 2/3 (52b7cd0); `a`, at 0.67, 0.4 and 0.6 by phase (4122b43); `b`, `a` with 35% of the formula after turn 8 and the large network counting 1.6 (75b87c7), values between those tried, each within the noise alone.
+
+**What the correction can see** (run 52105747090, branch `claude/ice-and-fire-e226-conv`, commit a1c2cc0): five trainings, judged by the loss on the positions kept aside before any game: cells within two steps (13), the 5 by 5 around (25), the sums of our half of the map apart from the other's, two steps and halves together, and today's shape again.
