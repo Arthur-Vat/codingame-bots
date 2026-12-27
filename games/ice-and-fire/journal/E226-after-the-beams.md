@@ -182,4 +182,30 @@ Each trained 18 minutes on the session's machine, alone 25. The narrow one takes
 | 2 | 167% | +44.1 ± 14.6 |
 | 3 | 167% | +27.9 ± 14.6 |
 
-At equal search it is worth some 30 Elo, all lost to its time in this form. Since then its code takes about 10% more time a try (the 32-unit one; whole numbers of 16 bits, one table a kind of cell). Under test: that version in games, longer trainings over both of the bot's networks, c32's judgement as its lessons, and the cells whose loss cuts land off as an input.
+At equal search it is worth some 30 Elo, all lost to its time in this form. Its code was then rewritten (whole numbers of 16 bits, one table a kind of cell), and with 32 units it takes about 10% more time a try. **That version gains +8.3 ± 4.7 at equal time** (run 52068858940, 42,101 games, each side's settings drawn at random):
+
+| Setting, against the bot's | Elo |
+|---|---|
+| Without near | -8.3 ± 4.7 |
+| The hand-made formula at 60% or 40% up to turn 8, for 80% | -1.2 ± 5.7, -1.1 ± 5.7 |
+| The same at 12% or 40% after turn 8, for 25% | -9.9 ± 5.7, -1.0 ± 5.7 |
+| The first network's margin at 2.0 or 3.4, for 2.6 | +4.7 ± 5.8, -0.3 ± 5.8 |
+
+**What does not make near better,** each on the same turns (-0.0134 ± 0.0022 and 15.5% for the 32-unit one above):
+
+| Change | Loss | Tells between plans |
+|---|---|---|
+| A third of the games, 11 minutes | -0.0133 | 15.3% |
+| The same with c32's judgement for half of its lessons | -0.0125 | 14.8% |
+| The same for 90% | -0.0106 | 14.1% |
+| Four more boards: the cells whose loss cuts off 2 others or more, 6 or more, of each side | -0.0133 | 15.6% |
+
+Its form is the limit again, not the games, the time or these inputs. **Depth is what helps:** convolutional networks that judge alone, then in the mean of the three teachers, where they count for half:
+
+| Layers that read neighbours | Alone | With the teachers | Tells between plans, with them |
+|---|---|---|---|
+| 1 (128 units) | +0.0050 ± 0.0030 | -0.0100 ± 0.0019 | 12.5% |
+| 2 (64 units) | -0.0084 ± 0.0028 | -0.0156 ± 0.0019 | 15.1% |
+| 3 (48 units) | -0.0123 ± 0.0028 | -0.0178 ± 0.0019 | 16.6% |
+
+The last one, alone, foresees results better than tau2 (-0.0064), with a fraction of its weights. Under test: near with light layers after the first (each unit reads its own neighbours, then the units of a cell are mixed), and such a network alone, in place of tau2.
