@@ -1481,14 +1481,27 @@ impl Search {
                     scores.push(Some(score));
                 }
             }
-            // The opponent answers again, now that our answers are known.
+            // The opponent answers again, now that our answers are known: in every
+            // game, or in none once half of the margin is gone, so that the plans
+            // are compared alike.
+            let late = hard.map(|hard| hard + margin / 2);
             let [theirs, ours] = &turns;
-            for (index, _, said) in &mut games {
-                let of = |turns: &[Turn]| turns.iter().position(|turn| turn.0 == *index);
-                if let (Some(at), Some(_)) = (of(theirs), of(ours)) {
-                    let (_, before, answer) = &theirs[at];
-                    said[1] = -self.crossed(before, answer.clone(), &found[0], ours).0;
+            let mut again = Vec::new();
+            for (index, _, said) in &games {
+                if late.is_some_and(|late| Instant::now() > late) {
+                    again.clear();
+                    break;
                 }
+                let of = |turns: &[Turn]| turns.iter().position(|turn| turn.0 == *index);
+                again.push(if let (Some(at), Some(_)) = (of(theirs), of(ours)) {
+                    let (_, before, answer) = &theirs[at];
+                    -self.crossed(before, answer.clone(), &found[0], ours).0
+                } else {
+                    said[1]
+                });
+            }
+            for ((_, _, said), again) in games.iter_mut().zip(again) {
+                said[1] = again;
             }
             if round == 0 {
                 let [_, ours] = found;
