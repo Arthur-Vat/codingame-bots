@@ -330,6 +330,7 @@ struct Lasts {
     wide: Last<WIDE, { VIEWS[0] }>,
     others: [Last<HIDDEN, { VIEWS[1] }>; NETS],
     near: near::Seen,
+    stale: bool,
     /// The mean of all the networks' outputs less that of the first one, the
     /// first two, and so on, when all were last asked: they change little
     /// between two leaves of the same reply.
@@ -342,6 +343,7 @@ impl Lasts {
         wide: Last::NONE,
         others: [Last::NONE; NETS],
         near: near::Seen::NONE,
+        stale: false,
         gaps: [0.0; NETS],
     };
 }
@@ -712,7 +714,21 @@ fn points(
                 last.wide = Last::NONE;
             }
             sum += BESIDE * wide.output(&mut last.wide, (rows, changes), &numbers, at);
-            let near = NEAR.with(|net| net.output(&mut last.near, state, changes, &numbers));
+            // Its sums follow every change of the wide network's cells, or start again.
+            let far = crate::search::knobs::INNER.get() && crate::knob!("s_near") == 0;
+            let near = if far {
+                last.near = near::Seen::NONE;
+                last.stale = true;
+                0.0
+            } else {
+                if std::mem::take(&mut last.stale) {
+                    last.near = near::Seen::NONE;
+                    Cells::NONE
+                        .clone()
+                        .follow((state, &digits), (wide, rows), changes);
+                }
+                NEAR.with(|net| net.output(&mut last.near, state, changes, &numbers))
+            };
             let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
             let mean = sum / (NETS as f32 + BESIDE) + CORRECTS[phase.count()] * near;
             last.gaps = means.map(|part| mean - part);
@@ -730,10 +746,10 @@ fn points(
 /// did, which no fixed margin tells apart (E225).
 fn trust(last: &Lasts, new: &Digits, index: usize, turn: f32) -> (f32, i64) {
     if last.gaps[index] == 0.0 {
-        return (0.0, (UNSURE * (5.0 + 0.55 * turn)) as i64);
+        return (0.0, (unsure() * (5.0 + 0.55 * turn)) as i64);
     }
     let cells = cells::moved(&last.cells[0].digits, new) as f32;
-    let sure = UNSURE * (2.0 + 0.2 * turn * cells.sqrt());
+    let sure = unsure() * (2.0 + 0.2 * turn * cells.sqrt());
     (1.0 / (1.0 + cells / 10.0), sure as i64)
 }
 
@@ -741,6 +757,15 @@ fn trust(last: &Lasts, new: &Digits, index: usize, turn: f32) -> (f32, i64) {
 /// lost to wrong answers as with the margin of [`sure`], for fewer questions, when
 /// the wide network counts 1.
 const UNSURE: f32 = 2.6;
+
+fn unsure() -> f32 {
+    let share = if crate::search::knobs::INNER.get() {
+        crate::knob!("s_sure")
+    } else {
+        crate::knob!("m_sure")
+    };
+    UNSURE * share as f32 / 100.0
+}
 
 /// How much the wide network counts in the mean, where the others count 1.
 const BESIDE: f32 = 2.0;
@@ -785,7 +810,9 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     #[cfg(feature = "analysis")]
     crate::search::playouts::see(state);
-    let key = mark(&eval_words(state, seat));
+    let inner = crate::search::knobs::INNER.get();
+    let far = inner && crate::knob!("s_near") == 0;
+    let key = mark(&eval_words(state, seat)) ^ if far { 0x5bd1_e995_9e37_79b9 } else { 0 };
     let known = SCORES.with(|scores| scores.borrow().get(key));
     if let Some(score) =
         known.filter(|&(value, whole)| whole || settles(value, low, high, state.game_turn()))

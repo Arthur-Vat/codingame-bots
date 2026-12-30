@@ -50,11 +50,13 @@ use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH, MACRO_CUTS, MACRO_LENGTH};
 use crate::eval::eval_words;
+use crate::knob;
 use crate::net;
 use crate::SOFT_SHARE;
 
 #[cfg(feature = "analysis")]
 pub mod judge;
+pub mod knobs;
 #[cfg(feature = "analysis")]
 pub mod playouts;
 
@@ -1383,7 +1385,7 @@ impl Search {
                 .collect();
             score.min(self.rate(&plan.end, &replies, i64::MIN, None))
         };
-        for round in 0..PLAY_ROUNDS {
+        for round in 0..knob!("rounds") as usize {
             left = 2 * games.len() as u32;
             // Time left over, as in the first turns, plays the games on.
             if round > 0 && hard.is_none_or(|hard| short(hard, PLAY_MORE_US, left)) {
@@ -1570,7 +1572,7 @@ fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize) -> Vec<usize> 
             ends.push(end);
             new
         })
-        .take(PLAYED)
+        .take(knob!("played") as usize)
         .collect()
 }
 
@@ -1586,7 +1588,12 @@ fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
     }
     // Stable: the older reply stays first on a tie.
     memory.sort_by_key(|reply| reply.damage);
-    memory.truncate(MEMORY_CAP);
+    let most = if knobs::INNER.get() {
+        knob!("s_memory") as usize * CAP_SCALE
+    } else {
+        MEMORY_CAP
+    };
+    memory.truncate(most);
     memory.iter().map(|r| &r.commands).ne(&before)
 }
 
@@ -1624,7 +1631,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut climbs_until = at(CLIMB_SHARE);
     if let (Some(soft), Some(hard), true) = (limit.soft, limit.hard, play) {
         let turn = (hard - soft).div_f64(1.0 - SOFT_SHARE);
-        climbs_until = hard.checked_sub(turn.mul_f64(PLAY_SHARE) + scaled(PLAY_MARGIN_US));
+        climbs_until =
+            hard.checked_sub(turn.mul_f64(knob!("share") as f64 / 100.0) + scaled(PLAY_MARGIN_US));
     }
     let limit_of_climbs = Limit {
         soft: climbs_until,
@@ -1799,14 +1807,17 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     }
     if let Some(next) = next {
         let today = best.map(|(_, index)| index);
-        if let Some(index) = search.play_on(
+        knobs::INNER.set(true);
+        let played = search.play_on(
             &mut plans,
             &mut scores,
             today,
             limit,
             next,
             (state, &memory),
-        ) {
+        );
+        knobs::INNER.set(false);
+        if let Some(index) = played {
             best = Some((scores[index].unwrap_or(i64::MIN), index));
         }
     }

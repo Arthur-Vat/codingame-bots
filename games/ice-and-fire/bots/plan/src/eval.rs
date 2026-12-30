@@ -539,20 +539,38 @@ pub(crate) fn eval_beside(
         reaches[0] & state.active(1 - seat),
     );
     let w = &WEIGHTS;
+    let parts_off = if state.game_turn() > 8 {
+        crate::knob!("parts")
+    } else {
+        0
+    };
     let shared: i64 = (0..4)
         .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
         .sum();
-    shared + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) - stuck(state, seat)
-        + stuck(state, 1 - seat)
+    shared + scaled(pressure(margins[0]) - pressure(margins[1]), w[5])
+        - if parts_off < 2 {
+            stuck(state, seat) - stuck(state, 1 - seat)
+        } else {
+            0
+        }
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],
         )
         + scaled(
-            threat_points(ours, theirs) + killable_relief(state, seat, &movers, &reaches),
+            threat_points(ours, theirs)
+                + if parts_off % 2 == 0 {
+                    killable_relief(state, seat, &movers, &reaches)
+                } else {
+                    0
+                },
             w[11],
         )
-        + scaled(wall(state, seat) - wall(state, 1 - seat), w[13])
+        + if parts_off < 3 {
+            scaled(wall(state, seat) - wall(state, 1 - seat), w[13])
+        } else {
+            0
+        }
         + scaled(goal(state, seat), w[14])
         + l3_front(state, seat)
 }
