@@ -36,3 +36,22 @@ The goal, set by the owner on 2026-12-30: +80 Elo over v055 at a judgement of 8,
 By counts of instructions and misses (cachegrind, 4 positions): 1.22 times as fast as v055. By the Speed workflow (run 52832786708), before the last step: 600 tries take 0.826 [0.821, 0.828] of v055's time, or 1.21 times as fast.
 
 **What gained nothing:** another order of the tries (3% at most), weights laid out by cell first, finding the changed cells without branches, starting from the nearest of several kept positions, leaving the correction out when the score is settled, and computing the reach of the units that move only.
+
+## Settings that cost time, on the faster bot
+
+Tried before without gain, they may pay now that a try costs less. 92,918 games between settings drawn at random, equal time (run 52835754072, branch `claude/ice-and-fire-e227-study`, commit 0d4beb2, seed 4448; ± 3.2 with two values, 3.9 with three):
+
+| Setting | Bot | Tried | Elo over it |
+|---|---|---|---|
+| Plans that the short games compare | 3 | 4 | **+9.1** |
+| Rounds of these games at most | 2 | 3 | -0.4 |
+| Share of the turn for them, % | 32 | 38 | -3.0 |
+| Margin of the small network's guesses within them, % | 100 | 65, 40 | -2.2, -1.0 |
+| The same elsewhere | 100 | 65 | -1.2 |
+| The correction left out within them | no | yes | **-17.9** |
+| Replies that their searches remember | 20 | 10 | -2.7 |
+| Time of the first search of a round, the opponent's, % of an even share | 100 | 150, 200 | **+5.3**, +3.4 |
+| The same for ours | 100 | 150 | +1.3 |
+| Parts of the formula left out after turn 8: the relief for units that can be killed; the units that are stuck; both, and the walls | none | each of the three | +5.8, +4.3, **+5.5** (± 4.5) |
+
+A fourth plan gave -0.5 ± 3.8 in E226, at v055's speed. The first search of a side finds what the others start from, so more time there serves them all. What the formula says of killable and stuck units and of walls, the networks know after turn 8.
