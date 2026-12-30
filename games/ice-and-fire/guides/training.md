@@ -47,4 +47,4 @@ The bot reads the networks in that order: the first has `WIDE` pairs, the `NETS`
 
 ## When the network's inputs change
 
-`planes` and `globals` of the bot's `src/net.rs` have their twins in [`inputs.rs`](../trainer/src/inputs.rs), and what a record holds is in [`record.rs`](../trainer/src/record.rs). A test of the plan bot (`the_training_reads_what_the_network_reads`) fails when they differ. Older positions and networks cannot be read once the shape changes.
+`digits` and `on` of the bot's `src/net/cells.rs`, and `globals` of its `src/net.rs`, have their twins in [`inputs.rs`](../trainer/src/inputs.rs), and what a record holds is in [`record.rs`](../trainer/src/record.rs). A test of the plan bot (`the_training_reads_what_the_network_reads`) fails when they differ. Older positions and networks cannot be read once the shape changes.
