@@ -346,13 +346,11 @@ impl Lasts {
     };
 }
 
-/// What the networks share from one position to the next: the rows of the wide
-/// one, then of the others, then the cells that changed.
-struct Shared {
-    wide: Rows<WIDE, { VIEWS[0] }>,
-    others: [Rows<HIDDEN, { VIEWS[1] }>; NETS],
-    changes: Vec<Change>,
-}
+/// The networks, the wide one first.
+type Nets = (
+    Net<WIDE, { VIEWS[0] }, { KEPT[0] }>,
+    [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS],
+);
 
 /// The slots of [`LASTS`] for each side to act: one a reply of the memory
 /// (`MEMORY_CAP`), whose leaves differ by our plan's changes alone, and the
@@ -396,17 +394,14 @@ impl Known {
 }
 
 thread_local! {
-    static NET: (Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
+    static NET: Nets = {
         let mut reader = packed();
         (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
     };
     static NEAR: near::Near = near::Near::new();
     static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);
-    static SHARED: RefCell<Shared> = RefCell::new(Shared {
-        wide: Rows::new(),
-        others: std::array::from_fn(|_| Rows::new()),
-        changes: Vec::new(),
-    });
+    /// The rows, and the cells that changed since the last position.
+    static SHARED: RefCell<(Rows, Vec<Change>)> = RefCell::new((Rows::new(), Vec::new()));
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
     /// Scores by the [`mark`] of the position, one entry a slot, and whether
     /// all the networks were asked.
@@ -542,7 +537,7 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
     fn output(
         &self,
         last: &mut Last<H, V>,
-        (rows, changes): (&Rows<H, V>, &[Change]),
+        (rows, changes): (&[cells::Row<H, V>], &[Change]),
         numbers: &[i64; GLOBALS],
         at: f32,
     ) -> f32 {
@@ -572,7 +567,7 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
                 // A copy that the compiler keeps in registers.
                 let mut sums = last.sums.0[view][side].0;
                 for (_, _, places) in changes {
-                    let [old, new] = places.map(|at| rows.rows[at as usize].0[view][side]);
+                    let [old, new] = places.map(|at| rows[at as usize].0[view][side]);
                     for ((sum, old), new) in sums.iter_mut().zip(&old.0).zip(&new.0) {
                         *sum = sum.wrapping_sub(*old).wrapping_add(*new);
                     }
@@ -685,19 +680,19 @@ fn points(
     // The bias goes from one entry to the next every two turns from 4 on.
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
     let points = |output: f32| (output * POINTS) as i64;
-    let ask = |lasts: &RefCell<Vec<Lasts>>, shared: &RefCell<Shared>| {
+    let ask = |lasts: &RefCell<Vec<Lasts>>, shared: &RefCell<(Rows, Vec<Change>)>| {
         let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
-        let shared = &mut *shared.borrow_mut();
-        let changes = &mut shared.changes;
-        NET.with(|(wide, nets)| {
+        let (rows, changes) = &mut *shared.borrow_mut();
+        NET.with(|all| {
+            let (wide, nets) = all;
             let mut sum = 0.0;
             // The mean of the networks asked so far, after each.
             let mut means = [0.0; NETS];
             for (index, net) in nets.iter().enumerate() {
-                let rows = &mut shared.others[index];
-                if last.cells[index + 1].follow((state, &digits), (net, rows), changes) {
+                if last.cells[index + 1].follow((state, &digits), (all, rows), changes) {
                     last.others[index] = Last::NONE;
                 }
+                let rows = &rows.others[index];
                 sum += net.output(&mut last.others[index], (rows, changes), &numbers, at);
                 means[index] = sum / (index + 1) as f32;
                 let (share, sure) = trust(last, &digits, index, state.game_turn() as f32);
@@ -707,11 +702,12 @@ fn points(
                 }
             }
             let numbers = globals(state, margins, reaches);
-            let rows = &mut shared.wide;
-            if last.cells[0].follow((state, &digits), (wide, rows), changes) {
+            // The other networks have just read the same cells.
+            let [cells, known, ..] = &mut last.cells;
+            if cells.copy(known, changes) {
                 last.wide = Last::NONE;
             }
-            sum += BESIDE * wide.output(&mut last.wide, (rows, changes), &numbers, at);
+            sum += BESIDE * wide.output(&mut last.wide, (&rows.wide, changes), &numbers, at);
             let near = NEAR.with(|net| net.output(&mut last.near, state, changes, &numbers));
             let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
             let mean = sum / (NETS as f32 + BESIDE) + CORRECTS[phase.count()] * near;

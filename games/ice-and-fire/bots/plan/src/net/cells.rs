@@ -6,7 +6,7 @@
 
 use ice_and_fire_engine::{Bits, State, CELLS};
 
-use super::{Net, EXCHANGED};
+use super::{Nets, EXCHANGED, HIDDEN, NETS, VIEWS, WIDE};
 
 /// The binary digits of a kind.
 const DIGITS: usize = 16;
@@ -174,23 +174,22 @@ impl Cells {
         kinds: [(VOID, 0); CELLS],
     };
 
-    /// Makes these those of `state`, whose digits are `new`; `changes` becomes
-    /// those that changed. Whether the map is another one, of which every cell
-    /// then changed: what was summed of the last one is of no use.
-    pub fn follow<const H: usize, const V: usize, const D: usize>(
+    /// Makes these those of a position of `map` whose digits are `new`, where
+    /// `read` tells a cell's kind and where its row is; `changes` becomes those
+    /// that changed. Whether the map is another one, of which every cell then
+    /// changed: what was summed of the last one is of no use.
+    #[inline(always)]
+    fn become_those(
         &mut self,
-        (state, new): (&State, &Digits),
-        (net, rows): (&Net<H, V, D>, &mut Rows<H, V>),
+        (map, new): (Bits, &Digits),
         changes: &mut Vec<Change>,
+        mut read: impl FnMut(usize, u32) -> (u16, u32),
     ) -> bool {
         changes.clear();
-        let map = state.map().valid;
         let other = self.map != map;
         if other {
             *self = Cells { map, ..Cells::NONE };
         }
-        // Seat 1 sees the map from the other corner.
-        let turned = if state.to_act() == 1 { CELLS - 1 } else { 0 };
         for (limb, words) in new.iter().enumerate() {
             let mut left = map.words()[limb];
             if !other {
@@ -200,21 +199,43 @@ impl Cells {
             while left != 0 {
                 let bit = left.trailing_zeros();
                 left &= left - 1;
-                let mut digits = [0; 2];
-                for (at, pair) in words.as_chunks::<2>().0.iter().enumerate() {
-                    for (digits, word) in digits.iter_mut().zip(pair) {
-                        *digits |= (word >> bit & 1) << at;
-                    }
-                }
-                let kind = (digits[0] | digits[1] << 8) as u16;
+                let (kind, place) = read(limb, bit);
                 let cell = limb * 48 + bit as usize;
-                let place = rows.place(net, turned.abs_diff(cell), kind);
                 let (old, from) = std::mem::replace(&mut self.kinds[cell], (kind, place));
                 changes.push((cell, [old, kind], [from, place]));
             }
         }
         self.digits = *new;
         other
+    }
+
+    /// Makes these those of `state`, whose digits are `new`.
+    pub fn follow(
+        &mut self,
+        (state, new): (&State, &Digits),
+        (nets, rows): (&Nets, &mut Rows),
+        changes: &mut Vec<Change>,
+    ) -> bool {
+        // Seat 1 sees the map from the other corner.
+        let turned = if state.to_act() == 1 { CELLS - 1 } else { 0 };
+        self.become_those((state.map().valid, new), changes, |limb, bit| {
+            let mut digits = [0; 2];
+            for (at, pair) in new[limb].as_chunks::<2>().0.iter().enumerate() {
+                for (digits, word) in digits.iter_mut().zip(pair) {
+                    *digits |= (word >> bit & 1) << at;
+                }
+            }
+            let kind = (digits[0] | digits[1] << 8) as u16;
+            let cell = turned.abs_diff(limb * 48 + bit as usize);
+            (kind, rows.place(nets, cell, kind))
+        })
+    }
+
+    /// Makes these those of `other`, a position of the same side to act.
+    pub fn copy(&mut self, other: &Cells, changes: &mut Vec<Change>) -> bool {
+        self.become_those((other.map, &other.digits), changes, |limb, bit| {
+            other.kinds[limb * 48 + bit as usize]
+        })
     }
 }
 
@@ -229,23 +250,31 @@ pub struct Half<const H: usize>(pub [i16; H]);
 #[repr(align(64))]
 pub struct Row<const H: usize, const V: usize>(pub [[Half<H>; 2]; V]);
 
-/// The rows made so far of a network: a turn's search asks for some thousands.
-pub struct Rows<const H: usize, const V: usize> {
-    /// The key of a row and its place in `rows`, at the first free entry from the
-    /// one the key gives; a key of 0 for a free entry. Their number is a power of
-    /// two, at least twice that of the rows.
+/// The rows made so far, of every network at once: a turn's search asks for some
+/// thousands.
+pub struct Rows {
+    /// The key of a row and its place in the networks' rows, at the first free
+    /// entry from the one the key gives; a key of 0 for a free entry. Their number
+    /// is a power of two, at least twice that of the rows.
     places: Vec<(u32, u32)>,
-    /// The first is that of a cell out of the map.
-    pub rows: Vec<Row<H, V>>,
+    /// Those of the wide network. The first is that of a cell out of the map.
+    pub wide: Vec<Row<WIDE, { VIEWS[0] }>>,
+    pub others: [Vec<Row<HIDDEN, { VIEWS[1] }>>; NETS],
 }
 
-impl<const H: usize, const V: usize> Rows<H, V> {
-    pub fn new() -> Rows<H, V> {
-        let mut rows = Vec::with_capacity(1 << 14);
-        rows.push(Row([[Half([0; H]); 2]; V]));
+/// Room for some rows, and the one of a cell out of the map.
+fn first<const H: usize, const V: usize>() -> Vec<Row<H, V>> {
+    let mut rows = Vec::with_capacity(1 << 14);
+    rows.push(Row([[Half([0; H]); 2]; V]));
+    rows
+}
+
+impl Rows {
+    pub fn new() -> Rows {
         Rows {
             places: vec![(0, 0); 1 << 14],
-            rows,
+            wide: first(),
+            others: std::array::from_fn(|_| first()),
         }
     }
 
@@ -262,28 +291,31 @@ impl<const H: usize, const V: usize> Rows<H, V> {
 
     /// Where the row of a cell of this kind is.
     #[inline(always)]
-    fn place<const D: usize>(&mut self, net: &Net<H, V, D>, cell: usize, kind: u16) -> u32 {
+    fn place(&mut self, nets: &Nets, cell: usize, kind: u16) -> u32 {
         let key = (cell as u32 + 1) << 16 | u32::from(kind);
         let (known, place) = self.places[self.entry(key)];
         if known == key {
             return place;
         }
-        self.add(net, key)
+        self.add(nets, key)
     }
 
     #[cold]
-    fn add<const D: usize>(&mut self, net: &Net<H, V, D>, key: u32) -> u32 {
-        if 2 * self.rows.len() >= self.places.len() {
+    fn add(&mut self, (wide, others): &Nets, key: u32) -> u32 {
+        if 2 * self.wide.len() >= self.places.len() {
             let more = vec![(0, 0); 2 * self.places.len()];
             for entry in std::mem::replace(&mut self.places, more) {
                 let at = self.entry(entry.0);
                 self.places[at] = entry;
             }
         }
-        let (at, place) = (self.entry(key), self.rows.len() as u32);
+        let (at, place) = (self.entry(key), self.wide.len() as u32);
         self.places[at] = (key, place);
-        self.rows
-            .push(net.row((key >> 16) as usize - 1, key as u16));
+        let (cell, kind) = ((key >> 16) as usize - 1, key as u16);
+        self.wide.push(wide.row(cell, kind));
+        for (rows, net) in self.others.iter_mut().zip(others) {
+            rows.push(net.row(cell, kind));
+        }
         place
     }
 }

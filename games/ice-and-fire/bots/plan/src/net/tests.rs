@@ -57,19 +57,19 @@ fn the_weights_are_read_to_the_last_byte() {
     }
 }
 
-/// The cells of `state` that are not as in `cells`, which become its cells.
-pub(super) fn changes(cells: &mut Cells, state: &State, reaches: [Bits; 2]) -> Vec<Change> {
+/// The cells of `state` that are not as in `cells`, which become its cells, and
+/// whether the map is another one.
+pub(super) fn changes(cells: &mut Cells, state: &State, reaches: [Bits; 2]) -> (Vec<Change>, bool) {
     let (digits, mut changes) = (cells::digits(state, reaches), Vec::new());
-    NET.with(|(_, nets)| {
-        cells.follow((state, &digits), (&nets[0], &mut Rows::new()), &mut changes)
-    });
-    changes
+    let other =
+        NET.with(|nets| cells.follow((state, &digits), (nets, &mut Rows::new()), &mut changes));
+    (changes, other)
 }
 
 /// The bitboards that the networks read, by what they read of each cell.
 fn planes(state: &State, reaches: [Bits; 2]) -> [Bits; PLANES] {
     let mut planes = [Bits::EMPTY; PLANES];
-    for (cell, [_, kind], _) in changes(&mut Cells::NONE.clone(), state, reaches) {
+    for (cell, [_, kind], _) in changes(&mut Cells::NONE.clone(), state, reaches).0 {
         for plane in cells::on(kind) {
             assert!(!planes[plane].test(cell));
             planes[plane].set(cell);
@@ -87,16 +87,24 @@ fn outputs<const H: usize, const V: usize, const D: usize>(
 ) -> Vec<f32> {
     // One for each side to act, as in `LASTS`.
     let mut lasts = [(Cells::NONE, Last::NONE), (Cells::NONE, Last::NONE)];
-    let (mut rows, mut changes) = (Rows::new(), Vec::new());
     let mut output = |(state, margins, reaches): &(State, [i64; 2], [Bits; 2])| {
         let me = state.to_act();
         if fresh {
             lasts[me] = (Cells::NONE, Last::NONE);
         }
         let (cells, last) = &mut lasts[me];
-        let digits = cells::digits(state, *reaches);
-        if cells.follow((state, &digits), (net, &mut rows), &mut changes) {
+        let (mut changes, other) = changes(cells, state, *reaches);
+        if other {
             *last = Last::NONE;
+        }
+        // The rows of this network, made for each change.
+        let mut rows = Vec::new();
+        for (cell, kinds, places) in &mut changes {
+            let cell = if me == 1 { CELLS - 1 - *cell } else { *cell };
+            for (kind, place) in kinds.iter().zip(places) {
+                *place = rows.len() as u32;
+                rows.push(net.row(cell, *kind));
+            }
         }
         let numbers = globals(state, *margins, *reaches);
         let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
