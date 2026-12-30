@@ -75,13 +75,13 @@ In games between settings drawn at random (runs 52849877631, 20,266 games, stopp
 | w for the large one | -14.8 ± 8.3 |
 | y | -25.9 ± 8.3, then -26.7 ± 7.8 |
 | g01 | -22.6 ± 7.8 |
-| g2, tau1 trained on, packed 4.1 points off instead of 1.5 | **-92.2 ± 8.0** |
+| g2, tau1 trained on, packed 4.1 points off instead of 1.5 to 2 | **-92.2 ± 8.0** |
 | Small ones trained on in the same ways, three | +2.2 ± 8.4, -6.5 ± 6.8, -7.4 ± 6.7 |
 | *The correction left out* | *-47.7 ± 5.5* |
 
-- **Every measure says better, the games say worse,** by 15 to 27 Elo. As before (E225, E226), but never by so much: no loss on recorded games ranks these networks.
+- **Nearly every measure says better, the games say worse,** by 15 to 27 Elo. As before (E225, E226), but never by so much: no loss on recorded games ranks these networks.
 - **The correction is not the cause.** It was trained beside tau2, so it might have been wrong beside another: without it the new networks lose as much (-26.6 for y, -22.1 for g01).
 - **The trainings are at the end of what they can do.** From tau2 or from nothing, all stop at 0.450. On the games learnt from, g01 is at 0.4490: it learned nothing by heart, so more games of this kind would bring 0.001 at most.
 - **Batch and rate hardly count.** 256 units from nothing, 6 million positions each: 0.4841 with 4,096 positions a step at rate 0.003, 0.4861 at 0.006; 1,024 a step, 0.4833 at 0.0015 and 0.4855 at 0.003; 512 a step at 0.0015, 0.4846. Noise is 8% of a step's gradient at first and 80 to 90% at the end.
-- **What g2 lost says that rounding may cost.** Its error of 4.1 points instead of 1.5 is the main difference from g01, some 70 Elo below. Finer weights for the bot's own networks are played next.
+- **What g2 lost says that rounding may cost.** It lost some 70 Elo more than g01, was 4.1 points off once packed instead of 2.0, and comes from tau1, which played 10 below tau2 in E225. Finer weights for the bot's own networks are played next.
 
