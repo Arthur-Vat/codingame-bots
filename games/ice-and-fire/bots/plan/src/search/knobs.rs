@@ -23,12 +23,12 @@ pub const ALL: [(&str, &[i64]); 17] = [
     // How far the small network is trusted, % of `UNSURE`: in the short games, elsewhere.
     ("s_sure", &[100]),
     ("m_sure", &[100]),
-    // The correction within the short games, and what it counts there, % of `CORRECTS`.
+    // The correction within the short games, and what it counts everywhere, % of `CORRECTS`.
     ("s_near", &[1]),
-    ("s_corrects", &[100, 140]),
+    ("corrects", &[100, 0]),
     // The formula after turn 8 without the killable movers, the stuck units, or both and the walls.
     // 4: these three left out in every turn.
-    ("parts", &[0, 3, 4]),
+    ("parts", &[0, 3]),
     // Replies remembered within the short games.
     ("s_memory", &[20]),
     // What the first search of a side gets of a round's time, % of an even share: the
@@ -36,10 +36,10 @@ pub const ALL: [(&str, &[i64]); 17] = [
     ("first", &[100, 150, 250]),
     ("first_ours", &[100]),
     // How far below the best a plan is played no further, points of win chance.
-    ("race", &[6, 4, 9]),
+    ("race", &[6]),
     // The networks and the correction.
     ("wide", &[0, 2, 3, 4]),
-    ("small", &[0, 2, 3, 4]),
+    ("small", &[0, 3, 4]),
     ("near", &[0]),
     // What the large network counts, %.
     ("beside", &[200]),
