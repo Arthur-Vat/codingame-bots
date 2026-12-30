@@ -27,7 +27,8 @@ pub const ALL: [(&str, &[i64]); 17] = [
     ("s_near", &[1]),
     ("s_corrects", &[100, 140]),
     // The formula after turn 8 without the killable movers, the stuck units, or both and the walls.
-    ("parts", &[0, 2, 3]),
+    // 4: these three left out in every turn.
+    ("parts", &[0, 3, 4]),
     // Replies remembered within the short games.
     ("s_memory", &[20]),
     // What the first search of a side gets of a round's time, % of an even share: the

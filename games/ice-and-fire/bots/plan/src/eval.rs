@@ -539,10 +539,10 @@ pub(crate) fn eval_beside(
         reaches[0] & state.active(1 - seat),
     );
     let w = &WEIGHTS;
-    let parts_off = if state.game_turn() > 8 {
-        crate::knob!("parts")
-    } else {
-        0
+    let parts_off = match crate::knob!("parts") {
+        4 => 3,
+        parts if state.game_turn() > 8 => parts,
+        _ => 0,
     };
     let shared: i64 = (0..4)
         .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
