@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 11] = [
+pub const ALL: [(&str, &[i64]); 14] = [
     ("time", &[100]),
     ("played", &[3, 4]),
     ("rounds", &[2, 3]),
@@ -33,6 +33,10 @@ pub const ALL: [(&str, &[i64]); 11] = [
     // opponent's, ours.
     ("first", &[100, 150, 200]),
     ("first_ours", &[100, 150]),
+    // The networks and the correction.
+    ("wide", &[0]),
+    ("small", &[0]),
+    ("near", &[0]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {

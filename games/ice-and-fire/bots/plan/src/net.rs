@@ -15,6 +15,8 @@
 
 // Packed characters include ones that clippy takes for invisible.
 #[allow(clippy::invisible_characters)]
+mod alt;
+#[allow(clippy::invisible_characters)]
 mod weights;
 
 mod cells;
@@ -299,8 +301,8 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
 }
 
 /// The packed weights.
-fn packed() -> Reader {
-    Reader::new(weights::WEIGHTS)
+fn packed(file: usize) -> Reader {
+    Reader::new(alt::ALL[file])
 }
 
 /// The first layer's sums of a position that a network saw before.
@@ -399,8 +401,13 @@ impl Known {
 
 thread_local! {
     static NET: (Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
-        let mut reader = packed();
-        (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
+        let of = |file: i64| {
+            let mut reader = packed(file as usize);
+            (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
+        };
+        let (wide, small) = (crate::knob!("wide"), crate::knob!("small"));
+        let (first, others) = of(wide);
+        (first, if small == wide { others } else { of(small).1 })
     };
     static NEAR: near::Near = near::Near::new();
     static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);

@@ -46,7 +46,7 @@ fn largest<const H: usize, const V: usize, const D: usize>(net: &Net<H, V, D>) -
 
 #[test]
 fn the_weights_are_read_to_the_last_byte() {
-    let mut reader = packed();
+    let mut reader = packed(0);
     let wide: Net<WIDE, { VIEWS[0] }, { KEPT[0] }> = Net::new(&mut reader);
     let nets: [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS] =
         std::array::from_fn(|_| Net::new(&mut reader));
