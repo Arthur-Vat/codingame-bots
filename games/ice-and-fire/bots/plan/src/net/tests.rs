@@ -29,11 +29,17 @@ fn board() -> State {
     position(rows, [25, 12], &[(0, 1, 1, 4, 1), (1, 2, 2, 7, 10)])
 }
 
-/// The largest weight of a cell, once the network's last layer is seen to
-/// hold something.
+/// The largest weight of a cell or of the second layer, once the network's last
+/// layer is seen to hold something and no sum of the second to need over 32 bits.
 fn largest<const H: usize, const V: usize, const D: usize>(net: &Net<H, V, D>) -> u16 {
     assert!(net.out.iter().any(|w| *w != 0.0));
-    let weights = net.cells.iter().flat_map(|row| &row.0);
+    for rows in net.dense.iter().flatten() {
+        let two = rows[..2].iter().flatten().map(|w| i64::from(w.abs()));
+        // A unit's value is at most 128.
+        assert!(two.sum::<i64>() * 128 * (V as i64) < i64::from(i32::MAX));
+    }
+    let dense = net.dense.iter().flatten().flatten().flatten();
+    let weights = net.cells.iter().flat_map(|row| &row.0).chain(dense);
     weights.map(|w| w.unsigned_abs()).max().unwrap()
 }
 
@@ -51,7 +57,7 @@ fn the_weights_are_read_to_the_last_byte() {
 }
 
 /// The positions of four games of the greedy turns, some commands left out.
-fn games() -> Vec<State> {
+pub(super) fn games() -> Vec<State> {
     let mut rng = Rng::new(218);
     let mut states = Vec::new();
     for seed in 0..4 {
@@ -311,10 +317,10 @@ fn the_training_reads_what_the_network_reads() {
     assert!(blue > 10, "{blue}");
 }
 
-/// The second layer's sums, kept from position to position, are those that a
-/// network which saw nothing before finds: none of it is rounded away.
+/// The first layer's sums, kept from position to position, are those that a
+/// network which saw nothing before finds, and so is the output.
 #[test]
-fn the_second_layer_s_sums_are_exact() {
+fn the_sums_kept_are_those_of_a_first_look() {
     NET.with(|(net, _)| {
         let mut lasts = [Last::NONE; 2];
         let mut changes = [[(0, 0); PLANES * CELLS]; 2];
@@ -328,7 +334,8 @@ fn the_second_layer_s_sums_are_exact() {
             let kept = net.output(&mut lasts[me], &mut changes, seen, (me, at));
             let mut fresh = Last::NONE;
             assert_eq!(net.output(&mut fresh, &mut changes, seen, (me, at)), kept);
-            assert_eq!(fresh.dense, lasts[me].dense);
+            assert_eq!(fresh.sums, lasts[me].sums);
+            assert_eq!(fresh.given, lasts[me].given);
         }
     });
 }
