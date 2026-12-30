@@ -305,3 +305,17 @@ fn a_share_of_the_records_keeps_searches_whole() {
     let rest = half.len() - whole * GROUP;
     assert!((900..=1100).contains(&rest), "{rest} positions of 2000");
 }
+
+#[test]
+fn the_noise_of_a_gradient_is_what_its_parts_do_not_share() {
+    let mut rng = Rng::new(5);
+    let mut noise = Noise::default();
+    for _ in 0..4000 {
+        // Each of four parts: 1 in all of them, and noise of variance 1/3.
+        let parts: [f32; 4] = std::array::from_fn(|_| 2.0 * rng.unit() as f32);
+        let apart = parts.iter().map(|part| square(&[*part])).sum();
+        noise.add(apart, square(&[parts.iter().sum()]), 4.0);
+    }
+    let share = noise.noise / noise.seen;
+    assert!((share - 1.0 / 12.0).abs() < 0.01, "{share}");
+}

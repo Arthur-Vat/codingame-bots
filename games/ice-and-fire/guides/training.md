@@ -9,6 +9,18 @@ How to make a network for the plan bot: play games, fit, pack, compare. What eac
 3. **Pack.** `ice-and-fire-trainer pack` leaves out the units that change least, rounds the weights, packs them into characters and writes the bot's `src/net/weights.rs`.
 4. **Compare in games,** with a screening ([workflow](../../../docs/WORKFLOW.md)). The error only sorts out bad fits: differences of 0.001 say nothing of the games ([E222](../journal/E222-own-games.md)).
 
+## What a training reports
+
+Five lines of progress: the losses on the games kept aside, and how much of a step's gradient is noise (the batch where that is half is near the best one: a larger one wastes work). Then a table by phase, which `ice-and-fire-trainer judge --data DIR a.net b.net:no-cuts` also makes for several networks, beside the searches' own scores and, with `--learnt`, on the games learnt from:
+
+- **Loss**: the cross-entropy of the winner, 0.693 for a coin's toss; "doubt lifted" is the share of that which is gone.
+- **Own entropy**: the loss to expect if the win chances were exact. A loss well above it means too sure; the slope is what the log odds should be multiplied by, and "loss if rescaled" what is then left.
+- **Calibration error**: the mean gap between the chances said and the games won, by groups. **Brier**, **winner right** and **ranking** (how often a won game has better odds than a lost one) are the usual ones.
+- **Close positions in the right order**: the same ranking among positions of one turn, in games that began with the same search.
+- **Units**: those of the first layer that vary, only switch, or never work.
+
+None of them says which of two close networks plays better: only games do.
+
 ## On GitHub
 
 Steps 1 and 2 are studies of the workflow [`study.yml`](../../../.github/workflows/study.yml), whose arguments are in the header of [`scripts/study.sh`](../../../scripts/study.sh). `ref` is the branch that holds the bot, or the batch.
