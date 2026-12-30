@@ -67,8 +67,8 @@ const CAP_SCALE: usize = 1;
 const REPLY_CUT_EXTRA: usize = 2;
 /// E224: once the climbs are over, the best plans are compared by a short game
 /// from each, the opponent's turn then ours, both by turn searches of ours
-/// ([`Search::play_on`]): this many plans at most.
-const PLAYED: usize = 3;
+/// ([`Search::play_on`]): this many plans at most. 3 before E227.
+const PLAYED: usize = 5;
 /// The share of the turn's time kept for these games.
 const PLAY_SHARE: f64 = 0.32;
 /// What the win chances ([`likely`]) weigh in a plan's value: that of the score its climbs
@@ -80,6 +80,8 @@ const PLAY_BEHIND: f64 = 0.06;
 /// The least time, in microseconds at CodinGame's time scale, that each of
 /// their searches must have for these games to be played.
 const PLAY_LEAST_US: f64 = 500.0;
+/// How many even shares of the time the opponent's first answer gets (E227).
+const PLAY_FIRST: f64 = 1.5;
 /// The rounds of both sides' turns that these games may last, and the least
 /// time for each search of a round after the first.
 const PLAY_ROUNDS: usize = 2;
@@ -1355,9 +1357,9 @@ impl Search {
         // The answer of a search from `state`, which starts from `known`, for one
         // part in `parts` of the time left.
         let search =
-            |state: &State, known: Option<&Reply>, found: &mut Vec<(State, Start)>, parts: u32| {
+            |state: &State, known: Option<&Reply>, found: &mut Vec<(State, Start)>, parts: f64| {
                 let now = Instant::now();
-                let share = hard.map(|hard| hard.saturating_duration_since(now) / parts);
+                let share = hard.map(|hard| hard.saturating_duration_since(now).div_f64(parts));
                 let limit = Limit {
                     soft: share.map(|share| now + share.mul_f64(0.6)),
                     hard: share.map(|share| now + share),
@@ -1427,7 +1429,10 @@ impl Search {
                 for (index, state, _) in &on {
                     // The opponent's starts from the worst reply found for the plan.
                     let known = plans[*index].worst().filter(|_| turn == 0 && round == 0);
-                    answers.push(search(state, known, found, left));
+                    // The first answer, from which the others start, takes longer.
+                    let first = turn == 0 && answers.is_empty() && left > 2;
+                    let parts = f64::from(left) / if first { PLAY_FIRST } else { 1.0 };
+                    answers.push(search(state, known, found, parts));
                     left -= 1;
                 }
                 // The worst reply known to each plan is tried in the other games too.
@@ -1470,7 +1475,7 @@ impl Search {
                 let old = (&plans[top], said[0]);
                 if let Some((plan, score)) = self.repaired(from, old, found, limit) {
                     let state = after_turn(&plan.end);
-                    let answer = search(&state, plan.worst(), found, 7);
+                    let answer = search(&state, plan.worst(), found, 7.0);
                     let (theirs, commands) = self.crossed(&state, answer, found, &[]);
                     let own = answered(&plan, score, found);
                     let after = then_reply(&state, &commands);

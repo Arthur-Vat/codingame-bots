@@ -519,7 +519,9 @@ pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
 
 /// E220: `whole::eval` of a game that goes on, without its two threats on the HQs,
 /// from the margins and the reaches of both sides, `seat`'s first, found by
-/// [`crate::net::score_between`], which adds the threats itself.
+/// [`crate::net::score_between`], which adds the threats itself. After turn 8
+/// the networks know enough of the units that are stuck or can be killed and
+/// of the walls: what they add here is left out (E227).
 pub(crate) fn eval_beside(
     state: &State,
     seat: usize,
@@ -533,7 +535,6 @@ pub(crate) fn eval_beside(
     let sides = [seat, 1 - seat];
     let counts = sides.map(|side| on_active(state, side));
     let parts = [0, 1].map(|i| side_parts_with(state, sides[i], counts[i]));
-    let movers = sides.map(|side| movers_from(state, side, MARGIN_MOVER_LEVEL));
     let (ours, theirs) = (
         reaches[1] & state.active(seat),
         reaches[0] & state.active(1 - seat),
@@ -542,17 +543,24 @@ pub(crate) fn eval_beside(
     let shared: i64 = (0..4)
         .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
         .sum();
-    shared + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) - stuck(state, seat)
-        + stuck(state, 1 - seat)
+    let (relief, early) = if state.game_turn() > 8 {
+        (0, 0)
+    } else {
+        let movers = sides.map(|side| movers_from(state, side, MARGIN_MOVER_LEVEL));
+        (
+            killable_relief(state, seat, &movers, &reaches),
+            stuck(state, 1 - seat) - stuck(state, seat)
+                + scaled(wall(state, seat) - wall(state, 1 - seat), w[13]),
+        )
+    };
+    shared
+        + early
+        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5])
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],
         )
-        + scaled(
-            threat_points(ours, theirs) + killable_relief(state, seat, &movers, &reaches),
-            w[11],
-        )
-        + scaled(wall(state, seat) - wall(state, 1 - seat), w[13])
+        + scaled(threat_points(ours, theirs) + relief, w[11])
         + scaled(goal(state, seat), w[14])
         + l3_front(state, seat)
 }
