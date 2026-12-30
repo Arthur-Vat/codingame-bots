@@ -9,6 +9,7 @@ use clap::{Args, Parser, Subcommand};
 use ice_and_fire_trainer::fit::{self, Settings};
 use ice_and_fire_trainer::net::{Kind, Weights, UNITS};
 use ice_and_fire_trainer::pack;
+use ice_and_fire_trainer::record::Record;
 
 #[derive(Parser)]
 #[command(about = "Fits the small networks that A Code of Ice and Fire's plan bot reads")]
@@ -124,7 +125,7 @@ struct Pack {
     step: f32,
     /// The networks, in the order in which the bot reads them; `FILE:STEP`
     /// for another step than `--step`, `FILE:STEP:PAIRS` to keep that many pairs
-    /// of units.
+    /// of units, `FILE:STEP:PAIRS:no-cuts` for one trained with `--no-cuts`.
     #[arg(required = true)]
     networks: Vec<String>,
 }
@@ -160,6 +161,12 @@ fn turns(text: &str) -> Result<(u8, u8), String> {
 /// What stands for the cuts with `--no-cuts`, about their mean: `NO_CUTS` of
 /// the bot's `src/net.rs`.
 const NO_CUTS: i16 = 10;
+
+fn hide_cuts(records: &mut [Record]) {
+    for record in records {
+        record.numbers[6..].fill(NO_CUTS);
+    }
+}
 
 fn fit(args: Fit) -> Result<(), String> {
     let clock = Instant::now();
@@ -209,9 +216,7 @@ fn fit(args: Fit) -> Result<(), String> {
     let mut aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
     // Once the teachers, which read them, have seen the positions.
     if args.no_cuts {
-        for record in &mut records {
-            record.numbers[6..].fill(NO_CUTS);
-        }
+        hide_cuts(&mut records);
     }
     if args.later > 0.0 {
         if let Some(aims) = &mut aims {
@@ -252,6 +257,12 @@ fn pack(args: Pack) -> Result<(), String> {
             Some(count) => count.parse().map_err(|_| format!("{name}: bad count"))?,
             None => net.units / 2,
         };
+        let mut some = some.clone();
+        match parts.next() {
+            Some("no-cuts") => hide_cuts(&mut some),
+            None => (),
+            Some(_) => return Err(format!("{name}: only no-cuts follows the pairs")),
+        }
         let rounded = pack::write(&net, step, count, &some, &mut all)?;
         let blur = pack::blur(&net, &rounded, &some);
         println!(
