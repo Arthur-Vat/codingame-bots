@@ -55,3 +55,33 @@ Tried before without gain, they may pay now that a try costs less. 92,918 games 
 | Parts of the formula left out after turn 8: the relief for units that can be killed; the units that are stuck; both, and the walls | none | each of the three | +5.8, +4.3, **+5.5** (± 4.5) |
 
 A fourth plan gave -0.5 ± 3.8 in E226, at v055's speed. The first search of a side finds what the others start from, so more time there serves them all. What the formula says of killable and stuck units and of walls, the networks know after turn 8.
+
+## Networks trained on v055's games foresee better and play worse
+
+The trainings are `games/ice-and-fire/trainer/batches/e227-new.txt` (run 52835689240), on v055's games and those of the bot before it, and short ones made by hand: four from tau2, of 4,000 steps on four parts of the games without teachers, averaged weight by weight (*w*), then four more from that mean (*y*). `ice-and-fire-trainer judge`, new here, compares them on the 1.5 million positions of v055's games that no training learns from:
+
+| Large network | Loss | Own entropy | Calibration error | Ranking | Close positions in the right order |
+|---|---|---|---|---|---|
+| tau2, the bot's | 0.4572 | 0.4477 | 1.31% | 0.8621 | 83.09% |
+| y | 0.4525 | 0.4408 | 1.40% | 0.8652 | 83.46% |
+| **g01**, tau2 trained on for 40,000 steps, two such averaged | **0.4500** | 0.4464 | 0.38% | 0.8665 | 83.53% |
+| g3, from nothing | 0.4503 | 0.4506 | 0.67% | 0.8664 | 83.53% |
+| *The searches' own scores* | *0.5064, rescaled* | | | *0.8717* | *84.78%* |
+
+In games between settings drawn at random (runs 52849877631, 20,266 games, stopped early, and 52853832641, 31,316 games; seeds 4449 and 4450), against the bot's networks:
+
+| Networks | Elo |
+|---|---|
+| w for the large one | -14.8 ± 8.3 |
+| y | -25.9 ± 8.3, then -26.7 ± 7.8 |
+| g01 | -22.6 ± 7.8 |
+| g2, tau1 trained on, packed 4.1 points off instead of 1.5 | **-92.2 ± 8.0** |
+| Small ones trained on in the same ways, three | +2.2 ± 8.4, -6.5 ± 6.8, -7.4 ± 6.7 |
+| *The correction left out* | *-47.7 ± 5.5* |
+
+- **Every measure says better, the games say worse,** by 15 to 27 Elo. As before (E225, E226), but never by so much: no loss on recorded games ranks these networks.
+- **The correction is not the cause.** It was trained beside tau2, so it might have been wrong beside another: without it the new networks lose as much (-26.6 for y, -22.1 for g01).
+- **The trainings are at the end of what they can do.** From tau2 or from nothing, all stop at 0.450. On the games learnt from, g01 is at 0.4490: it learned nothing by heart, so more games of this kind would bring 0.001 at most.
+- **Batch and rate hardly count.** 256 units from nothing, 6 million positions each: 0.4841 with 4,096 positions a step at rate 0.003, 0.4861 at 0.006; 1,024 a step, 0.4833 at 0.0015 and 0.4855 at 0.003; 512 a step at 0.0015, 0.4846. Noise is 8% of a step's gradient at first and 80 to 90% at the end.
+- **What g2 lost says that rounding may cost.** Its error of 4.1 points instead of 1.5 is the main difference from g01, some 70 Elo below. Finer weights for the bot's own networks are played next.
+
