@@ -85,3 +85,24 @@ In games between settings drawn at random (runs 52849877631, 20,266 games, stopp
 - **Batch and rate hardly count.** 256 units from nothing, 6 million positions each: 0.4841 with 4,096 positions a step at rate 0.003, 0.4861 at 0.006; 1,024 a step, 0.4833 at 0.0015 and 0.4855 at 0.003; 512 a step at 0.0015, 0.4846. Noise is 8% of a step's gradient at first and 80 to 90% at the end.
 - **What g2 lost says that rounding may cost.** It lost some 70 Elo more than g01, was 4.1 points off once packed instead of 2.0, and comes from tau1, which played 10 below tau2 in E225. Finer weights for the bot's own networks are played next.
 
+
+## Five plans, and finer weights that bring nothing
+
+Run 52857836593 (branch `claude/ice-and-fire-e227-study`, seed 4451): 82,543 games between settings drawn at random, equal time, each over the first value.
+
+| Setting | Values | Elo |
+|---|---|---|
+| Plans that the short games compare | 4, 5 | **+4.7 ± 3.4** |
+| Up to 12 plans while the time left gives each search 2.2 ms | no, yes | -0.5 ± 3.3 |
+| The formula after turn 8 without the relief, the stuck units and the walls | no, yes | +3.0 ± 3.4 |
+| Time of the first search of a round, % of an even share | 100, 250 | -0.3 ± 3.4 |
+| Large network rounded to finer steps than 0.003 | bot's, two finer | -1.3, -2.6 (± 4.1) |
+| Small network rounded to finer steps than 0.002 | bot's, two finer | +2.5, +1.1 (± 4.8) |
+| The small network trained on, for 40,000 steps | bot's, g5z | **-10.3 ± 4.8** |
+| The correction trained again on v055's games, beside the bot's networks (run 52835692867) | bot's, two trainings | **-6.5, -14.2** (± 4.1) |
+
+- **Rounding is not what holds the networks back**, so g2's loss came from its training, not from its packing.
+- **Every training on v055's games has now lost,** the correction's too. The bot keeps its networks.
+- **In the bot:** five plans, half as much again for the opponent's first answer, and the three parts left out of the formula after turn 8: 95,742 characters. Run 52865065790 plays it against v055, speed included.
+
+**Next** (run 52864794868, seed 4452): 5, 6 or 8 plans; the best 2, 3 or 4 alone played on once the opponent has answered; a plan dropped 3 or 4 points below the best instead of 6; 40% of the turn for these games.
