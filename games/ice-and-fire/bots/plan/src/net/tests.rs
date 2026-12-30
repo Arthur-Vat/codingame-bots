@@ -39,7 +39,8 @@ fn largest<const H: usize, const V: usize, const D: usize>(net: &Net<H, V, D>) -
         assert!(two.sum::<i64>() * 128 * (V as i64) < i64::from(i32::MAX));
     }
     let dense = net.dense.iter().flatten().flatten().flatten();
-    let weights = net.cells.iter().flat_map(|row| &row.0).chain(dense);
+    let cells = net.cells.iter().flat_map(|row| row.0.as_flattened());
+    let weights = cells.flat_map(|half| &half.0).chain(dense);
     weights.map(|w| w.unsigned_abs()).max().unwrap()
 }
 
@@ -54,6 +55,54 @@ fn the_weights_are_read_to_the_last_byte() {
     for largest in nets.iter().map(largest).chain([largest(&wide)]) {
         assert!(largest < i16::MAX as u16 / 2, "{largest}");
     }
+}
+
+/// The cells of `state` that are not as in `cells`, which become its cells.
+pub(super) fn changes(cells: &mut Cells, state: &State, reaches: [Bits; 2]) -> Vec<Change> {
+    let (digits, mut changes) = (cells::digits(state, reaches), Vec::new());
+    NET.with(|(_, nets)| {
+        cells.follow((state, &digits), (&nets[0], &mut Rows::new()), &mut changes)
+    });
+    changes
+}
+
+/// The bitboards that the networks read, by what they read of each cell.
+fn planes(state: &State, reaches: [Bits; 2]) -> [Bits; PLANES] {
+    let mut planes = [Bits::EMPTY; PLANES];
+    for (cell, [_, kind], _) in changes(&mut Cells::NONE.clone(), state, reaches) {
+        for plane in cells::on(kind) {
+            assert!(!planes[plane].test(cell));
+            planes[plane].set(cell);
+        }
+    }
+    planes
+}
+
+/// What a network says of the positions of `states`, each told by its margins and
+/// reaches, from what it kept of the one before or, when `fresh`, from nothing.
+fn outputs<const H: usize, const V: usize, const D: usize>(
+    net: &Net<H, V, D>,
+    states: &[(State, [i64; 2], [Bits; 2])],
+    fresh: bool,
+) -> Vec<f32> {
+    // One for each side to act, as in `LASTS`.
+    let mut lasts = [(Cells::NONE, Last::NONE), (Cells::NONE, Last::NONE)];
+    let (mut rows, mut changes) = (Rows::new(), Vec::new());
+    let mut output = |(state, margins, reaches): &(State, [i64; 2], [Bits; 2])| {
+        let me = state.to_act();
+        if fresh {
+            lasts[me] = (Cells::NONE, Last::NONE);
+        }
+        let (cells, last) = &mut lasts[me];
+        let digits = cells::digits(state, *reaches);
+        if cells.follow((state, &digits), (net, &mut rows), &mut changes) {
+            *last = Last::NONE;
+        }
+        let numbers = globals(state, *margins, *reaches);
+        let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
+        net.output(last, (&rows, &changes), &numbers, at)
+    };
+    states.iter().map(&mut output).collect()
 }
 
 /// The positions of four games of the greedy turns, some commands left out.
@@ -117,8 +166,16 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
             let others = last
                 .others
                 .iter()
-                .flat_map(|last| last.sums.as_flattened().as_flattened());
-            let sums = others.chain(last.wide.sums.as_flattened().as_flattened());
+                .flat_map(|last| last.sums.0.as_flattened())
+                .flat_map(|half| &half.0);
+            let sums = others.chain(
+                last.wide
+                    .sums
+                    .0
+                    .as_flattened()
+                    .iter()
+                    .flat_map(|half| &half.0),
+            );
             largest = largest.max(sums.map(|sum| sum.unsigned_abs()).max().unwrap());
         });
     }
@@ -151,7 +208,7 @@ fn a_score_out_of_its_bounds_may_be_one_networks() {
             alone += usize::from(value != whole);
             // Nothing was asked before: the margin of a first guess, which
             // follows the turn since E225, 20 points at every turn before.
-            let blank = [Bits::EMPTY; PLANES];
+            let blank = Cells::NONE.digits;
             let (_, sure) = trust(&Lasts::NONE, &blank, 0, state.game_turn() as f32);
             assert!(sure >= 11);
             let (low, high) = (low.saturating_sub(sure), high.saturating_add(sure));
@@ -167,10 +224,11 @@ fn a_score_out_of_its_bounds_may_be_one_networks() {
 #[test]
 fn a_guess_is_trusted_by_what_changed() {
     let mut last = Lasts::NONE;
-    let changed = |cells: usize| {
-        let mut planes = [Bits::EMPTY; PLANES];
-        (Bits::ALL.iter().take(cells)).for_each(|cell| planes[1].set(cell));
-        planes
+    let changed = |count: usize| {
+        let mut digits = Cells::NONE.digits;
+        // Active cells of the other side.
+        digits[0][cells::order(5)] = (1 << count) - 1;
+        digits
     };
     // No gap: the turn alone.
     assert_eq!(trust(&last, &changed(0), 0, 4.0), (0.0, 18));
@@ -321,22 +379,16 @@ fn the_training_reads_what_the_network_reads() {
 /// network which saw nothing before finds, and so is the output.
 #[test]
 fn the_sums_kept_are_those_of_a_first_look() {
-    NET.with(|(net, _)| {
-        let mut lasts = [Last::NONE; 2];
-        let mut changes = [[(0, 0); PLANES * CELLS]; 2];
-        for state in games() {
-            let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
-            let me = state.to_act();
+    let states: Vec<_> = (games().into_iter())
+        .map(|state| {
             let (margins, reaches) = margins_and_reaches(&state);
-            let planes = recoded(planes(&state, reaches));
-            let numbers = globals(&state, margins, reaches);
-            let seen = (&planes, &numbers);
-            let kept = net.output(&mut lasts[me], &mut changes, seen, (me, at));
-            let mut fresh = Last::NONE;
-            assert_eq!(net.output(&mut fresh, &mut changes, seen, (me, at)), kept);
-            assert_eq!(fresh.sums, lasts[me].sums);
-            assert_eq!(fresh.given, lasts[me].given);
-        }
+            (state, margins, reaches)
+        })
+        .collect();
+    NET.with(|(wide, nets)| {
+        assert_eq!(outputs(wide, &states, false), outputs(wide, &states, true));
+        let net = &nets[0];
+        assert_eq!(outputs(net, &states, false), outputs(net, &states, true));
     });
 }
 
@@ -345,7 +397,8 @@ fn the_sums_kept_are_those_of_a_first_look() {
 /// differs by once `H` pairs are packed.
 #[cfg(feature = "analysis")]
 fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (f32, f32) {
-    use ice_and_fire_trainer::{net, net::Weights, pack, record::Record};
+    use ice_and_fire_trainer::record::{Known, Record};
+    use ice_and_fire_trainer::{net, net::Weights, pack};
     let states = games();
     let known: Vec<_> = states.iter().map(known::known).collect();
     let records: Vec<_> = states
@@ -361,25 +414,14 @@ fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (
     let random = Weights::random(units, seed, kind);
     let rounded = pack::write(&random, 0.0025, H, &records, &mut writer).unwrap();
     let net: Net<H, V, DENSE> = Net::new(&mut Reader::new(&writer.finish()));
-    // One for each side to act, as in `LASTS`.
-    let mut lasts = [Last::NONE; 2];
-    let mut changes = [[(0, 0); PLANES * CELLS]; 2];
+    let told_of = |(state, known): (&State, &Known)| (state.clone(), known.margins, known.reaches);
+    let seen: Vec<_> = states.iter().zip(&known).map(told_of).collect();
+    let outputs = outputs(&net, &seen, false);
     let (mut told, mut off, mut spread) = (0, 0.0, 0.0);
-    for ((state, known), record) in states.iter().zip(&known).zip(&records) {
+    for (record, output) in records.iter().zip(outputs) {
         if record.decided() {
             continue;
         }
-        let seen = (
-            &recoded(planes(state, known.reaches)),
-            &globals(state, known.margins, known.reaches),
-        );
-        let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
-        let output = net.output(
-            &mut lasts[state.to_act()],
-            &mut changes,
-            seen,
-            (state.to_act(), at),
-        );
         let expected = rounded.output(record);
         off += (output - expected).powi(2);
         spread += expected.powi(2);

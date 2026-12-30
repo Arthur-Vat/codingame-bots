@@ -1,16 +1,17 @@
 use super::*;
-use crate::net::tests::games;
-use crate::net::{globals, margins_and_reaches};
+use crate::net::tests::{changes, games};
+use crate::net::{globals, margins_and_reaches, Cells};
 
 #[test]
 fn the_sums_stay_far_from_the_ends_of_16_bits() {
     let near = Near::new();
-    let mut seen = [Seen::NONE, Seen::NONE];
+    let mut seen = [(Cells::NONE, Seen::NONE), (Cells::NONE, Seen::NONE)];
     let mut largest = 0;
     for state in games() {
         let (margins, reaches) = margins_and_reaches(&state);
-        let seen = &mut seen[state.to_act()];
-        near.output(seen, &state, reaches, &globals(&state, margins, reaches));
+        let (cells, seen) = &mut seen[state.to_act()];
+        let changes = changes(cells, &state, reaches);
+        near.output(seen, &state, &changes, &globals(&state, margins, reaches));
         let units = seen.units.iter().flat_map(|row| row.0);
         let sums = seen.sums.iter().flatten().copied();
         largest = largest.max(units.chain(sums).map(i16::unsigned_abs).max().unwrap());

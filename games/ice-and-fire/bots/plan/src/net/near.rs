@@ -11,14 +11,14 @@ use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 
 use weights::{HEAD, SCALES, UNITS, WEIGHTS};
 
+use super::cells::Change;
+
 /// The bitboards it reads.
 const PLANES: usize = 20;
 /// The numbers.
 const NUMBERS: usize = 10;
 /// The land of the side to act, the other's, the free cells.
 const AREAS: usize = 3;
-/// The binary digits of a cell's [`kind`](on).
-const DIGITS: usize = 8;
 /// What 1 is in a unit's sum.
 const ONE: f32 = 256.0;
 /// What the areas' sums are divided by for the second layer.
@@ -50,8 +50,8 @@ pub struct Near {
 #[derive(Clone)]
 pub struct Seen {
     valid: Bits,
-    digits: [Bits; DIGITS],
-    kinds: [u8; CELLS],
+    /// The place in the sums of each cell's land.
+    areas: [u8; CELLS],
     units: Vec<Row>,
     /// The map's cells around each, itself too, with their places in the kernel.
     around: Vec<Vec<(u8, u8)>>,
@@ -62,8 +62,7 @@ pub struct Seen {
 impl Seen {
     pub const NONE: Seen = Seen {
         valid: Bits::EMPTY,
-        digits: [Bits::EMPTY; DIGITS],
-        kinds: [0; CELLS],
+        areas: [AREAS as u8; CELLS],
         units: Vec::new(),
         around: Vec::new(),
         sums: [[0; UNITS]; AREAS + 1],
@@ -75,16 +74,17 @@ impl Seen {
 /// the units of each level, the towers, the mines, and what each can take.
 const FIXED: [usize; 4] = [0, 1, 18, 19];
 
-/// The bitboards that a cell of this kind is on. A kind is what each side can
-/// take, the land and the occupant ([`digits`]).
+/// The bitboards that a cell of this kind is on: the first digits of the
+/// networks' ([`super::cells::digits`]), what each side can take, the land and the
+/// occupant.
 fn on(kind: usize) -> Vec<usize> {
     let (reach, land, occupant) = (kind / 64, kind / 8 % 8, kind % 8);
     let mut planes = match land {
-        0 => vec![],
         1 => vec![2],
         2 => vec![2, 4],
         3 => vec![3],
-        _ => vec![3, 5],
+        4 => vec![3, 5],
+        _ => vec![],
     };
     if occupant > 0 && land > 0 {
         let theirs = usize::from(land > 2);
@@ -97,29 +97,6 @@ fn on(kind: usize) -> Vec<usize> {
     planes.extend((reach & 1 != 0).then_some(16));
     planes.extend((reach & 2 != 0).then_some(17));
     planes
-}
-
-/// The binary digits of the cells' kinds, lowest first: the occupant (a unit's
-/// level, 4 for a tower, 5 for a mine), the land (0 for a free cell, 1 for the
-/// side to act's, 2 where it is active, 3 and 4 for the other's), then whether
-/// each side can take the cell.
-fn digits(state: &State, [rx, ry]: [Bits; 2]) -> [Bits; DIGITS] {
-    let x = state.to_act();
-    let (ox, oy) = (state.owned(x), state.owned(1 - x));
-    let (ax, ay) = (state.active(x), state.active(1 - x));
-    let [one, two, three] = [1, 2, 3].map(|level| state.units_of_level(level));
-    let (towers, mines) = (state.towers(), state.mines());
-    let cut = oy.and_not(ay);
-    [
-        one | three | mines,
-        two | three,
-        towers | mines,
-        ox.and_not(ax) | cut,
-        ax | cut,
-        ay,
-        rx,
-        ry,
-    ]
 }
 
 /// The place in the sums of the land of a cell of this kind.
@@ -221,13 +198,14 @@ impl Near {
         }
     }
 
-    /// The correction, in the unit of the networks' outputs. `numbers` are
+    /// The correction, in the unit of the networks' outputs, once `changes` made
+    /// `seen` the cells of `state`. `numbers` are
     /// those of the wide network ([`super::globals`]).
     pub fn output(
         &self,
         seen: &mut Seen,
         state: &State,
-        reaches: [Bits; 2],
+        changes: &[Change],
         numbers: &[i64; super::GLOBALS],
     ) -> f32 {
         let me = state.to_act();
@@ -269,35 +247,25 @@ impl Near {
                     }
                 }
             }
-            // Every cell is free at first.
-            for cell in valid.iter() {
-                let units = coarse(&seen.units[cell]);
-                for (sum, unit) in seen.sums[2].iter_mut().zip(&units) {
-                    *sum += *unit;
-                }
-            }
         }
-        let new = digits(state, reaches);
-        let old = std::mem::replace(&mut seen.digits, new);
-        let changed = (old.iter().zip(&new)).fold(Bits::EMPTY, |all, (old, new)| {
-            all | old.and_not(*new) | new.and_not(*old)
-        });
+        // Those of whose kind this reads what changed.
+        let read = |(_, [old, new], _): &&Change| (old ^ new) % 256 != 0;
+        let changes = || changes.iter().filter(read);
+        let changed = changes().fold(Bits::EMPTY, |all, (cell, ..)| all | Bits::cell(*cell));
         let rows = changed | changed.shift_up() | changed.shift_down();
         let touched = (rows | rows.shift_left() | rows.shift_right()) & valid;
         let mut sums = seen.sums;
         for cell in touched.iter() {
             let units = coarse(&seen.units[cell]);
-            let area = AREA[usize::from(seen.kinds[cell]) / 8 % 8];
+            let area = seen.areas[cell];
             for (sum, unit) in sums[usize::from(area)].iter_mut().zip(&units) {
                 *sum = sum.wrapping_sub(*unit);
             }
         }
-        for cell in changed.iter() {
-            let kind = (new.iter().enumerate()).fold(0, |kind, (digit, cells)| {
-                kind | usize::from(cells.test(cell)) << digit
-            });
-            let old = std::mem::replace(&mut seen.kinds[cell], kind as u8);
-            let (gone, come) = (&self.kinds[usize::from(old)], &self.kinds[kind]);
+        for &(cell, kinds, _) in changes() {
+            let [old, new] = kinds.map(|kind| usize::from(kind % 256));
+            seen.areas[cell] = AREA[new / 8 % 8];
+            let (gone, come) = (&self.kinds[old], &self.kinds[new]);
             for &(to, k) in &seen.around[cell] {
                 let (gone, come) = (&gone[usize::from(k)].0, &come[usize::from(k)].0);
                 let row = &mut seen.units[usize::from(to)].0;
@@ -310,7 +278,7 @@ impl Near {
         }
         for cell in touched.iter() {
             let units = coarse(&seen.units[cell]);
-            let area = AREA[usize::from(seen.kinds[cell]) / 8 % 8];
+            let area = seen.areas[cell];
             for (sum, unit) in sums[usize::from(area)].iter_mut().zip(&units) {
                 *sum = sum.wrapping_add(*unit);
             }

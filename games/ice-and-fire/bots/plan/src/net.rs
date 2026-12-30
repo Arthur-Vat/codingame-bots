@@ -17,6 +17,7 @@
 #[allow(clippy::invisible_characters)]
 mod weights;
 
+mod cells;
 mod near;
 
 #[cfg(feature = "analysis")]
@@ -29,6 +30,8 @@ use ice_and_fire_engine::state::MAX_TURNS;
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
+
+use cells::{Cells, Change, Digits, Rows};
 
 use crate::eval::{
     eval_beside, eval_words, exposed_cut, movers_from, KEY_WORDS, MARGIN_MOVER_LEVEL,
@@ -60,26 +63,6 @@ const VIEWS: [usize; 2] = [2, 1];
 const EXCHANGED: [usize; PLANES] = [
     0, 3, 4, 1, 2, 8, 9, 10, 5, 6, 7, 12, 11, 14, 13, 15, 17, 16, 19, 18, 21, 20, 23, 22, 25, 24,
     27, 26, 29, 28, 31, 30, 34, 35, 32, 33, 36, 38, 37, 42, 43, 44, 39, 40, 41, 46, 45, 48, 47, 50, 49,
-];
-/// Bitboards that hold another or lie in it, rewritten in turn so that fewer
-/// cells change from one plan to the next (31.9 a score instead of 38.6): the
-/// first without the second or, when true, what the second holds beside the
-/// first. The weights follow ([`Net::new`]), so the sums stay the same.
-const RECODED: [(usize, usize, bool); 14] = [
-    (5, 22, false),
-    (8, 23, false),
-    (18, 0, true),
-    (19, 0, true),
-    (16, 1, true),
-    (17, 3, true),
-    (16, 5, false),
-    (17, 8, false),
-    (32, 30, false),
-    (34, 31, false),
-    (1, 39, false),
-    (3, 42, false),
-    (40, 1, true),
-    (43, 3, true),
 ];
 /// The pairs of the second layer, whose twins have the same weights with the
 /// first layer's twins swapped.
@@ -122,9 +105,8 @@ struct Row<const H: usize>([i16; H]);
 /// The weights, decoded, of a network with `H` pairs of units in its first
 /// layer, which sees positions from `V` sides.
 struct Net<const H: usize, const V: usize, const D: usize> {
-    /// The first layer's, for each bitboard and cell: a table of 1.3 MB with
-    /// 88 pairs and 3.8 MB with 256, whose reads are a good part of a score's time.
-    cells: Vec<Row<H>>,
+    /// The first layer's, for each bitboard and cell.
+    cells: Vec<cells::Row<H, V>>,
     /// The first layer's for each value of each number, from -[`MOST`].
     numbers: Vec<Row<H>>,
     /// What 1 is in each unit's sum.
@@ -262,7 +244,7 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
         let sums = |weights: &[f32], k: usize| -> [f32; D] {
             std::array::from_fn(|i| weights[k * DENSE + kept[i]])
         };
-        let mut cells: Vec<Row<H>> = (0..PLANES * CELLS)
+        let cells: Vec<Row<H>> = (0..PLANES * CELLS)
             .map(|i| {
                 let (plane, at) = (i / CELLS, i % CELLS);
                 Row(std::array::from_fn(|unit| {
@@ -273,19 +255,16 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
                 }))
             })
             .collect();
-        for (plane, other, rest) in RECODED {
-            for cell in 0..CELLS {
-                let Row(row) = cells[plane * CELLS + cell];
-                for (sum, weight) in cells[other * CELLS + cell].0.iter_mut().zip(row) {
-                    *sum += weight;
-                }
-                if rest {
-                    cells[plane * CELLS + cell].0 = row.map(|weight| -weight);
-                }
-            }
-        }
+        // The twins see the mirror image, the other side the map from its corner.
+        let cells = (0..PLANES * CELLS).map(|i| {
+            let (plane, cell) = (i / CELLS, i % CELLS);
+            cells::Row(std::array::from_fn(|view| {
+                let (plane, cell) = [(plane, cell), (EXCHANGED[plane], CELLS - 1 - cell)][view];
+                [cell, mirror(cell)].map(|cell| cells::Half(cells[plane * CELLS + cell].0))
+            }))
+        });
         Net {
-            cells,
+            cells: cells.collect(),
             numbers: (0..GLOBALS as i64 * (2 * MOST + 1))
                 .map(|i| {
                     let (k, value) = ((i / (2 * MOST + 1)) as usize, i % (2 * MOST + 1) - MOST);
@@ -327,9 +306,8 @@ fn packed() -> Reader {
 /// The first layer's sums of a position that a network saw before.
 #[derive(Clone)]
 struct Last<const H: usize, const V: usize> {
-    planes: [Bits; PLANES],
     /// The units', then their twins', from each side.
-    sums: [[[i16; H]; 2]; V],
+    sums: cells::Row<H, V>,
     /// The numbers and what they add to the units, from each side.
     numbers: [[i64; GLOBALS]; V],
     given: [[i16; H]; V],
@@ -337,8 +315,7 @@ struct Last<const H: usize, const V: usize> {
 
 impl<const H: usize, const V: usize> Last<H, V> {
     const NONE: Last<H, V> = Last {
-        planes: [Bits::EMPTY; PLANES],
-        sums: [[[0; H]; 2]; V],
+        sums: cells::Row([[cells::Half([0; H]); 2]; V]),
         numbers: [[0; GLOBALS]; V],
         given: [[0; H]; V],
     };
@@ -347,6 +324,9 @@ impl<const H: usize, const V: usize> Last<H, V> {
 /// The same for each network.
 #[derive(Clone)]
 struct Lasts {
+    /// The cells as the wide network and the correction saw them last, then as
+    /// each other network did.
+    cells: [Cells; NETS + 1],
     wide: Last<WIDE, { VIEWS[0] }>,
     others: [Last<HIDDEN, { VIEWS[1] }>; NETS],
     near: near::Seen,
@@ -358,6 +338,7 @@ struct Lasts {
 
 impl Lasts {
     const NONE: Lasts = Lasts {
+        cells: [Cells::NONE; NETS + 1],
         wide: Last::NONE,
         others: [Last::NONE; NETS],
         near: near::Seen::NONE,
@@ -365,9 +346,13 @@ impl Lasts {
     };
 }
 
-/// The bitboards and cells of those that left one, then of those that joined
-/// one, at the front.
-type Changes = [[(u8, u8); PLANES * CELLS]; 2];
+/// What the networks share from one position to the next: the rows of the wide
+/// one, then of the others, then the cells that changed.
+struct Shared {
+    wide: Rows<WIDE, { VIEWS[0] }>,
+    others: [Rows<HIDDEN, { VIEWS[1] }>; NETS],
+    changes: Vec<Change>,
+}
 
 /// The slots of [`LASTS`] for each side to act: one a reply of the memory
 /// (`MEMORY_CAP`), whose leaves differ by our plan's changes alone, and the
@@ -417,7 +402,11 @@ thread_local! {
     };
     static NEAR: near::Near = near::Near::new();
     static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);
-    static CHANGES: RefCell<Changes> = const { RefCell::new([[(0, 0); PLANES * CELLS]; 2]) };
+    static SHARED: RefCell<Shared> = RefCell::new(Shared {
+        wide: Rows::new(),
+        others: std::array::from_fn(|_| Rows::new()),
+        changes: Vec::new(),
+    });
     static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
     /// Scores by the [`mark`] of the position, one entry a slot, and whether
     /// all the networks were asked.
@@ -472,70 +461,6 @@ pub fn mark(key: &[u64; KEY_WORDS]) -> u64 {
     }
     let sum = (sum ^ (sum >> 31)).wrapping_mul(STEP);
     sum ^ (sum >> 29)
-}
-
-/// The cells with at least 1, 2, 3 and 4 neighbours in `set`.
-fn counts(set: Bits) -> [Bits; 4] {
-    let (n, s) = (set.shift_up(), set.shift_down());
-    let (e, w) = (set.shift_left(), set.shift_right());
-    let (a, b) = (n | s, n & s);
-    let (c, d) = (e | w, e & w);
-    [a | c, b | d | (a & c), (b & c) | (a & d), b & d]
-}
-
-/// The bitboards the network reads, x being the side to act and y the other,
-/// from the cells each can take (x's first).
-#[rustfmt::skip]
-fn planes(state: &State, [rx, ry]: [Bits; 2]) -> [Bits; PLANES] {
-    let x = state.to_act();
-    let y = 1 - x;
-    let (valid, spots) = (state.map().valid, state.map().spots);
-    let (ox, oy, ax, ay) = (state.owned(x), state.owned(y), state.active(x), state.active(y));
-    let free = valid.and_not(ox | oy);
-    let level = |units: Bits, level: u8| units & state.units_of_level(level);
-    let (ux, uy) = (state.units(x) & ax, state.units(y) & ay);
-    let [x1, x2, x3] = [level(ux, 1), level(ux, 2), level(ux, 3)];
-    let [y1, y2, y3] = [level(uy, 1), level(uy, 2), level(uy, 3)];
-    let (sx, sy) = (x2 | x3, y2 | y3);
-    let (towers, mines) = (state.towers(), state.mines());
-    let (tx, ty, mx, my) = (towers & ax, towers & ay, mines & ox, mines & oy);
-    let (gx, gy) = (ax & (tx | tx.neighbours()), ay & (ty | ty.neighbours()));
-    // Neighbours owned by each side, then active ones.
-    let (nx, ny, jx, jy) = (counts(ox), counts(oy), counts(ax), counts(ay));
-    // The cells next to one that x, or y, does not own.
-    let (wx, wy) = (valid.and_not(ox).neighbours(), valid.and_not(oy).neighbours());
-    [
-        // The land.
-        free, ax, ox.and_not(ax), ay, oy.and_not(ay),
-        // The units and the buildings.
-        x1, x2, x3, y1, y2, y3, tx, ty, mx, my, spots.and_not(mines),
-        // What can be taken next turn.
-        ry & ax, rx & ay, rx & free, ry & free,
-        ry & sx, rx & sy, ry & x1, rx & y1, ry & tx, rx & ty, ry & mx, rx & my,
-        // What the towers guard, and at the front.
-        gx, gy, gx & ny[0], gy & nx[0],
-        // The fronts and the free cells next to them.
-        ax & ny[0], ax & ny[1], ay & nx[0], ay & nx[1],
-        free & nx[0] & ny[0], (free & nx[0]).and_not(ny[0]), (free & ny[0]).and_not(nx[0]),
-        // The tips of the land, its thin parts and its inside.
-        ax.and_not(jx[1]), (ax & jx[1]).and_not(jx[2]), ax & jx[3],
-        ay.and_not(jy[1]), (ay & jy[1]).and_not(jy[2]), ay & jy[3],
-        // The units with nothing to take next to them, and side by side.
-        x1.and_not(wx), y1.and_not(wy),
-        x1 & state.units(x).neighbours(), y1 & state.units(y).neighbours(),
-        sx.and_not(wx), sy.and_not(wy),
-    ]
-}
-
-/// The bitboards of [`planes`] as the first layer sums them ([`RECODED`]).
-fn recoded(mut planes: [Bits; PLANES]) -> [Bits; PLANES] {
-    for (plane, other, rest) in RECODED {
-        let (one, two) = (planes[plane], planes[other]);
-        let (large, small) = if rest { (two, one) } else { (one, two) };
-        debug_assert!(small.and_not(large).is_empty());
-        planes[plane] = large.and_not(small);
-    }
-    planes
 }
 
 /// The numbers the network reads: both sides' gold and income, the turn, the
@@ -596,39 +521,33 @@ fn dot<const H: usize>(a: &[[i16; H]; 2], b: &[[i16; H]; 2]) -> i32 {
 }
 
 impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
-    /// The network's output for the bitboards `new` and the numbers
-    /// `numbers`, from the position `last`, which becomes this one. `at` is
-    /// the place of the turn in the bias.
+    /// What a cell of this kind adds to the units, then to their twins, from each
+    /// side.
+    fn row(&self, cell: usize, kind: u16) -> cells::Row<H, V> {
+        let mut row = Last::<H, V>::NONE.sums;
+        for plane in cells::on(kind) {
+            let weights = self.cells[plane * CELLS + cell].0.as_flattened();
+            for (sums, weights) in row.0.as_flattened_mut().iter_mut().zip(weights) {
+                for (sum, weight) in sums.0.iter_mut().zip(&weights.0) {
+                    *sum += weight;
+                }
+            }
+        }
+        row
+    }
+
+    /// The network's output for the numbers `numbers` and the position that the
+    /// cells in `changes`, whose rows are in `rows`, make of `last`, which becomes
+    /// this one. `at` is the place of the turn in the bias.
     fn output(
         &self,
         last: &mut Last<H, V>,
-        changes: &mut Changes,
-        (new, numbers): (&[Bits; PLANES], &[i64; GLOBALS]),
-        (me, at): (usize, f32),
+        (rows, changes): (&Rows<H, V>, &[Change]),
+        numbers: &[i64; GLOBALS],
+        at: f32,
     ) -> f32 {
-        let mut counts = [0; 2];
-        for (plane, (old, new)) in last.planes.iter_mut().zip(new).enumerate() {
-            for (limb, (old, new)) in old.words().into_iter().zip(new.words()).enumerate() {
-                let mut word = old ^ new;
-                while word != 0 {
-                    let bit = word.trailing_zeros() as usize;
-                    let joins = (new >> bit & 1) as usize;
-                    changes[joins][counts[joins]] = (plane as u8, (limb * 48 + bit) as u8);
-                    counts[joins] += 1;
-                    word &= word - 1;
-                }
-            }
-            *old = *new;
-        }
-        let [gone, come] = [0, 1].map(|joins| &changes[joins][..counts[joins]]);
         let mut values = [[[0; H]; 2]; V];
         for (view, values) in values.iter_mut().enumerate() {
-            // Seat 1 sees the map from the other corner.
-            let turned = if (me == 1) != (view == 1) {
-                CELLS - 1
-            } else {
-                0
-            };
             let mut numbers = *numbers;
             if view == 1 {
                 for (ours, theirs) in [(0, 1), (2, 3), (7, 8), (9, 10)] {
@@ -650,26 +569,15 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
             (last.numbers[view], last.given[view]) = (numbers, given);
             // The units, then their twins.
             for (side, values) in values.iter_mut().enumerate() {
-                let row = |(plane, cell): (u8, u8)| {
-                    let plane = usize::from(plane);
-                    let plane = if view == 1 { EXCHANGED[plane] } else { plane };
-                    let cell = turned.abs_diff(usize::from(cell));
-                    let cell = if side == 1 { mirror(cell) } else { cell };
-                    &self.cells[plane * CELLS + cell].0
-                };
                 // A copy that the compiler keeps in registers.
-                let mut sums = last.sums[view][side];
-                for change in come {
-                    for (sum, weight) in sums.iter_mut().zip(row(*change)) {
-                        *sum = sum.wrapping_add(*weight);
+                let mut sums = last.sums.0[view][side].0;
+                for (_, _, places) in changes {
+                    let [old, new] = places.map(|at| rows.rows[at as usize].0[view][side]);
+                    for ((sum, old), new) in sums.iter_mut().zip(&old.0).zip(&new.0) {
+                        *sum = sum.wrapping_sub(*old).wrapping_add(*new);
                     }
                 }
-                for change in gone {
-                    for (sum, weight) in sums.iter_mut().zip(row(*change)) {
-                        *sum = sum.wrapping_sub(*weight);
-                    }
-                }
-                last.sums[view][side] = sums;
+                last.sums.0[view][side].0 = sums;
                 for (((unit, sum), given), one) in
                     values.iter_mut().zip(&sums).zip(&given).zip(&self.ones)
                 {
@@ -772,57 +680,59 @@ fn points(
     enough: impl Fn(i64, i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
-    let seen = (
-        &recoded(planes(state, reaches)),
-        &first_globals(state, margins),
-    );
+    let digits = cells::digits(state, reaches);
+    let numbers = first_globals(state, margins);
     // The bias goes from one entry to the next every two turns from 4 on.
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
     let points = |output: f32| (output * POINTS) as i64;
-    let ask = |lasts: &RefCell<Vec<Lasts>>, changes: &RefCell<Changes>| {
+    let ask = |lasts: &RefCell<Vec<Lasts>>, shared: &RefCell<Shared>| {
         let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
-        let changes = &mut *changes.borrow_mut();
+        let shared = &mut *shared.borrow_mut();
+        let changes = &mut shared.changes;
         NET.with(|(wide, nets)| {
             let mut sum = 0.0;
             // The mean of the networks asked so far, after each.
             let mut means = [0.0; NETS];
             for (index, net) in nets.iter().enumerate() {
-                sum += net.output(&mut last.others[index], changes, seen, (me, at));
+                let rows = &mut shared.others[index];
+                if last.cells[index + 1].follow((state, &digits), (net, rows), changes) {
+                    last.others[index] = Last::NONE;
+                }
+                sum += net.output(&mut last.others[index], (rows, changes), &numbers, at);
                 means[index] = sum / (index + 1) as f32;
-                let (share, sure) = trust(last, seen.0, index, state.game_turn() as f32);
+                let (share, sure) = trust(last, &digits, index, state.game_turn() as f32);
                 let guess = points(means[index] + last.gaps[index] * share);
                 if enough(guess, sure) {
                     return (guess, false);
                 }
             }
-            let seen = (seen.0, &globals(state, margins, reaches));
-            sum += BESIDE * wide.output(&mut last.wide, changes, seen, (me, at));
-            let near = NEAR.with(|net| net.output(&mut last.near, state, reaches, seen.1));
+            let numbers = globals(state, margins, reaches);
+            let rows = &mut shared.wide;
+            if last.cells[0].follow((state, &digits), (wide, rows), changes) {
+                last.wide = Last::NONE;
+            }
+            sum += BESIDE * wide.output(&mut last.wide, (rows, changes), &numbers, at);
+            let near = NEAR.with(|net| net.output(&mut last.near, state, changes, &numbers));
             let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
             let mean = sum / (NETS as f32 + BESIDE) + CORRECTS[phase.count()] * near;
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)
         })
     };
-    LASTS.with(|lasts| CHANGES.with(|changes| ask(lasts, changes)))
+    LASTS.with(|lasts| SHARED.with(|shared| ask(lasts, shared)))
 }
 
-/// How much of the gap kept for the network `index` still holds at the
-/// bitboards `new`, and the points by which its guess must be out of the
-/// bounds to stand for the score. Both follow from the cells that changed
+/// How much of the gap kept for the network `index` still holds for the cells of
+/// `new`, and the points by which its guess must be out of the bounds to stand
+/// for the score. Both follow from the cells that changed
 /// hands since all the networks were asked, and from the turn: 95 guesses in a
 /// hundred are within 18 points when none did, and within 76 when more than 20
 /// did, which no fixed margin tells apart (E225).
-fn trust(last: &Lasts, new: &[Bits; PLANES], index: usize, turn: f32) -> (f32, i64) {
+fn trust(last: &Lasts, new: &Digits, index: usize, turn: f32) -> (f32, i64) {
     if last.gaps[index] == 0.0 {
         return (0.0, (UNSURE * (5.0 + 0.55 * turn)) as i64);
     }
-    // The active cells of both sides.
-    let changed = [1, 3].map(|plane| {
-        let (old, new) = (last.wide.planes[plane], new[plane]);
-        old.and_not(new) | new.and_not(old)
-    });
-    let cells = (changed[0] | changed[1]).count() as f32;
+    let cells = cells::moved(&last.cells[0].digits, new) as f32;
     let sure = UNSURE * (2.0 + 0.2 * turn * cells.sqrt());
     (1.0 / (1.0 + cells / 10.0), sure as i64)
 }
