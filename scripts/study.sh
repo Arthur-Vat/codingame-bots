@@ -295,6 +295,11 @@ fit_line() {
 # where its collect job committed it.
 fetch_net() { # fetch_net NET FILE
   local run="${1%/*}" shard="${1#*/}" ref
+  # Scratch (E227): `here/NAME`, a network in the commit itself.
+  if [[ $run == here ]]; then
+    git show "$sha:games/ice-and-fire/trainer/conv/nets/$shard.net" >"$2"
+    return 0
+  fi
   for ref in "refs/remotes/origin/claude/study/$run" "refs/heads/claude/study/$run"; do
     if git cat-file -e "$ref:study/$run/fit-$shard.net" 2>/dev/null; then
       git show "$ref:study/$run/fit-$shard.net" >"$2"
