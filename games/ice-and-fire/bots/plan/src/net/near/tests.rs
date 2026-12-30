@@ -12,9 +12,13 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
         let (cells, seen) = &mut seen[state.to_act()];
         let changes = changes(cells, &state, reaches);
         near.output(seen, &state, &changes, &globals(&state, margins, reaches));
-        let units = seen.units.iter().flat_map(|row| row.0);
-        let sums = seen.sums.iter().flatten().copied();
-        largest = largest.max(units.chain(sums).map(i16::unsigned_abs).max().unwrap());
+        let rows = seen.units.iter().chain(&seen.sums);
+        largest = largest.max(
+            rows.flat_map(|row| row.0)
+                .map(i16::unsigned_abs)
+                .max()
+                .unwrap(),
+        );
     }
     assert!(largest > 256 && largest < 16_000, "{largest}");
 }

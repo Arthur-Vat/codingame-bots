@@ -24,7 +24,8 @@ const ONE: f32 = 256.0;
 /// What the areas' sums are divided by for the second layer.
 const COARSE: f32 = 8.0;
 
-/// A cell's units.
+/// A cell's units, or their sums, aligned so that SSE2 adds them straight from
+/// memory.
 #[derive(Clone, Copy)]
 #[repr(align(64))]
 struct Row([i16; UNITS]);
@@ -56,7 +57,7 @@ pub struct Seen {
     /// The map's cells around each, itself too, with their places in the kernel.
     around: Vec<Vec<(u8, u8)>>,
     /// The areas', then that of the cells of none.
-    sums: [[i16; UNITS]; AREAS + 1],
+    sums: [Row; AREAS + 1],
 }
 
 impl Seen {
@@ -65,7 +66,7 @@ impl Seen {
         areas: [AREAS as u8; CELLS],
         units: Vec::new(),
         around: Vec::new(),
-        sums: [[0; UNITS]; AREAS + 1],
+        sums: [Row([0; UNITS]); AREAS + 1],
     };
 }
 
@@ -104,12 +105,11 @@ const AREA: [u8; 8] = [2, 3, 0, 3, 1, 3, 3, 3];
 
 /// A cell's units as the areas sum them, in steps of [`COARSE`].
 #[inline(always)]
-fn coarse(units: &Row) -> [i16; UNITS] {
-    let mut out = [0; UNITS];
-    for (out, unit) in out.iter_mut().zip(&units.0) {
-        *out = ((*unit).max(0) + 4) >> 3;
+fn coarse(mut units: Row) -> Row {
+    for unit in &mut units.0 {
+        *unit = ((*unit).max(0) + 4) >> 3;
     }
-    out
+    units
 }
 
 /// The sum of the products.
@@ -254,11 +254,10 @@ impl Near {
         let changed = changes().fold(Bits::EMPTY, |all, (cell, ..)| all | Bits::cell(*cell));
         let rows = changed | changed.shift_up() | changed.shift_down();
         let touched = (rows | rows.shift_left() | rows.shift_right()) & valid;
-        let mut sums = seen.sums;
         for cell in touched.iter() {
-            let units = coarse(&seen.units[cell]);
-            let area = seen.areas[cell];
-            for (sum, unit) in sums[usize::from(area)].iter_mut().zip(&units) {
+            let units = coarse(seen.units[cell]);
+            let sums = &mut seen.sums[usize::from(seen.areas[cell])];
+            for (sum, unit) in sums.0.iter_mut().zip(&units.0) {
                 *sum = sum.wrapping_sub(*unit);
             }
         }
@@ -267,28 +266,25 @@ impl Near {
             seen.areas[cell] = AREA[new / 8 % 8];
             let (gone, come) = (&self.kinds[old], &self.kinds[new]);
             for &(to, k) in &seen.around[cell] {
-                let (gone, come) = (&gone[usize::from(k)].0, &come[usize::from(k)].0);
-                let row = &mut seen.units[usize::from(to)].0;
-                let mut units = *row;
-                for ((unit, gone), come) in units.iter_mut().zip(gone).zip(come) {
+                let (gone, come) = (gone[usize::from(k)], come[usize::from(k)]);
+                let units = &mut seen.units[usize::from(to)].0;
+                for ((unit, gone), come) in units.iter_mut().zip(&gone.0).zip(&come.0) {
                     *unit = unit.wrapping_sub(*gone).wrapping_add(*come);
                 }
-                *row = units;
             }
         }
         for cell in touched.iter() {
-            let units = coarse(&seen.units[cell]);
-            let area = seen.areas[cell];
-            for (sum, unit) in sums[usize::from(area)].iter_mut().zip(&units) {
+            let units = coarse(seen.units[cell]);
+            let sums = &mut seen.sums[usize::from(seen.areas[cell])];
+            for (sum, unit) in sums.0.iter_mut().zip(&units.0) {
                 *sum = sum.wrapping_add(*unit);
             }
         }
-        seen.sums = sums;
         let mut units = self.base;
         for (unit, (weights, step)) in units.iter_mut().zip(&self.head) {
             let mut total = 0i32;
             for (sums, weights) in seen.sums.iter().zip(weights) {
-                total += dot(sums, weights);
+                total += dot(&sums.0, weights);
             }
             *unit += total as f32 * step;
         }
