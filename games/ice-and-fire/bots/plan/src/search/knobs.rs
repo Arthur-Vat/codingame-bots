@@ -15,13 +15,15 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 18] = [
+pub const ALL: [(&str, &[i64]); 19] = [
     ("time", &[100]),
-    ("played", &[4, 5]),
+    ("played", &[5, 6, 8]),
     // The most plans compared when the time left gives each of their searches 2.2 ms.
-    ("early", &[0, 12]),
+    ("early", &[0]),
+    // The most plans played on once the opponent has answered.
+    ("keep", &[99, 4, 3, 2]),
     ("rounds", &[2]),
-    ("share", &[32]),
+    ("share", &[32, 40]),
     // How far the small network is trusted, % of `UNSURE`: in the short games, elsewhere.
     ("s_sure", &[100]),
     ("m_sure", &[100]),
@@ -30,19 +32,19 @@ pub const ALL: [(&str, &[i64]); 18] = [
     ("corrects", &[100]),
     // The formula after turn 8 without the killable movers, the stuck units, or both and the walls.
     // 4: these three left out in every turn.
-    ("parts", &[0, 3]),
+    ("parts", &[3, 4]),
     // Replies remembered within the short games.
     ("s_memory", &[20]),
     // What the first search of a side gets of a round's time, % of an even share: the
     // opponent's, ours.
-    ("first", &[100, 250]),
+    ("first", &[150, 100]),
     ("first_ours", &[100]),
     // How far below the best a plan is played no further, points of win chance.
-    ("race", &[6]),
+    ("race", &[6, 4, 3]),
     // The networks and the correction.
-    ("wide", &[0, 5, 6]),
-    ("small", &[0, 5, 6, 3]),
-    ("near", &[0, 1, 2]),
+    ("wide", &[0]),
+    ("small", &[0]),
+    ("near", &[0]),
     // What the large network counts, %.
     ("beside", &[200]),
 ];

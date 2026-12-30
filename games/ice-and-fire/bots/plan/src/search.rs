@@ -1410,6 +1410,14 @@ impl Search {
                     };
                     let top = (games.iter()).fold(0.0, |top, game| worth(&game.2).max(top));
                     games.retain(|(_, _, said)| worth(said) >= top - knob!("race") as f64 / 100.0);
+                    let keep = knob!("keep") as usize;
+                    if games.len() > keep {
+                        let mut worths: Vec<f64> =
+                            games.iter().map(|game| worth(&game.2)).collect();
+                        worths.sort_by(|a, b| b.total_cmp(a));
+                        let least = worths[keep - 1];
+                        games.retain(|(_, _, said)| worth(said) >= least);
+                    }
                 }
                 // The games that are not over, whose searches share the time left.
                 let mut on: Vec<_> = games
