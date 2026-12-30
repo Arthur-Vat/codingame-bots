@@ -1404,7 +1404,7 @@ impl Search {
                         (own * likely(said[0]) + theirs * likely(said[1])) / (own + theirs)
                     };
                     let top = (games.iter()).fold(0.0, |top, game| worth(&game.2).max(top));
-                    games.retain(|(_, _, said)| worth(said) >= top - PLAY_BEHIND);
+                    games.retain(|(_, _, said)| worth(said) >= top - knob!("race") as f64 / 100.0);
                 }
                 // The games that are not over, whose searches share the time left.
                 let mut on: Vec<_> = games

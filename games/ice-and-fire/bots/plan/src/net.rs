@@ -17,6 +17,10 @@
 #[allow(clippy::invisible_characters)]
 mod alt;
 #[allow(clippy::invisible_characters)]
+mod alt1;
+#[allow(clippy::invisible_characters)]
+mod alt2;
+#[allow(clippy::invisible_characters)]
 mod weights;
 
 mod cells;
@@ -737,7 +741,14 @@ fn points(
                 NEAR.with(|net| net.output(&mut last.near, state, changes, &numbers))
             };
             let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
-            let mean = sum / (NETS as f32 + BESIDE) + CORRECTS[phase.count()] * near;
+            let mean = sum / (NETS as f32 + BESIDE)
+                + CORRECTS[phase.count()]
+                    * near
+                    * if crate::search::knobs::INNER.get() {
+                        crate::knob!("s_corrects") as f32 / 100.0
+                    } else {
+                        1.0
+                    };
             last.gaps = means.map(|part| mean - part);
             (points(mean), true)
         })
@@ -818,7 +829,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     #[cfg(feature = "analysis")]
     crate::search::playouts::see(state);
     let inner = crate::search::knobs::INNER.get();
-    let far = inner && crate::knob!("s_near") == 0;
+    let far = inner && (crate::knob!("s_near") == 0 || crate::knob!("s_corrects") != 100);
     let key = mark(&eval_words(state, seat)) ^ if far { 0x5bd1_e995_9e37_79b9 } else { 0 };
     let known = SCORES.with(|scores| scores.borrow().get(key));
     if let Some(score) =
