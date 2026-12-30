@@ -25,6 +25,10 @@ mod alt3;
 #[allow(clippy::invisible_characters)]
 mod alt4;
 #[allow(clippy::invisible_characters)]
+mod alt5;
+#[allow(clippy::invisible_characters)]
+mod alt6;
+#[allow(clippy::invisible_characters)]
 mod weights;
 
 mod cells;

@@ -1332,11 +1332,16 @@ impl Search {
         if scores[today].is_none_or(|score| score >= WIN / 4) {
             return None;
         }
-        let candidates = compared(plans, scores, today);
         let margin = scaled(PLAY_MARGIN_US);
         let hard = full
             .hard
             .map(|hard| hard.checked_sub(margin).unwrap_or(hard));
+        let room = hard.map_or(0, |hard| {
+            let left = hard.saturating_duration_since(Instant::now());
+            (left.as_secs_f64() / scaled(4400.0).as_secs_f64()) as i64
+        });
+        let count = room.min(knob!("early")).max(knob!("played")) as usize;
+        let candidates = compared(plans, scores, today, count);
         // The searches left in this round, which share the time left evenly.
         let mut left = 2 * candidates.len() as u32;
         let short = |hard: Instant, least: f64, left: u32| {
@@ -1571,7 +1576,7 @@ type Turn = (usize, State, Vec<Command>);
 /// `today`, then the others by score, best first, but for those that end in the
 /// position of one before. A plan whose own replies were not searched is not
 /// among them ([`SKIP_WEAK`]): its score is known against the memory alone.
-fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize) -> Vec<usize> {
+fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize, count: usize) -> Vec<usize> {
     let mut order: Vec<usize> = (0..plans.len())
         .filter(|&index| index != today && scores[index].is_some() && plans[index].own.is_some())
         .collect();
@@ -1585,7 +1590,7 @@ fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize) -> Vec<usize> 
             ends.push(end);
             new
         })
-        .take(knob!("played") as usize)
+        .take(count)
         .collect()
 }
 

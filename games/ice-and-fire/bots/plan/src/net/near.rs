@@ -6,12 +6,18 @@
 #[allow(clippy::invisible_characters)]
 mod alt;
 #[allow(clippy::invisible_characters)]
+mod alt1;
+#[allow(clippy::invisible_characters)]
+mod alt2;
+#[allow(clippy::invisible_characters)]
 mod weights;
 
 use cg_pack::BASE;
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 
-use weights::{HEAD, UNITS};
+use weights::UNITS;
+/// The most that a compared correction has.
+const HEAD: usize = 16;
 
 use super::cells::Change;
 
