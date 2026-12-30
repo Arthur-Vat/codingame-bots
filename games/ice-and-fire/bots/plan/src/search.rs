@@ -1357,9 +1357,9 @@ impl Search {
         // The answer of a search from `state`, which starts from `known`, for one
         // part in `parts` of the time left.
         let search =
-            |state: &State, known: Option<&Reply>, found: &mut Vec<(State, Start)>, parts: u32| {
+            |state: &State, known: Option<&Reply>, found: &mut Vec<(State, Start)>, parts: f64| {
                 let now = Instant::now();
-                let share = hard.map(|hard| hard.saturating_duration_since(now) / parts);
+                let share = hard.map(|hard| hard.saturating_duration_since(now).div_f64(parts));
                 let limit = Limit {
                     soft: share.map(|share| now + share.mul_f64(0.6)),
                     hard: share.map(|share| now + share),
@@ -1429,7 +1429,20 @@ impl Search {
                 for (index, state, _) in &on {
                     // The opponent's starts from the worst reply found for the plan.
                     let known = plans[*index].worst().filter(|_| turn == 0 && round == 0);
-                    answers.push(search(state, known, found, left));
+                    // The first one's answer serves the others.
+                    let most = if !answers.is_empty() || on.len() < 2 {
+                        100
+                    } else if turn == 0 {
+                        knob!("first")
+                    } else {
+                        knob!("first_ours")
+                    };
+                    answers.push(search(
+                        state,
+                        known,
+                        found,
+                        f64::from(left) * 100.0 / most as f64,
+                    ));
                     left -= 1;
                 }
                 // The worst reply known to each plan is tried in the other games too.
@@ -1472,7 +1485,7 @@ impl Search {
                 let old = (&plans[top], said[0]);
                 if let Some((plan, score)) = self.repaired(from, old, found, limit) {
                     let state = after_turn(&plan.end);
-                    let answer = search(&state, plan.worst(), found, 7);
+                    let answer = search(&state, plan.worst(), found, 7.0);
                     let (theirs, commands) = self.crossed(&state, answer, found, &[]);
                     let own = answered(&plan, score, found);
                     let after = then_reply(&state, &commands);

@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 9] = [
+pub const ALL: [(&str, &[i64]); 11] = [
     ("time", &[100]),
     ("played", &[3, 4]),
     ("rounds", &[2, 3]),
@@ -29,6 +29,10 @@ pub const ALL: [(&str, &[i64]); 9] = [
     ("parts", &[0, 1, 2, 3]),
     // Replies remembered within the short games.
     ("s_memory", &[20, 10]),
+    // What the first search of a side gets of a round's time, % of an even share: the
+    // opponent's, ours.
+    ("first", &[100, 150, 200]),
+    ("first_ours", &[100, 150]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
