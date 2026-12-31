@@ -625,6 +625,10 @@ pub fn main_if_asked() {
             }
         }
     }
+    if args.first().map(String::as_str) == Some("sudden") {
+        print!("{}", crate::search::sudden::run(&args[1..]));
+        std::process::exit(0);
+    }
     if args.first().map(String::as_str) == Some("factors") {
         match crate::search::knobs::run(&args[1..]) {
             Ok(text) => {

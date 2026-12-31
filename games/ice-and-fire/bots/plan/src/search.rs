@@ -58,6 +58,8 @@ pub mod judge;
 pub mod knobs;
 #[cfg(feature = "analysis")]
 pub mod playouts;
+#[cfg(feature = "analysis")]
+pub mod sudden;
 
 /// How many times the caps below are multiplied: 1 at CodinGame's limits.
 /// A teacher (E117) thinks `THINK_SCALE` times longer and scales its caps
@@ -281,6 +283,8 @@ struct Search {
     /// The actions of the climbs' root, generated once: every climb of a
     /// search starts from the same state.
     root_actions: Option<Vec<Action>>,
+    /// The opponent's climbs against the plan at hand.
+    their_climbs: Cell<usize>,
     /// The opponent's units at the start of this search, by cell and
     /// training cost, that [`PREY_SHARE`] credits a plan for removing
     /// (E145): in the turn's search and in those of the short games, each
@@ -552,6 +556,7 @@ impl Search {
             evals: 0,
             hints: Gains::default(),
             root_actions: None,
+            their_climbs: Cell::new(REPLY_CLIMBS),
             prey: Vec::new(),
             killer: Cell::new(0),
             values: RefCell::default(),
@@ -603,6 +608,7 @@ impl Search {
         bound: i64,
         from: Option<(&State, &[i64])>,
     ) -> i64 {
+        knobs::OPPONENT.set(self.opponent);
         if end.outcome() == Some(Outcome::Win(self.me)) {
             return WIN;
         }
@@ -986,7 +992,7 @@ impl Search {
         // E207: more climbs of the opponent's, each barred from the first
         // actions of the ones before, for replies of other kinds.
         let mut banned = Vec::new();
-        for climb in 0..REPLY_CLIMBS {
+        for climb in 0..self.their_climbs.get() {
             theirs.evals = 0;
             if climb == 0 && !kept.is_empty() && after.outcome().is_none() {
                 let kept = std::mem::take(&mut kept);
@@ -1542,7 +1548,19 @@ impl Search {
                     let known = plans[*index].worst().filter(|_| turn == 0 && round == 0);
                     // The first answer, from which the others start, takes longer.
                     let first = turn == 0 && answers.is_empty() && left > 2;
-                    let parts = f64::from(left) / if first { PLAY_FIRST } else { 1.0 };
+                    // The opponent's searches weigh this much, ours 1.
+                    let more = crate::knob!("g_side") as f64 / 100.0;
+                    let more = match crate::knob!("g_hurt") {
+                        0 => more,
+                        by if (by > 0) == knobs::HURT.get() => more * 1.35,
+                        _ => more / 1.35,
+                    };
+                    let mine = on.len() as f64;
+                    let parts = if turn == 0 {
+                        (f64::from(left) - mine) + mine / more
+                    } else {
+                        f64::from(left)
+                    } / if first { PLAY_FIRST } else { 1.0 };
                     answers.push(search(state, known, found, parts));
                     left -= 1;
                 }
@@ -1677,6 +1695,16 @@ fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize) -> Vec<usize> 
         .collect();
     order.sort_by_key(|&index| std::cmp::Reverse(scores[index]));
     let mut ends = Vec::new();
+    let top = scores[today].unwrap_or(0);
+    let (cut, wide) = (crate::knob!("c_cut"), crate::knob!("c_wide"));
+    let good = |index: usize, within: i64| scores[index].is_some_and(|score| score >= top - within);
+    if cut > 0 {
+        order.retain(|&index| good(index, cut));
+    }
+    let close = order
+        .iter()
+        .filter(|&&index| wide > 0 && good(index, wide))
+        .count();
     std::iter::once(today)
         .chain(order)
         .filter(|&index| {
@@ -1685,7 +1713,7 @@ fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize) -> Vec<usize> 
             ends.push(end);
             new
         })
-        .take(PLAYED)
+        .take(PLAYED.max((close + 1).min(8)))
         .collect()
 }
 
@@ -1758,7 +1786,56 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut incumbent: Option<i64> = None;
     // E220: the plan mended last and its next command to take out.
     let mut place = (0, 0);
+    // Where the time goes, by the position (scratch): when the best plan was last
+    // raised, whether the climbs were given longer, whether the share is set.
+    let begun = clock();
+    let climbing = climbs_until.map(|until| time_to(until, begun).as_secs_f64());
+    let mut raised = (begun, 0usize);
+    let (mut extended, mut planned) = (false, false);
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
+        if let (true, Some(all), Some(hard), Some(until)) = (
+            play && state.game_turn() > 1,
+            climbing,
+            limit.hard,
+            search.limit.soft,
+        ) {
+            let now = clock();
+            let gone = (now - begun).as_secs_f64() / all;
+            let whole = all / (1.0 - PLAY_SHARE);
+            if !planned && gone > 0.4 {
+                if let Some((top, index)) = search.best(&plans, &memory) {
+                    planned = true;
+                    let pass = search.value(&after_turn(&after_turn(&plans[index].end)));
+                    let hurt = (pass - top) as f64;
+                    let actions = search.root_actions.as_ref().map_or(0, Vec::len) as f64;
+                    let sign = |knob: i64, value: f64, middle: f64| {
+                        knob as f64 * if value > middle { 1.0 } else { -1.0 }
+                    };
+                    let share = sign(crate::knob!("t_hurt"), hurt, knobs::MIDDLES[0])
+                        + sign(crate::knob!("t_score"), top.abs() as f64, knobs::MIDDLES[1])
+                        + sign(crate::knob!("t_size"), actions, knobs::MIDDLES[2]);
+                    knobs::HURT.set(hurt > knobs::MIDDLES[0]);
+                    if std::env::var_os("SHARES").is_some() {
+                        let turn = state.game_turn();
+                        eprintln!("ctx {turn} {hurt} {} {actions}", top.abs());
+                    }
+                    let more = whole * share / 100.0;
+                    let until = until.checked_sub(Duration::from_secs_f64(more.max(0.0)));
+                    search.limit.soft =
+                        until.map(|at| at + Duration::from_secs_f64((-more).max(0.0)));
+                }
+            }
+            let still = (now - raised.0).as_secs_f64() / all;
+            let stall = crate::knob!("stall") as f64 / 100.0;
+            if stall > 0.0 && gone > 0.4 && still > stall && !plans.is_empty() {
+                break;
+            }
+            if crate::knob!("extend") > 0 && !extended && gone > 0.85 && still < 0.1 {
+                extended = true;
+                let longer = Duration::from_secs_f64(whole * 0.08);
+                search.limit.soft = search.limit.soft.map(|at| (at + longer).min(hard));
+            }
+        }
         // E225: some climbs attack the best plan instead.
         let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
         let beam = play && thought.climbs == BEAM.0;
@@ -1804,6 +1881,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
                 exhausted = false;
                 banned.clear();
                 incumbent = search.best(&plans, &memory).map(|(top, _)| top);
+                raised = (clock(), thought.climbs);
             } else if !attack {
                 break;
             }
@@ -1817,16 +1895,30 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         let mut more = false;
         // E200: a plan already below the best searched one by the margin
         // keeps its replies unsearched.
+        search.their_climbs.set(REPLY_CLIMBS);
         let weak = incumbent.is_some_and(|top: i64| {
             let bound = top.saturating_sub(SKIP_WEAK);
-            !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
+            let rated = if stop || same {
+                i64::MAX
+            } else {
+                search.rate(&plan.end, &memory, bound, None)
+            };
+            let down = crate::knob!("r_down");
+            if play && down > 0 && rated <= top - down {
+                search.their_climbs.set(1);
+            }
+            rated <= bound
         });
         if !stop && !same && !weak {
             let found = known_answers(&plans, &plan.end)
                 .unwrap_or_else(|| search.answers(&plan.end, &memory));
             more = remember(&found, &mut memory);
             plan.own = Some(found);
-            incumbent = incumbent.max(Some(search.final_score(&plan, &memory)));
+            let score = search.final_score(&plan, &memory);
+            if incumbent.is_none_or(|top| score > top) {
+                raised = (clock(), thought.climbs);
+            }
+            incumbent = incumbent.max(Some(score));
         }
         if !same {
             plans.push(plan);
@@ -1892,6 +1984,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     // best has, its replies are searched in the time left, the opponent's
     // climb stopping at the hard limit, and the choice made again.
     search.limit.soft = limit.hard;
+    search.their_climbs.set(REPLY_CLIMBS);
     while let Some((_, index)) = best {
         if plans[index].own.is_some() || late() {
             break;

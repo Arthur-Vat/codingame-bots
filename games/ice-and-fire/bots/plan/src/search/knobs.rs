@@ -15,17 +15,42 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 5] = [
+pub const ALL: [(&str, &[i64]); 16] = [
     // The time of a turn, %.
     ("time", &[100, 112]),
     // How far a guess is trusted from the learned gap, % of E225's margin: in the
     // turn's search, in the short games.
     ("m_gap", &[40, 25, 60, 80]),
     ("s_gap", &[40, 15, 25, 60]),
+    // The same in the searches of the opponent's replies, % of the above.
+    ("o_gap", &[100, 60, 150]),
     // How fast the gap is learned, %, and whether it is kept from turn to turn.
     ("rate", &[50, 25]),
     ("keep", &[0, 1]),
+    // The short games' share of the turn, points of %, more when the replies hurt the
+    // best plan more than usual (less otherwise); when a side is well ahead; when
+    // there is much to do.
+    ("t_hurt", &[0, 7, -7]),
+    ("t_score", &[0, 7, -7]),
+    ("t_size", &[0, 7, -7]),
+    // The climbs end once the best plan has not risen for so much of their time, %;
+    // they go on for 8% of the turn when it rose near their end.
+    ("stall", &[0, 30, 45]),
+    ("extend", &[0, 1]),
+    // One climb of the opponent's, for 2, against a plan so far below the best.
+    ("r_down", &[0, 1, 6]),
+    // The plans compared: none so far below the best; up to 8 when so close to it.
+    ("c_cut", &[0, 15, 40]),
+    ("c_wide", &[0, 4, 10]),
+    // What a search of the opponent's gets in the short games, % of one of ours; more
+    // when the replies hurt more than usual, or less.
+    ("g_side", &[100, 135, 74]),
+    ("g_hurt", &[0, 1, -1]),
 ];
+
+/// The middle values of what the replies take from the best plan, of a score
+/// whatever its sign, and of the actions of a turn.
+pub const MIDDLES: [f64; 3] = [85.0, 100.0, 41.0];
 
 const fn defaults() -> [i64; ALL.len()] {
     let mut values = [0; ALL.len()];
@@ -109,6 +134,10 @@ macro_rules! two {
 thread_local! {
     /// Whether the short games are being played.
     pub static INNER: Cell<bool> = const { Cell::new(false) };
+    /// Whether the replies hurt this turn's best plan more than usual.
+    pub static HURT: Cell<bool> = const { Cell::new(false) };
+    /// Whether the replies to a plan are being searched.
+    pub static OPPONENT: Cell<bool> = const { Cell::new(false) };
 }
 
 /// The phases of a game, each with settings of its own: up to turn 6, 12, and after.

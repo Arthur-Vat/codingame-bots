@@ -760,6 +760,12 @@ fn points(
         } else {
             let sure = 0.4 + 0.21 * turn * (far as f32).sqrt();
             let sure = sure * crate::two!("m_gap", "s_gap") as f32 / 100.0;
+            let theirs = crate::search::knobs::OPPONENT.get();
+            let sure = if theirs {
+                sure * crate::knob!("o_gap") as f32 / 100.0
+            } else {
+                sure
+            };
             (gap + rows.drift(changes), sure)
         };
         let guess = points(first + gap);
