@@ -386,23 +386,22 @@ run() {
     fi
     ;;
   playouts)
-    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
-    rm -f "$base.csv" "$base.done"
+    # Scratch (E227): copies the positions of runs whose artifacts expire, a
+    # shard's part of each: a file keeps its run's number in its name.
+    rm -rf "$base.csv" "$base.done" "$work/data" "$work/got"
     mkdir -p "$work/data"
-    # Each shard has a seed of its own, so that no two play the same games.
-    local flags=() at
-    for ((at = 0; at < ${#CHECKED[@]}; at += 2)); do
-      if [[ ${CHECKED[at]} == --seed ]]; then
-        flags+=(--seed "$((CHECKED[at + 1] * 100 + shard))")
-      elif [[ ${CHECKED[at]} == --starts ]]; then
-        git show "$sha:${CHECKED[at + 1]}" | gunzip >"$work/starts.bank"
-        flags+=(--starts "$work/starts.bank")
-      else
-        flags+=("${CHECKED[at]}" "${CHECKED[at + 1]}")
-      fi
+    local from names name
+    for from in 51782327350 51918889224 51932261716 51991509635 52085991360; do
+      mapfile -t names < <(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$from/artifacts?per_page=100" \
+        --jq '.artifacts[].name' | sed -nE 's/^data-([0-9]+)$/\1/p' | sort -un |
+        awk -v n="$shards" -v at="$shard" 'NR % n == at { print $1 }')
+      for name in "${names[@]}"; do
+        gh run download "$from" --repo "$GITHUB_REPOSITORY" --name "data-$name" --dir "$work/got"
+        mv "$work/got/playouts-$name.bin" "$work/data/$from-$name.bin"
+      done
     done
-    "$target_dir/release/ice-and-fire-bot-plan" playouts --out "$work/data/playouts-$shard.bin" \
-      --threads "$(nproc)" "${flags[@]}" >"$base.md"
+    ls -l "$work/data"
+    echo "$(find "$work/data" -name '*.bin' | wc -l) games, 0 playouts, $(cat "$work"/data/*.bin | wc -c) positions" >"$base.md"
     # `N games, N playouts, N positions`
     { echo "shard,games,playouts,positions" && sed -E "s/^([0-9]+) games, ([0-9]+) playouts, ([0-9]+) positions$/$shard,\\1,\\2,\\3/" "$base.md"; } >"$base.csv"
     ;;
