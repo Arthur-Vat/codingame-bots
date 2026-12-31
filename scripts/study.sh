@@ -412,8 +412,17 @@ run() {
       fetch_net "$from" "$work/nets/${from/\//-}.net"
       nets+=("$work/nets/${from/\//-}.net${net#"$from"}")
     done
+    # Scratch (E227): `RUNS%N@K`, one part in N of each run, from the Kth.
+    local parts=1 at=1 names
+    if [[ ${words[0]} == *%* ]]; then
+      parts="${words[0]#*%}" at="${parts#*@}" parts="${parts%@*}" words[0]="${words[0]%\%*}"
+    fi
     for from in ${words[0]//,/ }; do
-      gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'data-*' --dir "$work/data/$from"
+      mapfile -t names < <(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$from/artifacts?per_page=100" \
+        --jq '.artifacts[].name' | sed -nE 's/^data-([0-9]+)$/\1/p' | sort -un |
+        awk -v n="$parts" -v at="$at" 'NR % n == at % n { print "--name=data-" $1 }')
+      ((${#names[@]})) || die "fit: no such part of run $from"
+      gh run download "$from" --repo "$GITHUB_REPOSITORY" "${names[@]}" --dir "$work/data/$from"
     done
     df -h . && lscpu | grep "Model name"
     local native="${RUNNER_TEMP:-/tmp}/ice-and-fire-trainer"
