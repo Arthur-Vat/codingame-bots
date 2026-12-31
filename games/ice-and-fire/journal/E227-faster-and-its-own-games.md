@@ -594,9 +594,9 @@ Run 52979524485, 4,000 pairs each over ice-and-fire-v055. The arena's machines h
 | Bot | Elo over the 58 ms bot without the nearest positions |
 |---|---|
 | **With them (74adab02)** | **+3.3 [-1.7, +8.2]** |
-| With them, the gap of the nearest position trusted half less (f157c141) | +2.3 [-2.6, +7.2] |
+| With them, a margin half as wide again on the gap of the nearest position (f157c141) | +2.3 [-2.6, +7.2] |
 
-No gain is shown, and no loss of more than 2. **They stay:** they save time on CodinGame's processor, and cost nothing in games. Trusting the gap less brings nothing.
+No gain is shown, and no loss of more than 2. **They stay:** they save time on CodinGame's processor, and cost nothing in games. The wider margin brings nothing.
 
 ## The settings again, with 42% more time: none changes
 
