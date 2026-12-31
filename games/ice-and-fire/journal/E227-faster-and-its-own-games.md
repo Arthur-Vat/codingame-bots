@@ -322,3 +322,28 @@ So these look like stalls of the machine, which strike either bot. The judgement
 
 - **No constant holds anything large.** Of 54 values two are above 3 points with their interval above 0, +3.5 ± 3.1 each, and chance alone would give one or so. They play again before they enter the bot.
 - **What the search cannot do without:** two climbs of the opponent's for each plan, in the short games above all; every one of our actions in a climb's last pass; mends every second climb; beams of two.
+
+## What the packing loses
+
+The networks are packed with the pairs of units that count most, their weights rounded. How far the packed network's score is then from the trained one's, on average, in points:
+
+| Network | Pairs kept | Points off | Characters of both networks |
+|---|---:|---:|---:|
+| Large (m01) | **96** of 128, the bot's | 1.77 | 27,891 |
+| | 104 | 1.18 | 28,760 |
+| Small (s6) | **56** of 64, the bot's | 4.54 | 27,891 |
+| | 64 | 3.97 | 28,591 |
+| Small, of the second round (s6b) | 56 | 4.75 | not packed with m01 |
+| | 64 | 2.72 | 28,528 |
+| v055's small one, for comparison | 56 | 3.17 | |
+| | 64 | 2.49 | |
+
+The new small network loses more than v055's did, and there is room for 5,000 characters. On 40 positions at 1,400 tries (five runs of each, the median), 64 pairs take 3 to 4% more time, which is worth some 4 Elo at 87 a doubling; 104 pairs in the large network take about as long as 96 (+0.4%, within the noise).
+
+## Studies under way
+
+Each on `claude/ice-and-fire-e227-study`, settings drawn at once, each at the bot's value half the time:
+
+- **Seed 4461** (run 52905680495, commit f9adbeff): *the short games judge with other networks than the turn's search,* n01 for the large one, s6b for the small one, or another correction. The search picks the plan that its networks overrate most; others may not share the error. A second large network would not fit as it is, so this only says whether the idea is worth the room.
+- **Seed 4462** (run 52907004219, commit f5d04cec): *more climbs of the opponent's against the best plan alone.* The second climb is worth 29 to 38 Elo and a third for every plan costs what it brings. Here a plan that is still the best after two climbs gets one more, two more or a beam, in the turn's search or in the short games. Also the attacks' mends made by beams, and again the two values that stood out above (`s_skip` 30, with 50; `later` 3, with 0).
+- **Next** (commit a2fc95c4): the same, with 104 pairs in the large network and 64 in the small one (s6 or s6b). There every network takes the time of the largest, so that the study tells what the pairs bring, and their time is to be taken off.
