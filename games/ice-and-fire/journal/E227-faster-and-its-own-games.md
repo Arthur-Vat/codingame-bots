@@ -11,7 +11,7 @@ sprt: pending
 elo: pending
 pairs: pending
 full_time: pending
-screening: "+44.9 [+37.7, +52.2] over ice-and-fire-v055 (run 52893915010, 4,000 pairs); +34.9 [+27.7, +42.0] with the speed and five plans alone (run 52865065790)"
+screening: "+48.7 [+41.3, +56.1] and +44.9 [+37.7, +52.2] over ice-and-fire-v055 (runs 52932222996 and 52893915010, 4,000 pairs each); +34.9 [+27.7, +42.0] with the speed and five plans alone (run 52865065790)"
 decision: pending
 cg_rank: not reported
 ---
@@ -425,3 +425,11 @@ Run 52913838535 (`trainer/batches/e227-mix3.txt`, branch `claude/ice-and-fire-e2
 
 - **None of the five is better, and the teachers matter:** the same training without them loses 13, though its loss on new games is within 0.0003 of m01's.
 - **More trainings of this kind are not worth their machines:** m01 stays.
+
+## The same bot again: +47 over 8,000 pairs
+
+Nothing tried since the last screening is in the bot, whose code has not changed. It plays v055 on 4,000 more pairs, on new maps (run 52932222996, commit 659e9ba9): **+48.7 [+41.3, +56.1]**. With the first screening (+44.9), **some +46.8 [+41.6, +52.0] over 8,000 pairs**. The goal, +80, is out of that interval.
+
+**No game lost on time,** against one for v055. The four of the first screening have not come back in as many games: 4 in 16,000 in all, for 1 of v055's.
+
+*Where the campaign stands:* speed, five plans and a lighter formula brought +35, the networks of every generation and the short games' shared plans some 10 more. Since then, 28 constants of the search, the mix of the scores, the formula's terms, more replies, more pairs, other networks in the short games and eight more networks have brought nothing that a second study confirms.
