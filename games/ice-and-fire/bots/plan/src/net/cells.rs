@@ -246,12 +246,7 @@ impl Cells {
 
     /// Makes these those of `other`, a position of the same side to act, from those
     /// of `last` or their own.
-    pub fn copy(
-        &mut self,
-        last: Option<&Cells>,
-        other: &Cells,
-        changes: &mut Vec<Change>,
-    ) -> bool {
+    pub fn copy(&mut self, last: Option<&Cells>, other: &Cells, changes: &mut Vec<Change>) -> bool {
         self.become_those(last, (other.map, &other.digits), changes, |limb, bit| {
             let cell = limb * 48 + bit as usize;
             (other.kinds[0][cell], other.kinds[1][cell])

@@ -60,8 +60,10 @@ fn the_weights_are_read_to_the_last_byte() {
 /// whether the map is another one.
 pub(super) fn changes(cells: &mut Cells, state: &State, reaches: [Bits; 2]) -> (Vec<Change>, bool) {
     let (digits, mut changes) = (cells::digits(state, reaches), Vec::new());
+    // Made in another place than that of the last ones, which hold something else.
+    let (last, mut rows) = (*cells, Rows::new());
     let other =
-        NET.with(|nets| cells.follow((state, &digits), (nets, &mut Rows::new()), &mut changes));
+        NET.with(|nets| cells.follow(&last, (state, &digits), (nets, &mut rows), &mut changes));
     (changes, other)
 }
 
@@ -101,13 +103,14 @@ fn outputs<const H: usize, const V: usize, const D: usize>(
         for (cell, kinds, places) in &mut changes {
             let cell = if me == 1 { CELLS - 1 - *cell } else { *cell };
             for (kind, place) in kinds.iter().zip(places) {
-                *place = rows.len() as u32;
+                *place = rows.len() as u16;
                 rows.push(net.row(cell, *kind));
             }
         }
         let numbers = globals(state, *margins, *reaches);
         let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
-        net.output(last, (&rows, &changes), &numbers, at)
+        let from = *last;
+        net.output((&from, last), (&rows, &changes), &numbers, at)
     };
     states.iter().map(&mut output).collect()
 }
@@ -389,31 +392,41 @@ fn the_sums_kept_are_those_of_a_first_look() {
     });
 }
 
-/// A position goes on from the nearest of those kept, which stays.
+/// A position goes on from the nearest of those kept, which stays, and is made in
+/// the free place; the oldest's place is the next free one.
 #[test]
 fn the_nearest_position_is_found() {
     let mut ring = Ring::new(|| 0);
     let states = games();
     let digits = |state: &State| cells::digits(state, margins_and_reaches(state).1);
-    for (i, state) in states[..RING].iter().enumerate() {
-        ring.next();
-        let mut changes = Vec::new();
-        let digits = digits(state);
-        NET.with(|nets| {
-            let (cells, seen) = &mut ring.kept[i];
-            cells.follow((state, &digits), (nets, &mut Rows::new()), &mut changes);
-            *seen = i + 1;
-        });
+    let mut at = Vec::new();
+    for (i, state) in states[..=RING].iter().enumerate() {
+        if i == RING {
+            // The ring is full: every position is found where it was made.
+            for (state, &at) in states.iter().zip(&at) {
+                assert_eq!(ring.nearest(&digits(state)), (at, 0));
+            }
+        }
+        let (from, _) = ring.nearest(&digits(state));
+        let [(last, _), (cells, seen)] = ring.step(from);
+        changes(cells, state, margins_and_reaches(state).1);
+        assert!(last.far(&digits(state)) > 0);
+        *seen = i + 1;
+        at.push(ring.places[i % RING]);
+        assert_eq!(ring.kept[at[i]].1, i + 1);
     }
-    for (i, state) in states[..RING].iter().enumerate() {
-        assert_eq!(ring.nearest(&digits(state)), (i, 0));
+    // One more: all but the first are found, and the last, made in the free place.
+    assert!(ring.nearest(&digits(&states[0])).1 > 0);
+    for (state, &at) in states.iter().zip(&at).skip(1) {
+        assert_eq!(ring.nearest(&digits(state)), (at, 0));
     }
-    // The first is the oldest, whose place the copy takes.
-    assert_eq!(ring.copy(3).1, 4);
-    assert_eq!(
-        ring.kept.iter().map(|kept| kept.1).collect::<Vec<_>>(),
-        [4, 2, 3, 4, 5, 6]
-    );
+    let mut kept: Vec<_> = ring.places[..RING]
+        .iter()
+        .map(|&at| ring.kept[at].1)
+        .collect();
+    kept.sort_unstable();
+    assert_eq!(kept, [2, 3, 4, 5, 6, 7]);
+    assert_eq!(ring.places[RING], at[0]);
 }
 
 /// The mean squares of the output of a random network of `units` units in the
