@@ -23,6 +23,7 @@ cg_rank: not reported
 - **A longer turn for every game would lose Elo.** Time brings 87 Elo a doubling, so 58 ms for 54 brings some +8; but it loses more games to freezes, and each 1% of games lost to time costs some 10 Elo to a bot that wins 83% of them.
 - **A turn that follows the freezes gains,** by the model below: some +4 in a calm hour, +8 in an average one, +20 in a bad one. Estimates, not measured: the arena's machines hardly freeze.
 - **In the arena, level with v056:** +2.0 [-2.7, +6.7] over 8,000 pairs at 57 ms (run 53009435463). It answered late in 76 of 16,000 games, v056 in 20.
+- **Networks that also learn threatened positions,** from the new bot's games: +83.4 [+76.0, +90.9] over v056, for +69.0 with v056's (run 53051431663).
 - **56 ms for 57** since then: worth the same in the model, and further from the cut.
 
 ## The goal
@@ -313,6 +314,16 @@ Twice the first round's gain on ordinary positions, and no longer worse on threa
 | Small | 0.4676 | 0.3469 | 0.4453 | 1.01 | 0.37% | 70% | 91% |
 
 Packed as before, they take 96,992 characters and cost no speed (commit f2c1cb89, branch `claude/ice-and-fire-e228-nets`).
+
+**In games** over v056, 4,000 pairs each, at the new speed of record 0083 (run 53051431663):
+
+| Bot | Elo |
+|---|---|
+| E228's, with v056's networks (commit 1c37f374) | +69.0 [+62.0, +76.1] |
+| **With the second round's** (commit 1aa5ec7d) | **+83.4 [+76.0, +90.9]** |
+| The same with half the pressure in every phase (commit 3bda0f75) | +75.3 [+67.8, +82.9] |
+
+The networks bring +14 ± 10. Half the pressure, which gained in two studies on the old networks, comes out 8 ± 11 lower beside the new ones: study 4478 (run 53053970237, commit ad5f9e17) tries it and 11 other settings again on them.
 
 **A small network of 64 pairs, for 56:** 2.6 points off its full precision, for 5.0, but an answer takes 11% longer on this session's machine (63.0 ms for 56.5 at the same number of tries): some -13 Elo. Dropped without games.
 
