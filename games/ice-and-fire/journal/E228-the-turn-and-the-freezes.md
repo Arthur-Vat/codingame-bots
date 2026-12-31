@@ -24,6 +24,10 @@ cg_rank: not reported
 - **In the arena, level with v056:** +2.0 [-2.7, +6.7] over 8,000 pairs at 57 ms (run 53009435463). It answered late in 76 of 16,000 games, v056 in 20.
 - **56 ms for 57** since then: worth the same in the model, and further from the cut.
 
+## The goal
+
+The owner, 2026-12-31: "The goal is still +80 elo from now on": +80 Elo over `ice-and-fire-v056` at the judgement (8,000 pairs, [ADR 0073](../../../docs/adr/0073-campaigns-judged-by-a-fixed-size-run.md)), several improvements stacked.
+
 ## What time costs
 
 `ice-and-fire-v056` lost 4 of its 160 ranking games to time (2.5% [0.7, 6.3]), of 27 lost, at an hour that the check before the submission called calm. Its answers leave at 54.1 ms at the median, 56.0 at 99%.
@@ -73,3 +77,45 @@ So the first length goes from 57 to 56 ms. The model run again with freezes note
 Not played at 56 ms on its own: it is the base of the improvements that follow (ADR 0062, a gain below +15 waits).
 
 **The rows' tables** now have room for 32,768 rows from the start, for 16,384 (E227's known limit): room not used costs nothing, and growing took 8 ms or more.
+
+## v056's games on CodinGame
+
+The [release's check](../research/codingame/surprise-by-release.md) on 159 of its ranking games, judged by its own search: large misses in 5.1% of the turns (v055: 5.5%), foreseen large removals in 2.6% (4.1%), HQ threats not foreseen in 0.2% (0.2%).
+
+**The losses that come at once.** In about 10 of its 26 losses, the score was level or better and one turn later the HQ could not be saved. In self-play that is 10% of the losses (310 games). From 49 such positions, one turn before (score -39 at the median), played on by the bot itself:
+
+| From there | Won |
+|---|---|
+| The plan that was played | 15% ± 6 |
+| A new search of the same time | 21% ± 7 |
+| 4 times the time | 24% ± 9 |
+| 16 times | 24% ± 9 |
+
+No search sees the loss coming: more time does not find it. Once the search says that the HQ is lost (303 turns of 432 games), one of 16 times the time finds a defence in 28% of them, which wins 7% of the games, against 3% for a new search of the same time.
+
+**Wins missed:** in 0.2% of 1,928 turns from turn 7 on, a search of 8 times the time takes the HQ and the bot's does not. Rare.
+
+## Where a try waits
+
+On this session's machine, a score spends 38% of its cycles on arithmetic, 30% on data that is not in the first cache, 23% on code that is not, and 10% on wrong branches. Each score runs through some 42 KB of code, for a first cache of 32 KB.
+
+- **AVX2,** which CodinGame's processor has: the same bot takes 0.926, 0.971 and 0.974 of the time on three machines (runs 53012544436, 53012541904, 53012538620). It would need `unsafe` and gain some 4 Elo: dropped.
+- **Less inlining, or another optimization level,** to run through less code: slower.
+- **CodinGame compiles at level 3:** the program played there on 2026-12-31 has the size of one made here at level 3, not at 2.
+- **The last positions of each network read in place, not copied** (commit e1b2d504): the same answers on 200 positions, and a little faster.
+
+## The gap between the networks, learned during the turn
+
+The large network is asked only when the small one, plus a guess of the gap between the two, does not settle the score. The guess was the gap at the nearest position seen. Now each kind of cell that differs from it adds what such changes brought before, learned at each full question and forgotten at each turn (branch `claude/ice-and-fire-e228-gap`).
+
+On 527,478 recorded questions, for the same points lost to wrong answers, the large network is asked for 23.4% of the scores, not 30.1%. In the bot that is only 1.6% of the time ([0.9, 2.4], run 53016853991): the questions left cost more each.
+
+Run 53016851072, 4,000 pairs each over v056, all with E228's turn of 56 ms:
+
+| Bot | Elo |
+|---|---|
+| The networks' positions read in place | +6.6 [-0.2, +13.4] |
+| The same with the learned gap | -0.4 [-7.5, +6.6] |
+| The same with the learned gap and a margin 1.6 times as wide | +4.9 [-2.3, +12.0] |
+
+**No gain to see: the learned gap stays out** unless a study of its margins says otherwise.
