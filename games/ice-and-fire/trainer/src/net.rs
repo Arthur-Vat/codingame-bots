@@ -463,8 +463,6 @@ impl<const H: usize> Pass<H> {
 fn decided(record: &Record) -> Option<usize> {
     if record.flags & flag::WINS != 0 {
         Some(0)
-    } else if record.flags & flag::THREATENED != 0 {
-        Some(1)
     } else {
         None
     }

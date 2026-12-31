@@ -41,18 +41,18 @@ if __name__=='__main__':
     twins=[pairs(d,i) for i,(d,_) in enumerate(data)] if DUEL else None; ap=torch.from_numpy(pairs(a,0).astype(np.int64)); print(len(ap),'pairs aside',flush=True)
     net=Near(C); opt=torch.optim.AdamW(net.parameters(),lr,weight_decay=1e-1 if "W" in TEACH else 1e-2); B=1024; t0=time.time(); end=t0+60*mins; step=0; ema={k:v.clone() for k,v in net.state_dict().items()}; run=[]
     print('weights',sum(p.numel() for p in net.parameters())-int((1-net.mask).sum())*PLANES*C,flush=True)
-    ax,ag=inputs(a); ay=torch.from_numpy((a['result']>0).astype(np.float32)); at_,ab_=turns(a),torch.from_numpy(ab.astype(np.float32)); early=at_<=9
+    ax,ag=inputs(a); ay=torch.from_numpy((a['result']>0).astype(np.float32)); at_,ab_=turns(a),torch.from_numpy(ab.astype(np.float32)); early=at_<=9; risk=torch.from_numpy(threatened(a))
     def judge(sd):
         keep={k:v.clone() for k,v in net.state_dict().items()}; net.load_state_dict(sd)
         with torch.no_grad(): z=torch.cat([net(ax[i:i+4096],ag[i:i+4096],at_[i:i+4096],ab_[i:i+4096]) for i in range(0,len(ax),4096)])[:,0]
-        net.load_state_dict(keep); return F.binary_cross_entropy_with_logits(z,ay).item(),F.binary_cross_entropy_with_logits(z[early],ay[early]).item(),F.softplus(z[ap[:,1]]-z[ap[:,0]]).mean().item()
+        net.load_state_dict(keep); return F.binary_cross_entropy_with_logits(z,ay).item(),F.binary_cross_entropy_with_logits(z[risk],ay[risk]).item(),F.binary_cross_entropy_with_logits(z[early],ay[early]).item(),F.softplus(z[ap[:,1]]-z[ap[:,0]]).mean().item()
     if on:  # the networks alone, scaled by turn on these very positions: a bar slightly too high
-        l=0; le=0
+        l=0; le=0; lr_=0
         for t in at_.unique():
             w=at_==t; X=np.stack([ab_[w].numpy(),np.ones(w.sum())],1); y=ay[w].numpy(); c=np.array([1.,0.])
             for _ in range(15): q=1/(1+np.exp(-X@c)); c-=np.linalg.solve(X.T@(X*(q*(1-q))[:,None])+.1*np.eye(2),X.T@(q-y)+.1*(c-[1,0]))
-            q=np.clip(1/(1+np.exp(-X@c)),1e-6,1-1e-6); s_=-(y*np.log(q)+(1-y)*np.log(1-q)).sum(); l+=s_; le+=s_*(t<=9)
-        print('the networks alone:',round(float(l)/len(ay),4),round(float(le)/int(early.sum()),4),round(F.softplus(ab_[ap[:,1]]-ab_[ap[:,0]]).mean().item(),4),flush=True)
+            q=np.clip(1/(1+np.exp(-X@c)),1e-6,1-1e-6); s_=-(y*np.log(q)+(1-y)*np.log(1-q)).sum(); l+=s_; le+=s_*(t<=9); r_=risk[w].numpy(); lr_+=-(y*np.log(q)+(1-y)*np.log(1-q))[r_].sum()
+        print('the networks alone (all, threatened, early, pairs):',round(float(l)/len(ay),4),round(float(lr_)/int(risk.sum()),4),round(float(le)/int(early.sum()),4),round(F.softplus(ab_[ap[:,1]]-ab_[ap[:,0]]).mean().item(),4),flush=True)
     last=time.time()
     while time.time()<end:
         d,b=data[rng.choice(len(data),p=size/size.sum())]; i=np.sort(rng.integers(0,len(d),B*(4 if "M" in TEACH else 2))); r=d[i]; k=usable(r)
@@ -65,7 +65,7 @@ if __name__=='__main__':
         for gr in opt.param_groups: gr['lr']=lr*min(1,(step+1)/300)*.5*(1+math.cos(math.pi*min(f,1)))
         z=net(x,g,turns(r),torch.from_numpy(v.astype(np.float32))); o=z[:len(k),0]; y=y[:len(k)]
         if "S" in TEACH: y=(y+q[:len(k)])/2
-        loss=F.binary_cross_entropy_with_logits(o,y)+(0 if "R" in TEACH else .5)*F.binary_cross_entropy_with_logits(z[:,1],q)
+        loss=F.binary_cross_entropy_with_logits(o,y)+(0 if "R" in TEACH else .5)*(F.binary_cross_entropy_with_logits(z[:,1],q,reduction='none')*torch.from_numpy(~threatened(r)).float()).mean()
         if DUEL: won,lost=z[len(k):,0].chunk(2); loss=loss+DUEL*F.softplus(lost-won).mean()
         opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(net.parameters(),1.); opt.step(); step+=1; run.append(loss.item()); k=min(.999,step/(step+10))
         with torch.no_grad():

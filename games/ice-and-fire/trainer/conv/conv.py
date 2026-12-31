@@ -30,7 +30,8 @@ class Net(nn.Module):
             h=(h+c(y))*v
         h=F.relu(h); m=torch.cat([(h*x[:,k:k+1]).sum((2,3))/24 for k in (4,5,0)],1)
         return s.out(F.relu(s.head(torch.cat([m,g],1))))
-def usable(r): return (r['result']!=0)&((r['flags']&6)==0)&((r['flags']&8)==0)
+def usable(r): return (r['result']!=0)&((r['flags']&2)==0)&((r['flags']&8)==0)  # E228: with the positions whose HQ is threatened
+def threatened(r): return (r['flags']&4)!=0
 def chance_of_score(r):  # rough odds of the search's score, by turn (E219's fits, without the seat)
     k=np.interp(r['turn'],range(6,15),[2.78,2.45,2.25,1.99,1.79,1.62,1.45,1.33,1.25]); o=np.interp(r['turn'],range(6,15),[.44,.24,.04,-.03,-.09,-.10,-.09,-.06,-.14])
     return 1/(1+np.exp(-(k*np.clip(r['score'],-900,900)/100+o)))
