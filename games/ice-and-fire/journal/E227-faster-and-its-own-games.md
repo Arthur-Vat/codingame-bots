@@ -432,4 +432,4 @@ Nothing tried since the last screening is in the bot, whose code has not changed
 
 **No game lost on time,** against one for v055. The four of the first screening have not come back in as many games: 4 in 16,000 in all, for 1 of v055's.
 
-*Where the campaign stands:* speed, five plans and a lighter formula brought +35, the networks of every generation and the short games' shared plans some 10 more. Since then, 28 constants of the search, the mix of the scores, the formula's terms, more replies, more pairs, other networks in the short games and eight more networks have brought nothing that a second study confirms.
+*Where the campaign stands:* speed, five plans and a lighter formula brought +35, the networks of every generation and the short games' shared plans some 10 more. Since then, 28 constants of the search, the mix of the scores, the formula's terms, more replies, more pairs, other networks in the short games and six more large networks have brought nothing that a second study confirms.
