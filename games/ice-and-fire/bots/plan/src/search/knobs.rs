@@ -58,8 +58,8 @@ pub const ALL: [(&str, &[i64]); 82] = [
     // How far below the best a plan is played no further, points of win chance.
     ("race", &[6]),
     // The networks and the correction.
-    ("wide", &[0, 1]),
-    ("small", &[0, 2, 3]),
+    ("wide", &[0]),
+    ("small", &[0]),
     ("near", &[0]),
     // What the large network counts, %.
     ("beside", &[200]),
@@ -70,7 +70,7 @@ pub const ALL: [(&str, &[i64]); 82] = [
     // E227, seed 4457: the search's own constants again, of the turn's search (`m_`) and of
     // those of the short games (`s_`).
     ("m_skip", &[15]),
-    ("s_skip", &[15, 30, 50]),
+    ("s_skip", &[15]),
     ("m_rcuts", &[2]),
     ("s_rcuts", &[2]),
     ("m_rclimbs", &[2]),
@@ -89,7 +89,7 @@ pub const ALL: [(&str, &[i64]); 82] = [
     ("s_tie", &[12]),
     ("hope_t", &[-40]),
     ("hope_o", &[-4611686018427387904]),
-    ("later", &[6, 3, 0]),
+    ("later", &[6]),
     ("deeper", &[3]),
     ("attack", &[8]),
     ("steps", &[3]),
@@ -116,10 +116,10 @@ pub const ALL: [(&str, &[i64]); 82] = [
     ("l_goal", &[100]),
     ("l_three", &[100]),
     // More climbs of the opponent's against a plan that is the best so far.
-    ("m_third", &[0, 1, 2, 3]),
-    ("s_third", &[0, 1, 2, 3]),
+    ("m_third", &[0]),
+    ("s_third", &[0]),
     // The mends of an attack made by beams.
-    ("raid", &[0, 1]),
+    ("raid", &[0]),
     // E227, seed 4461: the short games' own networks and correction, 0 the turn's.
     ("i_wide", &[0]),
     ("i_small", &[0]),
