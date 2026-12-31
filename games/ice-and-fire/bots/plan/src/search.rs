@@ -129,7 +129,7 @@ const ATTACK: (usize, usize) = (8, 3);
 const BEAM: (usize, usize) = (2, 2);
 
 /// E220: from the third climb on, one climb in this many mends the best plan
-/// so far ([`Search::mended`]); 0 for none (v048).
+/// so far ([`Search::mended`]), in the short games' searches too since E227.
 pub(crate) const MEND_EVERY: usize = 2;
 /// E200: a new plan whose score against the memory is no more than the best
 /// final score of the plans whose replies were searched, less this margin in
@@ -1311,6 +1311,26 @@ impl Search {
         (best > score).then_some((plan, best))
     }
 
+    /// Makes a search of the short games from `state` begin with the best plan there
+    /// of all that those before it found, its own kept start among them (E227): the
+    /// positions of a round are close, and a plan good in one often is in another.
+    fn best_known(state: &State, limit: Limit, start: &mut Start, found: &[(State, Start)]) {
+        let me = state.to_act();
+        let mut search = Search::new(me, false, limit);
+        search.prey = prey(state, me);
+        search.salt = salt();
+        let mut top = i64::MIN;
+        let others = found.iter().map(|(_, start)| start.commands.clone());
+        for mut commands in std::iter::once(std::mem::take(&mut start.commands)).chain(others) {
+            let mut end = state.clone();
+            commands.retain(|&command| end.apply(command));
+            let score = search.rate(&end, &start.memory, top, None);
+            if score > top {
+                (top, start.commands) = (score, commands);
+            }
+        }
+    }
+
     /// E224: the plan to play among `plans`, `today` being the search's choice:
     /// from each of the best ([`compared`]), the opponent plays the turn that a
     /// search finds for it, then a search of ours says what that is worth. Each
@@ -1372,6 +1392,9 @@ impl Search {
                 let mut start: Start = near.map(|(_, start)| start.clone()).unwrap_or_default();
                 if let Some(reply) = known {
                     start.commands.clone_from(&reply.commands);
+                }
+                if !found.is_empty() {
+                    Search::best_known(state, limit, &mut start, found);
                 }
                 let answer = think_in(state, limit, &mut start, None).commands;
                 found.push((state.clone(), start));
@@ -1609,7 +1632,7 @@ pub fn think_from(state: &State, limit: Limit, next: &mut Next) -> Thought {
 }
 
 /// [`think_from`] from `start`; `next` is none in the searches of its short games
-/// ([`Search::play_on`]), which play none themselves and mend no plan.
+/// ([`Search::play_on`]), which play none themselves.
 fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Next>) -> Thought {
     let play = next.is_some();
     let me = state.to_act();
@@ -1654,8 +1677,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         let beam = play && thought.climbs == BEAM.0;
         let mend = if beam {
             Some(search.beam(state, Vec::new(), None, &memory))
-        } else if play
-            && !attack
+        } else if !attack
             && thought.climbs >= MEND_EVERY
             && thought.climbs % MEND_EVERY == MEND_EVERY - 1
         {

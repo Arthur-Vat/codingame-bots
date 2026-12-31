@@ -171,3 +171,22 @@ Run 52866787764 (`trainer/batches/e227-mix.txt`, branch `claude/ice-and-fire-e22
 **Next:**
 - *In games* (run 52877419240, seed 4453): m01, o3 and s6 in the places of the bot's, with four settings of the short games' searches.
 - *Trained on:* the four networks go on for 40,000 steps with the retrained networks' own games added (run 52877337639, `trainer/batches/e227-mix2.txt`).
+
+## The first retrained network that gains, and searches that start from their neighbours
+
+*Study 52877419240* (68,442 games, seed 4453, bot of the section above; Elo ± 95% over the first value):
+
+| Setting | Values | Elo |
+|---|---|---|
+| Large network | tau2, **m01**, o3 | **+4.5 ± 4.5**, -3.7 ± 4.5 |
+| Small network | o2, s6 | +2.2 ± 3.7 |
+| A search of the short games starts from the best there of all the answers that the round found, not from its nearest neighbour's | no, **yes** | **+5.1 ± 3.7** |
+| Its best plan mended every second climb | never, **from the third on**, from the first on | **+4.9 ± 4.5**, -5.7 ± 4.5 |
+| The gains of its actions kept from its neighbour's | no, yes | -1.2 ± 3.7 |
+| What the replies' actions gained kept within a search, then from one to the next too | no, yes | -3.9, -7.0 (± 4.5) |
+
+- **Trained on every generation, a network no longer loses:** g01 lost 22.6 ± 7.8, m01 gains 4.5 ± 4.5. o3, which saw the three oldest runs alone, gains nothing, so what m01 has of value is the new games, once the old ones hold it.
+- **A plan is worth sharing between the short games' positions, the gains of single actions are not.** With both the start and the mends: +11.6 ± 6.4 over neither. Each effect was picked among several, so less is to be expected.
+- **In the bot:** m01 and s6, the shared start, the mends in the short games. 94,817 characters. Not yet played against v055.
+
+**Next** (run 52883376930, seed 4454): the shared start for our own turn, from the last turn's short games; the second best plan climbed on too; the replies known to each search put together; mends one climb in three; a beam in the short games' searches.
