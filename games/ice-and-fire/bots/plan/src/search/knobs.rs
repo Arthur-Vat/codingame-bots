@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 30] = [
+pub const ALL: [(&str, &[i64]); 58] = [
     // A search of the short games starts from the best there of the answers known.
     ("from", &[1]),
     // So does a turn, of our plans in the last turn's short games.
@@ -41,11 +41,11 @@ pub const ALL: [(&str, &[i64]); 30] = [
     ("rounds", &[2]),
     ("share", &[32]),
     // How far the small network is trusted, % of `UNSURE`: in the short games, elsewhere.
-    ("s_sure", &[100, 70]),
-    ("m_sure", &[100, 70]),
+    ("s_sure", &[100]),
+    ("m_sure", &[100]),
     // The correction within the short games, and what it counts everywhere, % of `CORRECTS`.
     ("s_near", &[1]),
-    ("corrects", &[100, 70, 130]),
+    ("corrects", &[100]),
     // The formula after turn 8 without the killable movers, the stuck units, or both and the walls.
     // 4: these three left out in every turn.
     ("parts", &[4]),
@@ -58,15 +58,45 @@ pub const ALL: [(&str, &[i64]); 30] = [
     // How far below the best a plan is played no further, points of win chance.
     ("race", &[6]),
     // The networks and the correction.
-    ("wide", &[1, 2]),
-    ("small", &[1, 2]),
+    ("wide", &[1]),
+    ("small", &[1]),
     ("near", &[0]),
     // What the large network counts, %.
-    ("beside", &[200, 130, 300]),
+    ("beside", &[200]),
     // The formula, %, up to turn 8 and after; the credit for removed units.
-    ("hand_a", &[80, 60, 100]),
-    ("hand_b", &[25, 12, 38]),
-    ("prey", &[25, 10, 40]),
+    ("hand_a", &[80]),
+    ("hand_b", &[25]),
+    ("prey", &[25]),
+    // E227, seed 4457: the search's own constants again, of the turn's search (`m_`) and of
+    // those of the short games (`s_`).
+    ("m_skip", &[15, 8, 25]),
+    ("s_skip", &[15, 5, 30]),
+    ("m_rcuts", &[2, 1, 3]),
+    ("s_rcuts", &[2, 0, 4]),
+    ("m_rclimbs", &[2, 1, 3]),
+    ("s_rclimbs", &[2, 1, 3]),
+    ("m_rmacro", &[8, 4, 12]),
+    ("s_rmacro", &[8, 3, 12]),
+    ("m_root", &[14, 8]),
+    ("s_root", &[14, 8, 4]),
+    ("m_macro", &[4, 2, 6]),
+    ("s_macro", &[4, 2, 6]),
+    ("m_far", &[30, 18, 50]),
+    ("s_far", &[30, 15, 60]),
+    ("m_width", &[2, 1, 3]),
+    ("s_width", &[2, 1, 3]),
+    ("m_tie", &[12, 6, 20]),
+    ("s_tie", &[12, 0, 20]),
+    ("hope_t", &[-40, -20, -80]),
+    ("hope_o", &[-4611686018427387904, -60, -30]),
+    ("later", &[6, 3, 99]),
+    ("deeper", &[3, 1, 6]),
+    ("attack", &[8, 5, 12]),
+    ("steps", &[3, 2, 5]),
+    ("beam_at", &[2, 1, 6]),
+    ("m_mend", &[2, 3]),
+    ("climbs", &[75, 60, 90]),
+    ("mend_share", &[10, 5, 16]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
@@ -157,6 +187,18 @@ macro_rules! by_turn {
 macro_rules! knob {
     ($name:literal) => {
         $crate::search::knobs::get(const { $crate::search::knobs::place($name) })
+    };
+}
+
+/// The first setting in the turn's own search, the second in the short games.
+#[macro_export]
+macro_rules! two {
+    ($turn:literal, $short:literal) => {
+        if $crate::search::knobs::INNER.get() {
+            $crate::knob!($short)
+        } else {
+            $crate::knob!($turn)
+        }
     };
 }
 

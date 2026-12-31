@@ -48,11 +48,12 @@ use ice_and_fire_tactics::chain::chain_to;
 use ice_and_fire_tactics::cut::FxHasher;
 use ice_and_fire_tactics::eval::WIN;
 
+#[allow(unused_imports)]
 use crate::actions::{generate, xy, Action, CUT_LENGTH, MACRO_CUTS, MACRO_LENGTH};
 use crate::eval::eval_words;
-use crate::knob;
 use crate::net;
 use crate::SOFT_SHARE;
+use crate::{knob, two};
 
 #[cfg(feature = "analysis")]
 pub mod judge;
@@ -599,7 +600,7 @@ impl Search {
             let index = order[at];
             let reply = &memory[index];
             if let (Some((cur, known)), true) = (from, at > 0) {
-                if known[index] > worst.saturating_add(FAR) {
+                if known[index] > worst.saturating_add(two!("m_far", "s_far")) {
                     let changed = *changed.get_or_insert_with(|| self.changed(cur, end));
                     if (changed & reply.near).is_empty() {
                         values[index] = known[index];
@@ -697,9 +698,9 @@ impl Search {
             if !lazy
                 && old
                     < if self.opponent {
-                        HOPELESS.1
+                        knob!("hope_t")
                     } else {
-                        HOPELESS.0
+                        knob!("hope_o")
                     }
             {
                 break;
@@ -747,20 +748,24 @@ impl Search {
                     Some(root_actions) => actions.clone_from(root_actions),
                     None => {
                         let macro_cuts = if self.opponent {
-                            REPLY_MACRO_CUTS
+                            (7, two!("m_rmacro", "s_rmacro") as usize)
                         } else {
-                            ROOT_CUTS
+                            (7, two!("m_root", "s_root") as usize)
                         };
                         generate(&cur, &mut actions, macro_cuts);
                         self.root_actions = Some(actions.clone());
                     }
                 }
             } else {
-                generate(&cur, &mut actions, (MACRO_LENGTH, MACRO_CUTS));
+                generate(
+                    &cur,
+                    &mut actions,
+                    (MACRO_LENGTH, two!("m_macro", "s_macro") as usize),
+                );
             }
             let replies = memory.iter().map(|reply| reply.commands.as_slice());
             blockers(&cur, replies, &mut actions);
-            if commands.is_empty() && cur.game_turn() > LATER_AFTER {
+            if commands.is_empty() && i64::from(cur.game_turn()) > knob!("later") {
                 for action in &actions {
                     let k = key(action.commands());
                     if later(&cur, action.commands(), self.opponent)
@@ -858,7 +863,11 @@ impl Search {
                     Some(root_actions) if gone.is_none() && node.commands.is_empty() => {
                         actions.clone_from(root_actions);
                     }
-                    _ => generate(&node.end, &mut actions, (MACRO_LENGTH, MACRO_CUTS)),
+                    _ => generate(
+                        &node.end,
+                        &mut actions,
+                        (MACRO_LENGTH, two!("m_macro", "s_macro") as usize),
+                    ),
                 }
                 let replies = memory.iter().map(|reply| reply.commands.as_slice());
                 blockers(&node.end, replies, &mut actions);
@@ -882,7 +891,9 @@ impl Search {
                     if next.iter().any(|other| other.mark == mark) {
                         continue;
                     }
-                    let least = next.get(BEAM.1 - 1).map_or(best.score, |last| last.score);
+                    let least = next
+                        .get(two!("m_width", "s_width") as usize - 1)
+                        .map_or(best.score, |last| last.score);
                     let from = Some((&node.end, node.values.as_slice()));
                     let score = self.score(&end, memory, least, from);
                     if score <= least {
@@ -900,7 +911,7 @@ impl Search {
                         values,
                     };
                     next.insert(at, made);
-                    next.truncate(BEAM.1);
+                    next.truncate(two!("m_width", "s_width") as usize);
                 }
             }
             if let Some(top) = next.first() {
@@ -942,7 +953,11 @@ impl Search {
         if let Some(chain) = chain_to(next, HQ[self.me], gold) {
             out.push(chain.commands);
         }
-        for cut in cuts(next, CUT_LENGTH + REPLY_CUT_EXTRA, REPLY_CUTS) {
+        for cut in cuts(
+            next,
+            CUT_LENGTH + REPLY_CUT_EXTRA,
+            two!("m_rcuts", "s_rcuts") as usize,
+        ) {
             out.push(cut.commands);
         }
         // The opponent's own plan (E019): a climb from its seat, with moves,
@@ -958,7 +973,7 @@ impl Search {
         // E207: more climbs of the opponent's, each barred from the first
         // actions of the ones before, for replies of other kinds.
         let mut banned = Vec::new();
-        for climb in 0..REPLY_CLIMBS {
+        for climb in 0..two!("m_rclimbs", "s_rclimbs") {
             theirs.evals = 0;
             if climb == 0 && !kept.is_empty() && after.outcome().is_none() {
                 let kept = std::mem::take(&mut kept);
@@ -1085,7 +1100,7 @@ impl Search {
             }
             plan.own = Some(own);
             let now = self.final_score(plan, memory);
-            if now < score - DEEPER {
+            if now < score - knob!("deeper") {
                 return true;
             }
         }
@@ -1133,7 +1148,7 @@ impl Search {
         own.push(self.reply(&turn, found));
         remember(&own[own.len() - 1..], memory);
         plan.own = Some(own);
-        self.final_score(plan, memory) < score - DEEPER
+        self.final_score(plan, memory) < score - knob!("deeper")
     }
 
     /// E220: the best of `plans` against `memory` without one of its commands,
@@ -1541,8 +1556,11 @@ impl Search {
                     continue;
                 }
                 let now = Instant::now();
-                let until =
-                    hard.map(|hard| now + hard.saturating_duration_since(now).mul_f64(MEND_SHARE));
+                let until = hard.map(|hard| {
+                    now + hard
+                        .saturating_duration_since(now)
+                        .mul_f64(knob!("mend_share") as f64 / 100.0)
+                });
                 let limit = Limit {
                     soft: until,
                     hard: until,
@@ -1719,7 +1737,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         (Some(soft), Some(hard)) => Some(soft + (hard - soft).mul_f64(share)),
         _ => None,
     };
-    let mut climbs_until = at(CLIMB_SHARE);
+    let mut climbs_until = at(knob!("climbs") as f64 / 100.0);
     if let (Some(soft), Some(hard), true) = (limit.soft, limit.hard, play) {
         let turn = (hard - soft).div_f64(1.0 - SOFT_SHARE);
         climbs_until =
@@ -1754,14 +1772,15 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut place = (0, 0);
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         // E225: some climbs attack the best plan instead.
-        let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
+        let attack =
+            play && thought.climbs % knob!("attack") as usize == knob!("attack") as usize - 1;
         let beam = if play {
-            thought.climbs == BEAM.0
+            thought.climbs == knob!("beam_at") as usize
         } else {
             thought.climbs + 1 == knob!("s_beam") as usize
         };
         let every = if play {
-            MEND_EVERY
+            knob!("m_mend") as usize
         } else {
             knob!("s_mend") as usize
         };
@@ -1806,7 +1825,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         thought.climbs += 1;
         let Some(mut plan) = plan else {
             // Without end once no first action is left (E224).
-            let steps = if attack { ATTACK.1 } else { usize::MAX };
+            let steps = if attack {
+                knob!("steps") as usize
+            } else {
+                usize::MAX
+            };
             let worse = play && !attack && search.probed(&mut plans, &mut memory, limit);
             if worse || search.deepen(&mut plans, &mut memory, steps) {
                 // The climbs start over against the reply found.
@@ -1827,7 +1850,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         // E200: a plan already below the best searched one by the margin
         // keeps its replies unsearched.
         let weak = incumbent.is_some_and(|top: i64| {
-            let bound = top.saturating_sub(SKIP_WEAK);
+            let bound = top.saturating_sub(two!("m_skip", "s_skip"));
             !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
         });
         if !stop && !same && !weak {
@@ -1915,7 +1938,13 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     // E152: a near tie is broken by the mean of the plans' worst replies.
     if let Some((top, index)) = best {
         if !late() {
-            if let Some(other) = search.near_tie(&plans, &scores, &memory, (top, index), NEAR_TIE) {
+            if let Some(other) = search.near_tie(
+                &plans,
+                &scores,
+                &memory,
+                (top, index),
+                (two!("m_tie", "s_tie"), 99),
+            ) {
                 best = Some((scores[other].unwrap_or(i64::MIN), other));
             }
         }
