@@ -659,7 +659,7 @@ impl Search {
         if self.prey.is_empty() {
             return 0;
         }
-        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
+        removed_cost(&self.prey, end, self.me) * knob!("prey") / 100
     }
 
     /// The evaluation of `state` for us.

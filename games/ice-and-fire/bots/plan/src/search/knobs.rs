@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 27] = [
+pub const ALL: [(&str, &[i64]); 30] = [
     // A search of the short games starts from the best there of the answers known.
     ("from", &[1]),
     // So does a turn, of our plans in the last turn's short games.
@@ -41,11 +41,11 @@ pub const ALL: [(&str, &[i64]); 27] = [
     ("rounds", &[2]),
     ("share", &[32]),
     // How far the small network is trusted, % of `UNSURE`: in the short games, elsewhere.
-    ("s_sure", &[100]),
-    ("m_sure", &[100]),
+    ("s_sure", &[100, 70]),
+    ("m_sure", &[100, 70]),
     // The correction within the short games, and what it counts everywhere, % of `CORRECTS`.
     ("s_near", &[1]),
-    ("corrects", &[100]),
+    ("corrects", &[100, 70, 130]),
     // The formula after turn 8 without the killable movers, the stuck units, or both and the walls.
     // 4: these three left out in every turn.
     ("parts", &[4]),
@@ -60,9 +60,13 @@ pub const ALL: [(&str, &[i64]); 27] = [
     // The networks and the correction.
     ("wide", &[1, 2]),
     ("small", &[1, 2]),
-    ("near", &[0, 1, 2, 3]),
+    ("near", &[0]),
     // What the large network counts, %.
-    ("beside", &[200]),
+    ("beside", &[200, 130, 300]),
+    // The formula, %, up to turn 8 and after; the credit for removed units.
+    ("hand_a", &[80, 60, 100]),
+    ("hand_b", &[25, 12, 38]),
+    ("prey", &[25, 10, 40]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
