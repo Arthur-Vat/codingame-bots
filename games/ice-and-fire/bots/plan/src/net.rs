@@ -756,7 +756,7 @@ fn points(
         let (gap, sure) = if *gap == 0.0 {
             (0.0, 13.0 + 1.43 * turn)
         } else {
-            let sure = 0.16 + 0.084 * turn * (far as f32).sqrt();
+            let sure = 0.26 + 0.137 * turn * (far as f32).sqrt();
             (gap + rows.drift(changes), sure)
         };
         let guess = points(first + gap);
