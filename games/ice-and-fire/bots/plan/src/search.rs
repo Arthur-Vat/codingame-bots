@@ -695,7 +695,7 @@ impl Search {
         if self.prey.is_empty() {
             return 0;
         }
-        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
+        removed_cost(&self.prey, end, self.me) * crate::knob!("prey") / 100
     }
 
     /// The evaluation of `state` for us.
@@ -783,16 +783,23 @@ impl Search {
                     Some(root_actions) => actions.clone_from(root_actions),
                     None => {
                         let macro_cuts = if self.opponent {
-                            REPLY_MACRO_CUTS
+                            (
+                                crate::knob!("reply_len") as usize,
+                                crate::knob!("reply_n") as usize,
+                            )
                         } else {
-                            ROOT_CUTS
+                            (ROOT_CUTS.0, crate::knob!("root_n") as usize)
                         };
                         generate(&cur, &mut actions, macro_cuts);
                         self.root_actions = Some(actions.clone());
                     }
                 }
             } else {
-                generate(&cur, &mut actions, (MACRO_LENGTH, MACRO_CUTS));
+                generate(
+                    &cur,
+                    &mut actions,
+                    (MACRO_LENGTH, crate::knob!("cuts_n") as usize),
+                );
             }
             let replies = memory.iter().map(|reply| reply.commands.as_slice());
             blockers(&cur, replies, &mut actions);
@@ -894,7 +901,11 @@ impl Search {
                     Some(root_actions) if gone.is_none() && node.commands.is_empty() => {
                         actions.clone_from(root_actions);
                     }
-                    _ => generate(&node.end, &mut actions, (MACRO_LENGTH, MACRO_CUTS)),
+                    _ => generate(
+                        &node.end,
+                        &mut actions,
+                        (MACRO_LENGTH, crate::knob!("cuts_n") as usize),
+                    ),
                 }
                 let replies = memory.iter().map(|reply| reply.commands.as_slice());
                 blockers(&node.end, replies, &mut actions);
@@ -918,7 +929,9 @@ impl Search {
                     if next.iter().any(|other| other.mark == mark) {
                         continue;
                     }
-                    let least = next.get(BEAM.1 - 1).map_or(best.score, |last| last.score);
+                    let least = next
+                        .get(crate::knob!("beam_w") as usize - 1)
+                        .map_or(best.score, |last| last.score);
                     let from = Some((&node.end, node.values.as_slice()));
                     let score = self.score(&end, memory, least, from);
                     if score <= least {
@@ -936,7 +949,7 @@ impl Search {
                         values,
                     };
                     next.insert(at, made);
-                    next.truncate(BEAM.1);
+                    next.truncate(crate::knob!("beam_w") as usize);
                 }
             }
             if let Some(top) = next.first() {
@@ -959,7 +972,7 @@ impl Search {
     /// The limit of a climb of the opponent's.
     fn reply_limit(&self) -> Limit {
         Limit {
-            max_evals: REPLY_EVALS,
+            max_evals: crate::knob!("reply_evals") as u64,
             ..self.limit
         }
     }
@@ -1559,7 +1572,11 @@ impl Search {
                         (f64::from(left) - mine) + mine / more
                     } else {
                         f64::from(left)
-                    } / if first { PLAY_FIRST } else { 1.0 };
+                    } / if first {
+                        crate::knob!("first") as f64 / 10.0
+                    } else {
+                        1.0
+                    };
                     answers.push(search(state, known, found, parts));
                     left -= 1;
                 }
@@ -1589,7 +1606,7 @@ impl Search {
                 let least = (0..games.len()).min_by_key(by_score)?;
                 let (top, _, said) = *(games.iter().rev()).max_by_key(|(_, _, said)| said[0])?;
                 let before = games.iter().filter_map(|game| scores[game.0]).max()?;
-                if before - said[0] < MEND_HURT {
+                if before - said[0] < crate::knob!("hurt") {
                     continue;
                 }
                 let now = clock();
@@ -1664,7 +1681,7 @@ fn scaled(micros: f64) -> Duration {
 /// for. They come from searches, so they are closer to certain than a network's
 /// (`chance` of the library).
 fn likely(score: i64) -> f64 {
-    1.0 / (1.0 + (-score as f64 / 50.0).exp())
+    1.0 / (1.0 + (-score as f64 / crate::knob!("flat") as f64).exp())
 }
 
 /// How many bits of their [`eval_words`] tell two positions apart.
@@ -1693,7 +1710,7 @@ type Turn = (usize, State, Vec<Command>);
 /// Scratch: [`PLAY_WEIGHTS`], the last one a setting.
 fn weights() -> [f64; 3] {
     [
-        PLAY_WEIGHTS[0],
+        crate::knob!("w_own") as f64 / 100.0,
         PLAY_WEIGHTS[1],
         crate::knob!("last") as f64 / 100.0,
     ]
@@ -1771,7 +1788,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         (Some(soft), Some(hard)) => Some(soft + (hard - soft).mul_f64(share)),
         _ => None,
     };
-    let mut climbs_until = at(CLIMB_SHARE);
+    let mut climbs_until = at(crate::knob!("s_climb") as f64 / 100.0);
     if let (Some(soft), Some(hard), true) = (limit.soft, limit.hard, play) {
         let turn = (hard - soft).div_f64(1.0 - SOFT_SHARE);
         climbs_until = hard.checked_sub(
@@ -1800,12 +1817,13 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         let attack = play
             && thought.climbs % crate::knob!("attack") as usize
                 == crate::knob!("attack") as usize - 1;
-        let beam = play && thought.climbs == BEAM.0;
+        let beam = play && thought.climbs == crate::knob!("beam_at") as usize;
         let mend = if beam {
             Some(search.beam(state, Vec::new(), None, &memory))
         } else if !attack
-            && thought.climbs >= MEND_EVERY
-            && thought.climbs % MEND_EVERY == MEND_EVERY - 1
+            && thought.climbs >= crate::knob!("mend_every") as usize
+            && thought.climbs % crate::knob!("mend_every") as usize
+                == crate::knob!("mend_every") as usize - 1
         {
             search.mended(state, &plans, &memory, &mut place)
         } else {

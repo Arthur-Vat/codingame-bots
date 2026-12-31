@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 27] = [
+pub const ALL: [(&str, &[i64]); 43] = [
     // The time of a turn, %.
     ("time", &[100, 112]),
     // What a threat on the HQ of the side to act takes from it, points, and what the
@@ -52,6 +52,28 @@ pub const ALL: [(&str, &[i64]); 27] = [
     ("deeper", &[3, 8]),
     ("attack", &[8, 4]),
     ("later", &[6, 3]),
+    // The plans' credit for removed units, %; the replies' length and count of cuts
+    // at their start, our root's count, the count after it; the replies' scores.
+    ("prey", &[25, 12, 45]),
+    ("reply_len", &[7, 6]),
+    ("reply_n", &[8, 5, 12]),
+    ("root_n", &[14, 9, 22]),
+    ("cuts_n", &[4, 2, 7]),
+    ("reply_evals", &[300, 200, 450]),
+    // The beam: its climb, the plans it keeps. One climb in so many mends.
+    ("beam_at", &[2, 5, 999]),
+    ("beam_w", &[2, 1, 3]),
+    ("mend_every", &[2, 3]),
+    // The short games: points of an even chance, the weight of the plan's own score, %,
+    // the first answer's shares, x 10, the points lost for a mend, where their climbs stop.
+    ("flat", &[50, 30, 80]),
+    ("w_own", &[75, 40, 120]),
+    ("first", &[15, 10, 22]),
+    ("hurt", &[1, 4]),
+    ("s_climb", &[75, 62, 88]),
+    // The large network's weight, x 10, and how sure the small one must be, %.
+    ("beside", &[20, 13, 35]),
+    ("sure", &[100, 65, 150]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
