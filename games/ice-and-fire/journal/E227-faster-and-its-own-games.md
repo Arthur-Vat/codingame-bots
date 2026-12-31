@@ -433,3 +433,36 @@ Nothing tried since the last screening is in the bot, whose code has not changed
 **No game lost on time,** against one for v055. The four of the first screening have not come back in as many games: 4 in 16,000 in all, for 1 of v055's.
 
 *Where the campaign stands:* speed, five plans and a lighter formula brought +35, the networks of every generation and the short games' shared plans some 10 more. Since then, 28 constants of the search, the mix of the scores, the formula's terms, more replies, more pairs, other networks in the short games and six more large networks have brought nothing that a second study confirms.
+
+## New ideas, after the owner's word to go on
+
+The owner, 2026-12-31: do not release, keep going, think about improvements not tried yet. What the record says of where to look:
+
+- The climbs miss little (E223): a turn better by 10 points exists in 3% of the turns. **What limits the bot is how it judges positions.**
+- Networks that add up cells do not see shapes; deep ones do, and foresee results better with as many weights, but cost too much to be asked thousands of times a turn (E226).
+
+**1. A deep network asked once a turn** (branch `claude/ice-and-fire-e226-conv`, `trainer/conv/map.py`). It reads the board at the start of a search, the *root*, and says for each cell what the units of the correction (`near`) count there. The positions that the search then asks about are some 15 cells away from it and cost next to nothing more. Nothing in the record is close to this: every network so far reads only the position it judges. The positions of the training games give the pairs, a position and the one a whole turn later. Compared in run 52943217169, all beside the bot's networks, 100 minutes each:
+
+| Kind | What the deep network does |
+|---|---|
+| near | none: the bot's correction, trained on as the others are |
+| bias | reads the root, says one thing for the whole board: what knowing the past brings, of no use to choose a plan |
+| **map** | reads the root, says what each cell counts |
+| leaf | reads the position itself: a bar, too slow to play |
+
+with 32 or 48 channels and 4 or 6 layers; then 32 with light layers (each channel read apart, the same weight on the four sides), which would fit in the characters left.
+
+**2. From the same root, a small network of its own for the turn** (*tab*): 8 units that read each cell alone, with weights written by the deep one.
+
+**3. The large network given up for this.** It takes the most time of all and some 35,000 characters. If the small one, helped by a deep one at the root, judges as well, the search goes faster and the deep one has room for 100,000 weights.
+
+**4. Settings of their own for each phase of the game** (study 4470, run 52943690343, commit 1bbba086). All were weighed over whole games, where a gain early can hide a loss late. 27 of them, drawn apart for turns 1 to 6, 7 to 12 and after.
+
+**The judge before any game:** the 26,460 plans of E226 (6,200 turns, each plan played out 4 or 8 times), found again from their seeds with the position they come from, which the old files lacked. Of the differences between the plans of a turn, today's bot tells:
+
+| Score | Tells |
+|---|---|
+| Its networks, after the plan's worst reply | 13.6% ± 2.2 |
+| The same with the correction | 13.8% ± 2.2 |
+| The three scores of the short games | 22.7% ± 2.5 |
+| These and the networks with the correction | 25.5% ± 2.6 |
