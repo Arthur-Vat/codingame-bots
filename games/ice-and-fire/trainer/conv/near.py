@@ -9,7 +9,7 @@ WHERE=torch.from_numpy(np.stack([a_,a_*a_*2,np.maximum(a_-.5,0)*2,b_,b_*b_*2]).a
 j_=torch.arange(SIDE)-SIDE//2; far=j_[:,None].abs()+j_[None].abs(); MASK=((far<=2)|(SIDE==3)|("f" in SEE)).float()
 near_us=torch.from_numpy((u+w<=10).astype(np.float32))[None,None]; ZONES=[near_us,1-near_us] if "z" in SEE else [1.]
 # TEACH: D, half of a step is pairs of positions of the same start, turn and side, one won and one lost, and what is taught is which (DD, three times as much); R, no odds of the
-# search; S, they count as much as the result; M, turns 5 to 14 only; W, ten times the weight decay.
+# search; T, the positions whose HQ is threatened are learnt from the newest run's games alone; S, they count as much as the result; M, turns 5 to 14 only; W, ten times the weight decay.
 TEACH=os.environ.get("TEACH",""); DUEL={0:0.,1:1.,2:3.}[TEACH.count("D")]
 def pairs(r,seed):
     ok=np.flatnonzero(usable(r)&(("M" not in TEACH)|((r['turn']>=5)&(r['turn']<=14)))); key=(r['start'][ok].astype(np.int64)*128+r['turn'][ok]*2+(r['flags'][ok]&1))*2+(r['result'][ok]>0)
@@ -37,6 +37,7 @@ if __name__=='__main__':
     say=lambda f: np.memmap(f[:-4]+'.f32','<f4','r')
     scale=100/80*on
     a=np.array(recs.load(files[-1])); ab=np.array(say(files[-1])); k=usable(a); a,ab=a[k][:60000],ab[k][:60000]*scale; data=[(np.memmap(f,recs.D,'r'),say(f)) for f in files[:-1]]
+    from_=lambda f: os.path.relpath(f,os.environ['DATA']).split(os.sep)[0]; every=["T" not in TEACH or from_(f)==from_(files[-1]) for f in files[:-1]]; print(sum(every),'parts of',len(every),'teach the threatened positions',flush=True)
     assert all(len(d)==len(b) for d,b in data); size=np.array([len(d) for d,_ in data])
     twins=[pairs(d,i) for i,(d,_) in enumerate(data)] if DUEL else None; ap=torch.from_numpy(pairs(a,0).astype(np.int64)); print(len(ap),'pairs aside',flush=True)
     net=Near(C); opt=torch.optim.AdamW(net.parameters(),lr,weight_decay=1e-1 if "W" in TEACH else 1e-2); B=1024; t0=time.time(); end=t0+60*mins; step=0; ema={k:v.clone() for k,v in net.state_dict().items()}; run=[]
@@ -55,7 +56,7 @@ if __name__=='__main__':
         print('the networks alone (all, threatened, early, pairs):',round(float(l)/len(ay),4),round(float(lr_)/int(risk.sum()),4),round(float(le)/int(early.sum()),4),round(F.softplus(ab_[ap[:,1]]-ab_[ap[:,0]]).mean().item(),4),flush=True)
     last=time.time()
     while time.time()<end:
-        d,b=data[rng.choice(len(data),p=size/size.sum())]; i=np.sort(rng.integers(0,len(d),B*(4 if "M" in TEACH else 2))); r=d[i]; k=usable(r)
+        part=rng.choice(len(data),p=size/size.sum()); d,b=data[part]; i=np.sort(rng.integers(0,len(d),B*(4 if "M" in TEACH else 2))); r=d[i]; k=usable(r)&(every[part]|~threatened(r))
         if "M" in TEACH: k&=(r['turn']>=5)&(r['turn']<=14)
         half=B//2 if DUEL else B; k=rng.permutation(np.flatnonzero(k))[:half]; r,v=r[k],b[i][k]*scale
         if DUEL: j=next(t for q_,_,t in ((d_,0,t_) for (d_,_),t_ in zip(data,twins)) if q_ is d); j=j[rng.integers(0,len(j),B//4)].T.reshape(-1); r,v=np.concatenate([r,d[j]]),np.concatenate([v,b[j]*scale])
