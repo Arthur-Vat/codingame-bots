@@ -20,14 +20,14 @@ The owner chose to replace the workload, right after the release of `ice-and-fir
 ## Decision
 
 1. **Every calibration runs the bot's own search.** The frozen file is `games/ice-and-fire/calibration/ice-and-fire-search.rs`: `ice-and-fire-v056` searching eight positions of its games from nothing, 500 tries each. A unit is a try. It is built from commit f306f96d and never changes.
-2. **`CG_SPEED` is its speed on CodinGame, SPEED tries a millisecond:** the median of GAMES test games through the API, played over several hours, each game's speed being that of its turns after the first. They ran SPREAD.
+2. **`CG_SPEED` is its speed on CodinGame, 23.2 tries a millisecond:** the median of 20 test games through the API, played over three and a half hours, each game's speed being that of its turns after the first. They ran at 20.9 to 31.0, half of them between 22 and 24 (their list is in the [CodinGame guide](../../games/ice-and-fire/guides/codingame.md#measuring-the-speed-on-codingame)).
 3. **It is replaced when the bot's work changes in kind,** such as other networks or another way to compute them, not at each release. As 0070 says, a new workload is a new file with its own `CG_SPEED` from new games and a new record.
 4. **The rest of the calibration does not change:** one measure at the start of each job, on as many copies as games at once, 13 ms allowed beyond 50 and the floor of 6 ms ([0064](0064-ice-and-fire-tolerance-floor.md)).
 
 ## Consequences
 
-- **The work is CodinGame's on every kind of machine seen.** On 16 machines of seven kinds (run 53002221955), games at the new scale give the bot WORK of CodinGame's work, where 0070's scale gives 1.14 to 1.48.
-- **Turns are shorter:** by 37% on the 7763, 18 to 29% on the others. Games end sooner, and so do the runs.
-- **Results of the two scales do not compare exactly.** Each report gives its scale. The judgement of `ice-and-fire-v056` over `ice-and-fire-v055`, 8,000 pairs, gives +89.1 [+83.8, +94.4] at the new scale (run 53003932615) and gave +87.9 [+82.6, +93.2] at 0070's. Late answers of the new bot went from 22 to 54 in 16,000 games, 0.3%, where 1% is allowed; CodinGame's own test games had none in 1,275 answers.
+- **The work is CodinGame's on every kind of machine seen.** On 16 machines of seven kinds (run 53002221955), games at the new scale give the bot 0.98 to 1.00 of CodinGame's work, where 0070's scale gives 1.12 to 1.46.
+- **Turns are shorter:** by 32% on the 7763, 12 to 24% on the others. Games end sooner, and so do the runs.
+- **Results of the two scales do not compare exactly.** Each report gives its scale. The judgement of `ice-and-fire-v056` over `ice-and-fire-v055`, 8,000 pairs, gives +89.1 [+83.8, +94.4] at the new scale (run 53003932615, with a first `CG_SPEED` of 22.9, 1% less time) and gave +87.9 [+82.6, +93.2] at 0070's. Late answers of the new bot went from 22 to 54 in 16,000 games, 0.3%, where 1% is allowed; CodinGame's own test games had none in 1,275 answers.
 - **A bot whose work is of another kind** is not timed as exactly: the fixed opponents of the league, and the releases before the networks.
 - **CodinGame's own machines differ between games,** which no setting here removes.
