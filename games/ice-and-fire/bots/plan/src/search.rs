@@ -1388,6 +1388,25 @@ impl Search {
                 if let Some(reply) = known {
                     start.commands.clone_from(&reply.commands);
                 }
+                if knob!("from") > 0 && !found.is_empty() {
+                    // From the best here of the answers known.
+                    let me = state.to_act();
+                    let mut known = Search::new(me, false, limit);
+                    known.prey = prey(state, me);
+                    known.salt = salt();
+                    let mut top = i64::MIN;
+                    let mut best = Vec::new();
+                    let others = found.iter().map(|(_, start)| start.commands.clone());
+                    for mut commands in std::iter::once(start.commands.clone()).chain(others) {
+                        let mut end = state.clone();
+                        commands.retain(|&command| end.apply(command));
+                        let score = known.rate(&end, &start.memory, top, None);
+                        if score > top {
+                            (top, best) = (score, commands);
+                        }
+                    }
+                    start.commands = best;
+                }
                 let answer = think_in(state, limit, &mut start, None).commands;
                 found.push((state.clone(), start));
                 answer
@@ -1712,9 +1731,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         let beam = play && thought.climbs == BEAM.0;
         let mend = if beam {
             Some(search.beam(state, Vec::new(), None, &memory))
-        } else if play
+        } else if (play || knob!("s_mend") > 0)
             && !attack
-            && thought.climbs >= MEND_EVERY
+            && (thought.climbs >= MEND_EVERY || !play && knob!("s_mend") > 1 && !plans.is_empty())
             && thought.climbs % MEND_EVERY == MEND_EVERY - 1
         {
             search.mended(state, &plans, &memory, &mut place)

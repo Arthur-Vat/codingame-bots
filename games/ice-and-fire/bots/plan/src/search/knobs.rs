@@ -15,19 +15,23 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 21] = [
+pub const ALL: [(&str, &[i64]); 23] = [
+    // A search of the short games starts from the best there of the answers known.
+    ("from", &[0, 1]),
+    // Its best plan is mended every second climb, from the third or the first on.
+    ("s_mend", &[0, 1, 2]),
     // The gains of the actions kept from one search of the short games to the next: ours;
     // those of the replies to our plans, within a search, then from one to the next too.
     ("warm", &[0, 1]),
     ("theirs", &[0, 1, 2]),
     ("time", &[100]),
-    ("played", &[5, 6, 8]),
+    ("played", &[5]),
     // The most plans compared when the time left gives each of their searches 2.2 ms.
     ("early", &[0]),
     // The most plans played on once the opponent has answered.
-    ("keep", &[99, 4, 3, 2]),
+    ("keep", &[99]),
     ("rounds", &[2]),
-    ("share", &[32, 40]),
+    ("share", &[32]),
     // How far the small network is trusted, % of `UNSURE`: in the short games, elsewhere.
     ("s_sure", &[100]),
     ("m_sure", &[100]),
@@ -36,15 +40,15 @@ pub const ALL: [(&str, &[i64]); 21] = [
     ("corrects", &[100]),
     // The formula after turn 8 without the killable movers, the stuck units, or both and the walls.
     // 4: these three left out in every turn.
-    ("parts", &[3, 4]),
+    ("parts", &[4]),
     // Replies remembered within the short games.
     ("s_memory", &[20]),
     // What the first search of a side gets of a round's time, % of an even share: the
     // opponent's, ours.
-    ("first", &[150, 100]),
+    ("first", &[150]),
     ("first_ours", &[100]),
     // How far below the best a plan is played no further, points of win chance.
-    ("race", &[6, 4, 3]),
+    ("race", &[6]),
     // The networks and the correction.
     ("wide", &[0]),
     ("small", &[0]),
