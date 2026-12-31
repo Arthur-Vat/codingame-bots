@@ -243,3 +243,24 @@ Every setting was tuned while the bot paid that price. Study 4476 (run 530374855
 - **The more plans when they are close,** which study 4475 gave +5.4 for, bring nothing here: that was chance.
 
 Study 4477 (run 53045984887, commit b34dbeea, asked for 55 parts) tries the pressure at half and at nothing, before and after turn 8, each other term of the formula, and 16 settings of the search never studied since the price went.
+
+## Networks that learn threatened positions
+
+Until now no network learned a position whose side to act has its HQ threatened, since the bot gave it half a loss. The trainer now learns them as the others (branch `claude/ice-and-fire-e228-train`).
+
+**The new bot's games:** run 53028833021, seed 235: 1,499,411 games, 4,407,305 playouts, 40,458,866 positions.
+
+**First round** (run 53027580834, on older bots' games, from the bot's networks): on positions of the session's own games, the large pair's loss against that of the bot's networks:
+
+| Positions | Bot with a price of 60 | Bot without |
+|---|---|---|
+| Not threatened | -0.0011 ± 0.0003 | -0.0005 ± 0.0002 |
+| Threatened | -0.0035 ± 0.0062 | **+0.0063 ± 0.0040, worse** |
+
+They say 36.5% where 32.7% were won: older bots played such positions badly on both sides, so their games promise too much. The second round learns them from the new bot's games alone (`fit --threats`, run 53039600895).
+
+**What the trainings report:** the large ones end at an entropy of 0.437, a calibration slope of 0.98 and an error of 0.5%, 78.0% of the winners right; noise is 90% of a step's gradient at the end; 23% of the units never act.
+
+**Simple measures add nothing there:** 17 of them (gold, income, distances to the HQ, units, free cells and towers near it) on 4,259 threatened positions leave the loss at 0.3729 ± 0.0045. What the search finds takes 0.044 off.
+
+**Corrections from nothing, beside the bot's networks** (run 53037396116, 60 minutes, some 30,000 steps): on the new bot's positions, against the bot's own correction, the loss moves by -0.0048, -0.0059 and -0.0044 (± 0.007) on the threatened ones, but by +0.0021 to +0.0028 (± 0.0013) on the others. The bot's (run 52065218568 of E226) had 110 minutes on a faster machine. So the next ones begin from it: two beside the bot's networks (run 53047699541), three beside the second round's.
