@@ -423,15 +423,29 @@ pub(crate) fn eval_beside(
     );
     let w = &WEIGHTS;
     let shared: i64 = (0..4)
-        .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
+        .map(|i| {
+            let share = match i {
+                0 => crate::knob!("t_gold"),
+                1 => crate::knob!("t_income"),
+                2 => crate::knob!("t_cells"),
+                _ => crate::knob!("t_cost"),
+            };
+            scaled(parts[0][i] - parts[1][i], w[i]) * share / 100
+        })
         .sum();
+    let press = if state.game_turn() > 8 {
+        crate::knob!("press_b")
+    } else {
+        crate::knob!("press_a")
+    };
     shared
-        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) * crate::knob!("press") / 100
+        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) * press / 100
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],
-        )
-        + scaled(threat_points(ours, theirs), w[11])
-        + scaled(goal(state, seat), w[14])
-        + l3_front(state, seat)
+        ) * crate::knob!("t_strong")
+            / 100
+        + scaled(threat_points(ours, theirs), w[11]) * crate::knob!("t_taken") / 100
+        + scaled(goal(state, seat), w[14]) * crate::knob!("t_goal") / 100
+        + l3_front(state, seat) * crate::knob!("t_front") / 100
 }

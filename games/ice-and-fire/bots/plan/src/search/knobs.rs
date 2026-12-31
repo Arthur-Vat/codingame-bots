@@ -15,43 +15,53 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 43] = [
+pub const ALL: [(&str, &[i64]); 52] = [
     // The time of a turn, %.
     ("time", &[100, 112]),
     // What a threat on the HQ of the side to act takes from it, points, and what the
     // HQ that it can take now adds.
-    ("threat", &[0, 20, -20]),
-    ("win_now", &[1000, 200, 500_000]),
-    // The formula's shares, %, up to turn 8 and after; its term of pressure, %.
-    ("hand_a", &[80, 50, 110]),
-    ("hand_b", &[25, 12, 40]),
-    ("press", &[100, 50, 150]),
-    ("corrects", &[100, 60, 150]),
+    ("threat", &[0]),
+    ("win_now", &[1000, 200, 80]),
+    // The formula's shares, %, up to turn 8 and after; its term of pressure, %, in the same phases.
+    ("hand_a", &[80]),
+    ("hand_b", &[25]),
+    ("press_a", &[100, 50, 0]),
+    ("press_b", &[100, 50, 0]),
+    // The formula's other terms, %.
+    ("t_gold", &[100, 50, 150]),
+    ("t_income", &[100, 50, 150]),
+    ("t_cells", &[100, 50, 150]),
+    ("t_cost", &[100, 50, 150]),
+    ("t_strong", &[100, 0, 200]),
+    ("t_taken", &[100, 0, 200]),
+    ("t_goal", &[100, 0, 200]),
+    ("t_front", &[100, 0, 200]),
+    ("corrects", &[100]),
     // The short games: their share of the turn, %; the plans, more when so close to
     // the best; the rounds; the weight of the last score, %; how far behind a plan
     // leaves them, % of a chance; the opponent's time, % of ours; the mends' share.
-    ("share", &[32, 24, 40]),
-    ("played", &[5, 4, 7]),
-    ("c_wide", &[0, 4, 8]),
-    ("rounds", &[2, 1, 3]),
-    ("last", &[30, 0, 60]),
-    ("behind", &[6, 3, 12]),
+    ("share", &[32]),
+    ("played", &[5]),
+    ("c_wide", &[0]),
+    ("rounds", &[2]),
+    ("last", &[30]),
+    ("behind", &[6]),
     ("g_side", &[100, 135]),
     ("mend", &[10, 20]),
     // The replies: those too far to matter, the climbs, the cuts, those remembered.
-    ("far", &[30, 60]),
-    ("m_rclimbs", &[2, 3]),
-    ("s_rclimbs", &[2, 1, 3]),
-    ("rcuts", &[2, 3]),
-    ("memory", &[20, 40]),
-    ("hope_t", &[-40, -80]),
+    ("far", &[30]),
+    ("m_rclimbs", &[2]),
+    ("s_rclimbs", &[2]),
+    ("rcuts", &[2]),
+    ("memory", &[20]),
+    ("hope_t", &[-40]),
     // The climbs: plans left without replies, near ties, starts again, attacks.
-    ("m_skip", &[15, 8, 30]),
-    ("s_skip", &[15, 5, 30]),
-    ("tie", &[12, 0, 24]),
-    ("deeper", &[3, 8]),
-    ("attack", &[8, 4]),
-    ("later", &[6, 3]),
+    ("m_skip", &[15]),
+    ("s_skip", &[15]),
+    ("tie", &[12]),
+    ("deeper", &[3]),
+    ("attack", &[8]),
+    ("later", &[6]),
     // The plans' credit for removed units, %; the replies' length and count of cuts
     // at their start, our root's count, the count after it; the replies' scores.
     ("prey", &[25, 12, 45]),
