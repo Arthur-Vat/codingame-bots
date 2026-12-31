@@ -403,6 +403,10 @@ run() {
         flags+=("${CHECKED[at]}" "${CHECKED[at + 1]}")
       fi
     done
+    # Scratch (E227): each shard's bot has other networks.
+    local nets=(wide=3,small=0 wide=2,small=2 wide=3,small=3)
+    export KNOBS="${nets[shard % 3]}"
+    echo "networks $KNOBS"
     "$target_dir/release/ice-and-fire-bot-plan" playouts --out "$work/data/playouts-$shard.bin" \
       --threads "$(nproc)" "${flags[@]}" >"$base.md"
     # `N games, N playouts, N positions`
