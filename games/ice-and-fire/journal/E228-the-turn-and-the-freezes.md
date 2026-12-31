@@ -242,7 +242,43 @@ Every setting was tuned while the bot paid that price. Study 4476 (run 530374855
 - **The settings hold.** Only the pressure term moves, and it speaks of threats on the HQs as the price did: at 100% it was the best share while that price was paid (E227). A turn 12% longer gives +17.6 ± 2.9 in the same games.
 - **The more plans when they are close,** which study 4475 gave +5.4 for, bring nothing here: that was chance.
 
-Study 4477 (run 53045984887, commit b34dbeea, asked for 55 parts) tries the pressure at half and at nothing, before and after turn 8, each other term of the formula, and 16 settings of the search never studied since the price went.
+Study 4477 (run 53045984887, commit b34dbeea, 69,657 games, stopped at 22 parts of 55 for the same reason) takes the pressure by phase, each other term of the formula, and 16 settings of the search never studied since the price went. Elo over the bot's own value, ± 4.5, or ± 3.7 where one other value was tried:
+
+| Setting | Bot's | Others tried |
+|---|---|---|
+| Pressure up to turn 8 | 100% | half +0.5, nothing -7.2 |
+| **Pressure after turn 8** | 100% | **half +7.7**, nothing +5.8 |
+| Gold | 100% | half -0.4, one and a half -2.2 |
+| Income | 100% | half -2.6, one and a half -12.3 |
+| Cells | 100% | half -7.9, one and a half +1.4 |
+| Cost of the units | 100% | half -9.8, one and a half -2.4 |
+| **Strong units** | 100% | **nothing -19.3**, twice -6.5 |
+| What the other can take | 100% | nothing +0.4, twice -8.2 |
+| Way to the goal | 100% | nothing -14.8, twice +1.9 |
+| Front | 100% | nothing -2.1, twice -0.4 |
+| What taking the HQ now adds, points | 1,000 | 200 +2.5, 80 +3.7 |
+| Credit for removed units | 25% | 12% +1.0, 45% +4.9 |
+| Length of a reply's cuts | 7 | 6 +0.8 |
+| Cuts offered: to a reply | 8 | 5 +6.1, 12 +4.7 |
+| Cuts offered: at our root, then after it | 14, 4 | 9 +0.6, 22 +1.9; 2 +1.8, 7 +4.4 |
+| Scores of a reply's climb | 300 | 200 -0.9, 450 0.0 |
+| Climb at which the beam starts | 2 | 5 -2.2, never -8.5 |
+| Plans that the beam keeps | 2 | 1 -8.2, 3 +4.0 |
+| One climb in so many mends | 2 | 3 -7.1 |
+| Points of an even chance, short games | 50 | 30 -1.0, 80 -2.3 |
+| Weight of the plan's own score | 75% | 40% +0.5, 120% -4.3 |
+| First answer's share | 1.5 | 1 -6.8, 2.2 -1.8 |
+| Points lost for a mend | 1 | 4 -2.1 |
+| Where the short games' climbs stop | 75% | 62% +2.5, 88% -1.9 |
+| The opponent's time in the short games, of ours | 100% | 135% +4.9 |
+| Share of the time left that mends the best plan | 10% | 20% -2.7 |
+| Weight of the large network, for 1 of the small | 2 | 1.3 -2.7, 3.5 -3.0 |
+| Margin of the small network's guess | 100% | 65% -3.3, 150% -1.5 |
+
+- **Half the pressure, after turn 8 only:** a gain again, as in study 4476.
+- **What the formula brings** comes from strong units, the way to the goal, the cost of the units and the cells. What the other can take, the front and the gold bring nothing to see.
+- **The opponent's time at 135%** comes out ahead in three studies (+1.9, +2.4, +4.9): +3.0 ± 2.0 together, but picked among some 70 settings, so to be played before it is believed.
+- Two other values beside the bot's both ahead (cuts offered to a reply) is what chance looks like. A turn 12% longer: +14.6 ± 3.7.
 
 ## Networks that learn threatened positions
 
@@ -259,7 +295,26 @@ Until now no network learned a position whose side to act has its HQ threatened,
 
 They say 36.5% where 32.7% were won: older bots played such positions badly on both sides, so their games promise too much. The second round learns them from the new bot's games alone (`fit --threats`, run 53039600895).
 
-**What the trainings report:** the large ones end at an entropy of 0.437, a calibration slope of 0.98 and an error of 0.5%, 78.0% of the winners right; noise is 90% of a step's gradient at the end; 23% of the units never act.
+The large ones end at an entropy of 0.437, a calibration slope of 0.98 and an error of 0.5%, 78.0% of the winners right; noise is 90% of a step's gradient at the end; 23% of the units never act.
+
+**Second round** (run 53039600895: as the first, but threatened positions from the new bot's games alone), against the bot's networks, all of them averaged as the bot does:
+
+| Positions | Games with the old price | Games with a price of 60 points |
+|---|---|---|
+| Not threatened | **-0.0022 ± 0.0005** | **-0.0017 ± 0.0004** |
+| Threatened | -0.0055 ± 0.0046 | +0.0012 ± 0.0031 |
+
+Twice the first round's gain on ordinary positions, and no longer worse on threatened ones. What the trainings report:
+
+| Network | Loss on results | Threatened | Entropy | Slope | Calibration error | Noise in a step, at the end | Units that vary |
+|---|---|---|---|---|---|---|---|
+| Large, first half | 0.4546 | 0.3463 | 0.4413 | 1.00 | 0.35% | 91% | 71% |
+| Large, second half | 0.4595 | 0.3534 | 0.4436 | 0.98 | 0.47% | 89% | |
+| Small | 0.4676 | 0.3469 | 0.4453 | 1.01 | 0.37% | 70% | 91% |
+
+Packed as before, they take 96,992 characters and cost no speed (commit f2c1cb89, branch `claude/ice-and-fire-e228-nets`).
+
+**A small network of 64 pairs, for 56:** 2.6 points off its full precision, for 5.0, but an answer takes 11% longer on this session's machine (63.0 ms for 56.5 at the same number of tries): some -13 Elo. Dropped without games.
 
 **Simple measures add nothing there:** 17 of them (gold, income, distances to the HQ, units, free cells and towers near it) on 4,259 threatened positions leave the loss at 0.3729 ± 0.0045. What the search finds takes 0.044 off.
 
