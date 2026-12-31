@@ -626,6 +626,14 @@ In all a try takes 4.7% ± 5.6 less on CodinGame (15 games, each with its own me
 
 *Left:* the instructions of SSE4 and `popcnt`, which this processor has, would save some 5% of a try's modelled cycles. They need `unsafe`, which takes a decision record.
 
+## The bot without its large network: 66 Elo less
+
+The one thing left untried of the ideas above: the small network and the correction alone, and the time of the large one spent on more tries (6e0f4b4d). A try takes 20% fewer modelled cycles, a quarter more tries for the same time, worth some +27. It plays **-66.3 [-73.7, -59.0]** against 74adab02 (4,000 pairs, run 52997425852).
+
+So at equal tries the large network is worth some 90 Elo, where it tells 2.1 points more of the differences between a turn's plans, 0.6 with the short games' scores. **A small gain by that measure can be a large one in games.** More of the same does not follow: three networks of 512 units at full precision brought 9 Elo (E224), 104 pairs of units for 96 nothing.
+
+**The correction asked before the large network: not built.** On 143,978 positions of the search, at the same accuracy, the large one would be asked 11% less often and the correction 5% more, under 2% of a turn.
+
 ## Does the calibration still stand for the bot?
 
 The owner asked whether measuring a machine once, at the start of its job, is enough, and whether the arena matches CodinGame. An evaluation measures a machine with a workload frozen on 2026-12-17 (ADR 0070), then scales the time of a turn.
