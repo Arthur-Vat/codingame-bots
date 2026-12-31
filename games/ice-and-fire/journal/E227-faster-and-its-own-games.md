@@ -11,7 +11,7 @@ sprt: pending
 elo: pending
 pairs: pending
 full_time: pending
-screening: pending
+screening: "+34.9 [+27.7, +42.0] over ice-and-fire-v055 with the speed and five plans (run 52865065790, 4,000 pairs)"
 decision: pending
 cg_rank: not reported
 ---
@@ -106,3 +106,29 @@ Run 52857836593 (branch `claude/ice-and-fire-e227-study`, seed 4451): 82,543 gam
 - **In the bot:** five plans, half as much again for the opponent's first answer, and the three parts left out of the formula after turn 8: 95,742 characters. Run 52865065790 plays it against v055, speed included.
 
 **Next** (run 52864794868, seed 4452): 5, 6 or 8 plans; the best 2, 3 or 4 alone played on once the opponent has answered; a plan dropped 3 or 4 points below the best instead of 6; 40% of the turn for these games.
+
+**That bot over v055: +34.9 [+27.7, +42.0]** (run 52865065790, commit 1462c9c, 4,000 pairs, no fault).
+
+## Each network's search finds its own mistakes
+
+A network that foresees better and plays worse must be wrong where the games are decided. The search asks for thousands of positions and plays towards those that the network likes: among them, those that it likes too much. v055's games hold the mistakes that tau2's search finds, not those that the search of a new network will.
+
+*Measured:* the bot with g01 in the place of tau2 played games of its own, from the same starts as the bot with tau2 (six minutes each on the session's machine, four at a time; no network learnt from either). Loss of the result:
+
+| Network | tau2's games (302,802 positions) | g01's games (271,173) |
+|---|---|---|
+| tau2 | 0.4570 | 0.4596 |
+| g01 | 0.4494 | 0.4556 |
+| g3, from nothing on the games that g01 learnt | 0.4492 | 0.4552 |
+| **What g01 gains over tau2** | **0.0076** | **0.0040** |
+| The same in turns 1 to 6 | 0.0078 | 0.0008 |
+
+- **Half of the gain is gone in the games that g01's own search makes, and nearly all of it in the first turns.** g3, a network of its own but of the same games, loses as much.
+- **The old games are missed too.** On a run of the generation that tau2 learnt from (51918889224, 50,998 positions), g01 is level with tau2 (0.4268 against 0.4274), y behind (0.4298), and tau2 puts close positions in order better than both (84.73%, 84.64%, 84.50%).
+- *Not measured:* that this is what costs 22 Elo. Only games will say.
+
+This is a known trap of learning from one's own play: the remedy is to keep the positions of every generation, those of the newest networks included, and to learn from all of them ([Ross and others, 2011](https://arxiv.org/abs/1011.0686), DAgger). The corrections say the same: the bot's learnt from three generations; one taught the newest games alone lost 21.4 ± 5.6 (E226), and those taught the three newest lost 6.5 and 14.2.
+
+**Next:**
+- *Six generations at once,* one part in three of each: four networks (run 52866787764, `trainer/batches/e227-mix.txt` on branch `claude/ice-and-fire-e227-mix`; one learns the three oldest alone, to compare), and three corrections beside the bot's networks (run 52868719671).
+- *Then games of the bots with the new networks,* and trainings on those too.
