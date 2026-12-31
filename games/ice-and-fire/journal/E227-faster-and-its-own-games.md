@@ -617,3 +617,25 @@ In all a try takes 4.7% ± 5.6 less on CodinGame (15 games, each with its own me
 
 **Rows made ahead in the first turn: not built.** New rows take 0.76 ms of a turn (2%), and at best half could be foreseen.
 
+*Left:* the instructions of SSE4 and `popcnt`, which this processor has, would save some 5% of a try's modelled cycles. They need `unsafe`, which takes a decision record.
+
+## Does the calibration still stand for the bot?
+
+The owner asked whether measuring a machine once, at the start of its job, is enough, and whether the arena matches CodinGame. An evaluation measures a machine with a workload frozen on 2026-12-17 (ADR 0070), then scales the time of a turn.
+
+**Once is enough on GitHub's runners.** Measured again and again during run 52976847906, their speed moved by under 2% after the start on most; one by 4%, Intel ones by up to 5%, the only EPYC 9V45 by 9%.
+
+**The workload no longer stands for the bot.** On CodinGame, in 6 test games each, it ran at 31.6 units a millisecond (25.4 to 36.6; the evaluations count on 35) and today's bot made 25.7 tries a millisecond (23.2 to 27.5), v055 17.6 (16.2 to 20.2). A runner scaled by the workload gives the bot more tries a turn than CodinGame does:
+
+| Runner's processor | Tries a turn, over CodinGame's |
+|---|---|
+| AMD EPYC 7763 | 1.41 |
+| Intel Xeon 8573C | 1.23 |
+| AMD EPYC 9V74 | 1.22 |
+| Intel Xeon 8370C | 1.17 |
+| Intel Xeon 6975P-C | 1.16 |
+| AMD EPYC 9V45 | 0.92 |
+
+- **It favours neither side much:** both bots of a game get the same machine and the same scale. The new bot is some 1.46 times as fast as v055 on CodinGame, some 1.3 on the runners, so the arena rather hides a part of its gain.
+- **CodinGame itself varies more than that:** v055's ranked games ran at 20.2, 28.1 and 36.3 tries a millisecond (the lowest tenth, the median, the highest tenth).
+- *What would mend it:* a new frozen workload made of the bot's own search, with a new speed measured on CodinGame. It changes ADR 0070, so it is for the owner to decide.
