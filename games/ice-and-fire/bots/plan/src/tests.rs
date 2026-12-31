@@ -341,8 +341,8 @@ fn takes_a_cheap_gain_the_hill_climb_must_find() {
 #[test]
 fn the_limit_of_a_turn_follows_the_time_scale() {
     let scale = cg_core::time::time_scale().min(100.0);
-    // 800 ms on the first turn, 61 ms on the others while no freeze was seen (E228).
-    for (turn, ms) in [(1, 0.800), (2, 0.061), (30, 0.061)] {
+    // 800 ms on the first turn, 60 ms on the others while no freeze was seen (E228).
+    for (turn, ms) in [(1, 0.800), (2, 0.060), (30, 0.060)] {
         let start = Instant::now();
         let limit = crate::limit(start, turn);
         let (soft, hard) = (limit.soft.unwrap(), limit.hard.unwrap());
@@ -360,7 +360,7 @@ fn a_turn_is_shorter_once_the_machine_froze() {
     let scale = cg_core::time::time_scale().min(100.0);
     let far = Duration::from_secs(60);
     let budget = |start: Instant| crate::limit(start, 9).hard.unwrap() - start;
-    for ms in [0.061, 0.054, 0.050, 0.050] {
+    for ms in [0.060, 0.054, 0.050, 0.050] {
         let start = Instant::now();
         let expected = Duration::from_secs_f64(ms * scale);
         assert!(budget(start).abs_diff(expected) < Duration::from_millis(1));

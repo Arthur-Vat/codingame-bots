@@ -4,14 +4,14 @@ date: 2026-12-31
 pull_request: none
 parent: ice-and-fire-v056
 hypothesis: "A turn as long as the machine's freezes allow loses fewer games to time on CodinGame than 54 ms always, and searches longer in calm games."
-short: "Turns of 57 ms until the machine freezes, shorter ones after, beat `ice-and-fire-v056`"
-change: "An answer leaves at 57 ms while no freeze was seen in the game, 50 after one, 46 after more, for 54 always; a freeze that ends past 30 ms of a turn makes it answer at once."
+short: "Turns of 56 ms until the machine freezes, shorter ones after, beat `ice-and-fire-v056`"
+change: "An answer leaves at 56 ms while no freeze was seen in the game, 50 after one, 46 after more, for 54 always; a freeze that ends past 30 ms of a turn makes it answer at once."
 release: none
 sprt: not run
 elo: none
 pairs: none
 full_time: none
-screening: "running (53009435463, 8,000 pairs over v056)"
+screening: "+2.0 [-2.7, +6.7] over 8,000 pairs at 57 ms (run 53009435463)"
 decision: pending
 cg_rank: not reported
 ---
@@ -21,6 +21,8 @@ cg_rank: not reported
 - **The owner's question,** 2026-12-31: "Could you try to optimize search time again to get closer to the limit? Reason about elo gain".
 - **A longer turn for every game would lose Elo.** Time brings 87 Elo a doubling, so 58 ms for 54 brings some +8; but it loses more games to freezes, and each 1% of games lost to time costs some 10 Elo to a bot that wins 83% of them.
 - **A turn that follows the freezes gains,** by the model below: some +4 in a calm hour, +8 in an average one, +20 in a bad one. Estimates, not measured: the arena's machines hardly freeze.
+- **In the arena, level with v056:** +2.0 [-2.7, +6.7] over 8,000 pairs at 57 ms (run 53009435463). It answered late in 76 of 16,000 games, v056 in 20.
+- **56 ms for 57** since then: worth the same in the model, and further from the cut.
 
 ## What time costs
 
@@ -53,3 +55,21 @@ A simulation of games with these rates, lengths and groups, for a bot that wins 
 ## How the bot sees a freeze
 
 Every reading of the clock goes through one function, which counts a gap of more than 6 ms since the last one. The search reads it some 2,200 times a turn. On this session's machine the longest work between two readings took 2 to 3 ms, while the opponent answers again (`crossed`), so the clock is read there too: on CodinGame's slower processor it could have passed for a freeze. Noting freezes from 6 ms rather than 4 costs under 1 Elo in the model.
+
+## In the arena
+
+Run 53009435463 (commit 9a367f20, 8,000 pairs on 15 runners): **+2.0 [-2.7, +6.7]** over v056, for the +4 to +6 that 3 ms more should bring in games without freezes. It answered late in 76 of its 16,000 games, v056 in 20: some 0.35% more games lost, about 1 Elo of what is missing.
+
+So the first length goes from 57 to 56 ms. The model run again with freezes noted from 6 ms, Elo over v056 (very calm, calm, average, bad hour):
+
+| First length | Very calm | Calm | Average | Bad |
+|---|---|---|---|---|
+| 54.2 ms | +0.6 | +3.0 | +11.7 | +27.1 |
+| 55 ms | +1.8 | +3.6 | +11.0 | +26.5 |
+| **56 ms** | **+3.3** | **+3.8** | **+10.4** | **+25.4** |
+| 57 ms | +4.5 | +4.0 | +9.4 | +24.0 |
+| 58 ms | +5.4 | +4.2 | +8.4 | +23.2 |
+
+Not played at 56 ms on its own: it is the base of the improvements that follow (ADR 0062, a gain below +15 waits).
+
+**The rows' tables** now have room for 32,768 rows from the start, for 16,384 (E227's known limit): room not used costs nothing, and growing took 8 ms or more.

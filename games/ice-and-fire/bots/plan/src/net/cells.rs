@@ -267,9 +267,10 @@ pub struct Rows {
     pub small: Vec<Row<HIDDEN, { VIEWS[1] }>>,
 }
 
-/// Room for some rows, and the one of a cell out of the map.
+/// Room for more rows than a game was seen to ask for (11,179, E227), since growing
+/// takes 8 ms or more, and the one of a cell out of the map.
 fn first<const H: usize, const V: usize>() -> Vec<Row<H, V>> {
-    let mut rows = Vec::with_capacity(1 << 14);
+    let mut rows = Vec::with_capacity(1 << 15);
     rows.push(Row([[Half([0; H]); 2]; V]));
     rows
 }

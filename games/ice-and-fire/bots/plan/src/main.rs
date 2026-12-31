@@ -63,7 +63,7 @@ use crate::search::{watch, Limit};
 /// says 50 and cuts an answer 62 to 66 ms after our clock starts; ours leaves some
 /// 4 ms before this time. What makes one late is that the machine freezes, and
 /// it does so again more often once it has.
-const BUDGET_MS: [f64; 3] = [61.0, 54.0, 50.0];
+const BUDGET_MS: [f64; 3] = [60.0, 54.0, 50.0];
 /// From when on, in the same milliseconds, a freeze that ends makes the turn answer
 /// at once (E228).
 const HURRY_MS: f64 = 30.0;
