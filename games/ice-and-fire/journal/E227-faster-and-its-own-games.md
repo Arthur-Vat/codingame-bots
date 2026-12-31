@@ -288,3 +288,5 @@ So these look like stalls of the machine, which strike either bot. The judgement
 
 - **n01 loses again:** -5.8 ± 3.9, then -5.2 ± 3.8.
 - **The formula still tells what the networks do not:** half of it after turn 8 costs 9 points. Its nine terms were last weighed for v052, so study 4459 weighs each again, apart up to turn 8 and after.
+
+**Corrections beside the newest networks** (run 52889097171, three trainings beside n01 and s6b, on every generation of games): the loss on their own positions kept aside goes from 0.4539 to 0.4480, 0.4470 to 0.4394 and 0.4525 to 0.4470. Not played: they were made for n01, which loses, and those made beside tau2 play as the bot's own.
