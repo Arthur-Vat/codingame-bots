@@ -323,6 +323,25 @@ So these look like stalls of the machine, which strike either bot. The judgement
 - **No constant holds anything large.** Of 54 values two are above 3 points with their interval above 0, +3.5 ± 3.1 each, and chance alone would give one or so. They play again before they enter the bot.
 - **What the search cannot do without:** two climbs of the opponent's for each plan, in the short games above all; every one of our actions in a climb's last pass; mends every second climb; beams of two.
 
+## The terms of the hand-made formula
+
+**Studies 4459 and 4460** (runs 52898497661 and 52903778729, commit 6b027087, 113,196 games): each term of the formula that is added to the networks' score, left out or doubled, in the first eight turns, where the formula counts 80%, and after them, where it counts 25%. Elo over the term as it is, ± 3.5:
+
+| Term | Turns 1 to 8: left out | doubled | After turn 8: left out | doubled |
+|---|---:|---:|---:|---:|
+| Gold | +2.9 | **-7.9** | **-6.2** | -0.1 |
+| Income | +0.5 | **-13.8** | **-18.8** | **-8.9** |
+| Cells | **-9.2** | +3.4 | **-6.1** | -2.0 |
+| What the units cost | **-19.6** | -2.0 | -1.8 | **-11.0** |
+| Pressure | **-18.0** | **-11.4** | **-9.0** | **-6.5** |
+| Strong units | -2.2 | +1.0 | **-6.4** | **-5.3** |
+| Threatened cells | -1.1 | +0.9 | **-4.6** | -2.3 |
+| Goal | **-8.5** | **+4.0** | -1.4 | 0.0 |
+| Level-3 units at the front | not tried | | -2.7 | -0.3 |
+
+- **Early, gold and income bring nothing,** and cells and the goal may count for more. **Late, every term but the units' cost, the goal and the level-3 front earns its place.**
+- A parabola through each term's three values puts the best shares, early, at 30% for gold, 50% for income, 200% for cells, 140% for the units' cost and 200% for the goal, and late at 65% for the units' cost; the others stay near 100%. Added up, the parabolas promise 15 Elo or so, which is too much: each picks the best of its own noise. The two formulas made of them play next as one setting (seed 4464, run 52911864239, commit 754e3ba0): *fitted,* and *without* the terms of no use (early gold, income, strong units and threatened cells; the late goal).
+
 ## What the packing loses
 
 The networks are packed with the pairs of units that count most, their weights rounded. How far the packed network's score is then from the trained one's, on average, in points:
@@ -346,4 +365,4 @@ Each on `claude/ice-and-fire-e227-study`, settings drawn at once, each at the bo
 
 - **Seed 4461** (run 52905680495, commit f9adbeff): *the short games judge with other networks than the turn's search,* n01 for the large one, s6b for the small one, or another correction. The search picks the plan that its networks overrate most; others may not share the error. A second large network would not fit as it is, so this only says whether the idea is worth the room.
 - **Seed 4462** (run 52907004219, commit f5d04cec): *more climbs of the opponent's against the best plan alone.* The second climb is worth 29 to 38 Elo and a third for every plan costs what it brings. Here a plan that is still the best after two climbs gets one more, two more or a beam, in the turn's search or in the short games. Also the attacks' mends made by beams, and again the two values that stood out above (`s_skip` 30, with 50; `later` 3, with 0).
-- **Next** (commit a2fc95c4): the same, with 104 pairs in the large network and 64 in the small one (s6 or s6b). There every network takes the time of the largest, so that the study tells what the pairs bring, and their time is to be taken off.
+- **Seed 4463** (run 52909194617, commit a2fc95c4): the same, with 104 pairs in the large network and 64 in the small one (s6 or s6b). There every network takes the time of the largest, so that the study tells what the pairs bring, and their time is to be taken off.
