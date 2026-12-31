@@ -1,6 +1,6 @@
 # Probes of CodinGame
 
-Two bots to paste into CodinGame: one checks our rules, the other measures its clock.
+Three programs to play on CodinGame: one checks our rules, one measures its clock, one its speed.
 
 ## Checking the rules on CodinGame
 
@@ -36,3 +36,25 @@ Each turn gives, by the bot's clock in ms: the target, when the rest of the inpu
 - **The speed.** Compare the units a millisecond with ours, from the same file.
 
 In our arena (exactly 50 ms from sending the input, at time scale 1), the probe against itself was always accepted at 49 ms; at 50 ms some games cut it off and others not, so the limit by a bot's clock moves by about a millisecond: read several games. Its gaps were the other side's hold plus 0.5 to 1.6 ms, and its workload ran 14 to 22 units a millisecond (Intel Xeon at 2.8 GHz, Rust 1.90.0, 2026-10-30).
+
+## Measuring the speed on CodinGame
+
+The frozen file [`calibration/ice-and-fire-search.rs`](../calibration/ice-and-fire-search.rs) is the plan bot of `ice-and-fire-v056` with another loop: it searches eight fixed positions, 500 tries each, whatever the game shows. Every evaluation runs it to set its time scale ([arena guide](arena.md#evaluation-at-codingames-speed), [ADR 0083](../../../docs/adr/0083-ice-and-fire-calibrated-on-the-bots-own-search.md)).
+
+- **In a game,** it runs all eight for 500 ms on the first turn, then one a turn, answers `WAIT`, and prints `speed <turn> <position> <tries> <microseconds>` to stderr. Never submit it.
+- **With `CG_WORKLOAD_MS` set,** it plays no game and prints ten measures of its speed, in tries a millisecond.
+- **A game's speed:** the median tries of each position after the first turn, summed over the eight, over the sum of their median times.
+
+**The games `CG_SPEED` comes from** (2026-12-31, against itself, 198 turns each, no late answer): the median of the last column, 23.2.
+
+| Played at (UTC) | First turn, tries a millisecond | Turns after it |
+|---|---|---|
+| 16:46 | 22.9, 20.9, 21.3, 21.9 | 23.5, 23.0, 22.5, 22.8 |
+| 17:27 | 22.4, 20.3, 24.1, 24.3 | 23.4, 20.9, 23.9, 24.2 |
+| 18:02 | 31.2, 23.5, 29.7, 22.4 | 30.8, 22.6, 31.0, 23.5 |
+| 18:37 | 20.6, 23.3, 20.1, 20.1 | 21.9, 25.2, 21.9, 21.1 |
+| 20:18 | 20.3, 24.4, 22.5, 20.3 | 23.1, 25.5, 23.6, 21.2 |
+
+Two games of the twenty ran at 31, on faster machines: a game's speed is a matter of luck there.
+
+**To make another one** for a later bot: take `session.rs` of commit f306f96d (branch `claude/ice-and-fire-speed-source`, or `claude/archive` once archived) in place of the bot's, and leave its `limit` out of `main.rs`, as that commit does. Bundle it, play about 20 test games against itself over several hours, then run it on GitHub's machines as a loop and inside games: both should give the same speed (within 2% for this one).
