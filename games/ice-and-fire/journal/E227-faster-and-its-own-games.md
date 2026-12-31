@@ -589,7 +589,14 @@ Run 52979524485, 4,000 pairs each over ice-and-fire-v055. The arena's machines h
 | 60 ms while the machine is calm, 50 after a freeze (4a5aa1a4) | +86.6 [+79.1, +94.2] | 28 |
 | 58 ms (498d2b64) | +96.0 [+88.5, +103.6] | 16 |
 
-**With the nearest positions too (74adab02): +87.9 [+82.6, +93.2]** over 8,000 pairs (run 52991633733), 22 answers late in 16,000 games. That is less than the 58 ms bot without them had, though the two intervals meet, so the two play each other (run 52993546379).
+**With the nearest positions too (74adab02): +87.9 [+82.6, +93.2]** over 8,000 pairs (run 52991633733), 22 answers late in 16,000 games. That is less than the 58 ms bot without them had, though the two intervals meet, so the two played each other (run 52993546379), 8,000 pairs a line:
+
+| Bot | Elo over the 58 ms bot without the nearest positions |
+|---|---|
+| **With them (74adab02)** | **+3.3 [-1.7, +8.2]** |
+| With them, the gap of the nearest position trusted half less (f157c141) | +2.3 [-2.6, +7.2] |
+
+No gain is shown, and no loss of more than 2. **They stay:** they save time on CodinGame's processor, and cost nothing in games. Trusting the gap less brings nothing.
 
 ## The settings again, with 42% more time: none changes
 
