@@ -44,6 +44,10 @@ const INDEXES = Array.from({ length: SIZE }, (_, i) => i);
 const selectedUnit = (frame: IceAndFireFrame, edit: EditProps) =>
   frame.units.find((unit) => unit.id === edit.selected) ?? null;
 
+/** The cells the selected unit can move to are shown. */
+export const showsTargets = (frame: IceAndFireFrame, edit: EditProps): boolean =>
+  selectedUnit(frame, edit) !== null && (edit.targets ?? []).length > 0;
+
 /** The land the selected unit cannot reach, in a light shade: its cells stay bright. */
 export function Spotlight({ frame, edit }: { frame: IceAndFireFrame; edit: EditProps }) {
   const unit = selectedUnit(frame, edit);
@@ -95,13 +99,6 @@ export function EditMarks({
       {changedCells(edit.start, frame).map((at) => (
         <Square key={`k${at.join()}`} at={at} inset={0.03} name="taken" />
       ))}
-      {/* Once a unit shows where it can go, the rings of the others would only distract. */}
-      {targets.length === 0 &&
-        frame.units
-          .filter((u) => edit.movable.has(u.id))
-          .map((u) => (
-            <circle key={`v${u.id}`} className="movable" cx={u.x + 0.5} cy={u.y + 0.5} r={0.47} />
-          ))}
       {unit !== null && <Square at={[unit.x, unit.y]} inset={0.04} name="selected" />}
       {targets.map((at) => (
         <Target
