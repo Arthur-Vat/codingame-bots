@@ -75,6 +75,8 @@ The owner's probe of 2026-10-14 in the Ultimate Tic-Tac-Toe IDE ([research/utf16
 - **Compiled for basic x86-64:** `cfg!(target_feature = ...)` was false for `avx2`, `fma`, `bmi2`, `popcnt` and `sse4.2`, so rustc uses only the instructions every x86-64 processor has.
 - **The processor has more:** `is_x86_feature_detected!` was true for `avx2`, `fma`, `bmi2` and `popcnt`, and false for `avx512f`.
 
+Five test games of A Code of Ice and Fire on 2026-12-31 all ran on a virtual Intel Haswell with 8 processors: 32 KB of code and 32 KB of data next to each core, 256 KB behind them, 16 MB shared. A bot whose busy code is larger than 32 KB waits for it.
+
 A bot can therefore use AVX2 only through a function compiled for it (`#[target_feature(enable = "avx2")]`) and called after a check at run time. That call needs `unsafe`, which takes an ADR. Arena games may run on other machines than the IDE's.
 
 ## Timing
@@ -90,6 +92,13 @@ The timing bot (`games/ice-and-fire/bots/timing`, [its guide](../games/ice-and-f
 - **The limit by a bot's clock is about 63 ms, not 50.** Answers held to 62, 64 and 64 ms after the turn's first line were accepted, and the games were cut at 63, 65 and 64 ms. The lowest cut, 63 ms, is what the evaluations allow for ([ADR 0048](adr/0048-ice-and-fire-codingame-speed.md)).
 - **The machine is slower than ours.** Its workload ran 10.6 to 11.6 units a millisecond, with dips to 5.0 and 8.2. The same file runs at 18.9 to 22 on a session's machine and, on GitHub's runners with four games at a time, at 13.4 (AMD EPYC 7763, Intel Xeon Platinum 8573C) or 24.2 (AMD EPYC 9V45).
 - **CodinGame's overhead between turns** was 15 to 30 ms late in a game and up to 370 ms early, beyond the opponent's own time.
+
+Probe games through the API and the clocks of our past games, on 2026-12-31 ([E227](../games/ice-and-fire/journal/E227-faster-and-its-own-games.md#when-codingame-cuts-an-answer)), say more:
+
+- **The cut comes at 62 to 66 ms by a bot's clock** when the machine does not freeze. Of 1,288 answers held to 58 to 60 ms, 5 were cut, all after a freeze.
+- **Freezes are what costs games.** The machine stops a bot for more than 6 ms about once every two seconds of thinking, often for 10 to 30 ms. They come together: some games and some hours have many, most have none. An hour that begins with freezes tends to go on so.
+- **Before a submission, 20 test games tell the hour.** With two freezes or more of over 8 ms among them, wait (the owner, 2026-12-31).
+- **The machine's speed changes from game to game:** its clock ran at 2.6 to 3.6 GHz in 15 games, so compare the speed of two bots over many games, or with a fixed loop timed in each. Reading the clock takes some 36 ns.
 
 These figures are this game's; another game's limit and speed are measured with a probe of its own.
 
