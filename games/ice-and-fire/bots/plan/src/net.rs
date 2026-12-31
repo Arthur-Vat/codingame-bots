@@ -784,7 +784,7 @@ fn trust(gap: f32, far: f32, turn: f32) -> (f32, i64) {
     if gap == 0.0 {
         return (0.0, (13.0 + 1.43 * turn) as i64);
     }
-    let sure = 0.4 + 0.21 * turn * far.sqrt();
+    let sure = 0.6 + 0.32 * turn * far.sqrt();
     (1.0 / (1.0 + far / 50.0), sure as i64)
 }
 
