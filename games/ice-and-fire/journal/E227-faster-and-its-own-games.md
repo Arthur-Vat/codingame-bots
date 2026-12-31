@@ -491,3 +491,48 @@ Run 52943217169 (branch `claude/ice-and-fire-e226-conv`, commit c7f89469, `train
 ## What a turn costs today
 
 32 games of the bot against itself on the session's machine, three at a time, 1,443 turns from turn 6 on: a turn rates some 5,800 plans and asks for 14,000 scores of positions. 8,400 are not known yet, and 34% of these are asked of the large network (39% in E225, for another pair of networks).
+
+## Settings of their own for each phase: nothing
+
+Study 4470 (run 52943690343, commit 1bbba086, 185,403 games): 27 settings, each drawn apart for turns 1 to 6, 7 to 12 and 13 on, ± 2.7 to 2.8 each. **None of the values tried gains.** The best of some 130 is +3.3 ± 2.8 (near ties up to 24 points for 12, from turn 13 on), which chance alone would do.
+
+What loses says where each part of the search earns its time:
+
+| Setting (the bot's value) | Turns 1 to 6 | 7 to 12 | 13 on |
+|---|---|---|---|
+| The opponent's climbs against a plan, in the short games: 1 (2) | **-25.8** | | |
+| The same, in the turn's search: 1 (2) | -2.8 | **-22.5** | **-11.1** |
+| Plans compared in depth: 3 (5) | +1.6 | **-8.4** | -4.8 |
+| Rounds of the short games: 1 (2) | **-8.2** | -0.2 | |
+| Time for the short games: 45% (32%) | -1.1 | -6.2 | -5.8 |
+| The same: 22% | +0.6 | -4.4 | |
+| A mend at every climb of the short games (one in two) | +1.9 | -5.9 | -4.4 |
+
+## The second layer from sums and differences
+
+A unit of the second layer and its twin weigh the first layer's units and their twins crosswise. Both thus follow from one pass over the sums of the twins and one over their differences, where the code made four passes. All 200 answers of the speed bank stay as they were, for 3.3% fewer instructions and some 7% less time (median of 12 pairs of runs; quartiles 9% less to 2% more, on a noisy machine). It takes 194 characters (95,028 in all).
+
+*A trap:* the first version, right too, was 10% slower. The compiler took the products of the small network one at a time. Count the instructions after each change there.
+
+## Fewer questions for the same tries
+
+What 113,191 tries of 40 positions ask for, 2.2 scores each on average:
+
+| Tries | Share of the tries | Scores asked by each | Share of all the scores |
+|---|---|---|---|
+| Refuted, one action more than a plan known | 57% | 1.1 | 28% |
+| Passing, one action more than a plan known | 12% | 7.0 | 37% |
+| Scored without such a plan (first positions, final scores, plans tried in other games) | 31% | 2.5 | 35% |
+
+So a refuted try cannot cost much less, and a passing one can. Three ways, none exact, with the instructions they save at equal tries:
+
+| Way | Saves |
+|---|---|
+| **lazy**: a passing try is scored first against the replies that were at most 10 points above the worst, and the best of its pass alone is checked against the others (34% of the winners of a pass were not its first passing try) | 3.3% |
+| **leap**: a reply that was more than 80 points above the worst, or 40, is never asked (1.2% of them would have lowered the score, 2% at 40) | 2%, 4% |
+| **early**: the small network is asked first with the reaches, the chains' costs and the formula of the last position after the same reply, and settles the score when it is far enough from the bounds: 1.5 times today's margin, or today's | 8%, 12% |
+| All three | 10 to 17% |
+
+*Looked at and left:* the correction left out once the large network has answered (it is needed nearly each time), a mend's first position scored from the plan it mends, beams that check their best alone, final scores that stop at the best known plan's: nothing or 0.2% each.
+
+**Next:** study 4471 (run 52967026150, branch `claude/ice-and-fire-e227-fast`, commit 50afa071): these three, 12% more time as a measure of what speed is worth, and settings not varied before: plans compared meet each other's own replies first, the two rounds of the short games averaged, mends that begin with the last command, a mend only when the answers cost the plan 15 points, a second round with less time, where the climbs of a short game's search end, the scores of the turn before kept.
