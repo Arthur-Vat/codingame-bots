@@ -188,3 +188,21 @@ The owner, 2026-12-31: "could you optimize how the search is planned (between ea
 **The even plan stands.** Only the plans compared when they are close may be worth a second look, the best of some 20 values: chance could give it. A turn 12% longer gives +13.7 ± 3.1 in the same games.
 
 The margins of the learned gap, in the same study, bring nothing clear either (-0.2 to +4.5, ± 4.4): it stays out.
+
+## A tiny estimator in place of the hand-made formula
+
+The owner, 2026-12-31: "Instead of the handmade formula, is there a way to learn something from a very small estimator?" The formula hardly tells who wins but is worth some 49 Elo (E224), since it tells apart the plans of one turn. So this one learns that: which of two plans of a turn a deeper search prefers. It reads 17 measures of each side (gold, income, land, units, towers, mines, what the other can take, the worst cut and so on). Branch `claude/ice-and-fire-e228-tiny`; the bot against itself on this session's machine.
+
+- **On the five plans that the short games compare** (7,151 turns, 26,760 plans), the measures say nothing of what the short games find: 0.3% of the differences, for 0.6% by the score alone.
+- **On five plans drawn at random,** cut short at random (13,405 turns, 39,314 plans of 815 games), as the climbs meet them. The share of the differences told, on turns held out:
+
+| Estimator | Turns 1 to 8 | From turn 9 |
+|---|---|---|
+| The networks alone | 17.2% | 14.5% |
+| **With the formula, as in the bot** | **18.1%** | **15.6%** |
+| With the formula at a fitted share | 18.0% | 15.6% |
+| The networks and the measures, linear | 17.0% | 15.2% |
+| The networks and 8 units on the measures | 16.0% | 13.6% |
+| The networks, the formula and the measures | 17.4% | 16.1% (+0.5 ± 0.35) |
+
+**Dropped:** no estimator does better than the formula, whose share is already the one that a fit gives. The best adds half a point of the differences late in the game and nothing early, for measures that cost time. The 8 units may want more turns than these; the linear ones do not suggest that there is much to find.
