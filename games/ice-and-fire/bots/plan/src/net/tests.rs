@@ -34,9 +34,11 @@ fn board() -> State {
 fn largest<const H: usize, const V: usize, const D: usize>(net: &Net<H, V, D>) -> u16 {
     assert!(net.out.iter().any(|w| *w != 0.0));
     for rows in net.dense.iter().flatten() {
-        let two = rows[..2].iter().flatten().map(|w| i64::from(w.abs()));
-        // A unit's value is at most 128.
-        assert!(two.sum::<i64>() * 128 * (V as i64) < i64::from(i32::MAX));
+        // A unit's value is at most 128, and so is what parts it from its twin's.
+        let most = rows.iter().zip([256, 128]);
+        let most =
+            most.map(|(row, most)| row.iter().map(|w| i64::from(w.abs()) * most).sum::<i64>());
+        assert!(most.sum::<i64>() * (V as i64) < i64::from(i32::MAX));
     }
     let dense = net.dense.iter().flatten().flatten().flatten();
     let cells = net.cells.iter().flat_map(|row| row.0.as_flattened());

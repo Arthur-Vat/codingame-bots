@@ -113,9 +113,8 @@ struct Net<const H: usize, const V: usize, const D: usize> {
     ones: [i16; H],
     /// The second layer's, in steps of 1 / ([`FINE`] * 128), for each of its
     /// pairs: from each side that the first layer sees, those of its units for
-    /// their own half, for the twins' and for their own again, so that the
-    /// first two are one half's and the last two the other's.
-    dense: Vec<[[[i16; H]; 3]; V]>,
+    /// their own half plus those for the twins', then less those.
+    dense: Vec<Crossed<H, V>>,
     dense_numbers: [[f32; D]; GLOBALS],
     out: [f32; D],
     /// Added to the output, by game turn.
@@ -281,11 +280,14 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
                 .iter()
                 .map(|&i| {
                     std::array::from_fn(|view| {
-                        [0, 1, 0].map(|half| {
+                        [1.0, -1.0].map(|sign| {
                             std::array::from_fn(|unit| {
-                                let weight = dense[(2 * (view * H + unit) + half) * DENSE + i];
-                                // For a unit's value in steps of its own ([`Net::ones`]).
-                                ((weight * FINE).round() * (ONE / ones[unit])) as i16
+                                let [a, b] = [0, 1].map(|half| {
+                                    let weight = dense[(2 * (view * H + unit) + half) * DENSE + i];
+                                    // For a unit's value in steps of its own ([`Net::ones`]).
+                                    (weight * FINE).round() * (ONE / ones[unit])
+                                });
+                                (a + sign * b) as i16
                             })
                         })
                     })
@@ -500,19 +502,36 @@ fn mirror(cell: usize) -> usize {
     cell % SIZE * SIZE + cell / SIZE
 }
 
-/// The sum of the products of two pairs of rows.
+/// The weights of a second unit for the sums and for the differences of the units
+/// and their twins, and these, from each side.
+type Crossed<const H: usize, const V: usize> = [[[i16; H]; 2]; V];
+
+/// Twice what a second unit, then its twin, make of `values`.
 #[inline(always)]
-fn dot<const H: usize>(a: &[[i16; H]; 2], b: &[[i16; H]; 2]) -> i32 {
-    // In eight sums and over both rows at once, the compiler takes one
+fn crossed<const H: usize, const V: usize>(
+    values: &Crossed<H, V>,
+    rows: &Crossed<H, V>,
+) -> [i32; 2] {
+    // In eight sums of each and over both at once, the compiler takes one
     // instruction for eight products; written otherwise it takes several (E227).
-    let mut sums = [0; 8];
-    let (a, b) = (a.as_flattened(), b.as_flattened());
-    for (a, b) in a.as_chunks::<8>().0.iter().zip(b.as_chunks::<8>().0) {
-        for i in 0..8 {
-            sums[i] += i32::from(a[i]) * i32::from(b[i]);
+    let mut sums = [[0; 8]; 2];
+    for (values, rows) in values.iter().zip(rows) {
+        let eights = |half: usize| {
+            let (values, rows) = (
+                values[half].as_chunks::<8>().0,
+                rows[half].as_chunks::<8>().0,
+            );
+            values.iter().zip(rows)
+        };
+        for ((a, b), (c, d)) in eights(0).zip(eights(1)) {
+            for i in 0..8 {
+                sums[0][i] += i32::from(a[i]) * i32::from(b[i]);
+                sums[1][i] += i32::from(c[i]) * i32::from(d[i]);
+            }
         }
     }
-    sums.iter().sum()
+    let [sum, less] = sums.map(|sums| sums.iter().sum::<i32>());
+    [sum + less, sum - less]
 }
 
 impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
@@ -587,14 +606,17 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
                 *sum += number * weight;
             }
         }
+        // A second unit and its twin weigh the units and their twins crosswise, so
+        // that both follow from the sums and the differences of these.
+        for [units, twins] in &mut values {
+            for (unit, twin) in units.iter_mut().zip(twins) {
+                (*unit, *twin) = (*unit + *twin, *unit - *twin);
+            }
+        }
         let mut output = 0f32;
-        for side in 0..2 {
-            for ((rows, given), weight) in self.dense.iter().zip(&shared).zip(&self.out) {
-                let mut sum = 0;
-                for (values, rows) in values.iter().zip(rows) {
-                    sum += dot(values, rows[side..].first_chunk().unwrap());
-                }
-                output += (sum as f32 / (FINE * 128.0) + given).max(0.0) * weight;
+        for ((rows, given), weight) in self.dense.iter().zip(&shared).zip(&self.out) {
+            for sum in crossed(&values, rows) {
+                output += (sum as f32 / (FINE * 256.0) + given).max(0.0) * weight;
             }
         }
         let (first, share) = (at as usize, at.fract());
