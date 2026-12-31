@@ -190,3 +190,36 @@ Run 52866787764 (`trainer/batches/e227-mix.txt`, branch `claude/ice-and-fire-e22
 - **In the bot:** m01 and s6, the shared start, the mends in the short games. 94,817 characters. Not yet played against v055.
 
 **Next** (run 52883376930, seed 4454): the shared start for our own turn, from the last turn's short games; the second best plan climbed on too; the replies known to each search put together; mends one climb in three; a beam in the short games' searches.
+
+## A second round of trainings, and where the time goes
+
+*Trained on, with the retrained networks' own games added* (run 52877337639, seven runs, one part in three of each): **n01** goes on from m01's two halves, **s6b** from s6. Loss on games that no network learnt from, played on the session's machine by the bots with tau2 and with g01 (three sets), and on a part of an old run:
+
+| Network | tau2's games (302,802 positions) | g01's (271,173) | g01's, small network too (846,178) | Old run (613,818) |
+|---|---|---|---|---|
+| tau2 | 0.4570 | 0.4596 | 0.4584 | 0.4376 |
+| m01 | 0.4518 | 0.4562 | 0.4546 | 0.4363 |
+| **n01** | **0.4515** | **0.4557** | **0.4541** | **0.4362** |
+| o2, small | 0.4614 | 0.4645 | | |
+| s6, small | 0.4580 | 0.4623 | 0.4608 | 0.4434 |
+| s6b, small | 0.4577 | 0.4619 | 0.4604 | 0.4432 |
+
+The second round takes 0.0001 to 0.0005 off everywhere, and calibration errors go from 1.2% (tau2) to 0.8%. The limit of networks of this size is near.
+
+*The corrections of every generation* (run 52868719671, 110 minutes, beside tau2 and o2): on their own positions kept aside, the loss goes from 0.4791 to 0.4625, 0.4656 to 0.4497 and 0.4602 to 0.4420. The last hour of three took 0.0005 off.
+
+*Time used:* over 130 games of the bot against itself on the session's machine, the turn's clock when the search ends, of 45 ms with 4 kept aside:
+
+| Game turn | Main search ends at, ms | Short games end at, ms | Turns with over 5 ms left |
+|---|---|---|---|
+| 2 | 0.6 | 3.6 | 100% |
+| 3 to 5 | 2.3 | 22.3 | 71% |
+| 6 to 8 | 13.9 | 39.8 | 9% |
+| 9 to 17 | 22 to 23 | 39.7 to 41.0 | 4 to 13% |
+| 18 to 26 | 16 to 21 | 38.0 to 39.6 | 13 to 19% |
+| 27 on | 11.4 | 35.5 | 40% |
+
+- **The time left over is in the first five turns,** where both searches run out of ideas. Twelve plans compared there, not five, gained nothing (study 4451).
+- **From turn 6 on, nothing is left to take:** the main search stops 4 ms before its own limit on average and the short games take the rest.
+
+**Next** (run 52885500826, seed 4455): n01 and s6b against m01 and s6; the three corrections against the bot's.
