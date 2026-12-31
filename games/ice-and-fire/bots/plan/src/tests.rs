@@ -974,11 +974,12 @@ fn the_search_plays_from_the_first_turn() {
     }
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_tower_counts_wall_for_each_frontier_cell_it_guards() {
     // E068: the wall term counts WALL for each active cell of a side next
     // to an enemy cell that is one of its active towers or next to one.
-    use crate::eval::frontier;
+    use crate::eval::whole::frontier;
     let mut checked = 0;
     for state in many_positions() {
         if state.outcome().is_some() {
@@ -1329,6 +1330,7 @@ fn the_bitwise_weakness_is_the_depth_first_one() {
     assert!(checked > 1000, "{checked}");
 }
 
+#[cfg(feature = "analysis")]
 /// [`position`] on [`CORRIDOR`]-like rows with towers: `towers` are lines
 /// `owner 2 x y` of the buildings, after the two HQs.
 fn position_with_towers(
@@ -1353,9 +1355,10 @@ fn position_with_towers(
     State::read("0\n", &text, League::Bronze, 10).expect("a valid position")
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
-    use crate::eval::stuck_with;
+    use crate::eval::whole::stuck_with;
     // E121: step 1, from game turn 9, up to 3 steps.
     let on = (1, 9, 3);
     // (11, 10) is free: a unit on (11, 9) is next to it and pays nothing; one

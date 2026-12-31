@@ -132,3 +132,22 @@ This is a known trap of learning from one's own play: the remedy is to keep the 
 **Next:**
 - *Six generations at once,* one part in three of each: four networks (run 52866787764, `trainer/batches/e227-mix.txt` on branch `claude/ice-and-fire-e227-mix`; one learns the three oldest alone, to compare), and three corrections beside the bot's networks (run 52868719671).
 - *Then games of the bots with the new networks,* and trainings on those too.
+
+## Five plans stand, and three old terms go
+
+*Study 52864794868* (58,137 games, seed 4452; Elo ± 95% against the bot's value of each setting):
+
+| Setting | Bot | Tried |
+|---|---|---|
+| Plans compared | 5 | 6: +2.6 ± 4.9; 8: -2.6 ± 4.9 |
+| Plans kept once the opponent has answered | all | 4: +1.2 ± 5.7; 3: -2.2 ± 5.6; 2: -3.3 ± 5.6 |
+| Points of win chance below the best at which a plan is given up | 6 | 4: -3.5 ± 4.9; 3: -3.0 ± 4.9 |
+| The short games' part of the turn | 32% | 40%: -4.8 ± 4.0 |
+| The opponent's first answer, even shares of a round | 1.5 | 1: -3.8 ± 4.0 |
+| The three late terms left out in every turn, not only after turn 8 | no | +1.5 ± 4.0 |
+
+- **More plans, or a harsher selection among them, bring nothing more.** Best of the pairs: 6 plans of which 4 are kept, +10.6 ± 10.6, one among 26, so not established.
+- **The longer first answer holds on a second study.**
+- **The three terms leave the bot** (movers that can be taken first, level-1 units with nothing to take, tower walls): they earned nothing in any turn, and the file is 1,027 characters shorter (94,715).
+
+**Next:** searches of the short games that start from what their neighbours found: gains of the actions kept from one to the next, the best of all the answers known as the start, and mends of their best plan (study at commit ceb434f).
