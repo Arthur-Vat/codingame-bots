@@ -245,3 +245,19 @@ The second round takes 0.0001 to 0.0005 off everywhere, and calibration errors g
 **Next:** run 52889192404 (seed 4456, commit f3d2d52c), how the scores are mixed now that the networks changed; run 52889097171, corrections trained beside n01 and s6b.
 
 **The older games are kept.** The positions of runs 51782327350, 51918889224, 51932261716, 51991509635 and 52085991360 expire from 2027-01-01 on. Run 52886962526 (branch `claude/ice-and-fire-e227-copy`) holds a copy of all 136 files until 2027-01-30, in 18 parts that each mix the five runs. Its artifacts are named as a playouts run's, so a training reads them with `runs=52886962526`.
+
+## A lower loss that loses games
+
+**Study 4455** (run 52885500826, commit f7684da9, 59,987 games), against m01, s6 and the bot's correction:
+
+| Setting | Elo |
+|---|---|
+| **n01, for m01** | **-5.8 ± 3.9** |
+| s6b, for s6 | +0.7 ± 3.9 |
+| The first, second, third correction of every generation | -2.7, +0.9, -0.2 ± 5.6 |
+
+- **n01 loses, though its loss is lower on all four sets of games that no network learnt from** (by 0.0001 to 0.0005). Differences that small do not say which network plays better: only games rank them.
+- **The corrections trained on every generation play as the bot's own,** which learnt from fewer games.
+- **The networks stay m01 and s6, the correction the bot's.** A second round of training on the bot's own games brings nothing here.
+
+**Next: the search's constants again, many at once.** Most were set for a bot that did a third of today's tries, and the short games' searches, of some 20 tries, use the turn's own. A study draws each setting apart, so that a game says something of all of them: study 4457 has 28 constants (52 values), 11 of them apart for the turn's search and for the short games'. With so many values some will look good by chance: the best are played again in a second study before they enter the bot.
