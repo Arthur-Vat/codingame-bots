@@ -148,18 +148,18 @@ pub fn on(kind: u16) -> Vec<usize> {
 pub struct Cells {
     map: Bits,
     digits: Digits,
-    /// Their kinds, and where the rows of these are.
-    kinds: [(u16, u32); CELLS],
+    /// Their kinds, then where the rows of these are.
+    kinds: [[u16; CELLS]; 2],
 }
 
 /// A cell that changed, its kinds before and now, and where their rows are.
-pub type Change = (usize, [u16; 2], [u32; 2]);
+pub type Change = (usize, [u16; 2], [u16; 2]);
 
 impl Cells {
     pub const NONE: Cells = Cells {
         map: Bits::EMPTY,
         digits: Digits([[0; DIGITS]; 3]),
-        kinds: [(VOID, 0); CELLS],
+        kinds: [[VOID; CELLS], [0; CELLS]],
     };
 
     /// How many are of another kind in a position of the same map whose digits
@@ -176,51 +176,62 @@ impl Cells {
         changed.sum()
     }
 
-    /// Makes these those of a position of `map` whose digits are `new`, where
-    /// `read` tells a cell's kind and where its row is; `changes` becomes those
-    /// that changed. Whether the map is another one, of which every cell then
-    /// changed: what was summed of the last one is of no use.
+    /// Makes these those of the position of `map` whose digits are `new`, from those
+    /// of `last`, or their own when it is not given. `read` tells a cell's kind and
+    /// where its row is; `changes` becomes those that changed. Whether the map is
+    /// another one, of which every cell then changed: what was summed of the last
+    /// one is of no use.
     #[inline(always)]
     fn become_those(
         &mut self,
+        last: Option<&Cells>,
         (map, new): (Bits, &Digits),
         changes: &mut Vec<Change>,
-        mut read: impl FnMut(usize, u32) -> (u16, u32),
+        mut read: impl FnMut(usize, u32) -> (u16, u16),
     ) -> bool {
         changes.clear();
+        let old = last.map_or(&self.digits, |last| &last.digits);
+        let mut left = [0; 3];
+        for ((left, old), new) in left.iter_mut().zip(&old.0).zip(&new.0) {
+            let pairs = old.iter().zip(new);
+            *left = pairs.fold(0, |all, (old, new)| all | (old ^ new));
+        }
+        if let Some(last) = last {
+            (self.map, self.kinds) = (last.map, last.kinds);
+        }
         let other = self.map != map;
         if other {
-            *self = Cells { map, ..Cells::NONE };
+            (self.map, self.kinds) = (map, Cells::NONE.kinds);
+            left = map.words();
         }
-        for (limb, words) in new.0.iter().enumerate() {
-            let mut left = map.words()[limb];
-            if !other {
-                let pairs = self.digits.0[limb].iter().zip(words);
-                left = pairs.fold(0, |all, (old, new)| all | (old ^ new));
-            }
+        self.digits = *new;
+        let [kinds, places] = &mut self.kinds;
+        for (limb, mut left) in left.into_iter().enumerate() {
             while left != 0 {
                 let bit = left.trailing_zeros();
                 left &= left - 1;
                 let (kind, place) = read(limb, bit);
                 let cell = limb * 48 + bit as usize;
-                let (old, from) = std::mem::replace(&mut self.kinds[cell], (kind, place));
+                let old = std::mem::replace(&mut kinds[cell], kind);
+                let from = std::mem::replace(&mut places[cell], place);
                 changes.push((cell, [old, kind], [from, place]));
             }
         }
-        self.digits = *new;
         other
     }
 
-    /// Makes these those of `state`, whose digits are `new`.
+    /// Makes these those of `state`, whose digits are `new`, from those of `last`.
     pub fn follow(
         &mut self,
+        last: &Cells,
         (state, new): (&State, &Digits),
         (nets, rows): (&Nets, &mut Rows),
         changes: &mut Vec<Change>,
     ) -> bool {
         // Seat 1 sees the map from the other corner.
         let turned = if state.to_act() == 1 { CELLS - 1 } else { 0 };
-        self.become_those((state.map().valid, new), changes, |limb, bit| {
+        let map = state.map().valid;
+        self.become_those(Some(last), (map, new), changes, |limb, bit| {
             let mut digits = [0; 2];
             for (at, pair) in new.0[limb].as_chunks::<2>().0.iter().enumerate() {
                 for (digits, word) in digits.iter_mut().zip(pair) {
@@ -233,10 +244,17 @@ impl Cells {
         })
     }
 
-    /// Makes these those of `other`, a position of the same side to act.
-    pub fn copy(&mut self, other: &Cells, changes: &mut Vec<Change>) -> bool {
-        self.become_those((other.map, &other.digits), changes, |limb, bit| {
-            other.kinds[limb * 48 + bit as usize]
+    /// Makes these those of `other`, a position of the same side to act, from those
+    /// of `last` or their own.
+    pub fn copy(
+        &mut self,
+        last: Option<&Cells>,
+        other: &Cells,
+        changes: &mut Vec<Change>,
+    ) -> bool {
+        self.become_those(last, (other.map, &other.digits), changes, |limb, bit| {
+            let cell = limb * 48 + bit as usize;
+            (other.kinds[0][cell], other.kinds[1][cell])
         })
     }
 }
@@ -298,21 +316,19 @@ impl Rows {
 
     /// Where the row of a cell of this kind is.
     #[inline(always)]
-    fn place(&mut self, nets: &Nets, cell: usize, kind: u16) -> u32 {
+    fn place(&mut self, nets: &Nets, cell: usize, kind: u16) -> u16 {
         let at = usize::from(kind.wrapping_mul(0x9e37) >> 10 & 7);
         let recent = self.recent[cell][at];
         if recent >> 16 == u32::from(kind) {
-            return recent & 0xffff;
+            return recent as u16;
         }
         let key = (cell as u32 + 1) << 16 | u32::from(kind);
         let (known, mut place) = self.places[self.entry(key)];
         if known != key {
             place = self.add(nets, key);
         }
-        if place < 1 << 16 {
-            self.recent[cell][at] = u32::from(kind) << 16 | place;
-        }
-        place
+        self.recent[cell][at] = u32::from(kind) << 16 | place;
+        place as u16
     }
 
     #[cold]
@@ -323,6 +339,11 @@ impl Rows {
                 let at = self.entry(entry.0);
                 self.places[at] = entry;
             }
+        }
+        // A place is of 16 bits: past them, which no game comes near, a kind counts
+        // for nothing rather than for another.
+        if self.wide.len() >> 16 != 0 {
+            return 0;
         }
         let (at, place) = (self.entry(key), self.wide.len() as u32);
         self.places[at] = (key, place);

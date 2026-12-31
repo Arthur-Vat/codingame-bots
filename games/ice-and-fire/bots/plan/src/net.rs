@@ -323,42 +323,42 @@ impl<const H: usize, const V: usize> Last<H, V> {
 /// keeps of it. The next one starts from the nearest: a third less cells change
 /// than from the last one of the same reply (E227).
 struct Ring<T> {
+    /// One more than the ring holds, which the next one is made in.
     kept: Vec<(Cells, T)>,
-    /// The place of the oldest, which the next one takes.
+    /// The places of those that it holds, then of the free one.
+    places: [usize; RING + 1],
+    /// Which of them is the oldest, which the next one takes the place of.
     oldest: usize,
 }
 
 impl<T> Ring<T> {
     fn new(none: impl Fn() -> T) -> Ring<T> {
         Ring {
-            kept: (0..RING).map(|_| (Cells::NONE, none())).collect(),
+            kept: (0..=RING).map(|_| (Cells::NONE, none())).collect(),
+            places: std::array::from_fn(|at| at),
             oldest: 0,
         }
     }
 
     /// The place of the position nearest to `new`, and the cells that differ.
     fn nearest(&self, new: &Digits) -> (usize, u32) {
-        let far = |(at, (cells, _)): (usize, &(Cells, T))| (cells.far(new), at);
-        let (far, at) = self.kept.iter().enumerate().map(far).min().expect("kept");
-        (at, far)
+        let far = |&at: &usize| (at, self.kept[at].0.far(new));
+        let kept = self.places[..RING].iter().map(far);
+        kept.min_by_key(|kept| kept.1).expect("kept")
     }
 
-    /// The oldest, and its place to the next.
+    /// The place of the free one, which takes that of the oldest in the ring.
     fn next(&mut self) -> usize {
-        let at = self.oldest;
-        self.oldest = (at + 1) % RING;
+        self.places.swap(self.oldest, RING);
+        let at = self.places[self.oldest];
+        self.oldest = (self.oldest + 1) % RING;
         at
     }
-}
 
-impl<T: Copy> Ring<T> {
-    /// The oldest, made a copy of the one at `from`.
-    fn copy(&mut self, from: usize) -> &mut (Cells, T) {
+    /// The one at `from`, and the free one.
+    fn step(&mut self, from: usize) -> [&mut (Cells, T); 2] {
         let to = self.next();
-        if let Ok([from, to]) = self.kept.get_disjoint_mut([from, to]) {
-            *to = *from;
-        }
-        &mut self.kept[to]
+        self.kept.get_disjoint_mut([from, to]).expect("two places")
     }
 }
 
@@ -582,11 +582,11 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
     }
 
     /// The network's output for the numbers `numbers` and the position that the
-    /// cells in `changes`, whose rows are in `rows`, make of `last`, which becomes
-    /// this one. `at` is the place of the turn in the bias.
+    /// cells in `changes`, whose rows are in `rows`, make of `last`: `next`
+    /// becomes this one. `at` is the place of the turn in the bias.
     fn output(
         &self,
-        last: &mut Last<H, V>,
+        (last, next): (&Last<H, V>, &mut Last<H, V>),
         (rows, changes): (&[cells::Row<H, V>], &[Change]),
         numbers: &[i64; GLOBALS],
         at: f32,
@@ -611,7 +611,7 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
                     }
                 }
             }
-            (last.numbers[view], last.given[view]) = (numbers, given);
+            (next.numbers[view], next.given[view]) = (numbers, given);
             // The units, then their twins.
             for (side, values) in values.iter_mut().enumerate() {
                 // A copy that the compiler keeps in registers.
@@ -622,7 +622,7 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
                         *sum = sum.wrapping_sub(*old).wrapping_add(*new);
                     }
                 }
-                last.sums.0[view][side].0 = sums;
+                next.sums.0[view][side].0 = sums;
                 for (((unit, sum), given), one) in
                     values.iter_mut().zip(&sums).zip(&given).zip(&self.ones)
                 {
@@ -736,11 +736,10 @@ fn points(
     let ask = |rings: &mut Rings, (rows, changes): &mut (Rows, Vec<Change>), all: &Nets| {
         let (wide, small) = all;
         let (from, _) = rings.small.nearest(&digits);
-        let (cells, last) = rings.small.copy(from);
-        if cells.follow((state, &digits), (all, rows), changes) {
-            *last = Last::NONE;
-        }
-        let first = small.output(last, (&rows.small, changes), &numbers, at);
+        let [(last, sums), (cells, next)] = rings.small.step(from);
+        let new = cells.follow(last, (state, &digits), (all, rows), changes);
+        let sums = (if new { &Last::NONE } else { sums }, next);
+        let first = small.output(sums, (&rows.small, changes), &numbers, at);
         let (from, far) = rings.wide.nearest(&digits);
         let gap = rings.wide.kept[from].1 .1;
         let (share, sure) = trust(gap, far as f32, state.game_turn() as f32);
@@ -750,20 +749,20 @@ fn points(
         }
         let numbers = globals(state, margins, reaches);
         // The wide network reads the same cells.
-        let (known, (last, gap)) = rings.wide.copy(from);
-        if known.copy(cells, changes) {
-            *last = Last::NONE;
-        }
-        let sum = first + BESIDE * wide.output(last, (&rows.wide, changes), &numbers, at);
+        let [(last, (sums, _)), (known, (next, gap))] = rings.wide.step(from);
+        let new = known.copy(Some(last), cells, changes);
+        let sums = (if new { &Last::NONE } else { sums }, next);
+        let sum = first + BESIDE * wide.output(sums, (&rows.wide, changes), &numbers, at);
         // The correction keeps too much of a position to copy it: it goes on from
         // the nearest itself, unless that is so far that it can serve others.
         let near = &mut rings.near;
         let (mut from, far) = near.nearest(&digits);
         if far > 30 {
-            from = near.next();
+            from = near.places[near.oldest];
+            near.oldest = (near.oldest + 1) % RING;
         }
         let (known, seen) = &mut near.kept[from];
-        known.copy(cells, changes);
+        known.copy(None, cells, changes);
         let near = NEAR.with(|net| net.output(seen, state, changes, &numbers));
         let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
         let mean = sum / (1.0 + BESIDE) + CORRECTS[phase.count()] * near;
