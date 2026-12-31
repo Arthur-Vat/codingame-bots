@@ -19,15 +19,15 @@ pub const ALL: [(&str, &[i64]); 27] = [
     // A search of the short games starts from the best there of the answers known.
     ("from", &[1]),
     // So does a turn, of our plans in the last turn's short games.
-    ("root", &[0, 1]),
+    ("root", &[0]),
     // The second best is climbed on too.
-    ("second", &[0, 1]),
+    ("second", &[0]),
     // The replies that these plans were made against are all known to it.
-    ("union", &[0, 1]),
+    ("union", &[0]),
     // In the short games' searches: one climb in so many mends the best plan, and which
     // climb is a beam, from 1.
-    ("s_mend", &[2, 0, 3]),
-    ("s_beam", &[0, 3]),
+    ("s_mend", &[2]),
+    ("s_beam", &[0]),
     // The gains of the actions kept from one search of the short games to the next: ours;
     // those of the replies to our plans, within a search, then from one to the next too.
     ("warm", &[0]),
@@ -58,9 +58,9 @@ pub const ALL: [(&str, &[i64]); 27] = [
     // How far below the best a plan is played no further, points of win chance.
     ("race", &[6]),
     // The networks and the correction.
-    ("wide", &[1, 0]),
-    ("small", &[1, 0]),
-    ("near", &[0]),
+    ("wide", &[1, 2]),
+    ("small", &[1, 2]),
+    ("near", &[0, 1, 2, 3]),
     // What the large network counts, %.
     ("beside", &[200]),
 ];

@@ -10,6 +10,8 @@ mod alt1;
 #[allow(clippy::invisible_characters)]
 mod alt2;
 #[allow(clippy::invisible_characters)]
+mod alt3;
+#[allow(clippy::invisible_characters)]
 mod weights;
 
 use cg_pack::BASE;
