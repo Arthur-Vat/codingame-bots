@@ -466,3 +466,28 @@ with 32 or 48 channels and 4 or 6 layers; then 32 with light layers (each channe
 | The same with the correction | 13.8% ± 2.2 |
 | The three scores of the short games | 22.7% ± 2.5 |
 | These and the networks with the correction | 25.5% ± 2.6 |
+
+## The deep network once a turn brings nothing
+
+Run 52943217169 (branch `claude/ice-and-fire-e226-conv`, commit c7f89469, `trainer/conv/map1.txt`), and one training on the session's machine (commit afd91e87). What each adds to the bot's correction, in points of the differences between a turn's plans that are told, on the plans played out:
+
+| Trained beside the bot's networks, 100 minutes | Weights of the deep part | Networks alone | With the three scores of the short games |
+|---|---|---|---|
+| **The correction alone, trained on** | none | **+0.8 ± 0.5** | +0.2 ± 0.3 |
+| Deep, says one thing for the whole board (bias) | 10,192 | +1.0 ± 0.4 | +0.3 ± 0.3 |
+| Deep, says what each cell counts (map) | 47,824 | +0.6 ± 0.4 | +0.1 ± 0.2 |
+| The same, 48 channels and 6 layers | 144,752 | +0.7 ± 0.3 | +0.1 ± 0.2 |
+| The same, 6 light layers | 13,616 | +0.7 ± 0.4 | +0.2 ± 0.2 |
+| Deep, writes a small network for the turn (tab, 80 minutes) | 52,346 | +0.9 ± 0.4 | +0.2 ± 0.2 |
+| Deep, reads the position itself (leaf), too slow to play | 47,824 | +0.7 ± 0.4 | +0.1 ± 0.2 |
+| The same, 48 channels and 6 layers | 144,752 | +0.5 ± 0.4 | +0.1 ± 0.3 |
+| The same, 6 light layers | 13,616 | +0.2 ± 0.5 | +0.0 ± 0.3 |
+
+- **None does better than the correction trained on,** which costs the bot nothing. Even the ones that read the position itself, the bar, do not.
+- **On held-out results too:** all end between 0.4727 and 0.4737, the correction alone at 0.4732.
+- *What limits this reading:* the deep ones took 5,000 to 28,000 steps in that time, the correction 128,000. A training many times longer might part them; nothing here says that it would.
+- **Ideas 1 to 3 are dropped, with no game played.** The small network without the large one tells 2.1 ± 0.6 points less, 0.6 ± 0.4 with the three scores, and no deep network makes that up. Whether the time it frees is worth more was not tried.
+
+## What a turn costs today
+
+32 games of the bot against itself on the session's machine, three at a time, 1,443 turns from turn 6 on: a turn rates some 5,800 plans and asks for 14,000 scores of positions. 8,400 are not known yet, and 34% of these are asked of the large network (39% in E225, for another pair of networks).
