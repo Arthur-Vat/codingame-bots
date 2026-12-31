@@ -359,10 +359,22 @@ The networks are packed with the pairs of units that count most, their weights r
 
 The new small network loses more than v055's did, and there is room for 5,000 characters. On 40 positions at 1,400 tries (five runs of each, the median), 64 pairs take 3 to 4% more time, which is worth some 4 Elo at 87 a doubling; 104 pairs in the large network take about as long as 96 (+0.4%, within the noise).
 
+## The short games judge with the same networks
+
+**Study 4461** (run 52905680495, commit f9adbeff, 59,949 games): the turn's search picks the plan that its networks overrate most, so other networks in the short games, which do not share the error, might choose better. Elo over the bot, whose two searches ask the same networks:
+
+| In the short games alone | Elo |
+|---|---|
+| n01 for the large network | **-4.7 ± 3.9** |
+| s6b for the small one | -3.2 ± 3.9 |
+| Another correction, made beside tau2 (the second, the first) | +3.0, **-5.5** (± 4.8) |
+
+**Dropped:** n01 loses there as it does everywhere (-5.8 ± 3.9 in study 4455), and errors that differ make up for nothing.
+
 ## Studies under way
 
 Each on `claude/ice-and-fire-e227-study`, settings drawn at once, each at the bot's value half the time:
 
-- **Seed 4461** (run 52905680495, commit f9adbeff): *the short games judge with other networks than the turn's search,* n01 for the large one, s6b for the small one, or another correction. The search picks the plan that its networks overrate most; others may not share the error. A second large network would not fit as it is, so this only says whether the idea is worth the room.
 - **Seed 4462** (run 52907004219, commit f5d04cec): *more climbs of the opponent's against the best plan alone.* The second climb is worth 29 to 38 Elo and a third for every plan costs what it brings. Here a plan that is still the best after two climbs gets one more, two more or a beam, in the turn's search or in the short games. Also the attacks' mends made by beams, and again the two values that stood out above (`s_skip` 30, with 50; `later` 3, with 0).
 - **Seed 4463** (run 52909194617, commit a2fc95c4): the same, with 104 pairs in the large network and 64 in the small one (s6 or s6b). There every network takes the time of the largest, so that the study tells what the pairs bring, and their time is to be taken off.
+- **Six more large networks** (run 52913838535, `trainer/batches/e227-mix3.txt`, branch `claude/ice-and-fire-e227-mix`), each 40,000 steps from tau2 on a third of every generation of games, the newest bot's own included: three as m01's halves were trained, one at twice the rate, one at half, one without teachers. No measure on recorded positions has told which network wins games, so games will rank them and their means, and a second study will confirm the best.
