@@ -29,7 +29,7 @@
 //! The input never names the league, so the bot plays with all the rules
 //! (Bronze). Each command sent was accepted by the engine, in order, on a
 //! scratch copy of the state. The game's text is trusted, not
-//! checked ([`session`]). The time budget of a turn is 45 ms
+//! checked ([`session`]). The time budget of a turn is 54 ms
 //! times `CG_TIME_SCALE`, 800 ms on the first turn (of CodinGame's 1,000
 //! ms). With `CG_FIXED_ITERS` set to a positive number (tests only, never on
 //! CodinGame) a turn has no deadline: the search stops after that many
@@ -58,10 +58,11 @@ use std::time::{Duration, Instant};
 
 use crate::search::Limit;
 
-/// The time of a turn at CodinGame's limits, milliseconds: 50 ms, less a
-/// margin for the input, the output and a busy machine; 40 before E055,
-/// which found no timeout at 45 on calibrated runners.
-const BUDGET_MS: f64 = 45.0;
+/// The time of a turn at CodinGame's limits, milliseconds: 40 before E055, 45
+/// before E227. CodinGame says 50 and cuts an answer 62 to 66 ms after our clock
+/// starts (E227); ours leaves some 4 ms before this time. What makes one late is
+/// that the machine freezes, more often the longer the turn.
+const BUDGET_MS: f64 = 54.0;
 /// The first turn's time, of CodinGame's 1,000 ms (E010).
 const FIRST_BUDGET_MS: f64 = 800.0;
 
