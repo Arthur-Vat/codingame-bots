@@ -11,7 +11,7 @@ sprt: pending
 elo: pending
 pairs: pending
 full_time: pending
-screening: "+34.9 [+27.7, +42.0] over ice-and-fire-v055 with the speed and five plans (run 52865065790, 4,000 pairs)"
+screening: "+44.9 [+37.7, +52.2] over ice-and-fire-v055 (run 52893915010, 4,000 pairs); +34.9 [+27.7, +42.0] with the speed and five plans alone (run 52865065790)"
 decision: pending
 cg_rank: not reported
 ---
@@ -261,3 +261,30 @@ The second round takes 0.0001 to 0.0005 off everywhere, and calibration errors g
 - **The networks stay m01 and s6, the correction the bot's.** A second round of training on the bot's own games brings nothing here.
 
 **Next: the search's constants again, many at once.** Many were set for earlier, slower bots, and the short games' searches, far shorter than the turn's, use the same. A study draws each setting apart, so that a game says something of all of them: study 4457 has 28 settings and 54 values to try, 9 constants being set apart for the turn's search and for the short games'. With so many values some will look good by chance: the best are played again in a second study before they enter the bot.
+
+## Screened again: +45 over v055
+
+**The bot of commit fe88fd20** (m01 and s6, short games that start from each other's plans and mend them) plays v055 on new maps: **+44.9 [+37.7, +52.2], 4,000 pairs** (run 52893915010). The bot before these changes was at +34.9 [+27.7, +42.0] on other maps.
+
+**Four games of the 8,000 were lost on time, none by v055.** All four on one machine, the fastest of seven, whose limits are the shortest in real time. The bot itself does not end later than it did:
+
+- *In the screening,* 99.9% of its answers come within 31.1 ms on that machine and v055's within 31.4 ms, for a limit of 33 ms and 9 of tolerance; on the six other machines the two are within 0.7 ms of each other.
+- *On the session's machine,* 23,476 turns with the new short games and 23,387 without: 99.9% end within 43.0 and 43.1 ms of 50; the latest at 50.0 and 64.1 ms.
+
+So these look like stalls of the machine, which strike either bot. The judgement, twice as long, will say whether they come back.
+
+**Study 4456: the scores are mixed as they should** (run 52889192404, commit f3d2d52c, 65,321 games):
+
+| Setting (the bot's value) | Tried | Elo |
+|---|---|---|
+| Margin within which the small network is not trusted, in the short games (100%) | 70% | +3.3 ± 3.8 |
+| The same in the turn's search (100%) | 70% | 0.0 ± 3.8 |
+| What the correction counts (100%) | 70%, 130% | -3.5, -8.7 ± 4.6 |
+| What the large network counts, the small one counting 1 (2) | 1.3, 3 | -0.8, +2.6 ± 4.6 |
+| The formula's share up to turn 8 (80%) | 60%, 100% | +0.1, -2.0 ± 4.6 |
+| **The formula's share after turn 8 (25%)** | **12%**, 38% | **-8.8**, -2.7 ± 4.6 |
+| Credit for removed units (25%) | 10%, 40% | -5.2, -2.5 ± 4.6 |
+| n01, for m01 | | -5.2 ± 3.8 |
+
+- **n01 loses again:** -5.8 ± 3.9, then -5.2 ± 3.8.
+- **The formula still tells what the networks do not:** half of it after turn 8 costs 9 points. Its nine terms were last weighed for v052, so study 4459 weighs each again, apart up to turn 8 and after.
