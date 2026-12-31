@@ -1,5 +1,5 @@
 """Scratch (E227). map.py train NAME KIND CHANNELS LAYERS MINUTES LR SEED, with DATA the folder of the positions (each .bin with what the bot's networks say beside it, .f32), OUT that of the network and NEAR the correction to start from. A deep network reads the position one whole turn before (the root of a search) and says, for each cell, what each unit of the correction's first layer counts there: the leaves then cost no more than the correction.
-KIND: near, the correction alone, trained on; bias, the deep network only moves the correction's second layer; map, it also gives the weights by cell; leaf, the same but it reads the leaf itself (a bar, too slow to play). A letter s after: symmetrical kernels, one weight a channel (depthwise)"""
+KIND: near, the correction alone, trained on; bias, the deep network only moves the correction's second layer; map, it also gives the weights by cell; tab, it gives a small network of its own for this root, UNITS units that read each cell's boards alone; both, map and tab; leaf, the same but it reads the leaf itself (a bar, too slow to play). A letter s after: symmetrical kernels, one weight a channel (depthwise)"""
 import sys, time, math, glob, os
 from conv import *
 import near as nr
@@ -27,18 +27,26 @@ class Deep(nn.Module):
             y=F.relu(s.norm[i](h))
             if s.wide[i] is not None: y=y+F.relu(s.wide[i]((y*v).sum((2,3))/n))[:,:,None,None]
             h=(h+c(y))*v
-        h=F.relu(s.norm[-1](h))*v; return s.cell(h)*v,s.all(h.sum((2,3))/n)
+        h=F.relu(s.norm[-1](h))*v; mean=h.sum((2,3))/n; return s.cell(h)*v,s.all(mean),h,mean
+UNITS=int(os.environ.get('UNITS','8')); READ=slice(2,18)
+class Tab(nn.Module):
+    """From the root's features, the weights of UNITS units for each cell and each of its boards."""
+    def __init__(s,K):
+        super().__init__(); s.make=nn.Conv2d(K,16*UNITS,1); nn.init.normal_(s.make.weight,std=.02); s.base=nn.Linear(K,UNITS); s.out=nn.Linear(2*UNITS,2); nn.init.normal_(s.out.weight,std=.05); nn.init.zeros_(s.out.bias)
+    def forward(s,h,mean,x):
+        n,_,a,b=x.shape; w=s.make(h).view(n,UNITS,16,a,b); t=(w*x[:,None,READ]).sum((2,3,4))/6+s.base(mean); return s.out(torch.cat([F.relu(t),F.relu(-t)],1))
 class Map(nn.Module):
     def __init__(s,C,H,K,N,kind,sym):
-        super().__init__(); s.near=nr.Near(C); s.kind=kind
+        super().__init__(); s.near=nr.Near(C); s.kind=kind; s.tab=Tab(K) if kind in ('tab','both') else None
         if kind!='near': s.deep=Deep(K,N,C,H,sym); s.take=nn.Linear(C,H,bias=False); nn.init.normal_(s.take.weight,std=.05)
     def forward(s,rx,rg,x,g,t,base):
         q=s.near; free=x[:,0:1]-x[:,2:3]-x[:,3:4]; h=F.relu(q.first(x)+q.where(nr.WHERE))*x[:,0:1]
         a=q.head(torch.cat([(h*k).sum((2,3))/24 for k in (x[:,4:5],x[:,5:6],free)]+[g],1))
         if s.kind!='near':
-            cell,all_=s.deep(rx,rg); a=a+all_
-            if s.kind!='bias': a=a+s.take((h*cell).sum((2,3))/24*4)
-        e=q.turn(t); return (q.out(F.relu(a))+(e[:,0].exp()*base)[:,None]+e[:,1:]).float()
+            cell,all_,f,mean=s.deep(rx,rg); a=a+all_
+            if s.kind not in ('bias','tab'): a=a+s.take((h*cell).sum((2,3))/24*4)
+        e=q.turn(t); more=0 if s.tab is None else s.tab(f,mean,x)
+        return (q.out(F.relu(a))+more+(e[:,0].exp()*base)[:,None]+e[:,1:]).float()
 if __name__=='__main__':
     name,kind,K,N,mins,lr,seed=sys.argv[2],sys.argv[3],int(sys.argv[4]),int(sys.argv[5]),float(sys.argv[6]),float(sys.argv[7]),int(sys.argv[8]); sym=kind.endswith('s'); kind=kind[:-1] if sym else kind
     torch.manual_seed(seed); rng=np.random.default_rng(seed); torch.set_num_threads(int(os.environ.get('THREADS','4')))
