@@ -337,3 +337,12 @@ The networks bring +14 ± 10. Half the pressure, which gained in two studies on 
 | Threatened | -0.0059 to -0.0044 (± 0.007) | **-0.0086 to -0.0077 (± 0.005)** |
 
 Better where the HQ is threatened, no better elsewhere or a little worse. The bot's (run 52065218568 of E226) had 110 minutes on a faster machine, so the next ones begin from it: two beside the bot's networks (run 53047699541), three beside the second round's.
+
+**Corrections that begin from the bot's, beside v056's networks** (run 53047699541, 45 minutes, two seeds that end alike), their loss against the bot's own correction, each beside the networks named:
+
+| Positions | v056's networks, both sets of games | The second round's |
+|---|---|---|
+| Not threatened | +0.0006 ± 0.0008, **-0.0011 ± 0.0006** | +0.0003 ± 0.0008, **-0.0014 ± 0.0006** |
+| Threatened | -0.0029 ± 0.0052, **-0.0086 ± 0.0037** | **-0.0070 ± 0.0052, -0.0127 ± 0.0037** |
+
+Better than from nothing, and good beside the new networks too, which they never saw. Of their 16 second units, 4 still say nothing and are dropped, as in the bot's.
