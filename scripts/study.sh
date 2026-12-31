@@ -431,6 +431,7 @@ run() {
       "$native/release/examples/say" "$file" "${file%.bin}.f32" "${nets[@]}"
     done < <(find "$work/data" -name '*.bin')
     python3 --version
+    rm -rf "$work/site"
     python3 -m pip install -q --break-system-packages --target "$work/site" torch==2.9.1 numpy --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
     rm -f "$base.csv" "$base.net" "$base.done"
     (cd "$src/games/ice-and-fire/trainer/conv" && DATA="$work/data" OUT="$work" HID="$(tr -cd 0-9 <<<"${words[2]}")" BASE="$(grep -vc a <<<"${words[2]}")" DEEP="$(tr -cd + <<<"${words[2]}" | wc -c)" SEE="$(tr -cd dfz <<<"${words[2]}")" TEACH="$(tr -cd A-Z <<<"${words[2]}")" PYTHONPATH="$work/site" python3 near.py train net "${words[1]}" "${words[3]}" "${words[4]}" "${words[5]}") 2>&1 | tee "$base.md"
