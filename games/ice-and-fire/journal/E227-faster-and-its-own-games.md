@@ -389,7 +389,7 @@ What it promises must be read with care. Its best point found on half of the gam
 
 - **Early there is something to take, some 6 Elo:** less of gold, income and cells, half as much again of strong units, threatened cells and the goal.
 - **Late there is next to nothing,** and far from the bot's shares the surface is wrong.
-- **They play next** (seed 4467, run 52920765888, commit b7fc27f6): two early formulas (within 50 points, then 100) and two late ones (50, then 30), each phase its own setting.
+- **In games they gain nothing.** Two early formulas (within 50 points, then 100) and two late ones (50, then 30), each phase its own setting, in studies 4467 and 4468 (runs 52920765888 and 52923483333, commits b7fc27f6 and a0afd5ec, 133,901 games): **-1.1 and -2.3 early, +0.2 and -1.3 late** (± 3.2). What half of the games said of the other half did not hold on new ones. The formula stays as it is.
 
 ## More of the opponent's climbs, more pairs: nothing
 
@@ -409,6 +409,19 @@ What it promises must be read with care. Its best point found on half of the gam
 - **The two values that stood out in the 28 settings do not hold:** `later` 3 had +3.5 and has -0.5; `s_skip` 30 had +3.5 and has +1.5.
 - **What the packing loses costs no games.** All dropped.
 
-## Studies under way
+## Six more large networks: m01 stays
 
-- **Six more large networks** (run 52913838535, `trainer/batches/e227-mix3.txt`, branch `claude/ice-and-fire-e227-mix`), each 40,000 steps from tau2 on a third of every generation of games, the newest bot's own included: three as m01's halves were trained, one at twice the rate, one at half, one without teachers. On games that no network learnt from, they and their means cannot be told apart from m01: a loss of 0.4513 to 0.4520 against 0.4518 on tau2's games, 0.4557 to 0.4565 against 0.4562 on g01's. No such measure has told which network wins games, so games rank five of them (seed 4468, commit a0afd5ec): the mean of the first three, the mean of these and of m01's halves, the mean of all eight, the one at twice the rate and the one without teachers. The same study plays the four formulas again. A second one will confirm the best, since the best of five is partly luck.
+Run 52913838535 (`trainer/batches/e227-mix3.txt`, branch `claude/ice-and-fire-e227-mix`): each 40,000 steps from tau2 on a third of every generation of games, the newest bot's own included. Three were trained as m01's halves were, one at twice the rate, one at half, one without teachers. On games that no network learnt from, they and their means cannot be told apart from m01: a loss of 0.4513 to 0.4520 against 0.4518 on tau2's games, 0.4557 to 0.4565 against 0.4562 on g01's.
+
+**Study 4468** (run 52923483333, commit a0afd5ec, 72,199 games), Elo over m01, ± 6.2:
+
+| Large network | Elo |
+|---|---:|
+| Mean of the first three | -1.6 |
+| Mean of these and of m01's halves | -5.3 |
+| Mean of all eight | -3.1 |
+| Twice the rate | -1.5 |
+| Without teachers | **-13.2** |
+
+- **None of the five is better,** and the teachers matter. More games of the same settings are under way (seed 4469, run 52926547284).
+- **m01 was the best of several itself,** so part of its +4 is likely luck, and part of the new ones' deficit too.
