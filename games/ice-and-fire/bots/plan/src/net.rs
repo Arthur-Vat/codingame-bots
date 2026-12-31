@@ -789,6 +789,12 @@ fn sure(value: i64, turn: u32) -> i64 {
     (i64::from(turn) + value.abs() / 32).min(40)
 }
 
+/// Scratch (E228): the hand-made formula for the side to act.
+pub fn formula(state: &State) -> i64 {
+    let (margins, reaches) = margins_and_reaches(state);
+    eval_beside(state, state.to_act(), margins, reaches)
+}
+
 /// The score for `seat` of `state`, the start of a turn: the networks', and
 /// the HQ that the side to act can take now ([`WIN_NOW`]), which they do not see.
 /// Its own HQ, when the other could take it if it passed, is not lost yet: such

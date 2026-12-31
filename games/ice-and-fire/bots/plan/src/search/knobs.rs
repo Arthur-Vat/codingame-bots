@@ -172,6 +172,23 @@ fn side(
         };
         let thought = think_from(&state, limit, &mut next);
         let time = now.elapsed().as_secs_f64();
+        if std::env::var_os("TINY_OUT").is_some() && state.game_turn() > 1 {
+            let now = Instant::now();
+            let budget = Duration::from_secs_f64(0.2 * scale);
+            let limit = Limit {
+                soft: Some(now + budget.mul_f64(crate::search::SOFT_SHARE)),
+                hard: Some(now + budget),
+                max_evals: u64::MAX,
+            };
+            let seed = crate::eval::eval_words(&state, 0)
+                .iter()
+                .fold(1u64, |h, w| {
+                    (h ^ w).wrapping_mul(0x9e37_79b9_7f4a_7c15).rotate_left(29)
+                });
+            super::tiny::RANDOM.set(seed | 1);
+            think_from(&state, limit, &mut Next::new());
+            super::tiny::RANDOM.set(0);
+        }
         if answers
             .send((thought.commands, thought.score, time))
             .is_err()

@@ -58,6 +58,7 @@ pub mod judge;
 pub mod knobs;
 #[cfg(feature = "analysis")]
 pub mod playouts;
+pub mod tiny;
 
 /// How many times the caps below are multiplied: 1 at CodinGame's limits.
 /// A teacher (E117) thinks `THINK_SCALE` times longer and scales its caps
@@ -1428,6 +1429,48 @@ impl Search {
         }
     }
 
+    /// Scratch (E228): five beginnings of plans drawn at random among those found.
+    fn any_plans(
+        &self,
+        plans: &mut Vec<Plan>,
+        scores: &mut Vec<Option<i64>>,
+        (root, memory): (&State, &[Reply]),
+        seed: u64,
+    ) -> Vec<usize> {
+        let mut rng = cg_core::rng::Rng::new(seed);
+        let (found, mut out) = (plans.len() as u64, Vec::new());
+        for _ in 0..40 {
+            let whole = &plans[rng.below(found) as usize].commands;
+            let length = rng.below(whole.len() as u64 + 1) as usize;
+            let commands = whole[..length].to_vec();
+            let mut end = root.clone();
+            if !apply_all(&mut end, &commands)
+                || end.outcome().is_some()
+                || out
+                    .iter()
+                    .any(|&at: &usize| eval_words(&plans[at].end, 0) == eval_words(&end, 0))
+            {
+                continue;
+            }
+            let own = Some(self.answers(&end, memory));
+            let plan = Plan {
+                commands,
+                end,
+                first: None,
+                own,
+                tried: (0, 0),
+                probed: false,
+            };
+            scores.push(Some(self.final_score(&plan, memory)));
+            out.push(plans.len());
+            plans.push(plan);
+            if out.len() == 5 {
+                break;
+            }
+        }
+        out
+    }
+
     /// E224: the plan to play among `plans`, `today` being the search's choice:
     /// from each of the best ([`compared`]), the opponent plays the turn that a
     /// search finds for it, then a search of ours says what that is worth. Each
@@ -1449,7 +1492,11 @@ impl Search {
         if scores[today].is_none_or(|score| score >= WIN / 4) {
             return None;
         }
-        let candidates = compared(plans, scores, today);
+        let mut candidates = compared(plans, scores, today);
+        let random = tiny::RANDOM.get();
+        if random > 0 {
+            candidates = self.any_plans(plans, scores, from, random);
+        }
         let margin = scaled(PLAY_MARGIN_US);
         let hard = full
             .hard
@@ -1580,7 +1627,7 @@ impl Search {
                     turns[turn].push((*index, state.clone(), commands.clone()));
                     state.apply_and_end_turn(&commands);
                 }
-                if turn == 1 || round > 0 {
+                if turn == 1 || round > 0 || random > 0 {
                     continue;
                 }
                 // The best plan mended, when the answers hurt it, in the place of
@@ -1643,13 +1690,27 @@ impl Search {
             }
         }
         let mut best = (f64::MIN, today);
+        let mut rows = Vec::new();
         for (index, _, said) in games {
+            let end = after_turn(&plans[index].end);
+            let leaf = plans[index]
+                .worst()
+                .map_or(end.clone(), |reply| then_reply(&end, &reply.commands));
+            rows.push((
+                end,
+                tiny::beside(&leaf, self.me),
+                scores[index].unwrap_or(0),
+                said,
+            ));
             let value = (said.into_iter().zip(weights()))
                 .map(|(score, weight)| weight * likely(score))
                 .sum();
             if value > best.0 {
                 best = (value, index);
             }
+        }
+        if random > 0 {
+            tiny::write(self.me, &rows);
         }
         Some(best.1)
     }
