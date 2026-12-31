@@ -408,17 +408,7 @@ run() {
     # `N games, N playouts, N positions`
     { echo "shard,games,playouts,positions" && sed -E "s/^([0-9]+) games, ([0-9]+) playouts, ([0-9]+) positions$/$shard,\\1,\\2,\\3/" "$base.md"; } >"$base.csv"
     ;;
-  factors)
-    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
-    rm -f "$base.csv" "$base.done"
-    local scale
-    scale="$(scripts/calibrate.sh ice-and-fire "$(nproc)" | sed -n 's/^TIME_SCALE=//p')"
-    [[ $scale =~ ^[0-9.]+$ ]] || die "no time scale"
-    CG_TIME_SCALE="$scale" "$target_dir/release/ice-and-fire-bot-plan" factors --out "$work/games.csv" \
-      --seed "$((CHECKED[1] * 100 + shard))" --minutes "${CHECKED[3]}" --threads "$(nproc)" >"$base.md"
-    echo "time scale $scale" >>"$base.md"
-    { echo "shard,game,red,turn,ours,theirs,first,second" && sed "s/^/$shard,/" "$work/games.csv"; } >"$base.csv"
-    ;;
+  factors) "$src/cal/run.sh" "$base" "${CHECKED[3]}" "$target_dir" ;;
   choices)
     (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
     rm -f "$base.csv" "$base.done"
