@@ -589,6 +589,10 @@ Run 52979524485, 4,000 pairs each over ice-and-fire-v055. The arena's machines h
 | 60 ms while the machine is calm, 50 after a freeze (4a5aa1a4) | +86.6 [+79.1, +94.2] | 28 |
 | 58 ms (498d2b64) | +96.0 [+88.5, +103.6] | 16 |
 
+## The settings again, with 42% more time: none changes
+
+Study 4473 (run 52981818078, branch `claude/ice-and-fire-e227-long`, commit 22024e02, 126,321 games, ± 2.7 each). 22 settings that spend the time, each at its value or at a larger one: more plans compared, more rounds, more time for the short games, more climbs, wider beams, more replies kept, more cuts offered, and so on. The best are cuts offered to the opponent in the short games, 14 for 8 (+3.0), and 28 replies kept for 20 (+2.7): what the best of 22 does by chance. A third climb of the opponent's in the turn's search loses **6.7**, 42% of the time for the short games 3.8. The settings found at 45 ms serve at 58.
+
 ## CodinGame's processor
 
 It is an Intel Haswell with 32 KB of code and 32 KB of data next to each core, then 256 KB. A lab bundle searches the same five positions there and times them, two settings taking turns in one game. The search there is flat: no part takes more than 11% of a try. A try runs 45 to 70 KB of code, more than fits, and changes some 20 cells for each score.
