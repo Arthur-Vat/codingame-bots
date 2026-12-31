@@ -55,6 +55,7 @@ echo 'runs=51714087674 --rate 3' >"$batches/rate.txt"
 echo 'runs=51714087674 --teach n16_2' >"$batches/teach.txt"
 echo 'runs=51714087674 --beside 3' >"$batches/beside.txt"
 echo 'runs=51714087674 --leaves 0.3' >"$batches/leaves.txt"
+echo 'runs=51714087674 --threats 51714087675' >"$batches/threats.txt"
 echo 'runs=51714087674 --teach 51714087674/0 --apart 4' >"$batches/apart.txt"
 echo 'runs=51714087674 --both true --init 51714087674/0' >"$batches/both-sides.txt"
 echo 'runs=51714087674 --out x.net' >"$batches/flag.txt"
@@ -180,6 +181,7 @@ bad "fit, results beside no teacher" "--beside needs --teach" "--batch $j/beside
 bad "fit, leaves beside no teacher" "--leaves needs --teach" "--batch $j/leaves.txt" STUDY=fit SHARDS=1
 bad "fit, leaves apart without leaves" "--apart needs --leaves" "--batch $j/apart.txt" STUDY=fit SHARDS=1
 bad "fit, both sides with a start" "--both comes from the network of --init" "--batch $j/both-sides.txt" STUDY=fit SHARDS=1
+bad "fit, threats from a run not read" "--threats must be one of the runs" "--batch $j/threats.txt" STUDY=fit SHARDS=1
 bad "fit, another flag" "unknown flag '--out'" "--batch $j/flag.txt" STUDY=fit SHARDS=1
 bad "fit, a flag twice" "--seed is given twice" "--batch $j/twice.txt" STUDY=fit SHARDS=1
 bad "fit, units with a start" "--units comes from the network of --init" "--batch $j/both.txt" STUDY=fit SHARDS=1

@@ -60,6 +60,10 @@ struct Fit {
     /// the same memory.
     #[arg(long, default_value_t = 1.0)]
     thin: f32,
+    /// Learn the positions whose HQ is threatened only from the files whose
+    /// path holds this text, such as the folder of the newest bot's games.
+    #[arg(long)]
+    threats: Option<String>,
     /// The share of a step's positions that are leaves of searches (the bot's
     /// mode `playouts --leaves`), which only the teachers score.
     #[arg(long, default_value_t = Settings::default().leaves, requires = "teach")]
@@ -194,7 +198,7 @@ fn hide_cuts(records: &mut [Record]) {
 
 fn fit(args: Fit) -> Result<(), String> {
     let clock = Instant::now();
-    let mut records = fit::read(&files(&args.data)?, args.thin)?;
+    let mut records = fit::read(&files(&args.data)?, args.thin, args.threats.as_deref())?;
     if let Some((first, last)) = args.turns {
         records.retain(|record| (first..=last).contains(&record.turn));
     }
@@ -324,7 +328,7 @@ fn judge(args: &Judge) -> Result<(), String> {
     let mut judged = vec![vec![Judged::default(); 1 + nets.len()]; groups];
     // A file at a time: only a small part of it stays.
     for path in files(&args.data)? {
-        let all = fit::read(&[path], 1.0)?;
+        let all = fit::read(&[path], 1.0, None)?;
         let (mut aside, mut learnt): (Vec<Record>, Vec<Record>) = all
             .into_iter()
             .filter(|record| record.flags & flag::LEAF == 0)
@@ -367,7 +371,7 @@ fn judge(args: &Judge) -> Result<(), String> {
 }
 
 fn pack(args: Pack) -> Result<(), String> {
-    let records = fit::read(&files(&args.data)?, 1.0)?;
+    let records = fit::read(&files(&args.data)?, 1.0, None)?;
     let some: Vec<_> = records
         .iter()
         .step_by((records.len() / 12_000).max(1))

@@ -96,14 +96,21 @@ impl Default for Settings {
 /// Reads the records of `paths`, in order: all of them, or this share, drawn at
 /// random, so that more games fit in the memory. The positions of a playout
 /// share its result: half of them teach nearly as much. The leaves of a search
-/// stay or go together.
-pub fn read(paths: &[impl AsRef<Path>], share: f32) -> Result<Vec<Record>, String> {
+/// stay or go together. With `threats`, the positions whose HQ is threatened
+/// are read only from the paths that hold this text: a bot that plays them
+/// badly on both sides says little of what they are worth (E228).
+pub fn read(
+    paths: &[impl AsRef<Path>],
+    share: f32,
+    threats: Option<&str>,
+) -> Result<Vec<Record>, String> {
     let mut records = Vec::new();
     let mut rng = Rng::new(1);
     let (mut leaves, mut kept) = (0, true);
     for path in paths {
-        let name = path.as_ref().display();
+        let name = path.as_ref().display().to_string();
         let bytes = std::fs::read(path).map_err(|err| format!("{name}: {err}"))?;
+        let every = threats.is_none_or(|text| name.contains(text));
         let (chunks, []) = bytes.as_chunks::<BYTES>() else {
             return Err(format!("{name}: not whole records of {BYTES} bytes"));
         };
@@ -113,7 +120,7 @@ pub fn read(paths: &[impl AsRef<Path>], share: f32) -> Result<Vec<Record>, Strin
                 kept = share >= 1.0 || (rng.unit() as f32) < share;
             }
             leaves += usize::from(leaf);
-            kept
+            kept && (every || record.flags & flag::THREATENED == 0)
         }));
     }
     Ok(records)

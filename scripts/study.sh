@@ -65,8 +65,9 @@
 #           what to train: `runs=ID[,ID...]`, the runs of `playouts` to learn
 #           from, then flags of `ice-and-fire-trainer fit`: --units, --steps,
 #           --batch, --rate, --last-rate, --mean, --decay, --seed, --both,
-#           --squared, --no-cuts, --land, --thin, --init NET and --teach NET[,NET...], alone or
-#           with --beside, --leaves and --apart, where NET is RUN/SHARD, a network of an
+#           --squared, --no-cuts, --land, --thin, --threats RUN, --init NET
+#           and --teach NET[,NET...], alone or with
+#           --beside, --leaves and --apart, where NET is RUN/SHARD, a network of an
 #           earlier `fit`, read from its branch claude/study/RUN, which exists
 #           once all of that run's shards have ended. Writes the
 #           network too, STUDY-SHARD.net. Needs GH_TOKEN (permission actions:
@@ -255,7 +256,8 @@ fit_line() {
   read -r -a words <<<"$2" || true
   [[ ${words[0]:-} =~ ^runs=[1-9][0-9]{5,14}(,[1-9][0-9]{5,14}){0,9}$ ]] ||
     die "$at must begin with runs=ID[,ID...]"
-  read -r -a FIT_RUNS <<<"$(tr ',' ' ' <<<"${words[0]#runs=}")"
+  local runs="${words[0]#runs=}"
+  read -r -a FIT_RUNS <<<"${runs//,/ }"
   words=("${words[@]:1}")
   ((${#words[@]} % 2 == 0)) || die "$at: flags come as --flag value pairs"
   FIT_FLAGS=() FIT_INIT="" FIT_TEACH="" FIT_PARTS=1 FIT_AT=1
@@ -280,6 +282,7 @@ fit_line() {
     --squared | --both | --no-cuts) [[ $value =~ ^(true|false)$ ]] || die "$at: $flag must be true or false" ;;
     --beside | --decay | --land | --leaves | --apart | --thin) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
     --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
+    --threats) [[ ",${runs}," == *",$value,"* ]] || die "$at: --threats must be one of the runs" ;;
     --init)
       [[ $value =~ ^$net$ ]] || die "$at: --init must be RUN/SHARD"
       FIT_INIT="$value"
