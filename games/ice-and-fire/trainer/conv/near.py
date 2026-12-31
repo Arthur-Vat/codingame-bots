@@ -9,7 +9,7 @@ WHERE=torch.from_numpy(np.stack([a_,a_*a_*2,np.maximum(a_-.5,0)*2,b_,b_*b_*2]).a
 j_=torch.arange(SIDE)-SIDE//2; far=j_[:,None].abs()+j_[None].abs(); MASK=((far<=2)|(SIDE==3)|("f" in SEE)).float()
 near_us=torch.from_numpy((u+w<=10).astype(np.float32))[None,None]; ZONES=[near_us,1-near_us] if "z" in SEE else [1.]
 # TEACH: D, half of a step is pairs of positions of the same start, turn and side, one won and one lost, and what is taught is which (DD, three times as much); R, no odds of the
-# search; T, the positions whose HQ is threatened are learnt from the newest run's games alone; S, they count as much as the result; M, turns 5 to 14 only; W, ten times the weight decay.
+# search; T, the positions whose HQ is threatened are learnt from the newest run's games alone; S, they count as much as the result; M, turns 5 to 14 only; W, ten times the weight decay; B, begins from the bot's correction, nets/bot.near.
 TEACH=os.environ.get("TEACH",""); DUEL={0:0.,1:1.,2:3.}[TEACH.count("D")]
 def pairs(r,seed):
     ok=np.flatnonzero(usable(r)&(("M" not in TEACH)|((r['turn']>=5)&(r['turn']<=14)))); key=(r['start'][ok].astype(np.int64)*128+r['turn'][ok]*2+(r['flags'][ok]&1))*2+(r['result'][ok]>0)
@@ -40,7 +40,9 @@ if __name__=='__main__':
     from_=lambda f: os.path.relpath(f,os.environ['DATA']).split(os.sep)[0]; every=["T" not in TEACH or from_(f)==from_(files[-1]) for f in files[:-1]]; print(sum(every),'parts of',len(every),'teach the threatened positions',flush=True)
     assert all(len(d)==len(b) for d,b in data); size=np.array([len(d) for d,_ in data])
     twins=[pairs(d,i) for i,(d,_) in enumerate(data)] if DUEL else None; ap=torch.from_numpy(pairs(a,0).astype(np.int64)); print(len(ap),'pairs aside',flush=True)
-    net=Near(C); opt=torch.optim.AdamW(net.parameters(),lr,weight_decay=1e-1 if "W" in TEACH else 1e-2); B=1024; t0=time.time(); end=t0+60*mins; step=0; ema={k:v.clone() for k,v in net.state_dict().items()}; run=[]
+    net=Near(C)
+    if "B" in TEACH: net.load_state_dict(torch.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'nets/bot.near'),map_location='cpu',weights_only=False)['sd']); print('begins from the bot\'s correction',flush=True)
+    opt=torch.optim.AdamW(net.parameters(),lr,weight_decay=1e-1 if "W" in TEACH else 1e-2); B=1024; t0=time.time(); end=t0+60*mins; step=0; ema={k:v.clone() for k,v in net.state_dict().items()}; run=[]
     print('weights',sum(p.numel() for p in net.parameters())-int((1-net.mask).sum())*PLANES*C,flush=True)
     ax,ag=inputs(a); ay=torch.from_numpy((a['result']>0).astype(np.float32)); at_,ab_=turns(a),torch.from_numpy(ab.astype(np.float32)); early=at_<=9; risk=torch.from_numpy(threatened(a))
     def judge(sd):
@@ -54,6 +56,7 @@ if __name__=='__main__':
             for _ in range(15): q=1/(1+np.exp(-X@c)); c-=np.linalg.solve(X.T@(X*(q*(1-q))[:,None])+.1*np.eye(2),X.T@(q-y)+.1*(c-[1,0]))
             q=np.clip(1/(1+np.exp(-X@c)),1e-6,1-1e-6); s_=-(y*np.log(q)+(1-y)*np.log(1-q)).sum(); l+=s_; le+=s_*(t<=9); r_=risk[w].numpy(); lr_+=-(y*np.log(q)+(1-y)*np.log(1-q))[r_].sum()
         print('the networks alone (all, threatened, early, pairs):',round(float(l)/len(ay),4),round(float(lr_)/int(risk.sum()),4),round(float(le)/int(early.sum()),4),round(F.softplus(ab_[ap[:,1]]-ab_[ap[:,0]]).mean().item(),4),flush=True)
+    if "B" in TEACH: print('at the start, aside',*(round(v,4) for v in judge(net.state_dict())),flush=True)
     last=time.time()
     while time.time()<end:
         part=rng.choice(len(data),p=size/size.sum()); d,b=data[part]; i=np.sort(rng.integers(0,len(d),B*(4 if "M" in TEACH else 2))); r=d[i]; k=usable(r)&(every[part]|~threatened(r))
