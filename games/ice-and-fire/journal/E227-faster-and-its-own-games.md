@@ -654,5 +654,7 @@ The owner asked whether measuring a machine once, at the start of its job, is en
 | AMD EPYC 9V45 | 0.92 |
 
 - **It favours neither side much:** both bots of a game get the same machine and the same scale. The new bot is some 1.46 times as fast as v055 on CodinGame, some 1.3 on the runners, so the arena rather hides a part of its gain.
-- **CodinGame itself varies more than that:** v055's ranked games ran at 20.2, 28.1 and 36.3 tries a millisecond (the lowest tenth, the median, the highest tenth).
+- **A part of the gap is CodinGame's own speed:** the workload ran at 31.6 there on this day, not at the 35 of 2026-12-17. Setting 31.6 alone would leave 1.27 on the EPYC 7763 and 0.83 on the 9V45.
+- **Tries a millisecond in real games do not measure a machine.** v055's ranked games made 20.2, 28.1 and 36.3 (the lowest tenth, the median, the highest tenth), but on one machine, in the same 24 games, v055 made 18.8 to 49.3 and 74adab02 17.1 to 50.8: the positions decide. Only the same positions, searched with the same number of tries, compare machines.
+- **One workload cannot stand for every bot:** at CodinGame's speed the EPYC 7763 would need a scale of 1.04 for today's bot and 0.93 for v055, where it gets 1.46.
 - *What would mend it:* a new frozen workload made of the bot's own search, with a new speed measured on CodinGame. It changes ADR 0070, so it is for the owner to decide.
