@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 16] = [
+pub const ALL: [(&str, &[i64]); 17] = [
     // The time of a turn, %.
     ("time", &[100, 112]),
     // How far a guess is trusted from the learned gap, % of E225's margin: in the
@@ -46,6 +46,8 @@ pub const ALL: [(&str, &[i64]); 16] = [
     // when the replies hurt more than usual, or less.
     ("g_side", &[100, 135, 74]),
     ("g_hurt", &[0, 1, -1]),
+    // What a threat on the HQ of the side to act takes from it, points: 0 for half a win.
+    ("threat", &[0, 1, 30, 60, 100]),
 ];
 
 /// The middle values of what the replies take from the best plan, of a score
@@ -179,6 +181,11 @@ fn side(
     }
 }
 
+/// Whether the setting `name` is drawn: all are, or those that `ONLY` names.
+fn only(name: &str) -> bool {
+    std::env::var("ONLY").map_or(true, |only| only.split(',').any(|known| known == name))
+}
+
 /// Plays a game; its line: the number, red's result, the last turn, both
 /// sides' microseconds a turn, both sides' levels, a letter each.
 fn game(number: u64, seed: u64, defaults_only: bool) -> String {
@@ -189,9 +196,9 @@ fn game(number: u64, seed: u64, defaults_only: bool) -> String {
     let knobs = [0, 1].map(|side: usize| {
         [(); PHASES].map(|()| {
             let mut knobs = defaults();
-            for (value, (_, tried)) in knobs.iter_mut().zip(ALL) {
+            for (value, (name, tried)) in knobs.iter_mut().zip(ALL) {
                 // The bot's own value half the time.
-                let at = if tried.len() == 1 || defaults_only || rng.below(2) == 0 {
+                let at = if tried.len() == 1 || defaults_only || !only(name) || rng.below(2) == 0 {
                     0
                 } else {
                     1 + rng.below(tried.len() as u64 - 1) as usize

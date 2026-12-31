@@ -864,7 +864,10 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;
     } else if threatens_hq(state, theirs) {
-        beside -= WIN / 2;
+        beside -= match crate::knob!("threat") {
+            0 => WIN / 2,
+            points => points,
+        };
     }
     let ours = |points: i64| {
         if me == seat {
@@ -884,3 +887,19 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
 
 #[cfg(test)]
 mod tests;
+
+/// Scratch: the score of the side to act without the terms of the HQs, whether it can
+/// take the other's now, and whether its own is threatened.
+pub fn parts(state: &State) -> (i64, bool, bool, i64) {
+    let me = state.to_act();
+    let (margins, reaches) = margins_and_reaches(state);
+    let share = HAND[usize::from(state.game_turn() > 8)];
+    let beside = eval_beside(state, me, margins, reaches) * share / 100;
+    let (points, _) = points(state, (margins, reaches), |_, _| false);
+    (
+        points + beside,
+        takes_hq_now(state, margins[0]),
+        threatens_hq(state, margins[1]),
+        margins[1],
+    )
+}

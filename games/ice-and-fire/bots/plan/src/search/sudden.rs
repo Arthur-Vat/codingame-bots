@@ -20,6 +20,36 @@ fn think(state: &State, ms: f64, next: &mut Next) -> (Vec<Command>, i64) {
     (thought.commands, thought.score.unwrap_or(0))
 }
 
+fn board(state: &State) -> String {
+    let mut text = String::new();
+    for y in 0..12 {
+        for x in 0..12 {
+            let c = y * 12 + x;
+            let side = (0..2).find(|&s| state.owned(s).test(c));
+            let unit = state.unit_level(c);
+            let active = side.is_some_and(|s| state.active(s).test(c));
+            let mark = if !state.map().valid.test(c) {
+                "##".into()
+            } else if let Some(l) = unit {
+                format!("{}{l}", ["A", "B"][side.unwrap()])
+            } else if state.towers().test(c) {
+                format!("{}T", ["A", "B"][side.unwrap()])
+            } else if state.mines().test(c) {
+                format!("{}M", ["A", "B"][side.unwrap()])
+            } else {
+                match side {
+                    None => " .".into(),
+                    Some(s) => format!(" {}", if active { ["a", "b"][s] } else { ["x", "y"][s] }),
+                }
+            };
+            text += &mark;
+            text += " ";
+        }
+        text += "\n";
+    }
+    text
+}
+
 /// The points of `side` once both bots have played on from `state`.
 fn points(state: &State, side: usize, ms: f64) -> f64 {
     let mut state = state.clone();
@@ -94,8 +124,24 @@ pub fn run(args: &[String]) -> String {
                                     next.play_turn(commands);
                                     *won = (0..again).map(|_| points(&next, me, ms)).sum::<f64>() / again as f64;
                                 }
+                                println!("position {number} me {me} turn {} gold {} {} income {} {}\n{}played {:?}\nlonger {:?}", state.game_turn(), state.gold(me), state.gold(1 - me), state.income(me), state.income(1 - me), board(&state), commands, longer);
                                 println!("missed {number} turn {} said {score}: played {:.3} longer {:.3}", state.game_turn(), won[0], won[1]);
                             }
+                        }
+                        let before = said[me].last().map_or(0, |(_, _, score)| *score);
+                        if mates < 0.0 && score < -400_000 && before > -400_000 {
+                            let mut line = format!("doomed {number} turn {} before {before}:", state.game_turn());
+                            for (name, more) in [("fresh", 1.0), ("x4", 4.0), ("x16", 16.0)] {
+                                let (longer, said) = think(&state, more * ms, &mut Next::new());
+                                let mut won = -1.0;
+                                if said > -400_000 {
+                                    let mut next = state.clone();
+                                    next.play_turn(&longer);
+                                    won = (0..again).map(|_| points(&next, me, ms)).sum::<f64>() / again as f64;
+                                }
+                                line += &format!(" {name} {said} {won:.2}");
+                            }
+                            println!("{line}");
                         }
                         said[me].push((state.clone(), commands.clone(), score));
                         let red = if me == 0 { score } else { -score };
@@ -106,6 +152,17 @@ pub fn run(args: &[String]) -> String {
                         state.play_turn(&commands);
                     };
                     let Some(winner) = winner else { continue };
+                    if mates == -2.0 {
+                        for (side, said) in said.iter().enumerate() {
+                            for (state, _, score) in said {
+                                if state.game_turn() < 5 { continue; }
+                                let (points, takes, threat, margin) = net::parts(state);
+                                let me = state.to_act();
+                                println!("T {number} {} {side} {} {points} {} {} {margin} {score} {} {} {} {}", state.game_turn(), u8::from(side == winner), u8::from(takes), u8::from(threat), state.gold(me), state.income(me), state.gold(1 - me), state.income(1 - me));
+                            }
+                        }
+                        continue;
+                    }
                     let lost = 1 - winner;
                     // The last turn that the loser did not think lost.
                     let own = &said[lost];
@@ -115,7 +172,7 @@ pub fn run(args: &[String]) -> String {
                     let then = own.get(last + 1).map_or(-1_000_000, |(_, _, score)| *score);
                     let turns = own.len() - last;
                     println!("{number} lost {lost} turn {} score {score} then {then} turns_left {turns}", from.game_turn());
-                    if then > -400_000 || again == 0 || mates > 0.0 {
+                    if then > -400_000 || again == 0 || mates != 0.0 {
                         continue;
                     }
                     let mut line = format!("sudden {number} turn {} score {score}:", from.game_turn());
