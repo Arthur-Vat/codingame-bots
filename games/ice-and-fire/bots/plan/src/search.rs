@@ -332,6 +332,8 @@ struct Search {
     prey: Vec<(usize, i64)>,
     /// The memory's reply that refuted the plan rated last ([`Search::rate`]).
     killer: Cell<usize>,
+    /// The score above which a plan has more climbs of the opponent's, once.
+    least: Cell<i64>,
     /// What each reply made of that plan, as far as it was asked.
     values: RefCell<Vec<i64>>,
     /// Tells this search's entries of [`RATINGS`] from the others': a reply
@@ -530,6 +532,7 @@ impl Search {
             root_actions: None,
             prey: Vec::new(),
             killer: Cell::new(0),
+            least: Cell::new(i64::MAX),
             values: RefCell::default(),
             salt: 0,
         }
@@ -943,7 +946,7 @@ impl Search {
     /// our turn ends ([`after_turn`]): its lethal chain, its best cuts
     /// and its own plans ([`REPLY_CLIMBS`] climbs, E207), the first of which
     /// goes on from the reply `known` (E224).
-    fn replies(&self, next: &State, known: Option<&[Command]>) -> Vec<Vec<Command>> {
+    fn replies(&self, next: &State, known: Option<&[Command]>, least: i64) -> Vec<Vec<Command>> {
         let mut out = Vec::new();
         if next.outcome().is_some() {
             return out;
@@ -973,7 +976,25 @@ impl Search {
         // E207: more climbs of the opponent's, each barred from the first
         // actions of the ones before, for replies of other kinds.
         let mut banned = Vec::new();
-        for climb in 0..two!("m_rclimbs", "s_rclimbs") {
+        let usual = two!("m_rclimbs", "s_rclimbs");
+        let more = if least == i64::MAX {
+            0
+        } else {
+            two!("m_third", "s_third")
+        };
+        for climb in 0..usual + more.min(2) {
+            // A plan that is still the best after the usual ones.
+            if climb == usual
+                && (out.iter().filter(|commands| !commands.is_empty()))
+                    .any(|commands| self.value(&then_reply(next, commands)) <= least)
+            {
+                break;
+            }
+            if climb == usual && more == 3 {
+                theirs.evals = 0;
+                out.push(theirs.beam(next, Vec::new(), None, &[]).commands);
+                break;
+            }
             theirs.evals = 0;
             if climb == 0 && !kept.is_empty() && after.outcome().is_none() {
                 let kept = std::mem::take(&mut kept);
@@ -998,7 +1019,13 @@ impl Search {
         let known = memory
             .iter()
             .min_by_key(|reply| self.value(&then_reply(&turn, &reply.commands)));
-        self.replies(&turn, known.map(|reply| reply.commands.as_slice()))
+        let least = self.least.replace(i64::MAX);
+        let least = if least < WIN {
+            least.max(-2 * WIN) - self.credit(end)
+        } else {
+            least
+        };
+        self.replies(&turn, known.map(|reply| reply.commands.as_slice()), least)
             .into_iter()
             .map(|commands| self.reply(&turn, commands))
             .collect()
@@ -1087,7 +1114,12 @@ impl Search {
                 plan.tried.1 += 1;
                 if let Some(gone) = gone.filter(|_| after.outcome().is_none()) {
                     let mut theirs = Search::new(turn.to_act(), true, self.reply_limit());
-                    let found = theirs.onward(&after, kept, &[], &[key(&[gone])]);
+                    let gone = key(&[gone]);
+                    let found = if knob!("raid") > 0 {
+                        theirs.beam(&after, kept, Some(gone), &[])
+                    } else {
+                        theirs.onward(&after, kept, &[], &[gone])
+                    };
                     if !found.commands.is_empty() {
                         own.push(self.reply(&turn, found.commands));
                         remember(&own[own.len() - 1..], memory);
@@ -1854,8 +1886,10 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
         });
         if !stop && !same && !weak {
+            search.least.set(incumbent.unwrap_or(-WIN));
             let found = known_answers(&plans, &plan.end)
                 .unwrap_or_else(|| search.answers(&plan.end, &memory));
+            search.least.set(i64::MAX);
             more = remember(&found, &mut memory);
             plan.own = Some(found);
             incumbent = incumbent.max(Some(search.final_score(&plan, &memory)));

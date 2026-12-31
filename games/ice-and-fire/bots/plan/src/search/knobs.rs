@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 78] = [
+pub const ALL: [(&str, &[i64]); 81] = [
     // A search of the short games starts from the best there of the answers known.
     ("from", &[1]),
     // So does a turn, of our plans in the last turn's short games.
@@ -70,7 +70,7 @@ pub const ALL: [(&str, &[i64]); 78] = [
     // E227, seed 4457: the search's own constants again, of the turn's search (`m_`) and of
     // those of the short games (`s_`).
     ("m_skip", &[15]),
-    ("s_skip", &[15]),
+    ("s_skip", &[15, 30, 50]),
     ("m_rcuts", &[2]),
     ("s_rcuts", &[2]),
     ("m_rclimbs", &[2]),
@@ -89,7 +89,7 @@ pub const ALL: [(&str, &[i64]); 78] = [
     ("s_tie", &[12]),
     ("hope_t", &[-40]),
     ("hope_o", &[-4611686018427387904]),
-    ("later", &[6]),
+    ("later", &[6, 3, 0]),
     ("deeper", &[3]),
     ("attack", &[8]),
     ("steps", &[3]),
@@ -115,10 +115,15 @@ pub const ALL: [(&str, &[i64]); 78] = [
     ("l_threat", &[100]),
     ("l_goal", &[100]),
     ("l_three", &[100]),
+    // More climbs of the opponent's against a plan that is the best so far.
+    ("m_third", &[0, 1, 2, 3]),
+    ("s_third", &[0, 1, 2, 3]),
+    // The mends of an attack made by beams.
+    ("raid", &[0, 1]),
     // E227, seed 4461: the short games' own networks and correction, 0 the turn's.
-    ("i_wide", &[0, 2]),
-    ("i_small", &[0, 2]),
-    ("i_near", &[0, 2, 1]),
+    ("i_wide", &[0]),
+    ("i_small", &[0]),
+    ("i_near", &[0]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
