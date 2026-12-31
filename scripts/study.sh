@@ -78,7 +78,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-readonly STUDIES="oracle playouts fit"
+readonly STUDIES="oracle playouts fit factors choices"
 # More shards than machines: they run in turn, in parts of about 20 minutes
 # (ADR 0076).
 readonly MAX_SHARDS=60
@@ -226,6 +226,18 @@ playouts_args() {
     die "playouts: the plan bot has no playouts at ${sha:0:7}"
   CHECKED=("${words[@]}")
 }
+
+# As oracle_args, for the scratch study `factors`: --seed N --minutes M.
+factors_args() {
+  [[ $# -eq 5 && $2 == --seed && $4 == --minutes ]] || die "factors: --seed N --minutes M"
+  in_range "factors: --seed" "$3" 1000000
+  in_range "factors: --minutes" "$5" 60
+  shift
+  CHECKED=("$@")
+}
+
+# As oracle_args, for the scratch study `choices`: --seed N --minutes M.
+choices_args() { factors_args "$@"; }
 
 # As oracle_args, for the study `fit`: the batch and each of its lines.
 fit_args() {
@@ -395,6 +407,24 @@ run() {
       --threads "$(nproc)" "${flags[@]}" >"$base.md"
     # `N games, N playouts, N positions`
     { echo "shard,games,playouts,positions" && sed -E "s/^([0-9]+) games, ([0-9]+) playouts, ([0-9]+) positions$/$shard,\\1,\\2,\\3/" "$base.md"; } >"$base.csv"
+    ;;
+  factors)
+    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
+    rm -f "$base.csv" "$base.done"
+    local scale
+    scale="$(scripts/calibrate.sh ice-and-fire "$(nproc)" | sed -n 's/^TIME_SCALE=//p')"
+    [[ $scale =~ ^[0-9.]+$ ]] || die "no time scale"
+    CG_TIME_SCALE="$scale" "$target_dir/release/ice-and-fire-bot-plan" factors --out "$work/games.csv" \
+      --seed "$((CHECKED[1] * 100 + shard))" --minutes "${CHECKED[3]}" --threads "$(nproc)" >"$base.md"
+    echo "time scale $scale" >>"$base.md"
+    { echo "shard,game,red,turn,ours,theirs,first,second" && sed "s/^/$shard,/" "$work/games.csv"; } >"$base.csv"
+    ;;
+  choices)
+    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
+    rm -f "$base.csv" "$base.done"
+    KNOBS=played=5 "$target_dir/release/ice-and-fire-bot-plan" choices --out "$work/plans.csv" \
+      --seed "$((CHECKED[1] * 100 + shard))" --minutes "${CHECKED[3]}" --threads "$(nproc)" --tries 600 >"$base.md"
+    { echo "shard,position,turn,seat,played,commands,apart,replies,own,theirs,ours,theirs2,ours2,games,won,net,m_opp,m_us,xc_opp,xc_us,opp_cut_score,opp_cut_cells,opp_cut_units,opp_cut_buildings,opp_cut_cost,opp_cut_second,opp_cut15_score,opp_cut15_cells,opp_cut15_units,opp_cut15_buildings,opp_cut15_cost,opp_cut15_second,opp_gold,opp_income,opp_cells,opp_units,opp_l2,opp_l3,opp_towers,opp_mines,opp_joints,us_cut_score,us_cut_cells,us_cut_units,us_cut_buildings,us_cut_cost,us_cut_second,us_cut15_score,us_cut15_cells,us_cut15_units,us_cut15_buildings,us_cut15_cost,us_cut15_second,us_gold,us_income,us_cells,us_units,us_l2,us_l3,us_towers,us_mines,us_joints,won2,short,long" && sed "s/^/$shard,/" "$work/plans.csv"; } >"$base.csv"
     ;;
   fit)
     fit_line "$((shard + 1))" "$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"

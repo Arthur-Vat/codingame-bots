@@ -336,6 +336,9 @@ struct Lasts {
     /// first two, and so on, when all were last asked: they change little
     /// between two leaves of the same reply.
     gaps: [f32; NETS],
+    /// When all were last asked: what each side's chain to the other's HQ costs,
+    /// what each can take, and the formula.
+    kept: ([i64; 2], [Bits; 2], i64),
 }
 
 impl Lasts {
@@ -345,6 +348,7 @@ impl Lasts {
         others: [Last::NONE; NETS],
         near: near::Seen::NONE,
         gaps: [0.0; NETS],
+        kept: ([0; 2], [Bits::EMPTY; 2], 0),
     };
 }
 
@@ -425,7 +429,9 @@ pub fn start() {
             .iter_mut()
             .for_each(|last| last.gaps = [0.0; NETS])
     });
-    SCORES.with(|scores| scores.borrow_mut().clear());
+    if crate::knob!("cache") == 0 {
+        SCORES.with(|scores| scores.borrow_mut().clear());
+    }
     follow(usize::MAX);
 }
 
@@ -746,6 +752,48 @@ fn points(
 /// hands since all the networks were asked, and from the turn: 95 guesses in a
 /// hundred are within 18 points when none did, and within 76 when more than 20
 /// did, which no fixed margin tells apart (E225).
+fn early(state: &State, enough: impl Fn(i64, i64) -> bool) -> Option<i64> {
+    let (slack, times, form) = (30, crate::knob!("early"), 0);
+    let me = state.to_act();
+    let ask = |lasts: &RefCell<Vec<Lasts>>, shared: &RefCell<(Rows, Vec<Change>)>| {
+        let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
+        if last.gaps[0] == 0.0 {
+            return None;
+        }
+        let (costs, reaches, beside) = last.kept;
+        let has = [me, 1 - me].map(|side| state.gold(side) + state.income(side));
+        if has[0] - state.income(me) + slack >= costs[0] || has[1] + slack >= costs[1] {
+            return None;
+        }
+        let margins = [0, 1].map(|i| has[i] - costs[i]);
+        let digits = cells::digits(state, reaches);
+        let numbers = first_globals(state, margins);
+        let turn = state.game_turn();
+        let at = ((turn as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
+        let (rows, changes) = &mut *shared.borrow_mut();
+        NET.with(|all| {
+            if last.cells[1].follow((state, &digits), (all, rows), changes) {
+                last.others[0] = Last::NONE;
+            }
+            let out = all.1[0].output(
+                &mut last.others[0],
+                (&rows.others[0], changes),
+                &numbers,
+                at,
+            );
+            let (share, sure) = trust(last, &digits, 0, turn as f32);
+            let beside = if form == 0 {
+                beside
+            } else {
+                eval_beside(state, me, margins, reaches) * HAND[usize::from(turn > 8)] / 100
+            };
+            let guess = ((out + last.gaps[0] * share) * POINTS) as i64 + beside;
+            enough(guess, sure * times / 100).then_some(guess)
+        })
+    };
+    LASTS.with(|lasts| SHARED.with(|shared| ask(lasts, shared)))
+}
+
 fn trust(last: &Lasts, new: &Digits, index: usize, turn: f32) -> (f32, i64) {
     if last.gaps[index] == 0.0 {
         return (0.0, (UNSURE * (5.0 + 0.55 * turn)) as i64);
@@ -811,10 +859,24 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
         return score;
     }
     let me = state.to_act();
+    let stage = if crate::knob!("early") > 0 { 3 } else { 0 };
+    if stage > 0 {
+        let of = |points: i64| if me == seat { points } else { -points };
+        let guess = early(state, |points, sure| {
+            stage & 1 != 0 && of(points) <= low.saturating_sub(sure)
+                || stage & 2 != 0 && of(points) >= high.saturating_add(sure)
+        });
+        if let Some(guess) = guess {
+            let value = of(guess);
+            SCORES.with(|scores| scores.borrow_mut().set(key, (value, false)));
+            return (value, false);
+        }
+    }
     let (margins, reaches) = margins_and_reaches(state);
     let [ours, theirs] = margins;
     let share = HAND[usize::from(state.game_turn() > 8)];
-    let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
+    let formula = eval_beside(state, me, margins, reaches) * share / 100;
+    let mut beside = formula;
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;
     } else if threatens_hq(state, theirs) {
@@ -832,6 +894,13 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
         value <= low.saturating_sub(sure) || value >= high.saturating_add(sure)
     });
     let value = ours(points);
+    if whole && stage > 0 {
+        let costs = [me, 1 - me].map(|side| state.gold(side) + state.income(side));
+        let costs = [0, 1].map(|i| costs[i].saturating_sub(margins[i]));
+        LASTS.with(|lasts| {
+            lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me].kept = (costs, reaches, formula);
+        });
+    }
     SCORES.with(|scores| scores.borrow_mut().set(key, (value, whole)));
     (value, whole)
 }

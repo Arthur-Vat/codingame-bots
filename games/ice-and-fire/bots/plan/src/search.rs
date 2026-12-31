@@ -50,11 +50,12 @@ use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH, MACRO_CUTS, MACRO_LENGTH};
 use crate::eval::eval_words;
-use crate::net;
 use crate::SOFT_SHARE;
+use crate::{knob, net};
 
 #[cfg(feature = "analysis")]
 pub mod judge;
+pub mod knobs;
 #[cfg(feature = "analysis")]
 pub mod playouts;
 
@@ -85,6 +86,7 @@ const PLAY_FIRST: f64 = 1.5;
 /// The rounds of both sides' turns that these games may last, and the least
 /// time for each search of a round after the first.
 const PLAY_ROUNDS: usize = 2;
+#[allow(dead_code)]
 const PLAY_MORE_US: f64 = 1500.0;
 /// How long before the turn's hard limit, in the same microseconds, these
 /// games stop, so that a stall of CodinGame's machine near the end of a turn is
@@ -92,6 +94,7 @@ const PLAY_MORE_US: f64 = 1500.0;
 const PLAY_MARGIN_US: f64 = 4000.0;
 /// E226: how many points the opponent's answers must take from the best plan for
 /// it to be mended against them, and the share of the time left that this takes.
+#[allow(dead_code)]
 const MEND_HURT: i64 = 1;
 const MEND_SHARE: f64 = 0.1;
 /// With `CG_FIXED_ITERS`, the tries of each of these searches, in percent of
@@ -250,6 +253,8 @@ struct Step {
     score: i64,
     /// What each reply of the memory makes of it.
     values: Vec<i64>,
+    /// Whether replies were left out for now.
+    left: bool,
 }
 
 /// The gain an action had when last tried, by [`key`].
@@ -287,6 +292,10 @@ struct Search {
     prey: Vec<(usize, i64)>,
     /// The memory's reply that refuted the plan rated last ([`Search::rate`]).
     killer: Cell<usize>,
+    /// Whether the replies above the worst so far are left for later, and whether
+    /// some were.
+    brief: Cell<bool>,
+    left: Cell<bool>,
     /// What each reply made of that plan, as far as it was asked.
     values: RefCell<Vec<i64>>,
     /// Tells this search's entries of [`RATINGS`] from the others': a reply
@@ -484,6 +493,8 @@ impl Search {
             root_actions: None,
             prey: Vec::new(),
             killer: Cell::new(0),
+            brief: Cell::new(false),
+            left: Cell::new(false),
             values: RefCell::default(),
             salt: 0,
         }
@@ -547,6 +558,7 @@ impl Search {
         let mut order: Vec<usize> = (0..memory.len()).collect();
         order[..=first].rotate_right(1);
         let mut changed = None;
+        self.left.set(false);
         for at in 0..order.len() {
             if let (1, Some((_, known))) = (at, from) {
                 order[1..].sort_by_key(|&index| known[index]);
@@ -554,12 +566,21 @@ impl Search {
             let index = order[at];
             let reply = &memory[index];
             if let (Some((cur, known)), true) = (from, at > 0) {
+                if known[index] > worst.saturating_add(knob!("leap")) {
+                    values[index] = known[index];
+                    continue;
+                }
                 if known[index] > worst.saturating_add(FAR) {
                     let changed = *changed.get_or_insert_with(|| self.changed(cur, end));
                     if (changed & reply.near).is_empty() {
                         values[index] = known[index];
                         continue;
                     }
+                }
+                if self.brief.get() && known[index] > worst.saturating_add(knob!("lazy")) {
+                    values[index] = known[index];
+                    self.left.set(true);
+                    continue;
                 }
             }
             let key = (plan ^ reply.hash)
@@ -640,14 +661,16 @@ impl Search {
         lazy: bool,
         known: &[i64],
     ) -> (Option<Step>, bool) {
-        let mut best = None;
+        let mut found: Vec<Step> = Vec::new();
         let mut best_score = cur_score;
+        let mut skipped = false;
         for &(old, index) in order {
             if done[index] {
                 continue;
             }
             if lazy && old != i64::MAX && old <= best_score - cur_score {
-                return (best, true);
+                skipped = true;
+                break;
             }
             if !lazy
                 && old
@@ -660,7 +683,7 @@ impl Search {
                 break;
             }
             if self.spent() {
-                return (best, false);
+                break;
             }
             done[index] = true;
             let commands = actions[index].commands();
@@ -669,19 +692,35 @@ impl Search {
                 gains.insert(key(commands), i64::MIN / 4);
                 continue;
             }
+            self.brief.set(true);
             let score = self.score(&next, memory, best_score, Some((cur, known)));
+            self.brief.set(false);
             gains.insert(key(commands), score - cur_score);
             if score > best_score {
                 best_score = score;
-                best = Some(Step {
+                found.push(Step {
                     index,
                     end: next,
                     score,
                     values: self.values.borrow().clone(),
+                    left: self.left.get(),
                 });
             }
         }
-        (best, false)
+        while let Some(mut step) = found.pop() {
+            if step.left {
+                let bound = found.last().map_or(cur_score, |step| step.score);
+                step.score = self.rate(&step.end, memory, bound, Some((cur, known)));
+                let k = key(actions[step.index].commands());
+                gains.insert(k, step.score - cur_score);
+                if step.score <= bound {
+                    continue;
+                }
+                step.values.clone_from(&self.values.borrow());
+            }
+            return (Some(step), skipped);
+        }
+        (None, skipped)
     }
 
     /// One climb from `root` against `memory`, never starting with an
@@ -1112,6 +1151,11 @@ impl Search {
         }
         let old = &plans[index].commands;
         let at = place.1;
+        let at = if knob!("mend_last") > 0 {
+            old.len().checked_sub(at + 1)?
+        } else {
+            at
+        };
         let &gone = old.get(at)?;
         place.1 += 1;
         let mut after = root.clone();
@@ -1367,10 +1411,25 @@ impl Search {
         }
         // Each game: its plan, where it is, and what is said of the plan for us:
         // its own score, then those of the opponent's last search and of ours.
+        let mut all: Vec<Reply> = Vec::new();
+        if knob!("equal") > 0 {
+            for reply in candidates
+                .iter()
+                .flat_map(|&index| plans[index].own.iter().flatten())
+            {
+                if all.iter().all(|known| known.commands != reply.commands) {
+                    all.push(reply.clone());
+                }
+            }
+        }
         let mut games: Vec<(usize, State, [i64; 3])> = candidates
             .into_iter()
             .map(|index| {
                 let own = scores[index].unwrap_or(0);
+                let own = own.min(match all.is_empty() {
+                    true => i64::MAX,
+                    false => self.rate(&plans[index].end, &all, i64::MIN, None),
+                });
                 (index, after_turn(&plans[index].end), [own, 0, 0])
             })
             .collect();
@@ -1381,7 +1440,7 @@ impl Search {
                 let now = Instant::now();
                 let share = hard.map(|hard| hard.saturating_duration_since(now).div_f64(parts));
                 let limit = Limit {
-                    soft: share.map(|share| now + share.mul_f64(0.6)),
+                    soft: share.map(|share| now + share.mul_f64(knob!("s_soft") as f64 / 100.0)),
                     hard: share.map(|share| now + share),
                     max_evals: match share {
                         Some(_) => u64::MAX,
@@ -1408,10 +1467,11 @@ impl Search {
                 .collect();
             score.min(self.rate(&plan.end, &replies, i64::MIN, None))
         };
+        let mut earlier: Vec<(usize, [i64; 3])> = Vec::new();
         for round in 0..PLAY_ROUNDS {
             left = 2 * games.len() as u32;
             // Time left over, as in the first turns, plays the games on.
-            if round > 0 && hard.is_none_or(|hard| short(hard, PLAY_MORE_US, left)) {
+            if round > 0 && hard.is_none_or(|hard| short(hard, knob!("more") as f64, left)) {
                 break;
             }
             // Where the opponent's searches and ours of this round started, and
@@ -1484,7 +1544,7 @@ impl Search {
                 let least = (0..games.len()).min_by_key(by_score)?;
                 let (top, _, said) = *(games.iter().rev()).max_by_key(|(_, _, said)| said[0])?;
                 let before = games.iter().filter_map(|game| scores[game.0]).max()?;
-                if before - said[0] < MEND_HURT {
+                if before - said[0] < knob!("hurt") {
                     continue;
                 }
                 let now = Instant::now();
@@ -1532,15 +1592,27 @@ impl Search {
                 said[1] = again;
             }
             if round == 0 {
+                earlier = games
+                    .iter()
+                    .map(|(index, _, said)| (*index, *said))
+                    .collect();
                 let [_, ours] = found;
                 *next = ours;
             }
         }
         let mut best = (f64::MIN, today);
         for (index, _, said) in games {
-            let value = (said.into_iter().zip(PLAY_WEIGHTS))
-                .map(|(score, weight)| weight * likely(score))
-                .sum();
+            let worth = |said: [i64; 3]| -> f64 {
+                (said.into_iter().zip(PLAY_WEIGHTS))
+                    .map(|(score, weight)| weight * likely(score))
+                    .sum()
+            };
+            let mut value = worth(said);
+            if knob!("avg") > 0 {
+                if let Some((_, before)) = earlier.iter().find(|(other, _)| *other == index) {
+                    value = (value + worth(*before)) / 2.0;
+                }
+            }
             if value > best.0 {
                 best = (value, index);
             }
