@@ -341,9 +341,9 @@ fn takes_a_cheap_gain_the_hill_climb_must_find() {
 #[test]
 fn the_limit_of_a_turn_follows_the_time_scale() {
     let scale = cg_core::time::time_scale().min(100.0);
-    // 800 ms on the first turn, 54 ms on the others (45 before E227, 40 before
+    // 800 ms on the first turn, 58 ms on the others (45 before E227, 40 before
     // E055).
-    for (turn, ms) in [(1, 0.800), (2, 0.054), (30, 0.054)] {
+    for (turn, ms) in [(1, 0.800), (2, 0.058), (30, 0.058)] {
         let start = Instant::now();
         let limit = crate::limit(start, turn);
         let (soft, hard) = (limit.soft.unwrap(), limit.hard.unwrap());

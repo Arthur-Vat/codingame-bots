@@ -550,4 +550,64 @@ On the 200 positions of the speed bank at 400 tries, these take 3.1% fewer instr
 
 The clock was read 6,700 times a turn (12 games, 310 turns), 28 ns each on this machine: 0.4% of the turn, now 2,100 times and 0.1%. What it costs on CodinGame is not known: there the system may answer more slowly. A turn may end 8 tries later, about 0.3 ms: the slowest answers of these 12 games went from 45.2 to 45.5 ms, for a limit of 63.
 
-**Next:** study 4471 (run 52967026150, branch `claude/ice-and-fire-e227-fast`, commit 50afa071): these three, 12% more time as a measure of what speed is worth, and settings not varied before: plans compared meet each other's own replies first, the two rounds of the short games averaged, mends that begin with the last command, a mend only when the answers cost the plan 15 points, a second round with less time, where the climbs of a short game's search end, the scores of the turn before kept.
+## Study 4471: no shortcut gains, time does
+
+Run 52967026150 (branch `claude/ice-and-fire-e227-fast`, commit 50afa071, 174,916 games). **12% more time gains +15.8 ± 2.3**, which is some 87 a doubling. Nothing else does:
+
+| Setting | Elo |
+|---|---|
+| lazy | +1.0 ± 2.3 |
+| leap, at 80 and at 40 points | -0.6 ± 2.8, -0.0 ± 2.8 |
+| early, at 1.5 times the margin and at the margin | **-32.6 ± 2.8, -48.5 ± 2.8** |
+| Mends that begin with the last command | **-7.5 ± 2.3** |
+| The scores of the turn before kept | -2.0 ± 2.3 |
+| Plans that meet each other's replies first; rounds averaged; a mend only when the answers cost 15 points; a shorter second round; where a short game's climbs end | between -0.7 and +1.3 |
+
+## When CodinGame cuts an answer
+
+The owner asked for this to be understood, since time is what gains most. Probe games on CodinGame, and the clocks of our own ranking games:
+
+- **The cut comes 62 to 66 ms after our clock starts,** not 50. Answers held back to 58 to 60 ms: 1,283 accepted, 5 cut, and in all five the machine had frozen. At 45 ms our answers leave after some 41.
+- **What makes an answer late is a freeze of the machine:** 0.54 a second of more than 6 ms on average, very unevenly spread between games (6.9 times the variance of chance). After one of more than 8 ms, the later turns of the game freeze three times as often.
+- **Noisy hours last.** The rank correlation of the freezes is 0.55 an hour later and 0.37 a day later. So 20 test games before a submission tell something, and it waits when two or more of them freeze (the owner, 2026-12-31).
+
+| Freezes in those 20 games | Games lost to time in the next hour, at 45 ms | At 58 ms | What 58 ms would bring, both counted |
+|---|---|---|---|
+| None | 0.6% | 2.7% | +25 |
+| One | 1.5% | 5.6% | +17 |
+| Two or more | 1.4% | 8.6% | +4 |
+
+The last column is an estimate, from the arena's worth of time and these rates.
+
+## The longer turn in the arena
+
+Run 52979524485, 4,000 pairs each over ice-and-fire-v055. The arena's machines hardly freeze, so it shows what the time is worth and not what CodinGame takes back.
+
+| Bot | Elo [95%] | Late in 8,000 games |
+|---|---|---|
+| 77e21141, 45 ms | +53.8 [+46.5, +61.3] | 0 |
+| 60 ms while the machine is calm, 50 after a freeze (4a5aa1a4) | +86.6 [+79.1, +94.2] | 28 |
+| 58 ms (498d2b64) | +96.0 [+88.5, +103.6] | 16 |
+
+## CodinGame's processor
+
+It is an Intel Haswell with 32 KB of code and 32 KB of data next to each core, then 256 KB. A lab bundle searches the same five positions there and times them, two settings taking turns in one game. The search there is flat: no part takes more than 11% of a try. A try runs 45 to 70 KB of code, more than fits, and changes some 20 cells for each score.
+
+| Tried | A try takes, on CodinGame |
+|---|---|
+| Rows of the table read ahead | 3.5% ± 1.1 more |
+| The numbers' weights multiplied in place of their 850 KB table | the same |
+| The networks' code made compact | the same (6% more instructions) |
+| The last kinds of each cell kept by cell | 4.4% ± 1.7 less, then 0.5% ± 1.3 more |
+| Each network goes on from the nearest of its last positions, copied | 2.1% ± 0.7 less than the row above |
+
+*A trap:* where the compiler puts the code moves such timings by some 3%, so a smaller effect needs another reason to be believed.
+
+**The nearest position (7cd6e943).** Each network keeps the last six positions of each side to act and goes on from the nearest one, where it went on from the last after the same reply: some 12 cells change for 18 to 22. The gap between the large network and the small one comes from the nearest position that the large one scored, trusted by how many cells differ. At equal accuracy the large one is asked 12% less often (0.299 of the scores for 0.336, on 152,847 positions).
+
+In all a try takes 4.7% ± 5.6 less on CodinGame (15 games, each with its own measure of the clock), and some 8% less on the session's machine. The answers change, so games judge it.
+
+**Candidates scored in batches: dropped.** Eight at once against the reply that refuted the last plan, one step after the other for all, so that each step's code stays in place. A fifth fewer code misses, but 13% more instructions: a batch is scored against the bar of its start, so the large network is asked 26% more often.
+
+**Rows made ahead in the first turn: not built.** New rows take 0.76 ms of a turn (2%), and at best half could be foreseen.
+
