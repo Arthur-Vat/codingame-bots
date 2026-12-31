@@ -845,7 +845,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;
     } else if threatens_hq(state, theirs) {
-        beside -= WIN / 2;
+        beside -= 60;
     }
     let ours = |points: i64| {
         if me == seat {
