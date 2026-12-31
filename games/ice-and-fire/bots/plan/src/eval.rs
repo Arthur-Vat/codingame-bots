@@ -400,9 +400,9 @@ pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
 
 /// E220: `whole::eval` of a game that goes on, without its two threats on the HQs,
 /// from the margins and the reaches of both sides, `seat`'s first, found by
-/// [`crate::net::score_between`], which adds the threats itself. After turn 8
-/// the networks know enough of the units that are stuck or can be killed and
-/// of the walls: what they add here is left out (E227).
+/// [`crate::net::score_between`], which adds the threats itself. The networks
+/// know enough of the units that are stuck or can be killed and of the walls:
+/// what these add in `whole::eval` is left out here, at every turn (E227).
 pub(crate) fn eval_beside(
     state: &State,
     seat: usize,

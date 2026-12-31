@@ -7,12 +7,12 @@ hypothesis: "A faster search, networks trained on the released bot's own games a
 short: "A faster search, networks trained on every generation of games and turns of 58 ms beat `ice-and-fire-v055`"
 change: "The networks read each cell whole, by its kind, with whole numbers up to the last layer, and go on from the nearest position they saw; their weights come from every generation of games; five plans are compared by short games that share and mend their plans; a turn takes 58 ms for 45."
 release: ice-and-fire-v056
-sprt: pending
-elo: pending
-pairs: pending
-full_time: pending
+sprt: accepted
+elo: +79.5 [+47.9, +112.5]
+pairs: 240
+full_time: +79.5 [+47.9, +112.5]
 screening: "+87.9 [+82.6, +93.2] over 8,000 pairs, the judgement (ADR 0073, run 52991633733)"
-decision: pending
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -20,9 +20,12 @@ cg_rank: not reported
 
 - **The bot: 74adab02,** frozen as `ice-and-fire-v056` (SHA-256 f57edcef6c5d944605e6965ecb151704b39b493fd9827f6e2bef2d1eacf799b8).
 - **Judged at +87.9 [+82.6, +93.2] over v055** in 8,000 pairs, for a goal of +80; 22 answers late in 16,000 games, v055's 2. Over the older releases, reported only, 4,000 pairs each: v054 +162.6 [+154.5, +170.8] (run 52998814396), v053 +240.7 [+231.4, +250.3] (run 52998838099).
+- **The SPRT accepted it** at +79.5 [+47.9, +112.5] after 240 pairs, without a fault on either side (run 53001232338, commit ad67821b). The judgement, over 8,000 pairs, says the most.
+- **Submitted on 2026-12-31** on the owner's approval (submission 42164473), at an hour without freezes: 28 test games of this very file between 16:16 and 16:50 UTC, none of 1,275 answers late, the longest at 60.6 ms.
 - **What gained,** each step over v055: a faster search and five plans for three (+34.9 [+27.7, +42.0]); networks trained on every generation of games, and short games that start from each other's plans and mend them (+46.8 [+41.6, +52.0], 8,000 pairs in two runs); less work done twice (+53.8 [+46.5, +61.3]); 58 ms a turn for 45 (+96.0 [+88.5, +103.6]). The nearest positions add +3.3 [-1.7, +8.2] to that, played directly.
-- **The longer turn is worth less on CodinGame.** Its machines freeze, the arena's hardly do: of the time's +40, some +15 to +25 should be left there. CodinGame cuts an answer at 62 to 66 ms; ours leave at some 54. In 20 test games of this very file, none of 868 answers was late.
+- **The longer turn is worth less on CodinGame.** Its machines freeze, the arena's hardly do: of the time's +40, some +15 to +25 should be left there. CodinGame cuts an answer at 62 to 66 ms; ours leave at some 54.
 - **What did not gain:** networks with a lower loss on new games (one lost 5 Elo, twice), 28 of the search's constants and 27 settings by phase, a deep network asked once a turn, shortcuts that ask fewer scores, candidates scored in batches, the small network without the large one (-66).
+- **Known limit:** the tables of the cells' rows start with room for 16,384 and double when full, which takes 8 ms or more. The review counted at most 11,179 in a game, over 24 games. The next release should reserve more.
 - **On method:** time is worth some 87 Elo a doubling. A loss on recorded games does not rank networks this close, games do.
 
 ## The goal
