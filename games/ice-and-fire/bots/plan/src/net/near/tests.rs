@@ -4,7 +4,7 @@ use crate::net::{globals, margins_and_reaches, Cells};
 
 #[test]
 fn the_sums_stay_far_from_the_ends_of_16_bits() {
-    let near = Near::new();
+    let near = Near::new(0);
     let mut seen = [(Cells::NONE, Seen::NONE), (Cells::NONE, Seen::NONE)];
     let mut largest = 0;
     for state in games() {

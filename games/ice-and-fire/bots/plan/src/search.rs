@@ -608,7 +608,7 @@ impl Search {
                     }
                 }
             }
-            let key = (plan ^ reply.hash)
+            let key = (plan ^ reply.hash ^ u64::from(net::others()) << 7)
                 .wrapping_mul(0x9e37_79b9_7f4a_7c15)
                 .rotate_left(32);
             let known = RATINGS.with(|ratings| ratings.borrow().get(key));

@@ -132,9 +132,9 @@ fn dot(a: &[i16; UNITS], b: &[i16; UNITS]) -> i32 {
 }
 
 impl Near {
-    pub fn new() -> Near {
+    pub fn new(file: usize) -> Near {
         // Three weights of 1,500 steps in two characters.
-        let (packed, scales, heads) = alt::ALL[crate::knob!("near") as usize];
+        let (packed, scales, heads) = alt::ALL[file];
         let digits = super::digits(packed);
         let mut digits = digits.chunks(2).flat_map(|pair| {
             let three = pair[0] * u64::from(BASE) + pair[1];

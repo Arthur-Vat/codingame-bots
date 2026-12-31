@@ -413,17 +413,24 @@ impl Known {
 }
 
 thread_local! {
-    static NET: (Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]) = {
+    static NET: [(Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]); 2] = {
         let of = |file: i64| {
             let mut reader = packed(file as usize);
             (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
         };
-        let (wide, small) = (crate::knob!("wide"), crate::knob!("small"));
-        let (first, others) = of(wide);
-        (first, if small == wide { others } else { of(small).1 })
+        let main = (crate::knob!("wide"), crate::knob!("small"));
+        let inner = (crate::knob!("i_wide"), crate::knob!("i_small"));
+        let or = |inner: i64, main: i64| if inner == 0 { main } else { inner };
+        [main, (or(inner.0, main.0), or(inner.1, main.1))].map(|(wide, small)| {
+            let (first, others) = of(wide);
+            (first, if small == wide { others } else { of(small).1 })
+        })
     };
-    static NEAR: near::Near = near::Near::new();
-    static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);
+    static NEAR: [near::Near; 2] = {
+        let (main, inner) = (crate::knob!("near"), crate::knob!("i_near"));
+        [main, if inner == 0 { main } else { inner }].map(|file| near::Near::new(file as usize))
+    };
+    static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 4 * PLACES]);
     static SHARED: RefCell<Shared> = RefCell::new(Shared {
         wide: Rows::new(),
         others: std::array::from_fn(|_| Rows::new()),
@@ -439,6 +446,12 @@ thread_local! {
 pub fn load() {
     NET.with(|_| ());
     NEAR.with(|_| ());
+}
+
+/// Whether the short games have networks of their own, and are being played.
+pub fn others() -> bool {
+    crate::search::knobs::INNER.get()
+        && crate::knob!("i_wide") + crate::knob!("i_small") + crate::knob!("i_near") > 0
 }
 
 /// Forgets the scores and the gaps of the turns before, so that a turn's
@@ -707,11 +720,13 @@ fn points(
     // The bias goes from one entry to the next every two turns from 4 on.
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
     let points = |output: f32| (output * POINTS) as i64;
+    let own = usize::from(others());
     let ask = |lasts: &RefCell<Vec<Lasts>>, shared: &RefCell<Shared>| {
-        let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
+        let last = &mut lasts.borrow_mut()[2 * PLACES * own + 2 * PLACE.with(Cell::get) + me];
         let shared = &mut *shared.borrow_mut();
         let changes = &mut shared.changes;
-        NET.with(|(wide, nets)| {
+        NET.with(|both| {
+            let (wide, nets) = &both[own];
             let mut sum = 0.0;
             // The mean of the networks asked so far, after each.
             let mut means = [0.0; NETS];
@@ -748,7 +763,7 @@ fn points(
                         .clone()
                         .follow((state, &digits), (wide, rows), changes);
                 }
-                NEAR.with(|net| net.output(&mut last.near, state, changes, &numbers))
+                NEAR.with(|net| net[own].output(&mut last.near, state, changes, &numbers))
             };
             let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
             let mean = sum / (NETS as f32 + beside)
@@ -833,7 +848,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     #[cfg(feature = "analysis")]
     crate::search::playouts::see(state);
     let inner = crate::search::knobs::INNER.get();
-    let far = inner && crate::knob!("s_near") == 0;
+    let far = others() || inner && crate::knob!("s_near") == 0;
     let key = mark(&eval_words(state, seat)) ^ if far { 0x5bd1_e995_9e37_79b9 } else { 0 };
     let known = SCORES.with(|scores| scores.borrow().get(key));
     if let Some(score) =

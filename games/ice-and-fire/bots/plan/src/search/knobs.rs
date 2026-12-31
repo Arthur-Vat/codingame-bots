@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 75] = [
+pub const ALL: [(&str, &[i64]); 78] = [
     // A search of the short games starts from the best there of the answers known.
     ("from", &[1]),
     // So does a turn, of our plans in the last turn's short games.
@@ -98,23 +98,27 @@ pub const ALL: [(&str, &[i64]); 75] = [
     ("climbs", &[75]),
     ("mend_share", &[10]),
     // E227, seed 4459: each term of the formula, % of what it counts, up to turn 8 and after.
-    ("e_gold", &[100, 0, 200]),
-    ("e_income", &[100, 0, 200]),
-    ("e_cells", &[100, 0, 200]),
-    ("e_units", &[100, 0, 200]),
-    ("e_press", &[100, 0, 200]),
-    ("e_strong", &[100, 0, 200]),
-    ("e_threat", &[100, 0, 200]),
-    ("e_goal", &[100, 0, 200]),
-    ("l_gold", &[100, 0, 200]),
-    ("l_income", &[100, 0, 200]),
-    ("l_cells", &[100, 0, 200]),
-    ("l_units", &[100, 0, 200]),
-    ("l_press", &[100, 0, 200]),
-    ("l_strong", &[100, 0, 200]),
-    ("l_threat", &[100, 0, 200]),
-    ("l_goal", &[100, 0, 200]),
-    ("l_three", &[100, 0, 200]),
+    ("e_gold", &[100]),
+    ("e_income", &[100]),
+    ("e_cells", &[100]),
+    ("e_units", &[100]),
+    ("e_press", &[100]),
+    ("e_strong", &[100]),
+    ("e_threat", &[100]),
+    ("e_goal", &[100]),
+    ("l_gold", &[100]),
+    ("l_income", &[100]),
+    ("l_cells", &[100]),
+    ("l_units", &[100]),
+    ("l_press", &[100]),
+    ("l_strong", &[100]),
+    ("l_threat", &[100]),
+    ("l_goal", &[100]),
+    ("l_three", &[100]),
+    // E227, seed 4461: the short games' own networks and correction, 0 the turn's.
+    ("i_wide", &[0, 2]),
+    ("i_small", &[0, 2]),
+    ("i_near", &[0, 2, 1]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
