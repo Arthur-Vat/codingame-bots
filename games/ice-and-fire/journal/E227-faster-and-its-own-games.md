@@ -389,7 +389,7 @@ What it promises must be read with care. Its best point found on half of the gam
 
 - **Early there is something to take, some 6 Elo:** less of gold, income and cells, half as much again of strong units, threatened cells and the goal.
 - **Late there is next to nothing,** and far from the bot's shares the surface is wrong.
-- **In games they gain nothing.** Two early formulas (within 50 points, then 100) and two late ones (50, then 30), each phase its own setting, in studies 4467 and 4468 (runs 52920765888 and 52923483333, commits b7fc27f6 and a0afd5ec, 133,901 games): **-1.1 and -2.3 early, +0.2 and -1.3 late** (± 3.2). What half of the games said of the other half did not hold on new ones. The formula stays as it is.
+- **In games they gain nothing.** Two early formulas (within 50 points, then 100) and two late ones (50, then 30), each phase its own setting, in studies 4467 to 4469 (runs 52920765888, 52923483333 and 52926547284, commits b7fc27f6 and a0afd5ec, 203,830 games): **-1.1 and -0.9 early, -1.2 and -0.3 late** (± 2.6). What half of the games said of the other half did not hold on new ones. The formula stays as it is.
 
 ## More of the opponent's climbs, more pairs: nothing
 
@@ -413,15 +413,15 @@ What it promises must be read with care. Its best point found on half of the gam
 
 Run 52913838535 (`trainer/batches/e227-mix3.txt`, branch `claude/ice-and-fire-e227-mix`): each 40,000 steps from tau2 on a third of every generation of games, the newest bot's own included. Three were trained as m01's halves were, one at twice the rate, one at half, one without teachers. On games that no network learnt from, they and their means cannot be told apart from m01: a loss of 0.4513 to 0.4520 against 0.4518 on tau2's games, 0.4557 to 0.4565 against 0.4562 on g01's.
 
-**Study 4468** (run 52923483333, commit a0afd5ec, 72,199 games), Elo over m01, ± 6.2:
+**Studies 4468 and 4469** (runs 52923483333 and 52926547284, commit a0afd5ec, 142,128 games), Elo over m01, ± 6.3 in each, ± 4.4 together:
 
-| Large network | Elo |
-|---|---:|
-| Mean of the first three | -1.6 |
-| Mean of these and of m01's halves | -5.3 |
-| Mean of all eight | -3.1 |
-| Twice the rate | -1.5 |
-| Without teachers | **-13.2** |
+| Large network | 4468 | 4469 | Together |
+|---|---:|---:|---:|
+| Mean of the first three | -1.6 | -4.4 | -3.0 |
+| Mean of these and of m01's halves | -5.3 | -2.8 | -4.1 |
+| Mean of all eight | -3.1 | -3.0 | -3.1 |
+| Twice the rate | -1.5 | -1.6 | -1.5 |
+| Without teachers | -13.2 | -12.9 | **-13.0** |
 
-- **None of the five is better,** and the teachers matter. More games of the same settings are under way (seed 4469, run 52926547284).
-- **m01 was the best of several itself,** so part of its +4 is likely luck, and part of the new ones' deficit too.
+- **None of the five is better, and the teachers matter:** the same training without them loses 13, though its loss on new games is within 0.0003 of m01's.
+- **More trainings of this kind are not worth their machines:** m01 stays.
