@@ -243,3 +243,5 @@ The second round takes 0.0001 to 0.0005 off everywhere, and calibration errors g
 - **Mends in the short games stay at one climb in two;** one in three does as well.
 
 **Next:** run 52889192404 (seed 4456, commit f3d2d52c), how the scores are mixed now that the networks changed; run 52889097171, corrections trained beside n01 and s6b.
+
+**The older games are kept.** The positions of runs 51782327350, 51918889224, 51932261716, 51991509635 and 52085991360 expire from 2027-01-01 on. Run 52886962526 (branch `claude/ice-and-fire-e227-copy`) holds a copy of all 136 files until 2027-01-30, in 18 parts that each mix the five runs. Its artifacts are named as a playouts run's, so a training reads them with `runs=52886962526`.
