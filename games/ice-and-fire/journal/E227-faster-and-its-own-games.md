@@ -598,6 +598,8 @@ Run 52979524485, 4,000 pairs each over ice-and-fire-v055. The arena's machines h
 
 No gain is shown, and no loss of more than 2. **They stay:** they save time on CodinGame's processor, and cost nothing in games. The wider margin brings nothing.
 
+**On CodinGame, 20 test games of 74adab02 against itself** (2026-12-31, 16:16 to 16:22 UTC): none late. Of 868 answers after the first turn, half took 54.4 ms or less, 99% 55.8 or less, the longest 60.6; 25.5 tries a millisecond. One freeze of some 5 ms: a calm hour, so this does not say how often a bad one costs a game.
+
 ## The settings again, with 42% more time: none changes
 
 Study 4473 (run 52981818078, branch `claude/ice-and-fire-e227-long`, commit 22024e02, 126,321 games, ± 2.7 each). 22 settings that spend the time, each at its value or at a larger one: more plans compared, more rounds, more time for the short games, more climbs, wider beams, more replies kept, more cuts offered, and so on. The best are cuts offered to the opponent in the short games, 14 for 8 (+3.0), and 28 replies kept for 20 (+2.7): what the best of 22 does by chance. A third climb of the opponent's in the turn's search loses **6.7**, 42% of the time for the short games 3.8. The settings found at 45 ms serve at 58.
