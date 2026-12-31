@@ -15,15 +15,23 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 23] = [
+pub const ALL: [(&str, &[i64]); 27] = [
     // A search of the short games starts from the best there of the answers known.
-    ("from", &[0, 1]),
-    // Its best plan is mended every second climb, from the third or the first on.
-    ("s_mend", &[0, 1, 2]),
+    ("from", &[1]),
+    // So does a turn, of our plans in the last turn's short games.
+    ("root", &[0, 1]),
+    // The second best is climbed on too.
+    ("second", &[0, 1]),
+    // The replies that these plans were made against are all known to it.
+    ("union", &[0, 1]),
+    // In the short games' searches: one climb in so many mends the best plan, and which
+    // climb is a beam, from 1.
+    ("s_mend", &[2, 0, 3]),
+    ("s_beam", &[0, 3]),
     // The gains of the actions kept from one search of the short games to the next: ours;
     // those of the replies to our plans, within a search, then from one to the next too.
-    ("warm", &[0, 1]),
-    ("theirs", &[0, 1, 2]),
+    ("warm", &[0]),
+    ("theirs", &[0]),
     ("time", &[100]),
     ("played", &[5]),
     // The most plans compared when the time left gives each of their searches 2.2 ms.
@@ -50,8 +58,8 @@ pub const ALL: [(&str, &[i64]); 23] = [
     // How far below the best a plan is played no further, points of win chance.
     ("race", &[6]),
     // The networks and the correction.
-    ("wide", &[0, 1, 2]),
-    ("small", &[0, 1]),
+    ("wide", &[1, 0]),
+    ("small", &[1, 0]),
     ("near", &[0]),
     // What the large network counts, %.
     ("beside", &[200]),

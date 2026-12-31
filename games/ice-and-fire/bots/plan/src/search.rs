@@ -215,6 +215,46 @@ pub struct Start {
     memory: Vec<Reply>,
     /// [`Search::hints`] and [`Search::theirs`].
     hints: [Gains; 2],
+    /// Scratch (E227): the second best of the plans known.
+    second: Vec<Command>,
+}
+
+/// Scratch (E227): makes `start` begin with the best plan in `state` of its own and those
+/// `found` elsewhere, and keep the second.
+fn best_known(state: &State, limit: Limit, start: &mut Start, found: &[(State, Start)]) {
+    if knob!("union") > 0 {
+        for (_, other) in found {
+            remember(&other.memory, &mut start.memory);
+        }
+    }
+    let me = state.to_act();
+    let mut known = Search::new(me, false, limit);
+    known.prey = prey(state, me);
+    known.salt = salt();
+    let mut top = [i64::MIN; 2];
+    let mut best = [Vec::new(), Vec::new()];
+    let others = found.iter().map(|(_, start)| start.commands.clone());
+    for mut commands in std::iter::once(start.commands.clone()).chain(others) {
+        let mut end = state.clone();
+        commands.retain(|&command| end.apply(command));
+        if best.contains(&commands) {
+            continue;
+        }
+        let bound = top[usize::from(knob!("second") > 0)];
+        let score = known.rate(&end, &start.memory, bound, None);
+        if score > top[0] {
+            top = [score, top[0]];
+            best.swap(0, 1);
+            best[0] = commands;
+        } else if score > top[1] {
+            top[1] = score;
+            best[1] = commands;
+        }
+    }
+    [start.commands, start.second] = best;
+    if knob!("second") == 0 {
+        start.second.clear();
+    }
 }
 
 /// Where the short games of a turn ([`Search::play_on`]) began their searches
@@ -1389,23 +1429,7 @@ impl Search {
                     start.commands.clone_from(&reply.commands);
                 }
                 if knob!("from") > 0 && !found.is_empty() {
-                    // From the best here of the answers known.
-                    let me = state.to_act();
-                    let mut known = Search::new(me, false, limit);
-                    known.prey = prey(state, me);
-                    known.salt = salt();
-                    let mut top = i64::MIN;
-                    let mut best = Vec::new();
-                    let others = found.iter().map(|(_, start)| start.commands.clone());
-                    for mut commands in std::iter::once(start.commands.clone()).chain(others) {
-                        let mut end = state.clone();
-                        commands.retain(|&command| end.apply(command));
-                        let score = known.rate(&end, &start.memory, top, None);
-                        if score > top {
-                            (top, best) = (score, commands);
-                        }
-                    }
-                    start.commands = best;
+                    best_known(state, limit, &mut start, found);
                 }
                 let answer = think_in(state, limit, &mut start, None).commands;
                 found.push((state.clone(), start));
@@ -1668,9 +1692,12 @@ pub fn think_from(state: &State, limit: Limit, next: &mut Next) -> Thought {
     net::start();
     RATINGS.with(|ratings| ratings.borrow_mut().clear());
     SEARCHES.with(|searches| searches.set(0));
-    let known = std::mem::take(next).into_iter();
-    let near = known.min_by_key(|(from, _)| apart(from, state));
-    let mut start = near.map(|(_, start)| start).unwrap_or_default();
+    let known = std::mem::take(next);
+    let near = known.iter().min_by_key(|(from, _)| apart(from, state));
+    let mut start = near.map(|(_, start)| start.clone()).unwrap_or_default();
+    if knob!("root") > 0 && !known.is_empty() {
+        best_known(state, limit, &mut start, &known);
+    }
     think_in(state, limit, &mut start, Some(next))
 }
 
@@ -1728,13 +1755,22 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         // E225: some climbs attack the best plan instead.
         let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
-        let beam = play && thought.climbs == BEAM.0;
+        let beam = if play {
+            thought.climbs == BEAM.0
+        } else {
+            thought.climbs + 1 == knob!("s_beam") as usize
+        };
+        let every = if play {
+            MEND_EVERY
+        } else {
+            knob!("s_mend") as usize
+        };
         let mend = if beam {
             Some(search.beam(state, Vec::new(), None, &memory))
-        } else if (play || knob!("s_mend") > 0)
+        } else if every > 0
             && !attack
-            && (thought.climbs >= MEND_EVERY || !play && knob!("s_mend") > 1 && !plans.is_empty())
-            && thought.climbs % MEND_EVERY == MEND_EVERY - 1
+            && thought.climbs >= every
+            && thought.climbs % every == every - 1
         {
             search.mended(state, &plans, &memory, &mut place)
         } else {
@@ -1748,6 +1784,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         } else if plans.is_empty() && !start.commands.is_empty() {
             let mut after = state.clone();
             let mut kept = std::mem::take(&mut start.commands);
+            kept.retain(|&command| after.apply(command));
+            Some(search.onward(&after, kept, &memory, &[]))
+        } else if !start.second.is_empty() {
+            let mut after = state.clone();
+            let mut kept = std::mem::take(&mut start.second);
             kept.retain(|&command| after.apply(command));
             Some(search.onward(&after, kept, &memory, &[]))
         } else if !exhausted {
