@@ -1,22 +1,33 @@
 ---
 id: E227
 date: 2026-12-30
-pull_request: "none yet"
+pull_request: "#553"
 parent: ice-and-fire-v055
-hypothesis: "A faster search, and networks trained on the released bot's own games, beat `ice-and-fire-v055`."
-short: "A search a fifth faster, and networks trained on the released bot's own games, beat `ice-and-fire-v055`"
-change: "The networks read each cell whole, by its kind, with whole numbers up to the last layer; their weights come from games of the released bot."
-release: none
+hypothesis: "A faster search, networks trained on the released bot's own games and a longer turn beat `ice-and-fire-v055`."
+short: "A faster search, networks trained on every generation of games and turns of 58 ms beat `ice-and-fire-v055`"
+change: "The networks read each cell whole, by its kind, with whole numbers up to the last layer, and go on from the nearest position they saw; their weights come from every generation of games; five plans are compared by short games that share and mend their plans; a turn takes 58 ms for 45."
+release: ice-and-fire-v056
 sprt: pending
 elo: pending
 pairs: pending
 full_time: pending
-screening: "+48.7 [+41.3, +56.1] and +44.9 [+37.7, +52.2] over ice-and-fire-v055 (runs 52932222996 and 52893915010, 4,000 pairs each); +34.9 [+27.7, +42.0] with the speed and five plans alone (run 52865065790)"
+screening: "+87.9 [+82.6, +93.2] over 8,000 pairs, the judgement (ADR 0073, run 52991633733)"
 decision: pending
 cg_rank: not reported
 ---
 
-The goal, set by the owner on 2026-12-30: +80 Elo over v055 at a judgement of 8,000 pairs (ADR 0073), several improvements stacked, then the SPRT and the submission.
+## In short
+
+- **The bot: 74adab02,** frozen as `ice-and-fire-v056` (SHA-256 f57edcef6c5d944605e6965ecb151704b39b493fd9827f6e2bef2d1eacf799b8).
+- **Judged at +87.9 [+82.6, +93.2] over v055** in 8,000 pairs, for a goal of +80; 22 answers late in 16,000 games, v055's 2. Over the older releases, reported only, 4,000 pairs each: v054 +162.6 [+154.5, +170.8] (run 52998814396), v053 +240.7 [+231.4, +250.3] (run 52998838099).
+- **What gained,** each step over v055: a faster search and five plans for three (+34.9 [+27.7, +42.0]); networks trained on every generation of games, and short games that start from each other's plans and mend them (+46.8 [+41.6, +52.0], 8,000 pairs in two runs); less work done twice (+53.8 [+46.5, +61.3]); 58 ms a turn for 45 (+96.0 [+88.5, +103.6]). The nearest positions add +3.3 [-1.7, +8.2] to that, played directly.
+- **The longer turn is worth less on CodinGame.** Its machines freeze, the arena's hardly do: of the time's +40, some +15 to +25 should be left there. CodinGame cuts an answer at 62 to 66 ms; ours leave at some 54. In 20 test games of this very file, none of 868 answers was late.
+- **What did not gain:** networks with a lower loss on new games (one lost 5 Elo, twice), 28 of the search's constants and 27 settings by phase, a deep network asked once a turn, shortcuts that ask fewer scores, candidates scored in batches, the small network without the large one (-66).
+- **On method:** time is worth some 87 Elo a doubling. A loss on recorded games does not rank networks this close, games do.
+
+## The goal
+
+The owner, 2026-12-30: +80 Elo over v055 at a judgement of 8,000 pairs (ADR 0073), several improvements stacked, then the SPRT and the submission.
 
 *Read below in order of time:* each section says what was known then.
 

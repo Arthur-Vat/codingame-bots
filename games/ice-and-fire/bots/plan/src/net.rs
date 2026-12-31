@@ -503,7 +503,7 @@ fn globals(state: &State, margins: [i64; 2], [rx, ry]: [Bits; 2]) -> [i64; GLOBA
     numbers
 }
 
-/// The same for the first networks, which read [`NO_CUTS`] in place of the
+/// The same for the small network, which reads [`NO_CUTS`] in place of the
 /// cuts: these take 7% of the time to find, and the first network settles
 /// most scores (E225).
 fn first_globals(state: &State, margins: [i64; 2]) -> [i64; GLOBALS] {
@@ -720,7 +720,7 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 }
 
 /// The mean of the networks' scores, in points, of `state`, the start of the
-/// turn of the side to act, for it; or what the first networks make of it, and
+/// turn of the side to act, for it; or what the small network makes of it, and
 /// false, when `enough` says so of that.
 fn points(
     state: &State,
@@ -749,7 +749,7 @@ fn points(
             return (guess, false);
         }
         let numbers = globals(state, margins, reaches);
-        // The other networks read the same cells.
+        // The wide network reads the same cells.
         let (known, (last, gap)) = rings.wide.copy(from);
         if known.copy(cells, changes) {
             *last = Last::NONE;
@@ -788,7 +788,7 @@ fn trust(gap: f32, far: f32, turn: f32) -> (f32, i64) {
     (1.0 / (1.0 + far / 50.0), sure as i64)
 }
 
-/// How much the wide network counts in the mean, where the others count 1.
+/// How much the wide network counts in the mean, where the small one counts 1.
 const BESIDE: f32 = 2.0;
 
 /// How much of what the correction ([`near`]) says is added to the mean, up to
