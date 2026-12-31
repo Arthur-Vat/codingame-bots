@@ -58,7 +58,7 @@ pub const ALL: [(&str, &[i64]); 83] = [
     // How far below the best a plan is played no further, points of win chance.
     ("race", &[6]),
     // The networks and the correction.
-    ("wide", &[0]),
+    ("wide", &[0, 1, 2, 3, 4, 5]),
     ("small", &[0]),
     ("near", &[0]),
     // What the large network counts, %.
