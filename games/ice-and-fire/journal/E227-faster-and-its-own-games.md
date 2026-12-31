@@ -371,10 +371,44 @@ The new small network loses more than v055's did, and there is room for 5,000 ch
 
 **Dropped:** n01 loses there as it does everywhere (-5.8 ± 3.9 in study 4455), and errors that differ make up for nothing.
 
+## The terms hold each other in balance
+
+**The two formulas made of each term's best share lose** (run 52911864239, seed 4464, 64,724 games): *fitted* **-18.8 ± 4.6**, *without* the terms of no use **-32.3 ± 4.6**, where the terms added up promised +15. A term's share is right or wrong by the others'. In the games of studies 4459 and 4460, early, the units' cost left out loses 13 Elo beside income as it is, 38 beside income doubled and 4 beside cells doubled (each ± 6 or so).
+
+**A surface with the products of the terms** (a logistic fit of the shares, their squares and their products within each phase, 113,196 games) foretells the two losses it had not seen: -12.6 ± 7.8 and -35.5 ± 14.8. Its largest products, late: income with strong units (+18.0 ± 2.9), income with the units' cost (+12.2); early: cells with the units' cost (-11.2), income with the units' cost (+10.9).
+
+What it promises must be read with care. Its best point found on half of the games, then valued on the other half (five random halves, both ways, seed 4464 included):
+
+| Phase | Shares within | On its own half | On the other half |
+|---|---|---:|---:|
+| Early | 100 points of the bot's | +16.3 | +9.0 |
+| | 50 points | +7.5 | **+6.2** |
+| Late | 100 points | +16.4 | -5.0 |
+| | 50 points | +6.2 | +1.4 |
+| | 30 points | +3.9 | +2.5 |
+
+- **Early there is something to take, some 6 Elo:** less of gold, income and cells, half as much again of strong units, threatened cells and the goal.
+- **Late there is next to nothing,** and far from the bot's shares the surface is wrong.
+- **They play next** (seed 4467, run 52920765888, commit b7fc27f6): two early formulas (within 50 points, then 100) and two late ones (50, then 30), each phase its own setting.
+
+## More of the opponent's climbs, more pairs: nothing
+
+**Studies 4462 to 4464** (runs 52907004219, 52909194617 and 52911864239, commits f5d04cec, a2fc95c4 and 754e3ba0, 114,798 games):
+
+| Setting | Tried | Elo |
+|---|---|---|
+| More of the opponent's climbs against a plan still the best after two, in the turn's search | one, two, a beam | -2.5, -0.4, **-9.0** (± 4.0) |
+| The same in the short games | one, two, a beam | -1.2, **-6.3**, **-19.5** (± 4.0) |
+| An attack's mends made by beams | yes | -2.4 ± 2.8 |
+| Margin of a plan left without replies of its own, in the short games (15) | 30, 50 | +1.5, +2.6 (± 3.5) |
+| Turn after which weak kinds of first action wait (6) | 3, 0 | -0.5, -2.0 (± 3.5) |
+| Pairs of the large network (96) | 104 | +0.3 ± 3.0 |
+| Small network, 64 pairs for 56 | s6, s6b | +2.0, +2.9 (± 3.6), before some 4 Elo for their time |
+
+- **Two climbs of the opponent's are enough,** even for the plan about to be played.
+- **The two values that stood out in the 28 settings do not hold:** `later` 3 had +3.5 and has -0.5; `s_skip` 30 had +3.5 and has +1.5.
+- **What the packing loses costs no games.** All dropped.
+
 ## Studies under way
 
-Each on `claude/ice-and-fire-e227-study`, settings drawn at once, each at the bot's value half the time:
-
-- **Seed 4462** (run 52907004219, commit f5d04cec): *more climbs of the opponent's against the best plan alone.* The second climb is worth 29 to 38 Elo and a third for every plan costs what it brings. Here a plan that is still the best after two climbs gets one more, two more or a beam, in the turn's search or in the short games. Also the attacks' mends made by beams, and again the two values that stood out above (`s_skip` 30, with 50; `later` 3, with 0).
-- **Seed 4463** (run 52909194617, commit a2fc95c4): the same, with 104 pairs in the large network and 64 in the small one (s6 or s6b). There every network takes the time of the largest, so that the study tells what the pairs bring, and their time is to be taken off.
 - **Six more large networks** (run 52913838535, `trainer/batches/e227-mix3.txt`, branch `claude/ice-and-fire-e227-mix`), each 40,000 steps from tau2 on a third of every generation of games, the newest bot's own included: three as m01's halves were trained, one at twice the rate, one at half, one without teachers. No measure on recorded positions has told which network wins games, so games will rank them and their means, and a second study will confirm the best.
