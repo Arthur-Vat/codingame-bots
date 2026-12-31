@@ -17,7 +17,7 @@ import { focusOption, onPickerKey, optionName } from './focus';
 import { changeBetween, type Change } from './glide';
 import { useShownTheme } from './shownTheme';
 import { splitMarks } from './steps';
-import { CellMarks, MovableMarks, TintDefs, Trails } from './Trails';
+import { CellMarks, CellOutlines, TintDefs, Trails } from './Trails';
 import {
   boardThemeOf,
   groundName,
@@ -412,10 +412,6 @@ function BoardView({
           )}
           <RemovedUnits marks={marks.earlier} earlier theme={pieces} />
           <RemovedUnits marks={marks.now} earlier={false} theme={pieces} />
-          {/* Once a unit shows where it can go, the outlines of the others would only distract. */}
-          {edit !== undefined && !showsTargets(frame, edit) && (
-            <MovableMarks frame={frame} movable={edit.movable} tints={tints} />
-          )}
           <Trails frame={frame} grows={grows} tints={tints} />
           <g className="units">
             {frame.units.map((unit) => (
@@ -436,6 +432,13 @@ function BoardView({
               )),
             )}
           </g>
+          {/* Once a unit shows where it can go, the outlines of the others would only distract. */}
+          <CellOutlines
+            frame={frame}
+            grows={grows}
+            tints={tints}
+            movable={edit === undefined || showsTargets(frame, edit) ? undefined : edit.movable}
+          />
           {edit !== undefined && <EditMarks frame={frame} edit={edit} drag={drag} />}
           {drag !== null && <Lifted frame={frame} drag={drag} theme={pieces} />}
           {edit !== undefined && <Hits frame={frame} edit={edit} />}

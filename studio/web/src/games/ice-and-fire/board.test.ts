@@ -9,7 +9,7 @@ import { forgetChosenThemes, setGameTheme } from '../../gameThemes';
 import { sample } from './sample';
 import { turnPositions } from './steps';
 import { game } from './stepsSample';
-import { groundUrl, pieceUrl, spotUrl } from './themes';
+import { boardThemeOf, groundUrl, pieceUrl, spotUrl, trailColours } from './themes';
 import { emptyFrame } from './view';
 
 const props = (extra: Partial<BoardProps> = {}): BoardProps => ({
@@ -174,6 +174,22 @@ describe('Board markup', () => {
     expect(count(html, /class="emptied"/g)).toBe(1);
   });
 
+  it('draws what a side trained and built in its own tint, by the board', () => {
+    const tint = (seat: 0 | 1) => {
+      const frame = sample();
+      frame.last!.seat = seat;
+      const html = render({ frame });
+      const paints = [
+        ...html.matchAll(/class="(?:trained|built|outline)"[^>]* (?:fill|stroke)="([^"]+)"/g),
+      ].map((m) => m[1]);
+      expect(paints).toHaveLength(4);
+      return new Set(paints);
+    };
+    const { r, b } = trailColours(boardThemeOf('scandinavian'));
+    expect(tint(0)).toEqual(new Set([r]));
+    expect(tint(1)).toEqual(new Set([b]));
+  });
+
   it('shows no last turn marks in frame 0', () => {
     const html = render({ frame: { ...sample(), last: null } });
     expect(count(html, /class="(move|trained|built|emptied|removed )/g)).toBe(0);
@@ -272,7 +288,7 @@ describe('Board markup', () => {
 
 /** The overlays of a markup, which no theme changes. */
 const overlays = (html: string): string[] =>
-  [...html.matchAll(/<g class="hatches">.*?<\/g>(?=<g class="last"|<\/svg>)/g)].map((m) => m[0]);
+  [...html.matchAll(/<g class="hatches">.*?<\/g>(?=<g class="outlines")/g)].map((m) => m[0]);
 
 describe('the mark that does not depend on the theme', () => {
   it('hatches the owned cells cut off from their HQ, and no active or neutral one', () => {
@@ -338,8 +354,8 @@ describe('A position inside a turn', () => {
     expect(count(one!, /class="trained"/g)).toBe(1);
     expect(one).not.toContain('earlier');
     expect(count(two!, /class="trained( earlier)?"/g)).toBe(2);
-    expect(two).toMatch(/class="trained earlier" x="1.03"/);
-    expect(two).toMatch(/class="trained" x="2.03"/);
+    expect(two).toMatch(/class="trained earlier" x="1.05"/);
+    expect(two).toMatch(/class="trained" x="2.05"/);
     expect(two).toContain('>Red: Train level 2 at (2, 0)</div>');
   });
 });
@@ -374,7 +390,7 @@ describe('Board in the turn editor', () => {
   it('draws one square per cell, an outline on the units that can move, and is reachable by keyboard', () => {
     const html = render({ edit: edit() });
     expect(count(html, /class="hit"/g)).toBe(144);
-    expect(count(html, /class="movable"/g)).toBe(1);
+    expect(count(html, /class="outline movable"/g)).toBe(1);
     expect(html).toContain('tabindex="0"');
     expect(html).toContain('role="application"');
     expect(html).toContain('Cell 0, 0, yours, HQ');
@@ -404,7 +420,7 @@ describe('Board in the turn editor', () => {
     expect(count(html, /class="target on"/g)).toBe(1);
     // Where the unit takes a piece, the frame says so.
     expect(count(html, /class="target takes"/g)).toBe(1);
-    expect(html).not.toContain('class="movable"');
+    expect(html).not.toContain('movable');
   });
 
   it('shades nothing for a unit with nowhere to go, nor without a selection', () => {

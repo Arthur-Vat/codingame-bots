@@ -7,7 +7,8 @@ import { SIZE, type IceAndFireFrame, type Marks, type Seat } from './view';
    the tint of its side (`trailColours`: dark on a light board, light on a dark one), under the
    pieces. A unit that moved has a streak behind it, what was trained or built fills its cell with
    the tint, a unit removed leaves a ring at its foot, and one that can still move has its cell
-   outlined. A mark of the whole cell shows around the pieces that hide their own foot. */
+   outlined. The outlines, which the cells filled have too, are over the pieces: some drawings hide
+   all of their cell. */
 
 type Colours = Record<'r' | 'b', string>;
 
@@ -88,32 +89,33 @@ function Trail({
   );
 }
 
-/** The tint over the cell of a unit just trained or a building just built. */
-function Arrival({
+/** A cell filled with the tint, or its outline. */
+function Cell({
   at: { x, y },
   name,
   grows,
-  fill,
   title,
+  ...paint
 }: {
   at: { x: number; y: number };
   name: string;
   grows: boolean;
-  fill: string;
-  title: string;
+  title?: string;
+  fill?: string;
+  stroke?: string;
 }) {
   const grew = useGrew(grows);
   return (
     <rect
       className={grew ? `${name} new` : name}
-      x={x + 0.03}
-      y={y + 0.03}
-      width={0.94}
-      height={0.94}
+      x={x + 0.05}
+      y={y + 0.05}
+      width={0.9}
+      height={0.9}
       rx={ROUND}
-      fill={fill}
+      {...paint}
     >
-      <title>{title}</title>
+      {title !== undefined && <title>{title}</title>}
     </rect>
   );
 }
@@ -163,38 +165,56 @@ function ordered<K extends 'moved' | 'trained' | 'built' | 'removed'>(
 
 const seatIn = (frame: IceAndFireFrame, x: number, y: number): Seat => frame.owner[y]?.[x] ?? 0;
 
+interface Arrival {
+  key: string;
+  at: { x: number; y: number };
+  kind: 'trained' | 'built';
+  when: '' | ' earlier';
+  title: string;
+}
+
+/** The units trained and the buildings built in the last turn. */
+function arrivalsOf(frame: IceAndFireFrame): Arrival[] {
+  return [
+    ...ordered(frame, 'trained', ({ id }) => id).map(({ mark: { id, level, x, y }, when }) => ({
+      key: `t${id}`,
+      at: { x, y },
+      kind: 'trained' as const,
+      when,
+      title: `Trained level ${level} unit at ${x},${y}`,
+    })),
+    ...ordered(frame, 'built', ({ x, y }) => SIZE * y + x).map(
+      ({ mark: { kind, x, y }, when }) => ({
+        key: `b${x},${y}`,
+        at: { x, y },
+        kind: 'built' as const,
+        when,
+        title: `Built ${kind} at ${x},${y}`,
+      }),
+    ),
+  ];
+}
+
 /** What the last turn trained, built and removed: under all the pieces. */
 export function CellMarks({ frame, grows, tints }: MarksProps) {
-  const trained = ordered(frame, 'trained', ({ id }) => id);
-  const built = ordered(frame, 'built', ({ x, y }) => SIZE * y + x);
+  const arrivals = arrivalsOf(frame);
   const removed = ordered(frame, 'removed', ({ id }) => id);
-  if (trained.length + built.length + removed.length === 0) return null;
-  const colourAt = ({ x, y }: { x: number; y: number }) => tints.colours[side(seatIn(frame, x, y))];
+  if (arrivals.length + removed.length === 0) return null;
   return (
     <g className="cell-marks">
-      {trained.map(({ mark, when }) => (
-        <Arrival
-          key={`t${mark.id}`}
-          at={mark}
-          name={`trained${when}`}
+      {arrivals.map(({ key, at, kind, when, title }) => (
+        <Cell
+          key={key}
+          at={at}
+          name={`${kind}${when}`}
           grows={grows}
-          fill={colourAt(mark)}
-          title={`Trained level ${mark.level} unit at ${mark.x},${mark.y}`}
-        />
-      ))}
-      {built.map(({ mark, when }) => (
-        <Arrival
-          key={`b${mark.x},${mark.y}`}
-          at={mark}
-          name={`built${when}`}
-          grows={grows}
-          fill={colourAt(mark)}
-          title={`Built ${mark.kind} at ${mark.x},${mark.y}`}
+          title={title}
+          fill={tints.colours[side(frame.last?.seat ?? seatIn(frame, at.x, at.y))]}
         />
       ))}
       {removed.map(({ mark, when }) => (
         <Ring
-          key={`r${mark.id}`}
+          key={mark.id}
           at={mark}
           name={`emptied${when}`}
           grows={grows}
@@ -205,30 +225,36 @@ export function CellMarks({ frame, grows, tints }: MarksProps) {
   );
 }
 
-/** The outlines of the cells of the units that can still move, in the turn editor. */
-export function MovableMarks({
+/** The outlines of the cells filled, and of those of the units that can still move: over the pieces. */
+export function CellOutlines({
   frame,
-  movable,
+  grows,
   tints,
-}: {
-  frame: IceAndFireFrame;
-  movable: ReadonlySet<number>;
-  tints: Tints;
+  movable,
+}: MarksProps & {
+  /** In the turn editor, unless the board shows where a unit can go. */
+  movable: ReadonlySet<number> | undefined;
 }) {
   return (
-    <g className="movables">
+    <g className="outlines">
+      {arrivalsOf(frame).map(({ key, at, when }) => (
+        <Cell
+          key={key}
+          at={at}
+          name={`outline${when}`}
+          grows={grows}
+          stroke={tints.colours[side(frame.last?.seat ?? seatIn(frame, at.x, at.y))]}
+        />
+      ))}
       {frame.units
-        .filter(({ id }) => movable.has(id))
-        .map(({ id, owner, x, y }) => (
-          <rect
-            key={id}
-            className="movable"
-            x={x + 0.06}
-            y={y + 0.06}
-            width={0.88}
-            height={0.88}
-            rx={ROUND}
-            stroke={tints.colours[side(owner)]}
+        .filter(({ id }) => movable?.has(id) === true)
+        .map((unit) => (
+          <Cell
+            key={unit.id}
+            at={unit}
+            name="outline movable"
+            grows={false}
+            stroke={tints.colours[side(unit.owner)]}
           />
         ))}
     </g>
