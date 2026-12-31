@@ -517,6 +517,34 @@ pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
     k
 }
 
+/// Scratch (E227, seed 4464): shares of the terms, up to turn 8 then after: gold,
+/// income, cells, units, pressure, strong units, threatened cells and goal, as studies
+/// 4459 and 4460 fit them, then without the terms that they found of no use.
+const FORMS: [[[i64; 8]; 2]; 2] = [
+    [
+        [30, 50, 200, 140, 95, 125, 110, 200],
+        [130, 120, 120, 65, 105, 105, 115, 100],
+    ],
+    [
+        [0, 0, 200, 140, 100, 0, 0, 200],
+        [100, 100, 100, 65, 100, 100, 100, 0],
+    ],
+];
+
+/// The place of a term in [`FORMS`].
+const fn term_of(name: &str) -> usize {
+    match name.as_bytes() {
+        b"e_gold" => 0,
+        b"e_income" => 1,
+        b"e_cells" => 2,
+        b"e_units" => 3,
+        b"e_press" => 4,
+        b"e_strong" => 5,
+        b"e_threat" => 6,
+        _ => 7,
+    }
+}
+
 /// E220: `whole::eval` of a game that goes on, without its two threats on the HQs,
 /// from the margins and the reaches of both sides, `seat`'s first, found by
 /// [`crate::net::score_between`], which adds the threats itself.
@@ -539,9 +567,12 @@ pub(crate) fn eval_beside(
     );
     let w = &WEIGHTS;
     let late = state.game_turn() > 8;
+    let form = crate::knob!("form") as usize;
     macro_rules! by {
         ($early:literal, $late:literal) => {
-            if late {
+            if form > 0 {
+                FORMS[form - 1][usize::from(late)][term_of($early)]
+            } else if late {
                 crate::knob!($late)
             } else {
                 crate::knob!($early)
