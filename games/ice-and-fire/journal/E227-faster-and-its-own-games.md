@@ -535,4 +535,19 @@ So a refuted try cannot cost much less, and a passing one can. Three ways, none 
 
 *Looked at and left:* the correction left out once the large network has answered (it is needed nearly each time), a mend's first position scored from the plan it mends, beams that check their best alone, final scores that stop at the best known plan's: nothing or 0.2% each.
 
+## What old code still costs
+
+The owner asked whether old parts slow the bot. The file that ships holds no function that is never called: the bundler leaves out the analysis code. The weights are decoded once, in the first turn's 800 ms. Four parts did more work than they had to:
+
+| Part | Change | Instructions |
+|---|---|---|
+| The reply that hurts a plan most, looked for before its answers and in the plans compared | It comes from the scores that the climb has just kept, where the code scored each reply again without bounds | -2.3% |
+| The mean of the best plan's worst replies | Asked only when another plan is a near tie | -0.3% |
+| The order of the replies | Kept in one list, where each score allocated its own | -0.2% |
+| The clock | Read once every 8 tries | not counted here |
+
+On the 200 positions of the speed bank at 400 tries, these take 3.1% fewer instructions together, and some 4% less time (median of 6 rounds at 1,000 tries; quartiles 3.2% to 4.3%; measured without the kept list). The second and the third leave all the answers as they were. The first changes 60 of 200: the scores kept are those of the search, some of them the small network's alone, so this is for games to judge.
+
+The clock was read 6,700 times a turn (12 games, 310 turns), 28 ns each on this machine: 0.4% of the turn, now 2,100 times and 0.1%. What it costs on CodinGame is not known: there the system may answer more slowly. A turn may end 8 tries later, about 0.3 ms: the slowest answers of these 12 games went from 45.2 to 45.5 ms, for a limit of 63.
+
 **Next:** study 4471 (run 52967026150, branch `claude/ice-and-fire-e227-fast`, commit 50afa071): these three, 12% more time as a measure of what speed is worth, and settings not varied before: plans compared meet each other's own replies first, the two rounds of the short games averaged, mends that begin with the last command, a mend only when the answers cost the plan 15 points, a second round with less time, where the climbs of a short game's search end, the scores of the turn before kept.

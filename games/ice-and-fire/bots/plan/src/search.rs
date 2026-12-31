@@ -289,6 +289,8 @@ struct Search {
     killer: Cell<usize>,
     /// What each reply made of that plan, as far as it was asked.
     values: RefCell<Vec<i64>>,
+    /// The order in which [`Search::rate`] tries the replies, kept for its room.
+    order: RefCell<Vec<usize>>,
     /// Tells this search's entries of [`RATINGS`] from the others': a reply
     /// names units by numbers that another search may give to others.
     salt: u64,
@@ -485,8 +487,15 @@ impl Search {
             prey: Vec::new(),
             killer: Cell::new(0),
             values: RefCell::default(),
+            order: RefCell::default(),
             salt: 0,
         }
+    }
+
+    /// [`Search::spent`], for the loops over the tries: the clock is read once every
+    /// 8 of them (E227).
+    fn spent_soon(&self) -> bool {
+        self.evals >= self.limit.max_evals || self.evals.is_multiple_of(8) && self.spent()
     }
 
     /// Whether the climbs must stop.
@@ -544,7 +553,9 @@ impl Search {
         values.clear();
         values.resize(memory.len(), i64::MIN);
         let first = self.killer.get().min(memory.len() - 1);
-        let mut order: Vec<usize> = (0..memory.len()).collect();
+        let mut order = self.order.borrow_mut();
+        order.clear();
+        order.extend(0..memory.len());
         order[..=first].rotate_right(1);
         let mut changed = None;
         for at in 0..order.len() {
@@ -659,7 +670,7 @@ impl Search {
             {
                 break;
             }
-            if self.spent() {
+            if self.spent_soon() {
                 return (best, false);
             }
             done[index] = true;
@@ -825,7 +836,7 @@ impl Search {
                 let gain = |action: &Action| self.hints.get(&key(action.commands())).copied();
                 actions.sort_by_key(|action| std::cmp::Reverse(gain(action).unwrap_or(0)));
                 for action in &actions {
-                    if self.spent() {
+                    if self.spent_soon() {
                         break;
                     }
                     let mut end = node.end.clone();
@@ -930,13 +941,22 @@ impl Search {
     /// searched from the worst of `memory` for this plan.
     fn answers(&self, end: &State, memory: &[Reply]) -> Vec<Reply> {
         let turn = after_turn(end);
-        let known = memory
-            .iter()
-            .min_by_key(|reply| self.value(&then_reply(&turn, &reply.commands)));
+        let known = self.worst_of(end, memory);
         self.replies(&turn, known.map(|reply| reply.commands.as_slice()))
             .into_iter()
             .map(|commands| self.reply(&turn, commands))
             .collect()
+    }
+
+    /// The one of `replies` that hurts the plan ending in `end` most: most of them
+    /// were rated for it already (E227).
+    fn worst_of<'a>(&self, end: &State, replies: &'a [Reply]) -> Option<&'a Reply> {
+        self.rate(end, replies, i64::MIN, None);
+        let values = self.values.borrow();
+        let by_value = replies.iter().zip(values.iter());
+        by_value
+            .min_by_key(|(_, value)| **value)
+            .map(|(reply, _)| reply)
     }
 
     /// The reply `commands` to the plan after which the opponent's turn is `turn`.
@@ -1004,8 +1024,8 @@ impl Search {
                 remember(&own, memory);
             } else {
                 let turn = after_turn(&plan.end);
-                let worst = (memory.iter().chain(&own))
-                    .min_by_key(|reply| self.value(&then_reply(&turn, &reply.commands)));
+                let all: Vec<Reply> = memory.iter().chain(&own).cloned().collect();
+                let worst = self.worst_of(&plan.end, &all);
                 let (hash, commands) =
                     worst.map_or((0, &[][..]), |reply| (reply.hash, &reply.commands[..]));
                 if plan.tried.0 != hash {
@@ -1181,18 +1201,20 @@ pub(crate) fn near_choice(
     near: i64,
     mut mean: impl FnMut(usize) -> i64,
 ) -> Option<usize> {
-    let mut chosen = (mean(index), index);
+    // The best plan's own mean is asked only when another is close.
+    let mut chosen = None;
     for (other, score) in scores.iter().enumerate() {
         let close = score.is_some_and(|score| score >= top.saturating_sub(near));
         if other == index || !close || !searched[other] {
             continue;
         }
+        let best = chosen.get_or_insert_with(|| (mean(index), index));
         let value = mean(other);
-        if value > chosen.0 {
-            chosen = (value, other);
+        if value > best.0 {
+            *best = (value, other);
         }
     }
-    (chosen.1 != index).then_some(chosen.1)
+    chosen.map(|(_, at)| at).filter(|&at| at != index)
 }
 
 impl Search {
