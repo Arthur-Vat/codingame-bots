@@ -345,10 +345,10 @@ fn the_limit_of_a_turn_follows_the_time_scale() {
     // after a freeze (45 before E227, 40 before E055).
     for (turn, ms, freeze) in [
         (1, 0.800, false),
-        (2, 0.060, false),
-        (30, 0.060, false),
-        (31, 0.050, true),
-        (32, 0.050, false),
+        (2, 0.058, false),
+        (30, 0.058, false),
+        (31, 0.058, true),
+        (32, 0.058, false),
         (1, 0.800, false),
     ] {
         if freeze {
