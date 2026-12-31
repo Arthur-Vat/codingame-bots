@@ -223,3 +223,23 @@ The second round takes 0.0001 to 0.0005 off everywhere, and calibration errors g
 - **From turn 6 on, nothing is left to take:** the main search stops 4 ms before its own limit on average and the short games take the rest.
 
 **Next** (run 52885500826, seed 4455): n01 and s6b against m01 and s6; the three corrections against the bot's.
+
+*Averaged with a third training* (o3 trained on, last of run 52877337639), n01 does not improve: 0.4517, 0.4561, 0.4544 on the first three sets above, against 0.4515, 0.4557, 0.4541.
+
+**Study 4454: no other way to share plans gains** (run 52883376930, commit 06658d95, 66,301 games, each setting against the bot's):
+
+| Setting | Elo |
+|---|---|
+| A turn's search also starts from the best of our plans in last turn's short games (`root`) | -0.2 ± 3.7 |
+| A search of the short games climbs on the second-best plan known too (`second`) | -6.2 ± 3.7 |
+| It knows all the replies that these plans were made against (`union`) | -2.5 ± 3.7 |
+| No mends in it; one climb in three, for one in two | -2.7, +1.4 ± 4.6 |
+| Its third climb is a beam | -5.2 ± 3.7 |
+| tau2 again, for m01 | -3.8 ± 3.7 |
+| o2 again, for s6 | +2.1 ± 3.7 |
+
+- **m01 holds:** +4.5 ± 4.5 in study 4453 and +3.8 ± 3.7 here, on other games.
+- **s6 is not established:** +2.2 ± 3.7, then -2.1 ± 3.7. Its lower loss (0.003) brings nothing that games show.
+- **Mends in the short games stay at one climb in two;** one in three does as well.
+
+**Next:** run 52889192404 (seed 4456, commit f3d2d52c), how the scores are mixed now that the networks changed; run 52889097171, corrections trained beside n01 and s6b.
