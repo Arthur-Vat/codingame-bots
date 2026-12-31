@@ -7,8 +7,10 @@ use std::time::Instant;
 
 use clap::{Args, Parser, Subcommand};
 use ice_and_fire_trainer::fit::{self, Settings};
+use ice_and_fire_trainer::judge::{searched, Judged, Quality, PHASES};
 use ice_and_fire_trainer::net::{Kind, Weights, UNITS};
 use ice_and_fire_trainer::pack;
+use ice_and_fire_trainer::record::{flag, Record};
 
 #[derive(Parser)]
 #[command(about = "Fits the small networks that A Code of Ice and Fire's plan bot reads")]
@@ -21,6 +23,8 @@ struct Cli {
 enum Command {
     /// Fits a network on the positions of playouts.
     Fit(Fit),
+    /// Says how good networks are at telling the winner, by phase of the game.
+    Judge(Judge),
     /// Writes networks as the bot's module `net/weights.rs`.
     Pack(Pack),
 }
@@ -108,6 +112,22 @@ struct Fit {
 }
 
 #[derive(Args)]
+struct Judge {
+    /// Files of positions, or folders whose `.bin` files are read; those of the
+    /// games that every training keeps aside are judged on.
+    #[arg(long, required = true, num_args = 1..)]
+    data: Vec<PathBuf>,
+    /// Judges on as many positions of the other games too, those learnt from.
+    #[arg(long)]
+    learnt: bool,
+    #[arg(long)]
+    threads: Option<usize>,
+    /// The networks; `FILE:no-cuts` for one trained with `--no-cuts`.
+    #[arg(required = true)]
+    networks: Vec<String>,
+}
+
+#[derive(Args)]
 struct Pack {
     /// Files of positions, or folders: a few thousand positions are drawn, to
     /// choose how finely each weight is kept.
@@ -124,7 +144,7 @@ struct Pack {
     step: f32,
     /// The networks, in the order in which the bot reads them; `FILE:STEP`
     /// for another step than `--step`, `FILE:STEP:PAIRS` to keep that many pairs
-    /// of units.
+    /// of units, `FILE:STEP:PAIRS:no-cuts` for one trained with `--no-cuts`.
     #[arg(required = true)]
     networks: Vec<String>,
 }
@@ -150,6 +170,11 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
     Ok(out)
 }
 
+/// How many threads the machine runs at once.
+fn processors() -> usize {
+    std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
+}
+
 /// Reads `FIRST-LAST`.
 fn turns(text: &str) -> Result<(u8, u8), String> {
     let (first, last) = text.split_once('-').ok_or("not FIRST-LAST")?;
@@ -160,6 +185,12 @@ fn turns(text: &str) -> Result<(u8, u8), String> {
 /// What stands for the cuts with `--no-cuts`, about their mean: `NO_CUTS` of
 /// the bot's `src/net.rs`.
 const NO_CUTS: i16 = 10;
+
+fn hide_cuts(records: &mut [Record]) {
+    for record in records {
+        record.numbers[6..].fill(NO_CUTS);
+    }
+}
 
 fn fit(args: Fit) -> Result<(), String> {
     let clock = Instant::now();
@@ -172,9 +203,7 @@ fn fit(args: Fit) -> Result<(), String> {
         records.len(),
         clock.elapsed().as_secs_f32()
     );
-    let threads = args
-        .threads
-        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, std::num::NonZero::get));
+    let threads = args.threads.unwrap_or_else(processors);
     let settings = Settings {
         steps: args.steps,
         batch: args.batch,
@@ -209,9 +238,7 @@ fn fit(args: Fit) -> Result<(), String> {
     let mut aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
     // Once the teachers, which read them, have seen the positions.
     if args.no_cuts {
-        for record in &mut records {
-            record.numbers[6..].fill(NO_CUTS);
-        }
+        hide_cuts(&mut records);
     }
     if args.later > 0.0 {
         if let Some(aims) = &mut aims {
@@ -228,7 +255,114 @@ fn fit(args: Fit) -> Result<(), String> {
         println!("{line}")
     })?;
     net.save(&args.out)?;
+    report(&net, &records, threads);
     println!("{measure}, in {:.0} s", clock.elapsed().as_secs_f32());
+    Ok(())
+}
+
+/// The heads of the table of [`Quality`], two lines.
+fn heads() -> String {
+    let columns = Quality::HEAD.matches('|').count() + 1;
+    format!(
+        "| Turns | Network {}\n{}|",
+        Quality::HEAD,
+        "|---".repeat(columns)
+    )
+}
+
+/// A network's row in it for one of [`PHASES`].
+fn row(name: &str, judged: &Judged, at: usize) -> String {
+    let first = PHASES[at].max(1);
+    format!("| from {first} | {name} {}", judged.phases[at].quality())
+}
+
+const UNIT_HEADS: &str = "| Network | Close positions in the right order | Units that vary | On or off | Never on | Between 0 and 1 at a time |
+|---|---|---|---|---|---|";
+
+fn unit_row(name: &str, judged: &Judged) -> String {
+    let close = 100.0 * judged.close();
+    if judged.units.is_empty() {
+        return format!("| {name} | {close:.2}% | | | | |");
+    }
+    let [vary, switch, dead, mean] = judged.working().map(|share| 100.0 * share);
+    format!("| {name} | {close:.2}% | {vary:.0}% | {switch:.0}% | {dead:.0}% | {mean:.1}% |")
+}
+
+/// The most positions that a training's own report judges on, about.
+const REPORTED: usize = 400_000;
+
+/// Prints what [`judge`] does, for one network and the games kept aside.
+fn report(net: &Weights, records: &[Record], threads: usize) {
+    let kept = |record: &&Record| fit::aside(record) && record.flags & flag::LEAF == 0;
+    let every = records
+        .iter()
+        .filter(kept)
+        .count()
+        .div_ceil(REPORTED)
+        .max(1) as u32;
+    // Whole searches, whose games are compared with each other.
+    let some = |record: &&Record| kept(record) && (record.start / fit::ASIDE).is_multiple_of(every);
+    let some: Vec<Record> = records.iter().filter(some).copied().collect();
+    let mut judged = Judged::default();
+    judged.read(net, &some, threads);
+    println!("\n{}", heads());
+    println!("| all | this one {}", judged.whole().quality());
+    (0..PHASES.len()).for_each(|at| println!("{}", row("this one", &judged, at)));
+    println!("\n{UNIT_HEADS}\n{}\n", unit_row("this one", &judged));
+}
+
+fn judge(args: &Judge) -> Result<(), String> {
+    let threads = args.threads.unwrap_or_else(processors);
+    let nets = (args.networks.iter())
+        .map(|name| match name.strip_suffix(":no-cuts") {
+            Some(path) => Ok((path, Weights::load(path.as_ref())?, true)),
+            None => Ok((name.as_str(), Weights::load(name.as_ref())?, false)),
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let groups = 1 + usize::from(args.learnt);
+    // By group, aside then learnt: the searches' own scores, then each network.
+    let mut judged = vec![vec![Judged::default(); 1 + nets.len()]; groups];
+    // A file at a time: only a small part of it stays.
+    for path in files(&args.data)? {
+        let all = fit::read(&[path], 1.0)?;
+        let (mut aside, mut learnt): (Vec<Record>, Vec<Record>) = all
+            .into_iter()
+            .filter(|record| record.flags & flag::LEAF == 0)
+            .partition(fit::aside);
+        let every = (learnt.len() / aside.len().max(1)).max(1);
+        learnt = learnt.into_iter().step_by(every).collect();
+        for (records, judged) in [&mut aside, &mut learnt].into_iter().zip(&mut judged) {
+            let (search, others) = judged.split_first_mut().expect("the searches at least");
+            let odds: Vec<f32> = records.iter().map(searched).collect();
+            search.add(records, &odds);
+            for hidden in [false, true] {
+                if hidden {
+                    hide_cuts(records);
+                }
+                for ((_, net, _), judged) in (nets.iter().zip(&mut *others))
+                    .filter(|((_, _, no_cuts), _)| *no_cuts == hidden)
+                {
+                    judged.read(net, records, threads);
+                }
+            }
+        }
+    }
+    let names = || std::iter::once("the searches").chain(nets.iter().map(|net| net.0));
+    println!("{}", heads());
+    for (judged, of) in judged.iter().zip(["all", "all, learnt from"]) {
+        for (name, judged) in names().zip(judged) {
+            println!("| {of} | {name} {}", judged.whole().quality());
+        }
+    }
+    for at in 0..PHASES.len() {
+        for (name, judged) in names().zip(&judged[0]) {
+            println!("{}", row(name, judged, at));
+        }
+    }
+    println!("\n{UNIT_HEADS}");
+    for (name, judged) in names().zip(&judged[0]) {
+        println!("{}", unit_row(name, judged));
+    }
     Ok(())
 }
 
@@ -252,6 +386,12 @@ fn pack(args: Pack) -> Result<(), String> {
             Some(count) => count.parse().map_err(|_| format!("{name}: bad count"))?,
             None => net.units / 2,
         };
+        let mut some = some.clone();
+        match parts.next() {
+            Some("no-cuts") => hide_cuts(&mut some),
+            None => (),
+            Some(_) => return Err(format!("{name}: only no-cuts follows the pairs")),
+        }
         let rounded = pack::write(&net, step, count, &some, &mut all)?;
         let blur = pack::blur(&net, &rounded, &some);
         println!(
@@ -273,6 +413,7 @@ fn main() -> ExitCode {
     }));
     let done = match Cli::parse().command {
         Command::Fit(args) => fit(args),
+        Command::Judge(args) => judge(&args),
         Command::Pack(args) => pack(args),
     };
     match done {

@@ -30,7 +30,7 @@ const ODDS: [[f32; 3]; 9] = [
 ];
 /// The games kept aside to measure the network: those of one search in this
 /// many.
-const ASIDE: u32 = 25;
+pub const ASIDE: u32 = 25;
 /// The most positions kept aside.
 const MEASURED: usize = 60_000;
 
@@ -216,7 +216,7 @@ pub fn taught(records: &[Record], teachers: &[Weights], threads: usize) -> Vec<f
 
 /// The loss of the output `z` against the result (1 won, 0 lost), and its
 /// slope, `z` being the log odds.
-fn cross_entropy(z: f32, won: f32) -> (f32, f32) {
+pub(crate) fn cross_entropy(z: f32, won: f32) -> (f32, f32) {
     let value = z.max(0.0) - z * won + (-z.abs()).exp().ln_1p();
     (value, 1.0 / (1.0 + (-z).exp()) - won)
 }
@@ -230,20 +230,27 @@ fn score_loss(z: f32, record: &Record) -> (f32, f32) {
     (10.0 * off * off, 20.0 * off * (1.0 - flat(z).powi(2)) / 3.0)
 }
 
-/// The loss of the output `z` against the result of `record`'s game, and its
-/// slope; none when it was a draw.
-fn result_loss(z: f32, record: &Record) -> Option<(f32, f32)> {
-    if record.result == 0 {
-        return None;
-    }
+/// The log odds of a win that the output `z` stands for in `record`, and their
+/// slope: a same lead is worth less late in the game.
+pub(crate) fn odds(z: f32, record: &Record) -> (f32, f32) {
     let [k, offset, blue] = ODDS[usize::from(record.turn).saturating_sub(6).min(8)];
     let seat = if record.flags & flag::BLUE != 0 {
         blue
     } else {
         -blue
     };
+    (k * z + offset + seat, k)
+}
+
+/// The loss of the output `z` against the result of `record`'s game, and its
+/// slope; none when it was a draw.
+fn result_loss(z: f32, record: &Record) -> Option<(f32, f32)> {
+    if record.result == 0 {
+        return None;
+    }
     let won = if record.result > 0 { 1.0 } else { 0.0 };
-    let (lost, steep) = cross_entropy(k * z + offset + seat, won);
+    let (odds, k) = odds(z, record);
+    let (lost, steep) = cross_entropy(odds, won);
     Some((lost, k * steep))
 }
 
@@ -327,16 +334,21 @@ impl std::fmt::Display for Measure {
     }
 }
 
+/// Whether `record` is of a game that no training learns from.
+pub fn aside(record: &Record) -> bool {
+    record.start.is_multiple_of(ASIDE)
+}
+
 /// The records of games trained on and those kept aside to measure the
 /// network, by their index.
 fn split(records: &[Record]) -> (Vec<u32>, Vec<u32>) {
-    let (mut aside, train): (Vec<u32>, Vec<u32>) = (0..records.len() as u32)
+    let (mut kept, train): (Vec<u32>, Vec<u32>) = (0..records.len() as u32)
         .filter(|&i| records[i as usize].flags & flag::LEAF == 0)
-        .partition(|&i| records[i as usize].start.is_multiple_of(ASIDE));
+        .partition(|&i| aside(&records[i as usize]));
     let mut rng = Rng::new(0);
-    rng.shuffle(&mut aside);
-    aside.truncate(MEASURED);
-    (train, aside)
+    rng.shuffle(&mut kept);
+    kept.truncate(MEASURED);
+    (train, kept)
 }
 
 /// The index of the first of each search's leaves, which files hold in whole
@@ -513,6 +525,7 @@ pub fn train(
             });
         }
         let mut average = 0.0;
+        let mut noise = Noise::default();
         for step in 0..settings.steps {
             gate.wait();
             gate.wait();
@@ -521,6 +534,7 @@ pub fn train(
                 .iter()
                 .map(|part| part.lock().expect("a training thread panicked"))
                 .collect();
+            let apart: f64 = parts.iter().map(|part| square(&part.0)).sum();
             let (first, rest) = parts.split_first_mut().expect("a thread at least");
             for part in rest {
                 for (sum, value) in first.0.iter_mut().zip(&part.0) {
@@ -528,6 +542,7 @@ pub fn train(
                 }
                 first.1 += part.1;
             }
+            noise.add(apart, square(&first.0), threads as f64);
             let seen = first.1 / batch as f32;
             average = if step == 0 {
                 seen
@@ -547,10 +562,11 @@ pub fn train(
             }
             if (step + 1).is_multiple_of((settings.steps / 5).max(1)) {
                 say(&format!(
-                    "step {} after {:.0} s: loss {average:.4}, aside {}",
+                    "step {} after {:.0} s: loss {average:.4}, aside {}{}",
                     step + 1,
                     clock.elapsed().as_secs_f32(),
-                    measured(&values)
+                    measured(&values),
+                    std::mem::take(&mut noise).line(batch as f64)
                 ));
             }
         }
@@ -559,6 +575,45 @@ pub fn train(
     mean.truncate(size);
     weights.values = mean;
     Ok((weights, measure))
+}
+
+/// The square of a vector's length.
+fn square(values: &[f32]) -> f64 {
+    values.iter().map(|value| f64::from(value * value)).sum()
+}
+
+/// How much of the gradients is the chance of the draw: what the threads' parts
+/// of a batch do not have in common (McCandlish et al., 2018).
+#[derive(Default)]
+struct Noise {
+    /// The sums over the steps of the squares of the gradient that all threads
+    /// see, and of the noise of a whole batch's.
+    seen: f64,
+    noise: f64,
+}
+
+impl Noise {
+    /// Adds a step: the sum of the squares of its `threads` parts, and the square
+    /// of their sum.
+    fn add(&mut self, apart: f64, whole: f64, threads: f64) {
+        if threads > 1.0 {
+            self.seen += (whole - apart) / (1.0 - 1.0 / threads);
+            self.noise += (apart - whole / threads) / (1.0 - 1.0 / threads);
+        }
+    }
+
+    /// The share of noise in a step's gradient, and the batch where it is half.
+    fn line(self, batch: f64) -> String {
+        if self.noise <= 0.0 {
+            return String::new();
+        }
+        let share = self.noise / (self.noise + self.seen.max(0.0));
+        let even = batch * self.noise / self.seen.max(1e-12);
+        format!(
+            ", gradient {:.0}% noise, half at {even:.0} positions a step",
+            100.0 * share
+        )
+    }
 }
 
 /// Adam's moments (Kingma and Ba, 2015), with the decay of the weights apart

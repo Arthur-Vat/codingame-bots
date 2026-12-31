@@ -4,7 +4,7 @@
 //!
 //! The bot's analysis mode `playouts` writes [`record::Record`]s; [`inputs`]
 //! turns one into what the network reads; [`net`] is the network and its
-//! gradient; [`fit`] trains one; [`pack`] writes the weights of one or more
+//! gradient; [`fit`] trains one; [`judge`] says how good it is; [`pack`] writes the weights of one or more
 //! as the bot's module `net/weights.rs`.
 //!
 //! A position sets about 300 of the 7,344 cells of the network's bitboards:
@@ -13,6 +13,7 @@
 
 pub mod fit;
 pub mod inputs;
+pub mod judge;
 pub mod net;
 pub mod pack;
 pub mod record;

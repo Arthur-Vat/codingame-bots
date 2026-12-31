@@ -14,9 +14,10 @@ use ice_and_fire_engine::{answer_line, Command, State};
 
 use super::read_bank;
 use super::think;
+use crate::eval::whole::wall;
 use crate::eval::whole::{debt, idle, mines, shape, standing, voronoi};
 use crate::eval::whole::{eval, strong_units};
-use crate::eval::{exposed, goal, movers_from, wall, MARGIN_MOVER_LEVEL, THREAT_QUARTERS};
+use crate::eval::{exposed, goal, movers_from, MARGIN_MOVER_LEVEL, THREAT_QUARTERS};
 use crate::search::Limit;
 use ice_and_fire_tactics::eval::evaluate_with_movers;
 

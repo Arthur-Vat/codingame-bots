@@ -7,7 +7,7 @@
 //! (`ice_and_fire_tactics::eval::evaluate`: what each side has, the threat to
 //! the HQ and how far each side is from affording the chain to the other's
 //! HQ). Terms of the bot's own go here, each documented. Those that earned
-//! nothing beside the networks (E222) are in `whole`, with the evaluation as a
+//! nothing beside the networks (E222, E227) are in `whole`, with the evaluation as a
 //! whole, for the analysis tools:
 //!
 //! - **Level-2 units** (E020): a level-2 unit costs 4 gold of upkeep a turn
@@ -36,11 +36,6 @@
 //!   cost: a level-3 training scores about -50 before what it takes. Each
 //!   level-2 and level-3 unit on an active cell gives back the upkeep of
 //!   the turns beyond [`UPKEEP_TURNS`].
-//! - **Tower wall** (E068): in its CodinGame games against us, zasmu guards
-//!   75 to 85% of its frontier cells with towers (the other top players and
-//!   we about 50%) and keeps its upkeep low. Each active cell of a side next
-//!   to an enemy cell that is one of its active towers or next to one counts
-//!   [`WALL`] more ([`wall`]).
 //! - **The opening's goal** (E073): the planned opening, which played the
 //!   first turns up to v049, chose its plans by the share of the contested
 //!   band they claim (cells within [`GOAL_BAND`] rings of the frontline,
@@ -78,41 +73,6 @@ pub const THREAT_QUARTERS: i64 = 6;
 /// its own the enemy can take (`ours`).
 pub(crate) fn threat_points(ours: Bits, theirs: Bits) -> i64 {
     THREAT_QUARTERS * (i64::from(theirs.count()) - i64::from(ours.count())) / 4
-}
-
-/// E204: the share, in percent, of the threats term ([`THREAT_QUARTERS`])
-/// for each active cell of the side to act that the other side reaches only
-/// through its movers the side to act can take first: 100 before E204, 50
-/// since E211.
-pub const KILLABLE_MOVER_PCT: i64 = 50;
-
-/// The threats term given back for the cells of the side to act that the
-/// other side reaches only through [`movers`] on cells the side to act can
-/// take (E204), for `seat` or against it: `movers` and `reaches` are each
-/// side's movers and next turn's reach, `seat`'s first.
-pub(crate) fn killable_relief(
-    state: &State,
-    seat: usize,
-    movers: &[Bits; 2],
-    reaches: &[Bits; 2],
-) -> i64 {
-    let acting = state.to_act();
-    let (idle_at, acting_at) = if acting == seat { (1, 0) } else { (0, 1) };
-    let killable = movers[idle_at] & reaches[acting_at];
-    if killable.is_empty() {
-        return 0;
-    }
-    let idle = 1 - acting;
-    let budget = state.gold(idle) + state.income(idle);
-    let all = reaches[idle_at];
-    let safe = reach_within_moving(state, idle, movers[idle_at].and_not(killable), budget);
-    let lost = i64::from((all.and_not(safe) & state.active(acting)).count());
-    let relief = THREAT_QUARTERS * (100 - KILLABLE_MOVER_PCT) * lost / 400;
-    if acting == seat {
-        relief
-    } else {
-        -relief
-    }
 }
 
 /// The units of `seat` whose moves count in [`exposed`]: those on its active
@@ -283,85 +243,6 @@ fn strong_units_of([_, twos, threes]: [i64; 3]) -> i64 {
 /// none (v019). Level 2 won the screening.
 pub const MARGIN_MOVER_LEVEL: u8 = 2;
 
-/// What each step of a level 1 unit's distance to the nearest cell it could
-/// take, beyond the first, costs its side (E121): 0 for nothing (v035).
-/// [`idle`] counts the distance to the nearest cell that is not the side's,
-/// and a unit on the border is next to an enemy cell even when a unit or a
-/// tower makes it untakeable, so it pays nothing there; in 1,204 games
-/// against zasmu, our level 1 units stood still 7.4 points more often than
-/// his, on the border and on a joint above all. 2 before E189. E189: 1, with
-/// the rest of E190's step.
-pub const STUCK_STEP: i64 = 1;
-
-/// The game turn from which [`stuck`] counts (E121): 9 before E189. E189: 7,
-/// with the rest of E190's step.
-pub const STUCK_FROM: u32 = 7;
-
-/// The farthest distance [`stuck`] counts (E121): a unit farther, or with no
-/// takeable cell over its side's land, is at this distance. 3 before E189.
-/// E189: 2, with the rest of E190's step.
-pub const STUCK_CAP: i64 = 2;
-
-/// What the level 1 units of `seat` on its active cells cost it for standing
-/// away from a cell they could take (E121), by the switches above.
-pub(crate) fn stuck(state: &State, seat: usize) -> i64 {
-    stuck_with(state, seat, (STUCK_STEP, STUCK_FROM, STUCK_CAP))
-}
-
-/// [`stuck`] with the switches `(step, from, cap)`: from game turn
-/// `from`, each level 1 unit of `seat` on its active cells costs `step` for
-/// every step of its distance, beyond the first, to the nearest cell that a
-/// level 1 unit of `seat` may enter and that is not its own (a free neutral
-/// cell, or an enemy cell with no unit, no tower and no tower beside it),
-/// counted over its side's land and those cells, up to `cap`.
-pub(crate) fn stuck_with(state: &State, seat: usize, (step, from, cap): (i64, u32, i64)) -> i64 {
-    if state.game_turn() < from {
-        return 0;
-    }
-    let units = state.units(seat) & state.active(seat) & state.units_of_level(1);
-    if units.is_empty() {
-        return 0;
-    }
-    let takeable = state.enterable(seat, 1).and_not(state.owned(seat));
-    let road = state.owned(seat) | takeable;
-    let mut within = takeable;
-    let mut counted = Bits::EMPTY;
-    let mut steps = 0;
-    for distance in 1..cap {
-        within = (within | within.neighbours()) & road;
-        let here = (units & within).and_not(counted);
-        steps += (distance - 1) * i64::from(here.count());
-        counted |= here;
-        if counted == units {
-            break;
-        }
-    }
-    steps += (cap - 1) * i64::from(units.and_not(counted).count());
-    step * steps
-}
-
-/// What each frontier cell of a side guarded by one of its towers counts
-/// (E068): 0 for nothing (v027).
-pub const WALL: i64 = 8;
-
-/// The active cells of `seat` next to an enemy cell (its frontier), and
-/// those of them that are an active tower of `seat`'s or next to one.
-pub fn frontier(state: &State, seat: usize) -> (Bits, Bits) {
-    let active = state.active(seat);
-    let front = active & state.owned(1 - seat).neighbours();
-    let towers = state.towers() & active;
-    (front, front & (towers | towers.neighbours()))
-}
-
-/// What the tower wall of `seat` counts (E068): [`WALL`] for each of its
-/// frontier cells guarded by one of its towers.
-pub(crate) fn wall(state: &State, seat: usize) -> i64 {
-    if (state.towers() & state.active(seat)).is_empty() {
-        return 0;
-    }
-    WALL * i64::from(frontier(state, seat).1.count())
-}
-
 /// The opening's goal kept in the search (E073): what each band cell that a
 /// side holds actively counts for it, until [`GOAL_UNTIL`]. Band cells are
 /// those within [`GOAL_BAND`] rings of the frontline.
@@ -519,7 +400,9 @@ pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
 
 /// E220: `whole::eval` of a game that goes on, without its two threats on the HQs,
 /// from the margins and the reaches of both sides, `seat`'s first, found by
-/// [`crate::net::score_between`], which adds the threats itself.
+/// [`crate::net::score_between`], which adds the threats itself. The networks
+/// know enough of the units that are stuck or can be killed and of the walls:
+/// what these add in `whole::eval` is left out here, at every turn (E227).
 pub(crate) fn eval_beside(
     state: &State,
     seat: usize,
@@ -529,11 +412,11 @@ pub(crate) fn eval_beside(
     // The terms that earned something beside the network (E222's round 7):
     // not the towers, the standing threat, the debt, the shape, the idle
     // units, the mines, the level-1 units over the limit, the threats of cuts
-    // and of kills.
+    // and of kills. E227: nor the movers that can be taken first, the level-1
+    // units with nothing to take and the walls of towers.
     let sides = [seat, 1 - seat];
     let counts = sides.map(|side| on_active(state, side));
     let parts = [0, 1].map(|i| side_parts_with(state, sides[i], counts[i]));
-    let movers = sides.map(|side| movers_from(state, side, MARGIN_MOVER_LEVEL));
     let (ours, theirs) = (
         reaches[1] & state.active(seat),
         reaches[0] & state.active(1 - seat),
@@ -542,17 +425,13 @@ pub(crate) fn eval_beside(
     let shared: i64 = (0..4)
         .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
         .sum();
-    shared + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) - stuck(state, seat)
-        + stuck(state, 1 - seat)
+    shared
+        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5])
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],
         )
-        + scaled(
-            threat_points(ours, theirs) + killable_relief(state, seat, &movers, &reaches),
-            w[11],
-        )
-        + scaled(wall(state, seat) - wall(state, 1 - seat), w[13])
+        + scaled(threat_points(ours, theirs), w[11])
         + scaled(goal(state, seat), w[14])
         + l3_front(state, seat)
 }

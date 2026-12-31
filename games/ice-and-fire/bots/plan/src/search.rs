@@ -67,8 +67,8 @@ const CAP_SCALE: usize = 1;
 const REPLY_CUT_EXTRA: usize = 2;
 /// E224: once the climbs are over, the best plans are compared by a short game
 /// from each, the opponent's turn then ours, both by turn searches of ours
-/// ([`Search::play_on`]): this many plans at most.
-const PLAYED: usize = 3;
+/// ([`Search::play_on`]): this many plans at most. 3 before E227.
+const PLAYED: usize = 5;
 /// The share of the turn's time kept for these games.
 const PLAY_SHARE: f64 = 0.32;
 /// What the win chances ([`likely`]) weigh in a plan's value: that of the score its climbs
@@ -80,6 +80,8 @@ const PLAY_BEHIND: f64 = 0.06;
 /// The least time, in microseconds at CodinGame's time scale, that each of
 /// their searches must have for these games to be played.
 const PLAY_LEAST_US: f64 = 500.0;
+/// How many even shares of the time the opponent's first answer gets (E227).
+const PLAY_FIRST: f64 = 1.5;
 /// The rounds of both sides' turns that these games may last, and the least
 /// time for each search of a round after the first.
 const PLAY_ROUNDS: usize = 2;
@@ -127,7 +129,7 @@ const ATTACK: (usize, usize) = (8, 3);
 const BEAM: (usize, usize) = (2, 2);
 
 /// E220: from the third climb on, one climb in this many mends the best plan
-/// so far ([`Search::mended`]); 0 for none (v048).
+/// so far ([`Search::mended`]), in the short games' searches too since E227.
 pub(crate) const MEND_EVERY: usize = 2;
 /// E200: a new plan whose score against the memory is no more than the best
 /// final score of the plans whose replies were searched, less this margin in
@@ -287,6 +289,8 @@ struct Search {
     killer: Cell<usize>,
     /// What each reply made of that plan, as far as it was asked.
     values: RefCell<Vec<i64>>,
+    /// The order in which [`Search::rate`] tries the replies, kept for its room.
+    order: RefCell<Vec<usize>>,
     /// Tells this search's entries of [`RATINGS`] from the others': a reply
     /// names units by numbers that another search may give to others.
     salt: u64,
@@ -483,8 +487,15 @@ impl Search {
             prey: Vec::new(),
             killer: Cell::new(0),
             values: RefCell::default(),
+            order: RefCell::default(),
             salt: 0,
         }
+    }
+
+    /// [`Search::spent`], for the loops over the tries: the clock is read once every
+    /// 8 of them (E227).
+    fn spent_soon(&self) -> bool {
+        self.evals >= self.limit.max_evals || self.evals.is_multiple_of(8) && self.spent()
     }
 
     /// Whether the climbs must stop.
@@ -529,7 +540,6 @@ impl Search {
         }
         let credit = self.credit(end);
         if memory.is_empty() {
-            net::follow(usize::MAX);
             let bound = bound.saturating_sub(credit);
             let (value, _) = net::score_between(&after_turn(end), self.me, bound, i64::MAX);
             return value.saturating_add(credit);
@@ -537,12 +547,14 @@ impl Search {
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
         let mut turn = None;
-        let plan = self.salt ^ net::mark(&eval_words(end, self.me));
+        let plan = self.salt ^ net::mark_of(end, self.me);
         let mut values = self.values.borrow_mut();
         values.clear();
         values.resize(memory.len(), i64::MIN);
         let first = self.killer.get().min(memory.len() - 1);
-        let mut order: Vec<usize> = (0..memory.len()).collect();
+        let mut order = self.order.borrow_mut();
+        order.clear();
+        order.extend(0..memory.len());
         order[..=first].rotate_right(1);
         let mut changed = None;
         for at in 0..order.len() {
@@ -568,7 +580,6 @@ impl Search {
                 whole || net::settles(value, bound, worst, end.game_turn())
             });
             let (value, _) = known.unwrap_or_else(|| {
-                net::follow(index);
                 let turn = turn.get_or_insert_with(|| after_turn(end));
                 let after = then_reply(turn, &reply.commands);
                 let score = net::score_between(&after, self.me, bound, worst);
@@ -657,7 +668,7 @@ impl Search {
             {
                 break;
             }
-            if self.spent() {
+            if self.spent_soon() {
                 return (best, false);
             }
             done[index] = true;
@@ -823,7 +834,7 @@ impl Search {
                 let gain = |action: &Action| self.hints.get(&key(action.commands())).copied();
                 actions.sort_by_key(|action| std::cmp::Reverse(gain(action).unwrap_or(0)));
                 for action in &actions {
-                    if self.spent() {
+                    if self.spent_soon() {
                         break;
                     }
                     let mut end = node.end.clone();
@@ -831,7 +842,7 @@ impl Search {
                         continue;
                     }
                     // The same actions in another order.
-                    let mark = net::mark(&eval_words(&end, self.me));
+                    let mark = net::mark_of(&end, self.me);
                     if next.iter().any(|other| other.mark == mark) {
                         continue;
                     }
@@ -928,13 +939,22 @@ impl Search {
     /// searched from the worst of `memory` for this plan.
     fn answers(&self, end: &State, memory: &[Reply]) -> Vec<Reply> {
         let turn = after_turn(end);
-        let known = memory
-            .iter()
-            .min_by_key(|reply| self.value(&then_reply(&turn, &reply.commands)));
+        let known = self.worst_of(end, memory);
         self.replies(&turn, known.map(|reply| reply.commands.as_slice()))
             .into_iter()
             .map(|commands| self.reply(&turn, commands))
             .collect()
+    }
+
+    /// The one of `replies` that hurts the plan ending in `end` most: most of them
+    /// were rated for it already (E227).
+    fn worst_of<'a>(&self, end: &State, replies: &'a [Reply]) -> Option<&'a Reply> {
+        self.rate(end, replies, i64::MIN, None);
+        let values = self.values.borrow();
+        let by_value = replies.iter().zip(values.iter());
+        by_value
+            .min_by_key(|(_, value)| **value)
+            .map(|(reply, _)| reply)
     }
 
     /// The reply `commands` to the plan after which the opponent's turn is `turn`.
@@ -1002,8 +1022,8 @@ impl Search {
                 remember(&own, memory);
             } else {
                 let turn = after_turn(&plan.end);
-                let worst = (memory.iter().chain(&own))
-                    .min_by_key(|reply| self.value(&then_reply(&turn, &reply.commands)));
+                let all: Vec<Reply> = memory.iter().chain(&own).cloned().collect();
+                let worst = self.worst_of(&plan.end, &all);
                 let (hash, commands) =
                     worst.map_or((0, &[][..]), |reply| (reply.hash, &reply.commands[..]));
                 if plan.tried.0 != hash {
@@ -1179,18 +1199,20 @@ pub(crate) fn near_choice(
     near: i64,
     mut mean: impl FnMut(usize) -> i64,
 ) -> Option<usize> {
-    let mut chosen = (mean(index), index);
+    // The best plan's own mean is asked only when another is close.
+    let mut chosen = None;
     for (other, score) in scores.iter().enumerate() {
         let close = score.is_some_and(|score| score >= top.saturating_sub(near));
         if other == index || !close || !searched[other] {
             continue;
         }
+        let best = chosen.get_or_insert_with(|| (mean(index), index));
         let value = mean(other);
-        if value > chosen.0 {
-            chosen = (value, other);
+        if value > best.0 {
+            *best = (value, other);
         }
     }
-    (chosen.1 != index).then_some(chosen.1)
+    chosen.map(|(_, at)| at).filter(|&at| at != index)
 }
 
 impl Search {
@@ -1309,6 +1331,26 @@ impl Search {
         (best > score).then_some((plan, best))
     }
 
+    /// Makes a search of the short games from `state` begin with the best plan there
+    /// of all that those before it found, its own kept start among them (E227): the
+    /// positions of a round are close, and a plan good in one often is in another.
+    fn best_known(state: &State, limit: Limit, start: &mut Start, found: &[(State, Start)]) {
+        let me = state.to_act();
+        let mut search = Search::new(me, false, limit);
+        search.prey = prey(state, me);
+        search.salt = salt();
+        let mut top = i64::MIN;
+        let others = found.iter().map(|(_, start)| start.commands.clone());
+        for mut commands in std::iter::once(std::mem::take(&mut start.commands)).chain(others) {
+            let mut end = state.clone();
+            commands.retain(|&command| end.apply(command));
+            let score = search.rate(&end, &start.memory, top, None);
+            if score > top {
+                (top, start.commands) = (score, commands);
+            }
+        }
+    }
+
     /// E224: the plan to play among `plans`, `today` being the search's choice:
     /// from each of the best ([`compared`]), the opponent plays the turn that a
     /// search finds for it, then a search of ours says what that is worth. Each
@@ -1355,9 +1397,9 @@ impl Search {
         // The answer of a search from `state`, which starts from `known`, for one
         // part in `parts` of the time left.
         let search =
-            |state: &State, known: Option<&Reply>, found: &mut Vec<(State, Start)>, parts: u32| {
+            |state: &State, known: Option<&Reply>, found: &mut Vec<(State, Start)>, parts: f64| {
                 let now = Instant::now();
-                let share = hard.map(|hard| hard.saturating_duration_since(now) / parts);
+                let share = hard.map(|hard| hard.saturating_duration_since(now).div_f64(parts));
                 let limit = Limit {
                     soft: share.map(|share| now + share.mul_f64(0.6)),
                     hard: share.map(|share| now + share),
@@ -1370,6 +1412,9 @@ impl Search {
                 let mut start: Start = near.map(|(_, start)| start.clone()).unwrap_or_default();
                 if let Some(reply) = known {
                     start.commands.clone_from(&reply.commands);
+                }
+                if !found.is_empty() {
+                    Search::best_known(state, limit, &mut start, found);
                 }
                 let answer = think_in(state, limit, &mut start, None).commands;
                 found.push((state.clone(), start));
@@ -1427,7 +1472,10 @@ impl Search {
                 for (index, state, _) in &on {
                     // The opponent's starts from the worst reply found for the plan.
                     let known = plans[*index].worst().filter(|_| turn == 0 && round == 0);
-                    answers.push(search(state, known, found, left));
+                    // The first answer, from which the others start, takes longer.
+                    let first = turn == 0 && answers.is_empty() && left > 2;
+                    let parts = f64::from(left) / if first { PLAY_FIRST } else { 1.0 };
+                    answers.push(search(state, known, found, parts));
                     left -= 1;
                 }
                 // The worst reply known to each plan is tried in the other games too.
@@ -1470,7 +1518,7 @@ impl Search {
                 let old = (&plans[top], said[0]);
                 if let Some((plan, score)) = self.repaired(from, old, found, limit) {
                     let state = after_turn(&plan.end);
-                    let answer = search(&state, plan.worst(), found, 7);
+                    let answer = search(&state, plan.worst(), found, 7.0);
                     let (theirs, commands) = self.crossed(&state, answer, found, &[]);
                     let own = answered(&plan, score, found);
                     let after = then_reply(&state, &commands);
@@ -1481,14 +1529,27 @@ impl Search {
                     scores.push(Some(score));
                 }
             }
-            // The opponent answers again, now that our answers are known.
+            // The opponent answers again, now that our answers are known: in every
+            // game, or in none once half of the margin is gone, so that the plans
+            // are compared alike.
+            let late = hard.map(|hard| hard + margin / 2);
             let [theirs, ours] = &turns;
-            for (index, _, said) in &mut games {
-                let of = |turns: &[Turn]| turns.iter().position(|turn| turn.0 == *index);
-                if let (Some(at), Some(_)) = (of(theirs), of(ours)) {
-                    let (_, before, answer) = &theirs[at];
-                    said[1] = -self.crossed(before, answer.clone(), &found[0], ours).0;
+            let mut again = Vec::new();
+            for (index, _, said) in &games {
+                if late.is_some_and(|late| Instant::now() > late) {
+                    again.clear();
+                    break;
                 }
+                let of = |turns: &[Turn]| turns.iter().position(|turn| turn.0 == *index);
+                again.push(if let (Some(at), Some(_)) = (of(theirs), of(ours)) {
+                    let (_, before, answer) = &theirs[at];
+                    -self.crossed(before, answer.clone(), &found[0], ours).0
+                } else {
+                    said[1]
+                });
+            }
+            for ((_, _, said), again) in games.iter_mut().zip(again) {
+                said[1] = again;
             }
             if round == 0 {
                 let [_, ours] = found;
@@ -1591,7 +1652,7 @@ pub fn think_from(state: &State, limit: Limit, next: &mut Next) -> Thought {
 }
 
 /// [`think_from`] from `start`; `next` is none in the searches of its short games
-/// ([`Search::play_on`]), which play none themselves and mend no plan.
+/// ([`Search::play_on`]), which play none themselves.
 fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Next>) -> Thought {
     let play = next.is_some();
     let me = state.to_act();
@@ -1636,8 +1697,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         let beam = play && thought.climbs == BEAM.0;
         let mend = if beam {
             Some(search.beam(state, Vec::new(), None, &memory))
-        } else if play
-            && !attack
+        } else if !attack
             && thought.climbs >= MEND_EVERY
             && thought.climbs % MEND_EVERY == MEND_EVERY - 1
         {

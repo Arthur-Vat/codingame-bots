@@ -30,6 +30,7 @@ The opponents differ from one release to the next (a release's ranking games, th
 | ice-and-fire-v052 | 160 | 21% | 1920 | 1786 | 143 (8.0%) | 39 (2.2%) | 2 (0.1%) | its ranking games | v052 (its tag) |
 | ice-and-fire-v053 | 158 | 20% | 1881 | 1754 | 120 (6.8%) | 63 (3.6%) | 4 (0.2%) | its ranking games | v053 (its tag) |
 | ice-and-fire-v054 | 159 | 18% | 1856 | 1719 | 78 (4.5%) | 66 (3.8%) | 2 (0.1%) | 5f7530d | v054 (its tag) |
+| ice-and-fire-v055 | 171 | 19% | 1993 | 1858 | 103 (5.5%) | 76 (4.1%) | 4 (0.2%) | 037cf9ad | E227's first build, which searches as v055 |
 
 *Games* are those with a judged ply (a game that ends before the middle game has none). *Data* is the commit of the data branch read; *Judge* the release whose search judged the plies: these four rows by main's build at 6a22ae3, whose search is v026's (the bot's mode `surprise` came after the tag `ice-and-fire-v026`, and v023 to v025 were judged by v026's search in the note too); from v027 on, each release by the build of its own tag.
 
@@ -48,3 +49,5 @@ From v047 on a network gives the score, and a miss is counted from 50 points of 
 The rows of v051 and v052, added on 2026-12-26, read their ranking games against the league (submissions 42101256 and 42106222). The data branch holds v051's without the release's name, given in a copy; v052's were fetched into a copy. They read as the other releases with a network: HQ threats not foreseen 0.3% and 0.1%, large misses 7.2% and 8.0%. v053's row, of its ranking games (submission 42113696), reads the same: 0.2% and 6.8%; its foreseen large removals, 3.6%, are above v052's 2.2%.
 
 v054's row, added on 2026-12-27, reads its ranking games (submission 42119650; one game has no judged ply). Its large misses, 4.5%, are the fewest of the releases with a network (v053: 6.8%), and its foreseen large removals, 3.8%, the most (v053: 3.6%). v054's search is the first that asks for the opponent's whole turn once it is out of ideas, and it is its own judge: how much of the fall comes from a better forecast and how much from better play was not looked into.
+
+v055's row, added on 2026-12-30, reads its ranking games (submission 42128525). It is a little above v054's in all three: large misses 5.5% against 4.5%, foreseen large removals 4.1% against 3.8%, 4 HQ threats not foreseen against 2. With 171 games against 159, none of these gaps is clear of chance.

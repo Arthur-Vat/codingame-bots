@@ -64,6 +64,10 @@ scripts/annotate.sh run "1,000 random games" "$arena" match \
 echo "== Every other bundled bot against random"
 # Bots that search may lose a few games on time (ADR 0015).
 rate="$(sed -n 's/^MAX_TIMEOUT_RATE=//p' games/ice-and-fire/evaluation.env)"
+# They may answer until CodinGame's measured limit, as in every evaluation (ADR
+# 0048), not until its stated 50 ms: since E227 the plan bot takes up to 58 ms
+# on purpose (the owner, 2026-12-31). The timing bot's step keeps the 50 ms.
+extra="$(sed -n 's/^CG_EXTRA_MS=//p' games/ice-and-fire/evaluation.env)"
 # One bundle per bot folder: a glob on target/cg/bin/ice-and-fire-* would also
 # match a game whose id starts with ice-and-fire-.
 for dir in games/ice-and-fire/bots/*/; do
@@ -79,7 +83,8 @@ for dir in games/ice-and-fire/bots/*/; do
   # The rules-check bot exits on any disagreement with the referee.
   if ! out="$(CG_RULES_CHECK_STRICT=1 "$arena" match \
     --bot "$name=$bot" --bot "random=$bin/ice-and-fire-random" \
-    --pairs 100 --expect-no-faults --max-timeout-rate "$rate" 2>&1)"; then
+    --pairs 100 --expect-no-faults --max-timeout-rate "$rate" \
+    --time-tolerance-ms "$extra" 2>&1)"; then
     echo "$out"
     # Job logs are hard to read from outside GitHub; an annotation
     # carries the summary to the check run.

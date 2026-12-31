@@ -452,6 +452,12 @@ impl<const H: usize> Pass<H> {
         self.sums.iter().flat_map(move |sums| sums[side])
     }
 
+    /// The units of the first layer, then their twins.
+    pub(crate) fn clipped(&self) -> impl Iterator<Item = f32> + '_ {
+        let units = self.first.as_flattened().iter();
+        units.map(|sum| unit(*sum, self.squared))
+    }
+
     /// What the second layer reads from those units, then the numbers.
     pub(crate) fn inputs(&self, side: usize) -> impl Iterator<Item = f32> + '_ {
         let units = self.first[side].iter().map(|sum| unit(*sum, self.squared));

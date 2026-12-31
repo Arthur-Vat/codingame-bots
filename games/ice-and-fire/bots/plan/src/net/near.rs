@@ -11,6 +11,8 @@ use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 
 use weights::{HEAD, SCALES, UNITS, WEIGHTS};
 
+use super::cells::Change;
+
 /// The bitboards it reads.
 const PLANES: usize = 20;
 /// The numbers.
@@ -22,9 +24,10 @@ const ONE: f32 = 256.0;
 /// What the areas' sums are divided by for the second layer.
 const COARSE: f32 = 8.0;
 
-/// A cell's units.
+/// A cell's units, or their sums, aligned so that SSE2 adds them straight from
+/// memory.
 #[derive(Clone, Copy)]
-#[repr(align(16))]
+#[repr(align(64))]
 struct Row([i16; UNITS]);
 
 /// The weights, decoded.
@@ -47,45 +50,42 @@ pub struct Near {
 /// The sums of a position seen before.
 #[derive(Clone)]
 pub struct Seen {
-    planes: [Bits; PLANES],
-    areas: [Bits; AREAS],
-    kinds: [u8; CELLS],
+    valid: Bits,
+    /// The place in the sums of each cell's land.
+    areas: [u8; CELLS],
     units: Vec<Row>,
     /// The map's cells around each, itself too, with their places in the kernel.
     around: Vec<Vec<(u8, u8)>>,
-    sums: [[i16; UNITS]; AREAS],
+    /// The areas', then that of the cells of none.
+    sums: [Row; AREAS + 1],
 }
 
 impl Seen {
     pub const NONE: Seen = Seen {
-        planes: [Bits::EMPTY; PLANES],
-        areas: [Bits::EMPTY; AREAS],
-        kinds: [0; CELLS],
+        valid: Bits::EMPTY,
+        areas: [AREAS as u8; CELLS],
         units: Vec::new(),
         around: Vec::new(),
-        sums: [[0; UNITS]; AREAS],
+        sums: [Row([0; UNITS]); AREAS + 1],
     };
 }
 
-/// The bitboards that do not change in a game.
+/// The bitboards that do not change in a game: the map, the mine spots and
+/// either HQ. The others are, in turn for each side, the land, its active part,
+/// the units of each level, the towers, the mines, and what each can take.
 const FIXED: [usize; 4] = [0, 1, 18, 19];
 
-/// What each bitboard adds to the kind of its cells, of 120: the land, with
-/// the occupant, and what each side can take; nothing for those that do not
-/// change.
-const KIND: [u8; PLANES] = [
-    0, 0, 6, 18, 6, 6, 1, 2, 3, 1, 2, 3, 4, 4, 5, 5, 30, 60, 0, 0,
-];
-
-/// The bitboards that a cell of this kind is on.
+/// The bitboards that a cell of this kind is on: the first digits of the
+/// networks' ([`super::cells::digits`]), what each side can take, the land and the
+/// occupant.
 fn on(kind: usize) -> Vec<usize> {
-    let (reach, land, occupant) = (kind / 30, kind / 6 % 5, kind % 6);
+    let (reach, land, occupant) = (kind / 64, kind / 8 % 8, kind % 8);
     let mut planes = match land {
-        0 => vec![],
         1 => vec![2],
         2 => vec![2, 4],
         3 => vec![3],
-        _ => vec![3, 5],
+        4 => vec![3, 5],
+        _ => vec![],
     };
     if occupant > 0 && land > 0 {
         let theirs = usize::from(land > 2);
@@ -100,14 +100,16 @@ fn on(kind: usize) -> Vec<usize> {
     planes
 }
 
+/// The place in the sums of the land of a cell of this kind.
+const AREA: [u8; 8] = [2, 3, 0, 3, 1, 3, 3, 3];
+
 /// A cell's units as the areas sum them, in steps of [`COARSE`].
 #[inline(always)]
-fn coarse(units: &Row) -> [i16; UNITS] {
-    let mut out = [0; UNITS];
-    for (out, unit) in out.iter_mut().zip(&units.0) {
-        *out = ((*unit).max(0) + 4) >> 3;
+fn coarse(mut units: Row) -> Row {
+    for unit in &mut units.0 {
+        *unit = ((*unit).max(0) + 4) >> 3;
     }
-    out
+    units
 }
 
 /// The sum of the products.
@@ -117,37 +119,6 @@ fn dot(a: &[i16; UNITS], b: &[i16; UNITS]) -> i32 {
         .zip(b)
         .map(|(a, b)| i32::from(*a) * i32::from(*b))
         .sum()
-}
-
-/// The bitboards, x being the side to act, from the cells each can take.
-fn planes(state: &State, [rx, ry]: [Bits; 2]) -> [Bits; PLANES] {
-    let x = state.to_act();
-    let y = 1 - x;
-    let (ox, oy) = (state.owned(x), state.owned(y));
-    let level = |set: Bits, level: u8| set & state.units_of_level(level);
-    let (towers, mines) = (state.towers(), state.mines());
-    [
-        state.map().valid,
-        state.map().spots,
-        ox,
-        oy,
-        state.active(x),
-        state.active(y),
-        level(ox, 1),
-        level(ox, 2),
-        level(ox, 3),
-        level(oy, 1),
-        level(oy, 2),
-        level(oy, 3),
-        towers & ox,
-        towers & oy,
-        mines & ox,
-        mines & oy,
-        rx,
-        ry,
-        Bits::cell(HQ[x]),
-        Bits::cell(HQ[y]),
-    ]
 }
 
 impl Near {
@@ -180,7 +151,7 @@ impl Near {
             }))
         };
         Near {
-            kinds: (0..120)
+            kinds: (0..256)
                 .map(|kind| {
                     let planes = on(kind);
                     let of = |weights: &[f32], at| planes.iter().map(|p| weights[9 * p + at]).sum();
@@ -227,22 +198,24 @@ impl Near {
         }
     }
 
-    /// The correction, in the unit of the networks' outputs. `numbers` are
+    /// The correction, in the unit of the networks' outputs, once `changes` made
+    /// `seen` the cells of `state`. `numbers` are
     /// those of the wide network ([`super::globals`]).
     pub fn output(
         &self,
         seen: &mut Seen,
         state: &State,
-        reaches: [Bits; 2],
+        changes: &[Change],
         numbers: &[i64; super::GLOBALS],
     ) -> f32 {
         let me = state.to_act();
-        let new = planes(state, reaches);
-        let valid = new[0];
+        let map = state.map();
+        let valid = map.valid;
         // Seat 1 sees the map from the other corner.
         let turned = if me == 1 { CELLS - 1 } else { 0 };
-        if seen.planes[0] != valid {
+        if seen.valid != valid {
             *seen = Seen::NONE;
+            seen.valid = valid;
             seen.units = (0..CELLS)
                 .map(|cell| self.empty[turned.abs_diff(cell)])
                 .collect();
@@ -263,8 +236,9 @@ impl Near {
                         .collect()
                 })
                 .collect();
-            for (plane, rows) in FIXED.iter().zip(&self.fixed) {
-                for cell in new[*plane].iter() {
+            let fixed = [valid, map.spots, Bits::cell(HQ[me]), Bits::cell(HQ[1 - me])];
+            for (cells, rows) in fixed.iter().zip(&self.fixed) {
+                for cell in cells.iter() {
                     for &(to, k) in &seen.around[cell] {
                         let units = &mut seen.units[usize::from(to)].0;
                         for (unit, weight) in units.iter_mut().zip(&rows[usize::from(k)].0) {
@@ -274,63 +248,43 @@ impl Near {
                 }
             }
         }
-        let areas = [new[4], new[5], valid.and_not(new[2] | new[3])];
-        let mut changed = Bits::EMPTY;
-        let mut kinds = seen.kinds;
-        for ((old, new), adds) in seen.planes.iter().zip(&new).zip(KIND) {
-            let (gone, come) = (old.and_not(*new), new.and_not(*old));
-            changed = changed | gone | come;
-            for cell in gone.iter() {
-                kinds[cell] = kinds[cell].wrapping_sub(adds);
-            }
-            for cell in come.iter() {
-                kinds[cell] = kinds[cell].wrapping_add(adds);
-            }
-        }
-        let touched = changed;
-        let rows = touched | touched.shift_up() | touched.shift_down();
+        // Those of whose kind this reads what changed.
+        let read = |(_, [old, new], _): &&Change| (old ^ new) % 256 != 0;
+        let changes = || changes.iter().filter(read);
+        let changed = changes().fold(Bits::EMPTY, |all, (cell, ..)| all | Bits::cell(*cell));
+        let rows = changed | changed.shift_up() | changed.shift_down();
         let touched = (rows | rows.shift_left() | rows.shift_right()) & valid;
-        for (area, sums) in seen.areas.iter().zip(&mut seen.sums) {
-            for cell in (*area & touched).iter() {
-                let units = coarse(&seen.units[cell]);
-                for (sum, unit) in sums.iter_mut().zip(&units) {
-                    *sum = sum.wrapping_sub(*unit);
-                }
+        for cell in touched.iter() {
+            let units = coarse(seen.units[cell]);
+            let sums = &mut seen.sums[usize::from(seen.areas[cell])];
+            for (sum, unit) in sums.0.iter_mut().zip(&units.0) {
+                *sum = sum.wrapping_sub(*unit);
             }
         }
-        for cell in changed.iter() {
-            let (old, kind) = (seen.kinds[cell], kinds[cell]);
-            let (gone, come) = (
-                &self.kinds[usize::from(old)],
-                &self.kinds[usize::from(kind)],
-            );
-            if old == kind {
-                continue;
-            }
+        for &(cell, kinds, _) in changes() {
+            let [old, new] = kinds.map(|kind| usize::from(kind % 256));
+            seen.areas[cell] = AREA[new / 8 % 8];
+            let (gone, come) = (&self.kinds[old], &self.kinds[new]);
             for &(to, k) in &seen.around[cell] {
-                let (gone, come) = (&gone[usize::from(k)].0, &come[usize::from(k)].0);
-                let row = &mut seen.units[usize::from(to)].0;
-                let mut units = *row;
-                for ((unit, gone), come) in units.iter_mut().zip(gone).zip(come) {
+                let (gone, come) = (gone[usize::from(k)], come[usize::from(k)]);
+                let units = &mut seen.units[usize::from(to)].0;
+                for ((unit, gone), come) in units.iter_mut().zip(&gone.0).zip(&come.0) {
                     *unit = unit.wrapping_sub(*gone).wrapping_add(*come);
                 }
-                *row = units;
             }
         }
-        for (area, sums) in areas.iter().zip(&mut seen.sums) {
-            for cell in (*area & touched).iter() {
-                let units = coarse(&seen.units[cell]);
-                for (sum, unit) in sums.iter_mut().zip(&units) {
-                    *sum = sum.wrapping_add(*unit);
-                }
+        for cell in touched.iter() {
+            let units = coarse(seen.units[cell]);
+            let sums = &mut seen.sums[usize::from(seen.areas[cell])];
+            for (sum, unit) in sums.0.iter_mut().zip(&units.0) {
+                *sum = sum.wrapping_add(*unit);
             }
         }
-        (seen.planes, seen.areas, seen.kinds) = (new, areas, kinds);
         let mut units = self.base;
         for (unit, (weights, step)) in units.iter_mut().zip(&self.head) {
             let mut total = 0i32;
             for (sums, weights) in seen.sums.iter().zip(weights) {
-                total += dot(sums, weights);
+                total += dot(&sums.0, weights);
             }
             *unit += total as f32 * step;
         }
@@ -361,3 +315,6 @@ impl Near {
         (output + more) * scale
     }
 }
+
+#[cfg(test)]
+mod tests;

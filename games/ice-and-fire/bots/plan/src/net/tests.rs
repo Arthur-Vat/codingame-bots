@@ -7,9 +7,7 @@ use crate::tests::position;
 
 /// Forgets the positions seen, so that the next sums are made from nothing.
 fn forget() {
-    LASTS.with(|lasts| {
-        lasts.borrow_mut().fill(Lasts::NONE);
-    });
+    RINGS.with(|rings| *rings.borrow_mut() = [Rings::new(), Rings::new()]);
     SCORES.with(|scores| scores.borrow_mut().clear());
 }
 
@@ -29,11 +27,20 @@ fn board() -> State {
     position(rows, [25, 12], &[(0, 1, 1, 4, 1), (1, 2, 2, 7, 10)])
 }
 
-/// The largest weight of a cell, once the network's last layer is seen to
-/// hold something.
+/// The largest weight of a cell or of the second layer, once the network's last
+/// layer is seen to hold something and no sum of the second to need over 32 bits.
 fn largest<const H: usize, const V: usize, const D: usize>(net: &Net<H, V, D>) -> u16 {
     assert!(net.out.iter().any(|w| *w != 0.0));
-    let weights = net.cells.iter().flat_map(|row| &row.0);
+    for rows in net.dense.iter().flatten() {
+        // A unit's value is at most 128, and so is what parts it from its twin's.
+        let most = rows.iter().zip([256, 128]);
+        let most =
+            most.map(|(row, most)| row.iter().map(|w| i64::from(w.abs()) * most).sum::<i64>());
+        assert!(most.sum::<i64>() * (V as i64) < i64::from(i32::MAX));
+    }
+    let dense = net.dense.iter().flatten().flatten().flatten();
+    let cells = net.cells.iter().flat_map(|row| row.0.as_flattened());
+    let weights = cells.flat_map(|half| &half.0).chain(dense);
     weights.map(|w| w.unsigned_abs()).max().unwrap()
 }
 
@@ -41,17 +48,72 @@ fn largest<const H: usize, const V: usize, const D: usize>(net: &Net<H, V, D>) -
 fn the_weights_are_read_to_the_last_byte() {
     let mut reader = packed();
     let wide: Net<WIDE, { VIEWS[0] }, { KEPT[0] }> = Net::new(&mut reader);
-    let nets: [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS] =
-        std::array::from_fn(|_| Net::new(&mut reader));
+    let small: Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }> = Net::new(&mut reader);
     assert_eq!(reader.digits.next(), None);
     // No weight of a cell is at the end of its range: none was cut there.
-    for largest in nets.iter().map(largest).chain([largest(&wide)]) {
+    for largest in [largest(&wide), largest(&small)] {
         assert!(largest < i16::MAX as u16 / 2, "{largest}");
     }
 }
 
+/// The cells of `state` that are not as in `cells`, which become its cells, and
+/// whether the map is another one.
+pub(super) fn changes(cells: &mut Cells, state: &State, reaches: [Bits; 2]) -> (Vec<Change>, bool) {
+    let (digits, mut changes) = (cells::digits(state, reaches), Vec::new());
+    let other =
+        NET.with(|nets| cells.follow((state, &digits), (nets, &mut Rows::new()), &mut changes));
+    (changes, other)
+}
+
+/// The bitboards that the networks read, by what they read of each cell.
+fn planes(state: &State, reaches: [Bits; 2]) -> [Bits; PLANES] {
+    let mut planes = [Bits::EMPTY; PLANES];
+    for (cell, [_, kind], _) in changes(&mut Cells::NONE.clone(), state, reaches).0 {
+        for plane in cells::on(kind) {
+            assert!(!planes[plane].test(cell));
+            planes[plane].set(cell);
+        }
+    }
+    planes
+}
+
+/// What a network says of the positions of `states`, each told by its margins and
+/// reaches, from what it kept of the one before or, when `fresh`, from nothing.
+fn outputs<const H: usize, const V: usize, const D: usize>(
+    net: &Net<H, V, D>,
+    states: &[(State, [i64; 2], [Bits; 2])],
+    fresh: bool,
+) -> Vec<f32> {
+    // One for each side to act.
+    let mut lasts = [(Cells::NONE, Last::NONE), (Cells::NONE, Last::NONE)];
+    let mut output = |(state, margins, reaches): &(State, [i64; 2], [Bits; 2])| {
+        let me = state.to_act();
+        if fresh {
+            lasts[me] = (Cells::NONE, Last::NONE);
+        }
+        let (cells, last) = &mut lasts[me];
+        let (mut changes, other) = changes(cells, state, *reaches);
+        if other {
+            *last = Last::NONE;
+        }
+        // The rows of this network, made for each change.
+        let mut rows = Vec::new();
+        for (cell, kinds, places) in &mut changes {
+            let cell = if me == 1 { CELLS - 1 - *cell } else { *cell };
+            for (kind, place) in kinds.iter().zip(places) {
+                *place = rows.len() as u32;
+                rows.push(net.row(cell, *kind));
+            }
+        }
+        let numbers = globals(state, *margins, *reaches);
+        let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
+        net.output(last, (&rows, &changes), &numbers, at)
+    };
+    states.iter().map(&mut output).collect()
+}
+
 /// The positions of four games of the greedy turns, some commands left out.
-fn games() -> Vec<State> {
+pub(super) fn games() -> Vec<State> {
     let mut rng = Rng::new(218);
     let mut states = Vec::new();
     for seed in 0..4 {
@@ -79,17 +141,13 @@ fn a_score_does_not_depend_on_the_positions_seen_before() {
     let states = games();
     assert!(states.len() > 30);
     forget();
-    // In the order of the game, in one place then in several.
-    let follow_all = |places: usize| -> Vec<i64> {
-        let all = states.iter().enumerate();
-        all.map(|(i, state)| {
-            follow(i % places);
-            points(state)
-        })
-        .collect()
-    };
-    let one = follow_all(1);
-    let several = follow_all(20);
+    // In the order of the games, then each far from the one before.
+    let one: Vec<i64> = states.iter().map(points).collect();
+    let far = |i: usize| i * 37 % states.len();
+    let mut mixed = vec![0; states.len()];
+    for i in 0..states.len() {
+        mixed[far(i)] = points(&states[far(i)]);
+    }
     let fresh: Vec<i64> = states
         .iter()
         .map(|state| {
@@ -98,7 +156,7 @@ fn a_score_does_not_depend_on_the_positions_seen_before() {
         })
         .collect();
     assert_eq!(one, fresh);
-    assert_eq!(several, fresh);
+    assert_eq!(mixed, fresh);
 }
 
 #[test]
@@ -106,13 +164,13 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
     let mut largest = 0;
     for state in games() {
         points(&state);
-        LASTS.with(|lasts| {
-            let last = &lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()];
-            let others = last
-                .others
-                .iter()
-                .flat_map(|last| last.sums.as_flattened().as_flattened());
-            let sums = others.chain(last.wide.sums.as_flattened().as_flattened());
+        RINGS.with(|rings| {
+            let rings = &rings.borrow()[state.to_act()];
+            let small = rings.small.kept.iter().map(|(_, last)| &last.sums.0);
+            let small = small.flat_map(|sums| sums.as_flattened());
+            let wide = rings.wide.kept.iter().map(|(_, (last, _))| &last.sums.0);
+            let halves = small.flat_map(|half| &half.0);
+            let sums = halves.chain(wide.flat_map(|sums| sums.as_flattened()).flat_map(|h| &h.0));
             largest = largest.max(sums.map(|sum| sum.unsigned_abs()).max().unwrap());
         });
     }
@@ -145,8 +203,7 @@ fn a_score_out_of_its_bounds_may_be_one_networks() {
             alone += usize::from(value != whole);
             // Nothing was asked before: the margin of a first guess, which
             // follows the turn since E225, 20 points at every turn before.
-            let blank = [Bits::EMPTY; PLANES];
-            let (_, sure) = trust(&Lasts::NONE, &blank, 0, state.game_turn() as f32);
+            let (_, sure) = trust(0.0, 0.0, state.game_turn() as f32);
             assert!(sure >= 11);
             let (low, high) = (low.saturating_sub(sure), high.saturating_add(sure));
             assert!(value == whole || value <= low || value >= high);
@@ -156,26 +213,19 @@ fn a_score_out_of_its_bounds_may_be_one_networks() {
     assert!(alone > 100, "{alone}");
 }
 
-/// The margins of a guess, in points: without a gap kept, with one and the
-/// cells that changed hands since, and for a guess kept from other bounds.
+/// The margins of a guess, in points: without a gap kept, with one of a position
+/// so far, and for a guess kept from other bounds.
 #[test]
 fn a_guess_is_trusted_by_what_changed() {
-    let mut last = Lasts::NONE;
-    let changed = |cells: usize| {
-        let mut planes = [Bits::EMPTY; PLANES];
-        (Bits::ALL.iter().take(cells)).for_each(|cell| planes[1].set(cell));
-        planes
-    };
     // No gap: the turn alone.
-    assert_eq!(trust(&last, &changed(0), 0, 4.0), (0.0, 18));
-    assert_eq!(trust(&last, &changed(9), 0, 10.0), (0.0, 27));
-    assert_eq!(trust(&last, &changed(0), 0, 20.0), (0.0, 41));
-    // A gap: less of it, and a wider margin, the more cells changed.
-    last.gaps[0] = 0.1;
-    assert_eq!(trust(&last, &changed(0), 0, 20.0), (1.0, 5));
-    assert_eq!(trust(&last, &changed(10), 0, 20.0).0, 0.5);
-    assert_eq!(trust(&last, &changed(4), 0, 10.0).1, 15);
-    assert_eq!(trust(&last, &changed(25), 0, 20.0).1, 57);
+    assert_eq!(trust(0.0, 0.0, 4.0), (0.0, 18));
+    assert_eq!(trust(0.0, 9.0, 10.0), (0.0, 27));
+    assert_eq!(trust(0.0, 0.0, 20.0), (0.0, 41));
+    // A gap: less of it, and a wider margin, the more cells differ.
+    assert_eq!(trust(0.1, 0.0, 20.0), (1.0, 0));
+    assert_eq!(trust(0.1, 50.0, 20.0).0, 0.5);
+    assert_eq!(trust(0.1, 4.0, 10.0).1, 4);
+    assert_eq!(trust(0.1, 25.0, 20.0).1, 21);
     // Kept: the turn and a 32nd of the guess, at most 40.
     assert!(settles(320, i64::MIN, 300, 10) && !settles(318, i64::MIN, 300, 10));
     assert!(settles(-320, -300, i64::MAX, 10) && !settles(-318, -300, i64::MAX, 10));
@@ -244,13 +294,14 @@ fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
 #[cfg(feature = "analysis")]
 #[test]
 fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms() {
-    use crate::eval::whole::{cut_threat, eval_with, kill_threat, over};
-    use crate::eval::WEIGHTS;
+    use crate::eval::whole::{cut_threat, eval_with, kill_threat, killable_relief, over, stuck};
+    use crate::eval::{threat_points, WEIGHTS};
     // E222: the terms that earned nothing beside the networks. The weighted
     // ones: the towers, the standing threat, the debt, the shape, the idle
-    // units, the mines, and the two that were already off.
+    // units, the mines, and the two that were already off; since E227 the walls
+    // of towers too.
     let mut kept = WEIGHTS;
-    for dropped in [4, 6, 7, 8, 10, 12, 15, 16] {
+    for dropped in [4, 6, 7, 8, 10, 12, 13, 15, 16] {
         kept[dropped] = 0;
     }
     let mut compared = 0;
@@ -265,12 +316,20 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms()
             continue;
         }
         // Those without a weight: the level-1 units over the limit, and the
-        // threats of cuts and of kills.
+        // threats of cuts and of kills; since E227 the level-1 units with
+        // nothing to take, and in the threats the movers that can be taken first.
         let ours = reaches[1] & state.active(me);
         let theirs = reaches[0] & state.active(1 - me);
+        let movers = [me, 1 - me].map(|side| movers_from(&state, side, MARGIN_MOVER_LEVEL));
+        let relief = killable_relief(&state, me, &movers, &reaches);
+        let threats = |points: i64| points * WEIGHTS[11] / 100;
         let dropped = over(&state, 1 - me) - over(&state, me)
             + cut_threat(&state, me, ours, theirs)
-            + kill_threat(&state, me, ours, theirs);
+            + kill_threat(&state, me, ours, theirs)
+            + stuck(&state, 1 - me)
+            - stuck(&state, me)
+            + threats(threat_points(ours, theirs) + relief)
+            - threats(threat_points(ours, theirs));
         let share = eval_beside(&state, me, margins, reaches);
         assert_eq!(share, eval_with(&state, me, &kept) - dropped);
         compared += 1;
@@ -311,26 +370,50 @@ fn the_training_reads_what_the_network_reads() {
     assert!(blue > 10, "{blue}");
 }
 
-/// The second layer's sums, kept from position to position, are those that a
-/// network which saw nothing before finds: none of it is rounded away.
+/// The first layer's sums, kept from position to position, are those that a
+/// network which saw nothing before finds, and so is the output.
 #[test]
-fn the_second_layer_s_sums_are_exact() {
-    NET.with(|(net, _)| {
-        let mut lasts = [Last::NONE; 2];
-        let mut changes = [[(0, 0); PLANES * CELLS]; 2];
-        for state in games() {
-            let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
-            let me = state.to_act();
+fn the_sums_kept_are_those_of_a_first_look() {
+    let states: Vec<_> = (games().into_iter())
+        .map(|state| {
             let (margins, reaches) = margins_and_reaches(&state);
-            let planes = recoded(planes(&state, reaches));
-            let numbers = globals(&state, margins, reaches);
-            let seen = (&planes, &numbers);
-            let kept = net.output(&mut lasts[me], &mut changes, seen, (me, at));
-            let mut fresh = Last::NONE;
-            assert_eq!(net.output(&mut fresh, &mut changes, seen, (me, at)), kept);
-            assert_eq!(fresh.dense, lasts[me].dense);
-        }
+            (state, margins, reaches)
+        })
+        .collect();
+    NET.with(|(wide, small)| {
+        assert_eq!(outputs(wide, &states, false), outputs(wide, &states, true));
+        assert_eq!(
+            outputs(small, &states, false),
+            outputs(small, &states, true)
+        );
     });
+}
+
+/// A position goes on from the nearest of those kept, which stays.
+#[test]
+fn the_nearest_position_is_found() {
+    let mut ring = Ring::new(|| 0);
+    let states = games();
+    let digits = |state: &State| cells::digits(state, margins_and_reaches(state).1);
+    for (i, state) in states[..RING].iter().enumerate() {
+        ring.next();
+        let mut changes = Vec::new();
+        let digits = digits(state);
+        NET.with(|nets| {
+            let (cells, seen) = &mut ring.kept[i];
+            cells.follow((state, &digits), (nets, &mut Rows::new()), &mut changes);
+            *seen = i + 1;
+        });
+    }
+    for (i, state) in states[..RING].iter().enumerate() {
+        assert_eq!(ring.nearest(&digits(state)), (i, 0));
+    }
+    // The first is the oldest, whose place the copy takes.
+    assert_eq!(ring.copy(3).1, 4);
+    assert_eq!(
+        ring.kept.iter().map(|kept| kept.1).collect::<Vec<_>>(),
+        [4, 2, 3, 4, 5, 6]
+    );
 }
 
 /// The mean squares of the output of a random network of `units` units in the
@@ -338,7 +421,8 @@ fn the_second_layer_s_sums_are_exact() {
 /// differs by once `H` pairs are packed.
 #[cfg(feature = "analysis")]
 fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (f32, f32) {
-    use ice_and_fire_trainer::{net, net::Weights, pack, record::Record};
+    use ice_and_fire_trainer::record::{Known, Record};
+    use ice_and_fire_trainer::{net, net::Weights, pack};
     let states = games();
     let known: Vec<_> = states.iter().map(known::known).collect();
     let records: Vec<_> = states
@@ -354,25 +438,14 @@ fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (
     let random = Weights::random(units, seed, kind);
     let rounded = pack::write(&random, 0.0025, H, &records, &mut writer).unwrap();
     let net: Net<H, V, DENSE> = Net::new(&mut Reader::new(&writer.finish()));
-    // One for each side to act, as in `LASTS`.
-    let mut lasts = [Last::NONE; 2];
-    let mut changes = [[(0, 0); PLANES * CELLS]; 2];
+    let told_of = |(state, known): (&State, &Known)| (state.clone(), known.margins, known.reaches);
+    let seen: Vec<_> = states.iter().zip(&known).map(told_of).collect();
+    let outputs = outputs(&net, &seen, false);
     let (mut told, mut off, mut spread) = (0, 0.0, 0.0);
-    for ((state, known), record) in states.iter().zip(&known).zip(&records) {
+    for (record, output) in records.iter().zip(outputs) {
         if record.decided() {
             continue;
         }
-        let seen = (
-            &recoded(planes(state, known.reaches)),
-            &globals(state, known.margins, known.reaches),
-        );
-        let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
-        let output = net.output(
-            &mut lasts[state.to_act()],
-            &mut changes,
-            seen,
-            (state.to_act(), at),
-        );
         let expected = rounded.output(record);
         off += (output - expected).powi(2);
         spread += expected.powi(2);

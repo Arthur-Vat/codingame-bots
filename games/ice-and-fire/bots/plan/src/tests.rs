@@ -341,8 +341,9 @@ fn takes_a_cheap_gain_the_hill_climb_must_find() {
 #[test]
 fn the_limit_of_a_turn_follows_the_time_scale() {
     let scale = cg_core::time::time_scale().min(100.0);
-    // 800 ms on the first turn, 45 ms on the others (40 before E055).
-    for (turn, ms) in [(1, 0.800), (2, 0.045), (30, 0.045)] {
+    // 800 ms on the first turn, 58 ms on the others (45 before E227, 40 before
+    // E055).
+    for (turn, ms) in [(1, 0.800), (2, 0.058), (30, 0.058)] {
         let start = Instant::now();
         let limit = crate::limit(start, turn);
         let (soft, hard) = (limit.soft.unwrap(), limit.hard.unwrap());
@@ -974,11 +975,12 @@ fn the_search_plays_from_the_first_turn() {
     }
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_tower_counts_wall_for_each_frontier_cell_it_guards() {
     // E068: the wall term counts WALL for each active cell of a side next
     // to an enemy cell that is one of its active towers or next to one.
-    use crate::eval::frontier;
+    use crate::eval::whole::frontier;
     let mut checked = 0;
     for state in many_positions() {
         if state.outcome().is_some() {
@@ -1329,6 +1331,7 @@ fn the_bitwise_weakness_is_the_depth_first_one() {
     assert!(checked > 1000, "{checked}");
 }
 
+#[cfg(feature = "analysis")]
 /// [`position`] on [`CORRIDOR`]-like rows with towers: `towers` are lines
 /// `owner 2 x y` of the buildings, after the two HQs.
 fn position_with_towers(
@@ -1353,9 +1356,10 @@ fn position_with_towers(
     State::read("0\n", &text, League::Bronze, 10).expect("a valid position")
 }
 
+#[cfg(feature = "analysis")]
 #[test]
 fn a_unit_with_nothing_to_take_nearby_pays_for_standing_still() {
-    use crate::eval::stuck_with;
+    use crate::eval::whole::stuck_with;
     // E121: step 1, from game turn 9, up to 3 steps.
     let on = (1, 9, 3);
     // (11, 10) is free: a unit on (11, 9) is next to it and pays nothing; one
