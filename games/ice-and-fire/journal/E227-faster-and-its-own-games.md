@@ -290,3 +290,35 @@ So these look like stalls of the machine, which strike either bot. The judgement
 - **The formula still tells what the networks do not:** half of it after turn 8 costs 9 points. Its nine terms were last weighed for v052, so study 4459 weighs each again, apart up to turn 8 and after.
 
 **Corrections beside the newest networks** (run 52889097171, three trainings beside n01 and s6b, on every generation of games): the loss on their own positions kept aside goes from 0.4539 to 0.4480, 0.4470 to 0.4394 and 0.4525 to 0.4470. Not played: they were made for n01, which loses, and those made beside tau2 play as the bot's own.
+
+## The search's constants are at their best
+
+**Studies 4457 and 4458** (runs 52895556028 and 52897565927, commit 2ea5d567, 143,296 games), 28 settings drawn at once, each at the bot's value half the time. Elo over the bot's value, ± 3.1 (± 2.6 with an asterisk):
+
+| Constant (the bot's value) | Tried | In the turn's search | In the short games |
+|---|---|---|---|
+| **Climbs of the opponent's a plan (2)** | 1, 3 | **-29.1**, -1.4 | **-38.4**, -4.9 |
+| Cuts among its replies (2) | 1, 3; 0, 4 in the short games | +2.0, +1.0 | -2.6, +1.2 |
+| Cuts it is offered at its first step (8) | 4, 12; 3, 12 | -4.6, -0.8 | +0.6, -1.1 |
+| Cuts we are offered at our first step (14) | 8; 8, 4 | -1.9\* | -4.5, -4.4 |
+| Cuts offered at the other steps (4) | 2, 6 | -1.9, -0.2 | 0.0, -1.8 |
+| Margin of a plan left without replies of its own (15) | 8, 25; 5, 30 | -3.9, -2.2 | +1.2, **+3.5** |
+| Margin of the replies left out (30) | 18, 50; 15, 60 | 0.0, +0.4 | -3.3, -1.9 |
+| Partial plans that a beam keeps (2) | 1, 3 | **-8.6**, -0.8 | -0.2, +1.3 |
+| Margin of a near tie (12) | 6, 20; 0, 20 | -3.2, -0.2 | -2.0, -1.7 |
+
+| Constant (the bot's value) | Tried | Elo |
+|---|---|---|
+| Turn after which weak kinds of first action wait (6) | 3, never | **+3.5**, -5.7 |
+| Gain below which our actions leave the last pass (none) | -60, -30 | **-6.0, -13.7** |
+| The same for the opponent's (-40) | -20, -80 | +1.6, +0.5 |
+| Points lost at which the climbs start over (3) | 1, 6 | +2.7, +3.0 |
+| One climb in so many attacks the best plan (8) | 5, 12 | -0.7, -0.6 |
+| Steps of an attack (3) | 2, 5 | +0.4, +1.0 |
+| Climb that is a beam (third) | second, seventh | -1.4, -1.2 |
+| One climb in so many is a mend (2) | 3 | **-7.2\*** |
+| Where the climbs of a short game's search stop (75%) | 60%, 90% | -1.8, -2.1 |
+| Time to mend the best plan in the short games (10%) | 5%, 16% | +1.4, -0.5 |
+
+- **No constant holds anything large.** Of 54 values two are above 3 points with their interval above 0, +3.5 ± 3.1 each, and chance alone would give one or so. They play again before they enter the bot.
+- **What the search cannot do without:** two climbs of the opponent's for each plan, in the short games above all; every one of our actions in a climb's last pass; mends every second climb; beams of two.
