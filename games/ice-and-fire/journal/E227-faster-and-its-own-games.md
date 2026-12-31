@@ -96,8 +96,8 @@ Run 52857836593 (branch `claude/ice-and-fire-e227-study`, seed 4451): 82,543 gam
 | Up to 12 plans while the time left gives each search 2.2 ms | no, yes | -0.5 ± 3.3 |
 | The formula after turn 8 without the relief, the stuck units and the walls | no, yes | +3.0 ± 3.4 |
 | Time of the first search of a round, % of an even share | 100, 250 | -0.3 ± 3.4 |
-| Large network rounded to finer steps than 0.003 | bot's, two finer | -1.3, -2.6 (± 4.1) |
-| Small network rounded to finer steps than 0.002 | bot's, two finer | +2.5, +1.1 (± 4.8) |
+| Large network rounded to finer steps than 0.001 | bot's, two finer | -1.3, -2.6 (± 4.1) |
+| Small network rounded to finer steps than 0.0015 | bot's, two finer | +2.5, +1.1 (± 4.8) |
 | The small network trained on, for 40,000 steps | bot's, g5z | **-10.3 ± 4.8** |
 | The correction trained again on v055's games, beside the bot's networks (run 52835692867) | bot's, two trainings | **-6.5, -14.2** (± 4.1) |
 
@@ -151,3 +151,23 @@ This is a known trap of learning from one's own play: the remedy is to keep the 
 - **The three terms leave the bot** (movers that can be taken first, level-1 units with nothing to take, tower walls): they earned nothing in any turn, and the file is 1,027 characters shorter (94,715).
 
 **Next:** searches of the short games that start from what their neighbours found: gains of the actions kept from one to the next, the best of all the answers known as the start, and mends of their best plan (study at commit ceb434f).
+
+## Networks of every generation
+
+Run 52866787764 (`trainer/batches/e227-mix.txt`, branch `claude/ice-and-fire-e227-mix`): 40,000 steps from the bot's networks on the six runs of games, 47 to 49 million positions each. **m01** is the mean of the two large ones, one third of the games each; **o3** learnt the three oldest runs alone; **s6** is the small one. Loss of the result, on games that none of them learnt from, but for two parts of an old run that m01 and o3 may have read in part:
+
+| Network | Games of the retrained networks (71,672 positions, run 52871087443) | An old run (50,998, run 51918889224) | Close positions in the right order: new, old |
+|---|---|---|---|
+| tau2, the bot's large one | 0.4607 | 0.4274 | 82.6%, 84.7% |
+| g01, v055's games and the run before | **0.4564** | 0.4268 | 82.6%, 84.6% |
+| **m01** | **0.4569** | **0.4252** | 82.6%, 84.9% |
+| o3 | 0.4590 | 0.4259 | 82.6%, 84.8% |
+| o2, the bot's small one | 0.4656 | 0.4330 | 82.1%, 84.5% |
+| s6 | 0.4638 | 0.4329 | 82.1%, 84.5% |
+
+- **m01 gains on both sides,** where g01 gained on the new games alone. Aside, on the mix of all runs, the large ones reach 0.4582 and 0.4584, with a calibration error of 0.5% and the entropy of their own guesses at 0.439 for a loss of 0.437 to 0.440: they are as sure as they should be.
+- **The size of the network is the limit, not the steps:** the noise is 90% of a step's gradient at the end, and the mean of two trainings takes 0.0002 off.
+
+**Next:**
+- *In games* (run 52877419240, seed 4453): m01, o3 and s6 in the places of the bot's, with four settings of the short games' searches.
+- *Trained on:* the four networks go on for 40,000 steps with the retrained networks' own games added (run 52877337639, `trainer/batches/e227-mix2.txt`).
