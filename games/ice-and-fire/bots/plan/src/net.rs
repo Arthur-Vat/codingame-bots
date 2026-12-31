@@ -734,7 +734,7 @@ fn points(
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
     let points = |output: f32| (output * POINTS) as i64;
     let ask = |rings: &mut Rings, (rows, changes): &mut (Rows, Vec<Change>), all: &Nets| {
-        let (wide, small) = all;
+        let (_, small) = all;
         let (from, _) = rings.small.nearest(&digits);
         let (cells, last) = rings.small.copy(from);
         if cells.follow((state, &digits), (all, rows), changes) {
@@ -750,11 +750,9 @@ fn points(
         }
         let numbers = globals(state, margins, reaches);
         // The other networks read the same cells.
-        let (known, (last, gap)) = rings.wide.copy(from);
-        if known.copy(cells, changes) {
-            *last = Last::NONE;
-        }
-        let sum = first + BESIDE * wide.output(last, (&rows.wide, changes), &numbers, at);
+        let (known, (_, gap)) = rings.wide.copy(from);
+        known.copy(cells, changes);
+        let sum = first * (1.0 + BESIDE);
         // The correction keeps too much of a position to copy it: it goes on from
         // the nearest itself, unless that is so far that it can serve others.
         let near = &mut rings.near;
