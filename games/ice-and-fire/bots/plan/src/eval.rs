@@ -426,7 +426,7 @@ pub(crate) fn eval_beside(
         .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
         .sum();
     shared
-        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5])
+        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) * crate::knob!("press") / 100
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],

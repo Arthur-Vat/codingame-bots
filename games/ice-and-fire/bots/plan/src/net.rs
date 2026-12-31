@@ -738,7 +738,8 @@ fn points(
         known.copy(None, cells, changes);
         let near = NEAR.with(|net| net.output(seen, state, changes, &numbers));
         let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
-        let mean = sum / (1.0 + BESIDE) + CORRECTS[phase.count()] * near;
+        let mean = sum / (1.0 + BESIDE)
+            + CORRECTS[phase.count()] * near * (crate::knob!("corrects") as f32 / 100.0);
         *gap = mean - first;
         (points(mean), true)
     };
@@ -813,10 +814,16 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
-    let share = HAND[usize::from(state.game_turn() > 8)];
+    let share = if state.game_turn() > 8 {
+        crate::knob!("hand_b")
+    } else {
+        crate::knob!("hand_a")
+    };
     let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
     if takes_hq_now(state, margins[0]) {
-        beside += WIN_NOW;
+        beside += crate::knob!("win_now");
+    } else if crate::knob!("threat") != 0 && known::threatens_hq(state, margins[1]) {
+        beside -= crate::knob!("threat");
     }
     let ours = |points: i64| {
         if me == seat {
