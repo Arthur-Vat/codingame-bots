@@ -206,3 +206,40 @@ The owner, 2026-12-31: "Instead of the handmade formula, is there a way to learn
 | The networks, the formula and the measures | 17.4% | 16.1% (+0.5 ± 0.35) |
 
 **Dropped:** no estimator does better than the formula, whose share is already the one that a fit gives. The best adds half a point of the differences late in the game and nothing early, for measures that cost time. The 8 units may want more turns than these; the linear ones do not suggest that there is much to find.
+
+## The settings again, without the price of a threat
+
+Every setting was tuned while the bot paid that price. Study 4476 (run 53037485514, commit 30e0ef99, 112,162 games, stopped at 33 parts of 55 since the rest would only sharpen what brings nothing) draws 27 of them on the bot without it. Elo over the bot's own value, ± 3.5, or ± 2.9 where one other value was tried:
+
+| Setting | Bot's | Others tried |
+|---|---|---|
+| **The formula's pressure term** (what a side lacks to reach the other's HQ) | 100% | **half +6.9**, one and a half -18.2 |
+| Price of a threat on our HQ, points | 0 | 20 -7.4, -20 -5.2 |
+| What taking the HQ now adds, points | 1,000 | 200 +1.4, 500,000 -0.6 |
+| The formula up to turn 8 | 80% | 50% -1.7, 110% -4.9 |
+| The formula after turn 8 | 25% | 12% -2.2, 40% -12.2 |
+| The correction | 100% | 60% -13.4, 150% -5.7 |
+| The short games' share of the turn | 32% | 24% -1.7, 40% -5.5 |
+| Plans compared | 5 | 4 -3.0, 7 -0.8; up to 8 when within 4 or 8 points, -0.7 and -0.7 |
+| Rounds | 2 | 1 -4.4, 3 -0.3 |
+| Weight of the last score | 30% | 0 -13.3, 60% -5.0 |
+| How far behind a plan leaves the games | 6% | 3% -0.4, 12% -1.4 |
+| The opponent's time in them, of ours | 100% | 135% +2.4 |
+| Share of the time left that mends the best plan | 10% | 20% +2.7 |
+| Replies too far to matter, points | 30 | 60 +1.0 |
+| Climbs of a reply, turn | 2 | 3 -3.5 |
+| Climbs of a reply, short games | 2 | 1 **-35.8**, 3 -0.9 |
+| Cuts of a reply | 2 | 3 -2.0 |
+| Replies remembered | 20 | 40 -3.4 |
+| Last gain under which a reply's last pass leaves an action out | -40 | -80 -2.8 |
+| Margin to leave a plan without replies, turn | 15 | 8 -5.8, 30 +0.5 |
+| The same, short games | 15 | 5 -1.4, 30 +1.9 |
+| Near ties | 12 | 0 -2.2, 24 -3.7 |
+| Fall that starts the climbs again | 3 | 8 -1.2 |
+| One climb in so many attacks | 8 | 4 -6.3 |
+| Turn after which the first actions rarely chosen are tried last | 6 | 3 +2.2 |
+
+- **The settings hold.** Only the pressure term moves, and it speaks of threats on the HQs as the price did: at 100% it was the best share while that price was paid (E227). A turn 12% longer gives +17.6 ± 2.9 in the same games.
+- **The more plans when they are close,** which study 4475 gave +5.4 for, bring nothing here: that was chance.
+
+Study 4477 (run 53045984887, commit b34dbeea, asked for 55 parts) tries the pressure at half and at nothing, before and after turn 8, each other term of the formula, and 16 settings of the search never studied since the price went.
