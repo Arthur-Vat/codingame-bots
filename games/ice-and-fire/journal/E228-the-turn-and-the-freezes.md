@@ -3,21 +3,22 @@ id: E228
 date: 2026-12-31
 pull_request: none
 parent: ice-and-fire-v056
-hypothesis: "A turn as long as the machine's freezes allow loses fewer games to time on CodinGame than 54 ms always, and searches longer in calm games."
-short: "Turns of 56 ms until the machine freezes, shorter ones after, beat `ice-and-fire-v056`"
-change: "An answer leaves at 56 ms while no freeze was seen in the game, 50 after one, 46 after more, for 54 always; a freeze that ends past 30 ms of a turn makes it answer at once."
+hypothesis: "A threat on the HQ of the side to act is not half a loss, as the bot scored it since v001, but worth what the networks say; and a turn as long as the machine's freezes allow loses fewer games to time on CodinGame than 54 ms always."
+short: "A threat on the HQ of the side to act no longer counted as half a loss, and turns of 56 ms until the machine freezes, beat `ice-and-fire-v056`"
+change: "The 500,000 points that a threat on the HQ of the side to act took from the score are gone. An answer leaves at 56 ms while no freeze was seen in the game, 50 after one, 46 after more, for 54 always; a freeze that ends past 30 ms of a turn makes it answer at once."
 release: none
 sprt: not run
 elo: none
 pairs: none
 full_time: none
-screening: "+2.0 [-2.7, +6.7] over 8,000 pairs at 57 ms (run 53009435463)"
+screening: "+73.2 [+66.3, +80.2] over 4,000 pairs (run 53026891475); before the threat, +2.0 [-2.7, +6.7] over 8,000 pairs at 57 ms (run 53009435463)"
 decision: pending
 cg_rank: not reported
 ---
 
 ## In short
 
+- **The price of a threat on our HQ, found by a question of the owner's:** since v001 a position where the opponent could take our HQ if we passed lost 500,000 points. Such positions are won in 33 to 38% of the games. Without that price: **+73.2 [+66.3, +80.2]** over v056 (run 53026891475).
 - **The owner's question,** 2026-12-31: "Could you try to optimize search time again to get closer to the limit? Reason about elo gain".
 - **A longer turn for every game would lose Elo.** Time brings 87 Elo a doubling, so 58 ms for 54 brings some +8; but it loses more games to freezes, and each 1% of games lost to time costs some 10 Elo to a bot that wins 83% of them.
 - **A turn that follows the freezes gains,** by the model below: some +4 in a calm hour, +8 in an average one, +20 in a bad one. Estimates, not measured: the arena's machines hardly freeze.
@@ -27,6 +28,53 @@ cg_rank: not reported
 ## The goal
 
 The owner, 2026-12-31: "The goal is still +80 elo from now on": +80 Elo over `ice-and-fire-v056` at the judgement (8,000 pairs, [ADR 0073](../../../docs/adr/0073-campaigns-judged-by-a-fixed-size-run.md)), several improvements stacked.
+
+## A threat on our HQ is not half a loss
+
+The search scores a position at the start of our turn, after the opponent's reply. Since v001, when the opponent could pay for a chain to our HQ if we passed, the score lost `WIN / 2`, 500,000 points. The owner asked on 2026-12-31, of a side under such a threat that won 17% of the time in self-play: "How is that possible? We should be able to detect it in 100% of the cases?" We do detect it; the price was wrong. It is our turn, and a tower, a unit or a cut often answers.
+
+**What such positions are worth.** In training games made on this session's machine:
+
+| Side to act | Positions | Won |
+|---|---|---|
+| Its HQ is threatened, old price | 1,682 (4.2%) | 37.9% ± 2.3 |
+| The same, games with a price of 60 points | 2,577 (3.9%) | 32.7% ± 1.8 |
+| It can take the other's HQ now | 188 and 345 | 95.2% ± 3.1, 96.8% ± 1.9 |
+| Neither | 102,355 | 51% |
+
+The networks had never learned the threatened ones, and yet foresee them best with nothing taken off: loss 0.362 at 0 points, 0.437 at 60, 1.44 at 300 (the 2,577 positions).
+
+**What the old price did,** from the code:
+
+- a plan that gains much but leaves a threat to answer came after any plan without one;
+- the opponent's reply feared most was a mere threat, rather than the cut that costs us most;
+- the short games took a threat for the end of the game.
+
+**Games.** Each side's price drawn at random, on this session's machine at 56 ms, Elo over the old price:
+
+| Points taken | First study, 3,362 games | Second, 4,005 games |
+|---|---|---|
+| 0 | | **+59 ± 24** |
+| 30 | | +39 ± 24 |
+| 60 | +44 ± 24 | +54 ± 25 |
+| 100 | | +41 ± 24 |
+| 150 | +19 ± 24 | |
+| 400 | 0 ± 24 | |
+
+Then on GitHub, over v056, 4,000 pairs each (run 53026891475), both with the turn of 56 ms and the networks' positions read in place:
+
+| Bot | Elo |
+|---|---|
+| **Nothing taken** (commit dba8c360) | **+73.2 [+66.3, +80.2]** |
+| 60 points (commit 73a9c5bd) | +53.9 [+47.1, +60.8] |
+
+**How it stayed for so long.** The fit of the formula's weights ([E116](E116-weight-fit.md)) left it out as a rule, and every later study of the terms took that list. [E218](E218-learned-evaluation.md) kept it beside the networks as a rule, and the trainer left such positions out, so that no measure of the networks could show it. [E185](E185-win-first.md) saw it overrule races that we win, and mended that case. [E223](E223-after-the-networks.md) saw good plans thrown out by "false alarms" at -500,000, and gave the search more time to find the defence. The 47 measures of misjudged positions (E226) left them out too.
+
+**What follows:**
+
+- the trainer now learns these positions from their results, and reports their loss apart;
+- every setting tuned beside the old price is tried again (study 4476);
+- the other rule, +1,000 when the HQ can be taken now, agrees with the results above.
 
 ## What time costs
 
@@ -119,3 +167,24 @@ Run 53016851072, 4,000 pairs each over v056, all with E228's turn of 56 ms:
 | The same with the learned gap and a margin 1.6 times as wide | +4.9 [-2.3, +12.0] |
 
 **No gain to see: the learned gap stays out** unless a study of its margins says otherwise.
+
+## Where a turn's time goes, by the position
+
+The owner, 2026-12-31: "could you optimize how the search is planned (between each step ours / opponent / and so on) based on the turn or the position?" Phases of the game had shown nothing (E227). Study 4475 (run 53019670315, commit 8f21a73a, 97,177 games, on the bot with the learned gap and the old price of a threat) draws rules by the position; Elo over none, ± 3 to 4.4:
+
+| Rule | Elo |
+|---|---|
+| The short games get 7% more of the turn when the replies hurt more than usual, or 7% less | -2.3, -1.5 |
+| The same when a side is well ahead | +0.4, +2.4 |
+| The same when there are many actions | +1.2, -3.5 |
+| The climbs end once the best plan has not risen for 30% or 45% of their time | **-9.1**, -2.9 |
+| They go on for 8% of the turn when it rose near their end | -0.7 |
+| One climb of the opponent's, for two, against a plan 1 or 6 points below the best | **-4.6**, -1.3 |
+| No short game for a plan 15 or 40 points below the best | **-11.9**, -1.7 |
+| **Up to 8 plans, for 5, when they are within 4 or 10 points of the best** | **+5.4**, +1.7 |
+| The opponent's searches in the short games get 135% or 74% of ours | +1.9, -1.4 |
+| More for them when the replies hurt more than usual, or less | +0.6, -0.1 |
+
+**The even plan stands.** Only the plans compared when they are close may be worth a second look, the best of some 20 values: chance could give it. A turn 12% longer gives +13.7 ± 3.1 in the same games.
+
+The margins of the learned gap, in the same study, bring nothing clear either (-0.2 to +4.5, ± 4.4): it stays out.
