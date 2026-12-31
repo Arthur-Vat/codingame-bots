@@ -206,7 +206,7 @@ Run 52866787764 (`trainer/batches/e227-mix.txt`, branch `claude/ice-and-fire-e22
 
 The second round takes 0.0001 to 0.0005 off everywhere, and calibration errors go from 1.2% (tau2) to 0.8%. The limit of networks of this size is near.
 
-*The corrections of every generation* (run 52868719671, 110 minutes, beside tau2 and o2): on their own positions kept aside, the loss goes from 0.4791 to 0.4625, 0.4656 to 0.4497 and 0.4602 to 0.4420. The last hour of three took 0.0005 off.
+*The corrections of every generation* (run 52868719671, 110 minutes, beside tau2 and o2): on their own positions kept aside, the loss goes from 0.4703 to 0.4625, 0.4567 to 0.4497, 0.4498 to 0.442 (up to turn 9: 0.4835 to 0.4791, 0.471 to 0.4656, 0.4646 to 0.4602). The last 50 minutes took 0.0004 to 0.0006 off.
 
 *Time used:* over 130 games of the bot against itself on the session's machine, the turn's clock when the search ends, of 45 ms with 4 kept aside:
 
