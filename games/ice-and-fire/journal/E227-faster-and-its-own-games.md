@@ -454,7 +454,7 @@ with 32 or 48 channels and 4 or 6 layers; then 32 with light layers (each channe
 
 **2. From the same root, a small network of its own for the turn** (*tab*): 8 units that read each cell alone, with weights written by the deep one.
 
-**3. The large network given up for this.** It takes the most time of all and some 35,000 characters. If the small one, helped by a deep one at the root, judges as well, the search goes faster and the deep one has room for 100,000 weights.
+**3. The large network given up for this.** It takes the most time of all and 18,400 characters (the small one 9,800). If the small one, helped by a deep one at the root, judges as well, the search goes faster and the deep one has some 23,000 characters, the free ones included: about 35,000 weights at the correction's three in two characters.
 
 **4. Settings of their own for each phase of the game** (study 4470, run 52943690343, commit 1bbba086). All were weighed over whole games, where a gain early can hide a loss late. 27 of them, drawn apart for turns 1 to 6, 7 to 12 and after.
 
