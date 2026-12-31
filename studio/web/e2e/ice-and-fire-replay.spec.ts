@@ -145,9 +145,9 @@ test('inside a turn the earlier marks fade, and the last position shows the whol
 }) => {
   await openRecord(page);
   await page.getByTitle('MOVE 2 3 3;MOVE 1 2 3;BUILD MINE 1 0').click();
-  const marks = view(page).locator('.last:not(.earlier)');
-  const earlier = view(page).locator('.last.earlier');
-  await expect(marks.locator('.built')).toHaveCount(1);
+  const built = view(page).locator('.cell-marks .built');
+  await expect(built).toHaveCount(1);
+  await expect(built).toHaveCSS('opacity', '1');
   const streaks = view(page).locator('.trails .move');
   await expect(streaks).toHaveCount(2);
   await expect(streaks.and(page.locator('.earlier'))).toHaveCount(2);
@@ -155,7 +155,7 @@ test('inside a turn the earlier marks fade, and the last position shows the whol
   await page.getByRole('button', { name: 'Previous action' }).click();
   await expect(streaks.and(page.locator('.earlier'))).toHaveCount(1);
   await expect(streaks.and(page.locator(':not(.earlier)'))).toHaveCount(1);
-  await expect(earlier).toHaveCount(0);
+  await expect(built).toHaveCount(0);
   await expect(view(page).locator('.building.mine')).toHaveCount(0);
 });
 
