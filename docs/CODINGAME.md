@@ -58,7 +58,9 @@ Renewal: a month before the token ends (the date is in `HANDOFF.md`), or when a 
 
 ## Compilation mode
 
-In the past, CodinGame compiled Rust in debug mode in the IDE and in release mode only for arena submissions ([forum](https://forum.codingame.com/t/rust-release-mode-compilation/33552?page=2)). A later announcement planned release mode everywhere ([forum](https://forum.codingame.com/t/languages-update/1574/223)). On 2026-10-14 the owner's probe built under **Play my code** had `debug_assertions` off, so the IDE no longer compiles a debug build. Its optimization level is not known. Do not tune time management from IDE runs.
+In the past, CodinGame compiled Rust in debug mode in the IDE and in release mode only for arena submissions ([forum](https://forum.codingame.com/t/rust-release-mode-compilation/33552?page=2)). A later announcement planned release mode everywhere ([forum](https://forum.codingame.com/t/languages-update/1574/223)). On 2026-10-14 the owner's probe built under **Play my code** had `debug_assertions` off, so the IDE no longer compiles a debug build. Do not tune time management from IDE runs.
+
+It compiles at optimization level 3: on 2026-12-31 a test game's bot read its own program there (game 957572047), whose machine code takes 689,912 bytes, as at level 3 here (690,120) and not as at level 2 (675,336).
 
 ## Submission limits
 
