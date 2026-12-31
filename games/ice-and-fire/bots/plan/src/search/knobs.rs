@@ -26,23 +26,23 @@ pub const ALL: [(&str, &[i64]); 83] = [
     ("union", &[0]),
     // In the short games' searches: one climb in so many mends the best plan, and which
     // climb is a beam, from 1.
-    ("s_mend", &[2]),
+    ("s_mend", &[2, 3, 1]),
     ("s_beam", &[0]),
     // The gains of the actions kept from one search of the short games to the next: ours;
     // those of the replies to our plans, within a search, then from one to the next too.
     ("warm", &[0]),
     ("theirs", &[0]),
     ("time", &[100]),
-    ("played", &[5]),
+    ("played", &[5, 3, 8]),
     // The most plans compared when the time left gives each of their searches 2.2 ms.
     ("early", &[0]),
     // The most plans played on once the opponent has answered.
     ("keep", &[99]),
-    ("rounds", &[2]),
-    ("share", &[32]),
+    ("rounds", &[2, 1, 3]),
+    ("share", &[32, 22, 45]),
     // How far the small network is trusted, % of `UNSURE`: in the short games, elsewhere.
-    ("s_sure", &[100]),
-    ("m_sure", &[100]),
+    ("s_sure", &[100, 65, 150]),
+    ("m_sure", &[100, 65, 150]),
     // The correction within the short games, and what it counts everywhere, % of `CORRECTS`.
     ("s_near", &[1]),
     ("corrects", &[100]),
@@ -53,50 +53,50 @@ pub const ALL: [(&str, &[i64]); 83] = [
     ("s_memory", &[20]),
     // What the first search of a side gets of a round's time, % of an even share: the
     // opponent's, ours.
-    ("first", &[150]),
-    ("first_ours", &[100]),
+    ("first", &[150, 100, 220]),
+    ("first_ours", &[100, 60, 160]),
     // How far below the best a plan is played no further, points of win chance.
-    ("race", &[6]),
+    ("race", &[6, 3, 12]),
     // The networks and the correction.
-    ("wide", &[0, 1, 2, 3, 4, 5]),
+    ("wide", &[0]),
     ("small", &[0]),
     ("near", &[0]),
     // What the large network counts, %.
-    ("beside", &[200]),
+    ("beside", &[200, 120, 320]),
     // The formula, %, up to turn 8 and after; the credit for removed units.
     ("hand_a", &[80]),
     ("hand_b", &[25]),
-    ("prey", &[25]),
+    ("prey", &[25, 8, 45]),
     // E227, seed 4457: the search's own constants again, of the turn's search (`m_`) and of
     // those of the short games (`s_`).
-    ("m_skip", &[15]),
-    ("s_skip", &[15]),
-    ("m_rcuts", &[2]),
-    ("s_rcuts", &[2]),
-    ("m_rclimbs", &[2]),
-    ("s_rclimbs", &[2]),
+    ("m_skip", &[15, 7, 30]),
+    ("s_skip", &[15, 7, 40]),
+    ("m_rcuts", &[2, 1, 4]),
+    ("s_rcuts", &[2, 1, 4]),
+    ("m_rclimbs", &[2, 1, 3]),
+    ("s_rclimbs", &[2, 1, 3]),
     ("m_rmacro", &[8]),
     ("s_rmacro", &[8]),
-    ("m_root", &[14]),
+    ("m_root", &[14, 8, 20]),
     ("s_root", &[14]),
     ("m_macro", &[4]),
     ("s_macro", &[4]),
-    ("m_far", &[30]),
-    ("s_far", &[30]),
-    ("m_width", &[2]),
+    ("m_far", &[30, 15, 60]),
+    ("s_far", &[30, 15, 60]),
+    ("m_width", &[2, 3]),
     ("s_width", &[2]),
-    ("m_tie", &[12]),
+    ("m_tie", &[12, 4, 24]),
     ("s_tie", &[12]),
     ("hope_t", &[-40]),
     ("hope_o", &[-4611686018427387904]),
     ("later", &[6]),
-    ("deeper", &[3]),
-    ("attack", &[8]),
+    ("deeper", &[3, 1, 7]),
+    ("attack", &[8, 5, 14]),
     ("steps", &[3]),
     ("beam_at", &[2]),
-    ("m_mend", &[2]),
-    ("climbs", &[75]),
-    ("mend_share", &[10]),
+    ("m_mend", &[2, 3, 1]),
+    ("climbs", &[75, 60, 88]),
+    ("mend_share", &[10, 4, 20]),
     // E227, seed 4459: each term of the formula, % of what it counts, up to turn 8 and after.
     ("e_gold", &[100]),
     ("e_income", &[100]),
@@ -125,8 +125,8 @@ pub const ALL: [(&str, &[i64]); 83] = [
     ("i_small", &[0]),
     ("i_near", &[0]),
     // The formula's terms as fitted, or without those of no use.
-    ("early_form", &[0, 1, 2]),
-    ("late_form", &[0, 1, 2]),
+    ("early_form", &[0]),
+    ("late_form", &[0]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
@@ -237,16 +237,29 @@ thread_local! {
     pub static INNER: Cell<bool> = const { Cell::new(false) };
 }
 
+/// The phases of a game, each with settings of its own: up to turn 6, 12, and after.
+const PHASES: usize = 3;
+
 /// What a side answers: its commands, its score and its time.
 type Answer = (Vec<Command>, Option<i64>, f64);
 
 /// Plays the turns it is sent, with these settings.
-fn side(knobs: [i64; ALL.len()], turns: &mpsc::Receiver<State>, answers: &mpsc::Sender<Answer>) {
-    KNOBS.with(|cell| cell.set(knobs));
+fn side(
+    knobs: [[i64; ALL.len()]; PHASES],
+    turns: &mpsc::Receiver<State>,
+    answers: &mpsc::Sender<Answer>,
+) {
+    KNOBS.with(|cell| cell.set(knobs[0]));
     net::load();
     let scale = cg_core::time::time_scale();
     let mut next = Next::new();
     while let Ok(state) = turns.recv() {
+        let phase = match state.game_turn() {
+            0..=6 => 0,
+            7..=12 => 1,
+            _ => 2,
+        };
+        KNOBS.with(|cell| cell.set(knobs[phase]));
         let now = Instant::now();
         let ms = if state.game_turn() == 1 { 800.0 } else { 45.0 };
         let share = knob!("time");
@@ -275,18 +288,20 @@ fn game(number: u64, seed: u64, defaults_only: bool) -> String {
     let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
     let mut levels = [String::new(), String::new()];
     let knobs = [0, 1].map(|side: usize| {
-        let mut knobs = defaults();
-        for (value, (_, tried)) in knobs.iter_mut().zip(ALL) {
-            // The bot's own value half the time.
-            let at = if tried.len() == 1 || defaults_only || rng.below(2) == 0 {
-                0
-            } else {
-                1 + rng.below(tried.len() as u64 - 1) as usize
-            };
-            *value = tried[at];
-            levels[side].push((b'a' + at as u8) as char);
-        }
-        knobs
+        [(); PHASES].map(|()| {
+            let mut knobs = defaults();
+            for (value, (_, tried)) in knobs.iter_mut().zip(ALL) {
+                // The bot's own value half the time.
+                let at = if tried.len() == 1 || defaults_only || rng.below(2) == 0 {
+                    0
+                } else {
+                    1 + rng.below(tried.len() as u64 - 1) as usize
+                };
+                *value = tried[at];
+                levels[side].push((b'a' + at as u8) as char);
+            }
+            knobs
+        })
     });
     let mut times = [(0.0, 0u32); 2];
     let winner = std::thread::scope(|scope| {
