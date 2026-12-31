@@ -23,7 +23,7 @@ mod near;
 #[cfg(feature = "analysis")]
 pub mod known;
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 
 use cg_pack::{in_alphabet, BASE};
 use ice_and_fire_engine::state::MAX_TURNS;
@@ -36,13 +36,7 @@ use cells::{Cells, Change, Digits, Rows};
 use crate::eval::{
     eval_beside, eval_words, exposed_cut, movers_from, KEY_WORDS, MARGIN_MOVER_LEVEL,
 };
-use crate::search::MEMORY_CAP;
 
-/// The networks: a position's score is the mean of theirs (E222), since the
-/// search plays the plan that the score overrates most, and each network
-/// overrates others. One has [`WIDE`] pairs of units, the first packed, and
-/// these others have [`HIDDEN`].
-const NETS: usize = 1;
 /// The bitboards read.
 const PLANES: usize = 51;
 /// The numbers read besides them.
@@ -52,9 +46,11 @@ const GLOBALS: usize = 11;
 /// (E223), so that the network knows which flank holds what, and scores a
 /// position as its mirror image.
 const HIDDEN: usize = 56;
-/// The same in the wide network.
+/// The same in the wide network. A position's score is the mean of both (E222):
+/// the search plays the plan that the score overrates most, and each network
+/// overrates others.
 const WIDE: usize = 96;
-/// The sides from which the wide network, then the others, see a position: the
+/// The sides from which the wide network, then the small one, see a position: the
 /// side to act alone, or both, with the same weights in the first layer
 /// (E223).
 const VIEWS: [usize; 2] = [2, 1];
@@ -87,7 +83,7 @@ const HAND: [i64; 2] = [80, 25];
 /// values of 1/128: so coarse that a weight fits in 16 bits and a sum in 32.
 const FINE: f32 = 1024.0;
 /// The pairs of the second layer that count in the wide network's output, then
-/// in the others': the training brings the rest, of [`DENSE`], to next to
+/// in the small one's: the training brings the rest, of [`DENSE`], to next to
 /// nothing (E224).
 const KEPT: [usize; 2] = [8, 14];
 /// What each number of [`globals`] is divided by.
@@ -306,7 +302,7 @@ fn packed() -> Reader {
 }
 
 /// The first layer's sums of a position that a network saw before.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 struct Last<const H: usize, const V: usize> {
     /// The units', then their twins', from each side.
     sums: cells::Row<H, V>,
@@ -323,41 +319,76 @@ impl<const H: usize, const V: usize> Last<H, V> {
     };
 }
 
-/// The same for each network.
-#[derive(Clone)]
-struct Lasts {
-    /// The cells as the wide network and the correction saw them last, then as
-    /// each other network did.
-    cells: [Cells; NETS + 1],
-    wide: Last<WIDE, { VIEWS[0] }>,
-    others: [Last<HIDDEN, { VIEWS[1] }>; NETS],
-    near: near::Seen,
-    /// The mean of all the networks' outputs less that of the first one, the
-    /// first two, and so on, when all were last asked: they change little
-    /// between two leaves of the same reply.
-    gaps: [f32; NETS],
+/// The positions of one side to act that a network saw last, each with what it
+/// keeps of it. The next one starts from the nearest: a third less cells change
+/// than from the last one of the same reply (E227).
+struct Ring<T> {
+    kept: Vec<(Cells, T)>,
+    /// The place of the oldest, which the next one takes.
+    oldest: usize,
 }
 
-impl Lasts {
-    const NONE: Lasts = Lasts {
-        cells: [Cells::NONE; NETS + 1],
-        wide: Last::NONE,
-        others: [Last::NONE; NETS],
-        near: near::Seen::NONE,
-        gaps: [0.0; NETS],
-    };
+impl<T> Ring<T> {
+    fn new(none: impl Fn() -> T) -> Ring<T> {
+        Ring {
+            kept: (0..RING).map(|_| (Cells::NONE, none())).collect(),
+            oldest: 0,
+        }
+    }
+
+    /// The place of the position nearest to `new`, and the cells that differ.
+    fn nearest(&self, new: &Digits) -> (usize, u32) {
+        let far = |(at, (cells, _)): (usize, &(Cells, T))| (cells.far(new), at);
+        let (far, at) = self.kept.iter().enumerate().map(far).min().expect("kept");
+        (at, far)
+    }
+
+    /// The oldest, and its place to the next.
+    fn next(&mut self) -> usize {
+        let at = self.oldest;
+        self.oldest = (at + 1) % RING;
+        at
+    }
 }
 
-/// The networks, the wide one first.
+impl<T: Copy> Ring<T> {
+    /// The oldest, made a copy of the one at `from`.
+    fn copy(&mut self, from: usize) -> &mut (Cells, T) {
+        let to = self.next();
+        if let Ok([from, to]) = self.kept.get_disjoint_mut([from, to]) {
+            *to = *from;
+        }
+        &mut self.kept[to]
+    }
+}
+
+/// The positions that a [`Ring`] keeps.
+const RING: usize = 6;
+
+/// Those of each network, for one side to act.
+struct Rings {
+    small: Ring<Last<HIDDEN, { VIEWS[1] }>>,
+    /// With its gap: the whole output less the small network's, which changes
+    /// little from a position to those near it; 0 for none.
+    wide: Ring<(Last<WIDE, { VIEWS[0] }>, f32)>,
+    near: Ring<near::Seen>,
+}
+
+impl Rings {
+    fn new() -> Rings {
+        Rings {
+            small: Ring::new(|| Last::NONE),
+            wide: Ring::new(|| (Last::NONE, 0.0)),
+            near: Ring::new(|| near::Seen::NONE),
+        }
+    }
+}
+
+/// The networks, the wide one and the small one.
 type Nets = (
     Net<WIDE, { VIEWS[0] }, { KEPT[0] }>,
-    [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS],
+    Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>,
 );
-
-/// The slots of [`LASTS`] for each side to act: one a reply of the memory
-/// (`MEMORY_CAP`), whose leaves differ by our plan's changes alone, and the
-/// last for the others.
-const PLACES: usize = MEMORY_CAP + 1;
 
 /// Scores remembered by 64 bits that stand for what they depend on, one entry
 /// a slot: 32 of these bits, and the score with, as its last bit, whether it is
@@ -398,13 +429,13 @@ impl Known {
 thread_local! {
     static NET: Nets = {
         let mut reader = packed();
-        (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
+        (Net::new(&mut reader), Net::new(&mut reader))
     };
     static NEAR: near::Near = near::Near::new();
-    static LASTS: RefCell<Vec<Lasts>> = RefCell::new(vec![Lasts::NONE; 2 * PLACES]);
+    /// By side to act.
+    static RINGS: RefCell<[Rings; 2]> = RefCell::new([Rings::new(), Rings::new()]);
     /// The rows, and the cells that changed since the last position.
     static SHARED: RefCell<(Rows, Vec<Change>)> = RefCell::new((Rows::new(), Vec::new()));
-    static PLACE: Cell<usize> = const { Cell::new(PLACES - 1) };
     /// Scores by the [`mark`] of the position, one entry a slot, and whether
     /// all the networks were asked.
     static SCORES: RefCell<Known> = RefCell::new(Known::new());
@@ -419,25 +450,18 @@ pub fn load() {
 /// Forgets the scores and the gaps of the turns before, so that a turn's
 /// answer depends on its position alone.
 pub fn start() {
-    LASTS.with(|lasts| {
-        lasts
-            .borrow_mut()
-            .iter_mut()
-            .for_each(|last| last.gaps = [0.0; NETS])
+    RINGS.with(|rings| {
+        for rings in rings.borrow_mut().iter_mut() {
+            rings.wide = Ring::new(|| (Last::NONE, 0.0));
+        }
     });
     SCORES.with(|scores| scores.borrow_mut().clear());
-    follow(usize::MAX);
-}
-
-/// Says that the next positions scored follow the memory's reply `index`.
-pub fn follow(index: usize) {
-    PLACE.with(|place| place.set(index.min(PLACES - 1)));
 }
 
 /// 64 bits that stand for everything a score reads of a position ([`eval_words`]):
 /// two positions share them by accident about once in 10^19. They take the
 /// place of the key itself, whose 360 bytes an entry the caches cannot hold.
-pub fn mark(key: &[u64; KEY_WORDS]) -> u64 {
+fn mark(key: &[u64; KEY_WORDS]) -> u64 {
     const STEP: u64 = 0x9e37_79b9_7f4a_7c15;
     let mut salt = 0u64;
     let mut sum = 0u64;
@@ -458,6 +482,13 @@ pub fn mark(key: &[u64; KEY_WORDS]) -> u64 {
     }
     let sum = (sum ^ (sum >> 31)).wrapping_mul(STEP);
     sum ^ (sum >> 29)
+}
+
+/// The [`mark`] of `state` seen from `seat`. The code is there once for all who
+/// ask, as [`Cells::far`]'s is.
+#[inline(never)]
+pub fn mark_of(state: &State, seat: usize) -> u64 {
+    mark(&eval_words(state, seat))
 }
 
 /// The numbers the network reads: both sides' gold and income, the turn, the
@@ -702,63 +733,60 @@ fn points(
     // The bias goes from one entry to the next every two turns from 4 on.
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
     let points = |output: f32| (output * POINTS) as i64;
-    let ask = |lasts: &RefCell<Vec<Lasts>>, shared: &RefCell<(Rows, Vec<Change>)>| {
-        let last = &mut lasts.borrow_mut()[2 * PLACE.with(Cell::get) + me];
-        let (rows, changes) = &mut *shared.borrow_mut();
-        NET.with(|all| {
-            let (wide, nets) = all;
-            let mut sum = 0.0;
-            // The mean of the networks asked so far, after each.
-            let mut means = [0.0; NETS];
-            for (index, net) in nets.iter().enumerate() {
-                if last.cells[index + 1].follow((state, &digits), (all, rows), changes) {
-                    last.others[index] = Last::NONE;
-                }
-                let rows = &rows.others[index];
-                sum += net.output(&mut last.others[index], (rows, changes), &numbers, at);
-                means[index] = sum / (index + 1) as f32;
-                let (share, sure) = trust(last, &digits, index, state.game_turn() as f32);
-                let guess = points(means[index] + last.gaps[index] * share);
-                if enough(guess, sure) {
-                    return (guess, false);
-                }
-            }
-            let numbers = globals(state, margins, reaches);
-            // The other networks have just read the same cells.
-            let [cells, known, ..] = &mut last.cells;
-            if cells.copy(known, changes) {
-                last.wide = Last::NONE;
-            }
-            sum += BESIDE * wide.output(&mut last.wide, (&rows.wide, changes), &numbers, at);
-            let near = NEAR.with(|net| net.output(&mut last.near, state, changes, &numbers));
-            let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
-            let mean = sum / (NETS as f32 + BESIDE) + CORRECTS[phase.count()] * near;
-            last.gaps = means.map(|part| mean - part);
-            (points(mean), true)
-        })
+    let ask = |rings: &mut Rings, (rows, changes): &mut (Rows, Vec<Change>), all: &Nets| {
+        let (wide, small) = all;
+        let (from, _) = rings.small.nearest(&digits);
+        let (cells, last) = rings.small.copy(from);
+        if cells.follow((state, &digits), (all, rows), changes) {
+            *last = Last::NONE;
+        }
+        let first = small.output(last, (&rows.small, changes), &numbers, at);
+        let (from, far) = rings.wide.nearest(&digits);
+        let gap = rings.wide.kept[from].1 .1;
+        let (share, sure) = trust(gap, far as f32, state.game_turn() as f32);
+        let guess = points(first + gap * share);
+        if enough(guess, sure) {
+            return (guess, false);
+        }
+        let numbers = globals(state, margins, reaches);
+        // The other networks read the same cells.
+        let (known, (last, gap)) = rings.wide.copy(from);
+        if known.copy(cells, changes) {
+            *last = Last::NONE;
+        }
+        let sum = first + BESIDE * wide.output(last, (&rows.wide, changes), &numbers, at);
+        // The correction keeps too much of a position to copy it: it goes on from
+        // the nearest itself, unless that is so far that it can serve others.
+        let near = &mut rings.near;
+        let (mut from, far) = near.nearest(&digits);
+        if far > 30 {
+            from = near.next();
+        }
+        let (known, seen) = &mut near.kept[from];
+        known.copy(cells, changes);
+        let near = NEAR.with(|net| net.output(seen, state, changes, &numbers));
+        let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
+        let mean = sum / (1.0 + BESIDE) + CORRECTS[phase.count()] * near;
+        *gap = mean - first;
+        (points(mean), true)
     };
-    LASTS.with(|lasts| SHARED.with(|shared| ask(lasts, shared)))
+    RINGS.with(|rings| {
+        let rings = &mut rings.borrow_mut()[me];
+        SHARED.with(|shared| NET.with(|nets| ask(rings, &mut shared.borrow_mut(), nets)))
+    })
 }
 
-/// How much of the gap kept for the network `index` still holds for the cells of
-/// `new`, and the points by which its guess must be out of the bounds to stand
-/// for the score. Both follow from the cells that changed
-/// hands since all the networks were asked, and from the turn: 95 guesses in a
-/// hundred are within 18 points when none did, and within 76 when more than 20
-/// did, which no fixed margin tells apart (E225).
-fn trust(last: &Lasts, new: &Digits, index: usize, turn: f32) -> (f32, i64) {
-    if last.gaps[index] == 0.0 {
-        return (0.0, (UNSURE * (5.0 + 0.55 * turn)) as i64);
+/// How much of the gap `gap` of a position still holds for one of which `far`
+/// cells differ, at `turn`, and the points by which a guess must be out of the
+/// bounds to stand for the score: about as many points are lost to wrong answers
+/// as with the margin of [`sure`], for fewer questions (E225, E227).
+fn trust(gap: f32, far: f32, turn: f32) -> (f32, i64) {
+    if gap == 0.0 {
+        return (0.0, (13.0 + 1.43 * turn) as i64);
     }
-    let cells = cells::moved(&last.cells[0].digits, new) as f32;
-    let sure = UNSURE * (2.0 + 0.2 * turn * cells.sqrt());
-    (1.0 / (1.0 + cells / 10.0), sure as i64)
+    let sure = 0.4 + 0.21 * turn * far.sqrt();
+    (1.0 / (1.0 + far / 50.0), sure as i64)
 }
-
-/// What multiplies the mean miss of a guess in [`trust`]: as many points are
-/// lost to wrong answers as with the margin of [`sure`], for fewer questions, when
-/// the wide network counts 1.
-const UNSURE: f32 = 2.6;
 
 /// How much the wide network counts in the mean, where the others count 1.
 const BESIDE: f32 = 2.0;
@@ -803,7 +831,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     #[cfg(feature = "analysis")]
     crate::search::playouts::see(state);
-    let key = mark(&eval_words(state, seat));
+    let key = mark_of(state, seat);
     let known = SCORES.with(|scores| scores.borrow().get(key));
     if let Some(score) =
         known.filter(|&(value, whole)| whole || settles(value, low, high, state.game_turn()))

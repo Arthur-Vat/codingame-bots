@@ -540,7 +540,6 @@ impl Search {
         }
         let credit = self.credit(end);
         if memory.is_empty() {
-            net::follow(usize::MAX);
             let bound = bound.saturating_sub(credit);
             let (value, _) = net::score_between(&after_turn(end), self.me, bound, i64::MAX);
             return value.saturating_add(credit);
@@ -548,7 +547,7 @@ impl Search {
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
         let mut turn = None;
-        let plan = self.salt ^ net::mark(&eval_words(end, self.me));
+        let plan = self.salt ^ net::mark_of(end, self.me);
         let mut values = self.values.borrow_mut();
         values.clear();
         values.resize(memory.len(), i64::MIN);
@@ -581,7 +580,6 @@ impl Search {
                 whole || net::settles(value, bound, worst, end.game_turn())
             });
             let (value, _) = known.unwrap_or_else(|| {
-                net::follow(index);
                 let turn = turn.get_or_insert_with(|| after_turn(end));
                 let after = then_reply(turn, &reply.commands);
                 let score = net::score_between(&after, self.me, bound, worst);
@@ -844,7 +842,7 @@ impl Search {
                         continue;
                     }
                     // The same actions in another order.
-                    let mark = net::mark(&eval_words(&end, self.me));
+                    let mark = net::mark_of(&end, self.me);
                     if next.iter().any(|other| other.mark == mark) {
                         continue;
                     }

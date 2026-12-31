@@ -7,9 +7,7 @@ use crate::tests::position;
 
 /// Forgets the positions seen, so that the next sums are made from nothing.
 fn forget() {
-    LASTS.with(|lasts| {
-        lasts.borrow_mut().fill(Lasts::NONE);
-    });
+    RINGS.with(|rings| *rings.borrow_mut() = [Rings::new(), Rings::new()]);
     SCORES.with(|scores| scores.borrow_mut().clear());
 }
 
@@ -50,11 +48,10 @@ fn largest<const H: usize, const V: usize, const D: usize>(net: &Net<H, V, D>) -
 fn the_weights_are_read_to_the_last_byte() {
     let mut reader = packed();
     let wide: Net<WIDE, { VIEWS[0] }, { KEPT[0] }> = Net::new(&mut reader);
-    let nets: [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS] =
-        std::array::from_fn(|_| Net::new(&mut reader));
+    let small: Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }> = Net::new(&mut reader);
     assert_eq!(reader.digits.next(), None);
     // No weight of a cell is at the end of its range: none was cut there.
-    for largest in nets.iter().map(largest).chain([largest(&wide)]) {
+    for largest in [largest(&wide), largest(&small)] {
         assert!(largest < i16::MAX as u16 / 2, "{largest}");
     }
 }
@@ -87,7 +84,7 @@ fn outputs<const H: usize, const V: usize, const D: usize>(
     states: &[(State, [i64; 2], [Bits; 2])],
     fresh: bool,
 ) -> Vec<f32> {
-    // One for each side to act, as in `LASTS`.
+    // One for each side to act.
     let mut lasts = [(Cells::NONE, Last::NONE), (Cells::NONE, Last::NONE)];
     let mut output = |(state, margins, reaches): &(State, [i64; 2], [Bits; 2])| {
         let me = state.to_act();
@@ -144,17 +141,13 @@ fn a_score_does_not_depend_on_the_positions_seen_before() {
     let states = games();
     assert!(states.len() > 30);
     forget();
-    // In the order of the game, in one place then in several.
-    let follow_all = |places: usize| -> Vec<i64> {
-        let all = states.iter().enumerate();
-        all.map(|(i, state)| {
-            follow(i % places);
-            points(state)
-        })
-        .collect()
-    };
-    let one = follow_all(1);
-    let several = follow_all(20);
+    // In the order of the games, then each far from the one before.
+    let one: Vec<i64> = states.iter().map(points).collect();
+    let far = |i: usize| i * 37 % states.len();
+    let mut mixed = vec![0; states.len()];
+    for i in 0..states.len() {
+        mixed[far(i)] = points(&states[far(i)]);
+    }
     let fresh: Vec<i64> = states
         .iter()
         .map(|state| {
@@ -163,7 +156,7 @@ fn a_score_does_not_depend_on_the_positions_seen_before() {
         })
         .collect();
     assert_eq!(one, fresh);
-    assert_eq!(several, fresh);
+    assert_eq!(mixed, fresh);
 }
 
 #[test]
@@ -171,21 +164,13 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
     let mut largest = 0;
     for state in games() {
         points(&state);
-        LASTS.with(|lasts| {
-            let last = &lasts.borrow()[2 * PLACE.with(Cell::get) + state.to_act()];
-            let others = last
-                .others
-                .iter()
-                .flat_map(|last| last.sums.0.as_flattened())
-                .flat_map(|half| &half.0);
-            let sums = others.chain(
-                last.wide
-                    .sums
-                    .0
-                    .as_flattened()
-                    .iter()
-                    .flat_map(|half| &half.0),
-            );
+        RINGS.with(|rings| {
+            let rings = &rings.borrow()[state.to_act()];
+            let small = rings.small.kept.iter().map(|(_, last)| &last.sums.0);
+            let small = small.flat_map(|sums| sums.as_flattened());
+            let wide = rings.wide.kept.iter().map(|(_, (last, _))| &last.sums.0);
+            let halves = small.flat_map(|half| &half.0);
+            let sums = halves.chain(wide.flat_map(|sums| sums.as_flattened()).flat_map(|h| &h.0));
             largest = largest.max(sums.map(|sum| sum.unsigned_abs()).max().unwrap());
         });
     }
@@ -218,8 +203,7 @@ fn a_score_out_of_its_bounds_may_be_one_networks() {
             alone += usize::from(value != whole);
             // Nothing was asked before: the margin of a first guess, which
             // follows the turn since E225, 20 points at every turn before.
-            let blank = Cells::NONE.digits;
-            let (_, sure) = trust(&Lasts::NONE, &blank, 0, state.game_turn() as f32);
+            let (_, sure) = trust(0.0, 0.0, state.game_turn() as f32);
             assert!(sure >= 11);
             let (low, high) = (low.saturating_sub(sure), high.saturating_add(sure));
             assert!(value == whole || value <= low || value >= high);
@@ -229,27 +213,19 @@ fn a_score_out_of_its_bounds_may_be_one_networks() {
     assert!(alone > 100, "{alone}");
 }
 
-/// The margins of a guess, in points: without a gap kept, with one and the
-/// cells that changed hands since, and for a guess kept from other bounds.
+/// The margins of a guess, in points: without a gap kept, with one of a position
+/// so far, and for a guess kept from other bounds.
 #[test]
 fn a_guess_is_trusted_by_what_changed() {
-    let mut last = Lasts::NONE;
-    let changed = |count: usize| {
-        let mut digits = Cells::NONE.digits;
-        // Active cells of the other side.
-        digits[0][cells::order(5)] = (1 << count) - 1;
-        digits
-    };
     // No gap: the turn alone.
-    assert_eq!(trust(&last, &changed(0), 0, 4.0), (0.0, 18));
-    assert_eq!(trust(&last, &changed(9), 0, 10.0), (0.0, 27));
-    assert_eq!(trust(&last, &changed(0), 0, 20.0), (0.0, 41));
-    // A gap: less of it, and a wider margin, the more cells changed.
-    last.gaps[0] = 0.1;
-    assert_eq!(trust(&last, &changed(0), 0, 20.0), (1.0, 5));
-    assert_eq!(trust(&last, &changed(10), 0, 20.0).0, 0.5);
-    assert_eq!(trust(&last, &changed(4), 0, 10.0).1, 15);
-    assert_eq!(trust(&last, &changed(25), 0, 20.0).1, 57);
+    assert_eq!(trust(0.0, 0.0, 4.0), (0.0, 18));
+    assert_eq!(trust(0.0, 9.0, 10.0), (0.0, 27));
+    assert_eq!(trust(0.0, 0.0, 20.0), (0.0, 41));
+    // A gap: less of it, and a wider margin, the more cells differ.
+    assert_eq!(trust(0.1, 0.0, 20.0), (1.0, 0));
+    assert_eq!(trust(0.1, 50.0, 20.0).0, 0.5);
+    assert_eq!(trust(0.1, 4.0, 10.0).1, 4);
+    assert_eq!(trust(0.1, 25.0, 20.0).1, 21);
     // Kept: the turn and a 32nd of the guess, at most 40.
     assert!(settles(320, i64::MIN, 300, 10) && !settles(318, i64::MIN, 300, 10));
     assert!(settles(-320, -300, i64::MAX, 10) && !settles(-318, -300, i64::MAX, 10));
@@ -318,13 +294,14 @@ fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
 #[cfg(feature = "analysis")]
 #[test]
 fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms() {
-    use crate::eval::whole::{cut_threat, eval_with, kill_threat, over};
-    use crate::eval::WEIGHTS;
+    use crate::eval::whole::{cut_threat, eval_with, kill_threat, killable_relief, over, stuck};
+    use crate::eval::{threat_points, WEIGHTS};
     // E222: the terms that earned nothing beside the networks. The weighted
     // ones: the towers, the standing threat, the debt, the shape, the idle
-    // units, the mines, and the two that were already off.
+    // units, the mines, and the two that were already off; since E227 the walls
+    // of towers too.
     let mut kept = WEIGHTS;
-    for dropped in [4, 6, 7, 8, 10, 12, 15, 16] {
+    for dropped in [4, 6, 7, 8, 10, 12, 13, 15, 16] {
         kept[dropped] = 0;
     }
     let mut compared = 0;
@@ -339,12 +316,20 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms()
             continue;
         }
         // Those without a weight: the level-1 units over the limit, and the
-        // threats of cuts and of kills.
+        // threats of cuts and of kills; since E227 the level-1 units with
+        // nothing to take, and in the threats the movers that can be taken first.
         let ours = reaches[1] & state.active(me);
         let theirs = reaches[0] & state.active(1 - me);
+        let movers = [me, 1 - me].map(|side| movers_from(&state, side, MARGIN_MOVER_LEVEL));
+        let relief = killable_relief(&state, me, &movers, &reaches);
+        let threats = |points: i64| points * WEIGHTS[11] / 100;
         let dropped = over(&state, 1 - me) - over(&state, me)
             + cut_threat(&state, me, ours, theirs)
-            + kill_threat(&state, me, ours, theirs);
+            + kill_threat(&state, me, ours, theirs)
+            + stuck(&state, 1 - me)
+            - stuck(&state, me)
+            + threats(threat_points(ours, theirs) + relief)
+            - threats(threat_points(ours, theirs));
         let share = eval_beside(&state, me, margins, reaches);
         assert_eq!(share, eval_with(&state, me, &kept) - dropped);
         compared += 1;
@@ -395,11 +380,40 @@ fn the_sums_kept_are_those_of_a_first_look() {
             (state, margins, reaches)
         })
         .collect();
-    NET.with(|(wide, nets)| {
+    NET.with(|(wide, small)| {
         assert_eq!(outputs(wide, &states, false), outputs(wide, &states, true));
-        let net = &nets[0];
-        assert_eq!(outputs(net, &states, false), outputs(net, &states, true));
+        assert_eq!(
+            outputs(small, &states, false),
+            outputs(small, &states, true)
+        );
     });
+}
+
+/// A position goes on from the nearest of those kept, which stays.
+#[test]
+fn the_nearest_position_is_found() {
+    let mut ring = Ring::new(|| 0);
+    let states = games();
+    let digits = |state: &State| cells::digits(state, margins_and_reaches(state).1);
+    for (i, state) in states[..RING].iter().enumerate() {
+        ring.next();
+        let mut changes = Vec::new();
+        let digits = digits(state);
+        NET.with(|nets| {
+            let (cells, seen) = &mut ring.kept[i];
+            cells.follow((state, &digits), (nets, &mut Rows::new()), &mut changes);
+            *seen = i + 1;
+        });
+    }
+    for (i, state) in states[..RING].iter().enumerate() {
+        assert_eq!(ring.nearest(&digits(state)), (i, 0));
+    }
+    // The first is the oldest, whose place the copy takes.
+    assert_eq!(ring.copy(3).1, 4);
+    assert_eq!(
+        ring.kept.iter().map(|kept| kept.1).collect::<Vec<_>>(),
+        [4, 2, 3, 4, 5, 6]
+    );
 }
 
 /// The mean squares of the output of a random network of `units` units in the

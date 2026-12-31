@@ -6,18 +6,16 @@
 
 use ice_and_fire_engine::{Bits, State, CELLS};
 
-use super::{Nets, EXCHANGED, HIDDEN, NETS, VIEWS, WIDE};
+use super::{Nets, EXCHANGED, HIDDEN, VIEWS, WIDE};
 
 /// The binary digits of a kind.
 const DIGITS: usize = 16;
-/// The words of the bitboards of each digit, by limb and then in the order of
-/// [`order`].
-pub type Digits = [[u64; DIGITS]; 3];
-/// The digits in pairs, a low one then the one 8 above: the compiler takes both
-/// at once.
-pub const fn order(digit: usize) -> usize {
-    2 * (digit % 8) + digit / 8
-}
+/// The words of the bitboards of each digit, by limb and then in pairs, a low
+/// digit then the one 8 above: the compiler takes both at once, straight from
+/// memory since they are aligned.
+#[derive(Clone, Copy)]
+#[repr(align(16))]
+pub struct Digits([[u64; DIGITS]; 3]);
 /// The kind of a cell out of the map.
 const VOID: u16 = 7 << 3;
 
@@ -91,20 +89,10 @@ pub fn digits(state: &State, [rx, ry]: [Bits; 2]) -> Digits {
     digits[9] |= free & ox.neighbours();
     digits[10] |= free & oy.neighbours();
     let words = digits.map(Bits::words);
-    std::array::from_fn(|limb| std::array::from_fn(|at| words[at / 2 + at % 2 * 8][limb]))
-}
-
-/// The cells that are active for one of the sides in one of two positions alone.
-pub fn moved(old: &Digits, new: &Digits) -> u32 {
-    let active = |words: &[u64; DIGITS]| {
-        let [x, part, y] = [4, 3, 5].map(|digit| words[order(digit)]);
-        [x & !part, y]
-    };
-    let changed = old.iter().zip(new).map(|(old, new)| {
-        let ([ox, oy], [nx, ny]) = (active(old), active(new));
-        ((ox ^ nx) | (oy ^ ny)).count_ones()
-    });
-    changed.sum()
+    let word = |limb: usize, at: usize| words[at / 2 + at % 2 * 8][limb];
+    Digits(std::array::from_fn(|limb| {
+        std::array::from_fn(|at| word(limb, at))
+    }))
 }
 
 /// The bitboards that a cell of this kind is on, those of the training: the land
@@ -156,10 +144,10 @@ pub fn on(kind: u16) -> Vec<usize> {
 }
 
 /// The cells of a position seen before.
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 pub struct Cells {
     map: Bits,
-    pub digits: Digits,
+    digits: Digits,
     /// Their kinds, and where the rows of these are.
     kinds: [(u16, u32); CELLS],
 }
@@ -170,9 +158,23 @@ pub type Change = (usize, [u16; 2], [u32; 2]);
 impl Cells {
     pub const NONE: Cells = Cells {
         map: Bits::EMPTY,
-        digits: [[0; DIGITS]; 3],
+        digits: Digits([[0; DIGITS]; 3]),
         kinds: [(VOID, 0); CELLS],
     };
+
+    /// How many are of another kind in a position of the same map whose digits
+    /// are `new`. There once in the bot: an evaluation's code is already more than
+    /// the processor keeps next to it.
+    #[inline(never)]
+    pub fn far(&self, new: &Digits) -> u32 {
+        let changed = self.digits.0.iter().zip(&new.0).map(|(old, new)| {
+            let pairs = old.iter().zip(new);
+            pairs
+                .fold(0, |all, (old, new)| all | (old ^ new))
+                .count_ones()
+        });
+        changed.sum()
+    }
 
     /// Makes these those of a position of `map` whose digits are `new`, where
     /// `read` tells a cell's kind and where its row is; `changes` becomes those
@@ -190,10 +192,10 @@ impl Cells {
         if other {
             *self = Cells { map, ..Cells::NONE };
         }
-        for (limb, words) in new.iter().enumerate() {
+        for (limb, words) in new.0.iter().enumerate() {
             let mut left = map.words()[limb];
             if !other {
-                let pairs = self.digits[limb].iter().zip(words);
+                let pairs = self.digits.0[limb].iter().zip(words);
                 left = pairs.fold(0, |all, (old, new)| all | (old ^ new));
             }
             while left != 0 {
@@ -220,7 +222,7 @@ impl Cells {
         let turned = if state.to_act() == 1 { CELLS - 1 } else { 0 };
         self.become_those((state.map().valid, new), changes, |limb, bit| {
             let mut digits = [0; 2];
-            for (at, pair) in new[limb].as_chunks::<2>().0.iter().enumerate() {
+            for (at, pair) in new.0[limb].as_chunks::<2>().0.iter().enumerate() {
                 for (digits, word) in digits.iter_mut().zip(pair) {
                     *digits |= (word >> bit & 1) << at;
                 }
@@ -257,9 +259,12 @@ pub struct Rows {
     /// entry from the one the key gives; a key of 0 for a free entry. Their number
     /// is a power of two, at least twice that of the rows.
     places: Vec<(u32, u32)>,
+    /// Kinds of each cell asked for before, by three bits of a mix of each, times
+    /// 65536, with their rows' places: most are found here, next to the processor.
+    recent: Vec<[u32; 8]>,
     /// Those of the wide network. The first is that of a cell out of the map.
     pub wide: Vec<Row<WIDE, { VIEWS[0] }>>,
-    pub others: [Vec<Row<HIDDEN, { VIEWS[1] }>>; NETS],
+    pub small: Vec<Row<HIDDEN, { VIEWS[1] }>>,
 }
 
 /// Room for some rows, and the one of a cell out of the map.
@@ -273,8 +278,9 @@ impl Rows {
     pub fn new() -> Rows {
         Rows {
             places: vec![(0, 0); 1 << 14],
+            recent: vec![[u32::from(VOID) << 16; 8]; CELLS],
             wide: first(),
-            others: std::array::from_fn(|_| first()),
+            small: first(),
         }
     }
 
@@ -292,16 +298,24 @@ impl Rows {
     /// Where the row of a cell of this kind is.
     #[inline(always)]
     fn place(&mut self, nets: &Nets, cell: usize, kind: u16) -> u32 {
-        let key = (cell as u32 + 1) << 16 | u32::from(kind);
-        let (known, place) = self.places[self.entry(key)];
-        if known == key {
-            return place;
+        let at = usize::from(kind.wrapping_mul(0x9e37) >> 10 & 7);
+        let recent = self.recent[cell][at];
+        if recent >> 16 == u32::from(kind) {
+            return recent & 0xffff;
         }
-        self.add(nets, key)
+        let key = (cell as u32 + 1) << 16 | u32::from(kind);
+        let (known, mut place) = self.places[self.entry(key)];
+        if known != key {
+            place = self.add(nets, key);
+        }
+        if place < 1 << 16 {
+            self.recent[cell][at] = u32::from(kind) << 16 | place;
+        }
+        place
     }
 
     #[cold]
-    fn add(&mut self, (wide, others): &Nets, key: u32) -> u32 {
+    fn add(&mut self, (wide, small): &Nets, key: u32) -> u32 {
         if 2 * self.wide.len() >= self.places.len() {
             let more = vec![(0, 0); 2 * self.places.len()];
             for entry in std::mem::replace(&mut self.places, more) {
@@ -313,9 +327,7 @@ impl Rows {
         self.places[at] = (key, place);
         let (cell, kind) = ((key >> 16) as usize - 1, key as u16);
         self.wide.push(wide.row(cell, kind));
-        for (rows, net) in self.others.iter_mut().zip(others) {
-            rows.push(net.row(cell, kind));
-        }
+        self.small.push(small.row(cell, kind));
         place
     }
 }
