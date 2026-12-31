@@ -254,12 +254,19 @@ fn result_loss(z: f32, record: &Record) -> Option<(f32, f32)> {
     Some((lost, k * steep))
 }
 
-/// The loss of the output `z` for `record`, and its slope.
+/// The loss of the output `z` for `record`, and its slope. A position whose side to
+/// act has its HQ threatened is learnt from its result alone: until E228 the bot took
+/// it for lost, which its searches' scores say, and teachers did not learn it.
 fn loss(z: f32, record: &Record, settings: &Settings) -> (f32, f32) {
     if record.decided() {
         return (0.0, 0.0);
     }
-    let (value, slope) = score_loss(z, record);
+    let threatened = record.flags & flag::THREATENED != 0;
+    let (value, slope) = if threatened {
+        (0.0, 0.0)
+    } else {
+        score_loss(z, record)
+    };
     match result_loss(z, record) {
         None => (value, slope),
         Some((lost, steep)) => (
@@ -276,7 +283,9 @@ fn taught_loss(z: f32, record: &Record, aim: f32, beside: f32) -> (f32, f32) {
         return (0.0, 0.0);
     }
     let off = z - aim;
-    let (value, slope) = if off.abs() < 1.0 {
+    let (value, slope) = if record.flags & flag::THREATENED != 0 {
+        (0.0, 0.0)
+    } else if off.abs() < 1.0 {
         (off * off / 2.0, off)
     } else {
         (off.abs() - 0.5, off.signum())
@@ -320,6 +329,9 @@ pub struct Measure {
     pub score: f64,
     /// The mean cross-entropy of the results of won and lost games.
     pub result: f64,
+    /// The same for the positions where the HQ of the side to act is threatened,
+    /// which the two others leave out.
+    pub threatened: f64,
     /// The root mean square distance to the teachers' mean, in points.
     pub from_teachers: Option<f64>,
 }
@@ -327,6 +339,7 @@ pub struct Measure {
 impl std::fmt::Display for Measure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "score {:.4} result {:.4}", self.score, self.result)?;
+        write!(f, " threatened {:.4}", self.threatened)?;
         if let Some(points) = self.from_teachers {
             write!(f, " from the teachers {points:.2} points")?;
         }
@@ -382,18 +395,25 @@ fn measure(
     aside: &[u32],
     threads: usize,
 ) -> Measure {
-    let sums = Mutex::new([0f64; 5]);
+    let sums = Mutex::new([0f64; 7]);
     std::thread::scope(|scope| {
         for part in aside.chunks(aside.len().div_ceil(threads).max(1)) {
             let sums = &sums;
             scope.spawn(move || {
-                let mut mine = [0f64; 5];
+                let mut mine = [0f64; 7];
                 for &i in part {
                     let record = &records[i as usize];
                     if record.decided() {
                         continue;
                     }
                     let z = with_units!(units, H => forward::<H>(weights, kind, record).out);
+                    if record.flags & flag::THREATENED != 0 {
+                        if let Some((lost, _)) = result_loss(z, record) {
+                            mine[5] += 1.0;
+                            mine[6] += f64::from(lost);
+                        }
+                        continue;
+                    }
                     mine[0] += 1.0;
                     mine[1] += f64::from(score_loss(z, record).0);
                     if record.result != 0 {
@@ -412,10 +432,12 @@ fn measure(
             });
         }
     });
-    let [count, score, played, result, off] = sums.into_inner().expect("a thread panicked");
+    let [count, score, played, result, off, risky, risk] =
+        sums.into_inner().expect("a thread panicked");
     Measure {
         score: score / count.max(1.0),
         result: result / played.max(1.0),
+        threatened: risk / risky.max(1.0),
         from_teachers: aims.map(|_| (off / count.max(1.0)).sqrt() * 80.0),
     }
 }

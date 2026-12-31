@@ -248,7 +248,7 @@ fit_args() {
 
 # Checks line $1 (from 1) of a batch, $2, and sets FIT_RUNS to its runs, FIT_FLAGS
 # to its flags without the networks, and FIT_INIT and FIT_TEACH to these.
-FIT_LINES=0 FIT_RUNS=() FIT_FLAGS=() FIT_INIT="" FIT_TEACH=""
+FIT_LINES=0 FIT_RUNS=() FIT_FLAGS=() FIT_INIT="" FIT_TEACH="" FIT_PARTS=1 FIT_AT=1
 fit_line() {
   local at="fit: line $1 of the batch" words=() flag value i seen=" "
   local net='[1-9][0-9]{5,14}/[0-9]{1,2}'
@@ -258,7 +258,7 @@ fit_line() {
   read -r -a FIT_RUNS <<<"$(tr ',' ' ' <<<"${words[0]#runs=}")"
   words=("${words[@]:1}")
   ((${#words[@]} % 2 == 0)) || die "$at: flags come as --flag value pairs"
-  FIT_FLAGS=() FIT_INIT="" FIT_TEACH=""
+  FIT_FLAGS=() FIT_INIT="" FIT_TEACH="" FIT_PARTS=1 FIT_AT=1
   for ((i = 0; i < ${#words[@]}; i += 2)); do
     flag="${words[i]}"
     value="${words[i + 1]}"
@@ -266,6 +266,16 @@ fit_line() {
     seen+="$flag "
     case "$flag" in
     --units) [[ $value =~ ^(32|64|128|256|512|1024)$ ]] || die "$at: --units must be 32, 64, 128, 256, 512 or 1024" ;;
+    --parts)
+      in_range "$at: $flag" "$value" 48
+      FIT_PARTS="$value"
+      continue
+      ;;
+    --at)
+      in_range "$at: $flag" "$value" 48
+      FIT_AT="$value"
+      continue
+      ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
     --squared | --both | --no-cuts) [[ $value =~ ^(true|false)$ ]] || die "$at: $flag must be true or false" ;;
     --beside | --decay | --land | --leaves | --apart | --thin) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
@@ -402,7 +412,15 @@ run() {
     rm -rf "$work/data" "$work/nets"
     mkdir -p "$work/nets"
     for from in "${FIT_RUNS[@]}"; do
-      gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'data-*' --dir "$work/data/$from"
+      # One part in FIT_PARTS of each run: more runs in the same memory and disk.
+      local names=(--pattern 'data-*')
+      if ((FIT_PARTS > 1)); then
+        mapfile -t names < <(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$from/artifacts?per_page=100" \
+          --jq '.artifacts[].name' | sed -nE 's/^data-([0-9]+)$/\1/p' | sort -un |
+          awk -v n="$FIT_PARTS" -v at="$FIT_AT" 'NR % n == at % n { print "--name=data-" $1 }')
+        ((${#names[@]})) || die "fit: no such part of run $from"
+      fi
+      gh run download "$from" --repo "$GITHUB_REPOSITORY" "${names[@]}" --dir "$work/data/$from"
       [[ -n "$(find "$work/data/$from" -name '*.bin' -print -quit)" ]] || die "fit: no positions in run $from"
     done
     if [[ -n $FIT_INIT ]]; then
@@ -427,7 +445,7 @@ run() {
     fi
     # The last line: `score S result R[ from the teachers T points], in N s`
     { echo "shard,score,result,teachers,seconds" &&
-      tail -n 1 "$base.md" | sed -E "s/^score ([0-9.]+) result ([0-9.]+)( from the teachers ([0-9.]+) points)?, in ([0-9]+) s$/$shard,\\1,\\2,\\4,\\5/"; } >"$base.csv"
+      tail -n 1 "$base.md" | sed -E "s/^score ([0-9.]+) result ([0-9.]+)( threatened [0-9.]+)?( from the teachers ([0-9.]+) points)?, in ([0-9]+) s$/$shard,\\1,\\2,\\5,\\6/"; } >"$base.csv"
     ;;
   esac
   # The mark of a whole shard: `collect` reports a shard without it as

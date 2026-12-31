@@ -142,9 +142,10 @@ pub struct Shape {
     /// The output's.
     pub out: usize,
     pub bias: usize,
-    /// What is added when the side to act wins now, and when it is threatened.
-    /// The bot scores those positions itself and none is learnt: these two
-    /// only keep the outputs of such positions apart.
+    /// What is added when the side to act wins now: the bot scores those
+    /// positions itself and none is learnt, so it only keeps their outputs apart.
+    /// The second, for a side whose HQ is threatened, is of no use since E228,
+    /// where the network learns such positions as the others.
     pub decided: usize,
     /// The second layer's for the units that see the other side's position, in
     /// the order of `dense`; none without them.
@@ -469,8 +470,6 @@ impl<const H: usize> Pass<H> {
 fn decided(record: &Record) -> Option<usize> {
     if record.flags & flag::WINS != 0 {
         Some(0)
-    } else if record.flags & flag::THREATENED != 0 {
-        Some(1)
     } else {
         None
     }
