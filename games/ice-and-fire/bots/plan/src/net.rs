@@ -690,6 +690,7 @@ fn takes_hq_now(state: &State, margin: i64) -> bool {
 /// is then the margin's gold and income and its units all step, so that a
 /// margin of 0 or more is such a chain and one below -10 rules it out; else
 /// the chain is searched after the turn.
+#[allow(dead_code)]
 fn threatens_hq(state: &State, margin: i64) -> bool {
     let me = state.to_act();
     let other = 1 - me;
@@ -839,13 +840,11 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
-    let [ours, theirs] = margins;
+    let ours = margins[0];
     let share = HAND[usize::from(state.game_turn() > 8)];
     let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
     if takes_hq_now(state, ours) {
         beside += WIN_NOW;
-    } else if threatens_hq(state, theirs) {
-        beside -= 400;
     }
     let ours = |points: i64| {
         if me == seat {
