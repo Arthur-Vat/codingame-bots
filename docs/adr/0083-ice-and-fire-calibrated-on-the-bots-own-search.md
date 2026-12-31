@@ -28,6 +28,6 @@ The owner chose to replace the workload, right after the release of `ice-and-fir
 
 - **The work is CodinGame's on every kind of machine seen.** On 16 machines of seven kinds (run 53002221955), games at the new scale give the bot WORK of CodinGame's work, where 0070's scale gives 1.14 to 1.48.
 - **Turns are shorter:** by 37% on the 7763, 18 to 29% on the others. Games end sooner, and so do the runs.
-- **Results of the two scales do not compare exactly.** Each report gives its scale. CHECK
+- **Results of the two scales do not compare exactly.** Each report gives its scale. The judgement of `ice-and-fire-v056` over `ice-and-fire-v055`, 8,000 pairs, gives +89.1 [+83.8, +94.4] at the new scale (run 53003932615) and gave +87.9 [+82.6, +93.2] at 0070's. Late answers of the new bot went from 22 to 54 in 16,000 games, 0.3%, where 1% is allowed; CodinGame's own test games had none in 1,275 answers.
 - **A bot whose work is of another kind** is not timed as exactly: the fixed opponents of the league, and the releases before the networks.
 - **CodinGame's own machines differ between games,** which no setting here removes.
