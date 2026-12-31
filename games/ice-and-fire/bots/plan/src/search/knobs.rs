@@ -15,7 +15,11 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 19] = [
+pub const ALL: [(&str, &[i64]); 21] = [
+    // The gains of the actions kept from one search of the short games to the next: ours;
+    // those of the replies to our plans, within a search, then from one to the next too.
+    ("warm", &[0, 1]),
+    ("theirs", &[0, 1, 2]),
     ("time", &[100]),
     ("played", &[5, 6, 8]),
     // The most plans compared when the time left gives each of their searches 2.2 ms.

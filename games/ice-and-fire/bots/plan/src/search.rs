@@ -213,6 +213,8 @@ struct Reply {
 pub struct Start {
     commands: Vec<Command>,
     memory: Vec<Reply>,
+    /// [`Search::hints`] and [`Search::theirs`].
+    hints: [Gains; 2],
 }
 
 /// Where the short games of a turn ([`Search::play_on`]) began their searches
@@ -277,6 +279,8 @@ struct Search {
     /// climb tries the actions first, since the first steps of a climb
     /// resemble those of the one before.
     hints: Gains,
+    /// The same of the opponent's climbs that answer our plans.
+    theirs: RefCell<Gains>,
     /// The actions of the climbs' root, generated once: every climb of a
     /// search starts from the same state.
     root_actions: Option<Vec<Action>>,
@@ -481,6 +485,7 @@ impl Search {
             limit,
             evals: 0,
             hints: Gains::default(),
+            theirs: RefCell::default(),
             root_actions: None,
             prey: Vec::new(),
             killer: Cell::new(0),
@@ -903,6 +908,10 @@ impl Search {
         // The opponent's own plan (E019): a climb from its seat, with moves,
         // trainings and cuts, scored by the evaluation from its side.
         let mut theirs = Search::new(opponent, true, self.reply_limit());
+        if knob!("theirs") > 0 {
+            theirs.hints = self.theirs.take();
+            elsewhere(&mut theirs.hints);
+        }
         let mut after = next.clone();
         let mut kept = known.unwrap_or_default().to_vec();
         kept.retain(|&command| after.apply(command));
@@ -923,6 +932,7 @@ impl Search {
             }
         }
         out.retain(|commands| !commands.is_empty());
+        self.theirs.replace(theirs.hints);
         out
     }
 
@@ -1561,6 +1571,15 @@ fn likely(score: i64) -> f64 {
     1.0 / (1.0 + (-score as f64 / 50.0).exp())
 }
 
+/// Makes the gains of a search serve another, from a position near its own: an
+/// action that could not be done may be now, and one that lost much is tried last.
+fn elsewhere(gains: &mut Gains) {
+    gains.retain(|_, gain| *gain > i64::MIN / 8);
+    for gain in gains.values_mut() {
+        *gain = (*gain).max(HOPELESS.1);
+    }
+}
+
 /// How many bits of their [`eval_words`] tell two positions apart.
 fn apart(a: &State, b: &State) -> u32 {
     let pairs = eval_words(a, 0).into_iter().zip(eval_words(b, 0));
@@ -1668,6 +1687,16 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     search.prey = prey(state, me);
     search.salt = salt();
     let mut memory = std::mem::take(&mut start.memory);
+    if !play {
+        let [ours, theirs] = std::mem::take(&mut start.hints);
+        if knob!("warm") > 0 {
+            search.hints = ours;
+            elsewhere(&mut search.hints);
+        }
+        if knob!("theirs") > 1 {
+            search.theirs.replace(theirs);
+        }
+    }
     let mut plans: Vec<Plan> = Vec::new();
     let mut banned = Vec::new();
     // Set when no first action left improves the plan (E029).
@@ -1861,6 +1890,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     }
     start.commands.clone_from(&thought.commands);
     start.memory = memory;
+    if !play && knob!("warm") + knob!("theirs") > 0 {
+        start.hints = [search.hints, search.theirs.take()];
+    }
     thought
 }
 
