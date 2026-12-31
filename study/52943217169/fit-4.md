@@ -1,0 +1,15 @@
+22 parts, 17361438 positions
+80000 aside
+weights of the deep part 144752
+start 0.4755 0.4882 0.4745 0.4624 0.4841
+half precision False
+11 min, 506 steps, 790/s, train 0.7022, aside 0.4744 0.4876 0.4733 0.4614 0.483
+21 min, 1027 steps, 837/s, train 0.7002, aside 0.4744 0.4878 0.4733 0.4608 0.4832
+31 min, 1553 steps, 856/s, train 0.7010, aside 0.4742 0.4876 0.4732 0.4609 0.4828
+41 min, 2083 steps, 868/s, train 0.6977, aside 0.4741 0.4875 0.4729 0.4609 0.4827
+51 min, 2615 steps, 876/s, train 0.7007, aside 0.474 0.4875 0.473 0.4608 0.4825
+61 min, 3146 steps, 880/s, train 0.7021, aside 0.4739 0.4874 0.4731 0.4606 0.4823
+71 min, 3671 steps, 883/s, train 0.6973, aside 0.4738 0.4874 0.4731 0.4606 0.4822
+81 min, 4202 steps, 885/s, train 0.6996, aside 0.4738 0.4873 0.4731 0.4605 0.4821
+91 min, 4726 steps, 886/s, train 0.6993, aside 0.4738 0.4873 0.473 0.4606 0.4821
+end 5198 steps, aside 0.47374 0.48727 0.473 0.46057 0.482
