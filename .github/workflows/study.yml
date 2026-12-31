@@ -187,7 +187,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Keep the shard's positions
-        if: ${{ !cancelled() && env.STUDY == 'playouts' }}
+        if: ${{ !cancelled() }} # Scratch (E227): the copy of the games is a `fit`.
         uses: actions/upload-artifact@v7
         with:
           name: data-${{ matrix.shard }}

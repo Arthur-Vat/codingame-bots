@@ -428,9 +428,10 @@ run() {
     local file
     while IFS= read -r file; do
       from="${file#"$work/data/"}"
-      mv "$file" "$work/out/${from%%/*}-$(basename "$file")"
-    done < <(find "$work/data" -name '*.bin')
-    ls -l "$work/out" | tee "$base.md"
+      mv "$file" "$work/data/${from%%/*}-$(basename "$file")"
+    done < <(find "$work/data" -mindepth 2 -name '*.bin')
+    find "$work/data" -mindepth 1 -type d -empty -delete
+    ls -l "$work/data" | tee "$base.md"
     echo "score 0.1 result 0.1, in 1 s" >>"$base.md"
     { echo "shard,score,result,teachers,seconds" && echo "$shard,0.1,0.1,,1"; } >"$base.csv"
     cp "$base.csv" "$base.net"
