@@ -314,7 +314,7 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms()
         let (margins, reaches) = margins_and_reaches(&state);
         if state.outcome().is_some()
             || takes_hq_now(&state, margins[0])
-            || threatens_hq(&state, margins[1])
+            || known::threatens_hq(&state, margins[1])
         {
             continue;
         }

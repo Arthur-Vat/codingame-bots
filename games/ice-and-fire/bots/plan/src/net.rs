@@ -26,9 +26,7 @@ pub mod known;
 use std::cell::RefCell;
 
 use cg_pack::{in_alphabet, BASE};
-use ice_and_fire_engine::state::MAX_TURNS;
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
-use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
 use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
 
 use cells::{Cells, Change, Digits, Rows};
@@ -684,31 +682,6 @@ fn takes_hq_now(state: &State, margin: i64) -> bool {
     answer
 }
 
-/// Whether the other side, whose margin is `margin`, could pay for a chain
-/// that takes the HQ of the side to act if that side passed. When its start
-/// of turn changes nothing but its gold ([`State::start_keeps`]), its gold
-/// is then the margin's gold and income and its units all step, so that a
-/// margin of 0 or more is such a chain and one below -10 rules it out; else
-/// the chain is searched after the turn.
-fn threatens_hq(state: &State, margin: i64) -> bool {
-    let me = state.to_act();
-    let other = 1 - me;
-    let full = || {
-        let mut next = state.clone();
-        next.end_turn();
-        let gold = next.gold(other);
-        next.outcome().is_none() && cost_to_within(&next, other, true, HQ[me], gold) != UNREACHABLE
-    };
-    let ends_game = me == 1 && state.game_turn() >= MAX_TURNS;
-    let answer = if !ends_game && state.start_keeps(other) && !(-10..0).contains(&margin) {
-        margin >= 0
-    } else {
-        full()
-    };
-    debug_assert_eq!(answer, full());
-    answer
-}
-
 /// The margins and the reaches that the networks read, of the side to act and
 /// of the other ([`margin_and_reach`], with the movers of
 /// [`MARGIN_MOVER_LEVEL`]).
@@ -816,12 +789,13 @@ fn sure(value: i64, turn: u32) -> i64 {
 }
 
 /// The score for `seat` of `state`, the start of a turn: the networks', and
-/// the two threats they do not see, the HQ that the side to act can take now
-/// ([`WIN_NOW`]) and its own that the other could take if it passed (`WIN / 2`
-/// less, as in `ice_and_fire_tactics::eval::evaluate`). When one network says
-/// that it is far below `low` or above `high`, that network's score stands for
-/// the mean of all, and the second result is false: the search only needs to
-/// know on which side it is (E222).
+/// the HQ that the side to act can take now ([`WIN_NOW`]), which they do not see.
+/// Its own HQ, when the other could take it if it passed, is not lost yet: such
+/// positions are won as often as the networks say, so nothing more is taken off,
+/// for half a win before E228. When one network says that the score is far below
+/// `low` or above `high`, that network's score stands for the mean of all, and
+/// the second result is false: the search only needs to know on which side it is
+/// (E222).
 pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, bool) {
     match state.outcome() {
         Some(Outcome::Win(winner)) => return (if winner == seat { WIN } else { -WIN }, true),
@@ -839,13 +813,10 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
-    let [ours, theirs] = margins;
     let share = HAND[usize::from(state.game_turn() > 8)];
     let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
-    if takes_hq_now(state, ours) {
+    if takes_hq_now(state, margins[0]) {
         beside += WIN_NOW;
-    } else if threatens_hq(state, theirs) {
-        beside -= WIN / 2;
     }
     let ours = |points: i64| {
         if me == seat {
