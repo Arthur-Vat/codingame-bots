@@ -341,8 +341,21 @@ fn takes_a_cheap_gain_the_hill_climb_must_find() {
 #[test]
 fn the_limit_of_a_turn_follows_the_time_scale() {
     let scale = cg_core::time::time_scale().min(100.0);
-    // 800 ms on the first turn, 45 ms on the others (40 before E055).
-    for (turn, ms) in [(1, 0.800), (2, 0.045), (30, 0.045)] {
+    // 800 ms on the first turn, then 60 ms while the machine is calm and 50 ms
+    // after a freeze (45 before E227, 40 before E055).
+    for (turn, ms, freeze) in [
+        (1, 0.800, false),
+        (2, 0.060, false),
+        (30, 0.060, false),
+        (31, 0.050, true),
+        (32, 0.050, false),
+        (1, 0.800, false),
+    ] {
+        if freeze {
+            crate::search::clock();
+            std::thread::sleep(Duration::from_millis(10));
+            crate::search::clock();
+        }
         let start = Instant::now();
         let limit = crate::limit(start, turn);
         let (soft, hard) = (limit.soft.unwrap(), limit.hard.unwrap());

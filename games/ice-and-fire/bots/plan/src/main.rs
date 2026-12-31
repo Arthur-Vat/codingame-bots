@@ -56,12 +56,15 @@ mod types;
 use std::io;
 use std::time::{Duration, Instant};
 
-use crate::search::Limit;
+use crate::search::{calm, Limit};
 
 /// The time of a turn at CodinGame's limits, milliseconds: 50 ms, less a
 /// margin for the input, the output and a busy machine; 40 before E055,
 /// which found no timeout at 45 on calibrated runners.
-const BUDGET_MS: f64 = 45.0;
+const BUDGET_MS: f64 = 50.0;
+/// The same while the machine is calm ([`search::calm`]): CodinGame cuts an answer at
+/// 62 ms by our clock, and what makes us late is that it freezes (E227).
+const CALM_BUDGET_MS: f64 = 60.0;
 /// The first turn's time, of CodinGame's 1,000 ms (E010).
 const FIRST_BUDGET_MS: f64 = 800.0;
 
@@ -102,10 +105,11 @@ fn limit(start: Instant, turn: u32) -> Limit {
         THINK_SCALE
     };
     let scale = (cg_core::time::time_scale() * think).min(100.0);
-    let ms = if turn == 1 {
-        FIRST_BUDGET_MS
-    } else {
-        BUDGET_MS
+    let calm = calm();
+    let ms = match turn {
+        1 => FIRST_BUDGET_MS,
+        _ if calm => CALM_BUDGET_MS,
+        _ => BUDGET_MS,
     };
     let budget = Duration::from_secs_f64(ms / 1000.0 * scale);
     Limit {
