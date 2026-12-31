@@ -252,7 +252,7 @@ Until now no network learned a position whose side to act has its HQ threatened,
 
 **First round** (run 53027580834, on older bots' games, from the bot's networks): on positions of the session's own games, the large pair's loss against that of the bot's networks:
 
-| Positions | Bot with a price of 60 | Bot without |
+| Positions | Games with the old price | Games with a price of 60 points |
 |---|---|---|
 | Not threatened | -0.0011 ± 0.0003 | -0.0005 ± 0.0002 |
 | Threatened | -0.0035 ± 0.0062 | **+0.0063 ± 0.0040, worse** |
@@ -263,4 +263,11 @@ They say 36.5% where 32.7% were won: older bots played such positions badly on b
 
 **Simple measures add nothing there:** 17 of them (gold, income, distances to the HQ, units, free cells and towers near it) on 4,259 threatened positions leave the loss at 0.3729 ± 0.0045. What the search finds takes 0.044 off.
 
-**Corrections from nothing, beside the bot's networks** (run 53037396116, 60 minutes, some 30,000 steps): on the new bot's positions, against the bot's own correction, the loss moves by -0.0048, -0.0059 and -0.0044 (± 0.007) on the threatened ones, but by +0.0021 to +0.0028 (± 0.0013) on the others. The bot's (run 52065218568 of E226) had 110 minutes on a faster machine. So the next ones begin from it: two beside the bot's networks (run 53047699541), three beside the second round's.
+**Corrections from nothing, beside the bot's networks** (run 53037396116, 60 minutes, some 30,000 steps, three of them), their loss against that of the bot's own correction:
+
+| Positions | Games with the old price | Games with a price of 60 points |
+|---|---|---|
+| Not threatened | +0.0021 to +0.0028 (± 0.0013) | +0.0003 to +0.0008 (± 0.0010) |
+| Threatened | -0.0059 to -0.0044 (± 0.007) | **-0.0086 to -0.0077 (± 0.005)** |
+
+Better where the HQ is threatened, no better elsewhere or a little worse. The bot's (run 52065218568 of E226) had 110 minutes on a faster machine, so the next ones begin from it: two beside the bot's networks (run 53047699541), three beside the second round's.
