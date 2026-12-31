@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 82] = [
+pub const ALL: [(&str, &[i64]); 83] = [
     // A search of the short games starts from the best there of the answers known.
     ("from", &[1]),
     // So does a turn, of our plans in the last turn's short games.
@@ -125,7 +125,8 @@ pub const ALL: [(&str, &[i64]); 82] = [
     ("i_small", &[0]),
     ("i_near", &[0]),
     // The formula's terms as fitted, or without those of no use.
-    ("form", &[0, 1, 2]),
+    ("early_form", &[0, 1, 2]),
+    ("late_form", &[0, 1, 2]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {

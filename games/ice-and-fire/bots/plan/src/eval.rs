@@ -517,17 +517,18 @@ pub(crate) fn eval_words(state: &State, seat: usize) -> [u64; KEY_WORDS] {
     k
 }
 
-/// Scratch (E227, seed 4464): shares of the terms, up to turn 8 then after: gold,
-/// income, cells, units, pressure, strong units, threatened cells and goal, as studies
-/// 4459 and 4460 fit them, then without the terms that they found of no use.
-const FORMS: [[[i64; 8]; 2]; 2] = [
+/// Scratch (E227, seed 4467): shares of the terms, up to turn 8 then after: gold,
+/// income, cells, units, pressure, strong units, threatened cells, goal and the level-3
+/// front, as a surface with the terms' products fits studies 4459, 4460 and 4464, within
+/// 50 points of the bot's then within 100.
+const FORMS: [[[i64; 9]; 2]; 2] = [
     [
-        [30, 50, 200, 140, 95, 125, 110, 200],
-        [130, 120, 120, 65, 105, 105, 115, 100],
+        [50, 50, 50, 120, 90, 150, 150, 150, 100],
+        [0, 30, 0, 120, 90, 200, 200, 150, 100],
     ],
     [
-        [0, 0, 200, 140, 100, 0, 0, 200],
-        [100, 100, 100, 65, 100, 100, 100, 0],
+        [150, 140, 150, 80, 100, 150, 100, 50, 150],
+        [130, 130, 130, 70, 100, 130, 90, 100, 130],
     ],
 ];
 
@@ -541,6 +542,7 @@ const fn term_of(name: &str) -> usize {
         b"e_press" => 4,
         b"e_strong" => 5,
         b"e_threat" => 6,
+        b"l_three" => 8,
         _ => 7,
     }
 }
@@ -567,11 +569,15 @@ pub(crate) fn eval_beside(
     );
     let w = &WEIGHTS;
     let late = state.game_turn() > 8;
-    let form = crate::knob!("form") as usize;
+    let form = if late {
+        crate::knob!("late_form")
+    } else {
+        crate::knob!("early_form")
+    } as usize;
     macro_rules! by {
         ($early:literal, $late:literal) => {
             if form > 0 {
-                FORMS[form - 1][usize::from(late)][term_of($early)]
+                FORMS[usize::from(late)][form - 1][term_of($early)]
             } else if late {
                 crate::knob!($late)
             } else {
@@ -607,5 +613,12 @@ pub(crate) fn eval_beside(
             by!("e_threat", "l_threat"),
         )
         + of(scaled(goal(state, seat), w[14]), by!("e_goal", "l_goal"))
-        + of(l3_front(state, seat), crate::knob!("l_three"))
+        + of(
+            l3_front(state, seat),
+            if form > 0 {
+                FORMS[usize::from(late)][form - 1][term_of("l_three")]
+            } else {
+                crate::knob!("l_three")
+            },
+        )
 }
