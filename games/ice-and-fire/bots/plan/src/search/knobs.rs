@@ -26,23 +26,23 @@ pub const ALL: [(&str, &[i64]); 83] = [
     ("union", &[0]),
     // In the short games' searches: one climb in so many mends the best plan, and which
     // climb is a beam, from 1.
-    ("s_mend", &[2, 3, 1]),
+    ("s_mend", &[2]),
     ("s_beam", &[0]),
     // The gains of the actions kept from one search of the short games to the next: ours;
     // those of the replies to our plans, within a search, then from one to the next too.
     ("warm", &[0]),
     ("theirs", &[0]),
-    ("time", &[100]),
-    ("played", &[5, 3, 8]),
+    ("time", &[142]),
+    ("played", &[5, 7]),
     // The most plans compared when the time left gives each of their searches 2.2 ms.
     ("early", &[0]),
     // The most plans played on once the opponent has answered.
     ("keep", &[99]),
-    ("rounds", &[2, 1, 3]),
-    ("share", &[32, 22, 45]),
+    ("rounds", &[2, 3]),
+    ("share", &[32, 42]),
     // How far the small network is trusted, % of `UNSURE`: in the short games, elsewhere.
-    ("s_sure", &[100, 65, 150]),
-    ("m_sure", &[100, 65, 150]),
+    ("s_sure", &[100, 150]),
+    ("m_sure", &[100, 150]),
     // The correction within the short games, and what it counts everywhere, % of `CORRECTS`.
     ("s_near", &[1]),
     ("corrects", &[100]),
@@ -50,53 +50,53 @@ pub const ALL: [(&str, &[i64]); 83] = [
     // 4: these three left out in every turn.
     ("parts", &[4]),
     // Replies remembered within the short games.
-    ("s_memory", &[20]),
+    ("s_memory", &[20, 28]),
     // What the first search of a side gets of a round's time, % of an even share: the
     // opponent's, ours.
-    ("first", &[150, 100, 220]),
-    ("first_ours", &[100, 60, 160]),
+    ("first", &[150]),
+    ("first_ours", &[100]),
     // How far below the best a plan is played no further, points of win chance.
-    ("race", &[6, 3, 12]),
+    ("race", &[6, 10]),
     // The networks and the correction.
     ("wide", &[0]),
     ("small", &[0]),
     ("near", &[0]),
     // What the large network counts, %.
-    ("beside", &[200, 120, 320]),
+    ("beside", &[200]),
     // The formula, %, up to turn 8 and after; the credit for removed units.
     ("hand_a", &[80]),
     ("hand_b", &[25]),
-    ("prey", &[25, 8, 45]),
+    ("prey", &[25]),
     // E227, seed 4457: the search's own constants again, of the turn's search (`m_`) and of
     // those of the short games (`s_`).
-    ("m_skip", &[15, 7, 30]),
-    ("s_skip", &[15, 7, 40]),
-    ("m_rcuts", &[2, 1, 4]),
-    ("s_rcuts", &[2, 1, 4]),
-    ("m_rclimbs", &[2, 1, 3]),
-    ("s_rclimbs", &[2, 1, 3]),
-    ("m_rmacro", &[8]),
+    ("m_skip", &[15]),
+    ("s_skip", &[15]),
+    ("m_rcuts", &[2, 4]),
+    ("s_rcuts", &[2]),
+    ("m_rclimbs", &[2, 3]),
+    ("s_rclimbs", &[2, 3]),
+    ("m_rmacro", &[8, 14]),
     ("s_rmacro", &[8]),
-    ("m_root", &[14, 8, 20]),
+    ("m_root", &[14, 22]),
     ("s_root", &[14]),
-    ("m_macro", &[4]),
+    ("m_macro", &[4, 7]),
     ("s_macro", &[4]),
-    ("m_far", &[30, 15, 60]),
-    ("s_far", &[30, 15, 60]),
+    ("m_far", &[30, 60]),
+    ("s_far", &[30]),
     ("m_width", &[2, 3]),
-    ("s_width", &[2]),
-    ("m_tie", &[12, 4, 24]),
+    ("s_width", &[2, 3]),
+    ("m_tie", &[12, 24]),
     ("s_tie", &[12]),
     ("hope_t", &[-40]),
     ("hope_o", &[-4611686018427387904]),
     ("later", &[6]),
-    ("deeper", &[3, 1, 7]),
-    ("attack", &[8, 5, 14]),
+    ("deeper", &[3, 7]),
+    ("attack", &[8, 5]),
     ("steps", &[3]),
     ("beam_at", &[2]),
-    ("m_mend", &[2, 3, 1]),
-    ("climbs", &[75, 60, 88]),
-    ("mend_share", &[10, 4, 20]),
+    ("m_mend", &[2, 3]),
+    ("climbs", &[75, 88]),
+    ("mend_share", &[10, 20]),
     // E227, seed 4459: each term of the formula, % of what it counts, up to turn 8 and after.
     ("e_gold", &[100]),
     ("e_income", &[100]),
@@ -238,7 +238,7 @@ thread_local! {
 }
 
 /// The phases of a game, each with settings of its own: up to turn 6, 12, and after.
-const PHASES: usize = 3;
+const PHASES: usize = 1;
 
 /// What a side answers: its commands, its score and its time.
 type Answer = (Vec<Command>, Option<i64>, f64);
@@ -254,11 +254,7 @@ fn side(
     let scale = cg_core::time::time_scale();
     let mut next = Next::new();
     while let Ok(state) = turns.recv() {
-        let phase = match state.game_turn() {
-            0..=6 => 0,
-            7..=12 => 1,
-            _ => 2,
-        };
+        let phase = 0;
         KNOBS.with(|cell| cell.set(knobs[phase]));
         let now = Instant::now();
         let ms = if state.game_turn() == 1 { 800.0 } else { 45.0 };
