@@ -459,7 +459,9 @@ pub fn start() {
             rings.wide = Ring::new(|| (Last::NONE, 0.0));
         }
     });
-    SHARED.with(|shared| shared.borrow_mut().0.forget());
+    if crate::knob!("keep") == 0 {
+        SHARED.with(|shared| shared.borrow_mut().0.forget());
+    }
     SCORES.with(|scores| scores.borrow_mut().clear());
 }
 
@@ -756,7 +758,8 @@ fn points(
         let (gap, sure) = if *gap == 0.0 {
             (0.0, 13.0 + 1.43 * turn)
         } else {
-            let sure = 0.16 + 0.084 * turn * (far as f32).sqrt();
+            let sure = 0.4 + 0.21 * turn * (far as f32).sqrt();
+            let sure = sure * crate::two!("m_gap", "s_gap") as f32 / 100.0;
             (gap + rows.drift(changes), sure)
         };
         let guess = points(first + gap);
@@ -784,7 +787,10 @@ fn points(
         let mean = sum / (1.0 + BESIDE) + CORRECTS[phase.count()] * near;
         *new_gap = mean - first;
         if gap != 0.0 {
-            rows.learn(changes, *new_gap - gap);
+            rows.learn(
+                changes,
+                (*new_gap - gap) * crate::knob!("rate") as f32 / 50.0,
+            );
         }
         (points(mean), true)
     };

@@ -55,6 +55,7 @@ use crate::SOFT_SHARE;
 
 #[cfg(feature = "analysis")]
 pub mod judge;
+pub mod knobs;
 #[cfg(feature = "analysis")]
 pub mod playouts;
 
@@ -1912,14 +1913,17 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     }
     if let Some(next) = next {
         let today = best.map(|(_, index)| index);
-        if let Some(index) = search.play_on(
+        knobs::INNER.set(true);
+        let played = search.play_on(
             &mut plans,
             &mut scores,
             today,
             limit,
             next,
             (state, &memory),
-        ) {
+        );
+        knobs::INNER.set(false);
+        if let Some(index) = played {
             best = Some((scores[index].unwrap_or(i64::MIN), index));
         }
     }
