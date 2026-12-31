@@ -23,11 +23,8 @@ mod alt2;
 #[allow(clippy::invisible_characters)]
 mod alt3;
 #[allow(clippy::invisible_characters)]
-mod alt4;
 #[allow(clippy::invisible_characters)]
-mod alt5;
 #[allow(clippy::invisible_characters)]
-mod alt6;
 #[allow(clippy::invisible_characters)]
 mod weights;
 
@@ -65,9 +62,9 @@ const GLOBALS: usize = 11;
 /// sees the mirror image of the other's map over the diagonal through the HQs
 /// (E223), so that the network knows which flank holds what, and scores a
 /// position as its mirror image.
-const HIDDEN: usize = 56;
+const HIDDEN: usize = 64;
 /// The same in the wide network.
-const WIDE: usize = 96;
+const WIDE: usize = 104;
 /// The sides from which the wide network, then the others, see a position: the
 /// side to act alone, or both, with the same weights in the first layer
 /// (E223).
@@ -242,15 +239,28 @@ impl Reader {
 
 impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
     /// The next network of [`weights`], in the order its parts were packed in.
-    fn new(reader: &mut Reader) -> Net<H, V, D> {
-        let halvings = reader.rows(1, H);
+    /// Scratch (E227): it has `pairs` pairs, and the others do nothing.
+    fn new(reader: &mut Reader, pairs: usize) -> Net<H, V, D> {
+        // Rows of `pairs` weights made rows of `H`.
+        let wider = |weights: Vec<f32>| -> Vec<f32> {
+            let of = |row: &[f32]| (0..H).map(|i| row.get(i).copied().unwrap_or(0.0)).collect();
+            weights.chunks(pairs).flat_map::<Vec<f32>, _>(of).collect()
+        };
+        let halvings = wider(reader.rows(1, pairs));
         let ones: [f32; H] = std::array::from_fn(|i| ONE * 0.5f32.powi(halvings[i] as i32));
-        let of_plane = reader.rows(PLANES * RANKS, H);
+        let of_plane = wider(reader.rows(PLANES * RANKS, pairs));
         let of_cell = reader.rows(RANKS, CELLS);
-        let dense = reader.rows(V * H, 2 * DENSE);
+        let dense = reader.rows(V * pairs, 2 * DENSE);
+        let dense: Vec<f32> = (dense.chunks(pairs * 2 * DENSE))
+            .flat_map(|view| {
+                let mut view = view.to_vec();
+                view.resize(H * 2 * DENSE, 0.0);
+                view
+            })
+            .collect();
         let dense_numbers = reader.rows(GLOBALS, DENSE);
-        let globals = reader.rows(GLOBALS, H);
-        let base = reader.rows(1, H);
+        let globals = wider(reader.rows(GLOBALS, pairs));
+        let base = wider(reader.rows(1, pairs));
         let out = reader.rows(1, DENSE);
         let bias = reader.rows(1, 8);
         let mut kept: Vec<usize> = (0..DENSE).collect();
@@ -315,7 +325,7 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
 
 /// The packed weights.
 fn packed(file: usize) -> Reader {
-    Reader::new(alt::ALL[file])
+    Reader::new(alt::ALL[file].0)
 }
 
 /// The first layer's sums of a position that a network saw before.
@@ -416,7 +426,10 @@ thread_local! {
     static NET: [(Net<WIDE, { VIEWS[0] }, { KEPT[0] }>, [Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }>; NETS]); 2] = {
         let of = |file: i64| {
             let mut reader = packed(file as usize);
-            (Net::new(&mut reader), std::array::from_fn(|_| Net::new(&mut reader)))
+            {
+                let (_, wide, small) = alt::ALL[file as usize];
+                (Net::new(&mut reader, wide), std::array::from_fn(|_| Net::new(&mut reader, small)))
+            }
         };
         let main = (crate::knob!("wide"), crate::knob!("small"));
         let inner = (crate::knob!("i_wide"), crate::knob!("i_small"));
