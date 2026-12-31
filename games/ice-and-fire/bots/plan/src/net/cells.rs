@@ -176,51 +176,24 @@ impl Cells {
         changed.sum()
     }
 
-    /// Makes these those of the position of `map` whose digits are `new`, from those
-    /// of `last`, or their own when it is not given. `read` tells a cell's kind and
-    /// where its row is; `changes` becomes those that changed. Whether the map is
-    /// another one, of which every cell then changed: what was summed of the last
-    /// one is of no use.
+    /// The cells of another kind in a position of `map` whose digits are `new`, and
+    /// whether that is another map, of which all cells are: what was summed of
+    /// this one is then of no use.
     #[inline(always)]
-    fn become_those(
-        &mut self,
-        last: Option<&Cells>,
-        (map, new): (Bits, &Digits),
-        changes: &mut Vec<Change>,
-        mut read: impl FnMut(usize, u32) -> (u16, u16),
-    ) -> bool {
-        changes.clear();
-        let old = last.map_or(&self.digits, |last| &last.digits);
-        let mut left = [0; 3];
-        for ((left, old), new) in left.iter_mut().zip(&old.0).zip(&new.0) {
-            let pairs = old.iter().zip(new);
-            *left = pairs.fold(0, |all, (old, new)| all | (old ^ new));
-        }
-        if let Some(last) = last {
-            (self.map, self.kinds) = (last.map, last.kinds);
-        }
+    fn differ(&self, map: Bits, new: &Digits) -> ([u64; 3], bool) {
+        let mut left = map.words();
         let other = self.map != map;
-        if other {
-            (self.map, self.kinds) = (map, Cells::NONE.kinds);
-            left = map.words();
-        }
-        self.digits = *new;
-        let [kinds, places] = &mut self.kinds;
-        for (limb, mut left) in left.into_iter().enumerate() {
-            while left != 0 {
-                let bit = left.trailing_zeros();
-                left &= left - 1;
-                let (kind, place) = read(limb, bit);
-                let cell = limb * 48 + bit as usize;
-                let old = std::mem::replace(&mut kinds[cell], kind);
-                let from = std::mem::replace(&mut places[cell], place);
-                changes.push((cell, [old, kind], [from, place]));
+        if !other {
+            for ((left, old), new) in left.iter_mut().zip(&self.digits.0).zip(&new.0) {
+                let pairs = old.iter().zip(new);
+                *left = pairs.fold(0, |all, (old, new)| all | (old ^ new));
             }
         }
-        other
+        (left, other)
     }
 
-    /// Makes these those of `state`, whose digits are `new`, from those of `last`.
+    /// Makes these those of `state`, whose digits are `new`, from those of `last`;
+    /// `changes` becomes those that changed. Whether the map is another one.
     pub fn follow(
         &mut self,
         last: &Cells,
@@ -231,31 +204,47 @@ impl Cells {
         // Seat 1 sees the map from the other corner.
         let turned = if state.to_act() == 1 { CELLS - 1 } else { 0 };
         let map = state.map().valid;
-        self.become_those(Some(last), (map, new), changes, |limb, bit| {
-            let mut digits = [0; 2];
-            for (at, pair) in new.0[limb].as_chunks::<2>().0.iter().enumerate() {
-                for (digits, word) in digits.iter_mut().zip(pair) {
-                    *digits |= (word >> bit & 1) << at;
+        let (left, other) = last.differ(map, new);
+        let kinds = if other { Cells::NONE.kinds } else { last.kinds };
+        (self.map, self.digits, self.kinds) = (map, *new, kinds);
+        let [kinds, places] = &mut self.kinds;
+        changes.clear();
+        for (limb, mut left) in left.into_iter().enumerate() {
+            while left != 0 {
+                let bit = left.trailing_zeros();
+                left &= left - 1;
+                let mut digits = [0; 2];
+                for (at, pair) in new.0[limb].as_chunks::<2>().0.iter().enumerate() {
+                    for (digits, word) in digits.iter_mut().zip(pair) {
+                        *digits |= (word >> bit & 1) << at;
+                    }
                 }
+                let kind = (digits[0] | digits[1] << 8) as u16;
+                let cell = limb * 48 + bit as usize;
+                let place = rows.place(nets, turned.abs_diff(cell), kind);
+                let old = std::mem::replace(&mut kinds[cell], kind);
+                let from = std::mem::replace(&mut places[cell], place);
+                changes.push((cell, [old, kind], [from, place]));
             }
-            let kind = (digits[0] | digits[1] << 8) as u16;
-            let cell = turned.abs_diff(limb * 48 + bit as usize);
-            (kind, rows.place(nets, cell, kind))
-        })
+        }
+        other
     }
 
-    /// Makes these those of `other`, a position of the same side to act, from those
-    /// of `last` or their own.
-    pub fn copy(
-        &mut self,
-        last: Option<&Cells>,
-        other: &Cells,
-        changes: &mut Vec<Change>,
-    ) -> bool {
-        self.become_those(last, (other.map, &other.digits), changes, |limb, bit| {
-            let cell = limb * 48 + bit as usize;
-            (other.kinds[0][cell], other.kinds[1][cell])
-        })
+    /// `changes` becomes those that differ in `new`, a position of the same side to
+    /// act. Whether its map is another one.
+    pub fn apart(&self, new: &Cells, changes: &mut Vec<Change>) -> bool {
+        let (left, other) = self.differ(new.map, &new.digits);
+        let old = if other { &Cells::NONE } else { self };
+        changes.clear();
+        for (limb, mut left) in left.into_iter().enumerate() {
+            while left != 0 {
+                let cell = limb * 48 + left.trailing_zeros() as usize;
+                left &= left - 1;
+                let of = |k: usize| [old.kinds[k][cell], new.kinds[k][cell]];
+                changes.push((cell, of(0), of(1)));
+            }
+        }
+        other
     }
 }
 
@@ -283,6 +272,9 @@ pub struct Rows {
     /// Those of the wide network. The first is that of a cell out of the map.
     pub wide: Vec<Row<WIDE, { VIEWS[0] }>>,
     pub small: Vec<Row<HIDDEN, { VIEWS[1] }>>,
+    /// What each adds to the gap between the networks, as this turn's search
+    /// learns it ([`Rows::drift`]).
+    gaps: Vec<f32>,
 }
 
 /// Room for more rows than a game was seen to ask for (11,179, E227), since growing
@@ -300,6 +292,31 @@ impl Rows {
             recent: vec![[u32::from(VOID) << 16; 8]; CELLS],
             wide: first(),
             small: first(),
+            gaps: vec![0.0],
+        }
+    }
+
+    /// Forgets what the search learned of the gap.
+    pub fn forget(&mut self) {
+        self.gaps.fill(0.0);
+    }
+
+    /// How much the cells in `changes` move the gap between the networks.
+    #[inline(always)]
+    pub fn drift(&self, changes: &[Change]) -> f32 {
+        let of = |&(_, _, [from, to]): &Change| {
+            self.gaps[usize::from(to)] - self.gaps[usize::from(from)]
+        };
+        changes.iter().map(of).sum()
+    }
+
+    /// Learns that they moved it by `error` more than that: each kind takes an even
+    /// share of half of it.
+    pub fn learn(&mut self, changes: &[Change], error: f32) {
+        let share = error / (4 * changes.len().max(1)) as f32;
+        for (_, _, [from, to]) in changes {
+            self.gaps[usize::from(*to)] += share;
+            self.gaps[usize::from(*from)] -= share;
         }
     }
 
@@ -350,6 +367,7 @@ impl Rows {
         let (cell, kind) = ((key >> 16) as usize - 1, key as u16);
         self.wide.push(wide.row(cell, kind));
         self.small.push(small.row(cell, kind));
+        self.gaps.push(0.0);
         place
     }
 }

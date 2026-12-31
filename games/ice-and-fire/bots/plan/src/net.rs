@@ -384,6 +384,10 @@ impl Rings {
     }
 }
 
+/// The rows, and the cells that changed since the position gone on from, for the
+/// large network and for the others.
+type Shared = (Rows, [Vec<Change>; 2]);
+
 /// The networks, the wide one and the small one.
 type Nets = (
     Net<WIDE, { VIEWS[0] }, { KEPT[0] }>,
@@ -435,7 +439,7 @@ thread_local! {
     /// By side to act.
     static RINGS: RefCell<[Rings; 2]> = RefCell::new([Rings::new(), Rings::new()]);
     /// The rows, and the cells that changed since the last position.
-    static SHARED: RefCell<(Rows, Vec<Change>)> = RefCell::new((Rows::new(), Vec::new()));
+    static SHARED: RefCell<Shared> = RefCell::new((Rows::new(), Default::default()));
     /// Scores by the [`mark`] of the position, one entry a slot, and whether
     /// all the networks were asked.
     static SCORES: RefCell<Known> = RefCell::new(Known::new());
@@ -455,6 +459,7 @@ pub fn start() {
             rings.wide = Ring::new(|| (Last::NONE, 0.0));
         }
     });
+    SHARED.with(|shared| shared.borrow_mut().0.forget());
     SCORES.with(|scores| scores.borrow_mut().clear());
 }
 
@@ -733,24 +738,34 @@ fn points(
     // The bias goes from one entry to the next every two turns from 4 on.
     let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
     let points = |output: f32| (output * POINTS) as i64;
-    let ask = |rings: &mut Rings, (rows, changes): &mut (Rows, Vec<Change>), all: &Nets| {
+    let ask = |rings: &mut Rings, (rows, [changes, others]): &mut Shared, all: &Nets| {
         let (wide, small) = all;
         let (from, _) = rings.small.nearest(&digits);
         let [(last, sums), (cells, next)] = rings.small.step(from);
-        let new = cells.follow(last, (state, &digits), (all, rows), changes);
+        let new = cells.follow(last, (state, &digits), (all, rows), others);
         let sums = (if new { &Last::NONE } else { sums }, next);
-        let first = small.output(sums, (&rows.small, changes), &numbers, at);
+        let first = small.output(sums, (&rows.small, others), &numbers, at);
         let (from, far) = rings.wide.nearest(&digits);
-        let gap = rings.wide.kept[from].1 .1;
-        let (share, sure) = trust(gap, far as f32, state.game_turn() as f32);
-        let guess = points(first + gap * share);
-        if enough(guess, sure) {
+        let (last, (_, gap)) = &rings.wide.kept[from];
+        // The wide network reads the same cells.
+        let new = last.apart(cells, changes);
+        let turn = state.game_turn() as f32;
+        // What the nearest position's gap becomes with the cells that changed since, and
+        // the points by which a guess must be out of the bounds to stand for the
+        // score (E225, E228).
+        let (gap, sure) = if *gap == 0.0 {
+            (0.0, 13.0 + 1.43 * turn)
+        } else {
+            let sure = 0.16 + 0.084 * turn * (far as f32).sqrt();
+            (gap + rows.drift(changes), sure)
+        };
+        let guess = points(first + gap);
+        if enough(guess, sure as i64) {
             return (guess, false);
         }
         let numbers = globals(state, margins, reaches);
-        // The wide network reads the same cells.
-        let [(last, (sums, _)), (known, (next, gap))] = rings.wide.step(from);
-        let new = known.copy(Some(last), cells, changes);
+        let [(_, (sums, _)), (known, (next, new_gap))] = rings.wide.step(from);
+        *known = *cells;
         let sums = (if new { &Last::NONE } else { sums }, next);
         let sum = first + BESIDE * wide.output(sums, (&rows.wide, changes), &numbers, at);
         // The correction keeps too much of a position to copy it: it goes on from
@@ -762,29 +777,21 @@ fn points(
             near.oldest = (near.oldest + 1) % RING;
         }
         let (known, seen) = &mut near.kept[from];
-        known.copy(None, cells, changes);
-        let near = NEAR.with(|net| net.output(seen, state, changes, &numbers));
+        known.apart(cells, others);
+        *known = *cells;
+        let near = NEAR.with(|net| net.output(seen, state, others, &numbers));
         let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
         let mean = sum / (1.0 + BESIDE) + CORRECTS[phase.count()] * near;
-        *gap = mean - first;
+        *new_gap = mean - first;
+        if gap != 0.0 {
+            rows.learn(changes, *new_gap - gap);
+        }
         (points(mean), true)
     };
     RINGS.with(|rings| {
         let rings = &mut rings.borrow_mut()[me];
         SHARED.with(|shared| NET.with(|nets| ask(rings, &mut shared.borrow_mut(), nets)))
     })
-}
-
-/// How much of the gap `gap` of a position still holds for one of which `far`
-/// cells differ, at `turn`, and the points by which a guess must be out of the
-/// bounds to stand for the score: about as many points are lost to wrong answers
-/// as with the margin of [`sure`], for fewer questions (E225, E227).
-fn trust(gap: f32, far: f32, turn: f32) -> (f32, i64) {
-    if gap == 0.0 {
-        return (0.0, (13.0 + 1.43 * turn) as i64);
-    }
-    let sure = 0.4 + 0.21 * turn * far.sqrt();
-    (1.0 / (1.0 + far / 50.0), sure as i64)
 }
 
 /// How much the wide network counts in the mean, where the small one counts 1.
