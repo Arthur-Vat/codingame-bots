@@ -1,6 +1,7 @@
 import './board.css';
 import {
   memo,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -10,13 +11,13 @@ import {
 } from 'react';
 import { CloseIcon } from '../../Icons';
 import { CellNote } from './CellNote';
-import { EditMarks, Hits, Lifted, Spotlight, type EditProps } from './EditLayer';
+import { EditMarks, Hits, Lifted, Spotlight, showsTargets, type EditProps } from './EditLayer';
 import { BuildingMark, Piece, RemovedUnits, UnitMark, buildingUrl, side, unitUrl } from './Pieces';
 import { focusOption, onPickerKey, optionName } from './focus';
 import { changeBetween, type Change } from './glide';
 import { useShownTheme } from './shownTheme';
 import { splitMarks } from './steps';
-import { Trails } from './Trails';
+import { CellMarks, MovableMarks, TintDefs, Trails } from './Trails';
 import {
   boardThemeOf,
   groundName,
@@ -39,7 +40,6 @@ import {
   toMoveText,
   turnText,
   type IceAndFireFrame,
-  type Marks,
   type Point,
   type Seat,
 } from './view';
@@ -154,32 +154,6 @@ function PickerView({
         <CloseIcon />
       </button>
     </div>
-  );
-}
-
-/** The marks over the pieces: a dashed square for what was built, a circle for a unit trained. */
-function ActionMarks({ marks, earlier }: { marks: Marks; earlier: boolean }) {
-  if (marks.built.length + marks.trained.length === 0) return null;
-  return (
-    <g className={earlier ? 'last earlier' : 'last'}>
-      {marks.built.map(({ x, y, kind }) => (
-        <rect
-          key={`b${x},${y}`}
-          className="built"
-          x={x + 0.06}
-          y={y + 0.06}
-          width={0.88}
-          height={0.88}
-        >
-          <title>{`Built ${kind} at ${x},${y}`}</title>
-        </rect>
-      ))}
-      {marks.trained.map(({ id, x, y, level }) => (
-        <circle key={`t${id}`} className="trained" cx={x + 0.5} cy={y + 0.5} r={0.43}>
-          <title>{`Trained level ${level} unit at ${x},${y}`}</title>
-        </circle>
-      ))}
-    </g>
   );
 }
 
@@ -327,6 +301,8 @@ function BoardView({
   const ground = boardThemeOf(board);
   const change = useMemo(() => changeBetween(before, frame), [before, frame]);
   const marks = splitMarks(frame);
+  const grows = before !== frame && !change.still;
+  const tints = { id: useId().replace(/\W/g, ''), colours: trailColours(ground) };
   const answer = answerText(frame);
   const toMove = toMoveText(frame);
   const label = boardLabel(frame);
@@ -407,6 +383,8 @@ function BoardView({
             ))}
           </g>
           <Ground frame={frame} before={before} board={board} step={step} change={change} />
+          <TintDefs tints={tints} />
+          <CellMarks frame={frame} grows={grows} tints={tints} />
           <g className="buildings">
             {frame.buildings.map((building) => (
               <BuildingMark
@@ -434,11 +412,11 @@ function BoardView({
           )}
           <RemovedUnits marks={marks.earlier} earlier theme={pieces} />
           <RemovedUnits marks={marks.now} earlier={false} theme={pieces} />
-          <Trails
-            frame={frame}
-            grows={before !== frame && !change.still}
-            colours={trailColours(ground)}
-          />
+          {/* Once a unit shows where it can go, the outlines of the others would only distract. */}
+          {edit !== undefined && !showsTargets(frame, edit) && (
+            <MovableMarks frame={frame} movable={edit.movable} tints={tints} />
+          )}
+          <Trails frame={frame} grows={grows} tints={tints} />
           <g className="units">
             {frame.units.map((unit) => (
               <UnitMark
@@ -458,8 +436,6 @@ function BoardView({
               )),
             )}
           </g>
-          <ActionMarks marks={marks.earlier} earlier />
-          <ActionMarks marks={marks.now} earlier={false} />
           {edit !== undefined && <EditMarks frame={frame} edit={edit} drag={drag} />}
           {drag !== null && <Lifted frame={frame} drag={drag} theme={pieces} />}
           {edit !== undefined && <Hits frame={frame} edit={edit} />}

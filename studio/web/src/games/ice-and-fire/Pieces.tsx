@@ -5,8 +5,6 @@ import type { Level, Seat, Unit } from './view';
 
 export const side = (seat: Seat): 'r' | 'b' => (seat === 0 ? 'r' : 'b');
 
-const CROSS_PATH = 'M.3 .3L.7 .7M.7 .3L.3 .7';
-
 /** A piece, drawn at the full cell: its drawing carries its own margins and shadow. */
 export function Piece({ href }: { href: string }) {
   return <image href={href} x={0} y={0} width={1} height={1} />;
@@ -85,7 +83,7 @@ interface RemovedProps {
   theme: string;
 }
 
-/** A unit the turn removed: its piece, faded, under a cross. */
+/** A unit the turn removed: its piece, faded, over the ring at its foot (Trails.tsx). */
 function RemovedMark({ owner, level, x, y, theme }: RemovedProps) {
   return (
     <g className={`removed ${side(owner)}`} transform={`translate(${x} ${y})`}>
@@ -93,13 +91,11 @@ function RemovedMark({ owner, level, x, y, theme }: RemovedProps) {
       <g className="faded">
         <Piece href={unitUrl(theme, { owner, level })} />
       </g>
-      <path className="cross casing" d={CROSS_PATH} />
-      <path className="cross" d={CROSS_PATH} />
     </g>
   );
 }
 
-/** The crosses of the units removed. */
+/** The units removed. */
 export function RemovedUnits({
   marks,
   earlier,

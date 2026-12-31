@@ -7,7 +7,6 @@
    over each owned cell cut off from its HQ. */
 .iaf {
   --gold: #f2c14e;
-  --mark: var(--amber, #e0a50d);
   --ink: #1a1c1f;
 
   container-type: inline-size;
@@ -228,51 +227,41 @@
   }
 }
 
-/* The faded piece of a removed unit, under its cross. */
+/* The faded piece of a removed unit, over the ring at its foot. */
 .removed .faded {
   opacity: 0.45;
 }
 
-.removed .cross {
-  fill: none;
-  stroke: var(--mark);
-  stroke-width: 0.07px;
-  stroke-linecap: round;
-}
-
-.removed .cross.casing {
-  stroke: var(--ink);
-  stroke-width: 0.14px;
-}
-
-/* The marks of the turn's earlier actions, under those of the action shown. */
-.earlier {
+/* The units removed by the turn's earlier actions. */
+.removed-units.earlier {
   opacity: 0.35;
 }
 
-.built {
-  fill: none;
-  stroke: var(--mark);
-  stroke-width: 0.08px;
-  stroke-dasharray: 0.2 0.1;
-}
-
-.trained {
-  fill: none;
-  stroke: var(--mark);
-  stroke-width: 0.09px;
-}
-
-/* The streaks of the units that moved, under the pieces. A new one grows behind its unit. */
-.move {
+/* The marks of the last turn, under the pieces, in the tints of Trails.tsx. Those of the turn's
+   earlier actions are fainter than those of the action shown. */
+.move,
+.built,
+.trained,
+.emptied {
   opacity: var(--seen);
   transition: --seen var(--glide) linear;
 }
 
-.move.earlier {
+.move.earlier,
+.built.earlier,
+.trained.earlier,
+.emptied.earlier {
   --seen: 0.55;
 }
 
+/* A new one fades in with its piece. */
+.built.new,
+.trained.new,
+.emptied.new {
+  animation: iaf-come var(--glide) linear backwards;
+}
+
+/* A new streak grows behind its unit. */
 .move.new rect {
   transform: scaleX(var(--grown));
   transform-origin: -0.2px 0;
@@ -283,6 +272,19 @@
   from {
     --grown: 0.17;
   }
+}
+
+/* The tint of a cell leaves its ground and its piece readable. */
+.built,
+.trained {
+  fill-opacity: 0.5;
+}
+
+/* The units that can still move, in the turn editor. */
+.movable {
+  fill: none;
+  stroke-width: 0.055px;
+  stroke-opacity: 0.75;
 }
 
 /* The turn editor: marks over the map, one square per cell to click, and the picker. */
@@ -332,13 +334,6 @@
   stroke: #fff;
   stroke-opacity: 0.55;
   stroke-width: 0.04px;
-}
-
-.edit-marks .movable {
-  fill: none;
-  stroke: var(--gold);
-  stroke-width: 0.04px;
-  stroke-dasharray: 0.1 0.08;
 }
 
 .edit-marks .selected {
