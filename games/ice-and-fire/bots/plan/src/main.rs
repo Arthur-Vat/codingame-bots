@@ -122,7 +122,7 @@ fn main() {
     net::load();
     let stdin = io::stdin();
     let stdout = io::stdout();
-    session::play(&limit, stdin.lock(), stdout.lock());
+    session::play(stdin.lock(), stdout.lock());
 }
 
 #[cfg(test)]
