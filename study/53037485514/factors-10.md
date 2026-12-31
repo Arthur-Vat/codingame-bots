@@ -1,0 +1,2 @@
+2490 games
+time scale 0.997
