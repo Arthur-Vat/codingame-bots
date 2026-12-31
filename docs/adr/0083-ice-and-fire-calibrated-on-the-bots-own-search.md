@@ -1,0 +1,33 @@
+# 0083. A Code of Ice and Fire: machines calibrated on the bot's own search
+
+- Status: accepted (owner, 2026-12-31)
+- Date: 2026-12-31
+- Completes: [0070](0070-ice-and-fire-frozen-calibration-workload.md), decisions 1 and 2 (the frozen file and `CG_SPEED`)
+- Scope: ice-and-fire
+
+## Context
+
+[0070](0070-ice-and-fire-frozen-calibration-workload.md) sets each machine's time scale from a frozen file, a workload of the engine and of the first bots' policy, which ran at 35 units a millisecond on CodinGame. The bot has since become something else: most of its time goes to neural networks, whole numbers eight at a time.
+
+The owner asked on 2026-12-31 whether the calibration is right, on every machine, and whether measuring once is enough. The bot of E227 then searched eight fixed positions, 500 tries each, on 16 of GitHub's machines and in CodinGame test games (run 52976847906). Beside CodinGame, at the scale of 0070, the arena gave it 1.41 times the work on the commonest machine (AMD EPYC 7763), 1.16 to 1.23 on four other kinds, 0.92 on one (AMD EPYC 9V45).
+
+- **Processors do not rank the same for two kinds of work.** The frozen workload is 2.0 times as fast on the 9V45 as on the 7763, the bot's search 1.55 times.
+- **The bot before it, `ice-and-fire-v055`,** would need another scale on the 7763 (0.93 where the new one needs 1.04): no single workload stands for every bot.
+- **A machine keeps its speed:** within 2% of its first measure over 15 minutes, up to 9% on the 9V45. One measure at the start of a job is enough.
+
+The owner chose to replace the workload, right after the release of `ice-and-fire-v056`, so that this release's SPRT kept the scale of its judgement.
+
+## Decision
+
+1. **Every calibration runs the bot's own search.** The frozen file is `games/ice-and-fire/calibration/ice-and-fire-search.rs`: `ice-and-fire-v056` searching eight positions of its games from nothing, 500 tries each. A unit is a try. It is built from commit f306f96d and never changes.
+2. **`CG_SPEED` is its speed on CodinGame, SPEED tries a millisecond:** the median of GAMES test games through the API, played over several hours, each game's speed being that of its turns after the first. They ran SPREAD.
+3. **It is replaced when the bot's work changes in kind,** such as other networks or another way to compute them, not at each release. As 0070 says, a new workload is a new file with its own `CG_SPEED` from new games and a new record.
+4. **The rest of the calibration does not change:** one measure at the start of each job, on as many copies as games at once, 13 ms allowed beyond 50 and the floor of 6 ms ([0064](0064-ice-and-fire-tolerance-floor.md)).
+
+## Consequences
+
+- **The work is CodinGame's on every kind of machine seen.** On 16 machines of seven kinds (run 53002221955), games at the new scale give the bot WORK of CodinGame's work, where 0070's scale gives 1.14 to 1.48.
+- **Turns are shorter:** by 37% on the 7763, 18 to 29% on the others. Games end sooner, and so do the runs.
+- **Results of the two scales do not compare exactly.** Each report gives its scale. CHECK
+- **A bot whose work is of another kind** is not timed as exactly: the fixed opponents of the league, and the releases before the networks.
+- **CodinGame's own machines differ between games,** which no setting here removes.

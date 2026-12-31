@@ -1,6 +1,6 @@
 # 0070. A Code of Ice and Fire: a frozen calibration workload, measured on CodinGame
 
-- Status: accepted (owner, 2026-12-17)
+- Status: accepted (owner, 2026-12-17); the file of decision 1 and the speed of decision 2 replaced by [0083](0083-ice-and-fire-calibrated-on-the-bots-own-search.md)
 - Date: 2026-12-17
 - Completes: [0048](0048-ice-and-fire-codingame-speed.md), decision 1 (the calibration's workload and CG_SPEED)
 - Scope: ice-and-fire

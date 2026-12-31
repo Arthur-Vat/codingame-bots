@@ -98,5 +98,6 @@ Use [template.md](template.md) for new records. Number them in order, in one seq
 | [0041](0041-ice-and-fire-source-maps-from-a-spec.md) | A Code of Ice and Fire: the source's maps, rebuilt from a written spec | Accepted |
 | [0048](0048-ice-and-fire-codingame-speed.md) | A Code of Ice and Fire: evaluations at CodinGame's speed and real limit, calibrated on each machine | Accepted; the tolerance's formula in decision 1 superseded by 0064; decision 1's workload and speed completed by 0070 |
 | [0064](0064-ice-and-fire-tolerance-floor.md) | A Code of Ice and Fire: a floor of 6 ms on the calibrated tolerance | Accepted |
-| [0070](0070-ice-and-fire-frozen-calibration-workload.md) | A Code of Ice and Fire: a frozen calibration workload, measured on CodinGame | Accepted |
+| [0070](0070-ice-and-fire-frozen-calibration-workload.md) | A Code of Ice and Fire: a frozen calibration workload, measured on CodinGame | Accepted; the file of decision 1 and the speed of decision 2 replaced by 0083 |
 | [0079](0079-ice-and-fire-sprt-on-four-machines.md) | A Code of Ice and Fire's SPRT plays on four machines | Accepted |
+| [0083](0083-ice-and-fire-calibrated-on-the-bots-own-search.md) | A Code of Ice and Fire: machines calibrated on the bot's own search | Accepted |
