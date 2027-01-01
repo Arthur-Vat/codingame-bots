@@ -1,18 +1,18 @@
 ---
 id: E228
 date: 2026-12-31
-pull_request: none
+pull_request: "#557"
 parent: ice-and-fire-v056
 hypothesis: "A threat on the HQ of the side to act is not half a loss, as the bot scored it since v001, but worth what the networks say; and a turn as long as the machine's freezes allow loses fewer games to time on CodinGame than 54 ms always."
 short: "A threat on the HQ of the side to act no longer counted as half a loss, networks that learnt such positions, the hand-made formula weighed again and turns of 56 ms until the machine freezes, over `ice-and-fire-v056`"
 change: "The 500,000 points that a threat on the HQ of the side to act took from the score are gone. An answer leaves at 56 ms while no freeze was seen in the game, 50 after one, 46 after more, for 54 always; a freeze that ends past 30 ms of a turn makes it answer at once. New networks also learn the threatened positions, from this bot's own games. The opponent's searches in the short games get 1.35 times ours; the formula's terms have new weights, and less of its pressure term after turn 8; a reply starts with 12 cuts offered, for 8."
 release: ice-and-fire-v057
-sprt: not run
-elo: none
-pairs: none
-full_time: none
+sprt: accepted
+elo: +114.7 [+75.1, +157.5]
+pairs: 160
+full_time: +114.7 [+75.1, +157.5]
 screening: "+86.0 [+80.7, +91.4] over 8,000 pairs, the judgement (ADR 0073, run 53096132136)"
-decision: pending
+decision: promoted
 cg_rank: not reported
 ---
 
@@ -21,6 +21,7 @@ cg_rank: not reported
 - **The judgement: +86.0 [+80.7, +91.4] over v056,** in 8,000 pairs (run 53096132136), for a goal of +80. It answered late in 65 of 16,000 games, v056 in 37.
 - **The bot: 9f86b9fd,** frozen as `ice-and-fire-v057` (SHA-256 72d2cab9ab09f90f475e01295e1a1b81652b445f82ba7a8efb702d59bfd1b864), 97,105 characters.
 - **Over the older releases,** reported only, 4,000 pairs each: v055 +168.1 [+160.0, +176.4], where v056 has +86.8 [+79.3, +94.4] on the same maps (run 53097353715); v054 +235.4 [+226.5, +244.6], where v056 has +162.2 [+154.2, +170.5] (run 53098527881).
+- **The SPRT accepted it** at +114.7 [+75.1, +157.5] after 160 pairs, without a fault on either side (run 53099663711, commit 3a4d27b7). The judgement, over 8,000 pairs, says the most.
 - **The price of a threat on our HQ, found by a question of the owner's:** since v001 a position where the opponent could take our HQ if we passed lost 500,000 points. Such positions are won in 33 to 38% of the games. Without that price: **+73.2 [+66.3, +80.2]** over v056 (run 53026891475).
 - **The owner's question,** 2026-12-31: "Could you try to optimize search time again to get closer to the limit? Reason about elo gain".
 - **A longer turn for every game would lose Elo.** Time brings 87 Elo a doubling, so 58 ms for 54 brings some +8; but it loses more games to freezes, and each 1% of games lost to time costs some 10 Elo to a bot that wins 83% of them.
