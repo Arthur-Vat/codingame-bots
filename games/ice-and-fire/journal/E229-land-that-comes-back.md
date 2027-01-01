@@ -145,3 +145,22 @@ The reach of half the gold comes from the same search as that of all of it, and 
 **In games, half of the gold adds nothing:** the bot with these networks (2122bd06a) is at +21.0 [+13.7, +28.4] over v057 (run 53139627884, 4,000 pairs), where `alone` is at +30.6 [+23.4, +37.8], and it is as fast. A lower loss, by 0.001, does not show in games here, as with the third round of E228. Both with the new correction: run 53140934996.
 
 **Both sides' chain searches side by side: no gain.** Each score searches the cheapest chain of each side, a quarter of its instructions. Written on pairs of words (branch `claude/ice-and-fire-e229-floods`, afa72f67a), the compiler does both sides at once in SSE2 registers, without `unsafe`: one step takes 131 instructions for both, where one side alone took about as many. The answers are the same on 180 positions, but the whole search takes 1% more time (four timings each, mixed).
+
+**The new correction hardly shows in games either** (run 53140934996, 4,000 pairs each over v057): `alone` with it (6fa7666d2) is at +33.1 [+25.9, +40.4], +30.6 without; half of the gold with it (9ffa5427d) at +21.1 [+13.8, +28.4], +21.0 without. Together the two networks that see half of the gold lose 10.8 ± 7.3 Elo to those that do not, with a loss 0.001 lower: the loss on positions aside no longer says which network plays better.
+
+## Two plans joined, two replies joined: no gain
+
+Study 4484 (run 53134096654, commit 87d01362e), stopped at 24 parts of 36 since nothing stood out, 80,652 games:
+
+| Setting | Elo over today's way |
+|---|---|
+| Two plans joined, climbed on from when that beats the best plan; or is at most 10 points below it | +2.8 ± 4.2; -0.5 ± 4.2 |
+| Two replies joined against each new best plan; the plan chosen; both | +0.9, +0.6, +0.1, each ± 4.8 |
+| The reply that lowers the best plan stays in the memory | +1.1 ± 3.4 |
+
+## The order of the tries and of the replies
+
+The owner's question. On 180 positions, turns of full length (branch `claude/ice-and-fire-e229-order`), 3,969,486 scores against replies were asked:
+
+- **Replies: nothing left.** A try of ours that is refused asks 1.03 replies on average (1.12 on the speed bank): the first one asked refuses it nearly each time.
+- **Actions: 11% of these scores at the very best.** In the climbs, the actions that win their step ask 29% of the scores, those that were the best for a while and then beaten 8%, those refused 20%. With each winner tried first, the climbs would ask 45.1% in place of 56.5%. At 87 Elo a doubling of the time that is some +12 to +15 Elo for a perfect order, which no rule gives.
