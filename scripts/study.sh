@@ -289,7 +289,7 @@ fit_line() {
       done
       ;;
     --seen)
-      [[ $value =~ ^[01]{2}[0-9]{1,2}$ ]] || die "$at: --seen must be JOIN and ALONE, 0 or 1 each, then CHEAP"
+      [[ $value =~ ^[01]{2}[0-9]{1,3}$ ]] || die "$at: --seen must be JOIN and ALONE, 0 or 1 each, then CHEAP"
       FIT_SEEN="$value"
       continue
       ;;
