@@ -153,8 +153,8 @@ const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 const REPLY_CLIMBS: usize = 2;
 /// E208: the longest cut and how many cuts the opponent's climb is offered
 /// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E211, which took
-/// our root's (7, 8) since E198 (`ROOT_CUTS`).
-const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH + 2, 2 * MACRO_CUTS);
+/// our root's (7, 8) since E198 (`ROOT_CUTS`), and 12 cuts since E228.
+const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH + 2, 3 * MACRO_CUTS);
 /// Where between the soft and the hard limit the climbs of the short games'
 /// searches stop (E027); the rest is for the final choice and its check. Those
 /// of the turn stop when the short games' time comes ([`PLAY_SHARE`]).

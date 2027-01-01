@@ -347,6 +347,10 @@ pub const WEIGHTS: [i64; TERMS] = [
     82, 101, 145, 92, 81, 97, 123, 92, 96, 120, 126, 121, 109, 88, 132, 100, 100,
 ];
 
+/// What is left of the pressure term beside the networks after game turn 8,
+/// percent (E228).
+pub(crate) const PRESS_LATE: i64 = 60;
+
 /// `term` at `weight` percent.
 fn scaled(term: i64, weight: i64) -> i64 {
     if weight == 100 {
@@ -425,11 +429,16 @@ pub(crate) fn eval_beside(
         reaches[0] & state.active(1 - seat),
     );
     let w = &WEIGHTS;
+    let press = if state.game_turn() > 8 {
+        PRESS_LATE
+    } else {
+        100
+    };
     let shared: i64 = (0..4)
         .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
         .sum();
     shared
-        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5])
+        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) * press / 100
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],

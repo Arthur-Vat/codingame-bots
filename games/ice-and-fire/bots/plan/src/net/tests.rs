@@ -298,7 +298,7 @@ fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
 #[test]
 fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms() {
     use crate::eval::whole::{cut_threat, eval_with, kill_threat, killable_relief, over, stuck};
-    use crate::eval::{threat_points, WEIGHTS};
+    use crate::eval::{threat_points, PRESS_LATE, WEIGHTS};
     // E222: the terms that earned nothing beside the networks. The weighted
     // ones: the towers, the standing threat, the debt, the shape, the idle
     // units, the mines, and the two that were already off; since E227 the walls
@@ -307,8 +307,11 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms()
     for dropped in [4, 6, 7, 8, 10, 12, 13, 15, 16] {
         kept[dropped] = 0;
     }
+    let mut without_pressure = kept;
+    without_pressure[5] = 0;
     let mut compared = 0;
     let mut differ = 0;
+    let mut pressed = 0;
     for state in games() {
         let me = state.to_act();
         let (margins, reaches) = margins_and_reaches(&state);
@@ -334,8 +337,14 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms()
             + threats(threat_points(ours, theirs) + relief)
             - threats(threat_points(ours, theirs));
         let share = eval_beside(&state, me, margins, reaches);
-        assert_eq!(share, eval_with(&state, me, &kept) - dropped);
+        // E228: after game turn 8, a part of the pressure term only.
+        let pressure = eval_with(&state, me, &kept) - eval_with(&state, me, &without_pressure);
+        let late = state.game_turn() > 8;
+        let left = pressure * if late { PRESS_LATE } else { 100 } / 100;
+        let rest = eval_with(&state, me, &without_pressure) - dropped;
+        assert_eq!(share, rest + left);
         compared += 1;
+        pressed += usize::from(late && left != pressure);
         differ += usize::from(share != eval_with(&state, me, &WEIGHTS));
     }
     assert!(
@@ -343,6 +352,7 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms()
         "{differ} positions where a dropped term counts"
     );
     assert!(compared > 50, "{compared} positions compared");
+    assert!(pressed > 20, "{pressed} with a part of the pressure term");
 }
 
 /// The training reads the same bitboards and numbers of a position as the
