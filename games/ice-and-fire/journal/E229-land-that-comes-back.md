@@ -545,6 +545,19 @@ The owner (2027-01-01): "Could you try to learn something more general from this
 
 **So the networks should learn with it beside them** (branch `claude/ice-and-fire-e229-formula`): during training the formula's points are added to the output before the loss, and the network learns what the formula leaves unsaid. What both know then counts once, and where the games say little the formula's order of the plans stays. Trial in this session, the small network, 1,500 steps on one part: with the formula its loss goes from 0.4527 to 0.4385 (0.4370 without the formula, before). Trainings on every game: both networks, with the formula at its usual share and at twice it.
 
+**A test before the games says to expect little.** On the 26,460 plans of E226 (5,661 turns found again, each plan played out 4 or 8 times), of the differences between the plans of a turn, scored after the plan's worst reply:
+
+| Score | Tells |
+|---|---|
+| Large network alone, with the formula as it plays | 13.7% ± 2.1, 14.2% ± 2.2 |
+| Small network alone, with the formula as it plays | 12.1% ± 2.1, 12.4% ± 2.2 |
+| Small network of the trial, trained beside the formula, with it | 11.7% ± 2.0 |
+| The formula alone | 2.4% ± 0.9 |
+
+The network may learn to take the formula back out, with what makes it useful. But this test hardly sees the formula at all (+0.5 ± 0.7), which games put at some 49 Elo: these plans are those that a search kept, and the formula may serve by throwing out the others (not checked). So the trainings get their games.
+
+**More boards of its own for the small network** (48 in place of 16, run 53186176310): loss 0.4436 against 0.4445, for more time at each try. Not played.
+
 **The same networks in another place** (study 4491, branch `claude/ice-and-fire-e229-mix2`, commit a7665178c): the last choice between the plans also hears the networks without the formula, at the plan's end or at the end of its short game; the formula counts half or nothing within the short games; the last of the plans compared is the one that the networks alone prefer.
 
 ## Two tests that the new networks fail
