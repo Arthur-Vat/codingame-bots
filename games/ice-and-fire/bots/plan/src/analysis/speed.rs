@@ -181,6 +181,11 @@ pub fn run(args: &[String]) -> Result<(String, bool), String> {
     let mut lines = vec![format!("# tries {tries}")];
     let mut skipped = 0;
     for position in &bank {
+        if std::env::var("SCORES").is_ok() {
+            let state = position.state()?;
+            println!("{}", crate::net::score(&state, state.to_act()));
+            continue;
+        }
         match time(position, tries, reps) {
             Ok(t) => {
                 lines.push(answer(position, &t));

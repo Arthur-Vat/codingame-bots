@@ -70,7 +70,7 @@ pub fn digits(state: &State, [[rx, ry], [qx, qy]]: Reaches) -> Digits {
             active & near[1],
             active.and_not(two) | (active & four),
             (active & two).and_not(three) | (active & four),
-            (units & active & one).and_not(open),
+            (units & active).and_not(open),
             units & active & one & units.neighbours(),
         ]
     };
@@ -128,6 +128,7 @@ pub fn on(kind: u16) -> Vec<usize> {
         (unit, 4 + usize::from(occupant)),
         (tower, 11),
         (mine, 13),
+        (mine && taken, 26),
         (active && taken, 16),
         (land == 0 && bit(6), 18),
         (land == 0 && bit(7), 19),
@@ -144,6 +145,7 @@ pub fn on(kind: u16) -> Vec<usize> {
         (active && thin > 0, 38 + usize::from(thin)),
         (small && bit(13), 45),
         (bit(14), 47),
+        (unit && !small && bit(13), 49),
         (cheap, 51),
         (land == 0 && bit(11), 53),
         (land == 0 && bit(12), 54),

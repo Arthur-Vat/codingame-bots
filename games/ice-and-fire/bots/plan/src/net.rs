@@ -15,7 +15,7 @@
 
 // Packed characters include ones that clippy takes for invisible.
 #[allow(clippy::invisible_characters)]
-mod weights;
+pub mod w;
 
 mod cells;
 mod near;
@@ -297,7 +297,13 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
 
 /// The packed weights.
 fn packed() -> Reader {
-    Reader::new(weights::WEIGHTS)
+    Reader::new(match crate::knob!("nets") {
+        0 => w::n0::WEIGHTS,
+        1 => w::n1::WEIGHTS,
+        2 => w::n2::WEIGHTS,
+        3 => w::n3::WEIGHTS,
+        _ => w::n4::WEIGHTS,
+    })
 }
 
 /// The first layer's sums of a position that a network saw before.
@@ -744,7 +750,11 @@ fn points(
         }
         let (known, seen) = &mut near.kept[from];
         known.copy(None, cells, changes);
-        let near = NEAR.with(|net| net.output(seen, state, changes, &numbers));
+        let near = if crate::knob!("near") < 2 {
+            NEAR.with(|net| net.output(seen, state, changes, &numbers))
+        } else {
+            0.0
+        };
         let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
         let mean = sum / (1.0 + BESIDE) + CORRECTS[phase.count()] * near;
         *gap = mean - first;
