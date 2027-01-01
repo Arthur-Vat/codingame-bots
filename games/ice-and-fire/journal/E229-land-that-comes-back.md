@@ -260,11 +260,41 @@ Screening 53171815613, over `ice-and-fire-v057`, 4,000 pairs each:
 
 **The new inputs gain nothing in games yet, and lose more of them on time.** They make the bot ask for twice as many rows: 8,000 to 29,600 a game against 4,700 to 12,600. Past 32,768 rows, about turn 30 to 35 of a side, a table of more than 25 MB moved in the middle of a turn; past 65,536, a new kind of cell counted for nothing, without a word. Commit ef1a95570 gives the table its full size at once and forgets the rows when it is full. It is not screened yet.
 
+**Correction (found later the same day): `all` played without half the gold.** The packing measures, on some positions, what each bitboard's weights multiply, to give them their digits. It read positions stored without the new bitboards, so those of half the gold seemed always empty, and all their weights were rounded to 0. On positions that hold them, the bot's networks were 9.5 points (large) and 12.4 (small) from the trained ones, in place of 4.4 and 6.7; the loss rose from 0.4315 to 0.4324 and from 0.4370 to 0.4401 before any rounding. `both` was packed rightly (packed again, the file is the same). The trainer now refuses to pack on positions where a bitboard is always empty. The bot packed rightly is 26d9eeb99, in screening.
+
 On 24 whole games played again, `all` makes 4,999 tries a turn against 5,462 for `alonec` (ratio 0.930 ± 0.055): its rows cost 1.51 ms a turn against 0.69.
 
 **Muon in place of AdamW, small network** (run 53166510955): 0.4463 against 0.4466, entropy 0.4444, calibration error 0.43%, 77% of the gradient noise at the end. Too little to count as a gain.
 
 **The correction trained on beside these networks** (run 53168153430, an hour each): 0.4194 on the positions kept aside, from 0.4196 for the bot's present one and 0.4267 without any. To read also what half the gold can take: 0.4194 too. The present one stays.
+
+## A network that writes its rows, and what rounding costs
+
+**Boards of its own** (idea 1 above). The first layer gets 16 more boards, which the network makes itself: what a cell counts for in each is a sum over the facts true of the cell, kept only above 0. Small network, run 53167530638: loss 0.4445 (entropy 0.4440, calibration error 0.42%, 66% of the gradient noise at the end, 0.3419 on threatened positions), against 0.4466 without. No other change since the inputs themselves took as much off.
+
+**The rounding costs as much.** On 41,575 positions kept aside of v057's games, packed as the bot has them:
+
+| Network | Characters | Loss, not rounded | Loss, rounded |
+|---|---|---|---|
+| small, `all` | 10,481 | 0.4370 | 0.4389 |
+| small, with its own boards | 11,830 | 0.4352 | 0.4379 |
+| large, `all` | 18,659 | 0.4315 | 0.4321 |
+
+**So the training now goes on through the rounding:** at each step the slopes are taken at the rounded weights and move the weights before rounding, so that they learn to make up for it. With 1,000 steps on one file of games, in the session (15 seconds), at steps of 0.006, twice as coarse:
+
+| Network | Characters | Loss, rounded |
+|---|---|---|
+| small, `all` | 8,137 | 0.4372 |
+| small, with its own boards | 9,048 | 0.4362 |
+| large, `all` | 13,856 | 0.4320 |
+
+Better than the bot's networks in both, in 22,904 characters in place of 29,045. The trainings on all the games are under way. Longer ones on that single file begin to learn it by heart (0.4390 after 6,000 steps).
+
+**Two ways that do not shrink the networks:** to turn the axes of the first layer's table saves 1,111 characters, less than the turn costs; to cut it to 64 directions of 83 ruins them (small 0.4370 to 0.4741, large 0.4314 to 0.4510).
+
+**The bot's own arithmetic blurred the output too.** A position adds up some hundred rows, each rounded to 1/256. Against the trainer's outputs on 107 positions, the large network was 2.0 points off and the small one 4.2. Nearly every unit's sum stays below 5, where 16 bits held 128: with 2,048 steps for 1, the gaps fall to 0.7 and 1.0 points, at no cost in time. Both tests that the new networks failed now pass as they are, `a_packed_network_gives_the_training_s_output` because this gap was what it measured.
+
+**What a row costs now.** A kind of cell's factors are made once a game (some 3,400 kinds), and a row from them (some 19,500). On 24 games played again, rows take 2.1 ms a turn in place of 1.3, and the tries fall by about 2%, within the noise of that measure (0.994 ± 0.050). What a network makes of a kind is then nearly free, so a small network with 48 boards of its own is in training.
 
 ## Ideas from recent papers
 
@@ -276,7 +306,7 @@ The owner's question (2027-01-01): are there similar optimizations, or recent pa
 2. *Games that start where the network was most wrong.* [RGSC](https://arxiv.org/abs/2602.20809) (2026) starts training games from positions whose value was furthest from the result: +77 Elo on average over AlphaZero on three small board games; from a 9x9 Go network already well trained, 78.2% of games won against KataGo for 69.3%. Ours start from positions drawn at random from searches. To weigh the positions that surprise the search more in the loss gained nothing (E226); to play new games from those misjudged was not tried, and costs a new run of games.
 3. *The optimizer.* On 17 tables of data, [Muon](https://arxiv.org/abs/2604.15297) (2026) beats AdamW, which trains our networks, for networks like ours in kind. It only needs trainings. The mean of the weights along a training, which that paper also recommends, is what our trainer keeps already.
 
-**Idea 2, measured before any game and set aside** (one file of v057's training games, 1,241 searches whose three starts were all played): the mean error of a search's three games has a variance of 0.053, and chance alone gives 0.046. What lasts is 0.007 [0.002, 0.011], some 8 points of win chance, against 0.121 for one game. Three games say an eighth of a position's true error, so the worst tenth chosen that way would hold about 1.3 times the lasting error of starts drawn at random; the paper's games are short and have far less chance. Finding the misjudged positions for good would take many more games each than it would save. It also bounds what better values can bring: about 0.02 of loss, if this file is like the others.
+**Idea 2, measured before any game and set aside** (one file of v057's training games, 1,241 searches whose three starts were all played): the mean error of a search's three games has a variance of 0.053, and chance alone gives 0.046. What lasts is 0.007 [0.002, 0.011], some 8 points of win chance, against 0.121 for one game. Three games say an eighth of a position's true error, so the worst tenth chosen that way would hold about 1.3 times the lasting error of starts drawn at random; the paper's games are short and have far less chance. Finding the misjudged positions for good would take many more games each than it would save. The error that the three starts of a search share is only a part of the whole: E226 measured the true chances at 0.09 to 0.11 of loss below the scores, and the positions played out below say the same.
 
 **Already here in another form:** a beam over our whole turn, then the opponent's answer, then a value network ([Legends of Code and Magic](https://arxiv.org/abs/2609.06816), 2026: 26.8% of games won without search, 51.4% with); the smaller of two networks' values, against too much hope ([2026](https://arxiv.org/abs/2601.21306)), close to the doubts where networks disagree (no gain); weak plans left early in the short games; cells added up by zone, which brings Rapfi's small network 70 to 80 Elo: our correction knows where each cell is, and its sums for our half of the map apart from the other's took nothing off its loss (E226).
 
@@ -315,6 +345,19 @@ Games of v057 against older releases, on the session's machine, to read its loss
 
 v038 lost to replies that its search did not model (the first study). v057 foresees them: of the chance lost from the last turn at 50% or more on, they take a tenth (v045) to a quarter (v053). The rest goes when its next search, one turn further, finds less than the networks had said. And the older bots play no plan that it would not have found.
 
+**The turning points, played out.** Each of the 183 turning points, and for each a position of a won game with the same score, was played 32 times by v057 against itself (600 tries a turn).
+
+| Losses to | Losses, said | Losses, played out | Like positions, played out | Gap, in points |
+|---|---|---|---|---|
+| all | 66.7% | 61.4% [56.9, 66.1] | 70.2% [66.4, 74.0] | -8.8 [-13.7, -3.8] |
+| v053 | | 49.6% | 67.1% | -17.5 [-25.9, -8.8] |
+| v050 | | 66.4% | 72.5% | -6.2 [-16.4, +4.2] |
+| v045 | | 73.6% | 72.9% | +0.7 [-5.9, +7.4] |
+
+The losses to v053 come largely from positions that the search took for good and that were not. Those to v045 do not: these positions were as good as said, and the games were lost afterwards.
+
+**How much is left to learn.** 400 positions drawn at random from turns 2 to 20, 32 games each: the loss of v057's scores is 0.392, and 0.301 for who knew the true chance, so 0.091 [0.076, 0.106] to gain. It is largest at turns 2 to 6 (0.711 against 0.544), where the scores say next to nothing though the true chances spread by 25 points; at turns 13 to 20 it is 0.034. Searching 4 or 16 times longer judges these positions no better.
+
 ## Play hard positions when behind, easy ones when ahead
 
 The owner (2027-01-01), from how people play: "play positions that are harder to play for both players when losing, and easier to play for both when winning", and "maybe instead of just a score we could have a notion of uncertainty?" People judge a position by what they hold, and correct for how easily it turns. The bot's score is a chance of winning learnt from games that were played, with the players' mistakes in them: if it is right for calm and for sharp positions alike, the correction is already inside.
@@ -338,4 +381,6 @@ The same holds by the gap between the two networks, the units on the board, the 
 Neither is changed here; what to do with them is the owner's choice.
 
 - `a_short_game_takes_the_better_answer_found_in_another` wants an answer changed and a score lowered among the 4 positions of one map. Over 24 maps (96 positions), the bot with the new networks changes 54 answers and lowers 22 scores, the bot before 61 and 19, and every other check of the test holds on all of them. One map shows both on 12 of the 24 (13 before), so the test passes or fails by the map's luck.
-- `a_packed_network_gives_the_training_s_output` compares a random network once packed with the trainer's: 0.03 to 0.11 points apart over 6 networks of each of 4 shapes, for a limit that one of them exceeds. This looks like rounding, with 83 boards added up in place of 51.
+- `a_packed_network_gives_the_training_s_output` compares a random network once packed with the trainer's: 0.03 to 0.11 points apart over 6 networks of each of 4 shapes, for a limit that one of them exceeds. It was rounding: with the finer steps above, it passes.
+
+On the bot of 999978d60, whose sums take the finer steps, all 152 tests pass unchanged; the first one still depends on its map. The trainer has one of its own that fails since the 83 bitboards, `units_that_say_the_same_are_kept_once`: a random network of 32 pairs, cut to 22, must lose less than 0.01 points. Not looked into yet.
