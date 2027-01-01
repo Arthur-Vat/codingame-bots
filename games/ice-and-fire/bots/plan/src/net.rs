@@ -27,7 +27,9 @@ use std::cell::RefCell;
 
 use cg_pack::{in_alphabet, BASE};
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
-use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, margin_and_reach_for, WIN};
+use ice_and_fire_tactics::eval::{
+    can_take_hq_now, margin_and_reach, margin_and_reach_for, margins_and_reaches_for, WIN,
+};
 
 use cells::{Cells, Change, Digits, Rows};
 
@@ -690,9 +692,13 @@ fn takes_hq_now(state: &State, margin: i64) -> bool {
 fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
     let me = state.to_act();
     let [mine, other] = [me, 1 - me].map(|side| movers_from(state, side, MARGIN_MOVER_LEVEL));
-    let (ours, rx) = margin_and_reach_for(state, me, mine, state.gold(me));
-    let (theirs, ry) = margin_and_reach(state, 1 - me, other);
-    ([ours, theirs], [rx, ry])
+    let gold = [state.gold(me), state.gold(1 - me) + state.income(1 - me)];
+    let both = margins_and_reaches_for(state, [me, 1 - me], [mine, other], gold);
+    debug_assert_eq!(both.0[0], margin_and_reach_for(state, me, mine, gold[0]).0);
+    debug_assert_eq!(both.1[0], margin_and_reach_for(state, me, mine, gold[0]).1);
+    debug_assert_eq!(both.0[1], margin_and_reach(state, 1 - me, other).0);
+    debug_assert_eq!(both.1[1], margin_and_reach(state, 1 - me, other).1);
+    both
 }
 
 /// The mean of the networks' scores, in points, of `state`, the start of the

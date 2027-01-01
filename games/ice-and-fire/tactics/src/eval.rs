@@ -5,7 +5,9 @@
 
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 
-use crate::chain::{cost_to, cost_to_moving_within, cost_to_within, reach_and_cost, UNREACHABLE};
+use crate::chain::{
+    cost_to, cost_to_moving_within, cost_to_within, reach_and_cost, reaches_and_costs, UNREACHABLE,
+};
 
 /// Score of a won or lost game.
 pub const WIN: i64 = 1_000_000;
@@ -81,6 +83,21 @@ pub fn margin_and_reach_for(state: &State, seat: usize, movers: Bits, budget: i6
     let limit = state.gold(seat) + state.income(seat) + MAX_PRESSURE;
     let (reach, cost) = reach_and_cost(state, seat, movers, budget, HQ[1 - seat], limit);
     (from_cost(state, seat, cost), reach)
+}
+
+/// [`margin_and_reach_for`] for both sides at once.
+pub fn margins_and_reaches_for(
+    state: &State,
+    seats: [usize; 2],
+    movers: [Bits; 2],
+    budgets: [i64; 2],
+) -> ([i64; 2], [Bits; 2]) {
+    let limits = seats.map(|seat| state.gold(seat) + state.income(seat) + MAX_PRESSURE);
+    let both = reaches_and_costs(state, seats, movers, budgets, limits);
+    (
+        [0, 1].map(|i| from_cost(state, seats[i], both[i].1)),
+        both.map(|(reach, _)| reach),
+    )
 }
 
 /// The margin of `seat` whose chain to the enemy HQ costs `cost`.

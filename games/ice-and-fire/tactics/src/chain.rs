@@ -9,8 +9,9 @@
 //! [`chain_to`] plans one training at a time and replans after each, and
 //! also tries to take a nearby tower first.
 
+use ice_and_fire_engine::bits::{COLUMN_0, COLUMN_11, LIMB};
 use ice_and_fire_engine::map::NONE;
-use ice_and_fire_engine::{Bits, Command, Outcome, State, CELLS, SIZE};
+use ice_and_fire_engine::{Bits, Command, Outcome, State, CELLS, HQ, SIZE};
 
 /// Cost of a cell that cannot be reached.
 pub const UNREACHABLE: i64 = i64::MAX;
@@ -175,6 +176,157 @@ fn movers(state: &State, seat: usize, moves: bool) -> Bits {
     } else {
         Bits::EMPTY
     }
+}
+
+/// The words of a set of each side, side by side so that the compiler works on
+/// both at once.
+type Two = [[u64; 2]; 3];
+
+/// The searches of [`reaches_and_costs`]: the cells first reached at each of four
+/// costs in turn, those new at this one, those reached so far, those that the gold
+/// pays, the cells to enter for each price, and each side's land that is cut off.
+#[derive(Default)]
+struct Floods {
+    at: [Two; 4],
+    new: Two,
+    done: Two,
+    paid: Two,
+    entry: [Two; 3],
+    asleep: Two,
+}
+
+impl Floods {
+    /// Goes on from the cells reached at this cost, in `at[K]`, which the gold of the
+    /// side `i` pays when `pays[i]` is all ones. What is left there is the land cut
+    /// off next to them, which comes back at no cost.
+    #[inline(never)]
+    fn spread<const K: usize>(&mut self, pays: [u64; 2]) {
+        let mut next = [[0; 2]; 3];
+        for l in 0..3 {
+            for s in 0..2 {
+                self.new[l][s] = self.at[K][l][s] & !self.done[l][s];
+            }
+        }
+        for l in 0..3 {
+            for s in 0..2 {
+                self.paid[l][s] |= self.new[l][s] & pays[s];
+                self.done[l][s] |= self.new[l][s];
+            }
+        }
+        for s in 0..2 {
+            let [a, b, c] = [self.new[0][s], self.new[1][s], self.new[2][s]];
+            let beside =
+                |a: u64| a >> SIZE | a << SIZE | (a >> 1) & !COLUMN_11 | (a + a) & !COLUMN_0;
+            next[0][s] = (beside(a) | b << (LIMB - SIZE)) & !self.done[0][s];
+            next[1][s] = (beside(b) | c << (LIMB - SIZE) | a >> (LIMB - SIZE)) & !self.done[1][s];
+            next[2][s] = (beside(c) | b >> (LIMB - SIZE)) & !self.done[2][s];
+        }
+        for l in 0..3 {
+            for s in 0..2 {
+                self.at[K][l][s] = next[l][s] & self.asleep[l][s];
+                self.at[(K + 1) % 4][l][s] |= next[l][s] & self.entry[0][l][s];
+                self.at[(K + 2) % 4][l][s] |= next[l][s] & self.entry[1][l][s];
+                self.at[(K + 3) % 4][l][s] |= next[l][s] & self.entry[2][l][s];
+            }
+        }
+    }
+}
+
+/// [`reach_and_cost`] for both sides at once: of `seats[i]`, whose units on
+/// `movers[i]` step first, the cells that it can take for `budgets[i]` and the cost of
+/// its cheapest chain to the other's HQ, when that is at most `limits[i]`.
+pub fn reaches_and_costs(
+    state: &State,
+    seats: [usize; 2],
+    movers: [Bits; 2],
+    budgets: [i64; 2],
+    limits: [i64; 2],
+) -> [(Bits, i64); 2] {
+    let sides = [0, 1].map(|i| {
+        let seat = seats[i];
+        let enterable = state.trainable_by_level(seat);
+        let mut now = state.active(seat);
+        let asleep = state.owned(seat).and_not(now);
+        if !movers[i].is_empty() {
+            for (level, cells) in (1..).zip(enterable) {
+                let these = movers[i] & state.units(seat) & state.units_of_level(level);
+                now |= these.neighbours() & cells;
+            }
+        }
+        let [one, two, three] = enterable;
+        [
+            now.words(),
+            asleep.words(),
+            one.words(),
+            two.and_not(one).words(),
+            three.and_not(one | two).words(),
+        ]
+    });
+    let two = |k: usize| [0, 1, 2].map(|limb| [sides[0][k][limb], sides[1][k][limb]]);
+    let empty = Two::default();
+    let mut floods = Floods {
+        at: [two(0), empty, empty, empty],
+        new: empty,
+        done: empty,
+        paid: empty,
+        entry: [two(2), two(3), two(4)],
+        asleep: two(1),
+    };
+    let none = |set: &Two| set.as_flattened().iter().fold(0, |all, word| all | word) == 0;
+    let sleepers = !none(&floods.asleep);
+    let goals = seats.map(|seat| {
+        let goal = HQ[1 - seat];
+        (goal / LIMB, 1u64 << (goal % LIMB))
+    });
+    let mut costs = [UNREACHABLE; 2];
+    let mut ends = [0, 1].map(|i| budgets[i].max(limits[i]));
+    let mut at = 0;
+    for step in 0.. {
+        let pays = budgets.map(|budget| u64::from(at <= budget).wrapping_neg());
+        loop {
+            match step % 4 {
+                0 => floods.spread::<0>(pays),
+                1 => floods.spread::<1>(pays),
+                2 => floods.spread::<2>(pays),
+                _ => floods.spread::<3>(pays),
+            }
+            if !sleepers || none(&floods.at[step % 4]) {
+                break;
+            }
+        }
+        for (i, (limb, bit)) in goals.into_iter().enumerate() {
+            if floods.done[limb][i] & bit != 0 && costs[i] == UNREACHABLE {
+                costs[i] = at;
+                ends[i] = budgets[i];
+            }
+        }
+        at += 10;
+        if at > ends[0] && at > ends[1] {
+            break;
+        }
+        // The cells left are looked for only when a step finds none.
+        if none(&floods.new) {
+            let left = |set: &Two| {
+                let done = floods.done.as_flattened();
+                set.as_flattened()
+                    .iter()
+                    .zip(done)
+                    .any(|(set, done)| set & !done != 0)
+            };
+            if !floods.at.iter().any(left) {
+                break;
+            }
+        }
+    }
+    [0, 1].map(|i| {
+        let paid = Bits::of([0, 1, 2].map(|limb| floods.paid[limb][i]));
+        let cost = if costs[i] > limits[i] {
+            UNREACHABLE
+        } else {
+            costs[i]
+        };
+        (paid.and_not(state.active(seats[i])), cost)
+    })
 }
 
 /// `cells`, and the parts of `asleep` that touch them or one another from there.

@@ -12,13 +12,13 @@ pub const SIZE: usize = 12;
 pub const CELLS: usize = SIZE * SIZE;
 
 /// Bits per limb: four rows.
-const LIMB: usize = 4 * SIZE;
+pub const LIMB: usize = 4 * SIZE;
 /// The 48 low bits.
-const MASK: u64 = (1 << LIMB) - 1;
+pub const MASK: u64 = (1 << LIMB) - 1;
 /// Column 0 of the four rows of a limb.
-const COLUMN_0: u64 = 1 | 1 << 12 | 1 << 24 | 1 << 36;
+pub const COLUMN_0: u64 = 1 | 1 << 12 | 1 << 24 | 1 << 36;
 /// Column 11 of the four rows of a limb.
-const COLUMN_11: u64 = COLUMN_0 << 11;
+pub const COLUMN_11: u64 = COLUMN_0 << 11;
 /// The first row of a limb.
 const ROW_0: u64 = (1 << SIZE) - 1;
 
@@ -115,6 +115,12 @@ impl Bits {
     #[inline]
     pub fn words(self) -> [u64; 3] {
         self.0
+    }
+
+    /// The set of these three words, as [`Bits::words`] gives them.
+    #[inline]
+    pub fn of(words: [u64; 3]) -> Bits {
+        Bits(words)
     }
 
     /// The number of cells.
