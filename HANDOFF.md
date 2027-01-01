@@ -9,7 +9,6 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 - Studio, asked twice, no clear answer: (1) drag new units, towers and mines from a tray; (2) while a unit is dragged, fade the enemy units its move would cut off and show the next income; (3) pick matching pieces and board in one press; (4) a key that shows the cells the enemy can take.
 - Proposed, no answer yet: `scripts/ci-scopes.sh` treats `codingame-submissions.txt` as docs.
 - Dropped or settled, not to be raised again: the project audit's open decisions, the merge settings on GitHub (2026-12-25).
-- Studio, [#560](https://github.com/Arthur-Vat/codingame-bots/pull/560) at 6dbbca24d (the bar in the first turns; the owner: "Fix the bar"): reviewed, green, waits for approval.
 
 ## In progress
 
@@ -28,7 +27,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
   - *Screened* (53171815613): both inputs, `-stack-all`, +29.9 [+22.6, +37.2], twice as many time losses (fixed, ef1a95570); it was packed without the weights of half the gold (fixed, 26d9eeb99). All 152 tests pass on `-stack-mix`.
   - *Rounding* (journal): training goes on through it (`--round`, branch `-e229-mix`): better networks in 22,900 characters, not 29,045. New bot `-stack-mix` (999978d60): boards made by the small network, finer sums; 94,500 characters.
   - *Screened over v057:* `seen` (26d9eeb99) +38.4 [+31.0, +45.8]; `fine` (999978d60) +21.0 [+13.7, +28.4]: cause sought (journal).
-  - *Running (20:05 UTC):* screening of `arith` and `round` (`-e229-split`); trainings 53186670793 (rounded), 53181111406, 53186176310, 53189734339 (the map's facts); study on risk, seed 4490.
+  - *Running (20:20 UTC):* screening 53192486332 of `arith` (4a365c6da) and `round` (50158e798), `-e229-split`; trainings 53186670793 (rounded), 53181111406, 53186176310, 53189734339 (the map's facts); study on risk, seed 4490.
   - *First turns* (the owner: "is there something to improve there?"): journal.
   - *Risk* (the owner: harder positions when behind, easier when ahead; a notion of uncertainty): win chances are right for calm and sharp positions alike, but a score's worth changes with the turn. Study 4489 (`-risk`, c83c54e4d) tries it in games.
   - *Weaker bots* (the owner: "it would be worth looking at games lost against much weaker bots too"): done, in the journal.
