@@ -65,9 +65,8 @@
 #           what to train: `runs=ID[,ID...]`, the runs of `playouts` to learn
 #           from, then flags of `ice-and-fire-trainer fit`: --units, --steps,
 #           --batch, --rate, --last-rate, --mean, --decay, --seed, --both,
-#           --squared, --no-cuts, --land, --thin, --threats RUN[,RUN...], --init NET
-#           and --teach NET[,NET...], alone or with
-#           --beside, --leaves and --apart, where NET is RUN/SHARD, a network of an
+#           --squared, --no-cuts, --land, --thin, --init NET and --teach NET[,NET...], alone or
+#           with --beside, --leaves and --apart, where NET is RUN/SHARD, a network of an
 #           earlier `fit`, read from its branch claude/study/RUN, which exists
 #           once all of that run's shards have ended. Writes the
 #           network too, STUDY-SHARD.net. Needs GH_TOKEN (permission actions:
@@ -241,7 +240,6 @@ fit_args() {
     die "fit: games/ice-and-fire/trainer does not exist at ${sha:0:7}"
   while IFS= read -r line || [[ -n $line ]]; do
     count=$((count + 1))
-    fit_line "$count" "$line"
   done < <(git show "$sha:$2")
   FIT_LINES=$count
   CHECKED=("$@")
@@ -249,18 +247,17 @@ fit_args() {
 
 # Checks line $1 (from 1) of a batch, $2, and sets FIT_RUNS to its runs, FIT_FLAGS
 # to its flags without the networks, and FIT_INIT and FIT_TEACH to these.
-FIT_LINES=0 FIT_SEEN="" FIT_RUNS=() FIT_FLAGS=() FIT_INIT="" FIT_TEACH="" FIT_PARTS=1 FIT_AT=1
+FIT_LINES=0 FIT_RUNS=() FIT_FLAGS=() FIT_INIT="" FIT_TEACH=""
 fit_line() {
-  local at="fit: line $1 of the batch" words=() flag value i run seen=" "
+  local at="fit: line $1 of the batch" words=() flag value i seen=" "
   local net='[1-9][0-9]{5,14}/[0-9]{1,2}'
   read -r -a words <<<"$2" || true
   [[ ${words[0]:-} =~ ^runs=[1-9][0-9]{5,14}(,[1-9][0-9]{5,14}){0,9}$ ]] ||
     die "$at must begin with runs=ID[,ID...]"
-  local runs="${words[0]#runs=}"
-  read -r -a FIT_RUNS <<<"${runs//,/ }"
+  read -r -a FIT_RUNS <<<"$(tr ',' ' ' <<<"${words[0]#runs=}")"
   words=("${words[@]:1}")
   ((${#words[@]} % 2 == 0)) || die "$at: flags come as --flag value pairs"
-  FIT_SEEN="" FIT_FLAGS=() FIT_INIT="" FIT_TEACH="" FIT_PARTS=1 FIT_AT=1
+  FIT_FLAGS=() FIT_INIT="" FIT_TEACH=""
   for ((i = 0; i < ${#words[@]}; i += 2)); do
     flag="${words[i]}"
     value="${words[i + 1]}"
@@ -268,31 +265,10 @@ fit_line() {
     seen+="$flag "
     case "$flag" in
     --units) [[ $value =~ ^(32|64|128|256|512|1024)$ ]] || die "$at: --units must be 32, 64, 128, 256, 512 or 1024" ;;
-    --parts)
-      in_range "$at: $flag" "$value" 48
-      FIT_PARTS="$value"
-      continue
-      ;;
-    --at)
-      in_range "$at: $flag" "$value" 48
-      FIT_AT="$value"
-      continue
-      ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
-    --squared | --both | --mixed | --muon | --no-cuts) [[ $value =~ ^(true|false)$ ]] || die "$at: $flag must be true or false" ;;
+    --squared | --both | --no-cuts) [[ $value =~ ^(true|false)$ ]] || die "$at: $flag must be true or false" ;;
     --beside | --decay | --land | --leaves | --apart | --thin) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
     --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
-    --threats)
-      [[ $value =~ ^[0-9]+(,[0-9]+)*$ ]] || die "$at: --threats must be runs of the line: RUN[,RUN...]"
-      for run in ${value//,/ }; do
-        [[ ",${runs}," == *",$run,"* ]] || die "$at: --threats must be runs of the line: RUN[,RUN...]"
-      done
-      ;;
-    --seen)
-      [[ $value =~ ^[01]{2}[0-9]{1,3}$ ]] || die "$at: --seen must be JOIN and ALONE, 0 or 1 each, then CHEAP"
-      FIT_SEEN="$value"
-      continue
-      ;;
     --init)
       [[ $value =~ ^$net$ ]] || die "$at: --init must be RUN/SHARD"
       FIT_INIT="$value"
@@ -319,6 +295,11 @@ fit_line() {
 # where its collect job committed it.
 fetch_net() { # fetch_net NET FILE
   local run="${1%/*}" shard="${1#*/}" ref
+  # Scratch (E227): `here/NAME`, a network in the commit itself.
+  if [[ $run == here ]]; then
+    git show "$sha:games/ice-and-fire/trainer/conv/nets/$shard.net" >"$2"
+    return 0
+  fi
   for ref in "refs/remotes/origin/claude/study/$run" "refs/heads/claude/study/$run"; do
     if git cat-file -e "$ref:study/$run/fit-$shard.net" 2>/dev/null; then
       git show "$ref:study/$run/fit-$shard.net" >"$2"
@@ -420,50 +401,56 @@ run() {
     { echo "shard,games,playouts,positions" && sed -E "s/^([0-9]+) games, ([0-9]+) playouts, ([0-9]+) positions$/$shard,\\1,\\2,\\3/" "$base.md"; } >"$base.csv"
     ;;
   fit)
-    fit_line "$((shard + 1))" "$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
-    local from net teach=()
-    rm -rf "$work/data" "$work/nets" "$work/seen"
+    # Scratch (E226): a line of the batch is `RUN[,RUN...] CHANNELS [a]WIDTH[+...][d|f][z][D|DD|R|S|M|W] MINUTES RATE SEED NET[@CUTS]:SHARE...`.
+    local line words from file net nets=()
+    line="$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
+    read -r -a words <<<"$line"
+    rm -rf "$work/data" "$work/nets"
     mkdir -p "$work/nets"
-    for from in "${FIT_RUNS[@]}"; do
-      # One part in FIT_PARTS of each run: more runs in the same memory and disk.
-      local names=(--pattern 'data-*')
-      if ((FIT_PARTS > 1)); then
-        mapfile -t names < <(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$from/artifacts?per_page=100" \
-          --jq '.artifacts[].name' | sed -nE 's/^data-([0-9]+)$/\1/p' | sort -un |
-          awk -v n="$FIT_PARTS" -v at="$FIT_AT" 'NR % n == at % n { print "--name=data-" $1 }')
-        ((${#names[@]})) || die "fit: no such part of run $from"
-      fi
+    for net in "${words[@]:6}"; do
+      from="${net%%[@:]*}"
+      fetch_net "$from" "$work/nets/${from/\//-}.net"
+      nets+=("$work/nets/${from/\//-}.net${net#"$from"}")
+    done
+    # Scratch (E229): `RUNS[%N@K]^JA`, the inputs found again, J with the land cut off
+    # that rejoins, A with its gold alone to spend for the side to act.
+    local seen=""
+    if [[ ${words[0]} == *^* ]]; then
+      seen="${words[0]#*^}" words[0]="${words[0]%^*}"
+      [[ $seen =~ ^[01]{2}[0-9]$ ]] || die "fit: $seen is not three digits"
+    fi
+    # Scratch (E227): `RUNS%N@K`, one part in N of each run, from the Kth.
+    local parts=1 at=1 names
+    if [[ ${words[0]} == *%* ]]; then
+      parts="${words[0]#*%}" at="${parts#*@}" parts="${parts%@*}" words[0]="${words[0]%\%*}"
+    fi
+    for from in ${words[0]//,/ }; do
+      mapfile -t names < <(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$from/artifacts?per_page=100" \
+        --jq '.artifacts[].name' | sed -nE 's/^data-([0-9]+)$/\1/p' | sort -un |
+        awk -v n="$parts" -v at="$at" 'NR % n == at % n { print "--name=data-" $1 }')
+      ((${#names[@]})) || die "fit: no such part of run $from"
       gh run download "$from" --repo "$GITHUB_REPOSITORY" "${names[@]}" --dir "$work/data/$from"
-      [[ -n "$(find "$work/data/$from" -name '*.bin' -print -quit)" ]] || die "fit: no positions in run $from"
     done
-    if [[ -n $FIT_INIT ]]; then
-      fetch_net "$FIT_INIT" "$work/nets/init.net"
-      FIT_FLAGS+=(--init "$work/nets/init.net")
-    fi
-    for net in ${FIT_TEACH//,/ }; do
-      fetch_net "$net" "$work/nets/${net/\//-}.net"
-      teach+=("$work/nets/${net/\//-}.net")
-    done
-    if ((${#teach[@]})); then
-      FIT_FLAGS+=(--teach "$(IFS=, && echo "${teach[*]}")")
-    fi
-    # With all the instructions of the runner's processor, for the products:
-    # built outside target/, whose cache may be read on another processor.
+    df -h . && lscpu | grep "Model name"
     local native="${RUNNER_TEMP:-/tmp}/ice-and-fire-trainer"
-    (cd "$src" && CARGO_TARGET_DIR="$native" RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-trainer)
-    if [[ -n $FIT_SEEN ]]; then
+    (cd "$src" && CARGO_TARGET_DIR="$native" RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-trainer --example say)
+    if [[ -n $seen ]]; then
       (cd "$src" && CARGO_TARGET_DIR="$native" RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
-      "$native/release/ice-and-fire-bot-plan" reknow "$work/data" "$work/seen" "${FIT_SEEN:0:1}" "${FIT_SEEN:1:1}" "${FIT_SEEN:2}" "$(nproc)"
-      FIT_FLAGS+=(--seen "$work/seen")
+      rm -rf "$work/seen"
+      "$native/release/ice-and-fire-bot-plan" reknow "$work/data" "$work/seen" "${seen:0:1}" "${seen:1:1}" "${seen:2}" "$(nproc)"
+      export SEEN=1
+      rm -rf "$work/data" && mv "$work/seen" "$work/data"
     fi
+    while IFS= read -r file; do
+      "$native/release/examples/say" "$file" "${file%.bin}.f32" "${nets[@]}"
+    done < <(find "$work/data" -name '*.bin')
+    python3 --version
+    rm -rf "$work/site"
+    python3 -m pip install -q --break-system-packages --target "$work/site" torch==2.9.1 numpy --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
     rm -f "$base.csv" "$base.net" "$base.done"
-    if ! timeout "$STUDY_MINUTES"m "$native/release/ice-and-fire-trainer" fit --data "$work/data" --out "$base.net" \
-      --threads "$(nproc)" "${FIT_FLAGS[@]}" 2>&1 | tee "$base.md"; then
-      die "the training failed or ran out of time on shard $shard"
-    fi
-    # The last line: `score S result R[ from the teachers T points], in N s`
-    { echo "shard,score,result,teachers,seconds" &&
-      tail -n 1 "$base.md" | sed -E "s/^score ([0-9.]+) result ([0-9.]+)( threatened [0-9.]+)?( from the teachers ([0-9.]+) points)?, in ([0-9]+) s$/$shard,\\1,\\2,\\5,\\6/"; } >"$base.csv"
+    (cd "$src/games/ice-and-fire/trainer/conv" && DATA="$work/data" OUT="$work" HID="$(tr -cd 0-9 <<<"${words[2]}")" BASE="$(grep -vc a <<<"${words[2]}")" DEEP="$(tr -cd + <<<"${words[2]}" | wc -c)" SEE="$(tr -cd dfzh <<<"${words[2]}")" TEACH="$(tr -cd A-Z <<<"${words[2]}")" PYTHONPATH="$work/site" python3 near.py train net "${words[1]}" "${words[3]}" "${words[4]}" "${words[5]}") 2>&1 | tee "$base.md"
+    cp "$work/net.near" "$base.net"
+    { echo "shard,last" && echo "$shard,$(tail -n 1 "$base.md" | tr ',' ' ')"; } >"$base.csv"
     ;;
   esac
   # The mark of a whole shard: `collect` reports a shard without it as
