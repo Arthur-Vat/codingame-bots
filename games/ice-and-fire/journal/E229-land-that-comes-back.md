@@ -34,6 +34,18 @@ One of its 22 lost ranking games was lost to this (957997896, against Yizhi1026)
 
 The owner saw another in the studio (2027-01-01: "In an offline game an obvious cut was missed by red, why?"): v057 lost in 16 turns to v054, seed 8836126229. Blue's land in the top right was cut off; four trainings at the centre joined it back, and eleven more went from there along the top row to Red's HQ, 194 gold in all. Red's last turn, searched again, 20 answers at each of 300, 800, 2,000 and 5,000 tries: v057 leaves its HQ open in 80 of 80, the bot of 26d9eeb99 in none (the unit at (9,2) steps to (9,3), then a training at (9,4), for 10 of its 13 gold).
 
+**But that turn no longer decided the game.** Played on from each turn by 26d9eeb99 against itself, 1,500 tries a turn, 24 games a line (40 for turn 16, at 500 tries):
+
+| From | Red wins |
+|---|---|
+| Red's turn 10 | 6 and 3 (its own search, the move played) |
+| Red's turn 12 | 15 and 15 |
+| Blue's turn 12 | 10 and **0** |
+| Red's turn 13 | 1 and 0 |
+| Red's turn 16, with the defence | 0 of 40 |
+
+Blue's turn 12, one unit driven to (9,2), an empty corridor to Red's HQ, won at once; Red had just spent 50 of its 59 gold. The same plan without its last training, a level-2 unit at the front, wins 21 of 40 against that move where the plan played wins 0, and 11 of 40 against Blue's own search (24 for the plan played), so neither is safe. The search still put Blue 51 points behind with that move. The likely reason, not checked: the HQ is 11 trainings away and Blue has 94 gold at its next turn, so the threat is two turns off, and the networks are shown what each side can take in one.
+
 **Four small flaws in how replies are kept,** each a switch of study 4483:
 
 - the best score so far is not lowered when the memory learns a worse reply;
@@ -321,7 +333,7 @@ The first screening of these two failed before any game (run 53191905003): `arit
 | Two networks, the large one counted twice | Agreement within a search [95%] | Gap, points rms |
 |---|---|---|
 | Not rounded, either small network | 0.9754 [0.9744, 0.9765] | 21.9 |
-| `seen` (steps of 0.0022 and 0.0025) | 0.9742 [0.9732, 0.9753] | 22.3 |
+| Steps of 0.0022 and 0.0025, a little finer than `seen` | 0.9742 [0.9732, 0.9753] | 22.3 |
 | `round` (trained through steps of 0.006) | 0.9724 [0.9713, 0.9735] | 23.7 |
 | `fine` (the same, small network with boards of its own) | 0.9723 [0.9712, 0.9733] | 23.6 |
 
@@ -343,7 +355,7 @@ It puts the first three in the order of their games, and `fine` under `seen`, bu
 
 | Large, small | Turns 1 to 6 | All turns |
 |---|---|---|
-| Rounded at 0.0022, 0.0025 (`seen`) | +0.01 ± 0.08 | +0.12 ± 0.14 |
+| Rounded at 0.0022, 0.0025 (`seen`: 0.0026, 0.003) | +0.01 ± 0.08 | +0.12 ± 0.14 |
 | Rounded at 0.005, 0.005 | +0.07 ± 0.09 | +0.18 ± 0.21 |
 | Trained through 0.006 (`round`) | +0.36 ± 0.13 | +0.40 ± 0.25 |
 | Trained through 0.004, small network with its boards | +0.26 ± 0.13 | +0.48 ± 0.26 |
@@ -364,12 +376,14 @@ On 41,575 positions of one part, rounding alone at 0.005 costs the large network
 
 | Variant | Code | Networks | Elo |
 |---|---|---|---|
-| `seen` (run 53188708803) | before | not trained on, steps of 0.0022 and 0.0025 | +38.4 |
-| `arith` | finer sums | the same, steps of 0.003 | +23.6 [+16.3, +30.8] |
+| `seen` (run 53188708803) | before | not trained on, steps of 0.0026 and 0.003 | +38.4 [+31.0, +45.8] |
+| `arith` | finer sums | the same, both in steps of 0.003 | +23.6 [+16.3, +30.8] |
 | `round` | finer sums | trained through 0.006 on one part | +15.3 [+8.0, +22.6] |
 | `fine` (run 53188708803) | finer sums | the same, small one with its boards | +21.0 |
 
-Nothing found explains the 15 Elo between `seen` and `arith`. Their scores of 96,000 positions of searches differ by 3.4 points rms, 20 at most. The new code takes 1.016 times as long [1.011, 1.020] (speed test, run 53196260929), about 2 Elo. So chance is the first suspect: run 53195304261 plays both again, and `every`, on other maps.
+Their scores of 96,000 positions of searches differ by 3.4 points rms, 20 at most, and the new code takes 1.016 times as long [1.011, 1.020] (speed test, run 53196260929), about 2 Elo.
+
+On other maps (run 53195304261, 4,000 pairs each), the gap stays: `seen` +35.8 [+28.4, +43.3], `arith` +22.6 [+15.4, +29.9], and `every` +27.5 [+20.2, +34.9]. Both runs together: `seen` +37.1 ± 5.2, `arith` +23.1 ± 5.1, so 14 ± 7 Elo are lost to the finer sums or to the large network's coarser steps. The code of before with both networks in steps of 0.003 (`old3`) plays to tell which; so does `oldq`, with the large network trained through steps of 0.006 on every game.
 
 ## Ideas from recent papers
 
