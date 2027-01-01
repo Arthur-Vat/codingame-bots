@@ -366,9 +366,19 @@ The owner, 2027-01-01: the evaluation swings a lot in the first turns, even agai
 
 **Without this, the scores say next to nothing before turn 7.** On the 124 positions of turns 2 to 6 played out 32 times, the true chances spread by 25 points; the bar's correlation with them is 0.32, the search's 0.3 to 0.4. At turns 7 to 9: 0.77 and 0.86.
 
-**The map alone decides as much.** The first position of 60 maps, 32 games each by v057 against itself (600 tries a turn): the first seat wins 55.9% [48.7, 62.7], but from 0 to 32 games of 32 by the map, a spread of 26.3 points [21.8, 30.3] once chance is taken out. The bar at the first turn does not see it (correlation 0.12), nor do simple facts of the map: the distance between the HQs, its cells, mine spots and widths, each between -0.35 and +0.21.
+**A start's chances are as spread, and do not last.** The first position of 60 maps, 32 games each by v057 against itself (600 tries a turn): the first seat wins 55.9% [48.7, 62.7], but from 0 to 32 games of 32 by the map, a spread of 26.3 points [21.8, 30.3] once chance is taken out. The bar at the first turn does not see it (correlation 0.12), nor do simple facts of the map: the distance between the HQs, its cells, mine spots and widths, each between -0.35 and +0.21.
 
-**Under way:** whether the early positions' chances are those of their maps, in which case the first turns' choices matter less than the gap suggests; and two trainings on the new games (run 53175770493), one of which gives each cell 14 facts of its map (walks to either HQ and to a mine spot, detours, widths) through a small layer. They never change in a game, so they would cost the bot no time. With 1,000 steps on one file in the session, they take 0.0002 off the loss, 0.0003 to 0.0004 in the first turns, with both seeds.
+A first reading was that the map decides. It does not: the starts of 118 other maps were played out too, and compared with positions reached on them 1 to 6 turns later in v057's games against weaker releases.
+
+| Two measures of the same map, chance taken out | Agreement |
+| --- | --- |
+| Its start, at 600 and at 300 tries a turn (40 maps) | 0.69 [0.46, 0.87] |
+| Its start, and a position of turns 1 to 6 | 0.11 [-0.10, 0.32] |
+| The same, turns 4 to 6 only | -0.02 |
+
+So a start's chances are those of the line that this bot always plays from there, and a few other moves undo them. **The first turns matter much, and the scores hardly see it.** It is what E226 found between the plans of a turn: two that end within 2 cells of each other differ by 23.5 points, and the scores tell a quarter of it.
+
+**Under way:** two trainings on the new games (run 53175770493), one of which gives each cell 14 facts of its map (walks to either HQ and to a mine spot, detours, widths) through a small layer. They never change in a game, so they would cost the bot no time. With 1,000 steps on one file in the session, they take 0.0002 off the loss, 0.0003 to 0.0004 in the first turns, with both seeds.
 
 ## Play hard positions when behind, easy ones when ahead
 
