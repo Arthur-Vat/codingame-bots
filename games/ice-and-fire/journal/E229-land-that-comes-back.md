@@ -236,6 +236,18 @@ Run 53144274044 (branch `claude/ice-and-fire-e229-nets`, commit cef126557, seed 
 
 **The bitboards left out to make room took back what half the gold brings.** They say which mines can be taken, and which strong units have nothing to take next to them. They had been chosen for the little that the loss gains from them: another case where the loss does not tell what wins. From here on no old input is left out; room comes from coarser steps.
 
+## Half the gold and the neighbours together: studies 4487 and 4488
+
+Runs 53155447687 and 53159344723 (branch `claude/ice-and-fire-e229-kinds`, commit 03283ced9, seeds 4487 and 4488): 198,484 games, equal time, four sets of networks drawn at random in the same bot, every old bitboard kept. Elo over the networks of `alonec`:
+
+| Networks | Study 4487 (121,026 games) | Study 4488 (77,458) | Both |
+|---|---|---|---|
+| Half the gold | +0.7 ± 3.9 | +5.2 ± 4.9 | +2.5 ± 3.1 |
+| Neighbours | +3.8 ± 3.9 | +3.2 ± 4.9 | +3.6 ± 3.1 |
+| **Both** | +13.4 ± 3.9 | +10.1 ± 4.9 | **+12.1 ± 3.1** |
+
+**Together they bring more than one by one,** in two independent studies. Cells say more with the new inputs, so more of them differ from one position to the next; to count 60% of them when guessing whether the large network is needed changes nothing: -1.4 ± 2.2.
+
 ## Ideas from recent papers
 
 The owner's question (2027-01-01): are there similar optimizations, or recent papers, with new ideas? Read in their text or abstract, and compared with what is above and in E222 to E228.
