@@ -164,3 +164,13 @@ The owner's question. On 180 positions, turns of full length (branch `claude/ice
 
 - **Replies: nothing left.** A try of ours that is refused asks 1.03 replies on average (1.12 on the speed bank): the first one asked refuses it nearly each time.
 - **Actions: 11% of these scores at the very best.** In the climbs, the actions that win their step ask 29% of the scores, those that were the best for a while and then beaten 8%, those refused 20%. With each winner tried first, the climbs would ask 45.1% in place of 56.5%. At 87 Elo a doubling of the time that is some +12 to +15 Elo for a perfect order, which no rule gives.
+
+## Does the network miss something of the map?
+
+The owner's question, 2027-01-01: maps change with every game, so does the architecture need something for it? Checked on 146,678 positions of 4,261 maps that no training saw (four parts of run 53062664103, games kept aside), with the large network of `alone`. What it says was fitted again with each measure beside it, on half of the maps, and read on the other half.
+
+*Of the map:* its cells, detours, cells that cut it, width halfway between the HQs, neighbours a cell, mine spots, those near the HQ. All seven together take -0.0003 ± 0.0005 off the loss, so nothing. Scores deserve some 4 ± 2% more weight on a more open map (one standard deviation), which is worth +0.0001 ± 0.0004.
+
+*Of who holds its narrow places:* land, and units and towers, on the shortest ways between the HQs, in corridors one cell wide, and on those of them that cut the map (rare: 0.03 a map). None takes anything off (-0.0002 to 0.0000, each ± 0.0001 to 0.0004).
+
+So no input nor part of the network is made for the map. These are linear measures, beside the large network alone: what several cells do together is the business of the correction and of the neighbours' boards.
