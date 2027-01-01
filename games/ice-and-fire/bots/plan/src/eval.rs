@@ -339,10 +339,17 @@ pub const TERMS: usize = 17;
 /// [`flank`] term. The threat of losing the HQ (`-WIN / 2`) and the finished
 /// games are not weighed. A quarter of the way from 100 to the weights
 /// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
-/// fit itself lost, a quarter, a half and three quarters of the way won.
+/// fit itself lost, a quarter, a half and three quarters of the way won. E228:
+/// beside the networks, income 101 (110 before), cells 145 (124), cost 92 (86),
+/// strong units 120 (107) and goal 132 (100), half of the way to what two
+/// studies put as each one's best.
 pub const WEIGHTS: [i64; TERMS] = [
-    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+    82, 101, 145, 92, 81, 97, 123, 92, 96, 120, 126, 121, 109, 88, 132, 100, 100,
 ];
+
+/// What is left of the pressure term beside the networks after game turn 8,
+/// percent (E228).
+pub(crate) const PRESS_LATE: i64 = 60;
 
 /// `term` at `weight` percent.
 fn scaled(term: i64, weight: i64) -> i64 {
@@ -422,11 +429,16 @@ pub(crate) fn eval_beside(
         reaches[0] & state.active(1 - seat),
     );
     let w = &WEIGHTS;
+    let press = if state.game_turn() > 8 {
+        PRESS_LATE
+    } else {
+        100
+    };
     let shared: i64 = (0..4)
         .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
         .sum();
     shared
-        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5])
+        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) * press / 100
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],
