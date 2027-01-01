@@ -464,3 +464,18 @@ Study 4481 (run 53081971219, 159,410 games), around the bot with the formula's t
 | The correction trained again beside v056's networks; beside the second round's | +0.6 ± 3.0; -3.2 ± 2.9 |
 
 The first two are in. Each term of the formula alone loses when it goes further, so the half way of the study 4480 was the right place. **The bot is now** commit 9f86b9fd (branch `claude/ice-and-fire-e228-final`): the second round's networks, the opponent's time at 135%, the formula's terms half of the way, less pressure after turn 8, 12 cuts at the start of a reply.
+
+Study 4482 (run 53089334654, 169,196 games, ± 2.3 each), twelve settings around that bot. None gains, so it is the final one:
+
+| Setting | Value | Tried | Elo |
+|---|---|---|---|
+| The opponent's searches for a reply in our turn's search | 2 | 1 | **-32.7** |
+| Replies remembered | 20 | 14 | -5.4 |
+| One climb in so many attacks our best plan | 8 | 14 | -5.0 |
+| The formula's pressure term up to turn 8, % | 100 | 65 | +0.3 |
+| The same after turn 8, % | 60 | 25 | +0.4 |
+| Cuts offered at the start of a reply; the longest | 12; 7 | 18; 8 | +0.3; -1.3 |
+| Cuts offered at the start of our turn; the longest | 14; 7 | 20; 8 | +0.1; -0.3 |
+| Plans that a reply's search scores at most | 300 | 420 | +1.1 |
+| A reply's action dropped when its last gain was below, points | -40 | -15 | +0.8 |
+| Width of the beam | 2 | 3 | -0.1 |
