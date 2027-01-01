@@ -785,6 +785,13 @@ const CORRECTS: [f32; 3] = [0.67, 0.4, 0.6];
 thread_local! {
     /// Scratch: the correction's share, % of the usual one.
     pub static BOOST: std::cell::Cell<i64> = const { std::cell::Cell::new(100) };
+    /// Scratch: the formula's share, % of the usual one.
+    pub static STYLE: std::cell::Cell<i64> = const { std::cell::Cell::new(100) };
+}
+
+/// Scratch: what tells the scores of a style from the usual ones.
+pub fn styled(style: i64) -> u64 {
+    ((style - 100) as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
 }
 
 /// Scratch: the score without the formula.
@@ -842,7 +849,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     #[cfg(feature = "analysis")]
     crate::search::playouts::see(state);
-    let key = mark_of(state, seat);
+    let style = STYLE.get();
+    let key = mark_of(state, seat) ^ styled(style);
     let known = SCORES.with(|scores| scores.borrow().get(key));
     if let Some(score) =
         known.filter(|&(value, whole)| whole || settles(value, low, high, state.game_turn()))
@@ -851,7 +859,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
-    let share = HAND[usize::from(state.game_turn() > 8)];
+    let share = HAND[usize::from(state.game_turn() > 8)] * style / 100;
     let mut beside = eval_beside(state, me, margins, reaches[0]) * share / 100;
     if takes_hq_now(state, margins[0]) {
         beside += WIN_NOW;

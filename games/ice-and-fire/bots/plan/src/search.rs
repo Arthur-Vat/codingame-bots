@@ -297,6 +297,10 @@ struct Search {
     /// Tells this search's entries of [`RATINGS`] from the others': a reply
     /// names units by numbers that another search may give to others.
     salt: u64,
+    /// Scratch: the scores of the steps of the best climb against this memory.
+    path: Vec<i64>,
+    /// Scratch: whether the last climb was given up.
+    dropped: bool,
 }
 
 thread_local! {
@@ -559,6 +563,8 @@ impl Search {
             values: RefCell::default(),
             order: RefCell::default(),
             salt: 0,
+            path: Vec::new(),
+            dropped: false,
         }
     }
 
@@ -617,7 +623,7 @@ impl Search {
         let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
         let mut turn = None;
-        let plan = self.salt ^ net::mark_of(end, self.me);
+        let plan = self.salt ^ net::mark_of(end, self.me) ^ net::styled(net::STYLE.get());
         let mut values = self.values.borrow_mut();
         values.clear();
         values.resize(memory.len(), i64::MIN);
@@ -775,6 +781,13 @@ impl Search {
         let mut gains = Gains::default();
         let mut actions = Vec::new();
         let mut order = Vec::new();
+        let race = if cached && !self.opponent && net::STYLE.get() == 100 {
+            crate::knob!("race")
+        } else {
+            0
+        };
+        let mut path = Vec::new();
+        self.dropped = false;
         while cur.outcome().is_none() && !self.spent() {
             if commands.is_empty() && cached {
                 match &self.root_actions {
@@ -843,6 +856,17 @@ impl Search {
             cur = step.end;
             cur_score = step.score;
             known = step.values;
+            if race > 0 {
+                let best = self.path.get(path.len()).copied();
+                path.push(cur_score);
+                if best.is_some_and(|best| cur_score < best - race) {
+                    self.dropped = true;
+                    break;
+                }
+            }
+        }
+        if race > 0 && !self.dropped && path.last() > self.path.last() {
+            self.path = path;
         }
         for (k, gain) in gains {
             let hint = self.hints.entry(k).or_insert(gain);
@@ -1208,6 +1232,125 @@ impl Search {
             // A command that needed the one taken out goes with it.
             if i != at && after.apply(command) {
                 commands.push(command);
+            }
+        }
+        if after.outcome().is_some() {
+            return None;
+        }
+        Some(self.beam(&after, commands, Some(key(&[gone])), memory))
+    }
+
+    /// Scratch: the best of `plans` against `memory`, and its score.
+    fn leading(&self, plans: &[Plan], memory: &[Reply]) -> Option<(i64, usize)> {
+        let mut best: Option<(i64, usize)> = None;
+        for (index, plan) in plans.iter().enumerate() {
+            let score = self.rate(&plan.end, memory, best.map_or(i64::MIN, |b| b.0), None);
+            if best.is_none_or(|(top, _)| score > top) {
+                best = Some((score, index));
+            }
+        }
+        best
+    }
+
+    /// Scratch: the best plan with a root action put before it, what no longer fits
+    /// leaving it: the best of the next `front` such plans, climbed on, or `None` when
+    /// all are far below it. Actions that push nothing out are left to the climbs.
+    fn fronted(
+        &mut self,
+        root: &State,
+        plans: &[Plan],
+        memory: &[Reply],
+        place: &mut (usize, usize),
+    ) -> Option<Plan> {
+        let (top, index) = self.leading(plans, memory)?;
+        if place.0 != index + 1 {
+            *place = (index + 1, 0);
+        }
+        let old = &plans[index].commands;
+        let mut actions = self.root_actions.clone()?;
+        let gain = |action: &Action| self.hints.get(&key(action.commands())).copied();
+        actions.sort_by_key(|action| std::cmp::Reverse(gain(action).unwrap_or(0)));
+        let mut best: Option<(State, Vec<Command>)> = None;
+        let mut bound = top - 15;
+        let mut tried = 0;
+        for action in actions.iter().skip(place.1) {
+            if tried >= crate::knob!("front") || self.spent_soon() {
+                break;
+            }
+            place.1 += 1;
+            if action
+                .commands()
+                .iter()
+                .all(|command| old.contains(command))
+            {
+                continue;
+            }
+            let mut after = root.clone();
+            if !apply_all(&mut after, action.commands()) || after.outcome().is_some() {
+                continue;
+            }
+            let mut commands = action.commands().to_vec();
+            let before = commands.len();
+            for &command in old {
+                if !commands[..before].contains(&command) && after.apply(command) {
+                    commands.push(command);
+                }
+            }
+            let kept = (old.iter()).filter(|command| commands.contains(command));
+            if kept.count() == old.len() {
+                continue;
+            }
+            tried += 1;
+            let score = self.score(&after, memory, bound, None);
+            if score > bound {
+                bound = score;
+                best = Some((after, commands));
+            }
+        }
+        let (after, commands) = best?;
+        Some(self.onward(&after, commands, memory, &[]))
+    }
+
+    /// Scratch: the best plan without the part that `zone` says, and a beam from there.
+    /// `None` when it was done already, or when it takes out nothing.
+    fn rebuilt(
+        &mut self,
+        root: &State,
+        plans: &[Plan],
+        memory: &[Reply],
+        done: &mut Vec<(usize, u64)>,
+    ) -> Option<Plan> {
+        let (_, index) = self.leading(plans, memory)?;
+        let plan = &plans[index];
+        let all: Vec<Reply> = memory
+            .iter()
+            .chain(plan.own.iter().flatten())
+            .cloned()
+            .collect();
+        let worst = self.worst_of(&plan.end, &all)?;
+        let zone = crate::knob!("zone");
+        let id = (index, if zone == 1 { worst.hash } else { 0 });
+        if done.contains(&id) {
+            return None;
+        }
+        done.push(id);
+        let out = |command: &Command| match (zone, *command) {
+            (_, Command::Wait) => false,
+            (1, Command::Move { x, y, .. })
+            | (1, Command::Train { x, y, .. })
+            | (1, Command::BuildMine { x, y } | Command::BuildTower { x, y }) => {
+                worst.near.test(usize::from(y) * SIZE + usize::from(x))
+            }
+            (2, Command::Move { .. }) => false,
+            (3, command) => matches!(command, Command::Move { .. }),
+            _ => true,
+        };
+        let gone = *plan.commands.iter().find(|command| out(command))?;
+        let mut after = root.clone();
+        let mut commands = Vec::new();
+        for command in plan.commands.iter().filter(|command| !out(command)) {
+            if after.apply(*command) {
+                commands.push(*command);
             }
         }
         if after.outcome().is_some() {
@@ -1817,6 +1960,10 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut incumbent: Option<i64> = None;
     // E220: the plan mended last and its next command to take out.
     let mut place = (0, 0);
+    // Scratch: the plan that actions were put before last, and how many were.
+    let mut fronts = (0, 0);
+    // Scratch: the plans rebuilt, and the reply they were rebuilt against.
+    let mut rebuilt: Vec<(usize, u64)> = Vec::new();
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         // E225: some climbs attack the best plan instead.
         let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
@@ -1827,7 +1974,14 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             && thought.climbs >= MEND_EVERY
             && thought.climbs % MEND_EVERY == MEND_EVERY - 1
         {
-            search.mended(state, &plans, &memory, &mut place)
+            let other = if play && thought.climbs % 8 == 5 && crate::knob!("zone") > 0 {
+                search.rebuilt(state, &plans, &memory, &mut rebuilt)
+            } else {
+                None
+            };
+            other.or_else(|| search.mended(state, &plans, &memory, &mut place))
+        } else if play && thought.climbs % 8 == 6 && crate::knob!("front") > 0 {
+            search.fronted(state, &plans, &memory, &mut fronts)
         } else {
             None
         };
@@ -1842,7 +1996,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             kept.retain(|&command| after.apply(command));
             Some(search.onward(&after, kept, &memory, &[]))
         } else if !exhausted {
-            Some(search.climb(state, &memory, &banned, true))
+            let styled = play && thought.climbs % 4 == 0 && thought.climbs > 0;
+            net::STYLE.set(if styled { crate::knob!("style") } else { 100 });
+            let plan = search.climb(state, &memory, &banned, true);
+            net::STYLE.set(100);
+            Some(plan)
         } else if let Some(action) = forced.pop() {
             let Some(plan) = search.forced(state, &action, &memory) else {
                 continue;
@@ -1860,6 +2018,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             let worse = play && !attack && search.probed(&mut plans, &mut memory, limit);
             if worse || search.deepen(&mut plans, &mut memory, steps) {
                 // The climbs start over against the reply found.
+                search.path.clear();
                 exhausted = false;
                 banned.clear();
                 incumbent = search.best(&plans, &memory).map(|(top, _)| top);
@@ -1876,14 +2035,19 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         let mut more = false;
         // E200: a plan already below the best searched one by the margin
         // keeps its replies unsearched.
-        let weak = incumbent.is_some_and(|top: i64| {
-            let bound = top.saturating_sub(SKIP_WEAK);
-            !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
-        });
+        let given_up = std::mem::take(&mut search.dropped);
+        let weak = given_up
+            || incumbent.is_some_and(|top: i64| {
+                let bound = top.saturating_sub(SKIP_WEAK);
+                !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
+            });
         if !stop && !same && !weak {
             let found = known_answers(&plans, &plan.end)
                 .unwrap_or_else(|| search.answers(&plan.end, &memory));
             more = remember(&found, &mut memory);
+            if more {
+                search.path.clear();
+            }
             plan.own = Some(found);
             incumbent = incumbent.max(Some(search.final_score(&plan, &memory)));
         }

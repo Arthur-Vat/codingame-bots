@@ -15,24 +15,26 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 7] = [
+pub const ALL: [(&str, &[i64]); 11] = [
     // The time of a turn, %.
     ("time", &[100]),
-    // What the networks alone, without the formula, say of the plan's end weighs in the
-    // final choice, %.
-    ("bare", &[50, 0, 25, 100]),
-    // The same after the plan's worst reply.
-    ("after", &[0, 40]),
-    // What the plan's own score, formula included, weighs there, %.
-    ("own", &[75, 40]),
-    // The correction's share when the networks are asked alone, % of the usual one.
-    ("fix", &[100, 160]),
-    // The last of the plans compared: the one that the networks alone prefer when it is
-    // not among the five (1, as in study 4491); the one they prefer of those not among the
-    // first four (2); the same for the last two places (3).
-    ("pick", &[1, 0, 2, 3]),
-    // The points by which such a plan may be behind.
-    ("far", &[40, 80]),
+    // Study 4492's settings, all but the first at one value.
+    ("bare", &[0, 50]),
+    ("after", &[0]),
+    ("own", &[75]),
+    ("fix", &[100]),
+    ("pick", &[0]),
+    ("far", &[40]),
+    // How many actions are tried before the best plan, what no longer fits leaving it,
+    // in one climb in eight.
+    ("front", &[0, 20, 60]),
+    // What one mend in three takes out of the best plan: what its worst reply touches (1),
+    // its purchases (2), its moves (3).
+    ("zone", &[0, 1, 2, 3]),
+    // The formula's share in every other climb, % of the usual one.
+    ("style", &[100, 0, 200]),
+    // The points behind the best climb, at the same step, that end a climb; 0 for never.
+    ("race", &[0, 25, 60]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
