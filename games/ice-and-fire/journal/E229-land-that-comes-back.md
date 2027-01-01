@@ -323,7 +323,30 @@ The first screening of these two failed before any game (run 53191905003): `arit
 | `round` (trained through steps of 0.006) | 0.9724 [0.9713, 0.9735] | 23.7 |
 | `fine` (the same, small network with boards of its own) | 0.9723 [0.9712, 0.9733] | 23.6 |
 
-Two things that the loss hid: training through the coarse steps costs a little order within a search, and the small network's own boards, which lower its loss from 0.4466 to 0.4445, bring none there. Whether this measure foretells Elo is not known: the games of `arith` and `round` are its first test.
+The small network's own boards, which lower its loss from 0.4466 to 0.4445, bring no order within a search.
+
+**The measure against the games already played.** Bots with the same search, each with its own networks, here not rounded but for the last two; a gap of 0.001 in agreement is about the width of the intervals:
+
+| Networks | Agreement | Elo over v057 |
+|---|---|---|
+| `alone` | 0.9773 | +30.6, +33.1 |
+| half of the gold | 0.9766 | +21.0, +21.1 |
+| `both` | 0.9740 | +17.4 |
+| `seen` | 0.9742 | +38.4 |
+| `fine` | 0.9723 | +21.0 |
+
+It puts the first three in the order of their games, and `fine` under `seen`, but `seen` no higher than `both`: the teachers do not see its new inputs and cannot credit them. So it can compare two roundings or two trainings of one network, not networks with different inputs.
+
+**The coarse steps are not at fault, the training on is.** What the teachers say is lost by taking a pair's best of the 16 positions, in points, against the pair not rounded:
+
+| Large, small | Turns 1 to 6 | All turns |
+|---|---|---|
+| Rounded at 0.0022, 0.0025 (`seen`) | +0.01 ± 0.08 | +0.12 ± 0.14 |
+| Rounded at 0.005, 0.005 | +0.07 ± 0.09 | +0.18 ± 0.21 |
+| Trained through 0.006 (`round`) | +0.36 ± 0.13 | +0.40 ± 0.25 |
+| Trained through 0.004, small network with its boards | +0.26 ± 0.13 | +0.48 ± 0.26 |
+
+The networks trained on learnt from one part of the games only, in this session, and drifted in the first turns, where the pair not rounded loses 0.52 in all. Run 53186670793 trains through the same steps on every game. And steps of 0.005 alone, without any training, seem to cost little: they would free about 7,600 characters.
 
 ## Ideas from recent papers
 
