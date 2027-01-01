@@ -302,6 +302,8 @@ struct Search {
     /// Scratch: what a plan's value before any reply weighs, %, in the climbs and in the
     /// choice among the plans.
     blend: (i64, i64),
+    /// Scratch: the actions barred from every step of a climb.
+    barred: Vec<u64>,
     /// Scratch: whether the last climb was given up.
     dropped: bool,
 }
@@ -568,6 +570,7 @@ impl Search {
             salt: 0,
             path: Vec::new(),
             blend: (0, 0),
+            barred: Vec::new(),
             dropped: false,
         }
     }
@@ -876,9 +879,16 @@ impl Search {
             // order generated.
             order.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
             let mut done = vec![false; actions.len()];
+            if !self.barred.is_empty() {
+                for (action, done) in actions.iter().zip(&mut done) {
+                    let barred = |command: &Command| self.barred.contains(&key(&[*command]));
+                    *done = self.barred.contains(&key(action.commands()))
+                        || action.commands().iter().any(barred);
+                }
+            }
             if commands.is_empty() {
                 for (index, action) in actions.iter().enumerate() {
-                    done[index] = banned.contains(&key(action.commands()));
+                    done[index] |= banned.contains(&key(action.commands()));
                 }
             }
             // A lazy pass, then a full one if the lazy one skipped actions
@@ -1365,6 +1375,35 @@ impl Search {
         }
         let (after, commands) = best?;
         Some(self.onward(&after, commands, memory, &[]))
+    }
+
+    /// Scratch: the best plan up to its next step, and a climb from there without the
+    /// command that comes next. `None` once every step was.
+    fn forked(
+        &mut self,
+        root: &State,
+        plans: &[Plan],
+        memory: &[Reply],
+        place: &mut (usize, usize),
+    ) -> Option<Plan> {
+        let (_, index) = self.leading(plans, memory)?;
+        if place.0 != index + 1 {
+            *place = (index + 1, 1);
+        }
+        let old = &plans[index].commands;
+        let &gone = old.get(place.1)?;
+        let mut after = root.clone();
+        let kept = old[..place.1].to_vec();
+        place.1 += 1;
+        if !apply_all(&mut after, &kept) || after.outcome().is_some() {
+            return None;
+        }
+        if crate::knob!("forbid") == 1 {
+            self.barred.push(key(&[gone]));
+        }
+        let plan = self.onward(&after, kept, memory, &[key(&[gone])]);
+        self.barred.clear();
+        Some(plan)
     }
 
     /// Scratch: the best plan without the part that `zone` says, and a beam from there.
@@ -1877,7 +1916,10 @@ impl Search {
             let plan = &plans[index];
             if bare > 0 {
                 let own = net::bare(&after_turn(&plan.end), self.me);
-                value += bare as f64 / 100.0 * likely(own);
+                value += bare as f64 / 100.0 * likely(own * crate::knob!("slope") / 100);
+            }
+            if index == today {
+                value += crate::knob!("first") as f64 / 100.0;
             }
             if after > 0 {
                 let end = match plan.worst() {
@@ -1899,6 +1941,16 @@ impl Search {
                     .min();
                 if let Some(worst) = worst {
                     value += crate::knob!("dread") as f64 / 100.0 * likely(worst);
+                }
+            }
+            if crate::knob!("mean") > 0 && !over {
+                let own = plan.own.iter().flatten();
+                let all: Vec<f64> = (from.1.iter().chain(own))
+                    .map(|reply| likely(net::score(&then_reply(&turn, &reply.commands), self.me)))
+                    .collect();
+                if !all.is_empty() {
+                    let mean = all.iter().sum::<f64>() / all.len() as f64;
+                    value += crate::knob!("mean") as f64 / 100.0 * mean;
                 }
             }
             if value > best.0 {
@@ -2038,6 +2090,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut place = (0, 0);
     // Scratch: the plan that actions were put before last, and how many were.
     let mut fronts = (0, 0);
+    // Scratch: the plan forked last, and its next step.
+    let mut forks = (0, 0);
     // Scratch: the plans rebuilt, and the reply they were rebuilt against.
     let mut rebuilt: Vec<(usize, u64)> = Vec::new();
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
@@ -2061,6 +2115,12 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             other.or_else(|| search.mended(state, &plans, &memory, &mut place))
         } else if play && thought.climbs % 8 == 6 && crate::knob!("front") > 0 {
             search.fronted(state, &plans, &memory, &mut fronts)
+        } else if play
+            && thought.climbs > BEAM.0
+            && (thought.climbs % 8 == 6 && crate::knob!("fork") > 0
+                || thought.climbs % 8 == 2 && crate::knob!("fork") > 1)
+        {
+            search.forked(state, &plans, &memory, &mut forks)
         } else {
             None
         };
@@ -2077,7 +2137,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         } else if !exhausted {
             let styled = play && thought.climbs % 4 == 0 && thought.climbs > 0;
             net::STYLE.set(if styled { crate::knob!("style") } else { 100 });
+            if play && crate::knob!("exile") == 1 {
+                search.barred.extend(banned.last());
+            }
             let plan = search.climb(state, &memory, &banned, true);
+            search.barred.clear();
             net::STYLE.set(100);
             Some(plan)
         } else if let Some(action) = forced.pop() {

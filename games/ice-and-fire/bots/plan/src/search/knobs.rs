@@ -15,10 +15,10 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 21] = [
+pub const ALL: [(&str, &[i64]); 27] = [
     // The time of a turn, %.
     ("time", &[100]),
-    // The settings of studies 4492 to 4494 that are not asked again.
+    // The settings of studies 4492 to 4495 that are not asked again.
     ("after", &[0]),
     ("own", &[75]),
     ("fix", &[100]),
@@ -34,17 +34,24 @@ pub const ALL: [(&str, &[i64]); 21] = [
     ("kind", &[0]),
     ("inside", &[0]),
     ("bare", &[50]),
-    // The weight, in the last choice, %, of what the networks alone say of the plan had
-    // the opponent passed.
-    ("tempo", &[0, 30]),
-    // The same of its worst reply by the networks alone, among all those known.
-    ("dread", &[0, 30]),
-    // The formula's share, % of the usual one, in the opponent's second climb against a
-    // plan, and in the attacks on the best plan.
-    ("theirs", &[100, 0, 200]),
-    ("attack", &[100, 0]),
-    // Whether the command that a mend takes out is barred from all of its steps.
-    ("bar", &[0, 1]),
+    ("tempo", &[0]),
+    ("dread", &[0]),
+    ("theirs", &[100]),
+    ("attack", &[100]),
+    ("bar", &[0]),
+    // The climbs in 8 that go back to a middle step of the best plan, keep what comes
+    // before it and climb on without it.
+    ("fork", &[0, 1, 2]),
+    // Whether the last first action banned, and the command that a fork leaves, are
+    // barred from every step of the climb and not from its first alone.
+    ("exile", &[0, 1]),
+    ("forbid", &[1, 0]),
+    // In the last choice: the weight, %, of the mean over the replies known, hundredths
+    // of win chance for the plan that the search put first, and the networks' own
+    // opinion stretched, %.
+    ("mean", &[0, 30]),
+    ("first", &[0, 3]),
+    ("slope", &[100, 60, 160]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
