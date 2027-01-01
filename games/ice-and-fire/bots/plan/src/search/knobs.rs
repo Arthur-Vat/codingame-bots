@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 57] = [
+pub const ALL: [(&str, &[i64]); 58] = [
     // The time of a turn, %.
     ("time", &[100]),
     // What a threat on the HQ of the side to act takes from it, points, and what the
@@ -25,16 +25,16 @@ pub const ALL: [(&str, &[i64]); 57] = [
     // The formula's shares, %, up to turn 8 and after; its term of pressure, %, in the same phases.
     ("hand_a", &[80]),
     ("hand_b", &[25]),
-    ("press_a", &[100]),
-    ("press_b", &[100, 60]),
+    ("press_a", &[100, 65]),
+    ("press_b", &[60, 25]),
     // The formula's other terms, %.
     ("t_gold", &[100]),
-    ("t_income", &[100, 85]),
-    ("t_cells", &[100, 120]),
-    ("t_cost", &[100, 115]),
-    ("t_strong", &[100, 115]),
-    ("t_taken", &[100, 60]),
-    ("t_goal", &[100, 130]),
+    ("t_income", &[100]),
+    ("t_cells", &[100]),
+    ("t_cost", &[100]),
+    ("t_strong", &[100]),
+    ("t_taken", &[100]),
+    ("t_goal", &[100]),
     ("t_front", &[100]),
     ("corrects", &[100]),
     // The short games: their share of the turn, %; the plans, more when so close to
@@ -50,29 +50,30 @@ pub const ALL: [(&str, &[i64]); 57] = [
     ("mend", &[10]),
     // The replies: those too far to matter, the climbs, the cuts, those remembered.
     ("far", &[30]),
-    ("m_rclimbs", &[2]),
+    ("m_rclimbs", &[2, 1]),
     ("s_rclimbs", &[2]),
     ("rcuts", &[2]),
-    ("memory", &[20]),
-    ("hope_t", &[-40]),
+    ("memory", &[20, 14]),
+    ("hope_t", &[-40, -15]),
     // The climbs: plans left without replies, near ties, starts again, attacks.
     ("m_skip", &[15]),
     ("s_skip", &[15]),
     ("tie", &[12]),
     ("deeper", &[3]),
-    ("attack", &[8]),
+    ("attack", &[8, 14]),
     ("later", &[6]),
     // The plans' credit for removed units, %; the replies' length and count of cuts
     // at their start, our root's count, the count after it; the replies' scores.
     ("prey", &[25]),
-    ("reply_len", &[7]),
-    ("reply_n", &[8, 5, 12]),
-    ("root_n", &[14]),
-    ("cuts_n", &[4, 7]),
-    ("reply_evals", &[300]),
+    ("reply_len", &[7, 8]),
+    ("reply_n", &[12, 18]),
+    ("root_n", &[14, 20]),
+    ("root_len", &[7, 8]),
+    ("cuts_n", &[4]),
+    ("reply_evals", &[300, 420]),
     // The beam: its climb, the plans it keeps. One climb in so many mends.
     ("beam_at", &[2]),
-    ("beam_w", &[2]),
+    ("beam_w", &[2, 3]),
     ("mend_every", &[2]),
     // The short games: points of an even chance, the weight of the plan's own score, %,
     // the first answer's shares, x 10, the points lost for a mend, where their climbs stop.
@@ -85,8 +86,8 @@ pub const ALL: [(&str, &[i64]); 57] = [
     ("beside", &[20]),
     ("sure", &[100]),
     // The networks: the third round's, the second's; the corrections: the bot's, two trained again.
-    ("nets", &[0, 1]),
-    ("near", &[0, 1, 2]),
+    ("nets", &[1]),
+    ("near", &[0]),
     // The HQ taken by a step then a chain: our turns (2: at the turn's root, those that the
     // quick test does not see too), the replies, and the plans that leave ours so.
     ("k_own", &[0]),

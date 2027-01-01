@@ -842,7 +842,10 @@ impl Search {
                                 crate::knob!("reply_n") as usize,
                             )
                         } else {
-                            (ROOT_CUTS.0, crate::knob!("root_n") as usize)
+                            (
+                                crate::knob!("root_len") as usize,
+                                crate::knob!("root_n") as usize,
+                            )
                         };
                         generate(&cur, &mut actions, macro_cuts);
                         self.root_actions = Some(actions.clone());
