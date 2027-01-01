@@ -53,8 +53,9 @@ use crate::eval::eval_words;
 use crate::net;
 use crate::SOFT_SHARE;
 
-#[cfg(feature = "analysis")]
 pub mod judge;
+#[cfg(feature = "analysis")]
+pub mod knobs;
 #[cfg(feature = "analysis")]
 pub mod playouts;
 
@@ -1442,7 +1443,23 @@ impl Search {
         if scores[today].is_none_or(|score| score >= WIN / 4) {
             return None;
         }
-        let candidates = compared(plans, scores, today);
+        let turn_now = from.0.game_turn();
+        let mut candidates = compared(plans, scores, today);
+        if crate::knob!("pick") == 1 && candidates.len() == PLAYED {
+            // The last place goes to the plan that the networks alone prefer.
+            let best = (0..plans.len())
+                .filter(|&index| scores[index].is_some() && plans[index].own.is_some())
+                .max_by_key(|&index| {
+                    let behind = scores[today].unwrap_or(0) - scores[index].unwrap_or(0);
+                    if behind > 40 {
+                        return i64::MIN;
+                    }
+                    net::bare(&after_turn(&plans[index].end), self.me)
+                });
+            if let Some(best) = best.filter(|best| !candidates.contains(best)) {
+                candidates[PLAYED - 1] = best;
+            }
+        }
         let margin = scaled(PLAY_MARGIN_US);
         let hard = full
             .hard
@@ -1496,7 +1513,10 @@ impl Search {
             let replies: Vec<Reply> = (found.iter())
                 .map(|(_, start)| self.reply(&after, start.commands.clone()))
                 .collect();
-            score.min(self.rate(&plan.end, &replies, i64::MIN, None))
+            net::INNER.set(false);
+            let rated = score.min(self.rate(&plan.end, &replies, i64::MIN, None));
+            net::INNER.set(true);
+            rated
         };
         for round in 0..PLAY_ROUNDS {
             left = 2 * games.len() as u32;
@@ -1514,7 +1534,8 @@ impl Search {
                     // A plan that the opponent's answers put far behind is out.
                     let worth = |said: &[i64; 3]| {
                         let [own, theirs, _] = PLAY_WEIGHTS;
-                        (own * likely(said[0]) + theirs * likely(said[1])) / (own + theirs)
+                        (own * likely(said[0], turn_now) + theirs * likely(said[1], turn_now))
+                            / (own + theirs)
                     };
                     let top = (games.iter()).fold(0.0, |top, game| worth(&game.2).max(top));
                     games.retain(|(_, _, said)| worth(said) >= top - PLAY_BEHIND);
@@ -1587,7 +1608,10 @@ impl Search {
                     max_evals: until.map_or(full.max_evals / 10, |_| u64::MAX),
                 };
                 let old = (&plans[top], said[0]);
-                if let Some((plan, score)) = self.repaired(from, old, found, limit) {
+                net::INNER.set(false);
+                let mended = self.repaired(from, old, found, limit);
+                net::INNER.set(true);
+                if let Some((plan, score)) = mended {
                     let state = after_turn(&plan.end);
                     let answer = search(&state, plan.worst(), found, 7.0);
                     let (theirs, commands) = self.crossed(&state, answer, found, &[]);
@@ -1628,10 +1652,32 @@ impl Search {
             }
         }
         let mut best = (f64::MIN, today);
-        for (index, _, said) in games {
-            let value = (said.into_iter().zip(PLAY_WEIGHTS))
-                .map(|(score, weight)| weight * likely(score))
-                .sum();
+        let hope = crate::knob!("hope") as f64 / 100.0;
+        let (bare, last) = (crate::knob!("bare"), crate::knob!("last"));
+        for (index, end, said) in games {
+            let mut value = (said.into_iter().zip(PLAY_WEIGHTS))
+                .map(|(score, weight)| weight * likely(score, turn_now))
+                .sum::<f64>();
+            if bare > 0 {
+                let own = net::bare(&after_turn(&plans[index].end), self.me);
+                value += bare as f64 / 100.0 * likely(own, turn_now);
+            }
+            if last > 0 {
+                value += last as f64 / 100.0 * likely(net::bare(&end, self.me), turn_now);
+            }
+            if hope > 0.0 && said[0].abs() < WIN / 4 {
+                let plan = &plans[index];
+                let credit = self.credit(&plan.end);
+                let own = plan.own.as_deref().unwrap_or(&[]);
+                let chances: Vec<f64> = (from.1.iter().chain(own))
+                    .map(|reply| self.value(&after_reply(&plan.end, &reply.commands)) + credit)
+                    .map(|score| likely(score.max(said[0]), turn_now))
+                    .collect();
+                if !chances.is_empty() {
+                    let mean = chances.iter().sum::<f64>() / chances.len() as f64;
+                    value += PLAY_WEIGHTS[0] * hope * (mean - likely(said[0], turn_now));
+                }
+            }
             if value > best.0 {
                 best = (value, index);
             }
@@ -1648,8 +1694,19 @@ fn scaled(micros: f64) -> Duration {
 /// The win chance that a score of the short games ([`Search::play_on`]) stands
 /// for. They come from searches, so they are closer to certain than a network's
 /// (`chance` of the library).
-fn likely(score: i64) -> f64 {
-    1.0 / (1.0 + (-score as f64 / 50.0).exp())
+fn likely(score: i64, turn: u32) -> f64 {
+    let worth = if crate::knob!("scale") == 1 {
+        points_worth(turn)
+    } else {
+        50.0
+    };
+    1.0 / (1.0 + (-score as f64 / worth).exp())
+}
+
+/// Scratch: the points of a search's score that multiply the odds of winning by e, at
+/// `turn`: 31 until turn 4, 76 from 14 on (a million positions, E229).
+fn points_worth(turn: u32) -> f64 {
+    (31.0 + 4.5 * (f64::from(turn) - 4.0)).clamp(31.0, 76.0)
 }
 
 /// How many bits of their [`eval_words`] tell two positions apart.
@@ -1910,21 +1967,37 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     // E152: a near tie is broken by the mean of the plans' worst replies.
     if let Some((top, index)) = best {
         if !late() {
-            if let Some(other) = search.near_tie(&plans, &scores, &memory, (top, index), NEAR_TIE) {
+            let worth = points_worth(state.game_turn());
+            let near = match (crate::knob!("near"), top as f64 / worth) {
+                (1, _) => (12.0 * worth / 55.0) as i64,
+                (2, edge) | (3, edge) if edge.abs() > 0.7 => {
+                    if (edge < 0.0) == (crate::knob!("near") == 2) {
+                        30
+                    } else {
+                        4
+                    }
+                }
+                _ => NEAR_TIE.0,
+            };
+            let near = (near, NEAR_TIE.1);
+            if let Some(other) = search.near_tie(&plans, &scores, &memory, (top, index), near) {
                 best = Some((scores[other].unwrap_or(i64::MIN), other));
             }
         }
     }
     if let Some(next) = next {
         let today = best.map(|(_, index)| index);
-        if let Some(index) = search.play_on(
+        net::INNER.set(true);
+        let chosen = search.play_on(
             &mut plans,
             &mut scores,
             today,
             limit,
             next,
             (state, &memory),
-        ) {
+        );
+        net::INNER.set(false);
+        if let Some(index) = chosen {
             best = Some((scores[index].unwrap_or(i64::MIN), index));
         }
     }

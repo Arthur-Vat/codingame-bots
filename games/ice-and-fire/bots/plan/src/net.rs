@@ -780,6 +780,30 @@ const BESIDE: f32 = 2.0;
 /// games (E226).
 const CORRECTS: [f32; 3] = [0.67, 0.4, 0.6];
 
+thread_local! {
+    /// Scratch: whether the short games search.
+    pub static INNER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Scratch: the score without the formula.
+pub fn bare(state: &State, seat: usize) -> i64 {
+    match state.outcome() {
+        Some(Outcome::Win(winner)) => return if winner == seat { WIN } else { -WIN },
+        Some(Outcome::Draw) => return 0,
+        None => {}
+    }
+    let (margins, reaches) = margins_and_reaches(state);
+    let mut value = points(state, (margins, reaches), |_, _| false).0;
+    if takes_hq_now(state, margins[0]) {
+        value += WIN_NOW;
+    }
+    if state.to_act() == seat {
+        value
+    } else {
+        -value
+    }
+}
+
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
     score_between(state, seat, i64::MIN, i64::MAX).0
@@ -816,7 +840,8 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     #[cfg(feature = "analysis")]
     crate::search::playouts::see(state);
-    let key = mark_of(state, seat);
+    let inner = INNER.get() && crate::knob!("inner") != 100;
+    let key = mark_of(state, seat) ^ if inner { 0x9E37_79B9_7F4A_7C15 } else { 0 };
     let known = SCORES.with(|scores| scores.borrow().get(key));
     if let Some(score) =
         known.filter(|&(value, whole)| whole || settles(value, low, high, state.game_turn()))
@@ -825,7 +850,10 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
-    let share = HAND[usize::from(state.game_turn() > 8)];
+    let mut share = HAND[usize::from(state.game_turn() > 8)];
+    if inner {
+        share = share * crate::knob!("inner") / 100;
+    }
     let mut beside = eval_beside(state, me, margins, reaches[0]) * share / 100;
     if takes_hq_now(state, margins[0]) {
         beside += WIN_NOW;
