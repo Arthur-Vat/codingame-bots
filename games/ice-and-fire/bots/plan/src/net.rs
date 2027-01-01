@@ -36,7 +36,7 @@ use crate::eval::{
 };
 
 /// The bitboards read.
-const PLANES: usize = 59;
+const PLANES: usize = 83;
 /// The numbers read besides them.
 const GLOBALS: usize = 11;
 /// The pairs of units of the first layer: twins have the same weights, and one
@@ -57,7 +57,8 @@ const VIEWS: [usize; 2] = [2, 1];
 const EXCHANGED: [usize; PLANES] = [
     0, 3, 4, 1, 2, 8, 9, 10, 5, 6, 7, 12, 11, 14, 13, 15, 17, 16, 19, 18, 21, 20, 23, 22, 25, 24,
     27, 26, 29, 28, 31, 30, 34, 35, 32, 33, 36, 38, 37, 42, 43, 44, 39, 40, 41, 46, 45, 48, 47, 50, 49,
-    52, 51, 54, 53, 56, 55, 58, 57,
+    52, 51, 54, 53, 56, 55, 58, 57, 60, 59, 62, 61, 64, 63, 66, 65, 68, 67, 70, 69, 72, 71, 74, 73,
+    76, 75, 77, 79, 78, 80, 82, 81,
 ];
 /// The pairs of the second layer, whose twins have the same weights with the
 /// first layer's twins swapped.
@@ -568,9 +569,9 @@ fn crossed<const H: usize, const V: usize>(
 impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
     /// What a cell of this kind adds to the units, then to their twins, from each
     /// side.
-    fn row(&self, cell: usize, kind: u16) -> cells::Row<H, V> {
+    fn row(&self, cell: usize, kind: u16, fixed: u8) -> cells::Row<H, V> {
         let mut row = Last::<H, V>::NONE.sums;
-        for plane in cells::on(kind) {
+        for plane in cells::on(kind, fixed) {
             let weights = self.cells[plane * CELLS + cell].0.as_flattened();
             for (sums, weights) in row.0.as_flattened_mut().iter_mut().zip(weights) {
                 for (sum, weight) in sums.0.iter_mut().zip(&weights.0) {
@@ -750,6 +751,9 @@ fn points(
         *gap = mean - first;
         (points(mean), true)
     };
+    if SHARED.with(|shared| shared.borrow_mut().0.on(state)) {
+        RINGS.with(|rings| *rings.borrow_mut() = [Rings::new(), Rings::new()]);
+    }
     RINGS.with(|rings| {
         let rings = &mut rings.borrow_mut()[me];
         SHARED.with(|shared| NET.with(|nets| ask(rings, &mut shared.borrow_mut(), nets)))

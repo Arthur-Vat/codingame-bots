@@ -62,6 +62,7 @@ pub(super) fn changes(cells: &mut Cells, state: &State, reaches: Reaches) -> (Ve
     let (digits, mut changes) = (cells::digits(state, reaches), Vec::new());
     // Made in another place than that of the last ones, which hold something else.
     let (last, mut rows) = (*cells, Rows::new());
+    rows.on(state);
     let other =
         NET.with(|nets| cells.follow(&last, (state, &digits), (nets, &mut rows), &mut changes));
     (changes, other)
@@ -70,8 +71,9 @@ pub(super) fn changes(cells: &mut Cells, state: &State, reaches: Reaches) -> (Ve
 /// The bitboards that the networks read, by what they read of each cell.
 fn planes(state: &State, reaches: Reaches) -> [Bits; PLANES] {
     let mut planes = [Bits::EMPTY; PLANES];
+    let fixed = cells::fixed(state);
     for (cell, [_, kind], _) in changes(&mut Cells::NONE.clone(), state, reaches).0 {
-        for plane in cells::on(kind) {
+        for plane in cells::on(kind, fixed[cell]) {
             assert!(!planes[plane].test(cell));
             planes[plane].set(cell);
         }
@@ -99,12 +101,13 @@ fn outputs<const H: usize, const V: usize, const D: usize>(
             *last = Last::NONE;
         }
         // The rows of this network, made for each change.
+        let fixed = cells::fixed(state);
         let mut rows = Vec::new();
         for (cell, kinds, places) in &mut changes {
             let cell = if me == 1 { CELLS - 1 - *cell } else { *cell };
             for (kind, place) in kinds.iter().zip(places) {
                 *place = rows.len() as u16;
-                rows.push(net.row(cell, *kind));
+                rows.push(net.row(cell, *kind, fixed[cell]));
             }
         }
         let numbers = globals(state, *margins, reaches[0]);
