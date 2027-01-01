@@ -105,6 +105,17 @@ pub fn read(
     share: f32,
     threats: Option<&str>,
 ) -> Result<Vec<Record>, String> {
+    read_as(paths, share, threats, |path| path.to_path_buf())
+}
+
+/// [`read`], each record kept taken at its place of another file, that `of` names: the
+/// same positions with what the bot knows of them found again (E229).
+pub fn read_as(
+    paths: &[impl AsRef<Path>],
+    share: f32,
+    threats: Option<&str>,
+    of: impl Fn(&Path) -> std::path::PathBuf,
+) -> Result<Vec<Record>, String> {
     let mut records = Vec::new();
     let mut rng = Rng::new(1);
     let (mut leaves, mut kept) = (0, true);
@@ -115,14 +126,23 @@ pub fn read(
         let (chunks, []) = bytes.as_chunks::<BYTES>() else {
             return Err(format!("{name}: not whole records of {BYTES} bytes"));
         };
-        records.extend(chunks.iter().map(Record::read).filter(|record| {
+        let other = of(path.as_ref());
+        let seen = std::fs::read(&other).map_err(|err| format!("{}: {err}", other.display()))?;
+        let (seen, []) = seen.as_chunks::<BYTES>() else {
+            return Err(format!("{}: not whole records", other.display()));
+        };
+        if seen.len() != chunks.len() {
+            return Err(format!("{}: not the positions of {name}", other.display()));
+        }
+        let pairs = chunks.iter().map(Record::read).zip(seen.iter().map(Record::read));
+        records.extend(pairs.filter(|(record, _)| {
             let leaf = record.flags & flag::LEAF != 0;
             if !leaf || leaves % GROUP == 0 {
                 kept = share >= 1.0 || (rng.unit() as f32) < share;
             }
             leaves += usize::from(leaf);
             kept && (every || record.flags & flag::THREATENED == 0)
-        }));
+        }).map(|(_, seen)| seen));
     }
     Ok(records)
 }

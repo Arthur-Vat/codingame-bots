@@ -637,6 +637,18 @@ pub fn main_if_asked() {
             }
         }
     }
+    if args.first().map(String::as_str) == Some("reknow") {
+        match crate::net::reknow::run(&args[1..]) {
+            Ok(text) => {
+                print!("{text}");
+                std::process::exit(0);
+            }
+            Err(err) => {
+                eprintln!("plan reknow: {err}");
+                std::process::exit(2);
+            }
+        }
+    }
     if args.first().map(String::as_str) == Some("playouts") {
         match crate::search::playouts::run(&args[1..]) {
             Ok(text) => {

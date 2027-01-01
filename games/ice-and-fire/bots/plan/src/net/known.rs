@@ -4,7 +4,7 @@
 use ice_and_fire_engine::state::MAX_TURNS;
 use ice_and_fire_engine::{State, HQ};
 use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
-use ice_and_fire_tactics::eval::margin_and_reach;
+use ice_and_fire_tactics::eval::{margin_and_reach, margin_and_reach_for};
 use ice_and_fire_trainer::record::Known;
 
 use super::takes_hq_now;
@@ -27,6 +27,22 @@ pub fn known(state: &State) -> Known {
         wins,
         threatened: !wins && threatens_hq(state, theirs),
     }
+}
+
+/// [`known`], the side to act having its gold alone to spend when `alone`: its income
+/// of this turn is in it already (E229).
+pub fn known_as(state: &State, alone: bool) -> Known {
+    let mut known = known(state);
+    if alone {
+        let me = state.to_act();
+        let movers = movers_from(state, me, MARGIN_MOVER_LEVEL);
+        let (margin, reach) = margin_and_reach_for(state, me, movers, state.gold(me));
+        let active = state.active(1 - me);
+        known.margins[0] = margin;
+        known.reaches[0] = reach;
+        known.cuts[1] = exposed_cut(active, HQ[1 - me], reach & active);
+    }
+    known
 }
 
 /// Whether the other side, whose margin is `margin`, could pay for a chain

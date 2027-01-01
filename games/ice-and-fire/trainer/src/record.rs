@@ -157,6 +157,30 @@ impl Record {
         }
     }
 
+    /// The same position with what `known` says of it.
+    pub fn with(&self, known: &Known) -> Record {
+        let blue = self.flags & flag::BLUE != 0;
+        let mut out = *self;
+        for (board, reach) in out.boards[8..].iter_mut().zip(known.reaches) {
+            let words = reach.words();
+            *board = to_bytes(if blue { turned(words) } else { words });
+        }
+        let values = known.margins.iter().chain(&known.cuts);
+        for (number, value) in out.numbers[4..].iter_mut().zip(values) {
+            *number = (*value).clamp(-30_000, 30_000) as i16;
+        }
+        out.flags &= !(flag::WINS | flag::THREATENED);
+        out.flags |= if known.wins { flag::WINS } else { 0 };
+        out.flags |= if known.threatened { flag::THREATENED } else { 0 };
+        out
+    }
+
+    /// The boards as the map lies, not turned for blue.
+    pub fn laid(&self) -> [Board; BOARDS] {
+        let blue = self.flags & flag::BLUE != 0;
+        self.boards().map(|board| if blue { turned(board) } else { board })
+    }
+
     /// The boards, in the order of the field.
     pub fn boards(&self) -> [Board; BOARDS] {
         self.boards.each_ref().map(to_board)

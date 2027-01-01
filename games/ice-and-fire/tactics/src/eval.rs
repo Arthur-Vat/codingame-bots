@@ -73,16 +73,15 @@ pub fn margin_moving(state: &State, seat: usize, movers: Bits) -> i64 {
 /// ([`crate::chain::reach_within_moving`] with that budget and `movers`),
 /// from one search (E124).
 pub fn margin_and_reach(state: &State, seat: usize, movers: Bits) -> (i64, Bits) {
-    let budget = state.gold(seat) + state.income(seat);
-    let (reach, cost) = reach_and_cost(
-        state,
-        seat,
-        movers,
-        budget,
-        HQ[1 - seat],
-        budget + MAX_PRESSURE,
-    );
-    (from_cost(state, seat, cost), reach)
+    margin_and_reach_for(state, seat, movers, state.gold(seat) + state.income(seat))
+}
+
+/// [`margin_and_reach`] when `seat` has `budget` to spend.
+pub fn margin_and_reach_for(state: &State, seat: usize, movers: Bits, budget: i64) -> (i64, Bits) {
+    let limit = budget + MAX_PRESSURE;
+    let (reach, cost) = reach_and_cost(state, seat, movers, budget, HQ[1 - seat], limit);
+    let margin = if cost == UNREACHABLE { i64::MIN } else { budget - cost };
+    (margin, reach)
 }
 
 /// The margin of `seat` whose chain to the enemy HQ costs `cost`.

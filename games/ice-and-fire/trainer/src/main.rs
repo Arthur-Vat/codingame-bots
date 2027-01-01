@@ -50,6 +50,10 @@ struct Fit {
     /// Networks whose mean output is learnt, in place of scores and results.
     #[arg(long, value_delimiter = ',')]
     teach: Vec<PathBuf>,
+    /// A folder with the files of `--data` where what the bot knows of each position was
+    /// found again, which the network learns from; the teachers read those of `--data`.
+    #[arg(long)]
+    seen: Option<PathBuf>,
     /// The share of the results beside the teachers' mean; without teachers it is 3.
     #[arg(long, default_value_t = Settings::default().beside, requires = "teach")]
     beside: f32,
@@ -242,6 +246,20 @@ fn fit(args: Fit) -> Result<(), String> {
         .collect::<Result<Vec<_>, _>>()?;
     let mut aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
     // Once the teachers, which read them, have seen the positions.
+    if let Some(seen) = &args.seen {
+        records.clear();
+        records.shrink_to_fit();
+        let [data] = &args.data[..] else {
+            return Err("--seen needs one folder of --data".into());
+        };
+        records = fit::read_as(&files(&args.data)?, args.thin, args.threats.as_deref(), |path| {
+            seen.join(path.strip_prefix(data).unwrap_or(path))
+        })?;
+        if let Some((first, last)) = args.turns {
+            records.retain(|record| (first..=last).contains(&record.turn));
+        }
+        println!("{} positions read again", records.len());
+    }
     if args.no_cuts {
         hide_cuts(&mut records);
     }
