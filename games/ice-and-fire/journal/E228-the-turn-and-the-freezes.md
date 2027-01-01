@@ -383,3 +383,22 @@ Better than from nothing, and good beside the new networks too, which they never
 With the games between them, the last is +1 ± 7 over the bot's and the other +2 ± 7: **no gain to see,** whatever their loss says. The second round's networks bring +9 ± 9 over v056's, for the +14 of the first look.
 
 **A third round** is asked: games by this bot with the opponent's time at 135% (`playouts`, seed 236), then networks that learn threatened positions from both runs of the bot without the old price.
+
+## The HQ taken by a step, then a chain
+
+3 to 5% of the positions where a side can take the other's HQ now are lost by it. The bot looks for a unit's step onto the HQ, then for a chain of trainings; a unit that steps first, then a chain from where it stands, is found only if a climb happens to build it, and the replies to our plans lack it in the same way.
+
+| 343 games of the candidate against itself, half the time of a turn | Turns | HQ taken at once | Games won |
+|---|---|---|---|
+| A chain alone takes it | 180 | 180 | 180 |
+| **A step, then a chain** | 129 | 109 | 127 |
+
+So 20 such wins were missed, and two of these games were lost: a few Elo at most. Two versions look for them in our turns, in the short games' and in the replies, and take half a win off a plan that leaves our HQ so:
+
+| Version | Over the candidate (1,200 pairs on the session's machine) | Share of a turn spent looking: mean, one turn in a hundred |
+|---|---|---|
+| First (81a08006): only where the quick test of the networks says that the HQ can be taken | +8.1 [-4.6, +20.8] | 0.3%, 2.3% |
+| Whole (87307ce1): also the chains that cut a tower off first, which that test does not see | **-16.8 [-29.0, -4.7]** | 1.8%, 15% |
+
+- The whole version takes every such win (43 of 43 in 143 games), and is slower where the game is decided; by what time is worth, that costs it 2 or 3 Elo on average, not 17. What else separates the two is not known, and chance may be a good part of it, so **neither number stands alone.**
+- *Running:* the same in three settings of the study 4480 (commit 71bbc4d9): in our turns, in the replies, and for the plans that leave our HQ so.
