@@ -358,6 +358,18 @@ The losses to v053 come largely from positions that the search took for good and
 
 **How much is left to learn.** 400 positions drawn at random from turns 2 to 20, 32 games each: the loss of v057's scores is 0.392, and 0.301 for who knew the true chance, so 0.091 [0.076, 0.106] to gain. It is largest at turns 2 to 6 (0.711 against 0.544), where the scores say next to nothing though the true chances spread by 25 points; at turns 13 to 20 it is 0.034. Searching 4 or 16 times longer judges these positions no better.
 
+## The first turns
+
+The owner, 2027-01-01: the evaluation swings a lot in the first turns, even against weaker bots.
+
+**The studio's bar goes back and forth by a fixed amount.** It is what the networks and the formula say of a position, without a search. Over 3,000 games of v057 against v053, v050 and v045, up to turn 7 they give the side to act 40 to 45% on average when it is the first seat and 46 to 50% when it is the second. Seen from one side, this turns over at each player's turn: 8.2 points a turn in turns 1 to 3 and 7.7 in turns 4 to 6, back and forth 97% of the time. With the mean of each turn taken out: 1.9 and 1.8 points. A search compares positions of the same turn and side, so the bot's choices hardly feel it.
+
+**Without this, the scores say next to nothing before turn 7.** On the 124 positions of turns 2 to 6 played out 32 times, the true chances spread by 25 points; the bar's correlation with them is 0.32, the search's 0.3 to 0.4. At turns 7 to 9: 0.77 and 0.86.
+
+**The map alone decides as much.** The first position of 60 maps, 32 games each by v057 against itself (600 tries a turn): the first seat wins 55.9% [48.7, 62.7], but from 0 to 32 games of 32 by the map, a spread of 26.3 points [21.8, 30.3] once chance is taken out. The bar at the first turn does not see it (correlation 0.12), nor do simple facts of the map: the distance between the HQs, its cells, mine spots and widths, each between -0.35 and +0.21.
+
+**Under way:** whether the early positions' chances are those of their maps, in which case the first turns' choices matter less than the gap suggests; and two trainings on the new games (run 53175770493), one of which gives each cell 14 facts of its map (walks to either HQ and to a mine spot, detours, widths) through a small layer. They never change in a game, so they would cost the bot no time. With 1,000 steps on one file in the session, they take 0.0002 off the loss, 0.0003 to 0.0004 in the first turns, with both seeds.
+
 ## Play hard positions when behind, easy ones when ahead
 
 The owner (2027-01-01), from how people play: "play positions that are harder to play for both players when losing, and easier to play for both when winning", and "maybe instead of just a score we could have a notion of uncertainty?" People judge a position by what they hold, and correct for how easily it turns. The bot's score is a chance of winning learnt from games that were played, with the players' mistakes in them: if it is right for calm and for sharp positions alike, the correction is already inside.
