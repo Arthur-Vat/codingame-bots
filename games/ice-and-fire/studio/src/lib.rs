@@ -53,8 +53,9 @@
 //!   (100 game turns played; `winner` is `null` for a draw);
 //! - `chance`: the chance that red wins, from 0 to 1 in thousandths, as the
 //!   networks of the plan bot see the position
-//!   ([`ice_and_fire_bot_plan::chance`]), with no search; the result's when the
-//!   game is over (0.5 for a draw). `null` while the game is played, and in a
+//!   ([`ice_and_fire_bot_plan::chance`]), with no search; up to turn 7 the mean of
+//!   this position and the one before it; the result's when the game is over (0.5
+//!   for a draw). `null` while the game is played, and in a
 //!   preview's frame, so that nobody is advised while playing
 //!   ([`StudioGame::frames_once_over`]);
 //! - `steps`: the commands of the turn that changed the position, in order,
@@ -334,8 +335,25 @@ fn building_json(building: &Building) -> Value {
     })
 }
 
-/// The chance that red wins from the position `game` is in (see "Frames",
-/// `chance`).
+/// The turns in which the chance shown is the mean of two positions' ([`shown`]).
+const LEVELLED: u32 = 7;
+
+/// The chance that red wins shown for the position `game` is in (see "Frames",
+/// `chance`), `now` being what the networks say of it and `before` of the position
+/// before. In the first turns they give the side to act a few points too few, whoever
+/// it is: that would move the bar back and forth by some 8 points at each player's
+/// turn. In the mean of two positions, one for each side to act, it goes away. From turn
+/// 8 on a turn changes more than that, and is shown at once.
+fn shown(game: &IceAndFireReferee, before: Option<f64>, now: f64) -> f64 {
+    let level = game.outcome().is_none() && game.game_turn() <= LEVELLED;
+    let chance = match before {
+        Some(before) if level => (before + now) / 2.0,
+        _ => now,
+    };
+    (chance * 1000.0).round() / 1000.0
+}
+
+/// The chance that red wins from the position `game` is in, as the networks say.
 fn chance(game: &IceAndFireReferee) -> f64 {
     match game.outcome() {
         Some(Outcome::Win(winner)) => return if winner == 0 { 1.0 } else { 0.0 },
@@ -350,7 +368,7 @@ fn chance(game: &IceAndFireReferee) -> f64 {
         game.game_turn(),
     )
     .expect("the engine reads what the referee sends");
-    (ice_and_fire_bot_plan::chance(&state, 0) * 1000.0).round() / 1000.0
+    ice_and_fire_bot_plan::chance(&state, 0)
 }
 
 /// The seats' military power.
@@ -614,8 +632,10 @@ impl IceAndFire {
         let spots = mine_spots(&game);
         let mut position = Position::read(&game);
         let mut frames = Vec::new();
+        // What the networks say of the position before the next frame.
+        let mut said = (over && from <= 1).then(|| chance(&game));
         if from == 0 {
-            let chance = over.then(|| chance(&game));
+            let chance = said.map(|now| shown(&game, None, now));
             frames.push(frame(
                 &game,
                 &position,
@@ -636,6 +656,7 @@ impl IceAndFire {
                     .expect("the live game accepted the turn");
                 if index + 2 == from {
                     position = Position::read(&game);
+                    said = over.then(|| chance(&game));
                 }
                 continue;
             }
@@ -646,7 +667,9 @@ impl IceAndFire {
                 .expect("the live game accepted the turn");
             let after = Position::read(&game);
             let last = last_json(first.seat, answer, &position, &after);
-            let chance = over.then(|| chance(&game));
+            let now = over.then(|| chance(&game));
+            let chance = now.map(|now| shown(&game, said, now));
+            said = now;
             frames.push(frame(&game, &after, &spots, last, steps, chance));
             position = after;
         }

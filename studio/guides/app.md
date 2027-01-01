@@ -45,7 +45,7 @@ A game that is over is looked back at on the screen it was played on, whoever pl
 
 ### The evaluation bar
 
-- **A Code of Ice and Fire:** the opinion of the plan bot's networks, a quick look without any search. The frames have it, and only once the game is over.
+- **A Code of Ice and Fire:** the opinion of the plan bot's networks, a quick look without any search. Up to turn 7 it is the mean of two positions, one for each side to act: the networks give the side to act too few chances there, which would move the bar back and forth at each player's turn. The frames have it, and only once the game is over.
 - **A game with an analysis program** (`analysis` in `GET /api/games`: Ultimate Tic-Tac-Toe): the [analysis program](analysis.md), through the routes in [API](server.md#api), the same in both engines. It never runs on a game being played, nor while bots play each other in the page: the bar then waits, empty ([ADR 0082](../../docs/adr/0082-no-analysis-board.md)).
   - One analysis runs at a time, 50,000 iterations each with seed "1" ([ADR 0032](../../docs/adr/0032-analysis-engine.md), decision 5): the position on screen first when it is not known, then the others in order. A draw counts as half a win for each side.
   - While a position's value is not known the bar keeps the last one shown, and before the first it keeps its place, empty. The values are kept in the page's memory, per game.
