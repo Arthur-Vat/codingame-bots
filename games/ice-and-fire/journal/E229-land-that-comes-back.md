@@ -100,7 +100,7 @@ Run 53118840736, 164,230 games, every switch drawn at random for each side. Elo 
 | The same land in the reaches the networks read, as they were trained | -16.3 |
 | The best score follows the memory; its own replies choose the plan mended; kept replies measured again; a shared reply counts once | -0.1, -2.8, +1.4, +0.2 |
 
-Cuts and chains together: +21.5 ± 3.4 here, but +7.2 [+0.3, +14.1] in a direct match (run 53117442022). The gap is not explained; the direct match counts.
+Cuts and chains together: +21.5 ± 3.4 here, but +7.2 [+0.3, +14.1] in a direct match (run 53117442022). The direct match counts; in the study's 5,120 games played under its conditions they give +16.3 ± 9.5, so chance may explain the gap.
 
 ## Ideas from other engines (2027-01-01)
 
@@ -113,3 +113,14 @@ Cuts and chains together: +21.5 ± 3.4 here, but +7.2 [+0.3, +14.1] in a direct 
 *Weights in 8 bits* would halve the table that the large network reads. Dropped on a simulation, before any game: over the rows that three turns of 1,000 tries read, the processor's second cache (256 KB, two thirds of it free) misses 1.1 of a row's 12 lines today and 0.2 in bytes. That is about 2% of the time at most, before the cost of rounding, as SSE2 adds no bytes to 16-bit sums. Halves of rows shared between a cell and its mirror images: under 1%.
 
 *What stands next to what* (branch `claude/ice-and-fire-e229-pairs`, commit c0aa37adf): 16 more bitboards, eight facts for either side, trained as the networks with the gold alone. Of an active cell, the strongest enemy unit beside it (level 1, 2, 3); a unit of level 1 or 2 beside one that can take it; a tower beside a unit of level 3; an active cell, then a free one, beside a strong unit of the side. A bitboard costs about 470 characters in both networks: 6 fit in what is left, 18 without the correction.
+
+## Networks that read the right land and the right gold
+
+The networks trained again on the same games with the inputs corrected (run 53120032211) play on the fix, 4,000 pairs each over `ice-and-fire-v057` (run 53128067963):
+
+| Variant | What its networks read | Loss aside, large and small | Elo over v057 [95%] |
+|---|---|---|---|
+| joined (97094f2c1) | Land cut off comes back at no cost | 0.4450, 0.4519 | +21.9 [+14.6, +29.3] |
+| **alone** (ebbf778b7) | The same, and the side to act takes what its gold pays, its income of the turn no longer counted twice | **0.4435, 0.4504** | **+30.6 [+23.4, +37.8]** |
+
+Its large network is one training where v057's is the mean of two, and its correction is still v057's. So next: a second large network (run 53131248025), and the correction trained on these inputs beside these networks (run 53131233635).
