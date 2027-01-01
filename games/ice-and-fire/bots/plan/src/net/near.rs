@@ -4,7 +4,6 @@
 //! from those of a position seen before by the cells that changed.
 
 #[allow(clippy::invisible_characters)]
-mod second;
 mod weights;
 
 use cg_pack::BASE;
@@ -127,21 +126,12 @@ fn dot(a: &[i16; UNITS], b: &[i16; UNITS]) -> i32 {
 impl Near {
     pub fn new() -> Near {
         // Three weights of 1,500 steps in two characters.
-        let digits = super::digits(if crate::knob!("near") == 1 {
-            second::WEIGHTS
-        } else {
-            WEIGHTS
-        });
+        let digits = super::digits(WEIGHTS);
         let mut digits = digits.chunks(2).flat_map(|pair| {
             let three = pair[0] * u64::from(BASE) + pair[1];
             [three / 2_250_000, three / 1500 % 1500, three % 1500].map(|step| step as i32 - 750)
         });
-        let mut scales = (if crate::knob!("near") == 1 {
-            &second::SCALES
-        } else {
-            &SCALES
-        })
-        .iter();
+        let mut scales = SCALES.iter();
         // `width` weights for each of `rows` rows, each row with its scale.
         let mut read = |rows: usize, width: usize| -> Vec<Vec<f32>> {
             (0..rows)

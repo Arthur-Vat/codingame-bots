@@ -750,11 +750,7 @@ fn points(
         }
         let (known, seen) = &mut near.kept[from];
         known.copy(None, cells, changes);
-        let near = if crate::knob!("near") < 2 {
-            NEAR.with(|net| net.output(seen, state, changes, &numbers))
-        } else {
-            0.0
-        };
+        let near = NEAR.with(|net| net.output(seen, state, changes, &numbers));
         let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
         let mean = sum / (1.0 + BESIDE) + CORRECTS[phase.count()] * near;
         *gap = mean - first;
@@ -777,6 +773,8 @@ fn trust(gap: f32, far: f32, turn: f32) -> (f32, i64) {
     if gap == 0.0 {
         return (0.0, (13.0 + 1.43 * turn) as i64);
     }
+    // Scratch: more digits a cell make more cells differ.
+    let far = far * crate::knob!("far") as f32 / 100.0;
     let sure = 0.4 + 0.21 * turn * far.sqrt();
     (1.0 / (1.0 + far / 50.0), sure as i64)
 }

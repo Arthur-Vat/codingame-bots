@@ -18,12 +18,11 @@ use crate::net;
 pub const ALL: [(&str, &[i64]); 3] = [
     // The time of a turn, %.
     ("time", &[100]),
-    // The networks: with the gold alone; the same without boards 26, 27, 49 and 50;
-    // with half of the gold; the same without these boards; with the gold alone, the
-    // large one from a second training.
+    // The networks: with the gold alone; with half of the gold; with the neighbours; with
+    // both.
     ("nets", &[0, 1, 2, 3]),
-    // The correction: the one in the bot, one from a second training, none.
-    ("near", &[0, 1, 2]),
+    // How many cells count as different for the first guess, %.
+    ("far", &[100, 60]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
