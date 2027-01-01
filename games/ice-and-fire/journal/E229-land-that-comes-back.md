@@ -176,3 +176,21 @@ The owner's question, 2027-01-01: maps change with every game, so does the archi
 **This test is too blunt to conclude.** The owner then noted that which cells touch depends on the map too. The same fit, given how many cells of each kind have at most 2, 3 or 4 real neighbours, takes -0.0001 ± 0.0003 off. But given pairs of cells side by side it takes -0.0001 ± 0.0001, when trainings with such pairs take 0.0014 to 0.0020 off. A few sums over the board do not show what a network makes of an input at each cell.
 
 **So a training decides** (branch `claude/ice-and-fire-e229-shape`, commit 150998bb0): eight more bitboards beside the neighbours' and half the gold's, the cells with at most 2 real neighbours and those with 3, under each side's active land and the free cells, and the units of each side on the former. To compare with the same training without them (run 53140917642, small 0.4479). A cell's number of neighbours never changes in a game, so these inputs would cost the bot no time: each cell's rows are chosen once, at the start.
+
+## How much each part of the evaluation should count (study 4485)
+
+Run 53143243535 (branch `claude/ice-and-fire-e229-tune`, commit 87e82e0f8, seed 4485): 109,977 games between settings drawn at random, equal time, on `alonec`. Elo over its settings, each ± 3.6:
+
+| Setting | Today | Tried |
+|---|---|---|
+| Correction up to turn 6, % | 67 | 40: -1.1, 100: +3.0 |
+| Correction on turns 7 to 12, % | 40 | 70: +2.8, 100: -5.0 |
+| Correction after, % | 60 | 30: -11.8, 100: -10.8 |
+| Formula up to turn 8, % | 80 | 40: +1.0, 120: -17.0 |
+| Formula after, % | 25 | 0: -20.0, 50: -31.2 |
+| Large network's weight | 2 | 1: -4.4, 4: -2.7 |
+| Margin of the first guess, % | 100 | 70: -1.9, 140: +1.5 |
+| The formula's pressure term, % | 100 | 50: +2.0, 200: -26.6 |
+| Its threat term, % | 100 | 50: -1.0, 200: -7.6 |
+
+**Nothing gains for sure, so nothing changes.** The formula still earns its place late in the game, though it counts for a quarter there: without it the bot loses 20 Elo, in spite of the 5 to 6% of the time that it takes.
