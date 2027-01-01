@@ -71,7 +71,8 @@ pub fn reach_and_cost(
 ) -> (Bits, i64) {
     let mut reached = Bits::EMPTY;
     let mut cost = UNREACHABLE;
-    flood_from(state, seat, movers, |step, new| {
+    // The reaches and the margins that the networks read stay as they were trained.
+    flood_from(state, seat, movers, budget < 0, |step, new| {
         let at = 10 * step as i64;
         if at > budget && (at > limit || cost != UNREACHABLE) {
             return true;
@@ -115,7 +116,7 @@ pub fn reach_within_moving(state: &State, seat: usize, movers: Bits, budget: i64
 /// no chain reaches costs [`UNREACHABLE`]; the active cells of `seat`, 0.
 pub fn costs_moving(state: &State, seat: usize, movers: Bits) -> [i64; CELLS] {
     let mut costs = [UNREACHABLE; CELLS];
-    flood_from(state, seat, movers, |step, new| {
+    flood_from(state, seat, movers, true, |step, new| {
         for cell in new.iter() {
             costs[cell] = 10 * step as i64;
         }
@@ -134,7 +135,7 @@ pub fn costs_moving(state: &State, seat: usize, movers: Bits) -> [i64; CELLS] {
 fn first_step(state: &State, seat: usize, goal: usize, limit: i64) -> Option<usize> {
     let mut layers = Vec::new();
     let mut found = None;
-    flood_from(state, seat, Bits::EMPTY, |step, new| {
+    flood_from(state, seat, Bits::EMPTY, true, |step, new| {
         if 10 * step as i64 > limit {
             return true;
         }
@@ -198,6 +199,7 @@ fn flood_from(
     state: &State,
     seat: usize,
     movers: Bits,
+    rejoins: bool,
     mut visit: impl FnMut(usize, Bits) -> bool,
 ) {
     let enterable = state.trainable_by_level(seat);
@@ -220,7 +222,7 @@ fn flood_from(
     let mut done = Bits::EMPTY;
     for step in 0.. {
         let mut new = now.and_not(done);
-        if !asleep.is_empty() {
+        if rejoins && !asleep.is_empty() {
             new = joined(new, asleep.and_not(done));
         }
         if visit(step, new) {

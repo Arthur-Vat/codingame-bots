@@ -673,7 +673,8 @@ fn takes_hq_now(state: &State, margin: i64) -> bool {
     } else {
         margin < income - 10
     };
-    let answer = if short && state.units(me).and_not(state.active(me)).is_empty() {
+    // The margin does not count that land cut off comes back at no cost (E229).
+    let answer = if short && state.owned(me) == state.active(me) {
         false
     } else {
         can_take_hq_now(state, me)
