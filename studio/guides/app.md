@@ -21,9 +21,9 @@ Ultimate Tic-Tac-Toe and A Code of Ice and Fire are playable, in three modes: **
 - **Wide screens** (520 px tall at least; from 1280 px and 5/3 as wide as tall, or from 1368 px and 8/5): the top bar is a rail at the left, and on the Play tab each player's card is left of the board, the opponent's at its top and ours at its foot, so that the board has the window's whole height, or what the cards and the panel leave of the width at their narrowest. In a squarer window the columns would cost the board more than they give: it keeps the top bar, and the players' strips above and below the board.
 - **A player's card** has the name and the clock, and what the game adds (`seatCards` in `web/src/games/registry.ts`). A Code of Ice and Fire's: the seat's ground and headquarters as a banner, the gold, income, upkeep and power, and the units by level, towers and mines. It follows both themes: the drawings are the chosen pieces and board, and each board gives the card's colours (`BOARD_THEMES`; a test checks that its text reads well).
 - **Phones** (800 px wide or less, or held sideways): the Play tab is one screen that never scrolls. The page installs on the home screen as a full-screen app.
-- **Without a network** the published site opens and plays all the same, every bot included, once the foot of the home page has said "Ready to play offline" ([Offline play](pages.md#offline-play)).
   - Upright: the board between the players' strips, then the turn, then one bar with Options, the steps, Take back and End turn. The turn's actions are one row that slides sideways; on a short screen a cell's choices take its place while they are open.
   - Sideways: the board takes the height at the left, and the rest is right of it.
+- **Without a network** the published site opens and plays all the same, every bot included, once the foot of the home page has said "Ready to play offline" ([Offline play](pages.md#offline-play)).
 - **Tablets held upright** (801 to 1180 px wide): the panel is under the board, which takes the width.
 
 ### Reloading and leaving

@@ -32,10 +32,12 @@ function memoryCaches() {
 /** A site whose files can change; `asked` has the paths requested since the last reset. */
 function site(files: Record<string, string>) {
   const state = { files, asked: [] as string[], down: false };
-  const fetcher = (async (url: URL) => {
-    const path = url.href.slice(BASE.length);
+  const fetcher = (async (url: string) => {
+    const [path = '', hash] = url.slice(BASE.length).split('?');
     if (state.down) throw new TypeError('Failed to fetch');
     state.asked.push(path);
+    // A file is asked for with its hash: the service worker leaves that to the network.
+    expect(hash !== undefined).toBe(path !== OFFLINE_LIST);
     if (path === OFFLINE_LIST) {
       const list = Object.entries(state.files).map(([name, text]) => [name, hashOf(text)]);
       return new Response(JSON.stringify({ files: Object.fromEntries(list) }));
@@ -45,6 +47,10 @@ function site(files: Record<string, string>) {
   }) as typeof fetch;
   return { state, fetcher };
 }
+
+const CURRENT = { whole: true, current: true };
+const OLD = { whole: true, current: false };
+const NONE = { whole: false, current: false };
 
 const key = (path: string, text: string) => `${BASE}${path}?${hashOf(text)}`;
 
@@ -60,7 +66,7 @@ function setUp(files: Record<string, string>) {
 describe('keepSite', () => {
   it('keeps every file of the list under its hash, then the list', async () => {
     const { entries, state, saving, keep, kept } = setUp({ 'index.html': 'page', 'a/b.js': 'b' });
-    expect(await keep()).toBe(true);
+    expect(await keep()).toEqual(CURRENT);
     expect(saving).toHaveBeenCalledOnce();
     expect(kept()).toEqual([key('a/b.js', 'b'), key('index.html', 'page')]);
     expect(entries.get(key('index.html', 'page'))).toBe('page');
@@ -68,7 +74,7 @@ describe('keepSite', () => {
 
     // The same version asks for the list alone.
     state.asked = [];
-    expect(await keep()).toBe(true);
+    expect(await keep()).toEqual(CURRENT);
     expect(state.asked).toEqual([OFFLINE_LIST]);
     expect(saving).toHaveBeenCalledOnce();
   });
@@ -78,7 +84,7 @@ describe('keepSite', () => {
     await keep();
     state.asked = [];
     state.files = { 'index.html': 'two', 'bot.wasm': 'bot' };
-    expect(await keep()).toBe(true);
+    expect(await keep()).toEqual(CURRENT);
     expect(state.asked).toEqual([OFFLINE_LIST, 'index.html']);
     const bot = key('bot.wasm', 'bot');
     expect(kept()).toEqual([bot, key('index.html', 'one'), key('index.html', 'two')].sort());
@@ -92,13 +98,13 @@ describe('keepSite', () => {
     await keep();
     const list = entries.get(BASE + OFFLINE_LIST);
     state.down = true;
-    expect(await keep()).toBe(true);
+    expect(await keep()).toEqual(OLD);
     state.down = false;
     state.files = { 'index.html': 'two', 'new.js': 'new' };
     const answer = state.files;
     // A file of the list that the site does not have.
     Object.defineProperty(answer, 'new.js', { get: () => undefined, enumerable: true });
-    await expect(keep()).resolves.toBe(true);
+    expect(await keep()).toEqual(OLD);
     expect(entries.get(BASE + OFFLINE_LIST)).toBe(list);
     expect(entries.get(key('index.html', 'one'))).toBe('one');
   });
@@ -106,21 +112,31 @@ describe('keepSite', () => {
   it('has no copy when the first one fails, and goes on from there the next time', async () => {
     const { entries, state, keep } = setUp({ 'index.html': 'one', 'z.js': 'z' });
     state.down = true;
-    expect(await keep()).toBe(false);
+    expect(await keep()).toEqual(NONE);
     state.down = false;
-    expect(await keep()).toBe(true);
+    expect(await keep()).toEqual(CURRENT);
     expect(entries.size).toBe(3);
+  });
+
+  it('mends a copy that lost a file', async () => {
+    const { entries, state, keep } = setUp({ 'index.html': 'one', 'z.js': 'z' });
+    await keep();
+    entries.delete(key('z.js', 'z'));
+    state.asked = [];
+    expect(await keep()).toEqual(CURRENT);
+    expect(state.asked).toEqual([OFFLINE_LIST, 'z.js']);
+    expect(entries.get(key('z.js', 'z'))).toBe('z');
   });
 
   it('refuses a file that is not the one of the list', async () => {
     const { caches } = memoryCaches();
-    const fetcher = (async (url: URL) =>
+    const fetcher = (async (url: string) =>
       new Response(
-        url.href.endsWith(OFFLINE_LIST)
+        url.endsWith(OFFLINE_LIST)
           ? JSON.stringify({ files: { 'index.html': hashOf('one') } })
           : 'another',
       )) as typeof fetch;
-    expect(await keepSite({ base: BASE, caches, fetcher }, () => {})).toBe(false);
+    expect(await keepSite({ base: BASE, caches, fetcher }, () => {})).toEqual(NONE);
   });
 });
 

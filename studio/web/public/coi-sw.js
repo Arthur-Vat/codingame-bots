@@ -4,7 +4,8 @@
 //   Pages), by answering each same-origin request with the two headers that isolation needs. The
 //   browser engine needs it for SharedArrayBuffer, which lets a bot wait for its input (ADR 0030).
 // - Offline play: when the network does not answer, it answers from the copy of the site that the
-//   page has kept (src/offline.ts). The network comes first, so a page online is never an old one.
+//   page has kept (src/offline.ts). The network comes first, so a page online is the site's current
+//   version; on a slow network it may be the one before, until the next visit.
 //
 // Nothing leaves the page.
 
@@ -43,13 +44,18 @@ function isolated(response) {
   });
 }
 
-/** The path of one of the site's files, relative to the site; null for another address. */
+/**
+ * The path of one of the site's files, relative to the site; null for a request that only the
+ * network may answer: another address, or a file asked for with its hash (`path?hash`), which is
+ * how the page downloads the files of its copy.
+ */
 function pathOf(request) {
   const { scope } = self.registration;
-  const { origin, pathname } = new URL(request.url);
+  const { origin, pathname, search } = new URL(request.url);
   const address = origin + pathname;
   if (request.method !== 'GET' || !address.startsWith(scope)) return null;
-  return decodeURIComponent(address.slice(scope.length)) || 'index.html';
+  if (search !== '' && request.mode !== 'navigate') return null;
+  return address.slice(scope.length) || 'index.html';
 }
 
 /** The kept copy of a file, or undefined. Any trouble with the cache is no copy. */

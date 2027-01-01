@@ -37,55 +37,60 @@ export function parseList(text: string): Map<string, string> {
   );
 }
 
+/** What `keepSite` leaves: a whole copy or none, and whether it is the site's current version. */
+export interface Kept {
+  whole: boolean;
+  current: boolean;
+}
+
 /**
- * Makes the kept copy the site's current version, and says whether there is a whole copy: the new
- * one, or the one from before when the new one could not be had. `onSaving` is called before a
- * first copy is downloaded.
+ * Makes the kept copy the site's current version. When it cannot, the copy from before stays.
+ * `onSaving` is called before a first copy is downloaded.
  */
-export async function keepSite(site: Site, onSaving: () => void): Promise<boolean> {
+export async function keepSite(site: Site, onSaving: () => void): Promise<Kept> {
   const { base, fetcher } = site;
   const cache = await site.caches.open(OFFLINE_CACHE);
   const listUrl = new URL(OFFLINE_LIST, base).href;
   const before = await (await cache.match(listUrl))?.text();
   // Asked of the server again: an answer of the browser's own cache may be an old one.
-  const download = async (path: string): Promise<Response> => {
-    const response = await fetcher(new URL(path, base), { cache: 'no-cache' });
-    if (!response.ok) throw new Error(`cannot load ${path} (HTTP ${response.status})`);
+  const download = async (url: string): Promise<Response> => {
+    const response = await fetcher(url, { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`cannot load ${url} (HTTP ${response.status})`);
     return response;
   };
   try {
-    const now = await (await download(OFFLINE_LIST)).text();
-    if (now === before) return true;
+    const now = await (await download(listUrl)).text();
     const keysOf = (list: Map<string, string>) =>
-      new Map([...list].map(([path, hash]) => [new URL(`${path}?${hash}`, base).href, path]));
+      new Set([...list].map(([path, hash]) => new URL(`${path}?${hash}`, base).href));
     const wanted = keysOf(parseList(now));
     const kept = new Set((await cache.keys()).map((request) => request.url));
-    const missing = [...wanted].filter(([key]) => !kept.has(key));
+    const missing = [...wanted].filter((key) => !kept.has(key));
+    if (now === before && missing.length === 0) return { whole: true, current: true };
     if (before === undefined) onSaving();
 
     const saveNext = async (): Promise<void> => {
       for (let next = missing.shift(); next !== undefined; next = missing.shift()) {
-        const [key, path] = next;
-        const response = await download(path);
+        // With its hash, which tells the service worker to ask the network and nothing else.
+        const response = await download(next);
         const bytes = await response.arrayBuffer();
         const hash = (await sha256Hex(bytes))?.slice(0, HASH_LENGTH);
         // Another version was published meanwhile: the next visit begins again.
-        if (!key.endsWith(`?${hash}`)) throw new Error(`${path} is not the file of the list`);
-        await cache.put(key, new Response(bytes, { headers: response.headers }));
+        if (!next.endsWith(`?${hash}`)) throw new Error(`${next} is not the file of the list`);
+        await cache.put(next, new Response(bytes, { headers: response.headers }));
       }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, saveNext));
 
     await cache.put(listUrl, new Response(now));
     // The files of the version before stay until the next one: a page open on it may ask for them.
-    const spared = before === undefined ? new Map<string, string>() : keysOf(parseList(before));
+    const spared = before === undefined ? wanted : keysOf(parseList(before));
     for (const key of kept) {
       if (key !== listUrl && !wanted.has(key) && !spared.has(key)) await cache.delete(key);
     }
-    return true;
+    return { whole: true, current: true };
   } catch {
     // No network, no room, or a version that changed: what was kept stays.
-    return before !== undefined;
+    return { whole: before !== undefined, current: false };
   }
 }
 
@@ -111,18 +116,21 @@ const START_MS = 2000;
 
 /**
  * Keeps the site for offline play, in the background, on a page that the service worker answers
- * for (not in development, nor with the local server). A copy that could not be made is tried
- * again when the network is back, and at the next visit.
+ * for (not in development, nor with the local server). When the current version could not be kept,
+ * it is tried again when the network is back, and at the next visit.
  */
 export function startOffline(): void {
   if (!('caches' in globalThis) || !navigator.serviceWorker?.controller) return;
   let running = false;
+  let current = false;
   const keep = async () => {
-    if (running || state === 'ready') return;
+    if (running || current) return;
     running = true;
     const site = { base: document.baseURI, caches, fetcher: fetch };
-    const whole = await keepSite(site, () => setState('saving')).catch(() => false);
-    setState(whole ? 'ready' : 'none');
+    // Without a cache that opens (a private window of some browsers) there is no copy.
+    const kept = await keepSite(site, () => setState('saving')).catch(() => null);
+    current = kept?.current ?? false;
+    setState(kept?.whole ? 'ready' : 'none');
     running = false;
   };
   setTimeout(() => void keep(), START_MS);

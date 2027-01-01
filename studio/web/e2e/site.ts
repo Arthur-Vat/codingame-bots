@@ -28,6 +28,8 @@ export interface Site {
   edit: (path: string, change: (text: string) => string) => Promise<void>;
   /** From now on requests are taken and never answered: a network that is there in name only. */
   silence: () => void;
+  /** From now on each answer begins that many milliseconds later. */
+  slow: (ms: number) => void;
   /** From now on nothing listens: no network. */
   stop: () => Promise<void>;
 }
@@ -36,6 +38,7 @@ export interface Site {
 export async function serveSite(): Promise<Site> {
   const edited = new Map<string, string>();
   let silent = false;
+  let delay = 0;
   const server = createServer((request, response) => {
     if (silent) return;
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
@@ -44,6 +47,7 @@ export async function serveSite(): Promise<Site> {
       try {
         if (path === null || path.includes('..')) throw new Error('not of the site');
         const body = edited.get(path) ?? (await readFile(join(DIST, path)));
+        if (delay > 0) await new Promise((later) => setTimeout(later, delay));
         response.writeHead(200, {
           'content-type': TYPES[extname(path)] ?? 'application/octet-stream',
         });
@@ -62,6 +66,9 @@ export async function serveSite(): Promise<Site> {
     },
     silence: () => {
       silent = true;
+    },
+    slow: (ms) => {
+      delay = ms;
     },
     stop: async () => {
       const closed = new Promise<void>((done) => server.close(() => done()));
