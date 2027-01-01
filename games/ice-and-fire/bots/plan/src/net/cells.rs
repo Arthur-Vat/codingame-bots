@@ -61,16 +61,20 @@ pub fn digits(state: &State, [[rx, ry], [qx, qy]]: Reaches) -> Digits {
     let [one, two, three] = [1, 2, 3].map(|level| state.units_of_level(level));
     let (towers, mines) = (state.towers(), state.mines());
     let free = valid.and_not(state.owned(x) | state.owned(1 - x));
+    // What is beside an active unit of each level of either side.
+    let nexts = [0, 1].map(|side| {
+        let active = state.active(side);
+        [one, two, three].map(|level| (level & active).neighbours())
+    });
     // Of each side: its land, its active land, then the last eight digits, its units of
     // level 1 beside a strong one, and what is beside one.
     let of = |side: usize| {
         let (own, active) = (state.owned(side), state.active(side));
-        let units = state.units(side);
+        let units = active & (one | two | three);
         let towers = towers & active;
-        let strong = units & active & (two | three);
-        let beside = strong.neighbours();
-        let small = units & active & one;
-        let foes = [one, two, three].map(|level| (level & state.active(1 - side)).neighbours());
+        let (next, foes) = (nexts[side], nexts[1 - side]);
+        let beside = next[1] | next[2];
+        let small = active & one;
         let near = counts(state.owned(1 - side));
         let [_, pair, trio, four] = counts(active);
         let open = valid.and_not(own).neighbours();
@@ -82,8 +86,8 @@ pub fn digits(state: &State, [[rx, ry], [qx, qy]]: Reaches) -> Digits {
             active & near[1],
             active.and_not(pair) | (active & four),
             (active & pair).and_not(trio) | (active & four),
-            (units & active).and_not(open) | (active & (foes[0].and_not(foes[1]) | foes[2])),
-            (small & units.neighbours()) | (active & beside).and_not(small),
+            units.and_not(open) | (active & (foes[0].and_not(foes[1]) | foes[2])),
+            (small & (next[0] | beside)) | (active & beside).and_not(small),
             active & (foes[1] | foes[2]),
             small & beside,
             beside,
