@@ -124,7 +124,8 @@ struct Sizes {
     sums: Vec<f32>,
     dense: Vec<f32>,
     numbers: Vec<f32>,
-    /// The largest sum of each unit over the bitboards, not a mean.
+    /// The largest sum of each unit over the bitboards, or over the numbers and the
+    /// bias, not a mean.
     largest: Vec<f32>,
 }
 
@@ -157,8 +158,16 @@ fn sizes(net: &Weights, records: &[Record]) -> Sizes {
                         *unit += x * weight;
                     }
                 }
-                for (largest, unit) in largest.iter_mut().zip(units) {
-                    *largest = largest.max(unit.abs());
+                // The numbers' part has a sum of its own.
+                let mut given = net.values[shape.base..shape.cells].to_vec();
+                let rows = net.values[shape.numbers..shape.base].chunks_exact(pairs);
+                for (x, row) in pass.inputs(side).skip(pairs).zip(rows) {
+                    for (sum, weight) in given.iter_mut().zip(row) {
+                        *sum += x * weight;
+                    }
+                }
+                for ((largest, unit), given) in largest.iter_mut().zip(units).zip(given) {
+                    *largest = largest.max(unit.abs()).max(given.abs());
                 }
                 let all = pass.sums(side).chain(pass.own_sums(side));
                 for (sum, x) in sums.iter_mut().zip(all) {
@@ -454,12 +463,14 @@ pub struct Plan {
     numbers: Vec<u8>,
 }
 
-/// How often the steps of each kept unit's sum are halved. A sum of 16 bits holds 128
-/// at 256 steps for 1, the bot's scale: a unit that could go past a third of it gets
-/// half the steps, or fewer.
+/// The largest sum of a unit that the bot's 16 bits hold, at its 2048 steps for 1.
+const MOST: f32 = 16.0;
+
+/// How often the steps of each kept unit's sum are halved: one that could go past a
+/// third of [`MOST`] gets half the steps, or fewer.
 fn halvings(kept: &[usize], sizes: &Sizes) -> Vec<i32> {
     kept.iter()
-        .map(|&k| (sizes.largest[k] / 40.0).max(1.0).log2().ceil() as i32)
+        .map(|&k| (3.0 * sizes.largest[k] / MOST).max(1.0).log2().ceil() as i32)
         .collect()
 }
 
