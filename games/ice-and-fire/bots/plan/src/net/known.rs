@@ -34,7 +34,7 @@ pub fn known(state: &State) -> Known {
 /// of this turn is in it already (E229).
 ///
 /// `cheap` says what is cheap to take: 0 nothing (the networks up to E229), 1 for half of
-/// what the side has to spend, else for that much gold; from 100 on, what `cheap - 100`
+/// what the side has to spend, 3 for that and one more income, else for that much gold; from 100 on, what `cheap - 100`
 /// gold takes is all that the networks see of the reaches.
 pub fn known_as(state: &State, alone: bool, cheap: i64) -> Known {
     let mut known = known(state);
@@ -43,7 +43,12 @@ pub fn known_as(state: &State, alone: bool, cheap: i64) -> Known {
         known.cheap = sides.map(|side| {
             let movers = movers_from(state, side, MARGIN_MOVER_LEVEL);
             let all = state.gold(side) + state.income(side);
-            let budget = if cheap == 1 { all / 2 } else { all.min(cheap % 100) };
+            let budget = match cheap {
+                1 => all / 2,
+                // In two turns.
+                3 => all + state.income(side).max(0),
+                _ => all.min(cheap % 100),
+            };
             margin_and_reach_for(state, side, movers, budget).1
         });
         if cheap >= 100 {
