@@ -426,8 +426,7 @@ pub(crate) fn eval_beside(
         .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
         .sum();
     shared
-        // Half of it since E228: with the price of a threat, all of it was best.
-        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) / 2
+        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5])
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],
