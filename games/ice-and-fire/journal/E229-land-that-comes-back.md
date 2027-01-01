@@ -264,6 +264,8 @@ On 24 whole games played again, `all` makes 4,999 tries a turn against 5,462 for
 
 **Muon in place of AdamW, small network** (run 53166510955): 0.4463 against 0.4466, entropy 0.4444, calibration error 0.43%, 77% of the gradient noise at the end. Too little to count as a gain.
 
+**The correction trained on beside these networks** (run 53168153430, an hour each): 0.4194 on the positions kept aside, from 0.4196 for the bot's present one and 0.4267 without any. To read also what half the gold can take: 0.4194 too. The present one stays.
+
 ## Ideas from recent papers
 
 The owner's question (2027-01-01): are there similar optimizations, or recent papers, with new ideas? Read in their text or abstract, and compared with what is above and in E222 to E228.
@@ -301,6 +303,17 @@ Games of v057 against older releases, on the session's machine, to read its loss
 | v053 | 300 | 115 of 600 | +250.0 [+217.0, +287.4] |
 | v050 | 500 | 65 of 1,000 | +463.2 [+424.3, +511.5] |
 | v045 | 700 | 82 of 1,400 | +482.4 [+445.2, +528.5] |
+| v038 | 700 | 6 of 1,400 | +946.4 [+844.1, +1,223.8] |
+
+**What the losses are not.** v057's own search (4,000 tries) judged every turn of its 262 losses to v053, v050 and v045, and of 100 wins against each, its scores turned into win chances by the turn:
+
+| In the losses to | v053 | v050 | v045 | In the wins |
+|---|---|---|---|---|
+| Real reply worse than every reply modelled, by 15 points or more | 1.8% of turns | 1.5% | 0.8% | 0.1 to 0.2% |
+| The next search finds the position worse by 15 points or more | 11.5% | 10.5% | 12.9% | 2.5 to 3.1% |
+| The older bot's answer better than ours in its place, by 5 points or more | 1.5% | 0.6% | 0.4% | 0.3 to 0.9% |
+
+v038 lost to replies that its search did not model (the first study). v057 foresees them: of the chance lost from the last turn at 50% or more on, they take a tenth (v045) to a quarter (v053). The rest goes when its next search, one turn further, finds less than the networks had said. And the older bots play no plan that it would not have found.
 
 ## Play hard positions when behind, easy ones when ahead
 
