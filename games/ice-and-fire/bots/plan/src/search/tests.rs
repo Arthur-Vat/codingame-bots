@@ -36,11 +36,13 @@ fn short_games_compare_the_choice_and_the_best_plans_whose_replies_were_searched
 
 /// The score of an action, some replies left out, is never below the worst
 /// reply's and seldom above.
+/// On many positions: on the 18 of six seeds, chance alone moved the shares by more
+/// than the limits leave (E229).
 #[test]
 fn the_replies_left_out_seldom_change_the_worst() {
     let (mut tried, mut same, mut near) = (0, 0, 0);
     let (mut fewer, mut replies) = (0, 0);
-    for seed in 0..6 {
+    for seed in 0..60 {
         for root in positions(seed, &[12, 20, 28]) {
             let limit = Limit {
                 soft: None,
@@ -61,6 +63,10 @@ fn the_replies_left_out_seldom_change_the_worst() {
                 memory.extend(search.answers(end, &[]));
             }
             memory.truncate(MEMORY_CAP);
+            if memory.is_empty() {
+                // No reply is kept, so none is left out.
+                continue;
+            }
             search.score(&root, &memory, i64::MIN, None);
             let known = search.values.borrow().clone();
             for end in &ends {
