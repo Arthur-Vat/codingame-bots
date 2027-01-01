@@ -37,7 +37,7 @@ const ROWS: usize = PLANES * RANKS;
 /// cell counts for in each is a rectified sum of weights of the bitboards that hold
 /// it, so that the network sees which of them go together. They then count as the
 /// bitboards do.
-pub const MIXED: usize = 16;
+pub const MIXED: usize = 48;
 /// The sizes of the first layer, in units, that `with_units` knows.
 pub const UNITS: [usize; 6] = [32, 64, 128, 256, 512, 1024];
 /// The areas of 3 by 3 cells whose land a training can also predict.
