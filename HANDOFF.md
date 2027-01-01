@@ -9,6 +9,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 - Studio, asked twice, no clear answer: (1) drag new units, towers and mines from a tray; (2) while a unit is dragged, fade the enemy units its move would cut off and show the next income; (3) pick matching pieces and board in one press; (4) a key that shows the cells the enemy can take.
 - Proposed, no answer yet: `scripts/ci-scopes.sh` treats `codingame-submissions.txt` as docs.
 - Dropped or settled, not to be raised again: the project audit's open decisions, the merge settings on GitHub (2026-12-25).
+- Studio, [#560](https://github.com/Arthur-Vat/codingame-bots/pull/560) at 6dbbca24d (the bar in the first turns; the owner: "Fix the bar"): reviewed, green, waits for approval.
 
 ## In progress
 
@@ -17,7 +18,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 - **ADR 0073 reports owed:** in E223's entry: v047 and v048 against v045; v050 and v051 against v049 (+76.4, +156.2). Left: v050 and v051 against v048, v049 and v050 against v047. Then archive `claude/ice-and-fire-e219-variants`.
 - **E226, v055** (#552, merged 2026-12-27; submission 42128525, 1st of 111). **Left:** archive `claude/ice-and-fire-e226*`.
 - **E227, v056** (#553, merged 2026-12-31 at 1cf25f6d): judged at +87.9 [+82.6, +93.2] over v055; submission 42164473, **1st of 114 in Legend**, score 42.64, 133 of 160 won, 4 lost on time. The release's check is on E228's branch. **Left:** the scratch branches archived (`claude/ice-and-fire-e227-*`, `e226*`).
-- **E228, v057** (#557, merged 2027-01-01 at df7fec69, on "play about 20 test games on CodinGame, submit v057 if fewer than two of them freeze, and merge pull request 557"): **+86.0 [+80.7, +91.4]** over v056 at the judgement; SPRT +114.7 [+75.1, +157.5]. Submission 42168724 (08:47 UTC; before it 20 test games, none lost to time). **1st of 114, score 43.22** (v056: 42.64); recorded on the branch `claude/ice-and-fire-e229` (records, for E229's pull request). The release's check is done (its row goes in E229's pull request).
+- **E228, v057** (#557, merged 2027-01-01 at df7fec69, on "play about 20 test games on CodinGame, submit v057 if fewer than two of them freeze, and merge pull request 557"): **+86.0 [+80.7, +91.4]** over v056 at the judgement; SPRT +114.7 [+75.1, +157.5]. Submission 42168724. **1st of 114, score 43.22** (v056: 42.64); its records are on `claude/ice-and-fire-e229`.
 - **E229, in progress.** The owner, 2027-01-01: "could you do a deep review of the latest release to identify potential bugs? / Also check if there are still area for improvement regarding the specific hardware on codingame / And keep iterating on other topics and stacking improvements / The goal is +80 elo again" (over v057; a merge or a submission needs a new word).
   - *The review:* one real bug. Our own land cut off from its HQ comes back for free once a training touches it, and the chains' price did not know it: v057 misses some wins, and the networks read wrong reaches. The rest is sound.
   - *Measured* (run 53117442022, over v057, 4,000 pairs each): the fix everywhere -12.7 [-19.8, -5.6].
@@ -26,8 +27,9 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
   - *Studies 4487 and 4488* (198,484 games): half the gold and the neighbours together **+12.1 ± 3.1**, alone +2.5 and +3.6.
   - *Screened* (53171815613): both inputs, `-stack-all`, +29.9 [+22.6, +37.2], twice as many time losses (fixed, ef1a95570); it was packed without the weights of half the gold (fixed, 26d9eeb99). All 152 tests pass on `-stack-mix`.
   - *Rounding* (journal): training goes on through it (`--round`, branch `-e229-mix`): better networks in 22,900 characters, not 29,045. New bot `-stack-mix` (999978d60): boards made by the small network, finer sums; 94,500 characters.
-  - *Running (19:45 UTC):* screening of `seen` (26d9eeb99) and `fine` (999978d60) over v057; trainings 53186670793 (rounded), 53181111406, 53186176310, 53172718130; study 4489; then two on the new games (53175770493) with and without the map's facts (`-e229-ways`).
-  - *First turns* (the owner: "the evaluation swings a lot ... during the first turns, is there something to improve there?"): journal. Fix of the bar offered.
+  - *Screened over v057:* `seen` (26d9eeb99) +38.4 [+31.0, +45.8]; `fine` (999978d60) +21.0 [+13.7, +28.4]: cause sought (journal).
+  - *Running (20:05 UTC):* screening of `arith` and `round` (`-e229-split`); trainings 53186670793 (rounded), 53181111406, 53186176310, 53189734339 (the map's facts); study on risk, seed 4490.
+  - *First turns* (the owner: "is there something to improve there?"): journal.
   - *Risk* (the owner: harder positions when behind, easier when ahead; a notion of uncertainty): win chances are right for calm and sharp positions alike, but a score's worth changes with the turn. Study 4489 (`-risk`, c83c54e4d) tries it in games.
   - *Weaker bots* (the owner: "it would be worth looking at games lost against much weaker bots too"): done, in the journal.
   - *Hardware:* nothing gains but AVX2 or popcnt: 3 to 7%, needs `unsafe`, the owner's decision.
