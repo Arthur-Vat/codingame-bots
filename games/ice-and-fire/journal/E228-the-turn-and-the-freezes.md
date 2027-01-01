@@ -23,7 +23,7 @@ cg_rank: not reported
 - **A longer turn for every game would lose Elo.** Time brings 87 Elo a doubling, so 58 ms for 54 brings some +8; but it loses more games to freezes, and each 1% of games lost to time costs some 10 Elo to a bot that wins 83% of them.
 - **A turn that follows the freezes gains,** by the model below: some +4 in a calm hour, +8 in an average one, +20 in a bad one. Estimates, not measured: the arena's machines hardly freeze.
 - **In the arena, level with v056:** +2.0 [-2.7, +6.7] over 8,000 pairs at 57 ms (run 53009435463). It answered late in 76 of 16,000 games, v056 in 20.
-- **Networks that also learn threatened positions,** from the new bot's games: +83.4 [+76.0, +90.9] over v056, for +69.0 with v056's (run 53051431663).
+- **Networks that also learn threatened positions,** from the new bot's games: +78 ± 5 over v056 in two runs of 4,000 pairs, for +69.0 [+62.0, +76.1] with v056's (runs 53051431663 and 53058641148).
 - **56 ms for 57** since then: worth the same in the model, and further from the cut.
 
 ## The goal
@@ -370,4 +370,16 @@ Better than from nothing, and good beside the new networks too, which they never
 
 **Corrections that begin from the bot's, beside the second round's networks** (run 53049660820, 60 minutes, three seeds that end alike; their mean is no better), their loss beside those networks against the bot's correction: threatened -0.0076 ± 0.0088 and **-0.0183 ± 0.0060**, others +0.0007 ± 0.0010 and **-0.0012 ± 0.0007**.
 
-**In games on this session's machine,** all with the second round's networks: one of the first pair (trained beside v056's) over the bot's correction, +9.3 [-5.9, +24.4] then -5.4 [-20.8, +10.0], 900 pairs each: **+1.9 [-8.9, +12.7]** together.
+**In games on this session's machine,** all with the second round's networks: one of the first pair (trained beside v056's) over the bot's correction, +9.3 [-5.9, +24.4] then -5.4 [-20.8, +10.0], 900 pairs each: **+1.9 [-8.9, +12.7]** together. The mean of the three trained beside them: **-1.7 [-12.5, +9.0]**, 1,800 pairs.
+
+**Over v056,** 4,000 pairs each (run 53058641148), all with the second round's networks:
+
+| Correction | Elo |
+|---|---|
+| The bot's (commit 1aa5ec7d) | +73.4 [+65.9, +81.0], and +83.4 before: **+78 ± 5** together |
+| Trained beside v056's networks (commit f069b86f) | +80.5 [+73.0, +88.1] |
+| Trained beside the second round's (commit 57556395) | +82.0 [+74.5, +89.6] |
+
+With the games between them, the last is +1 ± 7 over the bot's and the other +2 ± 7: **no gain to see,** whatever their loss says. The second round's networks bring +9 ± 9 over v056's, for the +14 of the first look.
+
+**A third round** is asked: games by this bot with the opponent's time at 135% (`playouts`, seed 236), then networks that learn threatened positions from both runs of the bot without the old price.
