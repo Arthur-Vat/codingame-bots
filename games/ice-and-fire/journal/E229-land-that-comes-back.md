@@ -210,3 +210,18 @@ Each network trained as `alone`'s, 40,000 steps, seven old bitboards left out fr
 **The map's shape does say something** (the owner's idea): 0.0010 less, most of it up to turn 12 (0.0013 to 0.0015), at every checkpoint of a training from the same start and seed. The quick fit above had not seen it. How much another seed would move the loss was not measured.
 
 *In the bot* (branch `claude/ice-and-fire-e229-kinds`): all 83 boards fit in the 16 digits of a cell's kind, the mine spots and the shape being read once a game. With its rows made, it searches as fast as before (59 to 61 tries a ms, both). Packed in steps of 0.002 and 0.0022 in place of 0.001 and 0.0015, the networks with both kinds of inputs take some 28,000 characters, as many as `alone`'s, for about one more point of rounding.
+
+## Why half the gold lost in games (study 4486)
+
+Run 53144274044 (branch `claude/ice-and-fire-e229-nets`, commit cef126557, seed 4486): 119,569 games, equal time, between five sets of networks and three corrections in one bot. Elo over the networks of `alonec` and its correction:
+
+| Networks, correction | Elo |
+|---|---|
+| The same without four old bitboards (26, 27, 49, 50) | **-6.3 ± 4.4** |
+| Half the gold, every old bitboard kept | **+6.9 ± 4.4** |
+| Half the gold without these four (`halfc`, which lost its screening) | +1.2 ± 4.4 |
+| The large network of a second training | -3.1 ± 4.4 |
+| The correction of a second training | -0.1 ± 3.4 |
+| No correction | **-50.9 ± 3.4** |
+
+**The bitboards left out to make room took back what half the gold brings.** They say which mines can be taken, and which strong units have nothing to take next to them. They had been chosen for the little that the loss gains from them: another case where the loss does not tell what wins. From here on no old input is left out; room comes from coarser steps.
