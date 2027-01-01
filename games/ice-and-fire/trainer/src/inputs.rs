@@ -9,10 +9,8 @@ use crate::Board;
 pub const PLANES: usize = OLD + 24;
 /// Those of the networks made before E229.
 pub const OLD: usize = 51;
-/// Those that the networks of E229 do without: the mine spots, the mines that can
-/// be taken, the units of level 1 side by side and the strong ones with nothing to
-/// take.
-pub const DROPPED: [usize; 7] = [15, 26, 27, 47, 48, 49, 50];
+/// Those that a network may do without: none.
+pub const DROPPED: [usize; 0] = [];
 /// The numbers read besides them.
 pub const GLOBALS: usize = 11;
 
