@@ -248,6 +248,22 @@ Runs 53155447687 and 53159344723 (branch `claude/ice-and-fire-e229-kinds`, commi
 
 **Together they bring more than one by one,** in two independent studies. Cells say more with the new inputs, so more of them differ from one position to the next; to count 60% of them when guessing whether the large network is needed changes nothing: -1.4 ± 2.2.
 
+## The bots with both new inputs, in games
+
+Screening 53171815613, over `ice-and-fire-v057`, 4,000 pairs each:
+
+| Bot | Elo over v057 | Timeouts, its own and v057's |
+|---|---|---|
+| `all` (6030245e7): every old bitboard kept | +29.9 [+22.6, +37.2] | 63, 32 |
+| `both` (b6d9914eb): seven old ones left out | +17.4 [+10.1, +24.7] | 50, 25 |
+| `alonec` (6fa7666d2), the gold alone, in an earlier screening | +33.1 [+25.9, +40.4] | 36, 42 |
+
+**The new inputs gain nothing in games yet, and lose more of them on time.** They make the bot ask for twice as many rows: 8,000 to 29,600 a game against 4,700 to 12,600. Past 32,768 rows, about turn 30 to 35 of a side, a table of more than 25 MB moved in the middle of a turn; past 65,536, a new kind of cell counted for nothing, without a word. Commit ef1a95570 gives the table its full size at once and forgets the rows when it is full. It is not screened yet.
+
+On 24 whole games played again, `all` makes 4,999 tries a turn against 5,462 for `alonec` (ratio 0.930 ± 0.055): its rows cost 1.51 ms a turn against 0.69.
+
+**Muon in place of AdamW, small network** (run 53166510955): 0.4463 against 0.4466, entropy 0.4444, calibration error 0.43%, 77% of the gradient noise at the end. Too little to count as a gain.
+
 ## Ideas from recent papers
 
 The owner's question (2027-01-01): are there similar optimizations, or recent papers, with new ideas? Read in their text or abstract, and compared with what is above and in E222 to E228.
@@ -278,11 +294,19 @@ The owner's question (2027-01-01): can we learn from our weaker bots by playing 
 
 A loss has two causes that come from the map: the side it favours, which the other side gains, and a kind of map that our bots play badly, which both sides lose. Half the sum and half the difference of the first two rows tell them apart: **some 9% of the spread of results is the favoured side, 3% a kind of map, and the rest, 88%, happens in the game.** So no opening and no kind of map explains our losses to weaker bots.
 
+Games of v057 against older releases, on the session's machine, to read its losses turn by turn (v057 lost 2 of them to time, against v045):
+
+| Against | Pairs | Lost by v057 | Elo |
+|---|---|---|---|
+| v053 | 300 | 115 of 600 | +250.0 [+217.0, +287.4] |
+| v050 | 500 | 65 of 1,000 | +463.2 [+424.3, +511.5] |
+| v045 | 700 | 82 of 1,400 | +482.4 [+445.2, +528.5] |
+
 ## Play hard positions when behind, easy ones when ahead
 
 The owner (2027-01-01), from how people play: "play positions that are harder to play for both players when losing, and easier to play for both when winning", and "maybe instead of just a score we could have a notion of uncertainty?" People judge a position by what they hold, and correct for how easily it turns. The bot's score is a chance of winning learnt from games that were played, with the players' mistakes in them: if it is right for calm and for sharp positions alike, the correction is already inside.
 
-**It is.** 1,028,641 positions of 38,000 play-outs (run 53062664103, part 34), the networks of `-stack-all`. A small model foresees how much the chance will swing by the same side's next turn (correlation with the real swing 0.49, on other games). By third of the swing foreseen, on the half of the games that it did not learn from:
+**It is.** 1,028,641 positions of 38,000 play-outs (run 53062664103, part 34), the networks of `-stack-all`. A small model foresees how much the chance will swing by the same side's next turn (correlation with the real swing 0.49, on other games). The networks' scores are turned into chances with a scale and a constant fitted for each turn on these same positions: with one scale for all turns, the early ones are priced too flat (last paragraph). By third of the swing foreseen within a turn, or within a row for those ahead or behind, on the half of the games that the small model did not learn from:
 
 | Position | Calm: said, won | Middle | Sharp |
 |---|---|---|---|
