@@ -29,12 +29,12 @@
 //! The input never names the league, so the bot plays with all the rules
 //! (Bronze). Each command sent was accepted by the engine, in order, on a
 //! scratch copy of the state. The game's text is trusted, not
-//! checked ([`session`]). The time budget of a turn is 61 ms
-//! times `CG_TIME_SCALE`, less once the machine froze in the game (E228), and 800
-//! ms on the first turn (of CodinGame's 1,000 ms). With `CG_FIXED_ITERS` set to a positive number (tests only, never on
-//! CodinGame) a turn has no deadline: the search stops after that many
-//! tries, so that a game replays exactly (ADR 0025). Debug
-//! output goes to stderr only.
+//! checked ([`session`]). The time budget of a turn is 60 ms
+//! times `CG_TIME_SCALE`, less once the machine froze in the game (E228), and
+//! 800 ms on the first turn (of CodinGame's 1,000 ms). With `CG_FIXED_ITERS`
+//! set to a positive number (tests only, never on CodinGame) a turn has no
+//! deadline: the search stops after that many tries, so that a game replays
+//! exactly (ADR 0025). Debug output goes to stderr only.
 //!
 //! Built with `--features analysis`, the binary also measures a bank of
 //! positions (`bank`) and times the search on one (`speed`), see the

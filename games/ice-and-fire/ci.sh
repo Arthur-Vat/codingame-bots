@@ -65,8 +65,8 @@ echo "== Every other bundled bot against random"
 # Bots that search may lose a few games on time (ADR 0015).
 rate="$(sed -n 's/^MAX_TIMEOUT_RATE=//p' games/ice-and-fire/evaluation.env)"
 # They may answer until CodinGame's measured limit, as in every evaluation (ADR
-# 0048), not until its stated 50 ms: since E227 the plan bot takes up to 58 ms
-# on purpose (the owner, 2026-12-31). The timing bot's step keeps the 50 ms.
+# 0048), not until its stated 50 ms: since E228 the plan bot takes up to 60 ms
+# on purpose (the owner, 2026-12-31; 58 in E227). The timing bot's step keeps the 50 ms.
 extra="$(sed -n 's/^CG_EXTRA_MS=//p' games/ice-and-fire/evaluation.env)"
 # One bundle per bot folder: a glob on target/cg/bin/ice-and-fire-* would also
 # match a game whose id starts with ice-and-fire-.

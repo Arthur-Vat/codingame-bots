@@ -9,7 +9,7 @@ A [CodinGame game](https://www.codingame.com/multiplayer/bot-programming/a-code-
 ## How the bot plays
 
 1. **Win now.** If it can reach the enemy headquarters this turn, it does.
-2. **Search.** From the first turn on, it builds its turn action by action (move, train, build, cut), keeping what helps most, and starts again with other ideas until its time runs out (58 ms a turn, 0.8 seconds on the first). Some of these searches keep the two best partial plans of each step, so that a plan can begin with an action that is not the best alone.
+2. **Search.** From the first turn on, it builds its turn action by action (move, train, build, cut), keeping what helps most, and starts again with other ideas until its time runs out (60 ms a turn, less once CodinGame's machine has frozen in the game, and 0.8 seconds on the first). Some of these searches keep the two best partial plans of each step, so that a plan can begin with an action that is not the best alone.
 3. **Expect an answer.** A plan is worth what is left after the best replies it finds for the opponent. Once it has no other idea, it searches the opponent's turn against its best plan as if it were its own.
 4. **Judge.** Two neural networks, a small one and a large one, trained on positions from the bot's own games, score each position. The small one is asked first, and alone when its answer is clear; else the bot uses their mean, in which the large one counts twice, corrected by a third that sees which cells are next to which.
 5. **Play on.** The five best plans are compared by a short game from each: the opponent's turn, then ours. An answer found in one game is tried in the others, and the best plan is mended when these answers hurt it.
