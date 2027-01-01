@@ -719,6 +719,7 @@ fn points(
         let (from, far) = rings.wide.nearest(&digits);
         let gap = rings.wide.kept[from].1 .1;
         let (share, sure) = trust(gap, far as f32, state.game_turn() as f32);
+        let sure = sure * crate::knob!("margin") / 100;
         let guess = points(first + gap * share);
         if enough(guess, sure) {
             return (guess, false);
@@ -728,7 +729,8 @@ fn points(
         let [(last, (sums, _)), (known, (next, gap))] = rings.wide.step(from);
         let new = known.copy(Some(last), cells, changes);
         let sums = (if new { &Last::NONE } else { sums }, next);
-        let sum = first + BESIDE * wide.output(sums, (&rows.wide, changes), &numbers, at);
+        let beside = crate::knob!("beside") as f32 / 100.0;
+        let sum = first + beside * wide.output(sums, (&rows.wide, changes), &numbers, at);
         // The correction keeps too much of a position to copy it: it goes on from
         // the nearest itself, unless that is so far that it can serve others.
         let near = &mut rings.near;
@@ -741,7 +743,12 @@ fn points(
         known.copy(None, cells, changes);
         let near = NEAR.with(|net| net.output(seen, state, changes, &numbers));
         let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
-        let mean = sum / (1.0 + BESIDE) + CORRECTS[phase.count()] * near;
+        let corrects = match phase.count() {
+            0 => crate::knob!("c_early"),
+            1 => crate::knob!("c_mid"),
+            _ => crate::knob!("c_late"),
+        };
+        let mean = sum / (1.0 + beside) + corrects as f32 / 100.0 * near;
         *gap = mean - first;
         (points(mean), true)
     };
@@ -816,7 +823,11 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
-    let share = HAND[usize::from(state.game_turn() > 8)];
+    let share = if state.game_turn() > 8 {
+        crate::knob!("h_late")
+    } else {
+        crate::knob!("h_early")
+    };
     let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
     if takes_hq_now(state, margins[0]) {
         beside += WIN_NOW;

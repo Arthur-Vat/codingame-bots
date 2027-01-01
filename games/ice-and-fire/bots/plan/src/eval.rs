@@ -438,12 +438,13 @@ pub(crate) fn eval_beside(
         .map(|i| scaled(parts[0][i] - parts[1][i], w[i]))
         .sum();
     shared
-        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) * press / 100
+        + scaled(pressure(margins[0]) - pressure(margins[1]), w[5]) * press * crate::knob!("press")
+            / 10_000
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],
         )
-        + scaled(threat_points(ours, theirs), w[11])
+        + scaled(threat_points(ours, theirs), w[11]) * crate::knob!("threat") / 100
         + scaled(goal(state, seat), w[14])
         + l3_front(state, seat)
 }
