@@ -21,9 +21,9 @@ mod cells;
 mod near;
 
 #[cfg(feature = "analysis")]
-pub mod reknow;
-#[cfg(feature = "analysis")]
 pub mod known;
+#[cfg(feature = "analysis")]
+pub mod reknow;
 
 use std::cell::RefCell;
 

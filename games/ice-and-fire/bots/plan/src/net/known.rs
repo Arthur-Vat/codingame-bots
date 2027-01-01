@@ -38,31 +38,41 @@ pub fn known(state: &State) -> Known {
 /// gold takes is all that the networks see of the reaches.
 pub fn known_as(state: &State, alone: bool, cheap: i64) -> Known {
     let mut known = known(state);
+    let me = state.to_act();
+    let sides = [me, 1 - me];
+    let has = |side: usize| {
+        let next = if alone && side == me {
+            0
+        } else {
+            state.income(side)
+        };
+        state.gold(side) + next
+    };
+    let taken = |side: usize, budget: i64| {
+        let movers = movers_from(state, side, MARGIN_MOVER_LEVEL);
+        margin_and_reach_for(state, side, movers, budget)
+    };
+    if alone {
+        let (margin, reach) = taken(me, state.gold(me));
+        let active = state.active(1 - me);
+        known.margins[0] = margin;
+        known.reaches[0] = reach;
+        known.cuts[1] = exposed_cut(active, HQ[1 - me], reach & active);
+    }
     if cheap > 0 {
-        let sides = [state.to_act(), 1 - state.to_act()];
         known.cheap = sides.map(|side| {
-            let movers = movers_from(state, side, MARGIN_MOVER_LEVEL);
-            let all = state.gold(side) + state.income(side);
+            let all = has(side);
             let budget = match cheap {
                 1 => all / 2,
                 // In two turns.
                 3 => all + state.income(side).max(0),
                 _ => all.min(cheap % 100),
             };
-            margin_and_reach_for(state, side, movers, budget).1
+            taken(side, budget).1
         });
         if cheap >= 100 {
             known.reaches = std::mem::take(&mut known.cheap);
         }
-    }
-    if alone {
-        let me = state.to_act();
-        let movers = movers_from(state, me, MARGIN_MOVER_LEVEL);
-        let (margin, reach) = margin_and_reach_for(state, me, movers, state.gold(me));
-        let active = state.active(1 - me);
-        known.margins[0] = margin;
-        known.reaches[0] = reach;
-        known.cuts[1] = exposed_cut(active, HQ[1 - me], reach & active);
     }
     known
 }

@@ -26,14 +26,16 @@ fn state(record: &Record) -> Result<State, String> {
     for cell in cells() {
         let (x, y) = (cell % SIZE, cell / SIZE);
         let mine = on(own, cell);
-        turn.push(match (on(valid, cell), mine, on(other, cell), on(active, cell)) {
-            (false, ..) => '#',
-            (_, true, _, true) => 'O',
-            (_, true, _, false) => 'o',
-            (_, _, true, true) => 'X',
-            (_, _, true, false) => 'x',
-            _ => '.',
-        });
+        turn.push(
+            match (on(valid, cell), mine, on(other, cell), on(active, cell)) {
+                (false, ..) => '#',
+                (_, true, _, true) => 'O',
+                (_, true, _, false) => 'o',
+                (_, _, true, true) => 'X',
+                (_, _, true, false) => 'x',
+                _ => '.',
+            },
+        );
         if x == SIZE - 1 {
             turn.push('\n');
         }
