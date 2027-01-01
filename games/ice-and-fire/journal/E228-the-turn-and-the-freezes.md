@@ -19,6 +19,8 @@ cg_rank: not reported
 ## In short
 
 - **The judgement: +86.0 [+80.7, +91.4] over v056,** in 8,000 pairs (run 53096132136), for a goal of +80. It answered late in 65 of 16,000 games, v056 in 37.
+- **The bot: 9f86b9fd,** frozen as `ice-and-fire-v057` (SHA-256 72d2cab9ab09f90f475e01295e1a1b81652b445f82ba7a8efb702d59bfd1b864), 97,105 characters.
+- **Over the older releases,** reported only, 4,000 pairs each: v055 +168.1 [+160.0, +176.4], where v056 has +86.8 [+79.3, +94.4] on the same maps (run 53097353715); v054 +235.4 [+226.5, +244.6], where v056 has +162.2 [+154.2, +170.5] (run 53098527881).
 - **The price of a threat on our HQ, found by a question of the owner's:** since v001 a position where the opponent could take our HQ if we passed lost 500,000 points. Such positions are won in 33 to 38% of the games. Without that price: **+73.2 [+66.3, +80.2]** over v056 (run 53026891475).
 - **The owner's question,** 2026-12-31: "Could you try to optimize search time again to get closer to the limit? Reason about elo gain".
 - **A longer turn for every game would lose Elo.** Time brings 87 Elo a doubling, so 58 ms for 54 brings some +8; but it loses more games to freezes, and each 1% of games lost to time costs some 10 Elo to a bot that wins 83% of them.
