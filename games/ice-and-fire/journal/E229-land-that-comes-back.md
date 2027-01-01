@@ -194,3 +194,19 @@ Run 53143243535 (branch `claude/ice-and-fire-e229-tune`, commit 87e82e0f8, seed 
 | Its threat term, % | 100 | 50: -1.0, 200: -7.6 |
 
 **Nothing gains for sure, so nothing changes.** The formula still earns its place late in the game, though it counts for a quarter there: without it the bot loses 20 Elo, in spite of the 5 to 6% of the time that it takes.
+
+## Neighbours, half the gold and the map's shape: the losses
+
+Each network trained as `alone`'s, 40,000 steps, seven old bitboards left out from the third row on (15, 26, 27, 47 to 50); loss of the result on 380,412 positions of games kept aside:
+
+| Inputs added | Large | Small | Run |
+|---|---|---|---|
+| None (`alone`, every old one kept) | 0.4435 | 0.4504 | 53120032211 |
+| What half the gold can take, 8 boards | 0.4425 | 0.4491 | 53126649321 |
+| What stands beside what, 16 boards | 0.4421 | 0.4484 | 53131115659 |
+| Both | 0.4418 | 0.4479 | 53140917642 |
+| Both and the map's shape, 8 more | not trained | **0.4469** | 53148555833 |
+
+**The map's shape does say something** (the owner's idea): 0.0010 less, most of it up to turn 12 (0.0013 to 0.0015), at every checkpoint of a training from the same start and seed. The quick fit above had not seen it. How much another seed would move the loss was not measured.
+
+*In the bot* (branch `claude/ice-and-fire-e229-kinds`): all 83 boards fit in the 16 digits of a cell's kind, the mine spots and the shape being read once a game. With its rows made, it searches as fast as before (59 to 61 tries a ms, both). Packed in steps of 0.002 and 0.0022 in place of 0.001 and 0.0015, the networks with both kinds of inputs take some 28,000 characters, as many as `alone`'s, for about one more point of rounding.
