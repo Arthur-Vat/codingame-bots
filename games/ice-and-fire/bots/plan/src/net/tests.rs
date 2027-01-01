@@ -297,7 +297,7 @@ fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
 #[cfg(feature = "analysis")]
 #[test]
 fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms() {
-    use crate::eval::whole::{cut_threat, eval_with, kill_threat, killable_relief, over, stuck};
+    use crate::eval::whole::{cut_threat, eval_from, kill_threat, killable_relief, over, stuck};
     use crate::eval::{threat_points, PRESS_LATE, WEIGHTS};
     // E222: the terms that earned nothing beside the networks. The weighted
     // ones: the towers, the standing threat, the debt, the shape, the idle
@@ -337,15 +337,22 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms()
             + threats(threat_points(ours, theirs) + relief)
             - threats(threat_points(ours, theirs));
         let share = eval_beside(&state, me, margins, reaches);
+        // From the margins and the reaches that the bot reads.
+        let whole = |weights| {
+            eval_from(&state, me, weights, |_, side, _| {
+                let at = usize::from(side != me);
+                (margins[at], reaches[at])
+            })
+        };
         // E228: after game turn 8, a part of the pressure term only.
-        let pressure = eval_with(&state, me, &kept) - eval_with(&state, me, &without_pressure);
+        let pressure = whole(&kept) - whole(&without_pressure);
         let late = state.game_turn() > 8;
         let left = pressure * if late { PRESS_LATE } else { 100 } / 100;
-        let rest = eval_with(&state, me, &without_pressure) - dropped;
+        let rest = whole(&without_pressure) - dropped;
         assert_eq!(share, rest + left);
         compared += 1;
         pressed += usize::from(late && left != pressure);
-        differ += usize::from(share != eval_with(&state, me, &WEIGHTS));
+        differ += usize::from(share != whole(&WEIGHTS));
     }
     assert!(
         differ > 20,

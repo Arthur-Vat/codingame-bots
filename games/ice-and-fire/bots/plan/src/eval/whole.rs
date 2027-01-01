@@ -196,6 +196,18 @@ pub fn eval(state: &State, seat: usize) -> i64 {
 
 /// [`eval`] with the term weights `w` rather than [`WEIGHTS`].
 pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
+    eval_from(state, seat, w, margin_and_reach)
+}
+
+/// [`eval_with`], `read` giving a side's margin and the cells that it can take with
+/// these movers: for its gold and its income of a turn in [`margin_and_reach`],
+/// which the side to act of the networks' positions has already (E229).
+pub fn eval_from(
+    state: &State,
+    seat: usize,
+    w: &[i64; TERMS],
+    read: impl Fn(&State, usize, Bits) -> (i64, Bits),
+) -> i64 {
     let movers = [
         movers_from(state, seat, MARGIN_MOVER_LEVEL),
         movers_from(state, 1 - seat, MARGIN_MOVER_LEVEL),
@@ -211,8 +223,8 @@ pub fn eval_with(state: &State, seat: usize, w: &[i64; TERMS]) -> i64 {
     ];
     let (score, margins) = if fused {
         evaluate_with_parts(state, seat, &parts, || {
-            let (ours, ours_reach) = margin_and_reach(state, seat, movers[0]);
-            let (theirs, theirs_reach) = margin_and_reach(state, 1 - seat, movers[1]);
+            let (ours, ours_reach) = read(state, seat, movers[0]);
+            let (theirs, theirs_reach) = read(state, 1 - seat, movers[1]);
             reaches = [ours_reach, theirs_reach];
             [ours, theirs]
         })
