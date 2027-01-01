@@ -236,8 +236,17 @@ The owner's question (2027-01-01): are there similar optimizations, or recent pa
 2. *Games that start where the network was most wrong.* [RGSC](https://arxiv.org/abs/2602.20809) (2026) starts training games from positions whose value was furthest from the result: +77 Elo on average over AlphaZero on three small board games; from a 9x9 Go network already well trained, 78.2% of games won against KataGo for 69.3%. Ours start from positions drawn at random from searches. To weigh the positions that surprise the search more in the loss gained nothing (E226); to play new games from those misjudged was not tried, and costs a new run of games.
 3. *The optimizer.* On 17 tables of data, [Muon](https://arxiv.org/abs/2604.15297) (2026) beats AdamW, which trains our networks, for networks like ours in kind. It only needs trainings. The mean of the weights along a training, which that paper also recommends, is what our trainer keeps already.
 
+**Idea 2, measured before any game and set aside** (one file of v057's training games, 1,241 searches whose three starts were all played): the mean error of a search's three games has a variance of 0.053, and chance alone gives 0.046. What lasts is 0.007 [0.002, 0.011], some 8 points of win chance, against 0.121 for one game. Three games say an eighth of a position's true error, so the worst tenth chosen that way would hold about 1.3 times the lasting error of starts drawn at random; the paper's games are short and have far less chance. Finding the misjudged positions for good would take many more games each than it would save. It also bounds what better values can bring: about 0.02 of loss, if this file is like the others.
+
 **Already here in another form:** a beam over our whole turn, then the opponent's answer, then a value network ([Legends of Code and Magic](https://arxiv.org/abs/2609.06816), 2026: 26.8% of games won without search, 51.4% with); the smaller of two networks' values, against too much hope ([2026](https://arxiv.org/abs/2601.21306)), close to the doubts where networks disagree (no gain); weak plans left early in the short games; cells added up by zone, which brings Rapfi's small network 70 to 80 Elo: our correction knows where each cell is, and its sums for our half of the map apart from the other's took nothing off its loss (E226).
 
 **A warning shared:** in a chess program trained in 2.5 days ([2026](https://arxiv.org/abs/2609.37447)), a network chosen for its lower loss was some 270 Elo weaker. Games decide here too.
 
 **Bitwise:** filling a whole row of connected land with one addition would shorten the floods that follow a cut. They take at most some 2% of the instructions (`carry_out` 1.5% on 12 positions), so it is not worth a try.
+
+## Two tests that the new networks fail
+
+Neither is changed here; what to do with them is the owner's choice.
+
+- `a_short_game_takes_the_better_answer_found_in_another` wants an answer changed and a score lowered among the 4 positions of one map. Over 24 maps (96 positions), the bot with the new networks changes 54 answers and lowers 22 scores, the bot before 61 and 19, and every other check of the test holds on all of them. One map shows both on 12 of the 24 (13 before), so the test passes or fails by the map's luck.
+- `a_packed_network_gives_the_training_s_output` compares a random network once packed with the trainer's: 0.03 to 0.11 points apart over 6 networks of each of 4 shapes, for a limit that one of them exceeds. This looks like rounding, with 83 boards added up in place of 51.
