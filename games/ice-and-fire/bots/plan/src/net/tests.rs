@@ -514,3 +514,17 @@ fn a_packed_network_gives_the_training_s_output() {
         }
     }
 }
+
+#[test]
+fn the_rows_are_forgotten_before_16_bits_can_name_no_more() {
+    let state = board();
+    let mut rows = Rows::new();
+    assert!(rows.on(&state));
+    assert!(!rows.on(&state));
+    let (wide, small) = (rows.wide[0], rows.small[0]);
+    rows.wide.resize(65_001, wide);
+    rows.small.resize(65_001, small);
+    assert!(rows.on(&state));
+    assert_eq!((rows.wide.len(), rows.small.len()), (1, 1));
+    assert!(!rows.on(&state));
+}

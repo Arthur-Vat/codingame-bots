@@ -4,6 +4,8 @@
 //! changed and takes off that of the old one; the rows are made once, from the
 //! weights of the bitboards that a cell of the kind is on ([`on`]).
 
+use std::mem::{replace, take};
+
 use ice_and_fire_engine::{Bits, State, CELLS};
 
 use super::{Nets, EXCHANGED, HIDDEN, VIEWS, WIDE};
@@ -147,7 +149,11 @@ pub fn on(kind: u16, fixed: u8) -> Vec<usize> {
     let (small, tower) = (unit && occupant == 1, active && occupant == 4);
     let (guarded, near) = (bit(8), bit(9));
     // The level of the strongest enemy unit beside it.
-    let foe = if active && near { usize::from(bit(13)) + 2 * usize::from(bit(15)) } else { 0 };
+    let foe = if active && near {
+        usize::from(bit(13)) + 2 * usize::from(bit(15))
+    } else {
+        0
+    };
     let planes = [
         (land == 0, 0),
         (active, 1),
@@ -194,7 +200,9 @@ pub fn on(kind: u16, fixed: u8) -> Vec<usize> {
     let planes = planes.into_iter().filter(|plane| plane.0);
     let planes = planes.map(|(_, plane)| if theirs { EXCHANGED[plane] } else { plane });
     // A cell out of the map, which every cell is before its first kind, has none.
-    planes.chain((spot && !mine && kind != VOID).then_some(15)).collect()
+    planes
+        .chain((spot && !mine && kind != VOID).then_some(15))
+        .collect()
 }
 
 /// What the map says of each cell: 1 for a mine spot, 2 when at most two of its
@@ -277,8 +285,8 @@ impl Cells {
                 left &= left - 1;
                 let (kind, place) = read(limb, bit);
                 let cell = limb * 48 + bit as usize;
-                let old = std::mem::replace(&mut kinds[cell], kind);
-                let from = std::mem::replace(&mut places[cell], place);
+                let old = replace(&mut kinds[cell], kind);
+                let from = replace(&mut places[cell], place);
                 changes.push((cell, [old, kind], [from, place]));
             }
         }
@@ -348,10 +356,10 @@ pub struct Rows {
     pub small: Vec<Row<HIDDEN, { VIEWS[1] }>>,
 }
 
-/// Room for more rows than a game was seen to ask for (11,179, E227), since growing
-/// takes 8 ms or more, and the one of a cell out of the map.
+/// Room for as many rows as 16 bits can name, since growing takes 8 ms or more, and
+/// the one of a cell out of the map.
 fn first<const H: usize, const V: usize>() -> Vec<Row<H, V>> {
-    let mut rows = Vec::with_capacity(1 << 15);
+    let mut rows = Vec::with_capacity(1 << 16);
     rows.push(Row([[Half([0; H]); 2]; V]));
     rows
 }
@@ -368,14 +376,24 @@ impl Rows {
         }
     }
 
-    /// Makes these the rows for the map of `state`; whether those of another were
-    /// forgotten, and with them every position whose cells name their places.
+    /// Makes these the rows for the map of `state`; whether those so far were
+    /// forgotten, and with them every position whose cells name their places. They
+    /// are for another map, and when a place of 16 bits could soon name no more: a
+    /// game asks for some 1,000 a turn, so after 65 turns (E229).
     pub fn on(&mut self, state: &State) -> bool {
         let map = [state.map().valid, state.map().spots];
-        let other = self.map != map;
+        let other = self.map != map || self.wide.len() > 65_000;
         if other {
-            *self = Rows::new();
-            (self.map, self.fixed) = (map, fixed(state));
+            let (mut wide, mut small) = (take(&mut self.wide), take(&mut self.small));
+            wide.truncate(1);
+            small.truncate(1);
+            *self = Rows {
+                map,
+                fixed: fixed(state),
+                wide,
+                small,
+                ..Rows::new()
+            };
         }
         other
     }
@@ -412,15 +430,10 @@ impl Rows {
     fn add(&mut self, (wide, small): &Nets, key: u32) -> u32 {
         if 2 * self.wide.len() >= self.places.len() {
             let more = vec![(0, 0); 2 * self.places.len()];
-            for entry in std::mem::replace(&mut self.places, more) {
+            for entry in replace(&mut self.places, more) {
                 let at = self.entry(entry.0);
                 self.places[at] = entry;
             }
-        }
-        // A place is of 16 bits: past them, which no game comes near, a kind counts
-        // for nothing rather than for another.
-        if self.wide.len() >> 16 != 0 {
-            return 0;
         }
         let (at, place) = (self.entry(key), self.wide.len() as u32);
         self.places[at] = (key, place);
