@@ -242,7 +242,7 @@ The owner's question (2027-01-01): are there similar optimizations, or recent pa
 
 **A warning shared:** in a chess program trained in 2.5 days ([2026](https://arxiv.org/abs/2609.37447)), a network chosen for its lower loss was some 270 Elo weaker. Games decide here too.
 
-**Bitwise:** filling a whole row of connected land with one addition would shorten the floods that follow a cut. They take at most some 2% of the instructions (`carry_out` 1.5% on 12 positions), so it is not worth a try.
+**Bitwise:** filling a whole row of connected land with one addition would shorten the floods that follow a cut. `carry_out`, which holds them beside other work, takes 4.8% of the instructions at the tries of a real turn (12 positions, 3,200 tries; a first profile, with 200 tries, said 1.5%). A third less of it would be worth about 1 Elo, so it is not tried. At that depth the bot with both kinds of new inputs runs 6% more instructions than the one before.
 
 ## Two tests that the new networks fail
 
