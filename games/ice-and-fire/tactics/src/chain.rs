@@ -151,7 +151,10 @@ fn first_step(state: &State, seat: usize, goal: usize, limit: i64) -> Option<usi
         if asleep.test(cell) {
             // Land that came back: the cell trained next to it is the one.
             let part = joined(Bits::cell(cell), asleep);
-            cell = (part.neighbours() & layers[steps]).and_not(asleep).iter().next()?;
+            cell = (part.neighbours() & layers[steps])
+                .and_not(asleep)
+                .iter()
+                .next()?;
         }
         let price = usize::from(lowest_level(state, seat, cell)?);
         let before = steps.checked_sub(price)?;
@@ -327,7 +330,11 @@ impl Reach {
                         }
                         open[(through / 10) as usize % 4].set(next);
                         cost[next] = through;
-                        let by = if asleep.test(cell) { by[cell] } else { cell as u8 };
+                        let by = if asleep.test(cell) {
+                            by[cell]
+                        } else {
+                            cell as u8
+                        };
                         before[next] = by;
                     }
                 }
