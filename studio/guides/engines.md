@@ -33,7 +33,7 @@ Clearing the site's data deletes the saved games, so export what matters. They a
 
 **What differs from the server.**
 
-- Bots run about 1.3 to 1.45 times slower in WebAssembly, so they play a little weaker at real time limits; fixed-iteration play is unaffected.
+- Bots run slower in WebAssembly, so they play weaker at real time limits; fixed-iteration play is unaffected. The same work in Node took 1.45 times as long as natively for `uttt-v018`, 1.6 for `ice-and-fire-v054` and 2.3 for `ice-and-fire-v057` (2027-01-01), with the vector instructions of WebAssembly that the build script asks for; without them, 3.6, 2.8 and 4.1 times.
 - A release or baseline bot that does not compile to WebAssembly is not offered.
 - Speeds are measured in the browser, not read from the server's `speed.json`.
 

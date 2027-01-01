@@ -5,7 +5,9 @@
 # - OUT/rules.wasm: the rules program, the crate studio-rules;
 # - OUT/<game>/<release>.wasm: every release, games/<game>/releases/<release>.rs,
 #   compiled unchanged with rustc (edition 2021, opt-level 3, symbols
-#   stripped);
+#   stripped), with the vector instructions of WebAssembly: without them the
+#   bots' networks take one and a half times as long or more, where CodinGame's
+#   compiler uses the processor's own;
 # - OUT/<game>/<game>-<folder>.wasm: every baseline bot of the game
 #   (ADR 0040), games/<game>/bots/<folder>, bundled from the current code by
 #   cg-bundler (no rustfmt, the readable bundle: no need for rustc 1.90.0 here)
@@ -79,6 +81,8 @@ cd "$(dirname "$0")/.."
 source scripts/lib/rustc-cache.sh
 
 target=wasm32-wasip1
+# How a bot is compiled.
+bot_flags=(--edition 2021 -C opt-level=3 -C strip=symbols -C target-feature=+simd128 --target "$target")
 installed=0
 if command -v rustup >/dev/null 2>&1; then
   if rustup target list --installed 2>/dev/null | grep -qx "$target"; then
@@ -164,8 +168,7 @@ for game_dir in games/*/; do
     total=$((total + 1))
     wasm="$out/$game/$name.wasm"
     rm -f "$wasm"
-    if rustc_cached "$wasm" "games/$game/releases/$name.rs" \
-      --edition 2021 -C opt-level=3 -C strip=symbols --target "$target"; then
+    if rustc_cached "$wasm" "games/$game/releases/$name.rs" "${bot_flags[@]}"; then
       compiled+=("$name")
       built=$((built + 1))
     else
@@ -188,8 +191,7 @@ for game_dir in games/*/; do
     [[ -f $manifest_file ]] && package="$(tr -d '\r' <"$manifest_file" | sed -n 's/^name = "\(.*\)"$/\1/p' | head -n 1)"
     if [[ -n $package ]] &&
       "$bundler" "$package" --no-format --keep-comments --output "$work/$name.rs" &&
-      rustc_cached "$wasm" "$work/$name.rs" \
-        --edition 2021 -C opt-level=3 -C strip=symbols --target "$target" --crate-name baseline_bot; then
+      rustc_cached "$wasm" "$work/$name.rs" "${bot_flags[@]}" --crate-name baseline_bot; then
       compiled+=("$name")
       baseline_built=$((baseline_built + 1))
     else
