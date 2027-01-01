@@ -173,4 +173,6 @@ The owner's question, 2027-01-01: maps change with every game, so does the archi
 
 *Of who holds its narrow places:* land, and units and towers, on the shortest ways between the HQs, in corridors one cell wide, and on those of them that cut the map (rare: 0.03 a map). None takes anything off (-0.0002 to 0.0000, each ± 0.0001 to 0.0004).
 
-So no input nor part of the network is made for the map. These are linear measures, beside the large network alone: what several cells do together is the business of the correction and of the neighbours' boards.
+**This test is too blunt to conclude.** The owner then noted that which cells touch depends on the map too. The same fit, given how many cells of each kind have at most 2, 3 or 4 real neighbours, takes -0.0001 ± 0.0003 off. But given pairs of cells side by side it takes -0.0001 ± 0.0001, when trainings with such pairs take 0.0014 to 0.0020 off. A few sums over the board do not show what a network makes of an input at each cell.
+
+**So a training decides** (branch `claude/ice-and-fire-e229-shape`, commit 150998bb0): eight more bitboards beside the neighbours' and half the gold's, the cells with at most 2 real neighbours and those with 3, under each side's active land and the free cells, and the units of each side on the former. To compare with the same training without them (run 53140917642, small 0.4479). A cell's number of neighbours never changes in a game, so these inputs would cost the bot no time: each cell's rows are chosen once, at the start.
