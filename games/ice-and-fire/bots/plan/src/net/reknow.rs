@@ -97,11 +97,15 @@ pub fn run(args: &[String]) -> Result<String, String> {
             };
             let mut body = Vec::with_capacity(bytes.len());
             let mut sum = [0usize; 6];
+            // Scratch: the formula's points, in a file beside.
+            let mut formula = Vec::new();
             for chunk in chunks {
                 let old = Record::read(chunk);
                 let state = state(&old)?;
                 let new = old.with(&known_as(&state, alone, cheap));
                 new.write_seen(&mut body);
+                let points = crate::net::formula(&state).clamp(-3000, 3000) as i16;
+                formula.extend(points.to_le_bytes());
                 let (a, b) = (old.boards(), new.boards());
                 let flags = |bit: u8| old.flags & bit != new.flags & bit;
                 let changed = [
@@ -121,6 +125,7 @@ pub fn run(args: &[String]) -> Result<String, String> {
                 std::fs::create_dir_all(parent).map_err(|err| err.to_string())?;
             }
             std::fs::write(&to, body).map_err(|err| err.to_string())?;
+            std::fs::write(to.with_extension("form"), formula).map_err(|err| err.to_string())?;
             let mut sums = sums.lock().map_err(|_| "a thread failed")?;
             for (total, sum) in sums.iter_mut().zip(sum) {
                 *total += sum;

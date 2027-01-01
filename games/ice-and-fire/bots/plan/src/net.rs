@@ -775,6 +775,12 @@ const BESIDE: f32 = 2.0;
 /// games (E226).
 const CORRECTS: [f32; 3] = [0.67, 0.4, 0.6];
 
+/// Scratch: what the formula says for the side to act, in points, at its full share.
+pub fn formula(state: &State) -> i64 {
+    let (margins, reaches) = margins_and_reaches(state);
+    eval_beside(state, state.to_act(), margins, reaches)
+}
+
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
     score_between(state, seat, i64::MIN, i64::MAX).0

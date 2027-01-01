@@ -417,6 +417,11 @@ run() {
     local seen=""
     if [[ ${words[0]} == *^* ]]; then
       seen="${words[0]#*^}" words[0]="${words[0]%^*}"
+      # Then, after an f, the formula's share beside the networks, %.
+      if [[ $seen =~ ^([0-9]+)f([0-9]{1,3})$ ]]; then
+        seen="${BASH_REMATCH[1]}"
+        export FORMULA="${BASH_REMATCH[2]}"
+      fi
       [[ $seen =~ ^[01]{2}[0-9]$ ]] || die "fit: $seen is not three digits"
     fi
     # Scratch (E227): `RUNS%N@K`, one part in N of each run, from the Kth.

@@ -1,4 +1,4 @@
-//! Scratch (E226). say FILE.bin OUT NET[@CUTS]:SHARE...: the mean, by these shares, of what the networks say of each record, as f32
+//! Scratch (E226, E229). say FILE.bin OUT NET[@CUTS]:SHARE...: the mean, by these shares, of what the networks say of each record, as f32
 use ice_and_fire_trainer::{
     fit,
     net::Weights,
@@ -36,6 +36,19 @@ fn main() {
         }
         whole += share;
     }
-    let out: Vec<u8> = sums.iter().flat_map(|s| (s / whole).to_le_bytes()).collect();
+    for sum in &mut sums {
+        *sum /= whole;
+    }
+    // FORMULA: the formula beside them, in percent of its usual share.
+    if let Some(share) = std::env::var("FORMULA").ok().and_then(|share| share.parse::<f32>().ok()) {
+        let said = std::fs::read(std::path::Path::new(&args[0]).with_extension("form")).unwrap();
+        assert_eq!(said.len(), 2 * sums.len());
+        for ((sum, record), said) in sums.iter_mut().zip(&records).zip(said.chunks_exact(2)) {
+            let usual = if record.turn > 8 { 0.25 } else { 0.8 };
+            let points = f32::from(i16::from_le_bytes([said[0], said[1]]));
+            *sum += share / 100.0 * usual * points / 80.0;
+        }
+    }
+    let out: Vec<u8> = sums.iter().flat_map(|s| s.to_le_bytes()).collect();
     std::fs::write(&args[1], out).unwrap();
 }
