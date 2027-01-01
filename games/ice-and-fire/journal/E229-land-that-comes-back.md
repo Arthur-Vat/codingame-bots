@@ -123,4 +123,21 @@ The networks trained again on the same games with the inputs corrected (run 5312
 | joined (97094f2c1) | Land cut off comes back at no cost | 0.4450, 0.4519 | +21.9 [+14.6, +29.3] |
 | **alone** (ebbf778b7) | The same, and the side to act takes what its gold pays, its income of the turn no longer counted twice | **0.4435, 0.4504** | **+30.6 [+23.4, +37.8]** |
 
-Its large network is one training where v057's is the mean of two, and its correction is still v057's. So next: a second large network (run 53131248025), and the correction trained on these inputs beside these networks (run 53131233635).
+Its large network is one training where v057's is the mean of two, and its correction is still v057's. Hence two more trainings:
+
+- **A second large network** (run 53131248025) is as good alone, and its mean with the first is no better than either (0.4731 against 0.4726 and 0.4742 on 2,096 positions aside): dropped.
+- **The correction trained again,** on these inputs and beside these networks (run 53131233635, two seeds that end alike), takes the loss from 0.4248 with v057's to **0.4210**, and that of threatened positions from 0.3454 to 0.3204: v057's did harm there (0.3255 without any).
+
+## What the networks could also see
+
+Each a pair of trainings that go on from v057's networks, on the same games and seeds as `alone`, judged on the same 380,412 positions aside:
+
+| What is added | Large | Small |
+|---|---|---|
+| Nothing (`alone`) | 0.4435 | 0.4504 |
+| What half of the gold takes, 8 boards (run 53126649321) | **0.4425** | 0.4491 |
+| The same for 30 gold, in place of the whole reach | 0.4436 | 0.4502 |
+| What two turns of gold take (run 53127958517) | in progress | 0.4497 |
+| What stands next to what, 16 boards (run 53131115659) | in progress | **0.4484** |
+
+The reach of half the gold comes from the same search as that of all of it, and the kind of a cell has room for it: about 1% slower. To see which boards count, the loss of a trained network with one of them emptied: the mines that can be taken, the strong units with nothing to take and the mine spots add 0.0001 to 0.0007, so they can go, which makes room for most of the new ones; the units of each level, the mines and what the towers guard add 0.03 to 0.06.
