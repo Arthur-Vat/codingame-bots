@@ -739,6 +739,9 @@ fn points(
         }
         let (known, seen) = &mut near.kept[from];
         known.copy(None, cells, changes);
+        // Scratch (E229): it learned with the side's income counted in its margin.
+        let mut numbers = numbers;
+        numbers[7] = margins[0].clamp(-200, 100);
         let near = NEAR.with(|net| net.output(seen, state, changes, &numbers));
         let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
         let mean = sum / (1.0 + BESIDE) + CORRECTS[phase.count()] * near;
