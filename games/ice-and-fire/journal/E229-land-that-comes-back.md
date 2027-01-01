@@ -32,6 +32,8 @@ The goal, the owner, 2027-01-01: "could you do a deep review of the latest relea
 
 One of its 22 lost ranking games was lost to this (957997896, against Yizhi1026).
 
+The owner saw another in the studio (2027-01-01: "In an offline game an obvious cut was missed by red, why?"): v057 lost in 16 turns to v054, seed 8836126229. Blue's land in the top right was cut off; four trainings at the centre joined it back, and eleven more went from there along the top row to Red's HQ, 194 gold in all. Red's last turn, searched again, 20 answers at each of 300, 800, 2,000 and 5,000 tries: v057 leaves its HQ open in 80 of 80, the bot of 26d9eeb99 in none (the unit at (9,2) steps to (9,3), then a training at (9,4), for 10 of its 13 gold).
+
 **Four small flaws in how replies are kept,** each a switch of study 4483:
 
 - the best score so far is not lowered when the memory learns a worse reply;
@@ -356,7 +358,18 @@ The networks trained on learnt from one part of the games only, in this session,
 | Small with its boards, 0.004 | 0.4445 | 0.4456 | 0.4460, 0.56%, 26% | 12,017 |
 | The same, three times the learning rate | 0.4445 | 0.4476 | 0.4481, 0.41%, 35% | 13,207 |
 
-On 41,575 positions of one part, rounding alone at 0.005 costs the large network 0.0030 and the small one with its boards 0.0082; this training costs them 0.0002 and 0.0014, at 0.006 and 0.004. So steps of 0.005 without training keep the order within a search but not the loss. And the first turns keep their order: the pair trained on every game loses 0.14 ± 0.11 points there more than the pair not rounded, where the one trained on a single part loses 0.35 ± 0.13. Its bot (d2118796c, 99,673 characters) waits for the games of `arith` and `round`.
+On 41,575 positions of one part, rounding alone at 0.005 costs the large network 0.0030 and the small one with its boards 0.0082; this training costs them 0.0002 and 0.0014, at 0.006 and 0.004. So steps of 0.005 without training keep the order within a search but not the loss. And the first turns keep their order: the pair trained on every game loses 0.14 ± 0.11 points there more than the pair not rounded, where the one trained on a single part loses 0.35 ± 0.13. Its bot (`every`, d2118796c, 99,673 characters) plays in run 53195304261.
+
+**The two causes apart, in games** (run 53192486332, 4,000 pairs each, over v057):
+
+| Variant | Code | Networks | Elo |
+|---|---|---|---|
+| `seen` (run 53188708803) | before | not trained on, steps of 0.0022 and 0.0025 | +38.4 |
+| `arith` | finer sums | the same, steps of 0.003 | +23.6 [+16.3, +30.8] |
+| `round` | finer sums | trained through 0.006 on one part | +15.3 [+8.0, +22.6] |
+| `fine` (run 53188708803) | finer sums | the same, small one with its boards | +21.0 |
+
+Nothing found explains the 15 Elo between `seen` and `arith`. Their scores of 96,000 positions of searches differ by 3.4 points rms, 20 at most. The new code takes 1.016 times as long [1.011, 1.020] (speed test, run 53196260929), about 2 Elo. So chance is the first suspect: run 53195304261 plays both again, and `every`, on other maps.
 
 ## Ideas from recent papers
 
@@ -456,6 +469,15 @@ So a start does have a side that players of this kind win with, and the more sur
 | All | 400 | 0.415 | -0.0072 [-0.0108, -0.0037] |
 
 **Under way:** two trainings on the new games (run 53175770493), one of which gives each cell 14 facts of its map (walks to either HQ and to a mine spot, detours, widths) through a small layer. They never change in a game, so they would cost the bot no time. With 1,000 steps on one file in the session, they take 0.0002 off the loss, 0.0003 to 0.0004 in the first turns, with both seeds.
+
+**The facts of the map add little** (run 53189734339, 12,000 steps each, the same but for them):
+
+| Large network | Loss | Turns 1 to 6 | Entropy, calibration, noise at the end |
+|---|---|---|---|
+| Without | 0.4401 | 0.4677 | 0.4446, 0.50%, 78% |
+| With | 0.4396 | 0.4677 | 0.4443, 0.44%, 78% |
+
+Nothing in the first turns, which they were for, and 2,000 characters or more in the bot: set aside.
 
 ## Play hard positions when behind, easy ones when ahead
 
