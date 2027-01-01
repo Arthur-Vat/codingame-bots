@@ -389,7 +389,16 @@ With the games between them, the last is +1 ± 7 over the bot's and the other +2
 | Not threatened | **-0.0010 ± 0.0002** | **-0.0012 ± 0.0002** |
 | Threatened | -0.0013 ± 0.0015 | **-0.0020 ± 0.0010** |
 
-Half of what the second round brought. The mean of four is no better than the best of them alone. Own entropy 0.44, calibration error 0.3 to 0.4% (large) and 0.3 to 0.5% (small), winners right 78%; at the last step, 90% of a large one's gradient is noise, so more steps at that rate would teach it little. In the bot: 96,963 characters. *Running:* its screening over v056 (run 53080283476).
+Half of what the second round brought. The mean of four is no better than the best of them alone. Own entropy 0.44, calibration error 0.3 to 0.4% (large) and 0.3 to 0.5% (small), winners right 78%; at the last step, 90% of a large one's gradient is noise, so more steps at that rate would teach it little. In the bot: 96,963 characters.
+
+**In games, no gain to see:**
+
+| Bot | Games | Elo |
+|---|---|---|
+| The third round's networks (commit e2da8ae5) | 4,000 pairs over v056 (run 53080283476) | +80.2 [+72.8, +87.6] |
+| The same, over the second round's (commit 1f89af4f) | 1,200 pairs on the session's machine | -13.6 [-27.0, -0.3] |
+
+The second round's bot is at +78 ± 5 over v056 without the opponent's time at 135%, which a study puts at +3. So the third round is level with the second, or a little under, whatever its loss says. The two rounds' scores differ by 2.8 points in the mean, and the mean of their weights loses as much as the mean of their losses. *Running:* the two rounds against each other in the study 4481, which draws the networks as a setting (run 53081971219).
 
 ## The HQ taken by a step, then a chain
 
@@ -433,4 +442,6 @@ In the studies 4477 and 4478 no term of the formula gained enough to be told fro
 | The opponent's time in the short games 180% for 135% | +0.9 ± 2.6 |
 | The large network three times the small one, for twice | -0.1 ± 2.6 |
 
-The same study on the session's machine (15,036 games) says +4.1 ± 9.6 for half of the way. It is in the second bot of the screening 53080283476.
+The same study on the session's machine (15,036 games) says +4.1 ± 9.6 for half of the way. **Over v056: +87.0 [+79.4, +94.6]** in 4,000 pairs (run 53080283476), with the third round's networks (commit 040897b2). 33 games lost on time of 8,000, for v056's 12.
+
+**A test fails with these weights:** `a_short_game_takes_the_better_answer_found_in_another`, now on 160 positions for 4. On one of them the same plan scores 369 with more replies known and 368 with fewer. Scored whole, it is 368 both times: the small network's guess puts aside a reply a little worse than the worst. The former networks do it on other positions (38 then 42, 11 then 12). The test is left as it is, for the owner to decide.
