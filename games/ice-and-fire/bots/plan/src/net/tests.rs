@@ -32,23 +32,32 @@ fn board() -> State {
 fn largest<const H: usize, const V: usize, const D: usize>(net: &Net<H, V, D>) -> u16 {
     assert!(net.out.iter().any(|w| *w != 0.0));
     for rows in net.dense.iter().flatten() {
-        // A unit's value is at most 128, and so is what parts it from its twin's.
-        let most = rows.iter().zip([256, 128]);
+        // A unit's value is at most 1024, and so is what parts it from its twin's.
+        let most = rows.iter().zip([2048, 1024]);
         let most =
             most.map(|(row, most)| row.iter().map(|w| i64::from(w.abs()) * most).sum::<i64>());
         assert!(most.sum::<i64>() * (V as i64) < i64::from(i32::MAX));
     }
     let dense = net.dense.iter().flatten().flatten().flatten();
-    let cells = net.cells.iter().flat_map(|row| row.0.as_flattened());
-    let weights = cells.flat_map(|half| &half.0).chain(dense);
-    weights.map(|w| w.unsigned_abs()).max().unwrap()
+    // What each bitboard adds to a cell, in the steps of [`FINER`].
+    let mut cells = 0;
+    for plane in 0..PLANES {
+        let factors = net.factors(&[plane]);
+        for row in (0..CELLS).map(|cell| net.row(cell, &factors)) {
+            let weights = row.0.as_flattened().iter().flat_map(|half| &half.0);
+            let most = weights.map(|w| w.unsigned_abs()).max().unwrap();
+            cells = cells.max(most * FINER as u16);
+        }
+    }
+    let dense = dense.map(|w| w.unsigned_abs()).max().unwrap();
+    dense.max(cells)
 }
 
 #[test]
 fn the_weights_are_read_to_the_last_byte() {
     let mut reader = packed();
-    let wide: Net<WIDE, { VIEWS[0] }, { KEPT[0] }> = Net::new(&mut reader);
-    let small: Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }> = Net::new(&mut reader);
+    let wide: Net<WIDE, { VIEWS[0] }, { KEPT[0] }> = Net::new(&mut reader, BOARDS[0]);
+    let small: Net<HIDDEN, { VIEWS[1] }, { KEPT[1] }> = Net::new(&mut reader, BOARDS[1]);
     assert_eq!(reader.digits.next(), None);
     // No weight of a cell is at the end of its range: none was cut there.
     for largest in [largest(&wide), largest(&small)] {
@@ -107,7 +116,11 @@ fn outputs<const H: usize, const V: usize, const D: usize>(
             let cell = if me == 1 { CELLS - 1 - *cell } else { *cell };
             for (kind, place) in kinds.iter().zip(places) {
                 *place = rows.len() as u16;
-                rows.push(net.row(cell, *kind, fixed[cell]));
+                rows.push(match *kind {
+                    // Out of the map, where a cell counts for nothing, as in [`Rows`].
+                    cells::VOID => Last::<H, V>::NONE.sums,
+                    kind => net.row(cell, &net.factors(&cells::on(kind, fixed[cell]))),
+                });
             }
         }
         let numbers = globals(state, *margins, reaches[0]);
@@ -452,7 +465,11 @@ fn the_nearest_position_is_found() {
 /// training, which sees positions from `V` sides, and of what the bot's
 /// differs by once `H` pairs are packed.
 #[cfg(feature = "analysis")]
-fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (f32, f32) {
+fn off_once_packed<const H: usize, const V: usize>(
+    units: usize,
+    seed: u64,
+    boards: usize,
+) -> (f32, f32) {
     use ice_and_fire_trainer::record::{Known, Record};
     use ice_and_fire_trainer::{net, net::Weights, pack};
     let states = games();
@@ -466,10 +483,11 @@ fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (
     let kind = net::Kind {
         squared: false,
         both: V == 2,
+        mixed: boards > 0,
     };
     let random = Weights::random(units, seed, kind);
     let rounded = pack::write(&random, 0.0025, H, &records, &mut writer).unwrap();
-    let net: Net<H, V, DENSE> = Net::new(&mut Reader::new(&writer.finish()));
+    let net: Net<H, V, DENSE> = Net::new(&mut Reader::new(&writer.finish()), boards);
     let told_of = |(state, known): (&State, &Known)| {
         let reaches = [known.reaches, known.cheap];
         (state.clone(), known.margins, reaches)
@@ -494,23 +512,25 @@ fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (
 #[cfg(feature = "analysis")]
 #[test]
 fn a_packed_network_gives_the_training_s_output() {
-    // The first layer's weights are rounded once more here.
-    for (spread, off) in [
-        off_once_packed::<64, 1>(128, 3),
-        off_once_packed::<64, 2>(128, 3),
-    ] {
-        assert!(off < 0.0001 * spread, "{off} {spread}");
-    }
-    // So are those of networks that lose units on the way: by less than a tenth
-    // of a point, however small a random network's output is.
-    for seed in 3..6 {
-        for (_, off) in [
-            off_once_packed::<HIDDEN, 1>(256, seed),
-            off_once_packed::<WIDE, 1>(256, seed),
-            off_once_packed::<HIDDEN, 2>(256, seed),
-            off_once_packed::<WIDE, 2>(256, seed),
+    for boards in [0, 16] {
+        // The first layer's weights are rounded once more here.
+        for (spread, off) in [
+            off_once_packed::<64, 1>(128, 3, boards),
+            off_once_packed::<64, 2>(128, 3, boards),
         ] {
-            assert!(off.sqrt() * POINTS < 0.1, "seed {seed}: {off}");
+            assert!(off < 0.0001 * spread, "{off} {spread}");
+        }
+        // So are those of networks that lose units on the way: by less than a tenth
+        // of a point, however small a random network's output is.
+        for seed in 3..6 {
+            for (_, off) in [
+                off_once_packed::<HIDDEN, 1>(256, seed, boards),
+                off_once_packed::<WIDE, 1>(256, seed, boards),
+                off_once_packed::<HIDDEN, 2>(256, seed, boards),
+                off_once_packed::<WIDE, 2>(256, seed, boards),
+            ] {
+                assert!(off.sqrt() * POINTS < 0.1, "seed {seed}: {off}");
+            }
         }
     }
 }

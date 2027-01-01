@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use clap::{Args, Parser, Subcommand};
 use ice_and_fire_trainer::fit::{self, Settings};
+use ice_and_fire_trainer::inputs;
 use ice_and_fire_trainer::judge::{searched, Judged, Quality, PHASES};
 use ice_and_fire_trainer::net::{Kind, Weights, UNITS};
 use ice_and_fire_trainer::pack;
@@ -85,6 +86,20 @@ struct Fit {
     /// The first layer sees the position from both sides, with the same weights.
     #[arg(long, action = clap::ArgAction::Set, default_value_t = false, conflicts_with = "init")]
     both: bool,
+    /// The network makes boards of its own from what each cell holds (E229).
+    #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
+    mixed: bool,
+    /// Muon moves the matrices of weights, in place of Adam (E229).
+    #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
+    muon: bool,
+    /// The network to start from is rounded for the bot at each step, as `pack` would
+    /// with this step, and learns to make up for it; `pack` then writes it as it is,
+    /// with `exact` for its step.
+    #[arg(long, requires = "init")]
+    round: Option<f32>,
+    /// The pairs of units that it keeps, all by default.
+    #[arg(long, requires = "round")]
+    pairs: Option<usize>,
     /// The network does not read the most each side can lose to one cut, which
     /// takes the bot long to find: a constant stands for both.
     #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
@@ -213,7 +228,7 @@ fn fit(args: Fit) -> Result<(), String> {
         clock.elapsed().as_secs_f32()
     );
     let threads = args.threads.unwrap_or_else(processors);
-    let settings = Settings {
+    let mut settings = Settings {
         steps: args.steps,
         batch: args.batch,
         rate: args.rate,
@@ -226,6 +241,7 @@ fn fit(args: Fit) -> Result<(), String> {
         land: args.land,
         ahead: args.ahead,
         decay: args.decay,
+        muon: args.muon,
         seed: args.seed,
         threads,
         ..Settings::default()
@@ -233,8 +249,10 @@ fn fit(args: Fit) -> Result<(), String> {
     let kind = Kind {
         squared: args.squared,
         both: args.both,
+        mixed: args.mixed,
     };
     let start = match &args.init {
+        Some(path) if args.mixed => Weights::load(path)?.mixed(args.seed),
         Some(path) => Weights::load(path)?,
         None if UNITS.contains(&args.units) => Weights::random(args.units, args.seed, kind),
         None => return Err(format!("--units {}: one of {UNITS:?}", args.units)),
@@ -252,9 +270,12 @@ fn fit(args: Fit) -> Result<(), String> {
         let [data] = &args.data[..] else {
             return Err("--seen needs one folder of --data".into());
         };
-        records = fit::read_as(&files(&args.data)?, args.thin, args.threats.as_deref(), |path| {
-            seen.join(path.strip_prefix(data).unwrap_or(path))
-        })?;
+        records = fit::read_as(
+            &files(&args.data)?,
+            args.thin,
+            args.threats.as_deref(),
+            |path| seen.join(path.strip_prefix(data).unwrap_or(path)),
+        )?;
         if let Some((first, last)) = args.turns {
             records.retain(|record| (first..=last).contains(&record.turn));
         }
@@ -273,6 +294,14 @@ fn fit(args: Fit) -> Result<(), String> {
                 record.score = (100.0 * label).round() as i16;
             }
         }
+    }
+    let mut start = start;
+    if let Some(step) = args.round {
+        let every = (records.len() / SOME).max(1);
+        let some: Vec<Record> = records.iter().step_by(every).copied().collect();
+        let plan = pack::plan(&start, step, args.pairs.unwrap_or(start.units / 2), &some);
+        settings.grid = plan.grid();
+        start = plan.net;
     }
     let (net, measure) = fit::train(start, &records, aims.as_deref(), &settings, |line| {
         println!("{line}")
@@ -334,6 +363,14 @@ fn report(net: &Weights, records: &[Record], threads: usize) {
     println!("\n{UNIT_HEADS}\n{}\n", unit_row("this one", &judged));
 }
 
+/// Scratch: the file of the same name in the folder `SEEN`, if it is given.
+fn again(path: &std::path::Path) -> PathBuf {
+    match std::env::var_os("SEEN") {
+        Some(seen) => PathBuf::from(seen).join(path.file_name().unwrap_or_default()),
+        None => path.to_path_buf(),
+    }
+}
+
 fn judge(args: &Judge) -> Result<(), String> {
     let threads = args.threads.unwrap_or_else(processors);
     let nets = (args.networks.iter())
@@ -344,7 +381,11 @@ fn judge(args: &Judge) -> Result<(), String> {
         .collect::<Result<Vec<_>, String>>()?;
     // Scratch: LESS="51,52;53,54" judges each network again without these boards.
     let mut nets = nets;
-    for part in std::env::var("LESS").unwrap_or_default().split(';').filter(|p| !p.is_empty()) {
+    for part in std::env::var("LESS")
+        .unwrap_or_default()
+        .split(';')
+        .filter(|p| !p.is_empty())
+    {
         for (name, net, hidden) in nets.clone().into_iter().filter(|n| !n.0.contains('~')) {
             let mut net = net;
             for plane in part.split(',') {
@@ -358,12 +399,12 @@ fn judge(args: &Judge) -> Result<(), String> {
     let mut judged = vec![vec![Judged::default(); 1 + nets.len()]; groups];
     // A file at a time: only a small part of it stays.
     for path in files(&args.data)? {
-        let all = fit::read(&[path], 1.0, None)?;
+        let all = fit::read_as(&[path], 1.0, None, again)?;
         let (mut aside, mut learnt): (Vec<Record>, Vec<Record>) = all
             .into_iter()
             .filter(|record| record.flags & flag::LEAF == 0)
             .partition(fit::aside);
-        let every = 1; // Scratch: all of them.
+        let every = (learnt.len() / aside.len().max(1)).max(1);
         learnt = learnt.into_iter().step_by(every).collect();
         for (records, judged) in [&mut aside, &mut learnt].into_iter().zip(&mut judged) {
             let (search, others) = judged.split_first_mut().expect("the searches at least");
@@ -400,11 +441,27 @@ fn judge(args: &Judge) -> Result<(), String> {
     Ok(())
 }
 
+/// About how many positions say what the rows of a network multiply.
+const SOME: usize = 12_000;
+
 fn pack(args: Pack) -> Result<(), String> {
-    let records = fit::read(&files(&args.data)?, 1.0, None)?;
+    let records = fit::read_as(&files(&args.data)?, 1.0, None, again)?;
+    // A bitboard that is empty in all of them would seem to multiply nothing, and its
+    // weights would all be rounded to 0 (E229).
+    let mut met = [false; inputs::PLANES];
+    for record in &records {
+        for (met, board) in met.iter_mut().zip(inputs::planes(record)) {
+            *met |= !inputs::is_empty(board);
+        }
+    }
+    if let Some(plane) = met.iter().position(|met| !met) {
+        return Err(format!(
+            "no position has the bitboard {plane}: is SEEN set?"
+        ));
+    }
     let some: Vec<_> = records
         .iter()
-        .step_by((records.len() / 12_000).max(1))
+        .step_by((records.len() / SOME).max(1))
         .copied()
         .collect();
     let mut all = pack::Writer::default();
@@ -412,26 +469,60 @@ fn pack(args: Pack) -> Result<(), String> {
         let mut parts = name.split(':');
         let path = parts.next().unwrap_or_default();
         let step = match parts.next() {
+            Some("exact") => 0.0,
             Some(step) => step.parse().map_err(|_| format!("{name}: bad step"))?,
             None => args.step,
         };
-        let mut net = Weights::load(path.as_ref())?;
-        // Scratch: boards left out.
-        for plane in std::env::var("DROP").unwrap_or_default().split(',').filter(|p| !p.is_empty()) {
-            net.without(plane.parse().expect("a board"));
-        }
+        let net = Weights::load(path.as_ref())?;
         let count = match parts.next() {
             Some(count) => count.parse().map_err(|_| format!("{name}: bad count"))?,
             None => net.units / 2,
         };
         let mut some = some.clone();
+        let mut parts_hidden = false;
         match parts.next() {
-            Some("no-cuts") => hide_cuts(&mut some),
+            Some("no-cuts") => {
+                parts_hidden = true;
+                hide_cuts(&mut some);
+            }
             None => (),
             Some(_) => return Err(format!("{name}: only no-cuts follows the pairs")),
         }
-        let rounded = pack::write(&net, step, count, &some, &mut all)?;
+        let plan = if step == 0.0 {
+            pack::plan_rounded(&net, &some)
+        } else {
+            pack::plan(&net, step, count, &some)
+        };
+        let rounded = plan.write(&mut all)?;
         let blur = pack::blur(&net, &rounded, &some);
+        if let Ok(dir) = std::env::var("ROUNDED") {
+            let file = std::path::Path::new(path).file_name().unwrap_or_default();
+            rounded.save(&PathBuf::from(dir).join(file))?;
+        }
+        if let Ok(check) = std::env::var("CHECK") {
+            let of = |path: &std::path::Path| {
+                PathBuf::from(&check).join(path.file_name().unwrap_or_default())
+            };
+            let mut seen = fit::read_as(&files(&args.data)?, 1.0, None, of)?;
+            seen.truncate(20_000);
+            if parts_hidden {
+                hide_cuts(&mut seen);
+            }
+            println!(
+                "on the positions of {check}: {:.2} points off",
+                pack::blur(&net, &rounded, &seen)
+            );
+            for plane in [1, 5, 16, 18, 45, 51, 52, 53, 54, 55, 57, 59, 65, 71, 75, 78] {
+                let width = net.units / 2;
+                let rows = plane * 8 * width..(plane + 1) * 8 * width;
+                let size = |net: &Weights| {
+                    let sum: f32 = net.values[rows.clone()].iter().map(|x| x * x).sum();
+                    sum.sqrt()
+                };
+                print!("{plane}: {:.2}/{:.2} ", size(&rounded), size(&net));
+            }
+            println!();
+        }
         println!(
             "{path}: {count} pairs of {}, {blur:.2} points off",
             net.units / 2

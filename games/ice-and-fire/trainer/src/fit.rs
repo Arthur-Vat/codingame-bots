@@ -12,6 +12,7 @@ use std::time::Instant;
 use cg_core::rng::Rng;
 
 use crate::net::{accumulate, forward, land_len, with_units, Kind, Shape, Weights, AREAS, BLOCK};
+use crate::pack::snap;
 use crate::record::{flag, Record, BYTES, GROUP, SEEN};
 
 /// The log odds of a win, from the network's output, by game turn from 6 to
@@ -65,6 +66,12 @@ pub struct Settings {
     pub land: f32,
     /// How many turns ahead that land is.
     pub ahead: u8,
+    /// Muon moves the matrices, Adam the rest.
+    pub muon: bool,
+    /// What each weight is rounded to a multiple of while the others learn to make up
+    /// for it ([`crate::pack::Plan::grid`]): the slopes are those at the rounded
+    /// weights, and move the weights before rounding. Empty for none.
+    pub grid: Vec<f32>,
     pub seed: u64,
     pub threads: usize,
 }
@@ -87,6 +94,8 @@ impl Default for Settings {
             leak: 0.0,
             land: 0.0,
             ahead: 3,
+            muon: false,
+            grid: Vec::new(),
             seed: 1,
             threads: 1,
         }
@@ -105,12 +114,7 @@ pub fn read(
     share: f32,
     threats: Option<&str>,
 ) -> Result<Vec<Record>, String> {
-    // Scratch: SEEN names the folder of the same positions with the new inputs.
-    let seen = std::env::var("SEEN").ok();
-    read_as(paths, share, threats, |path| match (&seen, path.file_name()) {
-        (Some(folder), Some(name)) => Path::new(folder).join(name),
-        _ => path.to_path_buf(),
-    })
+    read_as(paths, share, threats, |path| path.to_path_buf())
 }
 
 /// [`read`], each record kept taken at its place of another file, that `of` names: the
@@ -136,20 +140,28 @@ pub fn read_as(
         let seen: Vec<Record> = if other == path.as_ref() {
             chunks.iter().map(Record::read).collect()
         } else {
-            seen.as_chunks::<SEEN>().0.iter().map(Record::read_seen).collect()
+            seen.as_chunks::<SEEN>()
+                .0
+                .iter()
+                .map(Record::read_seen)
+                .collect()
         };
         if seen.len() != chunks.len() {
             return Err(format!("{}: not the positions of {name}", other.display()));
         }
         let pairs = chunks.iter().map(Record::read).zip(seen);
-        records.extend(pairs.filter(|(record, _)| {
-            let leaf = record.flags & flag::LEAF != 0;
-            if !leaf || leaves % GROUP == 0 {
-                kept = share >= 1.0 || (rng.unit() as f32) < share;
-            }
-            leaves += usize::from(leaf);
-            kept && (every || record.flags & flag::THREATENED == 0)
-        }).map(|(_, seen)| seen));
+        records.extend(
+            pairs
+                .filter(|(record, _)| {
+                    let leaf = record.flags & flag::LEAF != 0;
+                    if !leaf || leaves % GROUP == 0 {
+                        kept = share >= 1.0 || (rng.unit() as f32) < share;
+                    }
+                    leaves += usize::from(leaf);
+                    kept && (every || record.flags & flag::THREATENED == 0)
+                })
+                .map(|(_, seen)| seen),
+        );
     }
     Ok(records)
 }
@@ -515,7 +527,18 @@ pub fn train(
     let measured = |values: &[f32]| measure(values, (units, kind), records, aims, &aside, threads);
     let clock = Instant::now();
     let mut mean = weights.values.clone();
+    let grid = &settings.grid;
+    let rounds = !grid.is_empty();
+    // The weights before rounding.
+    let mut fine = if rounds { mean.clone() } else { Vec::new() };
+    if rounds {
+        snap(&fine, grid, &mut weights.values);
+    }
     let mut adam = Adam::new(count);
+    let matrices = Shape::of(units / 2, kind).matrices(units / 2);
+    let mut muon: Vec<Muon> = (matrices.into_iter().filter(|_| settings.muon))
+        .map(|(from, rows, columns)| Muon::new(from, rows, columns))
+        .collect();
     let shared = RwLock::new(std::mem::take(&mut weights.values));
     let gradients: Vec<Mutex<(Vec<f32>, f32)>> = (0..threads)
         .map(|_| Mutex::new((vec![0.0; count], 0.0)))
@@ -609,13 +632,20 @@ pub fn train(
             let turn = std::f32::consts::PI * step as f32 / settings.steps as f32;
             let fall = 0.5 * (1.0 + turn.cos());
             let rate = settings.last_rate + (settings.rate - settings.last_rate) * fall;
-            adam.step(&mut values, &first.0, batch as f32, rate, settings.decay);
+            let moved = if rounds { &mut fine } else { &mut *values };
+            for part in &mut muon {
+                part.step(moved, &mut first.0, rate, settings.decay);
+            }
+            adam.step(moved, &first.0, batch as f32, rate, settings.decay);
             // Less at first, so that a short training forgets its random start.
             let keep = settings
                 .mean
                 .min((step as f32 + 1.0) / (step as f32 + 10.0));
-            for (mean, value) in mean.iter_mut().zip(values.iter()) {
+            for (mean, value) in mean.iter_mut().zip(moved.iter()) {
                 *mean = keep * *mean + (1.0 - keep) * value;
+            }
+            if rounds {
+                snap(&fine, grid, &mut values);
             }
             if (step + 1).is_multiple_of((settings.steps / 5).max(1)) {
                 say(&format!(
@@ -628,6 +658,9 @@ pub fn train(
             }
         }
     });
+    if rounds {
+        snap(&mean.clone(), grid, &mut mean);
+    }
     let measure = measured(&mean);
     mean.truncate(size);
     weights.values = mean;
@@ -703,6 +736,103 @@ impl Adam {
             *value -= rate * (*m * first / ((*v * second).sqrt() + 1e-8) + decay * *value);
         }
     }
+}
+
+/// A matrix of the weights moved by Muon (Jordan et al., 2024): each step has the
+/// directions of the mean slope, all of them as long as each other, so that those the
+/// loss bends most along do not hide the rest. The steps are as long as Adam's are
+/// about (Liu et al., 2025).
+struct Muon {
+    from: usize,
+    rows: usize,
+    columns: usize,
+    mean: Vec<f32>,
+}
+
+impl Muon {
+    fn new(from: usize, rows: usize, columns: usize) -> Muon {
+        assert!(rows >= columns, "{rows} rows of {columns}");
+        Muon {
+            from,
+            rows,
+            columns,
+            mean: vec![0.0; rows * columns],
+        }
+    }
+
+    /// One step down the gradient `sum`, whose part for this matrix is then emptied, so
+    /// that Adam leaves it alone.
+    fn step(&mut self, values: &mut [f32], sum: &mut [f32], rate: f32, decay: f32) {
+        let slopes = &mut sum[self.from..][..self.mean.len()];
+        for (mean, slope) in self.mean.iter_mut().zip(slopes.iter_mut()) {
+            *mean = 0.95 * *mean + 0.05 * *slope;
+            // The mean as it will be if the next slope is the same.
+            *slope = 0.95 * *mean + 0.05 * *slope;
+        }
+        let turned = even(slopes, self.columns);
+        let length = 0.2 * (self.rows as f32).sqrt();
+        let values = &mut values[self.from..][..turned.len()];
+        for (value, turn) in values.iter_mut().zip(&turned) {
+            *value -= rate * (length * turn + decay * *value);
+        }
+        slopes.fill(0.0);
+    }
+}
+
+/// The matrix with the same directions whose stretches are all about 1 (five steps of
+/// Newton and Schulz). Each step multiplies by a polynomial of the columns' products,
+/// so they are gathered on that small square first, in double precision: in single,
+/// the longest direction comes out half as long again.
+fn even(matrix: &[f32], columns: usize) -> Vec<f32> {
+    let size = matrix.iter().map(|x| x * x).sum::<f32>().sqrt() + 1e-20;
+    let mut square = vec![0.0; columns * columns];
+    let mut wide = vec![0.0; columns];
+    for row in matrix.chunks_exact(columns) {
+        for (wide, x) in wide.iter_mut().zip(row) {
+            *wide = f64::from(*x) / f64::from(size);
+        }
+        for (x, line) in wide.iter().zip(square.chunks_exact_mut(columns)) {
+            line.iter_mut()
+                .zip(&wide)
+                .for_each(|(sum, y)| *sum += x * y);
+        }
+    }
+    let mut all = vec![0.0; columns * columns];
+    all.iter_mut().step_by(columns + 1).for_each(|x| *x = 1.0);
+    for _ in 0..5 {
+        let now = product(&product(&all, &all, columns), &square, columns);
+        let twice = product(&now, &now, columns);
+        let mut next: Vec<f64> = (now.iter().zip(&twice))
+            .map(|(one, two)| -4.775 * one + 2.0315 * two)
+            .collect();
+        next.iter_mut()
+            .step_by(columns + 1)
+            .for_each(|x| *x += 3.4445);
+        all = product(&all, &next, columns);
+    }
+    let all: Vec<f32> = all.iter().map(|x| *x as f32).collect();
+    let mut out = vec![0.0; matrix.len()];
+    for (row, out) in matrix
+        .chunks_exact(columns)
+        .zip(out.chunks_exact_mut(columns))
+    {
+        for (x, line) in row.iter().zip(all.chunks_exact(columns)) {
+            let x = x / size;
+            out.iter_mut().zip(line).for_each(|(sum, y)| *sum += x * y);
+        }
+    }
+    out
+}
+
+/// The product of two square matrices of `columns` columns.
+fn product(a: &[f64], b: &[f64], columns: usize) -> Vec<f64> {
+    let mut out = vec![0.0; a.len()];
+    for (row, out) in a.chunks_exact(columns).zip(out.chunks_exact_mut(columns)) {
+        for (x, line) in row.iter().zip(b.chunks_exact(columns)) {
+            out.iter_mut().zip(line).for_each(|(sum, y)| *sum += x * y);
+        }
+    }
+    out
 }
 
 #[cfg(test)]

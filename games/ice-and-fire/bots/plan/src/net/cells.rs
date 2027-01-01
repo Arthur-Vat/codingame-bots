@@ -8,7 +8,7 @@ use std::mem::{replace, take};
 
 use ice_and_fire_engine::{Bits, State, CELLS};
 
-use super::{Nets, EXCHANGED, HIDDEN, VIEWS, WIDE};
+use super::{Factors, Nets, EXCHANGED, HIDDEN, VIEWS, WIDE};
 
 /// The binary digits of a kind.
 const DIGITS: usize = 16;
@@ -22,7 +22,7 @@ pub struct Digits([[u64; DIGITS]; 3]);
 /// to spend, and for half of it.
 pub type Reaches = [[Bits; 2]; 2];
 /// The kind of a cell out of the map.
-const VOID: u16 = 7 << 3;
+pub const VOID: u16 = 7 << 3;
 
 /// The cells with at least 1, 2, 3 and 4 neighbours in `set`.
 fn counts(set: Bits) -> [Bits; 4] {
@@ -351,6 +351,10 @@ pub struct Rows {
     /// The map and the mine spots that they are made for, and what it says of each cell.
     map: [Bits; 2],
     fixed: [u8; CELLS],
+    /// For each kind and what the map says of the cell, where its factors are, from 1,
+    /// then those, which hold for any map: a game meets far fewer than rows.
+    kinds: Vec<u16>,
+    factors: Vec<(Factors<WIDE, { VIEWS[0] }>, Factors<HIDDEN, { VIEWS[1] }>)>,
     /// Those of the wide network. The first is that of a cell out of the map.
     pub wide: Vec<Row<WIDE, { VIEWS[0] }>>,
     pub small: Vec<Row<HIDDEN, { VIEWS[1] }>>,
@@ -371,6 +375,8 @@ impl Rows {
             recent: vec![[u32::from(VOID) << 16; 8]; CELLS],
             map: [Bits::EMPTY; 2],
             fixed: [0; CELLS],
+            kinds: vec![0; 8 << 16],
+            factors: Vec::with_capacity(1 << 13),
             wide: first(),
             small: first(),
         }
@@ -387,11 +393,14 @@ impl Rows {
             let (mut wide, mut small) = (take(&mut self.wide), take(&mut self.small));
             wide.truncate(1);
             small.truncate(1);
+            let (kinds, factors) = (take(&mut self.kinds), take(&mut self.factors));
             *self = Rows {
                 map,
                 fixed: fixed(state),
                 wide,
                 small,
+                kinds,
+                factors,
                 ..Rows::new()
             };
         }
@@ -439,8 +448,16 @@ impl Rows {
         self.places[at] = (key, place);
         let (cell, kind) = ((key >> 16) as usize - 1, key as u16);
         let fixed = self.fixed[cell];
-        self.wide.push(wide.row(cell, kind, fixed));
-        self.small.push(small.row(cell, kind, fixed));
+        let known = &mut self.kinds[usize::from(kind) << 3 | usize::from(fixed)];
+        if *known == 0 {
+            let planes = on(kind, fixed);
+            let factors = (wide.factors(&planes), small.factors(&planes));
+            self.factors.push(factors);
+            *known = self.factors.len() as u16;
+        }
+        let factors = &self.factors[usize::from(*known) - 1];
+        self.wide.push(wide.row(cell, &factors.0));
+        self.small.push(small.row(cell, &factors.1));
         place
     }
 }

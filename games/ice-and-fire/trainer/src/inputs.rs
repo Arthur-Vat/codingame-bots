@@ -9,6 +9,8 @@ use crate::Board;
 pub const PLANES: usize = OLD + 32;
 /// Those of the networks made before E229.
 pub const OLD: usize = 51;
+/// Those that a network may do without: none.
+pub const DROPPED: [usize; 0] = [];
 /// The numbers read besides them.
 pub const GLOBALS: usize = 11;
 
@@ -86,7 +88,7 @@ pub fn planes(record: &Record) -> [Board; PLANES] {
     let (nx, ny, jx, jy) = (counts(ox), counts(oy), counts(ax), counts(ay));
     let (ux, uy) = (counts(and(units, ox))[0], counts(and(units, oy))[0]);
     let (wx, wy) = (counts(less(valid, ox))[0], counts(less(valid, oy))[0]);
-    [
+    let mut all = [
         // The land.
         free, ax, less(ox, ax), ay, less(oy, ay),
         // The units and the buildings.
@@ -122,7 +124,13 @@ pub fn planes(record: &Record) -> [Board; PLANES] {
         // The map's shape under each side's land, the free cells and the units (E229).
         and(narrow, ax), and(narrow, ay), and(narrow, free), and(edge, ax), and(edge, ay), and(edge, free),
         and(narrow, and(units, ax)), and(narrow, and(units, ay)),
-    ]
+    ];
+    if record.flags & flag::AGAIN != 0 {
+        for plane in DROPPED {
+            all[plane] = EMPTY;
+        }
+    }
+    all
 }
 
 /// The numbers: both sides' gold and income, the turn, the seat, 1, both

@@ -52,6 +52,8 @@ const WIDE: usize = 96;
 /// side to act alone, or both, with the same weights in the first layer
 /// (E223).
 const VIEWS: [usize; 2] = [2, 1];
+/// The boards that each makes of its own.
+const BOARDS: [usize; 2] = [0, 16];
 /// The bitboard that shows a side what each shows the other.
 #[rustfmt::skip]
 const EXCHANGED: [usize; PLANES] = [
@@ -69,7 +71,10 @@ const RANKS: usize = 8;
 /// 1 in the fixed point of the first layer's sums, for most units. The packer
 /// halves it, once or more, for a unit whose sum would come near the ends of
 /// 16 bits, past which it would wrap and misjudge its position (E223).
-const ONE: f32 = 256.0;
+const ONE: f32 = 2048.0;
+/// How much finer than the units' sums a cell's weights are added up, a rank at a
+/// time, before they are rounded.
+const FINER: f32 = 4.0;
 /// What a position is worth when the side to act can take the HQ now (E185).
 const WIN_NOW: i64 = 1000;
 /// Points a unit of the network's output is worth.
@@ -97,12 +102,21 @@ const MOST: i64 = 200;
 #[derive(Clone, Copy)]
 #[repr(align(64))]
 struct Row<const H: usize>([i16; H]);
+/// The first layer's factors of a kind of cell, from each side that sees it.
+type Factors<const H: usize, const V: usize> = [[[i16; H]; RANKS]; V];
 
 /// The weights, decoded, of a network with `H` pairs of units in its first
 /// layer, which sees positions from `V` sides.
 struct Net<const H: usize, const V: usize, const D: usize> {
-    /// The first layer's, for each bitboard and cell.
-    cells: Vec<cells::Row<H, V>>,
+    /// The first layer's factors, [`RANKS`] rows for each bitboard, in steps of the
+    /// units' sums, then those of each cell.
+    planes: Vec<[f32; H]>,
+    /// Those of the boards that the network makes of its own, and what each bitboard
+    /// counts for in each, then a cell that is on none: what a cell counts for in a
+    /// board, if above 0, multiplies its factors (E229).
+    own: Vec<[f32; H]>,
+    mix: Vec<f32>,
+    cells: Vec<[i16; RANKS]>,
     /// The first layer's for each value of each number, from -[`MOST`].
     numbers: Vec<Row<H>>,
     /// What 1 is in each unit's sum.
@@ -222,11 +236,17 @@ impl Reader {
 
 impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
     /// The next network of [`weights`], in the order its parts were packed in.
-    fn new(reader: &mut Reader) -> Net<H, V, D> {
+    fn new(reader: &mut Reader, own: usize) -> Net<H, V, D> {
         let halvings = reader.rows(1, H);
         let ones: [f32; H] = std::array::from_fn(|i| ONE * 0.5f32.powi(halvings[i] as i32));
         let of_plane = reader.rows(PLANES * RANKS, H);
+        let of_own = reader.rows(own * RANKS, H);
+        let mix = reader.rows((PLANES + 1) * own.min(1), own);
         let of_cell = reader.rows(RANKS, CELLS);
+        let most = [0, 1, 2, 3, 4, 5, 6, 7].map(|r: usize| {
+            let of = &of_cell[r * CELLS..][..CELLS];
+            of.iter().fold(0f32, |most, x| most.max(x.abs()))
+        });
         let dense = reader.rows(V * H, 2 * DENSE);
         let dense_numbers = reader.rows(GLOBALS, DENSE);
         let globals = reader.rows(GLOBALS, H);
@@ -239,27 +259,26 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
         let sums = |weights: &[f32], k: usize| -> [f32; D] {
             std::array::from_fn(|i| weights[k * DENSE + kept[i]])
         };
-        let cells: Vec<Row<H>> = (0..PLANES * CELLS)
-            .map(|i| {
-                let (plane, at) = (i / CELLS, i % CELLS);
-                Row(std::array::from_fn(|unit| {
-                    let sum: f32 = (0..RANKS)
-                        .map(|r| of_cell[r * CELLS + at] * of_plane[(plane * RANKS + r) * H + unit])
-                        .sum();
-                    (sum * ones[unit]).round() as i16
-                }))
+        // In steps of the units' sums for the largest share of each rank.
+        let rows = |factors: &[f32]| {
+            let rows = factors.as_chunks::<H>().0.iter().enumerate();
+            rows.map(|(i, row)| {
+                let scale = 2.0 * FINER * most[i % RANKS];
+                std::array::from_fn(|unit| row[unit] * ones[unit] * scale)
             })
-            .collect();
-        // The twins see the mirror image, the other side the map from its corner.
-        let cells = (0..PLANES * CELLS).map(|i| {
-            let (plane, cell) = (i / CELLS, i % CELLS);
-            cells::Row(std::array::from_fn(|view| {
-                let (plane, cell) = [(plane, cell), (EXCHANGED[plane], CELLS - 1 - cell)][view];
-                [cell, mirror(cell)].map(|cell| cells::Half(cells[plane * CELLS + cell].0))
-            }))
-        });
+            .collect()
+        };
         Net {
-            cells: cells.collect(),
+            planes: rows(&of_plane),
+            own: rows(&of_own),
+            mix,
+            cells: (0..CELLS)
+                .map(|cell| {
+                    std::array::from_fn(|r| {
+                        (of_cell[r * CELLS + cell] / most[r] * 32767.0).round() as i16
+                    })
+                })
+                .collect(),
             numbers: (0..GLOBALS as i64 * (2 * MOST + 1))
                 .map(|i| {
                     let (k, value) = ((i / (2 * MOST + 1)) as usize, i % (2 * MOST + 1) - MOST);
@@ -267,7 +286,8 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
                         // The number that is always 1 brings the units' bias.
                         let bias = if k == 6 { base[unit] } else { 0.0 };
                         let sum = value as f32 / PER[k] * (globals[k * H + unit] + bias);
-                        (sum * ones[unit]).round() as i16
+                        // Past 16 bits it wraps, and the sum of all is right.
+                        (sum * ones[unit]).round() as i64 as i16
                     }))
                 })
                 .collect(),
@@ -429,7 +449,7 @@ impl Known {
 thread_local! {
     static NET: Nets = {
         let mut reader = packed();
-        (Net::new(&mut reader), Net::new(&mut reader))
+        (Net::new(&mut reader, BOARDS[0]), Net::new(&mut reader, BOARDS[1]))
     };
     static NEAR: near::Near = near::Near::new();
     /// By side to act.
@@ -567,19 +587,51 @@ fn crossed<const H: usize, const V: usize>(
 }
 
 impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
-    /// What a cell of this kind adds to the units, then to their twins, from each
-    /// side.
-    fn row(&self, cell: usize, kind: u16, fixed: u8) -> cells::Row<H, V> {
-        let mut row = Last::<H, V>::NONE.sums;
-        for plane in cells::on(kind, fixed) {
-            let weights = self.cells[plane * CELLS + cell].0.as_flattened();
-            for (sums, weights) in row.0.as_flattened_mut().iter_mut().zip(weights) {
-                for (sum, weight) in sums.0.iter_mut().zip(&weights.0) {
-                    *sum += weight;
+    /// The first layer's factors of a cell that is on these bitboards, from each side.
+    fn factors(&self, planes: &[usize]) -> Factors<H, V> {
+        std::array::from_fn(|view| {
+            let mut all = [[0.0; H]; RANKS];
+            let mut add = |rows: &[[f32; H]], by: f32| {
+                for (sums, row) in all.iter_mut().zip(rows) {
+                    for (sum, x) in sums.iter_mut().zip(row) {
+                        *sum += by * x;
+                    }
+                }
+            };
+            let boards = self.own.len() / RANKS;
+            let mut counts = self.mix[PLANES * boards..].to_vec();
+            for &plane in planes {
+                let plane = [plane, EXCHANGED[plane]][view];
+                add(&self.planes[plane * RANKS..], 1.0);
+                for (count, x) in counts.iter_mut().zip(&self.mix[plane * boards..]) {
+                    *count += x;
                 }
             }
-        }
-        row
+            for (rows, count) in self.own.chunks(RANKS).zip(counts) {
+                if count > 0.0 {
+                    add(rows, count);
+                }
+            }
+            all.map(|row| row.map(|sum: f32| sum as i16))
+        })
+    }
+
+    /// What a cell of these factors adds to the units, then to their twins, from each
+    /// side. The twins see the mirror image, the other side the map from its corner.
+    fn row(&self, cell: usize, factors: &Factors<H, V>) -> cells::Row<H, V> {
+        cells::Row(std::array::from_fn(|view| {
+            let cell = [cell, CELLS - 1 - cell][view];
+            [cell, mirror(cell)].map(|cell| {
+                // What the eight products lose on average, and half of the last place.
+                let mut sums = [5; H];
+                for (row, share) in factors[view].iter().zip(&self.cells[cell]) {
+                    for (sum, x) in sums.iter_mut().zip(row) {
+                        *sum += ((i32::from(*share) * i32::from(*x)) >> 16) as i16;
+                    }
+                }
+                cells::Half(sums.map(|sum| sum >> 2))
+            })
+        }))
     }
 
     /// The network's output for the numbers `numbers` and the position that the
@@ -648,7 +700,7 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
         let mut output = 0f32;
         for ((rows, given), weight) in self.dense.iter().zip(&shared).zip(&self.out) {
             for sum in crossed(&values, rows) {
-                output += (sum as f32 / (FINE * 256.0) + given).max(0.0) * weight;
+                output += (sum as f32 / (FINE * ONE) + given).max(0.0) * weight;
             }
         }
         let (first, share) = (at as usize, at.fract());
