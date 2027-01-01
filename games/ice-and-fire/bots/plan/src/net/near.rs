@@ -5,11 +5,15 @@
 
 #[allow(clippy::invisible_characters)]
 mod weights;
+#[allow(clippy::invisible_characters)]
+mod weights_b;
+#[allow(clippy::invisible_characters)]
+mod weights_c;
 
 use cg_pack::BASE;
 use ice_and_fire_engine::{Bits, State, CELLS, HQ, SIZE};
 
-use weights::{HEAD, SCALES, UNITS, WEIGHTS};
+use weights::{HEAD, UNITS};
 
 use super::cells::Change;
 
@@ -124,12 +128,17 @@ fn dot(a: &[i16; UNITS], b: &[i16; UNITS]) -> i32 {
 impl Near {
     pub fn new() -> Near {
         // Three weights of 1,500 steps in two characters.
-        let digits = super::digits(WEIGHTS);
+        let (scales, packed) = match crate::knob!("near") {
+            0 => (&weights::SCALES, weights::WEIGHTS),
+            1 => (&weights_b::SCALES, weights_b::WEIGHTS),
+            _ => (&weights_c::SCALES, weights_c::WEIGHTS),
+        };
+        let digits = super::digits(packed);
         let mut digits = digits.chunks(2).flat_map(|pair| {
             let three = pair[0] * u64::from(BASE) + pair[1];
             [three / 2_250_000, three / 1500 % 1500, three % 1500].map(|step| step as i32 - 750)
         });
-        let mut scales = SCALES.iter();
+        let mut scales = scales.iter();
         // `width` weights for each of `rows` rows, each row with its scale.
         let mut read = |rows: usize, width: usize| -> Vec<Vec<f32>> {
             (0..rows)

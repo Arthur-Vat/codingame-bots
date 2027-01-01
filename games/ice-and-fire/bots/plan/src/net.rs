@@ -16,6 +16,8 @@
 // Packed characters include ones that clippy takes for invisible.
 #[allow(clippy::invisible_characters)]
 mod weights;
+#[allow(clippy::invisible_characters)]
+mod weights_b;
 
 mod cells;
 mod near;
@@ -296,7 +298,12 @@ impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
 
 /// The packed weights.
 fn packed() -> Reader {
-    Reader::new(weights::WEIGHTS)
+    // The third round's networks, or the second's.
+    Reader::new(if crate::knob!("nets") == 0 {
+        weights::WEIGHTS
+    } else {
+        weights_b::WEIGHTS
+    })
 }
 
 /// The first layer's sums of a position that a network saw before.

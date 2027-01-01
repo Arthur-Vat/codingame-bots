@@ -339,9 +339,12 @@ pub const TERMS: usize = 17;
 /// [`flank`] term. The threat of losing the HQ (`-WIN / 2`) and the finished
 /// games are not weighed. A quarter of the way from 100 to the weights
 /// fitted on the outcomes of 4,798 games of v034 against itself (E116): the
-/// fit itself lost, a quarter, a half and three quarters of the way won.
+/// fit itself lost, a quarter, a half and three quarters of the way won. E228:
+/// beside the networks, income 101 (110 before), cells 145 (124), cost 92 (86),
+/// strong units 120 (107) and goal 132 (100), half of the way to what two
+/// studies put as each one's best.
 pub const WEIGHTS: [i64; TERMS] = [
-    82, 110, 124, 86, 81, 97, 123, 92, 96, 107, 126, 121, 109, 88, 100, 100, 100,
+    82, 101, 145, 92, 81, 97, 123, 92, 96, 120, 126, 121, 109, 88, 132, 100, 100,
 ];
 
 /// `term` at `weight` percent.
@@ -426,9 +429,9 @@ pub(crate) fn eval_beside(
         .map(|i| {
             let share = match i {
                 0 => crate::knob!("t_gold"),
-                1 => (crate::knob!("t_income") + -16 * crate::knob!("form") / 100),
-                2 => (crate::knob!("t_cells") + 35 * crate::knob!("form") / 100),
-                _ => (crate::knob!("t_cost") + 15 * crate::knob!("form") / 100),
+                1 => crate::knob!("t_income"),
+                2 => crate::knob!("t_cells"),
+                _ => crate::knob!("t_cost"),
             };
             scaled(parts[0][i] - parts[1][i], w[i]) * share / 100
         })
@@ -443,11 +446,9 @@ pub(crate) fn eval_beside(
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],
-        ) * (crate::knob!("t_strong") + 25 * crate::knob!("form") / 100)
+        ) * crate::knob!("t_strong")
             / 100
         + scaled(threat_points(ours, theirs), w[11]) * crate::knob!("t_taken") / 100
-        + scaled(goal(state, seat), w[14])
-            * (crate::knob!("t_goal") + 65 * crate::knob!("form") / 100)
-            / 100
+        + scaled(goal(state, seat), w[14]) * crate::knob!("t_goal") / 100
         + l3_front(state, seat) * crate::knob!("t_front") / 100
 }

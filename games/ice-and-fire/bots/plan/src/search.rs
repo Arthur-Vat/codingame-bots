@@ -83,6 +83,8 @@ const PLAY_BEHIND: f64 = 0.06;
 const PLAY_LEAST_US: f64 = 500.0;
 /// How many even shares of the time the opponent's first answer gets (E227).
 const PLAY_FIRST: f64 = 1.5;
+/// The time of each of the opponent's searches, for 1 of ours (E228).
+const PLAY_THEIRS: f64 = 1.35;
 /// The rounds of both sides' turns that these games may last, and the least
 /// time for each search of a round after the first.
 const PLAY_ROUNDS: usize = 2;
