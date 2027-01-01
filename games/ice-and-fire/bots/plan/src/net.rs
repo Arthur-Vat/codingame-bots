@@ -53,7 +53,7 @@ const WIDE: usize = 96;
 /// (E223).
 const VIEWS: [usize; 2] = [2, 1];
 /// The boards that each makes of its own.
-const BOARDS: [usize; 2] = [0, 0];
+const BOARDS: [usize; 2] = [0, 16];
 /// The bitboard that shows a side what each shows the other.
 #[rustfmt::skip]
 const EXCHANGED: [usize; PLANES] = [
