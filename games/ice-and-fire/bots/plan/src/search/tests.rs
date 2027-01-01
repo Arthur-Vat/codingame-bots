@@ -270,7 +270,7 @@ fn a_short_game_takes_the_better_answer_found_in_another() {
     };
     let mut changed = 0;
     let mut answered = 0;
-    for root in positions(3, &[10, 16, 22]) {
+    for root in (0..40).flat_map(|seed| positions(seed, &[10, 16, 22])) {
         let found = [10, 400].map(|tries| {
             let mut start = Start::default();
             think_in(&root, limit(tries), &mut start, None);
@@ -301,7 +301,10 @@ fn a_short_game_takes_the_better_answer_found_in_another() {
         assert!(again <= score);
         answered += u32::from(again < score);
     }
-    assert!(changed > 0 && answered > 0);
+    assert!(
+        changed > 0 && answered > 0,
+        "{changed} changed, {answered} answered"
+    );
 }
 
 /// A plan mended against the answer of the opponent's search is better than it was
