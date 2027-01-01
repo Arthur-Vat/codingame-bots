@@ -81,3 +81,30 @@ fn a_passing_reply_is_the_pass_and_the_expected_is_the_worst_modeled() {
     }
     assert!(judged > 0, "some position was judged");
 }
+
+/// The threat printed is the one that the hand-made evaluation as a whole still
+/// counts half a win for, as the bot's score did up to v056.
+#[test]
+fn a_threat_is_where_the_whole_evaluation_counts_half_a_win() {
+    use ice_and_fire_tactics::eval::WIN;
+    let mut counted = [0; 2];
+    for seed in 0..8 {
+        let map = generate(seed, RefereeLeague::Bronze);
+        let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
+        let mut rng = Rng::new(seed);
+        let mut commands = Vec::new();
+        for _ in 0..120 {
+            ice_and_fire_policy::greedy_turn(&state, &mut commands);
+            commands.retain(|_| rng.below(4) > 0);
+            state.play_turn(&commands);
+            if state.outcome().is_some() {
+                assert!(!threatened(&state));
+                break;
+            }
+            let half = crate::eval::whole::eval(&state, state.to_act()) <= -WIN / 4;
+            assert_eq!(threatened(&state), half);
+            counted[usize::from(half)] += 1;
+        }
+    }
+    assert!(counted[0] > 100 && counted[1] > 5, "{counted:?}");
+}

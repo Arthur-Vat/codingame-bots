@@ -66,8 +66,9 @@
 #           from, then flags of `ice-and-fire-trainer fit`: --units, --steps,
 #           --batch, --rate, --last-rate, --mean, --decay, --seed, --both,
 #           --squared, --no-cuts, --land, --thin, --threats RUN[,RUN...], --init NET
-#           and --teach NET[,NET...], alone or with
-#           --beside, --leaves and --apart, where NET is RUN/SHARD, a network of an
+#           and --teach NET[,NET...], alone or with --beside, --leaves and --apart;
+#           --parts N --at K reads one part in N of each run, from the Kth.
+#           NET is RUN/SHARD, a network of an
 #           earlier `fit`, read from its branch claude/study/RUN, which exists
 #           once all of that run's shards have ended. Writes the
 #           network too, STUDY-SHARD.net. Needs GH_TOKEN (permission actions:
@@ -302,6 +303,7 @@ fit_line() {
     esac
     FIT_FLAGS+=("$flag" "$value")
   done
+  ((FIT_AT <= FIT_PARTS)) || die "$at: --at must be at most --parts"
   [[ -n $FIT_TEACH || $seen != *" --beside "* ]] || die "$at: --beside needs --teach"
   [[ -n $FIT_TEACH || $seen != *" --leaves "* ]] || die "$at: --leaves needs --teach"
   [[ $seen == *" --leaves "* || $seen != *" --apart "* ]] || die "$at: --apart needs --leaves"

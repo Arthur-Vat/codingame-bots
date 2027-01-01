@@ -1447,7 +1447,8 @@ impl Search {
         let hard = full
             .hard
             .map(|hard| hard.checked_sub(margin).unwrap_or(hard));
-        // The searches left in this round, which share the time left evenly.
+        // The searches left in this round, which share the time left: the opponent's
+        // get `PLAY_THEIRS` times ours.
         let mut left = 2 * candidates.len() as u32;
         let short =
             |hard: Instant, least: f64, left: u32| time_to(hard, clock()) < scaled(least) * left;

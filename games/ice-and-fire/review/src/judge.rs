@@ -63,9 +63,9 @@ pub struct Request {
 pub const GAP_THRESHOLD: i64 = 20;
 
 /// Scores at or beyond this, in absolute value, are forced results: a won or
-/// lost game is `WIN`, and a plan that lets the opponent take our HQ next
-/// turn is penalised `WIN / 2`, so a quarter of `WIN` separates them from
-/// every board evaluation.
+/// lost game is `WIN`, and up to v056 a plan that lets the opponent take our
+/// HQ next turn is penalised `WIN / 2` (no more since E228), so a quarter of
+/// `WIN` separates them from every board evaluation.
 pub const DECIDED_BOUND: i64 = WIN / 4;
 
 /// The commands of an answer line, without `WAIT`.

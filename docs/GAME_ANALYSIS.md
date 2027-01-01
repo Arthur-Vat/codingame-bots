@@ -195,7 +195,7 @@ At each ply of a top player, the position as our bot reads it goes to the judge:
 
 - The bank block carries the move played (a `played` line). The plan bot's `judge` mode chooses its own plan and scores the given one as the search scores a candidate: accepted commands applied, the opponent's replies searched, the worst evaluation taken. The opening is treated as over.
 - Output folder: `judgements.csv` (a row a ply), `summary.csv` (agreement: same move, same first command or different; score gap by player and phase), `largest-gaps.md` (the 20 plies with the largest gap, with boards), `README.md`. The largest gaps point at moves our evaluation underrates.
-- A position is decided when either score is a forced result (Ice and Fire: a quarter of `WIN`, which separates a lethal plan and the `WIN / 2` HQ penalty from board evaluations). Decided plies are counted apart and left out of the gap statistics. On a lethal position the played plan is scored by its end state; those plies are left out anyway.
+- A position is decided when either score is a forced result (Ice and Fire: a quarter of `WIN`, which separates a lethal plan and the `WIN / 2` HQ penalty, which the evaluation counted up to v056, from board evaluations). Decided plies are counted apart and left out of the gap statistics. On a lethal position the played plan is scored by its end state; those plies are left out anyway.
 - `--bank FILE` (instead of `--judge BIN --out DIR`) only writes the blocks, `--limit` still applying, and runs no bot: real plies for other analysis modes of the plan bot (such as `types`).
 
 ### Decisive moments (`codingame-moments`)

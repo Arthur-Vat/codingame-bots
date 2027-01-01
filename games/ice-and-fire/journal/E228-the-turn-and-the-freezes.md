@@ -22,7 +22,7 @@ cg_rank: not reported
 - **The price of a threat on our HQ, found by a question of the owner's:** since v001 a position where the opponent could take our HQ if we passed lost 500,000 points. Such positions are won in 33 to 38% of the games. Without that price: **+73.2 [+66.3, +80.2]** over v056 (run 53026891475).
 - **The owner's question,** 2026-12-31: "Could you try to optimize search time again to get closer to the limit? Reason about elo gain".
 - **A longer turn for every game would lose Elo.** Time brings 87 Elo a doubling, so 58 ms for 54 brings some +8; but it loses more games to freezes, and each 1% of games lost to time costs some 10 Elo to a bot that wins 83% of them.
-- **A turn that follows the freezes gains,** by the model below: some +4 in a calm hour, +8 in an average one, +20 in a bad one. Estimates, not measured: the arena's machines hardly freeze.
+- **A turn that follows the freezes gains,** by the model below, at 56 ms: some +4 in a calm hour, +10 in an average one, +25 in a bad one. Estimates, not measured: the arena's machines hardly freeze.
 - **In the arena, level with v056:** +2.0 [-2.7, +6.7] over 8,000 pairs at 57 ms (run 53009435463). It answered late in 76 of 16,000 games, v056 in 20.
 - **Networks that also learn threatened positions,** from the new bot's games: +78 ± 5 over v056 in two runs of 4,000 pairs, for +69.0 [+62.0, +76.1] with v056's (runs 53051431663 and 53058641148).
 - **56 ms for 57** since then: worth the same in the model, and further from the cut.
@@ -401,7 +401,7 @@ Half of what the second round brought. The mean of four is no better than the be
 | The third round's networks (commit e2da8ae5) | 4,000 pairs over v056 (run 53080283476) | +80.2 [+72.8, +87.6] |
 | The same, over the second round's (commit 1f89af4f) | 1,200 pairs on the session's machine | -13.6 [-27.0, -0.3] |
 
-The second round's bot is at +78 ± 5 over v056 without the opponent's time at 135%, which a study puts at +3. So the third round is level with the second, or a little under, whatever its loss says. The two rounds' scores differ by 2.8 points in the mean, and the mean of their weights loses as much as the mean of their losses. **Settled by the study 4481,** which draws the networks as a setting: the second round's +0.9 ± 2.4 Elo over the third's, in 159,410 games. So the bot keeps the second round's, and no fourth round is played: what the loss still gains is too little to show in games.
+The second round's bot is at +78 ± 5 over v056 without the opponent's time at 135%, which a study puts at +3. So the third round is level with the second, or a little under, whatever its loss says. The two rounds' scores differ by 2.8 points in the mean, and the mean of their weights loses as much as the mean of their losses. **Settled by the study 4481,** which draws the networks as a setting: the second round's +0.9 ± 2.4 Elo over the third's, in 159,410 games. So the bot keeps the second round's, and no fourth round is played: what the loss still gains is too little to show in games. The third round's list of trainings and its bot stay on the branches `claude/ice-and-fire-e228-train` (0e67d9f2) and `-nets3` (040897b2).
 
 ## The HQ taken by a step, then a chain
 

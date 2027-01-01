@@ -370,9 +370,16 @@ fn a_turn_is_shorter_once_the_machine_froze() {
         assert!(!passed(start + far));
     }
     // One that ends after it stops the turn, though its time has not come.
-    let start = Instant::now();
-    let seen = watch(start, Some(start + Duration::from_millis(5)));
-    assert!(!passed(start + far));
+    let (start, seen) = loop {
+        let start = Instant::now();
+        let seen = watch(start, Some(start + Duration::from_millis(5)));
+        let stopped = passed(start + far);
+        // Else this machine froze just now, and the turn rightly stops.
+        if start.elapsed() < Duration::from_millis(5) {
+            assert!(!stopped);
+            break (start, seen);
+        }
+    };
     std::thread::sleep(Duration::from_millis(7));
     assert!(passed(start + far));
     // The next turn starts afresh, and the time between two turns is no freeze.

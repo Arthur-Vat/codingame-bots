@@ -702,7 +702,7 @@ mod eval {
 
     /// E220: `whole::eval` of a game that goes on, without its two threats on the HQs,
     /// from the margins and the reaches of both sides, `seat`'s first, found by
-    /// [`crate::net::score_between`], which adds the threats itself. The networks
+    /// [`crate::net::score_between`], which adds our own chance to win itself. The networks
     /// know enough of the units that are stuck or can be killed and of the walls:
     /// what these add in `whole::eval` is left out here, at every turn (E227).
     pub(crate) fn eval_beside(
@@ -3724,7 +3724,8 @@ mod search {
             let hard = full
                 .hard
                 .map(|hard| hard.checked_sub(margin).unwrap_or(hard));
-            // The searches left in this round, which share the time left evenly.
+            // The searches left in this round, which share the time left: the opponent's
+            // get `PLAY_THEIRS` times ours.
             let mut left = 2 * candidates.len() as u32;
             let short = |hard: Instant, least: f64, left: u32| {
                 time_to(hard, clock()) < scaled(least) * left
