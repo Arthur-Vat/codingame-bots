@@ -848,7 +848,6 @@ fn a_step_has_the_fields_of_the_format() {
             "gold": [11, 20],
             "income": [1, 2],
             "military": [21, 20],
-            "chance": null,
         }])
     );
 }
@@ -873,11 +872,11 @@ fn the_chance_is_red_s_from_the_start_to_the_result() {
         let ahead = if winner == 0 { before } else { 1.0 - before };
         assert!(ahead > 0.9, "seed {seed}: {ahead}");
         for frame in &frames {
-            // In thousandths, and the last step's is the frame's.
+            // In thousandths, and one a turn: its actions have none.
             let thousandths = chance_of(frame) * 1000.0;
             assert!((thousandths - thousandths.round()).abs() < 1e-9);
-            if let Some(step) = frame["steps"].as_array().unwrap().last() {
-                assert_eq!(step["chance"], frame["chance"], "seed {seed}");
+            for step in frame["steps"].as_array().unwrap() {
+                assert!(step.get("chance").is_none(), "seed {seed}");
             }
         }
     }
@@ -892,9 +891,6 @@ fn nobody_is_told_the_chances_while_playing() {
     assert!(over.len() > 1);
     for frame in &mut over {
         assert!(frame["chance"].take().is_f64());
-        for step in frame["steps"].as_array_mut().unwrap() {
-            assert!(step["chance"].take().is_f64());
-        }
     }
     assert_eq!(frames_of(1, &turns), over);
     let preview = IceAndFire

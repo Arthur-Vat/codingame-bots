@@ -1,6 +1,6 @@
 # The published site
 
-On GitHub Pages: its deployment, licenses, and the isolation a page needs to run bots.
+On GitHub Pages: its deployment, licenses, offline play, and the isolation a page needs to run bots.
 
 ## On GitHub Pages
 
@@ -19,6 +19,16 @@ The "Licenses" link at the foot of the home page opens `THIRD-PARTY-NOTICES.txt`
 - wasi-libc's license files are not in the toolchain: they are kept in `web/scripts/licenses/wasi-libc/`, from a named commit.
 - `npm run notices` (in `web/`, after `npm run build`, with Rust installed) writes both into `dist/`. It fails on a package or crate without a license file, or a missing toolchain notice or license text.
 - `npm run build` alone needs no Rust, so with the local server the link is a 404 unless `npm run notices` was run too.
+
+## Offline play
+
+After one visit the site opens and plays without a network, in the browser and as an app on the home screen: both games, every bot, the saved games and their replays. Only the arena games and the licenses need the network.
+
+- **The copy.** `npm run build` writes `offline.json`, the site's files with the start of their SHA-256 (`web/scripts/offline-list.ts`). Two seconds after it has started, the page downloads them into the browser's cache `studio-offline` (`web/src/offline.ts`): some 30 MB kept, 12 MB to download. A file is kept under its path and hash, so a later version downloads only what changed.
+- **When it is used.** The network comes first, so a page online is never an old one; only the files of `assets/`, whose names hold their hash, come from the copy at once. The service worker (`web/public/coi-sw.js`) answers from the copy when the network fails, or has said nothing for 3 seconds; then for 30 seconds it asks the copy first.
+- **Always a whole version.** The new list takes the old one's place once all its files are there and have the right hash. Until then, and if a download fails, the old copy answers. The version before stays too, for a page still open on it.
+- **What the page says.** At the foot of the home page: "Saving the games for offline play…" the first time, then "Ready to play offline". Nothing where there is no copy (no service worker, no room).
+- **Its tests** (`web/e2e/offline.spec.ts`) serve the site themselves and stop the server, so that the service worker has no network either.
 
 ## Isolation
 
