@@ -426,9 +426,9 @@ pub(crate) fn eval_beside(
         .map(|i| {
             let share = match i {
                 0 => crate::knob!("t_gold"),
-                1 => crate::knob!("t_income"),
-                2 => crate::knob!("t_cells"),
-                _ => crate::knob!("t_cost"),
+                1 => (crate::knob!("t_income") + -16 * crate::knob!("form") / 100),
+                2 => (crate::knob!("t_cells") + 35 * crate::knob!("form") / 100),
+                _ => (crate::knob!("t_cost") + 15 * crate::knob!("form") / 100),
             };
             scaled(parts[0][i] - parts[1][i], w[i]) * share / 100
         })
@@ -443,9 +443,11 @@ pub(crate) fn eval_beside(
         + scaled(
             strong_units_of(counts[0]) - strong_units_of(counts[1]),
             w[9],
-        ) * crate::knob!("t_strong")
+        ) * (crate::knob!("t_strong") + 25 * crate::knob!("form") / 100)
             / 100
         + scaled(threat_points(ours, theirs), w[11]) * crate::knob!("t_taken") / 100
-        + scaled(goal(state, seat), w[14]) * crate::knob!("t_goal") / 100
+        + scaled(goal(state, seat), w[14])
+            * (crate::knob!("t_goal") + 65 * crate::knob!("form") / 100)
+            / 100
         + l3_front(state, seat) * crate::knob!("t_front") / 100
 }
