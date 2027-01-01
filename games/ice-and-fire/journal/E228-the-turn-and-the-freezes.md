@@ -4,8 +4,8 @@ date: 2026-12-31
 pull_request: none
 parent: ice-and-fire-v056
 hypothesis: "A threat on the HQ of the side to act is not half a loss, as the bot scored it since v001, but worth what the networks say; and a turn as long as the machine's freezes allow loses fewer games to time on CodinGame than 54 ms always."
-short: "A threat on the HQ of the side to act no longer counted as half a loss, and turns of 56 ms until the machine freezes, beat `ice-and-fire-v056`"
-change: "The 500,000 points that a threat on the HQ of the side to act took from the score are gone. An answer leaves at 56 ms while no freeze was seen in the game, 50 after one, 46 after more, for 54 always; a freeze that ends past 30 ms of a turn makes it answer at once."
+short: "A threat on the HQ of the side to act no longer counted as half a loss, networks that learnt such positions, the hand-made formula weighed again and turns of 56 ms until the machine freezes, over `ice-and-fire-v056`"
+change: "The 500,000 points that a threat on the HQ of the side to act took from the score are gone. An answer leaves at 56 ms while no freeze was seen in the game, 50 after one, 46 after more, for 54 always; a freeze that ends past 30 ms of a turn makes it answer at once. New networks also learn the threatened positions, from this bot's own games. The opponent's searches in the short games get 1.35 times ours; the formula's terms have new weights, and less of its pressure term after turn 8; a reply starts with 12 cuts offered, for 8."
 release: none
 sprt: not run
 elo: none
@@ -25,6 +25,8 @@ cg_rank: not reported
 - **In the arena, level with v056:** +2.0 [-2.7, +6.7] over 8,000 pairs at 57 ms (run 53009435463). It answered late in 76 of 16,000 games, v056 in 20.
 - **Networks that also learn threatened positions,** from the new bot's games: +78 ± 5 over v056 in two runs of 4,000 pairs, for +69.0 [+62.0, +76.1] with v056's (runs 53051431663 and 53058641148).
 - **56 ms for 57** since then: worth the same in the model, and further from the cut.
+- **A third round of networks gains nothing in games,** though its loss is lower: -0.9 ± 2.4 Elo in 159,410 games. The bot keeps the second's.
+- **Settings found by studies of 130,000 to 160,000 games:** the formula's terms half way to their best values (+5.2 ± 3.2), its pressure term at 60% after turn 8 (+3.3 ± 2.4), 12 cuts at the start of a reply (+3.3 ± 3.0), more of the opponent's time in the short games (+3.2 ± 1.7). Each is small, and the best of many: their sum is likely less.
 
 ## The goal
 
