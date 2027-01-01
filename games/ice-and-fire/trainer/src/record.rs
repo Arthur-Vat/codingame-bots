@@ -142,23 +142,25 @@ impl Record {
         ];
         let short = |value: i64| value.clamp(-30_000, 30_000) as i16;
         let flag = |on: bool, bit: u8| if on { bit } else { 0 };
+        let laid = |bits: Bits| {
+            let words = bits.words();
+            to_bytes(if me == 1 { turned(words) } else { words })
+        };
         Record {
-            boards: boards.map(|bits| {
-                let words = bits.words();
-                to_bytes(if me == 1 { turned(words) } else { words })
-            }),
+            boards: boards.map(laid),
             numbers: [
                 state.gold(me),
                 state.gold(you),
                 state.income(me),
                 state.income(you),
-                known.margins[0],
+                // It has its income of the turn in its gold already (E229).
+                known.margins[0].saturating_sub(state.income(me)),
                 known.margins[1],
                 known.cuts[0],
                 known.cuts[1],
             ]
             .map(short),
-            cheap: [[0; BOARD]; 2],
+            cheap: known.cheap.map(laid),
             score: short(score),
             start,
             turn: state.game_turn() as u8,

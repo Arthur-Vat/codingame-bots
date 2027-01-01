@@ -89,7 +89,7 @@ pub fn planes(record: &Record) -> [Board; PLANES] {
         // What can be taken next turn.
         and(ry, ax), and(rx, ay), and(rx, free), and(ry, free),
         and(ry, sx), and(rx, sy), and(ry, x1), and(rx, y1),
-        and(ry, tx), and(rx, ty), and(ry, mx), and(rx, my),
+        and(ry, tx), and(rx, ty), EMPTY, EMPTY,
         // What the towers guard, and at the front.
         gx, gy, and(gx, ny[0]), and(gy, nx[0]),
         // The fronts and the free cells next to them.
@@ -100,7 +100,7 @@ pub fn planes(record: &Record) -> [Board; PLANES] {
         less(ax, jx[1]), less(and(ax, jx[1]), jx[2]), and(ax, jx[3]),
         less(ay, jy[1]), less(and(ay, jy[1]), jy[2]), and(ay, jy[3]),
         // The units with nothing to take next to them, and side by side.
-        less(x1, wx), less(y1, wy), and(x1, ux), and(y1, uy), less(sx, wx), less(sy, wy),
+        less(x1, wx), less(y1, wy), and(x1, ux), and(y1, uy), EMPTY, EMPTY,
         // What is cheap to take (E229).
         and(qy, ax), and(qx, ay), and(qx, free), and(qy, free),
         and(qy, and(units, ax)), and(qx, and(units, ay)), and(qy, tx), and(qx, ty),
