@@ -141,7 +141,8 @@ impl Record {
                 state.gold(you),
                 state.income(me),
                 state.income(you),
-                known.margins[0],
+                // It has its income of the turn in its gold already (E229).
+                known.margins[0].saturating_sub(state.income(me)),
                 known.margins[1],
                 known.cuts[0],
                 known.cuts[1],

@@ -27,7 +27,7 @@ use std::cell::RefCell;
 
 use cg_pack::{in_alphabet, BASE};
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
-use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
+use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, margin_and_reach_for, WIN};
 
 use cells::{Cells, Change, Digits, Rows};
 
@@ -515,7 +515,8 @@ fn first_globals(state: &State, margins: [i64; 2]) -> [i64; GLOBALS] {
         i64::from(state.game_turn().min(30)),
         x as i64,
         1,
-        margins[0].clamp(-200, 100),
+        // The side to act has its income in its gold already (E229).
+        margins[0].saturating_sub(state.income(x)).clamp(-200, 100),
         margins[1].clamp(-200, 100),
         NO_CUTS,
         NO_CUTS,
@@ -684,11 +685,13 @@ fn takes_hq_now(state: &State, margin: i64) -> bool {
 
 /// The margins and the reaches that the networks read, of the side to act and
 /// of the other ([`margin_and_reach`], with the movers of
-/// [`MARGIN_MOVER_LEVEL`]).
+/// [`MARGIN_MOVER_LEVEL`]). The side to act has its income of the turn in its gold
+/// already: what it can take is for its gold alone (E229).
 fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
     let me = state.to_act();
-    let [(ours, rx), (theirs, ry)] = [me, 1 - me]
-        .map(|side| margin_and_reach(state, side, movers_from(state, side, MARGIN_MOVER_LEVEL)));
+    let [mine, other] = [me, 1 - me].map(|side| movers_from(state, side, MARGIN_MOVER_LEVEL));
+    let (ours, rx) = margin_and_reach_for(state, me, mine, state.gold(me));
+    let (theirs, ry) = margin_and_reach(state, 1 - me, other);
     ([ours, theirs], [rx, ry])
 }
 
