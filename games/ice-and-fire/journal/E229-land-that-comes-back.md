@@ -211,6 +211,16 @@ Each network trained as `alone`'s, 40,000 steps, seven old bitboards left out fr
 
 *In the bot* (branch `claude/ice-and-fire-e229-kinds`): all 83 boards fit in the 16 digits of a cell's kind, the mine spots and the shape being read once a game. With its rows made, it searches as fast as before (59 to 61 tries a ms, both). Packed in steps of 0.002 and 0.0022 in place of 0.001 and 0.0015, the networks with both kinds of inputs take some 28,000 characters, as many as `alone`'s, for about one more point of rounding.
 
+**With every input and none left out**, old or new (83 bitboards, the map's shape too):
+
+| Inputs | Large | Small | Runs |
+|---|---:|---:|---|
+| The gold alone (for comparison) | 0.4435 | 0.4504 | |
+| Half the gold and the neighbours, every old board kept | 0.4415 | 0.4476 | 53152285476, 53153065084 |
+| The same with the map's shape | **0.4408** | **0.4466** | 53157344484, 53159029077 |
+
+The large one's entropy is 0.4411, its calibration error 0.35% and 91% of its gradient was noise at the end; the small one's 0.4448, 0.39% and 66%. Packed in steps of 0.0022 and 0.0025 (4.2 and 6.5 points off) they make a bot of 99,558 characters (branch `claude/ice-and-fire-e229-stack-all`, 6030245e7), which makes 32.0 tries a millisecond where the bot with the gold alone makes 34.2: more cells are of another kind from one position to the next.
+
 ## Why half the gold lost in games (study 4486)
 
 Run 53144274044 (branch `claude/ice-and-fire-e229-nets`, commit cef126557, seed 4486): 119,569 games, equal time, between five sets of networks and three corrections in one bot. Elo over the networks of `alonec` and its correction:
