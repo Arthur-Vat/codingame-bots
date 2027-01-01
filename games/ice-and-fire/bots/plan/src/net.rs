@@ -780,6 +780,22 @@ const BESIDE: f32 = 2.0;
 /// games (E226).
 const CORRECTS: [f32; 3] = [0.67, 0.4, 0.6];
 
+/// The score for `seat` of `state`, which is not over, by the networks alone, without the
+/// formula ([`HAND`]): with it the search finds better plans, but without it finished ones are
+/// judged better (E229).
+pub fn alone(state: &State, seat: usize) -> i64 {
+    let (margins, reaches) = margins_and_reaches(state);
+    let mut value = points(state, (margins, reaches), |_, _| false).0;
+    if takes_hq_now(state, margins[0]) {
+        value += WIN_NOW;
+    }
+    if state.to_act() == seat {
+        value
+    } else {
+        -value
+    }
+}
+
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
     score_between(state, seat, i64::MIN, i64::MAX).0

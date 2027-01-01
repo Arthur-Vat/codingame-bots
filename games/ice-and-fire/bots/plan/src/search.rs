@@ -74,6 +74,12 @@ const PLAY_SHARE: f64 = 0.32;
 /// What the win chances ([`likely`]) weigh in a plan's value: that of the score its climbs
 /// gave it, then those of the scores of the opponent's search and of ours.
 const PLAY_WEIGHTS: [f64; 3] = [0.75, 0.7, 0.3];
+/// E229: the weight, beside them, of what the networks alone ([`net::alone`]) say of the
+/// plan before any reply.
+const PLAY_ALONE: f64 = 0.5;
+/// E229: the plan that they like best takes the last place among those compared, if it is at
+/// most this many points behind the best.
+const ALONE_BEHIND: i64 = 40;
 /// E226: a plan whose win chance is this far below the best's once the opponent
 /// has answered is played no further.
 const PLAY_BEHIND: f64 = 0.06;
@@ -981,9 +987,7 @@ impl Search {
         // The opponent's own plan (E019): a climb from its seat, with moves,
         // trainings and cuts, scored by the evaluation from its side.
         let mut theirs = Search::new(opponent, true, self.reply_limit());
-        let mut after = next.clone();
-        let mut kept = known.unwrap_or_default().to_vec();
-        kept.retain(|&command| after.apply(command));
+        let (after, mut kept) = without(next, known.unwrap_or_default(), usize::MAX);
         // E207: more climbs of the opponent's, each barred from the first
         // actions of the ones before, for replies of other kinds.
         let mut banned = Vec::new();
@@ -1098,13 +1102,7 @@ impl Search {
                 if plan.tried.0 != hash {
                     plan.tried = (hash, 0);
                 }
-                let mut after = turn.clone();
-                let mut kept = Vec::new();
-                for (index, &command) in commands.iter().enumerate() {
-                    if index != plan.tried.1 && after.apply(command) {
-                        kept.push(command);
-                    }
-                }
+                let (after, kept) = without(&turn, commands, plan.tried.1);
                 let gone = commands.get(plan.tried.1).copied();
                 plan.tried.1 += 1;
                 if let Some(gone) = gone.filter(|_| after.outcome().is_none()) {
@@ -1145,19 +1143,11 @@ impl Search {
         if turn.outcome().is_some() {
             return false;
         }
-        let now = clock();
         let share = match (full.soft, full.hard) {
             (Some(soft), Some(hard)) => Some((hard - soft).div_f64(1.0 - SOFT_SHARE).mul_f64(0.05)),
             _ => None,
         };
-        let limit = Limit {
-            soft: share.map(|share| now + share.mul_f64(0.6)),
-            hard: share.map(|share| now + share),
-            max_evals: match share {
-                Some(_) => u64::MAX,
-                None => (full.max_evals * PLAY_TRIES_PCT / 100).max(1),
-            },
-        };
+        let limit = part(share, full);
         let mut start = Start::default();
         if let Some(reply) = plan.worst() {
             start.commands.clone_from(&reply.commands);
@@ -1201,14 +1191,7 @@ impl Search {
         let at = place.1;
         let &gone = old.get(at)?;
         place.1 += 1;
-        let mut after = root.clone();
-        let mut commands = Vec::new();
-        for (i, &command) in old.iter().enumerate() {
-            // A command that needed the one taken out goes with it.
-            if i != at && after.apply(command) {
-                commands.push(command);
-            }
-        }
+        let (after, commands) = without(root, old, at);
         if after.outcome().is_some() {
             return None;
         }
@@ -1349,10 +1332,9 @@ impl Search {
         }
         let mut best = (i64::MIN, Vec::new());
         let others = found.iter().map(|(_, start)| start.commands.clone());
-        for mut commands in std::iter::once(answer).chain(others) {
+        for commands in std::iter::once(answer).chain(others) {
             clock();
-            let mut end = state.clone();
-            commands.retain(|&command| end.apply(command));
+            let (end, commands) = without(state, &commands, usize::MAX);
             let score = search.rate(&end, &memory, best.0, None);
             if score > best.0 {
                 best = (score, commands);
@@ -1411,9 +1393,8 @@ impl Search {
         search.salt = salt();
         let mut top = i64::MIN;
         let others = found.iter().map(|(_, start)| start.commands.clone());
-        for mut commands in std::iter::once(std::mem::take(&mut start.commands)).chain(others) {
-            let mut end = state.clone();
-            commands.retain(|&command| end.apply(command));
+        for commands in std::iter::once(std::mem::take(&mut start.commands)).chain(others) {
+            let (end, commands) = without(state, &commands, usize::MAX);
             let score = search.rate(&end, &start.memory, top, None);
             if score > top {
                 (top, start.commands) = (score, commands);
@@ -1442,7 +1423,16 @@ impl Search {
         if scores[today].is_none_or(|score| score >= WIN / 4) {
             return None;
         }
-        let candidates = compared(plans, scores, today);
+        let mut candidates = compared(plans, scores, today);
+        if candidates.len() == PLAYED {
+            let least = scores[today].unwrap_or(0) - ALONE_BEHIND;
+            let liked = (0..plans.len())
+                .filter(|&index| plans[index].own.is_some() && scores[index] >= Some(least))
+                .max_by_key(|&index| net::alone(&after_turn(&plans[index].end), self.me));
+            if let Some(liked) = liked.filter(|liked| !candidates.contains(liked)) {
+                candidates[PLAYED - 1] = liked;
+            }
+        }
         let margin = scaled(PLAY_MARGIN_US);
         let hard = full
             .hard
@@ -1468,16 +1458,8 @@ impl Search {
         // part in `parts` of the time left.
         let search =
             |state: &State, known: Option<&Reply>, found: &mut Vec<(State, Start)>, parts: f64| {
-                let now = clock();
-                let share = hard.map(|hard| time_to(hard, now).div_f64(parts));
-                let limit = Limit {
-                    soft: share.map(|share| now + share.mul_f64(0.6)),
-                    hard: share.map(|share| now + share),
-                    max_evals: match share {
-                        Some(_) => u64::MAX,
-                        None => (full.max_evals * PLAY_TRIES_PCT / 100).max(1),
-                    },
-                };
+                let share = hard.map(|hard| time_to(hard, clock()).div_f64(parts));
+                let limit = part(share, full);
                 let near = found.iter().min_by_key(|(from, _)| apart(from, state));
                 let mut start: Start = near.map(|(_, start)| start.clone()).unwrap_or_default();
                 if let Some(reply) = known {
@@ -1629,9 +1611,11 @@ impl Search {
         }
         let mut best = (f64::MIN, today);
         for (index, _, said) in games {
+            let own = net::alone(&after_turn(&plans[index].end), self.me);
             let value = (said.into_iter().zip(PLAY_WEIGHTS))
                 .map(|(score, weight)| weight * likely(score))
-                .sum();
+                .sum::<f64>()
+                + PLAY_ALONE * likely(own);
             if value > best.0 {
                 best = (value, index);
             }
@@ -1643,6 +1627,32 @@ impl Search {
 /// `micros` microseconds at CodinGame's time scale.
 fn scaled(micros: f64) -> Duration {
     Duration::from_secs_f64(micros / 1e6 * cg_core::time::time_scale().min(100.0))
+}
+
+/// `commands` from `state` without the one at `at`, nor those that needed it: where they lead,
+/// and those kept.
+fn without(state: &State, commands: &[Command], at: usize) -> (State, Vec<Command>) {
+    let mut after = state.clone();
+    let mut kept = Vec::new();
+    for (index, &command) in commands.iter().enumerate() {
+        if index != at && after.apply(command) {
+            kept.push(command);
+        }
+    }
+    (after, kept)
+}
+
+/// The limit of a search inside the turn's, `full`, which has this `share` of the time.
+fn part(share: Option<Duration>, full: Limit) -> Limit {
+    let now = clock();
+    Limit {
+        soft: share.map(|share| now + share.mul_f64(0.6)),
+        hard: share.map(|share| now + share),
+        max_evals: match share {
+            Some(_) => u64::MAX,
+            None => (full.max_evals * PLAY_TRIES_PCT / 100).max(1),
+        },
+    }
 }
 
 /// The win chance that a score of the short games ([`Search::play_on`]) stands
@@ -1782,9 +1792,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         } else if mending {
             mend
         } else if plans.is_empty() && !start.commands.is_empty() {
-            let mut after = state.clone();
-            let mut kept = std::mem::take(&mut start.commands);
-            kept.retain(|&command| after.apply(command));
+            let (after, kept) = without(state, &start.commands, usize::MAX);
+            start.commands.clear();
             Some(search.onward(&after, kept, &memory, &[]))
         } else if !exhausted {
             Some(search.climb(state, &memory, &banned, true))
@@ -1933,12 +1942,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     thought.score = best.map(|(score, _)| score);
     if let Some((_, index)) = best {
         // Each command is checked once more, in order, on a scratch copy.
-        let mut scratch = state.clone();
-        for &command in &plans[index].commands {
-            if scratch.apply(command) {
-                thought.commands.push(command);
-            }
-        }
+        thought.commands = without(state, &plans[index].commands, usize::MAX).1;
     }
     start.commands.clone_from(&thought.commands);
     start.memory = memory;
