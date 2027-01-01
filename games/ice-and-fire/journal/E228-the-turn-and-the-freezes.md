@@ -382,7 +382,14 @@ Better than from nothing, and good beside the new networks too, which they never
 
 With the games between them, the last is +1 ± 7 over the bot's and the other +2 ± 7: **no gain to see,** whatever their loss says. The second round's networks bring +9 ± 9 over v056's, for the +14 of the first look.
 
-**A third round** is asked: games by this bot with the opponent's time at 135% (`playouts`, seed 236), then networks that learn threatened positions from both runs of the bot without the old price.
+**A third round:** games by this bot with the opponent's time at 135% (run 53062664103, seed 236), then four large networks and two small ones, each on a quarter of six runs of games, going on from the second round's (study 53070237624). The bot's are the mean of the four and the mean of the two. On games that none of them learned from, the loss of the two together, over the second round's:
+
+| Positions | Games with the old price | Games with a price of 60 points |
+|---|---|---|
+| Not threatened | **-0.0010 ± 0.0002** | **-0.0012 ± 0.0002** |
+| Threatened | -0.0013 ± 0.0015 | **-0.0020 ± 0.0010** |
+
+Half of what the second round brought. The mean of four is no better than the best of them alone. Own entropy 0.44, calibration error 0.3 to 0.4% (large) and 0.3 to 0.5% (small), winners right 78%; at the last step, 90% of a large one's gradient is noise, so more steps at that rate would teach it little. In the bot: 96,963 characters. *Running:* its screening over v056 (run 53080283476).
 
 ## The HQ taken by a step, then a chain
 
@@ -401,4 +408,29 @@ So 20 such wins were missed, and two of these games were lost: a few Elo at most
 | Whole (87307ce1): also the chains that cut a tower off first, which that test does not see | **-16.8 [-29.0, -4.7]** | 1.8%, 15% |
 
 - The whole version takes every such win (43 of 43 in 143 games), and is slower where the game is decided; by what time is worth, that costs it 2 or 3 Elo on average, not 17. What else separates the two is not known, and chance may be a good part of it, so **neither number stands alone.**
-- *Running:* the same in three settings of the study 4480 (commit 71bbc4d9): in our turns, in the replies, and for the plans that leave our HQ so.
+
+**Settled by the study 4480:** 132,839 games where each side draws its settings (run 53070318441), the step then the chain in our turns, in the replies, and for the plans that leave our HQ so. In Elo:
+
+| Setting | Elo |
+|---|---|
+| In our turns, where the quick test says so | -1.0 ± 3.2 |
+| In our turns, always | +0.3 ± 3.2 |
+| In the replies | +1.1 ± 2.6 |
+| Half a win off the plans that leave our HQ so | +0.4 ± 2.6 |
+
+**Nothing to gain, nothing lost:** both matches above were chance, and the search finds these wins itself often enough. Left out.
+
+## The formula's terms moved together
+
+In the studies 4477 and 4478 no term of the formula gained enough to be told from chance, but most curves had their best a little off the bot's value. The study 4480 moves them together, half of the way and the whole way to these bests: income -16%, cells +35%, cost of the units +15%, strong units +25%, the opening's goal +65%.
+
+| Setting of the study 4480 | Elo |
+|---|---|
+| **Half of the way** | **+5.2 ± 3.2** |
+| The whole way | +2.7 ± 3.2 |
+| The formula's share 65% for 80% up to turn 8; 18% for 25% after | -2.3 ± 2.6; -2.2 ± 2.6 |
+| The correction at 120% | -3.0 ± 2.6 |
+| The opponent's time in the short games 180% for 135% | +0.9 ± 2.6 |
+| The large network three times the small one, for twice | -0.1 ± 2.6 |
+
+The same study on the session's machine (15,036 games) says +4.1 ± 9.6 for half of the way. It is in the second bot of the screening 53080283476.
