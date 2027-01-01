@@ -312,6 +312,19 @@ It scores the 400 positions played out better all the same: -0.0035 [-0.0055, -0
 
 Two causes are left, each with its bot in games (branch `claude/ice-and-fire-e229-split`): `arith`, the new code with `seen`'s networks, for the sums and the speed on GitHub's machines; `round`, both networks trained through the rounding, without boards of their own. Its steps are twice as coarse, and a loss over whole positions may not see what they do to two plans that differ by a few cells.
 
+The first screening of these two failed before any game (run 53191905003): `arith` was over the size limit, at 102,564 characters. Its networks are now packed in steps of 0.003 (99,864 characters, commit 4a365c6da), half as coarse as those of `round`; run 53192486332.
+
+**Meanwhile, the order within one search, offline.** A search compares positions that differ by a few cells, so what counts is their order, not the loss over whole games. `seen` played games for a minute and kept 16 of the positions that each search asked about: 5,463 searches once those with a side far ahead are left out. The reference is the mean of the two teachers, which agree with each other at 0.999; it is not the truth, and it cannot credit a network for what the teachers do not see.
+
+| Two networks, the large one counted twice | Agreement within a search [95%] | Gap, points rms |
+|---|---|---|
+| Not rounded, either small network | 0.9754 [0.9744, 0.9765] | 21.9 |
+| `seen` (steps of 0.0022 and 0.0025) | 0.9742 [0.9732, 0.9753] | 22.3 |
+| `round` (trained through steps of 0.006) | 0.9724 [0.9713, 0.9735] | 23.7 |
+| `fine` (the same, small network with boards of its own) | 0.9723 [0.9712, 0.9733] | 23.6 |
+
+Two things that the loss hid: training through the coarse steps costs a little order within a search, and the small network's own boards, which lower its loss from 0.4466 to 0.4445, bring none there. Whether this measure foretells Elo is not known: the games of `arith` and `round` are its first test.
+
 ## Ideas from recent papers
 
 The owner's question (2027-01-01): are there similar optimizations, or recent papers, with new ideas? Read in their text or abstract, and compared with what is above and in E222 to E228.
