@@ -22,12 +22,12 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
   - *The review:* one real bug. Our own land cut off from its HQ comes back for free once a training touches it, and the chains' price did not know it: v057 misses some wins, and the networks read wrong reaches. The rest is sound.
   - *Measured* (run 53117442022, over v057, 4,000 pairs each): the fix everywhere -12.7 [-19.8, -5.6].
   - *The owner, then:* "Go on with the proposed fix": the test of the replies left out now plays 60 seeds, same limits (33d11a08c).
-  - *Found:* networks trained on the right inputs, gold counted once, correction trained again (`-e229-alone`, 6fa7666d2): **+33.1 [+25.9, +40.4]** over v057; half the gold as an input: +21 despite a lower loss (`-half`). No gain: see the journal.
+  - *Found:* networks trained on the right inputs, gold counted once, correction trained again (`-e229-alone`, 6fa7666d2): **+33.1 [+25.9, +40.4]** over v057.
   - *Studies 4487 and 4488* (198,484 games): half the gold and the neighbours together **+12.1 ± 3.1**, alone +2.5 and +3.6.
   - *Screened* (53171815613): both inputs, `-stack-all`, +29.9 [+22.6, +37.2], twice as many time losses (fixed, ef1a95570); it was packed without the weights of half the gold (fixed, 26d9eeb99). All 152 tests pass on `-stack-mix`.
   - *Dropped:* training through the rounding and the finer sums (`-stack-mix`, `-split`): 13 ± 7 Elo worse in two screenings (journal).
-  - **Base: `seen`** (26d9eeb99, 29,000 characters of networks): +37.1 ± 5.2 over v057 in two screenings.
-  - *Found:* the hand-made formula is added to networks that learnt without it, so that land and units count twice (loss 0.4314 alone, 0.4465 with it). *Running (22:05 UTC):* networks trained with the formula beside them, at its usual share and at twice it (53204248381, `-formula`); the correction likewise (`-nearform`); study 4491 (53202902439, `-mix2`), the last choice without the formula; does `seen` misjudge its own games (made here)? Studio's vector instructions: #561 merged.
+  - **Base: `bare`** (c2680328, 99,971 characters): **+47.7 [+40.4, +55.1]** over v057. It is `seen` (26d9eeb99, +37.1 ± 5.2) whose networks, without the formula, also judge the finished plans (study 4491).
+  - *Found:* networks trained with the formula beside them take it back out and lose 40 Elo: dropped. The owner, 22:34 UTC: "Keep iterating until I say to stop / Keep trying various approaches, new approaches for the search for instance". *Running (23:25 UTC):* studies 4493 (53212558466, `-search`, other ways to look for plans), 4494 (`-blend`, climbs on the worst reply and the value before any), then 4492 (`-mix3`).
   - *First turns* (the owner: "is there something to improve there?"): journal.
   - *Risk* (the owner: harder positions when behind, easier when ahead; a notion of uncertainty): win chances are right for calm and sharp positions alike; 81,980 games of studies 4489 and 4490 gain nothing. Dropped.
   - *Games lost to much weaker bots* (asked by the owner): done, in the journal.
