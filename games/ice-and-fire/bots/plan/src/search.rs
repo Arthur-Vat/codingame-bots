@@ -533,8 +533,18 @@ fn lethal(state: &State) -> Option<Vec<Command>> {
         }
         (trial.outcome() == Some(Outcome::Win(me))).then_some(commands)
     };
+    // Each cell of the chain costs 10 gold at least.
+    let far = |cells: Bits, free: i64| {
+        let mut all = cells
+            .iter()
+            .map(|cell| state.map().distance(cell, HQ[1 - me]));
+        all.all(|steps| steps as i64 > state.gold(me) / 10 + free)
+    };
+    if far(state.owned(me), 0) && far(state.movable_units(), 1) {
+        return None;
+    }
     let plain = chain(state.clone(), Vec::new());
-    if plain.is_some() || !can_take_hq_now(state, me) {
+    if plain.is_some() {
         return plain;
     }
     let enter = state.enterable_by_level(me);
