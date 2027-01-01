@@ -12,7 +12,7 @@ use std::time::Instant;
 use cg_core::rng::Rng;
 
 use crate::net::{accumulate, forward, land_len, with_units, Kind, Shape, Weights, AREAS, BLOCK};
-use crate::record::{flag, Record, BYTES, GROUP, SEEN};
+use crate::record::{flag, Record, BYTES, GROUP};
 
 /// The log odds of a win, from the network's output, by game turn from 6 to
 /// 14 and after: the slope, the offset, and what blue adds and red loses.
@@ -105,22 +105,6 @@ pub fn read(
     share: f32,
     threats: Option<&str>,
 ) -> Result<Vec<Record>, String> {
-    // Scratch: SEEN names the folder of the same positions with the new inputs.
-    let seen = std::env::var("SEEN").ok();
-    read_as(paths, share, threats, |path| match (&seen, path.file_name()) {
-        (Some(folder), Some(name)) => Path::new(folder).join(name),
-        _ => path.to_path_buf(),
-    })
-}
-
-/// [`read`], each record kept taken at its place of another file, that `of` names: the
-/// same positions with what the bot knows of them found again (E229).
-pub fn read_as(
-    paths: &[impl AsRef<Path>],
-    share: f32,
-    threats: Option<&str>,
-    of: impl Fn(&Path) -> std::path::PathBuf,
-) -> Result<Vec<Record>, String> {
     let mut records = Vec::new();
     let mut rng = Rng::new(1);
     let (mut leaves, mut kept) = (0, true);
@@ -131,25 +115,14 @@ pub fn read_as(
         let (chunks, []) = bytes.as_chunks::<BYTES>() else {
             return Err(format!("{name}: not whole records of {BYTES} bytes"));
         };
-        let other = of(path.as_ref());
-        let seen = std::fs::read(&other).map_err(|err| format!("{}: {err}", other.display()))?;
-        let seen: Vec<Record> = if other == path.as_ref() {
-            chunks.iter().map(Record::read).collect()
-        } else {
-            seen.as_chunks::<SEEN>().0.iter().map(Record::read_seen).collect()
-        };
-        if seen.len() != chunks.len() {
-            return Err(format!("{}: not the positions of {name}", other.display()));
-        }
-        let pairs = chunks.iter().map(Record::read).zip(seen);
-        records.extend(pairs.filter(|(record, _)| {
+        records.extend(chunks.iter().map(Record::read).filter(|record| {
             let leaf = record.flags & flag::LEAF != 0;
             if !leaf || leaves % GROUP == 0 {
                 kept = share >= 1.0 || (rng.unit() as f32) < share;
             }
             leaves += usize::from(leaf);
             kept && (every || record.flags & flag::THREATENED == 0)
-        }).map(|(_, seen)| seen));
+        }));
     }
     Ok(records)
 }

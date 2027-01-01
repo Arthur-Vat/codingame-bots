@@ -6,9 +6,7 @@ use crate::record::{flag, Record};
 use crate::Board;
 
 /// The bitboards read.
-pub const PLANES: usize = OLD + 32;
-/// Those of the networks made before E229.
-pub const OLD: usize = 51;
+pub const PLANES: usize = 83;
 /// The numbers read besides them.
 pub const GLOBALS: usize = 11;
 
@@ -64,8 +62,7 @@ fn counts(set: Board) -> [Board; 4] {
 /// The bitboards, x being the side to act and y the other.
 #[rustfmt::skip]
 pub fn planes(record: &Record) -> [Board; PLANES] {
-    let [valid, spots, ox, oy, active, b0, b1, b2, rx, ry] = record.boards();
-    let [qx, qy] = record.cheap();
+    let [valid, spots, ox, oy, active, b0, b1, b2, rx, ry, qx, qy] = record.boards();
     let (ax, ay) = (and(ox, active), and(oy, active));
     let units = less(or(b0, b1), b2);
     let (l1, l2, l3) = (less(units, b1), less(units, b0), and(units, and(b0, b1)));

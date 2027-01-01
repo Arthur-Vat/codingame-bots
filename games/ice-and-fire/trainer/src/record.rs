@@ -1,5 +1,5 @@
 //! A position of a playout, as the generator writes it and the training
-//! keeps it in memory: 208 bytes, seen from the side to act with its HQ on
+//! keeps it in memory: 242 bytes, seen from the side to act with its HQ on
 //! cell 0.
 
 use ice_and_fire_engine::{Bits, State};
@@ -7,13 +7,11 @@ use ice_and_fire_engine::{Bits, State};
 use crate::Board;
 
 /// The bytes of a record in a file.
-pub const BYTES: usize = 206;
-/// The same with the cells that are cheap to take (E229).
-pub const SEEN: usize = BYTES + 2 * BOARD;
+pub const BYTES: usize = 242;
 /// The bytes of a board.
 const BOARD: usize = 18;
 /// The boards kept.
-const BOARDS: usize = 10;
+const BOARDS: usize = 12;
 /// The numbers kept.
 const NUMBERS: usize = 8;
 /// The leaves of a search that are kept ([`flag::LEAF`]).
@@ -39,10 +37,9 @@ pub struct Record {
     /// The map's cells and its mine spots; the cells of the side to act and
     /// of the other; the active ones, of both; the occupant's number, bit by
     /// bit (1 to 3 a unit's level, 4 a tower, 5 a mine); what the side to act
-    /// can take at its next turn, then the other.
+    /// can take at its next turn, then the other, and the same with half of
+    /// their gold.
     pub(crate) boards: [[u8; BOARD]; BOARDS],
-    /// What the side to act can take cheaply, then the other.
-    pub(crate) cheap: [[u8; BOARD]; 2],
     /// Both sides' gold, income, margin and largest loss to one cut, the side
     /// to act first.
     pub numbers: [i16; NUMBERS],
@@ -63,7 +60,7 @@ pub struct Record {
 pub struct Known {
     /// The cells each side can take at its next turn.
     pub reaches: [Bits; 2],
-    /// Those it can take cheaply.
+    /// Those it could take with half of its gold (E229).
     pub cheap: [Bits; 2],
     pub margins: [i64; 2],
     /// The most each side can lose to one cut.
@@ -97,25 +94,21 @@ impl Record {
             }
             image
         });
-        Record { boards, cheap: [[0; BOARD]; 2], ..*self }
+        Record { boards, ..*self }
     }
 
     /// The same position as the other side sees it, the map turned so that its
     /// own HQ is where the side to act has its own here. Its score, its result
     /// and what its HQ risks stay those of the side to act.
     pub fn exchanged(&self) -> Record {
-        let [valid, spots, ox, oy, active, b0, b1, b2, rx, ry] = self.boards.map(|mut board| {
+        let boards = self.boards.map(|mut board| {
             board.reverse();
             board.map(u8::reverse_bits)
         });
+        let [valid, spots, ox, oy, active, b0, b1, b2, rx, ry, qx, qy] = boards;
         let [gx, gy, ix, iy, mx, my, cx, cy] = self.numbers;
-        let [qx, qy] = self.cheap.map(|mut board| {
-            board.reverse();
-            board.map(u8::reverse_bits)
-        });
         Record {
-            cheap: [qy, qx],
-            boards: [valid, spots, oy, ox, active, b0, b1, b2, ry, rx],
+            boards: [valid, spots, oy, ox, active, b0, b1, b2, ry, rx, qy, qx],
             numbers: [gy, gx, iy, ix, my, mx, cy, cx],
             flags: self.flags ^ flag::BLUE,
             ..*self
@@ -139,15 +132,16 @@ impl Record {
             towers | mines,
             known.reaches[0],
             known.reaches[1],
+            known.cheap[0],
+            known.cheap[1],
         ];
         let short = |value: i64| value.clamp(-30_000, 30_000) as i16;
         let flag = |on: bool, bit: u8| if on { bit } else { 0 };
-        let laid = |bits: Bits| {
-            let words = bits.words();
-            to_bytes(if me == 1 { turned(words) } else { words })
-        };
         Record {
-            boards: boards.map(laid),
+            boards: boards.map(|bits| {
+                let words = bits.words();
+                to_bytes(if me == 1 { turned(words) } else { words })
+            }),
             numbers: [
                 state.gold(me),
                 state.gold(you),
@@ -160,7 +154,6 @@ impl Record {
                 known.cuts[1],
             ]
             .map(short),
-            cheap: known.cheap.map(laid),
             score: short(score),
             start,
             turn: state.game_turn() as u8,
@@ -169,31 +162,6 @@ impl Record {
                 | flag(known.threatened, flag::THREATENED),
             result: 0,
         }
-    }
-
-    /// The same position with what `known` says of it.
-    pub fn with(&self, known: &Known) -> Record {
-        let blue = self.flags & flag::BLUE != 0;
-        let mut out = *self;
-        let sets = known.reaches.into_iter().chain(known.cheap);
-        for (board, reach) in out.boards[8..].iter_mut().chain(&mut out.cheap).zip(sets) {
-            let words = reach.words();
-            *board = to_bytes(if blue { turned(words) } else { words });
-        }
-        let values = known.margins.iter().chain(&known.cuts);
-        for (number, value) in out.numbers[4..].iter_mut().zip(values) {
-            *number = (*value).clamp(-30_000, 30_000) as i16;
-        }
-        out.flags &= !(flag::WINS | flag::THREATENED);
-        out.flags |= if known.wins { flag::WINS } else { 0 };
-        out.flags |= if known.threatened { flag::THREATENED } else { 0 };
-        out
-    }
-
-    /// The boards as the map lies, not turned for blue.
-    pub fn laid(&self) -> [Board; BOARDS] {
-        let blue = self.flags & flag::BLUE != 0;
-        self.boards().map(|board| if blue { turned(board) } else { board })
     }
 
     /// The boards, in the order of the field.
@@ -217,32 +185,11 @@ impl Record {
         out.extend([self.turn, self.flags, self.result as u8, 0]);
     }
 
-    /// What can be taken cheaply, by the side to act then the other.
-    pub fn cheap(&self) -> [Board; 2] {
-        self.cheap.each_ref().map(to_board)
-    }
-
-    /// [`Record::write`], then the cells that are cheap to take.
-    pub fn write_seen(&self, out: &mut Vec<u8>) {
-        self.write(out);
-        out.extend(self.cheap.as_flattened());
-    }
-
-    /// What [`Record::write_seen`] wrote.
-    pub fn read_seen(bytes: &[u8; SEEN]) -> Record {
-        let (record, cheap) = bytes.split_first_chunk::<BYTES>().expect("longer");
-        Record {
-            cheap: std::array::from_fn(|i| std::array::from_fn(|j| cheap[i * BOARD + j])),
-            ..Record::read(record)
-        }
-    }
-
     pub fn read(bytes: &[u8; BYTES]) -> Record {
         let at = BOARDS * BOARD;
         let short = |i: usize| i16::from_le_bytes([bytes[at + 2 * i], bytes[at + 2 * i + 1]]);
         let rest = at + 2 * (NUMBERS + 1);
         Record {
-            cheap: [[0; BOARD]; 2],
             boards: std::array::from_fn(|i| std::array::from_fn(|j| bytes[i * BOARD + j])),
             numbers: std::array::from_fn(short),
             score: short(NUMBERS),

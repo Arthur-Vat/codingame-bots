@@ -17,7 +17,7 @@ use std::path::Path;
 
 use cg_core::rng::Rng;
 
-use crate::inputs::{self, GLOBALS, OLD, PLANES};
+use crate::inputs::{self, GLOBALS, PLANES};
 use crate::record::{flag, Record};
 use crate::Board;
 
@@ -254,12 +254,6 @@ impl Weights {
         };
         let (units, values) = numbers.split_first().ok_or(format!("{name}: cut short"))?;
         let units = u32::from_le_bytes(*units) as usize;
-        // A network made before E229 knows nothing of the last bitboards.
-        let more = (PLANES - OLD) * RANKS * units / 2;
-        let old = UNITS.contains(&units) && values.len() + more == Shape::of(units / 2, kind).len;
-        let (first, rest) = values.split_at(if old { OLD * RANKS * units / 2 } else { 0 });
-        let none = vec![[0; 4]; if old { more } else { 0 }];
-        let values = [first, &none, rest].concat();
         if !UNITS.contains(&units) || values.len() != Shape::of(units / 2, kind).len {
             return Err(format!("{name}: {units} units, {} weights", values.len()));
         }
@@ -271,13 +265,6 @@ impl Weights {
                 .map(|bytes| f32::from_le_bytes(*bytes))
                 .collect(),
         })
-    }
-
-    /// Forgets a bitboard.
-    pub fn without(&mut self, plane: usize) {
-        let pairs = self.units / 2;
-        let from = Shape::of(pairs, self.kind).planes + plane * RANKS * pairs;
-        self.values[from..from + RANKS * pairs].fill(0.0);
     }
 
     /// The network's output for `record`.

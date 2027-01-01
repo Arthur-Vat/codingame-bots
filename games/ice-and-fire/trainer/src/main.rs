@@ -50,10 +50,6 @@ struct Fit {
     /// Networks whose mean output is learnt, in place of scores and results.
     #[arg(long, value_delimiter = ',')]
     teach: Vec<PathBuf>,
-    /// A folder with the files of `--data` where what the bot knows of each position was
-    /// found again, which the network learns from; the teachers read those of `--data`.
-    #[arg(long)]
-    seen: Option<PathBuf>,
     /// The share of the results beside the teachers' mean; without teachers it is 3.
     #[arg(long, default_value_t = Settings::default().beside, requires = "teach")]
     beside: f32,
@@ -246,20 +242,6 @@ fn fit(args: Fit) -> Result<(), String> {
         .collect::<Result<Vec<_>, _>>()?;
     let mut aims = (!teachers.is_empty()).then(|| fit::taught(&records, &teachers, threads));
     // Once the teachers, which read them, have seen the positions.
-    if let Some(seen) = &args.seen {
-        records.clear();
-        records.shrink_to_fit();
-        let [data] = &args.data[..] else {
-            return Err("--seen needs one folder of --data".into());
-        };
-        records = fit::read_as(&files(&args.data)?, args.thin, args.threats.as_deref(), |path| {
-            seen.join(path.strip_prefix(data).unwrap_or(path))
-        })?;
-        if let Some((first, last)) = args.turns {
-            records.retain(|record| (first..=last).contains(&record.turn));
-        }
-        println!("{} positions read again", records.len());
-    }
     if args.no_cuts {
         hide_cuts(&mut records);
     }
@@ -342,17 +324,6 @@ fn judge(args: &Judge) -> Result<(), String> {
             None => Ok((name.as_str(), Weights::load(name.as_ref())?, false)),
         })
         .collect::<Result<Vec<_>, String>>()?;
-    // Scratch: LESS="51,52;53,54" judges each network again without these boards.
-    let mut nets = nets;
-    for part in std::env::var("LESS").unwrap_or_default().split(';').filter(|p| !p.is_empty()) {
-        for (name, net, hidden) in nets.clone().into_iter().filter(|n| !n.0.contains('~')) {
-            let mut net = net;
-            for plane in part.split(',') {
-                net.without(plane.parse().expect("a board"));
-            }
-            nets.push((format!("{name}~{part}").leak(), net, hidden));
-        }
-    }
     let groups = 1 + usize::from(args.learnt);
     // By group, aside then learnt: the searches' own scores, then each network.
     let mut judged = vec![vec![Judged::default(); 1 + nets.len()]; groups];
@@ -363,7 +334,7 @@ fn judge(args: &Judge) -> Result<(), String> {
             .into_iter()
             .filter(|record| record.flags & flag::LEAF == 0)
             .partition(fit::aside);
-        let every = 1; // Scratch: all of them.
+        let every = (learnt.len() / aside.len().max(1)).max(1);
         learnt = learnt.into_iter().step_by(every).collect();
         for (records, judged) in [&mut aside, &mut learnt].into_iter().zip(&mut judged) {
             let (search, others) = judged.split_first_mut().expect("the searches at least");
@@ -415,11 +386,7 @@ fn pack(args: Pack) -> Result<(), String> {
             Some(step) => step.parse().map_err(|_| format!("{name}: bad step"))?,
             None => args.step,
         };
-        let mut net = Weights::load(path.as_ref())?;
-        // Scratch: boards left out.
-        for plane in std::env::var("DROP").unwrap_or_default().split(',').filter(|p| !p.is_empty()) {
-            net.without(plane.parse().expect("a board"));
-        }
+        let net = Weights::load(path.as_ref())?;
         let count = match parts.next() {
             Some(count) => count.parse().map_err(|_| format!("{name}: bad count"))?,
             None => net.units / 2,
