@@ -109,3 +109,7 @@ Cuts and chains together: +21.5 ± 3.4 here, but +7.2 [+0.3, +14.1] in a direct 
 *Two known replies joined in the same way* hurt the chosen plan more than every reply found in 98 of 720 turns, by 50 points or more in 14, for about 100 scores. Both are switches of study 4484 (branch `claude/ice-and-fire-e229-halves`, commit 87d01362e).
 
 *Stockfish 19* ([announcement](https://stockfishchess.org/blog/2026/stockfish-19/)) adds pairs of pawns as inputs, and retires its small network. Here the large network alone was about 15 Elo below the two (E225). Weights trained already rounded were not tried.
+
+*Weights in 8 bits* would halve the table that the large network reads. Dropped on a simulation, before any game: over the rows that three turns of 1,000 tries read, the processor's second cache (256 KB, two thirds of it free) misses 1.1 of a row's 12 lines today and 0.2 in bytes. That is about 2% of the time at most, before the cost of rounding, as SSE2 adds no bytes to 16-bit sums. Halves of rows shared between a cell and its mirror images: under 1%.
+
+*What stands next to what* (branch `claude/ice-and-fire-e229-pairs`, commit c0aa37adf): 16 more bitboards, eight facts for either side, trained as the networks with the gold alone. Of an active cell, the strongest enemy unit beside it (level 1, 2, 3); a unit of level 1 or 2 beside one that can take it; a tower beside a unit of level 3; an active cell, then a free one, beside a strong unit of the side. A bitboard costs about 470 characters in both networks: 6 fit in what is left, 18 without the correction.
