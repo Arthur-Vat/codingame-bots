@@ -346,7 +346,17 @@ It puts the first three in the order of their games, and `fine` under `seen`, bu
 | Trained through 0.006 (`round`) | +0.36 ± 0.13 | +0.40 ± 0.25 |
 | Trained through 0.004, small network with its boards | +0.26 ± 0.13 | +0.48 ± 0.26 |
 
-The networks trained on learnt from one part of the games only, in this session, and drifted in the first turns, where the pair not rounded loses 0.52 in all. Run 53186670793 trains through the same steps on every game. And steps of 0.005 alone, without any training, seem to cost little: they would free about 7,600 characters.
+The networks trained on learnt from one part of the games only, in this session, and drifted in the first turns, where the pair not rounded loses 0.52 in all.
+
+**Trained through the rounding on every game** (run 53186670793, 12,000 steps from the networks of before; the line of the small network at 0.006 was lost, its machine stopped by GitHub). Loss on the 380,412 positions set aside, with the entropy of the chances said and the calibration error:
+
+| Network | Before rounding | Trained through it | Entropy, calibration, noise at the end | Characters |
+|---|---|---|---|---|
+| Large, steps of 0.006 | 0.4408 | 0.4414 | 0.4424, 0.31%, 86% | 16,081 |
+| Small with its boards, 0.004 | 0.4445 | 0.4456 | 0.4460, 0.56%, 26% | 12,017 |
+| The same, three times the learning rate | 0.4445 | 0.4476 | 0.4481, 0.41%, 35% | 13,207 |
+
+On 41,575 positions of one part, rounding alone at 0.005 costs the large network 0.0030 and the small one with its boards 0.0082; this training costs them 0.0002 and 0.0014, at 0.006 and 0.004. So steps of 0.005 without training keep the order within a search but not the loss. And the first turns keep their order: the pair trained on every game loses 0.14 ± 0.11 points there more than the pair not rounded, where the one trained on a single part loses 0.35 ± 0.13. Its bot (d2118796c, 99,673 characters) waits for the games of `arith` and `round`.
 
 ## Ideas from recent papers
 
