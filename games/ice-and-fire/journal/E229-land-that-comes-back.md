@@ -374,11 +374,14 @@ A first reading was that the map decides. It does not: the starts of 118 other m
 
 | Two measures of the same map, chance taken out | Agreement |
 | --- | --- |
-| Its start, at 600 and at 300 tries a turn (40 maps) | 0.69 [0.46, 0.87] |
+| Its start, at 600 and at 1,500 tries a turn (40 maps) | 0.81 [0.67, 0.92] |
+| Its start, at 600 and at 300 | 0.69 [0.46, 0.87] |
 | Its start, and a position of turns 1 to 6 | 0.11 [-0.10, 0.32] |
 | The same, turns 4 to 6 only | -0.02 |
 
-So a start's chances are those of the line that this bot always plays from there, and a few other moves undo them. **The first turns matter much, and the scores hardly see it.** It is what E226 found between the plans of a turn: two that end within 2 cells of each other differ by 23.5 points, and the scores tell a quarter of it.
+Each seat taken alone gives the same (0.00 and 0.17), so this is no mix-up of the seats. At 1,500 tries the starts' chances spread more, 29.4 points.
+
+So a start does have a side that players of this kind win with, and the more surely the longer they think; but a few moves of a weaker player, or the answers to them, undo it. **The first turns matter much, and the scores hardly see it.** It is what E226 found between the plans of a turn: two that end within 2 cells of each other differ by 23.5 points, and the scores tell a quarter of it.
 
 **The networks do learn from early positions, but of another kind.** In one file of v057's training games (1,028,641 positions), the chances said at turns 2 to 6 spread by 27 to 31 points; in its games against other releases, by 4 to 9. The training starts from positions that a search asked about, bad plans included. Half of its early positions are close ones (35 to 65%), and on these the loss is 0.684 at turns 4 to 6, hardly under the 0.693 of who says 50% each time. E224 trained networks on for the first turns: they told results better and played 15 Elo worse.
 
