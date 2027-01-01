@@ -81,6 +81,8 @@ const FIXED: [usize; 4] = [0, 1, 18, 19];
 /// occupant.
 fn on(kind: usize) -> Vec<usize> {
     let (reach, land, occupant) = (kind / 64, kind / 8 % 8, kind % 8);
+    // A unit of level 1 beside a strong one (E229).
+    let occupant = if occupant == 6 { 1 } else { occupant };
     let mut planes = match land {
         1 => vec![2],
         2 => vec![2, 4],

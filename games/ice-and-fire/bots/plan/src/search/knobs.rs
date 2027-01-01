@@ -21,7 +21,7 @@ pub const ALL: [(&str, &[i64]); 3] = [
     // The networks: with the gold alone; the same without boards 26, 27, 49 and 50;
     // with half of the gold; the same without these boards; with the gold alone, the
     // large one from a second training.
-    ("nets", &[0, 1, 2, 3, 4]),
+    ("nets", &[0, 1, 2, 3]),
     // The correction: the one in the bot, one from a second training, none.
     ("near", &[0, 1, 2]),
 ];

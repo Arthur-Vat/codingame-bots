@@ -51,3 +51,23 @@ fn the_land_is_shared_out() {
         }
     }
 }
+
+/// The last bitboards tell the cells with few neighbours on the map, whoever holds
+/// them.
+#[test]
+fn the_shape_of_the_map_is_told() {
+    for record in samples::records(50, 5) {
+        let [valid, _, _, _, active, ..] = record.boards();
+        let planes = planes(&record);
+        let [.., nx, ny, nf, ex, ey, ef, ux, uy] = planes;
+        for cell in (0..144).filter(|&cell| has(valid, cell)) {
+            let count = around(valid, cell);
+            let known = has(active, cell) || has(planes[0], cell);
+            let told = |boards: [Board; 3]| boards.iter().any(|board| has(*board, cell));
+            assert_eq!(told([nx, ny, nf]), known && count <= 2, "cell {cell}");
+            assert_eq!(told([ex, ey, ef]), known && count == 3, "cell {cell}");
+            assert!(!has(ux, cell) || has(nx, cell), "cell {cell}");
+            assert!(!has(uy, cell) || has(ny, cell), "cell {cell}");
+        }
+    }
+}
