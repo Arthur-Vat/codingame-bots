@@ -104,6 +104,7 @@ fn a_reader_reads_the_numbers_written() {
 }
 
 const BOTH: Kind = Kind {
+    mixed: false,
     squared: false,
     both: true,
 };

@@ -85,6 +85,12 @@ struct Fit {
     /// The first layer sees the position from both sides, with the same weights.
     #[arg(long, action = clap::ArgAction::Set, default_value_t = false, conflicts_with = "init")]
     both: bool,
+    /// The network makes boards of its own from what each cell holds (E229).
+    #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
+    mixed: bool,
+    /// Muon moves the matrices of weights, in place of Adam (E229).
+    #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
+    muon: bool,
     /// The network does not read the most each side can lose to one cut, which
     /// takes the bot long to find: a constant stands for both.
     #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
@@ -226,6 +232,7 @@ fn fit(args: Fit) -> Result<(), String> {
         land: args.land,
         ahead: args.ahead,
         decay: args.decay,
+        muon: args.muon,
         seed: args.seed,
         threads,
         ..Settings::default()
@@ -233,8 +240,10 @@ fn fit(args: Fit) -> Result<(), String> {
     let kind = Kind {
         squared: args.squared,
         both: args.both,
+        mixed: args.mixed,
     };
     let start = match &args.init {
+        Some(path) if args.mixed => Weights::load(path)?.mixed(args.seed),
         Some(path) => Weights::load(path)?,
         None if UNITS.contains(&args.units) => Weights::random(args.units, args.seed, kind),
         None => return Err(format!("--units {}: one of {UNITS:?}", args.units)),
@@ -252,9 +261,12 @@ fn fit(args: Fit) -> Result<(), String> {
         let [data] = &args.data[..] else {
             return Err("--seen needs one folder of --data".into());
         };
-        records = fit::read_as(&files(&args.data)?, args.thin, args.threats.as_deref(), |path| {
-            seen.join(path.strip_prefix(data).unwrap_or(path))
-        })?;
+        records = fit::read_as(
+            &files(&args.data)?,
+            args.thin,
+            args.threats.as_deref(),
+            |path| seen.join(path.strip_prefix(data).unwrap_or(path)),
+        )?;
         if let Some((first, last)) = args.turns {
             records.retain(|record| (first..=last).contains(&record.turn));
         }
@@ -344,7 +356,11 @@ fn judge(args: &Judge) -> Result<(), String> {
         .collect::<Result<Vec<_>, String>>()?;
     // Scratch: LESS="51,52;53,54" judges each network again without these boards.
     let mut nets = nets;
-    for part in std::env::var("LESS").unwrap_or_default().split(';').filter(|p| !p.is_empty()) {
+    for part in std::env::var("LESS")
+        .unwrap_or_default()
+        .split(';')
+        .filter(|p| !p.is_empty())
+    {
         for (name, net, hidden) in nets.clone().into_iter().filter(|n| !n.0.contains('~')) {
             let mut net = net;
             for plane in part.split(',') {

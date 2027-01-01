@@ -348,3 +348,53 @@ fn the_noise_of_a_gradient_is_what_its_parts_do_not_share() {
     let share = noise.noise / noise.seen;
     assert!((share - 1.0 / 12.0).abs() < 0.01, "{share}");
 }
+
+/// Muon's step has the directions of the slope, none much longer than another, and the
+/// length asked for.
+#[test]
+fn an_even_matrix_has_the_same_directions_all_about_as_long() {
+    const COLUMNS: usize = 16;
+    let mut rng = Rng::new(3);
+    // Columns from long to a thousandth of that.
+    let matrix: Vec<f32> = (0..60 * COLUMNS)
+        .map(|i| (rng.unit() as f32 - 0.5) * 0.6f32.powi((i % COLUMNS) as i32))
+        .collect();
+    let even = even(&matrix, COLUMNS);
+    let dot = |a: &[f32], i: usize, b: &[f32], j: usize| -> f32 {
+        (0..60)
+            .map(|row| a[row * COLUMNS + i] * b[row * COLUMNS + j])
+            .sum()
+    };
+    for i in 0..8 {
+        let length = dot(&even, i, &even, i).sqrt();
+        assert!((0.6..1.3).contains(&length), "column {i}: {length}");
+        for j in 0..i {
+            let both = dot(&even, i, &even, j);
+            assert!(both.abs() < 0.35, "columns {i} and {j}: {both}");
+        }
+        assert!(dot(&matrix, i, &even, i) > 0.0);
+    }
+}
+
+/// A short training with Muon lowers the loss too.
+#[test]
+fn a_short_training_with_muon_learns() {
+    let records = samples::records(4000, 11);
+    let weights = Weights::random(64, 2, Kind::default());
+    let settings = Settings {
+        steps: 200,
+        batch: 512,
+        muon: true,
+        ..Settings::default()
+    };
+    let before = measure(
+        &weights.values,
+        (64, Kind::default()),
+        &records,
+        None,
+        &split(&records).1,
+        1,
+    );
+    let (_, after) = train(weights, &records, None, &settings, |_| ()).unwrap();
+    assert!(after.score < before.score, "{after:?} after {before:?}");
+}

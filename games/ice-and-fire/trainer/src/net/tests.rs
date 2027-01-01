@@ -6,18 +6,22 @@ const KINDS: [Kind; 4] = {
         Kind {
             squared: false,
             both: false,
+            mixed: false,
         },
         Kind {
             squared: true,
             both: false,
+            mixed: false,
         },
         Kind {
             squared: false,
             both: true,
+            mixed: false,
         },
         Kind {
             squared: true,
             both: true,
+            mixed: false,
         },
     ]
 };
@@ -59,7 +63,9 @@ fn check_gradient<const H: usize>(kind: Kind) {
         ("out", shape.bias),
         ("bias", shape.decided),
         ("decided", shape.theirs),
-        ("theirs", shape.len),
+        ("theirs", shape.mix),
+        ("mix", shape.own),
+        ("own", shape.len),
     ];
     let mut from = 0;
     for (name, to) in ends {
@@ -74,7 +80,11 @@ fn check_gradient<const H: usize>(kind: Kind) {
             .sqrt();
         assert!(length > 0.0, "{name}");
         // Short: along a longer one, units pass the bends of their clip.
-        let size = if name == "planes" { 1e-4 } else { 3e-4 };
+        let size = if name == "planes" || name == "own" {
+            1e-4
+        } else {
+            3e-4
+        };
         let step = size / length;
         let moved = |sign: f64| {
             let mut values = weights.clone();
@@ -98,6 +108,33 @@ fn the_gradient_is_the_slope_of_the_loss() {
         check_gradient::<32>(kind);
     }
     check_gradient::<64>(Kind::default());
+}
+
+/// The same for a network that makes boards of its own.
+#[test]
+fn the_gradient_of_the_boards_it_makes_is_their_slope() {
+    check_gradient::<32>(Kind {
+        both: true,
+        mixed: true,
+        ..Kind::default()
+    });
+}
+
+/// A network given boards of its own keeps its other weights, and one saved with
+/// them reads back the same.
+#[test]
+fn a_network_given_its_own_boards_keeps_its_weights() {
+    let old = Weights::random(64, 9, KINDS[2]);
+    let new = old.clone().mixed(4);
+    assert!(new.kind.mixed && new.values.starts_with(&old.values));
+    for record in &samples::records(BLOCK, 5) {
+        let outs = [&old, &new].map(|net| forward::<32>(&net.values, net.kind, record).out);
+        assert_eq!(outs[0], outs[1]);
+    }
+    let path = std::env::temp_dir().join(format!("mixed-{}.net", std::process::id()));
+    new.save(&path).unwrap();
+    assert_eq!(Weights::load(&path).unwrap(), new);
+    std::fs::remove_file(&path).unwrap();
 }
 
 /// The same for the land predicted beside: the slope of both losses, along the

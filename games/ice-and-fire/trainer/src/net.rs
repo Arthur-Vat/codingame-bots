@@ -33,6 +33,11 @@ pub const CELLS: usize = 144;
 pub const BIASES: usize = 8;
 /// The first layer's rows.
 const ROWS: usize = PLANES * RANKS;
+/// The boards that a network of kind [`Kind::mixed`] makes for itself (E229): what a
+/// cell counts for in each is a rectified sum of weights of the bitboards that hold
+/// it, so that the network sees which of them go together. They then count as the
+/// bitboards do.
+pub const MIXED: usize = 16;
 /// The sizes of the first layer, in units, that `with_units` knows.
 pub const UNITS: [usize; 6] = [32, 64, 128, 256, 512, 1024];
 /// The areas of 3 by 3 cells whose land a training can also predict.
@@ -48,17 +53,22 @@ pub struct Kind {
     /// The units see the position from the other side too
     /// ([`Record::exchanged`]), with the same weights in the first layer.
     pub both: bool,
+    /// The network makes [`MIXED`] boards of its own.
+    pub mixed: bool,
 }
 
 impl Kind {
     /// The digit that ends the first bytes of the network's file.
     fn digit(self) -> u8 {
-        b'2' + u8::from(self.squared) + 2 * u8::from(self.both)
+        b'2' + u8::from(self.squared) + 2 * u8::from(self.both) + 4 * u8::from(self.mixed)
     }
 
     fn of(digit: u8) -> Option<Kind> {
-        let kinds = [(false, false), (true, false), (false, true), (true, true)];
-        let all = kinds.map(|(squared, both)| Kind { squared, both });
+        let all = (0..8).map(|i| Kind {
+            squared: i & 1 != 0,
+            both: i & 2 != 0,
+            mixed: i & 4 != 0,
+        });
         all.into_iter().find(|kind| kind.digit() == digit)
     }
 }
@@ -150,6 +160,11 @@ pub struct Shape {
     /// The second layer's for the units that see the other side's position, in
     /// the order of `dense`; none without them.
     pub theirs: usize,
+    /// The weights of the bitboards in the network's own boards: a row of [`MIXED`]
+    /// for each, then the bias; none without them.
+    pub mix: usize,
+    /// The first layer's factors of these boards, in the order of `planes`.
+    pub own: usize,
     pub len: usize,
 }
 
@@ -157,8 +172,30 @@ impl Shape {
     /// That of a network of this kind.
     pub const fn of(h: usize, kind: Kind) -> Shape {
         let shape = Shape::new(h);
-        let len = shape.len + if kind.both { h * DENSE } else { 0 };
-        Shape { len, ..shape }
+        let mix = shape.len + if kind.both { h * DENSE } else { 0 };
+        let own = mix + if kind.mixed { (PLANES + 1) * MIXED } else { 0 };
+        let len = own + if kind.mixed { MIXED * RANKS * h } else { 0 };
+        Shape {
+            mix,
+            own,
+            len,
+            ..shape
+        }
+    }
+
+    /// The matrices that the optimizer Muon moves as a whole: where each starts, its
+    /// rows and its columns, never more than its rows.
+    pub fn matrices(&self, h: usize) -> Vec<(usize, usize, usize)> {
+        let all = [
+            (self.planes, self.numbers, h),
+            (self.dense, self.given, DENSE),
+            (self.theirs, self.mix, DENSE),
+            (self.mix, self.own, MIXED),
+            (self.own, self.len, h),
+        ];
+        let some = all.into_iter().filter(|(from, to, _)| to > from);
+        some.map(|(from, to, width)| (from, (to - from) / width, width))
+            .collect()
     }
 
     pub const fn new(h: usize) -> Shape {
@@ -181,6 +218,8 @@ impl Shape {
             bias,
             decided,
             theirs: decided + 2,
+            mix: decided + 2,
+            own: decided + 2,
             len: decided + 2,
         }
     }
@@ -218,7 +257,9 @@ impl Weights {
             1.4 / width.sqrt(),
         );
         fill(shape.out, PAIRS, 0.1 / (DENSE as f64).sqrt());
-        fill(shape.theirs, shape.len - shape.theirs, 1.4 / width.sqrt());
+        fill(shape.theirs, shape.mix - shape.theirs, 1.4 / width.sqrt());
+        fill(shape.mix, shape.own - shape.mix, 0.3);
+        fill(shape.own, shape.len - shape.own, 0.01);
         values[shape.base..shape.base + pairs].fill(0.5);
         // The first factor starts the same for all cells.
         for row in values[shape.cells..shape.dense].chunks_exact_mut(RANKS) {
@@ -231,6 +272,22 @@ impl Weights {
             kind,
             values,
         }
+    }
+
+    /// This network with boards of its own besides, drawn at random, which count for
+    /// nothing yet.
+    pub fn mixed(self, seed: u64) -> Weights {
+        if self.kind.mixed {
+            return self;
+        }
+        let kind = Kind {
+            mixed: true,
+            ..self.kind
+        };
+        let mut new = Weights::random(self.units, seed, kind);
+        new.values[..self.values.len()].copy_from_slice(&self.values);
+        new.values[Shape::of(self.units / 2, kind).own..].fill(0.0);
+        new
     }
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
@@ -320,6 +377,14 @@ fn dot<const N: usize>(a: &[f32; N], b: &[f32; N]) -> f32 {
     halve::<16, 8>(lanes)
 }
 
+/// The product of two rows of any length.
+fn dot_any<const N: usize>(a: &[f32; N], b: &[f32; N]) -> f32 {
+    if N >= 16 {
+        return dot(a, b);
+    }
+    a.iter().zip(b).map(|(a, b)| a * b).sum()
+}
+
 /// The sum of `N` lanes, `M` being half of `N`, in pairs, which the
 /// processor adds many at once.
 fn halve<const N: usize, const M: usize>(lanes: [f32; N]) -> f32 {
@@ -370,6 +435,10 @@ pub(crate) struct Pass<const H: usize> {
     /// The sum of the cells' factors of each bitboard, then of its mirror image.
     sums: [[[f32; RANKS]; 2]; PLANES],
     numbers: [f32; GLOBALS],
+    /// For a network with boards of its own: the cells of the map, the bitboards that
+    /// hold each and what it counts for in each of these boards; then their `sums`.
+    cells: Vec<(u8, u128, [f32; MIXED])>,
+    own: [[[f32; RANKS]; 2]; MIXED],
     /// The first layer, not clipped, and the second, not rectified: the units,
     /// then their twins.
     first: [[f32; H]; 2],
@@ -393,6 +462,8 @@ impl<const H: usize> Pass<H> {
             planes: inputs::planes(record),
             sums: [[[0.0; RANKS]; 2]; PLANES],
             numbers,
+            cells: Vec::new(),
+            own: [[[0.0; RANKS]; 2]; MIXED],
             first: [first; 2],
             second: [[0.0; PAIRS]; 2],
             bias: (phase as usize, phase.fract()),
@@ -415,6 +486,78 @@ impl<const H: usize> Pass<H> {
             add_eight(first, sums, factors.each_ref());
         }
         self.sums[plane] = sums;
+    }
+
+    /// Makes the network's own boards from the weights at `mix` and adds them to the
+    /// first layer, `factors` being theirs there.
+    fn mix(&mut self, mix: &[[f32; MIXED]], cells: &[[f32; RANKS]], factors: &[[f32; H]]) {
+        let mut held = [0u128; CELLS];
+        for (plane, board) in self.planes.iter().enumerate() {
+            each_cell(*board, |cell| held[cell] |= 1 << plane);
+        }
+        for (cell, &held) in held.iter().enumerate().filter(|(_, held)| **held != 0) {
+            let mut counts = mix[PLANES];
+            let mut rest = held;
+            while rest != 0 {
+                add(&mut counts, 1.0, &mix[rest.trailing_zeros() as usize]);
+                rest &= rest - 1;
+            }
+            let counts = counts.map(|x| x.max(0.0));
+            for (sums, count) in self.own.iter_mut().zip(counts) {
+                add(&mut sums[0], count, &cells[cell]);
+                add(&mut sums[1], count, &cells[mirror(cell)]);
+            }
+            self.cells.push((cell as u8, held, counts));
+        }
+        for (own, sums) in self.own.iter().enumerate() {
+            for (first, sums) in self.first.iter_mut().zip(sums) {
+                add_eight(first, sums, factors_of(factors, own).each_ref());
+            }
+        }
+    }
+
+    /// Adds to `gradient` the part of the network's own boards, for these slopes in
+    /// the units.
+    fn back_mix(
+        &self,
+        (shape, cells, factors): (&Shape, &[[f32; RANKS]], &[[f32; H]]),
+        slopes: &[[f32; H]; 2],
+        gradient: &mut [f32],
+    ) {
+        let along: [[[f32; RANKS]; 2]; MIXED] = std::array::from_fn(|own| {
+            let factors = factors_of(factors, own);
+            (slopes.each_ref()).map(|slopes| factors.each_ref().map(|row| dot_any(row, slopes)))
+        });
+        for (cell, held, counts) in &self.cells {
+            let cell = usize::from(*cell);
+            let twin = mirror(cell);
+            let mut slope = [0f32; MIXED];
+            let (mut of_cell, mut of_twin) = ([0f32; RANKS], [0f32; RANKS]);
+            for (own, [one, other]) in along.iter().enumerate() {
+                if counts[own] > 0.0 {
+                    slope[own] = dot_any(one, &cells[cell]) + dot_any(other, &cells[twin]);
+                    add(&mut of_cell, counts[own], one);
+                    add(&mut of_twin, counts[own], other);
+                }
+            }
+            add::<RANKS>(row_mut(gradient, shape.cells + cell * RANKS), 1.0, &of_cell);
+            add::<RANKS>(row_mut(gradient, shape.cells + twin * RANKS), 1.0, &of_twin);
+            let rows = rows_mut::<MIXED>(gradient, shape.mix, PLANES + 1);
+            add(&mut rows[PLANES], 1.0, &slope);
+            let mut rest = *held;
+            while rest != 0 {
+                add(&mut rows[rest.trailing_zeros() as usize], 1.0, &slope);
+                rest &= rest - 1;
+            }
+        }
+        let rows = rows_mut::<H>(gradient, shape.own, MIXED * RANKS);
+        for (rows, sums) in rows.as_chunks_mut::<RANKS>().0.iter_mut().zip(&self.own) {
+            for (slopes, sums) in slopes.iter().zip(sums) {
+                for (row, sum) in rows.iter_mut().zip(sums) {
+                    add(row, *sum, slopes);
+                }
+            }
+        }
     }
 
     /// The layers after the first, `theirs` being the pass of the same
@@ -508,6 +651,10 @@ pub(crate) fn forward<const H: usize>(values: &[f32], kind: Kind, record: &Recor
         for plane in 0..PLANES {
             pass.see(plane, cells, factors_of(factors, plane));
         }
+        if kind.mixed {
+            let own = rows::<H>(values, shape.own, MIXED * RANKS);
+            pass.mix(rows(values, shape.mix, PLANES + 1), cells, own);
+        }
         pass
     };
     let theirs = kind.both.then(|| first(&record.exchanged()));
@@ -593,6 +740,12 @@ pub(crate) fn accumulate<const H: usize>(
             pass.see(plane, cells, factors_of(factors, plane));
         }
     }
+    if kind.mixed {
+        let own = rows::<H>(values, shape.own, MIXED * RANKS);
+        for pass in &mut passes {
+            pass.mix(rows(values, shape.mix, PLANES + 1), cells, own);
+        }
+    }
     // The slope of the loss in each unit of the first layer.
     let mut slopes = vec![[[0f32; H]; 2]; passes.len()];
     let mut total = 0.0;
@@ -665,6 +818,12 @@ pub(crate) fn accumulate<const H: usize>(
                     add_eight(row, &sums, slopes);
                 }
             }
+        }
+    }
+    if kind.mixed {
+        let own = rows::<H>(values, shape.own, MIXED * RANKS);
+        for (pass, slopes) in passes.iter().zip(&slopes) {
+            pass.back_mix((&shape, cells, own), slopes, gradient);
         }
     }
     total
