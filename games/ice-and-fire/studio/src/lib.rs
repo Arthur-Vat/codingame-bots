@@ -54,8 +54,8 @@
 //! - `chance`: the chance that red wins, from 0 to 1 in thousandths, as the
 //!   networks of the plan bot see the position
 //!   ([`ice_and_fire_bot_plan::chance`]), with no search; up to turn 7 the mean of
-//!   this position and the one before it; the result's when the game is over (0.5
-//!   for a draw). `null` while the game is played, and in a
+//!   this position and the one before it, and 0.5 at the start; the result's when
+//!   the game is over (0.5 for a draw). `null` while the game is played, and in a
 //!   preview's frame, so that nobody is advised while playing
 //!   ([`StudioGame::frames_once_over`]);
 //! - `steps`: the commands of the turn that changed the position, in order,
@@ -342,12 +342,14 @@ const LEVELLED: u32 = 7;
 /// `chance`), `now` being what the networks say of it and `before` of the position
 /// before. In the first turns they give the side to act a few points too few, whoever
 /// it is: that would move the bar back and forth by some 8 points at each player's
-/// turn. In the mean of two positions, one for each side to act, it goes away. From turn
-/// 8 on a turn changes more than that, and is shown at once.
+/// turn. In the mean of two positions, one for each side to act, it goes away. The start
+/// has none before it: both sides are the same there but for who acts, so the mean is a
+/// half. From turn 8 on the networks no longer do so, and say the chance alone.
 fn shown(game: &IceAndFireReferee, before: Option<f64>, now: f64) -> f64 {
     let level = game.outcome().is_none() && game.game_turn() <= LEVELLED;
     let chance = match before {
         Some(before) if level => (before + now) / 2.0,
+        None => 0.5,
         _ => now,
     };
     (chance * 1000.0).round() / 1000.0

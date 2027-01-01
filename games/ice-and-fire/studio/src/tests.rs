@@ -866,8 +866,7 @@ fn the_chance_is_red_s_from_the_start_to_the_result() {
         wins[winner] += 1;
         assert_eq!(chance_of(last), if winner == 0 { 1.0 } else { 0.0 });
         // An even start; near the end the networks know who wins.
-        let first = chance_of(&frames[0]);
-        assert!((0.35..=0.65).contains(&first), "seed {seed}: {first}");
+        assert_eq!(chance_of(&frames[0]), 0.5, "seed {seed}");
         let before = chance_of(played.last().unwrap());
         let ahead = if winner == 0 { before } else { 1.0 - before };
         assert!(ahead > 0.9, "seed {seed}: {ahead}");
@@ -884,7 +883,9 @@ fn the_chance_is_red_s_from_the_start_to_the_result() {
 }
 
 /// Both positions of a turn have the same winner, so the side to act has half of the
-/// chances on average. Else the bar goes back and forth at each player's turn.
+/// chances on average. Else the bar goes back and forth at each player's turn. The
+/// policy's games show it in turns 1 to 3, the bots' up to turn 7. When new networks
+/// break this test, look at how long they favour one side: `LEVELLED` may need to change.
 #[test]
 fn the_chance_favours_neither_side_to_act_in_the_first_turns() {
     const TURNS: usize = 7;
