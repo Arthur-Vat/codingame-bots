@@ -6,6 +6,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Waiting for the owner
 
+- **#561** (the studio's bots use WebAssembly's vector instructions, 1.7 to 2.4 times as much search; opened on "Open a PR", 2027-01-01): the merge, once reviewed.
 - Studio, asked twice, no clear answer: (1) drag new units, towers and mines from a tray; (2) while a unit is dragged, fade the enemy units its move would cut off and show the next income; (3) pick matching pieces and board in one press; (4) a key that shows the cells the enemy can take.
 - Proposed, no answer yet: `scripts/ci-scopes.sh` treats `codingame-submissions.txt` as docs.
 - Dropped or settled, not to be raised again: the project audit's open decisions, the merge settings on GitHub (2026-12-25).
@@ -21,16 +22,16 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 - **E229, in progress.** The owner, 2027-01-01: "could you do a deep review of the latest release to identify potential bugs? / Also check if there are still area for improvement regarding the specific hardware on codingame / And keep iterating on other topics and stacking improvements / The goal is +80 elo again" (over v057; a merge or a submission needs a new word).
   - *The review:* one real bug. Our own land cut off from its HQ comes back for free once a training touches it, and the chains' price did not know it: v057 misses some wins, and the networks read wrong reaches. The rest is sound.
   - *Measured* (run 53117442022, over v057, 4,000 pairs each): the fix everywhere -12.7 [-19.8, -5.6].
-  - *The owner, then:* "Go on with the proposed fix / Keep iterating to find new ideas to improve the bot": the test of the replies left out now plays 60 seeds, same limits (33d11a08c).
+  - *The owner, then:* "Go on with the proposed fix": the test of the replies left out now plays 60 seeds, same limits (33d11a08c).
   - *Found:* networks trained on the right inputs, gold counted once, correction trained again (`-e229-alone`, 6fa7666d2): **+33.1 [+25.9, +40.4]** over v057; half the gold as an input: +21 despite a lower loss (`-half`). No gain: see the journal.
   - *Studies 4487 and 4488* (198,484 games): half the gold and the neighbours together **+12.1 ± 3.1**, alone +2.5 and +3.6.
   - *Screened* (53171815613): both inputs, `-stack-all`, +29.9 [+22.6, +37.2], twice as many time losses (fixed, ef1a95570); it was packed without the weights of half the gold (fixed, 26d9eeb99). All 152 tests pass on `-stack-mix`.
-  - *Rounding* (journal): training goes on through it (`--round`, branch `-e229-mix`): better networks in 22,900 characters, not 29,045. New bot `-stack-mix` (999978d60): boards made by the small network, finer sums; 94,500 characters.
-  - *Screened over v057:* `seen` (26d9eeb99) +38.4 [+31.0, +45.8]; `fine` (999978d60) +21.0 [+13.7, +28.4]: cause sought (journal).
-  - *Running (20:20 UTC):* screening 53192486332 of `arith` (4a365c6da) and `round` (50158e798), `-e229-split`; trainings 53186670793 (rounded), 53181111406, 53186176310, 53189734339 (the map's facts); study on risk, seed 4490.
+  - *Dropped:* training through the rounding and the finer sums (`-stack-mix`, `-split`): 13 ± 7 Elo worse in two screenings (journal).
+  - **Base: `seen`** (26d9eeb99, 29,000 characters of networks): +37.1 ± 5.2 over v057 in two screenings.
+  - *Found:* the hand-made formula is added to networks that learnt without it, so that land and units count twice (loss 0.4314 alone, 0.4465 with it). *Running (22:05 UTC):* networks trained with the formula beside them, at its usual share and at twice it (53204248381, `-formula`); the correction likewise (`-nearform`); study 4491 (53202902439, `-mix2`), the last choice without the formula; small network with 48 boards (53186176310).
   - *First turns* (the owner: "is there something to improve there?"): journal.
-  - *Risk* (the owner: harder positions when behind, easier when ahead; a notion of uncertainty): win chances are right for calm and sharp positions alike, but a score's worth changes with the turn. Study 4489 (`-risk`, c83c54e4d) tries it in games.
-  - *Weaker bots* (the owner: "it would be worth looking at games lost against much weaker bots too"): done, in the journal.
+  - *Risk* (the owner: harder positions when behind, easier when ahead; a notion of uncertainty): win chances are right for calm and sharp positions alike; 81,980 games of studies 4489 and 4490 gain nothing. Dropped.
+  - *Games lost to much weaker bots* (asked by the owner): done, in the journal.
   - *Hardware:* nothing gains but AVX2 or popcnt: 3 to 7%, needs `unsafe`, the owner's decision.
 - **The new speed test:** merged (#556, 2026-12-31, `main` green after it), record 0083: `CG_SPEED` 23.2, from 20 games of one afternoon. E228's results before 21:00 UTC that day are at the old scale. **Left:** archive `claude/ice-and-fire-speed-source` and `-speed-test`.
   - A bot packed with too few of the second layer's pairs (`KEPT`) plays, but badly: only the test `the_weights_are_read_to_the_last_byte` tells.
