@@ -131,12 +131,14 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
-    /// Extends the chain `self.path`, which leads to `from`, by a cell of `next_to`:
-    /// those next to its last one, and to the land that this one brought back (E229).
-    /// False when the node limit ends the search.
-    fn descend(&mut self, from: &Lead, next_to: Bits) -> bool {
+    /// Extends the chain `self.path`, which leads to `from` (its last cell is
+    /// `last`). False when the node limit ends the search.
+    fn descend(&mut self, from: &Lead, last: Option<usize>) -> bool {
         let [mine, theirs] = from.lands;
-        let options = next_to & self.zone;
+        let options = match last {
+            None => mine.active | mine.active.neighbours(),
+            Some(cell) => Bits::around(cell),
+        } & self.zone;
         let levels = usize::from(self.state.league().max_level());
         for cell in options.and_not(mine.own).iter() {
             let blocked = guarded(theirs.active, self.towers & theirs.own, cell);
@@ -165,10 +167,8 @@ impl Search<'_> {
             next.lands[0].gain(cell);
             next.income += 1 - UPKEEP[index];
             let joined = next.lands[0].active.and_not(mine.active | Bits::cell(cell));
-            let mut next_to = Bits::around(cell);
             if !joined.is_empty() {
                 next.income += self.income_on(joined);
-                next_to |= joined.neighbours();
             }
             if theirs.own.test(cell) {
                 next.lands[1].lose(cell, hq);
@@ -186,7 +186,7 @@ impl Search<'_> {
             });
             self.record(next, cell == hq);
             let deeper = self.path.len() < self.max_len && cell != hq;
-            let go_on = !deeper || self.descend(&next, next_to);
+            let go_on = !deeper || self.descend(&next, Some(cell));
             self.path.pop();
             if !go_on {
                 return false;
@@ -255,8 +255,8 @@ impl Search<'_> {
 ///
 /// Depth-first over chains of 1 to `max_len` trainings, each on a cell of the
 /// opponent's or next to one, at the lowest level that may enter it, the
-/// first next to the territory and each next one next to the one before, or to
-/// the land cut off that this one brought back, for at most `budget` gold. Every prefix of a chain is a candidate, kept when
+/// first next to the territory and each next one next to the one before, for
+/// at most `budget` gold. Every prefix of a chain is a candidate, kept when
 /// it takes opponent cells or units out of play. A chain that takes the HQ
 /// scores highest. The same set of cells is kept once, the cheapest. At most
 /// [`MAX_NODES`] trainings are simulated. Ties in score go to the lower cost,
@@ -308,8 +308,7 @@ fn search(state: &State, max_len: usize, budget: i64, limit: usize) -> (Vec<Cut>
         chains: Vec::with_capacity(4 * ROOM),
         index,
     };
-    let active = state.active(me);
-    run.descend(&start, active | active.neighbours());
+    run.descend(&start, None);
     let Search {
         nodes,
         costs,
