@@ -1,0 +1,89 @@
+---
+id: E229
+date: 2027-01-01
+pull_request: none
+parent: ice-and-fire-v057
+hypothesis: "Land cut off that a training touches again comes back for free, which v057's chains, cuts and networks' inputs do not know; a bot that knows it wins HQs and makes cuts that v057 misses, and networks that see what each side can really take judge better."
+short: "Land cut off that comes back at no cost, in the chains, the cuts and what the networks see, over `ice-and-fire-v057`"
+change: "In progress."
+release: none
+sprt: not run
+elo: none
+pairs: none
+full_time: none
+screening: "in progress"
+decision: pending
+cg_rank: none
+---
+
+The goal, the owner, 2027-01-01: "could you do a deep review of the latest release to identify potential bugs? Also check if there are still area for improvement regarding the specific hardware on codingame. And keep iterating on other topics and stacking improvements. The goal is +80 elo again", over `ice-and-fire-v057` at the judgement (8,000 pairs, [ADR 0073](../../../docs/adr/0073-campaigns-judged-by-a-fixed-size-run.md)).
+
+## The review of v057
+
+**One real bug: land cut off comes back for free.** A side's own cells that were cut from its HQ are active again as soon as one training or step joins them to it. `flood_from`, `first_step`, `Reach::new` and the cut finder made the side pay for each of them, as if they were neutral.
+
+| In v057's games against itself | Turns |
+|---|---|
+| Played | 7,072 |
+| Could take the HQ at once | 152 |
+| Of these, missed by the quick test | 33 |
+| found by the climbs all the same | 18 |
+| put off to a later turn | 15 |
+
+One of its 22 lost ranking games was lost to this (957997896, against Yizhi1026).
+
+**Four small flaws in how replies are kept,** each a switch of study 4483:
+
+- the best score so far is not lowered when the memory learns a worse reply;
+- the plan that is mended is not always the best one;
+- the memory keeps replies that no longer apply, and can drop the one that lowers the best plan;
+- a near tie counts a reply that the memory and a plan share twice.
+
+**Not a bug, maybe a loss:** what the side to act can take is counted with its income of the turn, which is in its gold already. The networks learned with it. 300 games were checked without a panic.
+
+**In games** (run 53117442022, 4,000 pairs each, over v057):
+
+| Variant | Elo |
+|---|---|
+| The land comes back in the chains, the cuts and the networks' inputs | -12.7 [-19.8, -5.6] |
+| In the chains and the cuts only | **+7.2 [+0.3, +14.1]** |
+
+The likely cause, not proven: the networks learned from the wrong inputs, and read right ones badly.
+
+## Networks that learn from corrected inputs, without new games
+
+A stored position holds the whole board, the gold, the incomes and the turn, so the bot can find its inputs again: the mode `reknow` of the analysis build. With the old rule, 48,945 positions come back bit for bit. With land that comes back, 34% change. A change of inputs can thus be tried on the games already played; the teachers read the old inputs, the student the new ones.
+
+## CodinGame's processor
+
+A virtual Haswell with 256 KB of second-level cache. What was tried gives the same answers on 100 positions:
+
+| Change | Result |
+|---|---|
+| One row added for a change of a cell, for two | 4% slower here, 1% more cycles in a model of CodinGame's caches: dropped |
+| Unit ids on 16 bits, a state 288 bytes smaller | 0.4% faster, within the noise; ids can be large on CodinGame: dropped |
+| AVX2, SSE4, `popcnt` | 3 to 7% faster, some +4 to +8 Elo (an estimate); needs `unsafe`, so a decision record: not done |
+
+The rounding and the unpacking seen in profiles happen once, in the first turn, which has a second.
+
+## How v057 loses
+
+**Its 22 lost ranking games:** most turn in one turn of the middle game (turns 11 to 17), on a large cut that our search did not foresee. 21 of the 22 end with our HQ taken.
+
+**The release's check** finds 64 large misses (4.1%) in 1,573 normal turns, as before; the corrected rule changes it little (63).
+
+**What finds the replies missed.** In the 44 undecided turns of its ranking games where the opponent's answer cost 50 points more than our replies said, this search was asked again, alone, for the plan that was played:
+
+| Search for the opponent | As bad as the real answer |
+|---|---|
+| The replies searched for each plan | 9% |
+| The same, mended until nothing is found | 27% |
+| A whole search, 300 tries | 23% |
+| 1,200 tries | 34% |
+| 10,000 tries | 50% |
+| A climb from the first command really played | 34% |
+| from the first two | 59% |
+
+So they are mostly a matter of tries, not of a kind of reply that the search cannot make. More thorough replies were tried in games in E225 and cost as much as they gave.
+
+**Two cuts at once** (a path of the cut finder and a separate training): better than the best path in 2 positions of 200: dropped.
