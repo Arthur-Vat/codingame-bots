@@ -1,6 +1,6 @@
 # Training the bot's networks
 
-How to make a network for the plan bot: play games, fit, pack, compare. What each network was fitted on, and what was learned, is in the [journal](../journal/README.md) (E218 to E224).
+How to make a network for the plan bot: play games, fit, pack, compare. What each network was fitted on, and what was learned, is in the [journal](../journal/README.md) (E218 to E228).
 
 ## The steps
 
@@ -19,6 +19,8 @@ Five lines of progress: the losses on the games kept aside, and how much of a st
 - **Close positions in the right order**: the same ranking among positions of one turn, in games that began with the same search.
 - **Units**: those of the first layer that vary, only switch, or never work.
 
+- **Threatened**, in the lines of progress: the loss on the positions where the other side could take our HQ if we passed. They are learnt from the winner alone, neither from scores nor from teachers, since bots before [E228](../journal/E228-the-turn-and-the-freezes.md) misjudged them.
+
 None of them says which of two close networks plays better: only games do.
 
 ## On GitHub
@@ -35,6 +37,8 @@ gh api -X POST $W -f ref=main -f 'inputs[study]=fit' -f 'inputs[ref]=claude/my-b
 
 - A batch holds one training a line: `runs=ID,ID --units 256 --seed 1 --decay 0.01 --beside 3 --teach RUN/0,RUN/2`. `runs` are playouts; `RUN/K` is the network of line K of an earlier fit. `--init RUN/K` goes on from that network.
 - A large network needs a strong decay and a full training: 512 units with `--decay 0.03` or `0.1` judge better than any mean of smaller ones, and no better than 256 units when trained in short or without that decay (E223).
+- `--parts N --at K` reads one part in N of each run, from the Kth: more runs in the same memory, and other positions for each network of a batch.
+- `--threats RUN[,RUN...]` learns the threatened positions from those runs alone: in older games both sides played them badly, and their results rate them some 18 points too high (E228).
 - `--both true` makes the network see the position from both sides with the same weights: 256 units then judge as well as 512 of one side, for half the weights ([E224](../journal/E224-what-the-search-asks.md)).
 - To try an idea on 256 units, `--steps 27500` is enough: taught by good networks, it reaches in 22 minutes the error of a full training without such teachers.
 - Keep a batch whose networks are used: it says how they were made.
