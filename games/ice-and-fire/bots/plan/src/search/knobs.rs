@@ -15,26 +15,32 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 11] = [
+pub const ALL: [(&str, &[i64]); 16] = [
     // The time of a turn, %.
     ("time", &[100]),
-    // Study 4492's settings, all but the first at one value.
-    ("bare", &[0, 50]),
+    // The settings of studies 4492 and 4493 that are not asked again.
     ("after", &[0]),
     ("own", &[75]),
     ("fix", &[100]),
-    ("pick", &[0]),
+    ("pick", &[1]),
     ("far", &[40]),
-    // How many actions are tried before the best plan, what no longer fits leaving it,
-    // in one climb in eight.
-    ("front", &[0, 20, 60]),
-    // What one mend in three takes out of the best plan: what its worst reply touches (1),
-    // its purchases (2), its moves (3).
-    ("zone", &[0, 1, 2, 3]),
-    // The formula's share in every other climb, % of the usual one.
-    ("style", &[100, 0, 200]),
-    // The points behind the best climb, at the same step, that end a climb; 0 for never.
-    ("race", &[0, 25, 60]),
+    ("front", &[0]),
+    ("zone", &[0]),
+    ("style", &[100]),
+    ("race", &[0]),
+    // As in study 4491.
+    ("bare", &[0, 50]),
+    // What the value of a plan before any reply weighs in the score that the climbs raise,
+    // %, the rest being its worst reply.
+    ("climb", &[0, 20, 40]),
+    // The same in every second climb only.
+    ("some", &[0, 1]),
+    // The same in the score that chooses among the plans found.
+    ("choice", &[0, 20, 40]),
+    // That value with the formula (0) or by the networks alone (1).
+    ("kind", &[0, 1]),
+    // Whether the searches of the short games do as the turn's.
+    ("inside", &[0, 1]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {

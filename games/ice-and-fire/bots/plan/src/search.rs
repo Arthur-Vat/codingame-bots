@@ -299,6 +299,9 @@ struct Search {
     salt: u64,
     /// Scratch: the scores of the steps of the best climb against this memory.
     path: Vec<i64>,
+    /// Scratch: what a plan's value before any reply weighs, %, in the climbs and in the
+    /// choice among the plans.
+    blend: (i64, i64),
     /// Scratch: whether the last climb was given up.
     dropped: bool,
 }
@@ -564,6 +567,7 @@ impl Search {
             order: RefCell::default(),
             salt: 0,
             path: Vec::new(),
+            blend: (0, 0),
             dropped: false,
         }
     }
@@ -601,10 +605,54 @@ impl Search {
         from: Option<(&State, &[i64])>,
     ) -> i64 {
         self.evals += 1;
-        self.rate(end, memory, bound, from)
+        self.blended(self.blend.0, end, memory, bound, from)
     }
 
     fn rate(
+        &self,
+        end: &State,
+        memory: &[Reply],
+        bound: i64,
+        from: Option<(&State, &[i64])>,
+    ) -> i64 {
+        self.blended(self.blend.1, end, memory, bound, from)
+    }
+
+    /// Scratch: the worst reply's score, and for `part`% the value before any.
+    fn blended(
+        &self,
+        part: i64,
+        end: &State,
+        memory: &[Reply],
+        bound: i64,
+        from: Option<(&State, &[i64])>,
+    ) -> i64 {
+        if part == 0 || memory.is_empty() || end.outcome().is_some() {
+            return self.worst(end, memory, bound, from);
+        }
+        let turn = after_turn(end);
+        let first = if crate::knob!("kind") == 1 {
+            net::bare(&turn, self.me)
+        } else {
+            self.value(&turn)
+        };
+        let first = first + self.credit(end);
+        if first.abs() >= WIN / 4 {
+            return self.worst(end, memory, bound, from);
+        }
+        let least = if bound.unsigned_abs() >= WIN as u64 / 4 {
+            bound
+        } else {
+            (bound * 100 - part * first).div_euclid(100 - part)
+        };
+        let worst = self.worst(end, memory, least, from);
+        if worst.abs() >= WIN / 4 {
+            return worst;
+        }
+        (worst * (100 - part) + first * part).div_euclid(100)
+    }
+
+    fn worst(
         &self,
         end: &State,
         memory: &[Reply],
@@ -1519,6 +1567,7 @@ impl Search {
         let mut search = Search::new(self.me, false, limit);
         search.prey.clone_from(&self.prey);
         search.salt = self.salt;
+        search.blend = self.blend;
         let after = after_turn(&old.end);
         let new = (found.iter()).map(|(_, start)| self.reply(&after, start.commands.clone()));
         let mut memory = memory.to_vec();
@@ -1950,6 +1999,10 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut search = Search::new(me, false, limit_of_climbs);
     search.prey = prey(state, me);
     search.salt = salt();
+    if play || crate::knob!("inside") == 1 {
+        search.blend = (crate::knob!("climb"), crate::knob!("choice"));
+    }
+    let blend = search.blend.0;
     let mut memory = std::mem::take(&mut start.memory);
     let mut plans: Vec<Plan> = Vec::new();
     let mut banned = Vec::new();
@@ -1965,6 +2018,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     // Scratch: the plans rebuilt, and the reply they were rebuilt against.
     let mut rebuilt: Vec<(usize, u64)> = Vec::new();
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
+        if crate::knob!("some") == 1 {
+            search.blend.0 = if thought.climbs % 4 < 2 { 0 } else { blend };
+        }
         // E225: some climbs attack the best plan instead.
         let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
         let beam = play && thought.climbs == BEAM.0;
