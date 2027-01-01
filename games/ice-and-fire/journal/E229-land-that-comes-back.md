@@ -225,3 +225,20 @@ Run 53144274044 (branch `claude/ice-and-fire-e229-nets`, commit cef126557, seed 
 | No correction | **-50.9 ± 3.4** |
 
 **The bitboards left out to make room took back what half the gold brings.** They say which mines can be taken, and which strong units have nothing to take next to them. They had been chosen for the little that the loss gains from them: another case where the loss does not tell what wins. From here on no old input is left out; room comes from coarser steps.
+
+## Ideas from recent papers
+
+The owner's question (2027-01-01): are there similar optimizations, or recent papers, with new ideas? Read in their text or abstract, and compared with what is above and in E222 to E228.
+
+**New here, in the order to try them:**
+
+1. *A small network that writes the rows.* [Rapfi](https://arxiv.org/abs/2503.13178) (gomoku, 2025) trains a deep network on local patterns, then keeps its outputs in a table: depth in training, one reading in play. Here the row of a cell's kind is the sum of one row for each fact true of the cell, so a pair of facts says no more than both apart, but where a bitboard was made for it by hand. A row is made once, when a kind is first met, so a layer between the facts and the row would cost next to nothing for each score. To pay: some characters and a change of the trainer.
+2. *The correction's sums by zone.* Rapfi adds up its cells by nine zones besides the whole board: without them its small network loses 70 to 80 Elo with an alpha-beta search at equal time, its medium one 54 to 70. Our correction, worth some 51 Elo (study 4486), adds up by who holds the cell, wherever it is.
+3. *Games that start where the network was most wrong.* [RGSC](https://arxiv.org/abs/2602.20809) (2026) starts training games from positions whose value was furthest from the result: +77 Elo on average over AlphaZero on three small board games; from a 9x9 Go network already well trained, 78.2% of games won against KataGo for 69.3%. Ours start from positions drawn at random from searches. To weigh the positions that surprise the search more in the loss gained nothing (E226); to play new games from those misjudged was not tried, and costs a new run of games.
+4. *The optimizer.* On 17 tables of data, [Muon](https://arxiv.org/abs/2604.15297) (2026) beats AdamW, which trains our networks, for networks like ours in kind. It also finds that the mean of a network's weights along its training helps AdamW, which was not tried here either (the mean of several networks was, without gain). Both only need trainings.
+
+**Already here in another form:** a beam over our whole turn, then the opponent's answer, then a value network ([Legends of Code and Magic](https://arxiv.org/abs/2609.06816), 2026: 26.8% of games won without search, 51.4% with); the smaller of two networks' values, against too much hope ([2026](https://arxiv.org/abs/2601.21306)), close to the doubts where networks disagree (no gain); weak plans left early in the short games.
+
+**A warning shared:** in a chess program trained in 2.5 days ([2026](https://arxiv.org/abs/2609.37447)), a network chosen for its lower loss was some 270 Elo weaker. Games decide here too.
+
+**Bitwise:** filling a whole row of connected land with one addition would shorten the floods that follow a cut. They take at most some 2% of the instructions (`carry_out` 1.5% on 12 positions), so it is not worth a try.
