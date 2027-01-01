@@ -571,6 +571,8 @@ The network may learn to take the formula back out, with what makes it useful. B
 
 The two that gain, together: +11.5 ± 4.5. As a bot (c2680328, 99,971 characters, two loops of the search written once to make room; with both settings off it answers as `seen` in 8 games), 4,000 pairs over v057 (run 53213686606): **+47.7 [+40.4, +55.1]**, for `seen`'s +37.1 ± 5.2. It is the new base, *bare*.
 
+**The correction trained beside the networks and the formula** (run 53204636422, 34,040 steps from the bot's own; branch `claude/ice-and-fire-e229-nearbot`) lowers the loss aside from 0.4327 to 0.4201, and plays level with the one before in `bare`'s code: +48.9 [+41.6, +56.1] over v057 (4,000 pairs, run 53215886563), for +47.7 [+40.4, +55.1]. Not kept: a better loss, no better bot, once more. It does not lose as the networks trained so did; the correction is small and only some of its inputs are the formula's, which may be why (not checked).
+
 ## Does the bot misjudge the games it plays itself?
 
 The networks of `seen` were taught on games of older bots. 32,337 games of `seen` against itself (868,689 positions), then 40,010 of v057 on the same maps (1,072,003), 20 minutes each:
@@ -590,3 +592,5 @@ Neither is changed here; what to do with them is the owner's choice.
 - `a_packed_network_gives_the_training_s_output` compares a random network once packed with the trainer's: 0.03 to 0.11 points apart over 6 networks of each of 4 shapes, for a limit that one of them exceeds. It was rounding: with the finer steps above, it passes.
 
 On the bot of 999978d60, whose sums take the finer steps, all 152 tests pass unchanged; the first one still depends on its map. The trainer has one of its own that fails since the 83 bitboards, `units_that_say_the_same_are_kept_once`: a random network of 32 pairs, cut to 22, must lose less than 0.01 points. The pruning is sound: where the pairs dropped say nothing new, nothing is lost (0.0000 on 6 networks with 1 or 2 dropped). But the test drops 10 of 32 and expects 9 of them to be silent, which 51 bitboards gave by luck and 83 do not. To change it is the owner's choice.
+
+On `bare` (the sums of before, which play better), `a_packed_network_gives_the_training_s_output` fails again: the part of the output lost to rounding is 0.00028 for a limit of 0.0001 (0.00006 on v057, whose cells hold fewer bitboards), and one network in 12 is 0.118 points off for a limit of 0.1. A cell's weights are rounded bitboard by bitboard, then added. Rounding them once added halves the error, to 0.00013, and no more; the plain way of writing it, half always upwards, doubles it instead, since the same small drift is added for each of the 144 cells. Left as it is: a twentieth of a point changes no decision, and the code is at its size limit.
