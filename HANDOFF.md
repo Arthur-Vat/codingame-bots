@@ -7,18 +7,16 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 ## Waiting for the owner
 
 - Studio, asked twice, no clear answer: (1) drag new units, towers and mines from a tray; (2) while a unit is dragged, fade the enemy units its move would cut off and show the next income; (3) pick matching pieces and board in one press; (4) a key that shows the cells the enemy can take.
-- Studio, not to build for now (the owner, 2026-12-26): the installed app opening offline.
+- #559, the studio offline and a bar that moves once a turn (asked 2027-01-01; branch `claude/studio-offline-and-bar`): to merge once its checks are green, on the owner's word.
 - Proposed, no answer yet: `scripts/ci-scopes.sh` treats `codingame-submissions.txt` as docs.
 - Dropped or settled, not to be raised again: the project audit's open decisions, the merge settings on GitHub (2026-12-25).
 
 ## In progress
 
-**Studio:** #550 (the second audit's fixes) and #551 (no analysis board, record 0082) merged 2026-12-27. Their branches wait for the next prune.
-
 **Ice and Fire bot campaign.** The owner, 2026-12-24: "Keep iterating on your own, the goal is to have +40 with judgement, SPRT and then submit indefinitely. Do not ask me for intermediate steps." and "When the SPRT is validated you can directly submit." Then: "Keep going autonomously and now the goal is +80 elo !" (over the current release, at the judgement). Merges are not covered. 4 to 5 tasks at once; at most 16 machines (ADR 0078), in parts of about 20 minutes.
 
 - **ADR 0073 reports owed:** in E223's entry: v047 and v048 against v045; v050 and v051 against v049 (+76.4, +156.2). Left: v050 and v051 against v048, v049 and v050 against v047. Then archive `claude/ice-and-fire-e219-variants`.
-- **E226, v055** (#552, merged 2026-12-27; submission 42128525, 1st of 111): its released file was made again after the submission, so `submit-release.sh` works on it only from commit b9463ab. **Left:** archive `claude/ice-and-fire-e226*`.
+- **E226, v055** (#552, merged 2026-12-27; submission 42128525, 1st of 111). **Left:** archive `claude/ice-and-fire-e226*`.
 - **E227, v056** (#553, merged 2026-12-31 at 1cf25f6d): judged at +87.9 [+82.6, +93.2] over v055; submission 42164473, **1st of 114 in Legend**, score 42.64, 133 of 160 won, 4 lost on time. The release's check is on E228's branch. **Left:** the scratch branches archived (`claude/ice-and-fire-e227-*`, `e226*`).
 - **E228, v057** (#557, merged 2027-01-01 at df7fec69, on "play about 20 test games on CodinGame, submit v057 if fewer than two of them freeze, and merge pull request 557"): **+86.0 [+80.7, +91.4]** over v056 at the judgement; SPRT +114.7 [+75.1, +157.5]. Submission 42168724 (08:47 UTC; before it 20 test games, none lost to time). **1st of 114, score 43.22** (v056: 42.64), 138 of 160 ranking games won; recorded on the branch `claude/ice-and-fire-e229` (records, for the next experiment's pull request). The branches `claude/ice-and-fire-e228-*` are archived. The release's check is done (its row goes in E229's pull request).
 - **E229, in progress.** The owner, 2027-01-01: "could you do a deep review of the latest release to identify potential bugs? / Also check if there are still area for improvement regarding the specific hardware on codingame / And keep iterating on other topics and stacking improvements / The goal is +80 elo again" (over v057; a merge or a submission needs a new word).
@@ -26,7 +24,9 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
   - *Measured* (run 53117442022, over v057, 4,000 pairs each): the fix everywhere -12.7 [-19.8, -5.6]; with cuts that go on from that land +7.2 [+0.3, +14.1]. Likely cause: networks trained on the wrong inputs.
   - *The owner, then:* "Go on with the proposed fix / Keep iterating to find new ideas to improve the bot": the test of the replies left out now plays 60 seeds, same limits (33d11a08c; it skips 1 position of 180, which keeps no reply).
   - *Found:* networks trained on the right inputs, gold counted once, correction trained again (`-e229-alone`, 6fa7666d2): **+33.1 [+25.9, +40.4]** over v057; half the gold as an input: +21 despite a lower loss (`-half`). No gain: studies 4483 but for the land fix, 4484 (joined plans, replies), averaged networks.
-  - *Running (16:40 UTC):* studies 4487, 4488 (`-kinds`: four sets of networks in one bot; halfway, both new kinds of inputs +10.6 ± 5.1); trainings with every old input (`-kept`), the map's shape too (`-all`, small 0.4469), then the same with the optimizer Muon and with boards made by the network (`-mix`). The bot with both kinds is `-stack` (98,635 characters; two failing tests, the owner's call: journal). Then screen, judge.
+  - *Studies 4487 and 4488* (198,484 games): half the gold and the neighbours together **+12.1 ± 3.1**, alone +2.5 and +3.6.
+  - *Running (17:30 UTC):* the screening of `-stack-all` and `-stack` (both inputs; two failing tests, the owner's call: journal), run 53171815613; trainings with the optimizer Muon (small 53166510955, large 53172718130) and with boards made by the network (53167530638), to compare with `-all`'s 0.4408 / 0.4466; corrections 53168153430. Then stack, judge.
+  - *Weaker bots* (the owner: "I think it would be worth looking at games lost against much weaker bots too"): v057 plays v053, v050, v045, v038 on the session's machine; each loss read turn by turn, as in the study of 2026-12-03.
   - *Hardware:* row differences, 16-bit unit ids, 8-bit weights gain nothing. AVX2 or popcnt: 3 to 7%, needs `unsafe`, the owner's decision.
 - **The new speed test:** merged (#556, 2026-12-31, `main` green after it), record 0083: `CG_SPEED` 23.2, from 20 games of one afternoon, worth measuring again on another day. E228's results before 21:00 UTC that day are at the old scale. **Left:** archive `claude/ice-and-fire-speed-source` and `-speed-test`.
   - A bot packed with too few of the second layer's pairs (`KEPT`) plays, but badly: only the test `the_weights_are_read_to_the_last_byte` tells.
@@ -43,7 +43,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 ## Follow-ups
 
 - **The collection runs by hand only** (#535, merged 2026-12-25; the workflow is enabled again, with no schedule): dispatch it after each submission's ranking games, before the next submission (ADR 0077).
-- **Lost on 2026-12-27,** when that session's machine was replaced: its worktrees and stash, whatever was not pushed; the PyTorch scripts that judge a correction on plans played out, and those that train it together with a network (the trainer `near.py` is pushed); the first corrections' files (their rounded weights are in the bot's `net/near/` on `claude/ice-and-fire-e226-near`).
+- **Lost on 2026-12-27,** when that session's machine was replaced: its worktrees and stash, whatever was not pushed; the PyTorch scripts that judge a correction on plans played out, and those that train it together with a network (the trainer `near.py` is pushed).
 - **The nightly league is off** since 2026-12-17 (`disabled_manually`). Before it returns: Ice and Fire's file on `league-results` must restart from `main`'s fresh replay (#494; that push needs the owner's permission), and two shards of a night must stop giving their records the same names (`record_file_name` in `crates/cg-arena/src/cli.rs`; `league-night.yml` merges the folders).
 - **Next change to the evaluation or the search, older nits:** E070's step and guard (no `allows_towers()` check, the enemy's reach computed twice, its test not checking the guarded cell); `think`'s doc (#344); E060's `IDLE_CAP` doc; E058's comments on `mines`.
 - Ultimate Tic-Tac-Toe, with the next trainer pull request: self-play's progress lines, the width plan (rANS, 5- or 6-bit weights). Its experiments proposed on 2026-10-16 wait for the owner (this branch's history of that date).
