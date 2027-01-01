@@ -82,6 +82,8 @@ const PLAY_BEHIND: f64 = 0.06;
 const PLAY_LEAST_US: f64 = 500.0;
 /// How many even shares of the time the opponent's first answer gets (E227).
 const PLAY_FIRST: f64 = 1.5;
+/// The time of each of the opponent's searches, for 1 of ours (E228).
+const PLAY_THEIRS: f64 = 1.35;
 /// The rounds of both sides' turns that these games may last, and the least
 /// time for each search of a round after the first.
 const PLAY_ROUNDS: usize = 2;
@@ -1541,7 +1543,9 @@ impl Search {
                     let known = plans[*index].worst().filter(|_| turn == 0 && round == 0);
                     // The first answer, from which the others start, takes longer.
                     let first = turn == 0 && answers.is_empty() && left > 2;
-                    let parts = f64::from(left) / if first { PLAY_FIRST } else { 1.0 };
+                    let ours = if turn == 0 { on.len() as f64 } else { 0.0 };
+                    let parts = f64::from(left) - ours + ours / PLAY_THEIRS;
+                    let parts = parts / if first { PLAY_FIRST } else { 1.0 };
                     answers.push(search(state, known, found, parts));
                     left -= 1;
                 }

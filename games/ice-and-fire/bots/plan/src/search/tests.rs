@@ -90,6 +90,17 @@ fn the_replies_left_out_seldom_change_the_worst() {
     assert!(4 * fewer > replies, "{fewer} of {replies} left out");
 }
 
+/// The replies found to the plan that ends in `end`, or the opponent's pass when none
+/// is worth playing: the plan has all but won, and its score without a reply is that of
+/// another moment, before the opponent's turn.
+fn answers_or_pass(search: &Search, end: &State) -> Vec<Reply> {
+    let mut found = search.answers(end, &[]);
+    if found.is_empty() {
+        found.push(search.reply(&after_turn(end), Vec::new()));
+    }
+    found
+}
+
 /// Looking further for replies to the best plan only ever lowers the plans, ends
 /// on its own, and says yes when the best plan fell.
 #[test]
@@ -135,7 +146,7 @@ fn the_opponents_whole_search_answers_the_best_plan_once() {
             };
             let mut search = Search::new(root.to_act(), false, limit);
             let mut plans = vec![search.climb(&root, &[], &[], true), plan(&root, false)];
-            let mut memory = search.answers(&plans[0].end, &[]);
+            let mut memory = answers_or_pass(&search, &plans[0].end);
             let (before, best) = search.best(&plans, &memory).unwrap();
             let yes = search.probed(&mut plans, &mut memory, limit);
             let (after, _) = search.best(&plans, &memory).unwrap();
@@ -211,7 +222,7 @@ fn a_mended_plan_goes_on_from_the_rest_of_the_best() {
             };
             let mut search = Search::new(root.to_act(), false, limit);
             let plans = vec![search.climb(&root, &[], &[], true)];
-            let memory = search.answers(&plans[0].end, &[]);
+            let memory = answers_or_pass(&search, &plans[0].end);
             let old = plans[0].commands.clone();
             let mut place = (0, 0);
             for at in 0..old.len() {
@@ -324,7 +335,9 @@ fn a_plan_that_the_opponents_answer_hurts_is_mended_against_it() {
         let new = search.repaired((&root, &[]), (&plan, score), &found, limit(2000));
         if let Some((new, better)) = new {
             assert!(better > score);
-            assert!(search.final_score(&new, &[]) >= better);
+            // Not beside no reply at all, which would score it before the opponent's turn.
+            let own = new.own.clone().unwrap();
+            assert!(search.final_score(&new, &own) >= better);
             assert!(search.rate(&new.end, &[answer], i64::MIN, None) >= better);
             mended += 1;
         }
