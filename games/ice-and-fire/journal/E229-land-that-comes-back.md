@@ -558,7 +558,29 @@ The network may learn to take the formula back out, with what makes it useful. B
 
 **More boards of its own for the small network** (48 in place of 16, run 53186176310): loss 0.4436 against 0.4445, for more time at each try. Not played.
 
-**The same networks in another place** (study 4491, branch `claude/ice-and-fire-e229-mix2`, commit a7665178c): the last choice between the plans also hears the networks without the formula, at the plan's end or at the end of its short game; the formula counts half or nothing within the short games; the last of the plans compared is the one that the networks alone prefer.
+**In games it loses** (run 53212969597, d1bb32047, 4,000 pairs over v057; both networks of run 53204248381 in `seen`'s code): **-3.4 [-10.8, +4.0]**, some 40 below `seen`. Beside the formula the large network's loss is 0.4316, as good as `seen`'s alone (0.4314), and the small one's 0.4378 (0.4370): the networks have learnt to take the formula back out. The bot then plays as one without it, which was put at 49 ± 15 below (E224). So what the formula brings is not knowledge that the networks lack, but the very error that it adds to their scores: it tells apart plans of one turn that they hold for equal. Dropped, with the trainings at twice the formula (one of the two was lost with its machine).
+
+**The same networks in another place** (study 4491, run 53202902439, 135,604 games, branch `claude/ice-and-fire-e229-mix2`, commit a7665178c). The formula helps to find plans; does it help to judge the finished ones? Elo over `seen`, ± 3.2 (± 2.6 for the last):
+
+| Setting | `seen` | Tried |
+|---|---|---|
+| Weight of the networks without the formula, asked at the plan's end, in the last choice | 0 | **50%: +7.5**, 120%: +6.1 |
+| The same, asked at the end of the plan's short game | 0 | 50%: -3.9, 120%: -11.7 |
+| The formula's share within the short games | 100% | 50%: -3.8, 0: -11.0 |
+| The last of the five plans compared is the one that the networks alone prefer | no | **yes: +4.3** |
+
+The two that gain, together: +11.5 ± 4.5. As a bot (c2680328, 99,971 characters, two loops of the search written once to make room; with both settings off it answers as `seen` in 8 games): see below.
+
+## Does the bot misjudge the games it plays itself?
+
+The networks of `seen` were taught on games of older bots. 32,337 games of `seen` against itself (868,689 positions), then 40,010 of v057 on the same maps (1,072,003), 20 minutes each:
+
+| Small, large network | Loss | Slope of the best scale | Calibration error |
+|---|---|---|---|
+| On `seen`'s games | 0.4257, 0.4188 | 1.15, 1.18 | 2.11%, 2.48% |
+| On v057's, same maps | 0.4415, 0.4365 | 1.05, 1.06 | 0.82%, 0.93% |
+
+A stronger bot turns the same lead into a win more often, so the scores are too close to even, which changes no order between plans. Nothing else is learnt from these games: 1,500 steps of training on them leave the small network at 0.4286 on other such games, and the same steps on v057's at 0.4256. So no generation of games by `seen` for its own sake.
 
 ## Two tests that the new networks fail
 
