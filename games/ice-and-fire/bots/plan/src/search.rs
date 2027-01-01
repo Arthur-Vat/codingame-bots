@@ -968,7 +968,7 @@ impl Search {
                 }
                 let replies = memory.iter().map(|reply| reply.commands.as_slice());
                 blockers(&node.end, replies, &mut actions);
-                if node.commands.is_empty() {
+                if node.commands.is_empty() || crate::knob!("bar") == 1 {
                     actions.retain(|action| Some(key(action.commands())) != gone);
                 }
                 // The best gain in the climbs first, so that the scores to beat
@@ -1066,7 +1066,12 @@ impl Search {
                 let kept = std::mem::take(&mut kept);
                 out.push(theirs.onward(&after, kept, &[], &[]).commands);
             } else {
+                let style = net::STYLE.get();
+                if climb == 1 {
+                    net::STYLE.set(crate::knob!("theirs"));
+                }
                 let plan = theirs.climb(next, &[], &banned, true);
+                net::STYLE.set(style);
                 out.push(plan.commands);
                 // A climb that found nothing would bar nothing new.
                 let Some(first) = plan.first else { break };
@@ -1182,7 +1187,10 @@ impl Search {
                 plan.tried.1 += 1;
                 if let Some(gone) = gone.filter(|_| after.outcome().is_none()) {
                     let mut theirs = Search::new(turn.to_act(), true, self.reply_limit());
+                    let style = net::STYLE.get();
+                    net::STYLE.set(crate::knob!("attack"));
                     let found = theirs.onward(&after, kept, &[], &[key(&[gone])]);
+                    net::STYLE.set(style);
                     if !found.commands.is_empty() {
                         own.push(self.reply(&turn, found.commands));
                         remember(&own[own.len() - 1..], memory);
@@ -1877,6 +1885,21 @@ impl Search {
                     None => after_turn(&plan.end),
                 };
                 value += after as f64 / 100.0 * likely(net::bare(&end, self.me));
+            }
+            let turn = after_turn(&plan.end);
+            let over = turn.outcome().is_some();
+            if crate::knob!("tempo") > 0 && !over {
+                let passed = net::bare(&then_reply(&turn, &[]), self.me);
+                value += crate::knob!("tempo") as f64 / 100.0 * likely(passed);
+            }
+            if crate::knob!("dread") > 0 && !over {
+                let own = plan.own.iter().flatten();
+                let worst = (from.1.iter().chain(own))
+                    .map(|reply| net::bare(&then_reply(&turn, &reply.commands), self.me))
+                    .min();
+                if let Some(worst) = worst {
+                    value += crate::knob!("dread") as f64 / 100.0 * likely(worst);
+                }
             }
             if value > best.0 {
                 best = (value, index);

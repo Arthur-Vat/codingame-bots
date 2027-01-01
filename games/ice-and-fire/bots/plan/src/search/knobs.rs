@@ -15,10 +15,10 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 16] = [
+pub const ALL: [(&str, &[i64]); 21] = [
     // The time of a turn, %.
     ("time", &[100]),
-    // The settings of studies 4492 and 4493 that are not asked again.
+    // The settings of studies 4492 to 4494 that are not asked again.
     ("after", &[0]),
     ("own", &[75]),
     ("fix", &[100]),
@@ -28,19 +28,23 @@ pub const ALL: [(&str, &[i64]); 16] = [
     ("zone", &[0]),
     ("style", &[100]),
     ("race", &[0]),
-    // As in study 4491.
-    ("bare", &[0, 50]),
-    // What the value of a plan before any reply weighs in the score that the climbs raise,
-    // %, the rest being its worst reply.
-    ("climb", &[0, 20, 40]),
-    // The same in every second climb only.
-    ("some", &[0, 1]),
-    // The same in the score that chooses among the plans found.
-    ("choice", &[0, 20, 40]),
-    // That value with the formula (0) or by the networks alone (1).
-    ("kind", &[0, 1]),
-    // Whether the searches of the short games do as the turn's.
-    ("inside", &[0, 1]),
+    ("climb", &[0]),
+    ("some", &[0]),
+    ("choice", &[0]),
+    ("kind", &[0]),
+    ("inside", &[0]),
+    ("bare", &[50]),
+    // The weight, in the last choice, %, of what the networks alone say of the plan had
+    // the opponent passed.
+    ("tempo", &[0, 30]),
+    // The same of its worst reply by the networks alone, among all those known.
+    ("dread", &[0, 30]),
+    // The formula's share, % of the usual one, in the opponent's second climb against a
+    // plan, and in the attacks on the best plan.
+    ("theirs", &[100, 0, 200]),
+    ("attack", &[100, 0]),
+    // Whether the command that a mend takes out is barred from all of its steps.
+    ("bar", &[0, 1]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
