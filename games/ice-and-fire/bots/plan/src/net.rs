@@ -747,8 +747,10 @@ fn points(
         known.copy(None, cells, changes);
         let near = NEAR.with(|net| net.output(seen, state, changes, &numbers));
         let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
-        let mean = sum / (1.0 + BESIDE) + CORRECTS[phase.count()] * near;
+        let corrected = CORRECTS[phase.count()] * near;
+        let mean = sum / (1.0 + BESIDE) + corrected;
         *gap = mean - first;
+        let mean = mean + corrected * (BOOST.get() - 100) as f32 / 100.0;
         (points(mean), true)
     };
     if SHARED.with(|shared| shared.borrow_mut().0.on(state)) {
@@ -781,8 +783,8 @@ const BESIDE: f32 = 2.0;
 const CORRECTS: [f32; 3] = [0.67, 0.4, 0.6];
 
 thread_local! {
-    /// Scratch: whether the short games search.
-    pub static INNER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Scratch: the correction's share, % of the usual one.
+    pub static BOOST: std::cell::Cell<i64> = const { std::cell::Cell::new(100) };
 }
 
 /// Scratch: the score without the formula.
@@ -840,8 +842,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     #[cfg(feature = "analysis")]
     crate::search::playouts::see(state);
-    let inner = INNER.get() && crate::knob!("inner") != 100;
-    let key = mark_of(state, seat) ^ if inner { 0x9E37_79B9_7F4A_7C15 } else { 0 };
+    let key = mark_of(state, seat);
     let known = SCORES.with(|scores| scores.borrow().get(key));
     if let Some(score) =
         known.filter(|&(value, whole)| whole || settles(value, low, high, state.game_turn()))
@@ -850,10 +851,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
-    let mut share = HAND[usize::from(state.game_turn() > 8)];
-    if inner {
-        share = share * crate::knob!("inner") / 100;
-    }
+    let share = HAND[usize::from(state.game_turn() > 8)];
     let mut beside = eval_beside(state, me, margins, reaches[0]) * share / 100;
     if takes_hq_now(state, margins[0]) {
         beside += WIN_NOW;

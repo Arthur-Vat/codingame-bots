@@ -15,21 +15,24 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 8] = [
+pub const ALL: [(&str, &[i64]); 7] = [
     // The time of a turn, %.
     ("time", &[100]),
-    ("scale", &[0]),
-    ("near", &[0]),
-    ("hope", &[0]),
     // What the networks alone, without the formula, say of the plan's end weighs in the
-    // final choice, % (the plan's own score weighs 75).
-    ("bare", &[0, 50, 120]),
-    // The same of the position where its short game ends.
-    ("last", &[0, 50, 120]),
-    // The formula's share within the short games, % of the usual one.
-    ("inner", &[100, 50, 0]),
-    // Whether the last of the plans compared is the one that the networks alone prefer.
-    ("pick", &[0, 1]),
+    // final choice, %.
+    ("bare", &[50, 0, 25, 100]),
+    // The same after the plan's worst reply.
+    ("after", &[0, 40]),
+    // What the plan's own score, formula included, weighs there, %.
+    ("own", &[75, 40]),
+    // The correction's share when the networks are asked alone, % of the usual one.
+    ("fix", &[100, 160]),
+    // The last of the plans compared: the one that the networks alone prefer when it is
+    // not among the five (1, as in study 4491); the one they prefer of those not among the
+    // first four (2); the same for the last two places (3).
+    ("pick", &[1, 0, 2, 3]),
+    // The points by which such a plan may be behind.
+    ("far", &[40, 80]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
