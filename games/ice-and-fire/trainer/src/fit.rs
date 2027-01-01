@@ -296,7 +296,7 @@ fn result_loss(z: f32, record: &Record) -> Option<(f32, f32)> {
         return None;
     }
     let won = if record.result > 0 { 1.0 } else { 0.0 };
-    let (odds, k) = odds(z, record);
+    let (odds, k) = odds(z + record.formula(), record);
     let (lost, steep) = cross_entropy(odds, won);
     Some((lost, k * steep))
 }
@@ -329,7 +329,7 @@ fn taught_loss(z: f32, record: &Record, aim: f32, beside: f32) -> (f32, f32) {
     if record.decided() {
         return (0.0, 0.0);
     }
-    let off = z - aim;
+    let off = z + record.formula() - aim;
     let (value, slope) = if record.flags & flag::THREATENED != 0 {
         (0.0, 0.0)
     } else if off.abs() < 1.0 {
@@ -466,10 +466,10 @@ fn measure(
                     if record.result != 0 {
                         let won = if record.result > 0 { 1.0 } else { 0.0 };
                         mine[2] += 1.0;
-                        mine[3] += f64::from(cross_entropy(2.0 * z, won).0);
+                        mine[3] += f64::from(cross_entropy(2.0 * (z + record.formula()), won).0);
                     }
                     if let Some(aims) = aims {
-                        mine[4] += f64::from(z - aims[i as usize]).powi(2);
+                        mine[4] += f64::from(z + record.formula() - aims[i as usize]).powi(2);
                     }
                 }
                 let mut sums = sums.lock().expect("a measuring thread panicked");

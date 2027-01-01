@@ -100,7 +100,8 @@ pub fn run(args: &[String]) -> Result<String, String> {
             for chunk in chunks {
                 let old = Record::read(chunk);
                 let state = state(&old)?;
-                let new = old.with(&known_as(&state, alone, cheap));
+                let mut new = old.with(&known_as(&state, alone, cheap));
+                new.score = crate::net::formula(&state).clamp(-3000, 3000) as i16;
                 new.write_seen(&mut body);
                 let (a, b) = (old.boards(), new.boards());
                 let flags = |bit: u8| old.flags & bit != new.flags & bit;

@@ -270,7 +270,7 @@ impl Judged {
                             }
                             pass.out
                         });
-                        *said = odds_of(out, record).0;
+                        *said = odds_of(out + record.formula(), record).0;
                     }
                     let mut units = units.lock().expect("a judging thread panicked");
                     for (own, mine) in units.as_flattened_mut().iter_mut().zip(mine.as_flattened())

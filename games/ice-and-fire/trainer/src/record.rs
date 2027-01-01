@@ -36,6 +36,11 @@ pub mod flag {
     pub const AGAIN: u8 = 16;
 }
 
+/// Scratch: how much of the bot's formula, in percent of its usual share, is added to a
+/// network's output while it learns. The records then hold the formula's points in place
+/// of the search's score.
+pub static FORMULA: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 /// A position, the score its search found, and the result of its game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Record {
@@ -90,6 +95,16 @@ fn to_board(bytes: &[u8; BOARD]) -> Board {
 }
 
 impl Record {
+    /// Scratch: what the formula adds to the output ([`FORMULA`]).
+    pub fn formula(&self) -> f32 {
+        let share = FORMULA.load(std::sync::atomic::Ordering::Relaxed);
+        if share == 0 {
+            return 0.0;
+        }
+        let usual = if self.turn > 8 { 0.25 } else { 0.8 };
+        share as f32 / 100.0 * usual * f32::from(self.score) / 80.0
+    }
+
     /// The position with each cell moved by `to`, for the tests.
     #[cfg(test)]
     pub fn mirrored(&self, to: impl Fn(usize) -> usize) -> Record {

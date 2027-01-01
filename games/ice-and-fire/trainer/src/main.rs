@@ -48,6 +48,10 @@ struct Fit {
     /// The first and the last turn whose positions are learnt, as `1-8`.
     #[arg(long, value_parser = turns, conflicts_with = "leaves")]
     turns: Option<(u8, u8)>,
+    /// Scratch: the bot's formula, in percent of its usual share, is added to the output
+    /// while the network learns; the files of `--seen` hold it.
+    #[arg(long, default_value_t = 0)]
+    formula: u32,
     /// Networks whose mean output is learnt, in place of scores and results.
     #[arg(long, value_delimiter = ',')]
     teach: Vec<PathBuf>,
@@ -281,6 +285,7 @@ fn fit(args: Fit) -> Result<(), String> {
         }
         println!("{} positions read again", records.len());
     }
+    ice_and_fire_trainer::record::FORMULA.store(args.formula, std::sync::atomic::Ordering::Relaxed);
     if args.no_cuts {
         hide_cuts(&mut records);
     }
@@ -372,6 +377,9 @@ fn again(path: &std::path::Path) -> PathBuf {
 }
 
 fn judge(args: &Judge) -> Result<(), String> {
+    if let Some(share) = std::env::var("FORMULA").ok().and_then(|share| share.parse().ok()) {
+        ice_and_fire_trainer::record::FORMULA.store(share, std::sync::atomic::Ordering::Relaxed);
+    }
     let threads = args.threads.unwrap_or_else(processors);
     let nets = (args.networks.iter())
         .map(|name| match name.strip_suffix(":no-cuts") {
@@ -422,7 +430,7 @@ fn judge(args: &Judge) -> Result<(), String> {
             }
         }
     }
-    let names = || std::iter::once("the searches").chain(nets.iter().map(|net| net.0));
+    let names = || std::iter::once("the formula").chain(nets.iter().map(|net| net.0));
     println!("{}", heads());
     for (judged, of) in judged.iter().zip(["all", "all, learnt from"]) {
         for (name, judged) in names().zip(judged) {
