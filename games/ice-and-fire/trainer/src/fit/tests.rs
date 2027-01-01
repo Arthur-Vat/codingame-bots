@@ -325,9 +325,11 @@ fn threatened_positions_come_from_the_named_files_alone() {
     }
     let every = read(&paths, 1.0, None).unwrap();
     let newest = read(&paths, 1.0, Some("new.bin")).unwrap();
+    let both = read(&paths, 1.0, Some("old.bin,new.bin")).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!(every.len(), 400);
     assert_eq!(newest.len(), 350);
+    assert_eq!(both, every);
     assert_eq!(newest[150..], records[..]);
     let threatened = |record: &Record| record.flags & flag::THREATENED != 0;
     assert!(!newest[..150].iter().any(threatened));

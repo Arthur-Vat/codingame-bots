@@ -61,7 +61,8 @@ struct Fit {
     #[arg(long, default_value_t = 1.0)]
     thin: f32,
     /// Learn the positions whose HQ is threatened only from the files whose
-    /// path holds this text, such as the folder of the newest bot's games.
+    /// path holds this text, such as the folder of the newest bot's games, or
+    /// one of several texts separated by commas.
     #[arg(long)]
     threats: Option<String>,
     /// The share of a step's positions that are leaves of searches (the bot's

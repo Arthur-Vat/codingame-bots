@@ -97,8 +97,9 @@ impl Default for Settings {
 /// random, so that more games fit in the memory. The positions of a playout
 /// share its result: half of them teach nearly as much. The leaves of a search
 /// stay or go together. With `threats`, the positions whose HQ is threatened
-/// are read only from the paths that hold this text: a bot that plays them
-/// badly on both sides says little of what they are worth (E228).
+/// are read only from the paths that hold this text, or one of these texts
+/// separated by commas: a bot that plays them badly on both sides says little
+/// of what they are worth (E228).
 pub fn read(
     paths: &[impl AsRef<Path>],
     share: f32,
@@ -110,7 +111,7 @@ pub fn read(
     for path in paths {
         let name = path.as_ref().display().to_string();
         let bytes = std::fs::read(path).map_err(|err| format!("{name}: {err}"))?;
-        let every = threats.is_none_or(|text| name.contains(text));
+        let every = threats.is_none_or(|text| text.split(',').any(|part| name.contains(part)));
         let (chunks, []) = bytes.as_chunks::<BYTES>() else {
             return Err(format!("{name}: not whole records of {BYTES} bytes"));
         };
