@@ -15,23 +15,24 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 9] = [
+pub const ALL: [(&str, &[i64]); 11] = [
     // The time of a turn, %.
     ("time", &[100]),
-    // Land cut off comes back at no cost: in the chains that win and those that block
-    // them; in the reaches and the margins that the networks read; cuts go on from it.
-    ("k_wins", &[0, 1]),
-    ("k_reach", &[0, 1]),
-    ("k_cuts", &[0, 1]),
-    // The best score so far follows the memory; the best plan, its own replies counted,
-    // is the one mended; the replies kept are measured again at the start of the turn;
-    // one that the memory and a plan share counts once; the one that lowers the best
-    // plan stays in the memory.
-    ("k_best", &[0, 1]),
-    ("k_mend", &[0, 1]),
-    ("k_dead", &[0, 1]),
-    ("k_tie", &[0, 1]),
+    // Land cut off comes back at no cost in the chains that win and in the cuts (known
+    // to gain), not in the reaches, as the networks were trained.
+    ("k_wins", &[1]),
+    ("k_reach", &[0]),
+    ("k_cuts", &[1]),
+    ("k_best", &[0]),
+    ("k_mend", &[0]),
+    ("k_dead", &[0]),
+    ("k_tie", &[0]),
     ("k_hold", &[0, 1]),
+    // Two plans joined, half of one and half of the other: climbed on from when that
+    // beats the best plan (1), or is at most 10 points below it (2).
+    ("j_plans", &[0, 1, 2]),
+    // Two replies joined: against each new best plan (1), the plan chosen (2), both (3).
+    ("j_replies", &[0, 1, 2, 3]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {

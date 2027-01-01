@@ -1179,6 +1179,85 @@ impl Search {
         lower
     }
 
+    /// Scratch (E229): the last of `plans` and another of the best, joined: the
+    /// commands of one on one side of a line from HQ to HQ, those of the other on
+    /// the other side. The best of these against `memory`, climbed on from, when it
+    /// beats the best plan by more than `over`.
+    fn joined(&mut self, root: &State, plans: &[Plan], memory: &[Reply], over: i64) -> Option<Plan> {
+        let (last, others) = plans.split_last()?;
+        let score = self.rate(&last.end, memory, i64::MIN, None);
+        let mut best: Vec<(i64, usize)> = Vec::new();
+        for (index, plan) in others.iter().enumerate() {
+            let bound = if best.len() < JOINED { i64::MIN } else { best[JOINED - 1].0 };
+            let score = self.rate(&plan.end, memory, bound, None);
+            let at = best.partition_point(|b| b.0 >= score);
+            best.insert(at, (score, index));
+            best.truncate(JOINED);
+        }
+        let top = score.max(best.first()?.0);
+        if best.len() == JOINED && score < best[JOINED - 1].0 {
+            return None;
+        }
+        let mut found: Option<(i64, Vec<Command>, State)> = None;
+        for &(_, index) in &best {
+            for line in LINES {
+                for [a, b] in [[last, &others[index]], [&others[index], last]] {
+                    let mut end = root.clone();
+                    let commands = halves(&a.commands, &b.commands, line, &mut end);
+                    if commands.is_empty() || self.spent() {
+                        continue;
+                    }
+                    let bound = found.as_ref().map_or(top.saturating_add(over), |f| f.0);
+                    let score = self.score(&end, memory, bound, None);
+                    if score > bound {
+                        found = Some((score, commands, end));
+                    }
+                }
+            }
+        }
+        let (_, commands, end) = found?;
+        if end.outcome().is_some() {
+            return None;
+        }
+        Some(self.beam(&end, commands, Some(0), memory))
+    }
+
+    /// Scratch (E229): of the known replies that hurt `plan` most, joined two by two
+    /// in the same way, the one that hurts it more than any of them.
+    fn joined_reply(&self, plan: &Plan, memory: &[Reply]) -> Option<Reply> {
+        let turn = after_turn(&plan.end);
+        if plan.end.outcome().is_some() || turn.outcome().is_some() {
+            return None;
+        }
+        let own = plan.own.as_deref().unwrap_or_default();
+        let value = |commands: &[Command]| self.value(&then_reply(&turn, commands));
+        let mut known: Vec<(i64, &[Command])> = (memory.iter().chain(own))
+            .map(|reply| (value(&reply.commands), reply.commands.as_slice()))
+            .collect();
+        known.sort_by_key(|k| k.0);
+        known.dedup_by(|a, b| a.1 == b.1);
+        known.truncate(JOINED_REPLIES);
+        let mut worst = known.first()?.0;
+        let mut found = None;
+        for (i, a) in known.iter().enumerate() {
+            for (j, b) in known.iter().enumerate() {
+                for line in LINES {
+                    if i == j || self.spent() {
+                        continue;
+                    }
+                    let mut end = turn.clone();
+                    let commands = halves(a.1, b.1, line, &mut end);
+                    let score = value(&commands);
+                    if score < worst {
+                        worst = score;
+                        found = Some(commands);
+                    }
+                }
+            }
+        }
+        Some(self.reply(&turn, found?))
+    }
+
     /// E220: the best of `plans` against `memory` without one of its commands,
     /// and a beam from there, which may not add that command first. `place`
     /// is the plan mended last (its index plus 1) and its next command to take
@@ -1707,6 +1786,32 @@ fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize) -> Vec<usize> 
         .collect()
 }
 
+/// Scratch (E229): how many plans a new one is joined with, how many replies are
+/// joined two by two, and the lines: a cell's side is its x less its y.
+const JOINED: usize = 4;
+const JOINED_REPLIES: usize = 6;
+const LINES: [i32; 3] = [-4, -1, 2];
+
+/// The commands of `a` below `line`, then those of `b` above it, played on `end`;
+/// none when one side has none.
+fn halves(a: &[Command], b: &[Command], line: i32, end: &mut State) -> Vec<Command> {
+    let side = |command: &Command| match *command {
+        Command::Train { x, y, .. }
+        | Command::Move { x, y, .. }
+        | Command::BuildMine { x, y }
+        | Command::BuildTower { x, y } => i32::from(x) - i32::from(y),
+        _ => line,
+    };
+    let mut commands: Vec<Command> = a.iter().copied().filter(|c| side(c) < line).collect();
+    let first = commands.len();
+    commands.extend(b.iter().copied().filter(|c| side(c) >= line));
+    if first == 0 || first == commands.len() {
+        return Vec::new();
+    }
+    commands.retain(|&command| end.apply(command));
+    commands
+}
+
 /// Scratch (E229): puts the reply that `plan` was just given last in the memory, to
 /// stay there this turn.
 fn hold(plan: &Plan, memory: &mut Vec<Reply>) {
@@ -1808,12 +1913,23 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut incumbent: Option<i64> = None;
     // E220: the plan mended last and its next command to take out.
     let mut place = (0, 0);
+    // Scratch (E229): how many plans there were when two were joined last.
+    let mut joined = 0;
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         // E225: some climbs attack the best plan instead.
         let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
         let beam = play && thought.climbs == BEAM.0;
+        let pair = play && !attack && !beam && crate::knob!("j_plans") > 0 && plans.len() > joined;
+        let pair = if pair {
+            joined = plans.len();
+            search.joined(state, &plans, &memory, if crate::knob!("j_plans") > 1 { -10 } else { 0 })
+        } else {
+            None
+        };
         let mend = if beam {
             Some(search.beam(state, Vec::new(), None, &memory))
+        } else if pair.is_some() {
+            pair
         } else if !attack
             && thought.climbs >= MEND_EVERY
             && thought.climbs % MEND_EVERY == MEND_EVERY - 1
@@ -1876,6 +1992,13 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
                 .unwrap_or_else(|| search.answers(&plan.end, &memory));
             more = remember(&found, &mut memory);
             plan.own = Some(found);
+            let score = search.final_score(&plan, &memory);
+            if play && crate::knob!("j_replies") & 1 > 0 && incumbent.is_none_or(|top| score > top) {
+                if let Some(reply) = search.joined_reply(&plan, &memory) {
+                    more |= remember(std::slice::from_ref(&reply), &mut memory);
+                    plan.own.get_or_insert_default().push(reply);
+                }
+            }
             incumbent = incumbent.max(Some(search.final_score(&plan, &memory)));
         }
         if !same {
@@ -1953,6 +2076,17 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             .unwrap_or_else(|| search.answers(&plans[index].end, &memory));
         plans[index].own = Some(found);
         thought.checks += 1;
+        scores[index] = Some(search.final_score(&plans[index], &memory));
+        best = pick(&scores);
+    }
+    for _ in 0..4 {
+        let Some((_, index)) = best.filter(|_| play && crate::knob!("j_replies") & 2 > 0 && !late()) else {
+            break;
+        };
+        let Some(reply) = search.joined_reply(&plans[index], &memory) else {
+            break;
+        };
+        plans[index].own.get_or_insert_default().push(reply);
         scores[index] = Some(search.final_score(&plans[index], &memory));
         best = pick(&scores);
     }
