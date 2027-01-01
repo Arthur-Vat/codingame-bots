@@ -11,7 +11,39 @@ fn a_line_of_the_bot_is_read() {
     assert_eq!((j.name.as_str(), j.ply), ("123", 40));
     assert_eq!((j.expected, j.actual, j.pass), (-12, -80, 30));
     assert_eq!((j.modeled, j.modeled_best, j.same_reply), (7, 25, false));
+    assert_eq!(j.threats, None);
     assert!(parse_line("123\t40\texpected=1").is_err());
+}
+
+#[test]
+fn a_threat_on_our_hq_is_read_apart_from_the_values() {
+    let line = |threats: &str| {
+        format!("1\t2\texpected=5\tactual=-8\tpass=9\tmodeled=3\tmodeled_best=7\tsame_reply=no\tthreats={threats}")
+    };
+    let kind = |threats: &str| {
+        Row {
+            game_id: 1,
+            ply: 2,
+            turn: 3,
+            seat: 0,
+            opponent: "x".to_string(),
+            top: true,
+            won: false,
+            turns_left: 5,
+            judged: parse_line(&line(threats)).expect("read"),
+            effect: Effect::default(),
+            shape: Shape::default(),
+            reply: "WAIT".to_string(),
+        }
+        .kind()
+    };
+    assert_eq!(kind("no,no"), Kind::Normal);
+    assert_eq!(kind("no,yes"), Kind::ThreatMissed);
+    assert_eq!(kind("yes,yes"), Kind::ThreatSeen);
+    assert_eq!(kind("yes,no"), Kind::ThreatAvoided);
+    for unreadable in ["yes", "yes,maybe", ""] {
+        assert!(parse_line(&line(unreadable)).is_err(), "{unreadable}");
+    }
 }
 
 #[test]

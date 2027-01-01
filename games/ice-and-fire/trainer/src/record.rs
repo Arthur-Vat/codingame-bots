@@ -162,10 +162,11 @@ impl Record {
         self.boards.each_ref().map(to_board)
     }
 
-    /// Whether the HQ of one side can fall now: the bot scores those positions
-    /// itself, so the network does not learn them.
+    /// Whether the side to act can take the other's HQ now: the bot scores those
+    /// positions itself, so the network does not learn them. Those where its own
+    /// is threatened were left out too before E228.
     pub fn decided(&self) -> bool {
-        self.flags & (flag::WINS | flag::THREATENED) != 0
+        self.flags & flag::WINS != 0
     }
 
     pub fn write(&self, out: &mut Vec<u8>) {

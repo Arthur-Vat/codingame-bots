@@ -297,13 +297,42 @@ fn a_share_of_the_records_keeps_searches_whole() {
         .collect();
     all.iter().for_each(|record| record.write(&mut bytes));
     std::fs::write(&path, bytes).unwrap();
-    assert!(read(&[&path], 1.0).unwrap().iter().eq(all));
-    let half = read(&[&path], 0.5).unwrap();
+    assert!(read(&[&path], 1.0, None).unwrap().iter().eq(all));
+    let half = read(&[&path], 0.5, None).unwrap();
     std::fs::remove_file(&path).unwrap();
     let whole = groups(&half).unwrap().len();
     assert!((70..=130).contains(&whole), "{whole} searches of 200");
     let rest = half.len() - whole * GROUP;
     assert!((900..=1100).contains(&rest), "{rest} positions of 2000");
+}
+
+#[test]
+fn threatened_positions_come_from_the_named_files_alone() {
+    let dir = std::env::temp_dir().join(format!("threats-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut records = samples::records(200, 5);
+    for (at, record) in records.iter_mut().enumerate() {
+        record.flags &= !flag::THREATENED;
+        if at % 4 == 0 {
+            record.flags |= flag::THREATENED;
+        }
+    }
+    let paths = ["old.bin", "new.bin"].map(|name| dir.join(name));
+    for path in &paths {
+        let mut bytes = Vec::new();
+        records.iter().for_each(|record| record.write(&mut bytes));
+        std::fs::write(path, bytes).unwrap();
+    }
+    let every = read(&paths, 1.0, None).unwrap();
+    let newest = read(&paths, 1.0, Some("new.bin")).unwrap();
+    let both = read(&paths, 1.0, Some("old.bin,new.bin")).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(every.len(), 400);
+    assert_eq!(newest.len(), 350);
+    assert_eq!(both, every);
+    assert_eq!(newest[150..], records[..]);
+    let threatened = |record: &Record| record.flags & flag::THREATENED != 0;
+    assert!(!newest[..150].iter().any(threatened));
 }
 
 #[test]

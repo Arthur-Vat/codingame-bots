@@ -29,12 +29,12 @@
 //! The input never names the league, so the bot plays with all the rules
 //! (Bronze). Each command sent was accepted by the engine, in order, on a
 //! scratch copy of the state. The game's text is trusted, not
-//! checked ([`session`]). The time budget of a turn is 58 ms
-//! times `CG_TIME_SCALE`, 800 ms on the first turn (of CodinGame's 1,000
-//! ms). With `CG_FIXED_ITERS` set to a positive number (tests only, never on
-//! CodinGame) a turn has no deadline: the search stops after that many
-//! tries, so that a game replays exactly (ADR 0025). Debug
-//! output goes to stderr only.
+//! checked ([`session`]). The time budget of a turn is 60 ms
+//! times `CG_TIME_SCALE`, less once the machine froze in the game (E228), and
+//! 800 ms on the first turn (of CodinGame's 1,000 ms). With `CG_FIXED_ITERS`
+//! set to a positive number (tests only, never on CodinGame) a turn has no
+//! deadline: the search stops after that many tries, so that a game replays
+//! exactly (ADR 0025). Debug output goes to stderr only.
 //!
 //! Built with `--features analysis`, the binary also measures a bank of
 //! positions (`bank`) and times the search on one (`speed`), see the
@@ -56,13 +56,17 @@ mod types;
 use std::io;
 use std::time::{Duration, Instant};
 
-use crate::search::Limit;
+use crate::search::{watch, Limit};
 
-/// The time of a turn at CodinGame's limits, milliseconds: 40 before E055, 45
-/// before E227. CodinGame says 50 and cuts an answer 62 to 66 ms after our clock
-/// starts (E227); ours leaves some 4 ms before this time. What makes one late is
-/// that the machine freezes, more often the longer the turn.
-const BUDGET_MS: f64 = 58.0;
+/// The time of a turn at CodinGame's limits, milliseconds, by the freezes seen in
+/// the game so far: none, one, more (E228; 58 always in E227, 45 before). CodinGame
+/// says 50 and cuts an answer 62 to 66 ms after our clock starts; ours leaves some
+/// 4 ms before this time. What makes one late is that the machine freezes, and
+/// it does so again more often once it has.
+const BUDGET_MS: [f64; 3] = [60.0, 54.0, 50.0];
+/// From when on, in the same milliseconds, a freeze that ends makes the turn answer
+/// at once (E228).
+const HURRY_MS: f64 = 30.0;
 /// The first turn's time, of CodinGame's 1,000 ms (E010).
 const FIRST_BUDGET_MS: f64 = 800.0;
 
@@ -103,10 +107,12 @@ fn limit(start: Instant, turn: u32) -> Limit {
         THINK_SCALE
     };
     let scale = (cg_core::time::time_scale() * think).min(100.0);
+    let hurry = Duration::from_secs_f64(HURRY_MS / 1000.0 * scale);
+    let freezes = watch(start, (turn > 1).then(|| start + hurry));
     let ms = if turn == 1 {
         FIRST_BUDGET_MS
     } else {
-        BUDGET_MS
+        BUDGET_MS[(freezes as usize).min(2)]
     };
     let budget = Duration::from_secs_f64(ms / 1000.0 * scale);
     Limit {

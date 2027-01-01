@@ -14,13 +14,17 @@
 //! a position:
 //!
 //! ```text
-//! NAME<TAB>PLY<TAB>expected=N<TAB>actual=N<TAB>pass=N<TAB>modeled=K<TAB>modeled_best=N<TAB>same_reply=yes|no
+//! NAME<TAB>PLY<TAB>expected=N<TAB>actual=N<TAB>pass=N<TAB>modeled=K<TAB>modeled_best=N<TAB>same_reply=yes|no<TAB>threats=EXPECTED,HAPPENED
 //! ```
 //!
 //! `pass` is the evaluation if the opponent did nothing; `modeled` the
 //! number of replies modeled, `modeled_best` the evaluation after the
 //! modeled reply best for us; `same_reply` whether the real reply has the
-//! same commands (in any order) as a modeled one. `actual` below
+//! same commands (in any order) as a modeled one; `threats` whether our HQ
+//! is threatened (the opponent could pay a chain of trainings to it if we
+//! passed, and we cannot take its own first), `yes` or `no`, after a modeled
+//! reply and after the real one: the score itself tells it no more since
+//! E228. `actual` below
 //! `expected` means the opponent found a reply worse for us than every
 //! reply the search modeled. A position whose search ends before its
 //! final choice (a lethal plan), or that lacks either line, is reported on
@@ -33,6 +37,7 @@ use ice_and_fire_engine::{Command, State};
 use super::judge::{commands_of, TRIES};
 use super::think;
 use super::{read_bank, Position};
+use crate::net::known::known;
 use crate::net::score;
 use crate::search::judge::{set_played, take};
 use crate::search::Limit;
@@ -46,6 +51,8 @@ pub struct Surprise {
     pub modeled: usize,
     pub modeled_best: i64,
     pub same_reply: bool,
+    /// Our HQ threatened after a modeled reply, and after the real one.
+    pub threats: [bool; 2],
 }
 
 /// `end`, our turn's end, then the opponent's `reply` (the commands the
@@ -58,6 +65,12 @@ fn after(end: &State, reply: &[Command]) -> State {
     }
     next.end_turn();
     next
+}
+
+/// Whether the HQ of the side to act is threatened: it loses it if it passes, and
+/// cannot take the other's first.
+fn threatened(state: &State) -> bool {
+    state.outcome().is_none() && known(state).threatened
 }
 
 /// The commands of `a` and `b` are the same, in any order.
@@ -113,6 +126,10 @@ pub fn surprise(position: &Position, tries: u64) -> Result<Surprise, String> {
         .modeled
         .iter()
         .any(|(commands, _)| same_commands(commands, &reply));
+    let modeled_threat = judged
+        .modeled
+        .iter()
+        .any(|(commands, _)| threatened(&after(&end, commands)));
     Ok(Surprise {
         expected,
         actual,
@@ -120,13 +137,15 @@ pub fn surprise(position: &Position, tries: u64) -> Result<Surprise, String> {
         modeled: judged.modeled.len(),
         modeled_best,
         same_reply,
+        threats: [modeled_threat, threatened(&after(&end, &reply))],
     })
 }
 
 /// The output line of a judged position.
 pub fn line(position: &Position, s: &Surprise) -> String {
+    let word = |yes: bool| if yes { "yes" } else { "no" };
     format!(
-        "{}\t{}\texpected={}\tactual={}\tpass={}\tmodeled={}\tmodeled_best={}\tsame_reply={}",
+        "{}\t{}\texpected={}\tactual={}\tpass={}\tmodeled={}\tmodeled_best={}\tsame_reply={}\tthreats={},{}",
         position.name,
         position.ply,
         s.expected,
@@ -134,7 +153,9 @@ pub fn line(position: &Position, s: &Surprise) -> String {
         s.pass,
         s.modeled,
         s.modeled_best,
-        if s.same_reply { "yes" } else { "no" }
+        word(s.same_reply),
+        word(s.threats[0]),
+        word(s.threats[1]),
     )
 }
 

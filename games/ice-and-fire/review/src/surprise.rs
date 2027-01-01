@@ -64,9 +64,10 @@ pub const REMOVAL: i64 = 10;
 pub const FORESEEN: i64 = -20;
 /// Surprises are capped here in means and quantiles.
 pub const CAP: i64 = 1000;
-/// A value beyond this is the evaluation's HQ term, not material: the
-/// evaluation counts `WIN / 2` against the side to act when the opponent
-/// can pay a chain of trainings to its HQ, and `WIN` for a game won.
+/// A value beyond this is the evaluation's HQ term, not material: `WIN` for a
+/// game won and, up to v056, `WIN / 2` against the side to act when the
+/// opponent can pay a chain of trainings to its HQ. Later judges say the
+/// latter apart ([`Judged::threats`], E228).
 pub const THREAT: i64 = WIN / 4;
 /// The cut finder as the search runs it for replies: chains of up to 5
 /// trainings, the 3 best (`CUT_LENGTH`, `REPLY_CUTS` in the plan bot).
@@ -114,13 +115,16 @@ pub struct Judged {
     pub modeled: usize,
     pub modeled_best: i64,
     pub same_reply: bool,
+    /// Our HQ threatened after a modeled reply, and after the real one; not
+    /// printed by the judges up to v056, whose values tell it ([`THREAT`]).
+    pub threats: Option<[bool; 2]>,
 }
 
 /// Parses one line of the bot's `surprise`.
 pub fn parse_line(line: &str) -> Result<Judged, String> {
     let parts: Vec<&str> = line.split('\t').collect();
     let bad = || format!("unreadable line: {line}");
-    if parts.len() != 8 {
+    if !(8..=9).contains(&parts.len()) {
         return Err(bad());
     }
     let field = |i: usize, key: &str| -> Result<&str, String> {
@@ -131,6 +135,18 @@ pub fn parse_line(line: &str) -> Result<Judged, String> {
     };
     let num =
         |i: usize, key: &str| -> Result<i64, String> { field(i, key)?.parse().map_err(|_| bad()) };
+    let word = |word: &str| match word {
+        "yes" => Ok(true),
+        "no" => Ok(false),
+        _ => Err(bad()),
+    };
+    let threats = match parts.len() {
+        8 => None,
+        _ => {
+            let (expected, actual) = field(8, "threats")?.split_once(',').ok_or_else(bad)?;
+            Some([word(expected)?, word(actual)?])
+        }
+    };
     Ok(Judged {
         name: parts[0].to_string(),
         ply: parts[1].parse().map_err(|_| bad())?,
@@ -140,6 +156,7 @@ pub fn parse_line(line: &str) -> Result<Judged, String> {
         modeled: field(5, "modeled")?.parse().map_err(|_| bad())?,
         modeled_best: num(6, "modeled_best")?,
         same_reply: field(7, "same_reply")? == "yes",
+        threats,
     })
 }
 
@@ -484,7 +501,8 @@ impl Cause {
 impl Row {
     pub fn kind(&self) -> Kind {
         let (e, a) = (self.judged.expected, self.judged.actual);
-        match (e <= -THREAT, a <= -THREAT) {
+        let [foreseen, came] = self.judged.threats.unwrap_or_default();
+        match (foreseen || e <= -THREAT, came || a <= -THREAT) {
             (false, true) => Kind::ThreatMissed,
             (true, true) => Kind::ThreatSeen,
             (true, false) => Kind::ThreatAvoided,
@@ -874,7 +892,7 @@ pub fn report(
         rows.len(),
         request.tries
     );
-    let _ = writeln!(md, "## Kinds of plies\n\nThe evaluation counts half a win against us when, at our start of turn, the opponent can pay a chain of trainings to our HQ; plies where either value holds that term are counted here, not in the surprise.\n\n| Kind | Plies | Share | Lost games among them |\n| --- | ---: | ---: | ---: |");
+    let _ = writeln!(md, "## Kinds of plies\n\nOur HQ is threatened when, at our start of turn, the opponent could pay a chain of trainings to it if we passed (up to v056 the evaluation counted half a win against us there; later judges say it apart); plies with such a threat, foreseen or real, are counted here, not in the surprise.\n\n| Kind | Plies | Share | Lost games among them |\n| --- | ---: | ---: | ---: |");
     let mut kinds: BTreeMap<Kind, Vec<&Row>> = BTreeMap::new();
     for r in rows {
         kinds.entry(r.kind()).or_default().push(r);

@@ -82,6 +82,8 @@ const PLAY_BEHIND: f64 = 0.06;
 const PLAY_LEAST_US: f64 = 500.0;
 /// How many even shares of the time the opponent's first answer gets (E227).
 const PLAY_FIRST: f64 = 1.5;
+/// The time of each of the opponent's searches, for 1 of ours (E228).
+const PLAY_THEIRS: f64 = 1.35;
 /// The rounds of both sides' turns that these games may last, and the least
 /// time for each search of a round after the first.
 const PLAY_ROUNDS: usize = 2;
@@ -151,8 +153,8 @@ const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 const REPLY_CLIMBS: usize = 2;
 /// E208: the longest cut and how many cuts the opponent's climb is offered
 /// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E211, which took
-/// our root's (7, 8) since E198 (`ROOT_CUTS`).
-const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH + 2, 2 * MACRO_CUTS);
+/// our root's (7, 8) since E198 (`ROOT_CUTS`), and 12 cuts since E228.
+const REPLY_MACRO_CUTS: (usize, usize) = (CUT_LENGTH + 2, 3 * MACRO_CUTS);
 /// Where between the soft and the hard limit the climbs of the short games'
 /// searches stop (E027); the rest is for the final choice and its check. Those
 /// of the turn stop when the short games' time comes ([`PLAY_SHARE`]).
@@ -304,6 +306,73 @@ thread_local! {
     static RATINGS: RefCell<net::Known> = RefCell::new(net::Known::new());
     /// The searches of this turn so far.
     static SEARCHES: Cell<u64> = const { Cell::new(0) };
+    /// The machine's freezes, which every reading of the clock looks for.
+    static WATCH: Cell<Watch> = const {
+        Cell::new(Watch {
+            last: None,
+            hurry: None,
+            freezes: 0,
+            stop: false,
+        })
+    };
+}
+
+/// E228: two readings of the clock further apart than this are a freeze: the machine
+/// ran another program, for 13 ms at the median on CodinGame and 26 one time in 20.
+/// The search reads it many times a millisecond, and never works for 3 between two.
+const FREEZE: Duration = Duration::from_millis(6);
+
+/// What the clock said of the machine (E228).
+#[derive(Clone, Copy)]
+struct Watch {
+    /// The last reading in this turn.
+    last: Option<Instant>,
+    /// From when on a freeze makes this turn answer at once: another program shares
+    /// our core then, and takes it again within 6 ms one time in 7.
+    hurry: Option<Instant>,
+    /// The freezes in this game so far.
+    freezes: u32,
+    /// Whether this turn must answer at once.
+    stop: bool,
+}
+
+/// The freezes that the turns so far saw. A turn starts at `start`, and answers at
+/// once when a freeze ends after `hurry`.
+pub fn watch(start: Instant, hurry: Option<Instant>) -> u32 {
+    let freezes = WATCH.get().freezes;
+    WATCH.set(Watch {
+        last: Some(start),
+        hurry,
+        freezes,
+        stop: false,
+    });
+    freezes
+}
+
+/// The time. The searches read it nowhere else, so that no freeze goes unseen.
+pub(crate) fn clock() -> Instant {
+    let now = Instant::now();
+    let mut watch = WATCH.get();
+    if watch.last.is_some_and(|last| now - last > FREEZE) {
+        watch.freezes += 1;
+        watch.stop |= watch.hurry.is_some_and(|hurry| now >= hurry);
+    }
+    watch.last = Some(now);
+    WATCH.set(watch);
+    now
+}
+
+/// The time from `now` to `end`: none when the turn must answer at once.
+fn time_to(end: Instant, now: Instant) -> Duration {
+    if WATCH.get().stop {
+        return Duration::ZERO;
+    }
+    end.saturating_duration_since(now)
+}
+
+/// Whether `end` has come, or the turn must answer at once.
+pub(crate) fn passed(end: Instant) -> bool {
+    time_to(end, clock()).is_zero()
 }
 
 /// E222: from the turn after this one, the actions that are nearly never a
@@ -500,7 +569,7 @@ impl Search {
 
     /// Whether the climbs must stop.
     fn spent(&self) -> bool {
-        self.evals >= self.limit.max_evals || self.limit.soft.is_some_and(|t| Instant::now() >= t)
+        self.evals >= self.limit.max_evals || self.limit.soft.is_some_and(passed)
     }
 
     /// The score of the plan whose state is `end` against `memory`: the worst
@@ -1076,7 +1145,7 @@ impl Search {
         if turn.outcome().is_some() {
             return false;
         }
-        let now = Instant::now();
+        let now = clock();
         let share = match (full.soft, full.hard) {
             (Some(soft), Some(hard)) => Some((hard - soft).div_f64(1.0 - SOFT_SHARE).mul_f64(0.05)),
             _ => None,
@@ -1281,6 +1350,7 @@ impl Search {
         let mut best = (i64::MIN, Vec::new());
         let others = found.iter().map(|(_, start)| start.commands.clone());
         for mut commands in std::iter::once(answer).chain(others) {
+            clock();
             let mut end = state.clone();
             commands.retain(|&command| end.apply(command));
             let score = search.rate(&end, &memory, best.0, None);
@@ -1377,11 +1447,11 @@ impl Search {
         let hard = full
             .hard
             .map(|hard| hard.checked_sub(margin).unwrap_or(hard));
-        // The searches left in this round, which share the time left evenly.
+        // The searches left in this round, which share the time left: the opponent's
+        // get `PLAY_THEIRS` times ours.
         let mut left = 2 * candidates.len() as u32;
-        let short = |hard: Instant, least: f64, left: u32| {
-            hard.saturating_duration_since(Instant::now()) < scaled(least) * left
-        };
+        let short =
+            |hard: Instant, least: f64, left: u32| time_to(hard, clock()) < scaled(least) * left;
         if candidates.len() < 2 || hard.is_some_and(|hard| short(hard, PLAY_LEAST_US, left)) {
             return None;
         }
@@ -1398,8 +1468,8 @@ impl Search {
         // part in `parts` of the time left.
         let search =
             |state: &State, known: Option<&Reply>, found: &mut Vec<(State, Start)>, parts: f64| {
-                let now = Instant::now();
-                let share = hard.map(|hard| hard.saturating_duration_since(now).div_f64(parts));
+                let now = clock();
+                let share = hard.map(|hard| time_to(hard, now).div_f64(parts));
                 let limit = Limit {
                     soft: share.map(|share| now + share.mul_f64(0.6)),
                     hard: share.map(|share| now + share),
@@ -1474,7 +1544,9 @@ impl Search {
                     let known = plans[*index].worst().filter(|_| turn == 0 && round == 0);
                     // The first answer, from which the others start, takes longer.
                     let first = turn == 0 && answers.is_empty() && left > 2;
-                    let parts = f64::from(left) / if first { PLAY_FIRST } else { 1.0 };
+                    let ours = if turn == 0 { on.len() as f64 } else { 0.0 };
+                    let parts = f64::from(left) - ours + ours / PLAY_THEIRS;
+                    let parts = parts / if first { PLAY_FIRST } else { 1.0 };
                     answers.push(search(state, known, found, parts));
                     left -= 1;
                 }
@@ -1507,9 +1579,8 @@ impl Search {
                 if before - said[0] < MEND_HURT {
                     continue;
                 }
-                let now = Instant::now();
-                let until =
-                    hard.map(|hard| now + hard.saturating_duration_since(now).mul_f64(MEND_SHARE));
+                let now = clock();
+                let until = hard.map(|hard| now + time_to(hard, now).mul_f64(MEND_SHARE));
                 let limit = Limit {
                     soft: until,
                     hard: until,
@@ -1536,7 +1607,7 @@ impl Search {
             let [theirs, ours] = &turns;
             let mut again = Vec::new();
             for (index, _, said) in &games {
-                if late.is_some_and(|late| Instant::now() > late) {
+                if late.is_some_and(passed) {
                     again.clear();
                     break;
                 }
@@ -1801,7 +1872,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     // The plan that scores best against the whole memory and its own
     // replies, the latest on a tie. The latest is always scored; earlier ones
     // while time remains.
-    let late = || limit.hard.is_some_and(|t| Instant::now() >= t);
+    let late = || limit.hard.is_some_and(passed);
     let mut scores: Vec<Option<i64>> = vec![None; plans.len()];
     for index in (0..plans.len()).rev() {
         if index + 1 < plans.len() && late() {

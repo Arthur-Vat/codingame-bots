@@ -341,9 +341,8 @@ fn takes_a_cheap_gain_the_hill_climb_must_find() {
 #[test]
 fn the_limit_of_a_turn_follows_the_time_scale() {
     let scale = cg_core::time::time_scale().min(100.0);
-    // 800 ms on the first turn, 58 ms on the others (45 before E227, 40 before
-    // E055).
-    for (turn, ms) in [(1, 0.800), (2, 0.058), (30, 0.058)] {
+    // 800 ms on the first turn, 60 ms on the others while no freeze was seen (E228).
+    for (turn, ms) in [(1, 0.800), (2, 0.060), (30, 0.060)] {
         let start = Instant::now();
         let limit = crate::limit(start, turn);
         let (soft, hard) = (limit.soft.unwrap(), limit.hard.unwrap());
@@ -352,6 +351,43 @@ fn the_limit_of_a_turn_follows_the_time_scale() {
         let expected = Duration::from_secs_f64(ms * scale);
         assert!(budget >= expected && budget < expected + Duration::from_millis(1));
     }
+}
+
+/// E228. The clock is one of this test's own thread.
+#[test]
+fn a_turn_is_shorter_once_the_machine_froze() {
+    use crate::search::{clock, passed, watch};
+    let scale = cg_core::time::time_scale().min(100.0);
+    let far = Duration::from_secs(60);
+    let budget = |start: Instant| crate::limit(start, 9).hard.unwrap() - start;
+    for ms in [0.060, 0.054, 0.050, 0.050] {
+        let start = Instant::now();
+        let expected = Duration::from_secs_f64(ms * scale);
+        assert!(budget(start).abs_diff(expected) < Duration::from_millis(1));
+        // A freeze before the time to hurry is counted, and stops nothing.
+        watch(start, Some(start + far));
+        std::thread::sleep(Duration::from_millis(7));
+        assert!(!passed(start + far));
+    }
+    // One that ends after it stops the turn, though its time has not come.
+    let (start, seen) = loop {
+        let start = Instant::now();
+        let seen = watch(start, Some(start + Duration::from_millis(5)));
+        let stopped = passed(start + far);
+        // Else this machine froze just now, and the turn rightly stops.
+        if start.elapsed() < Duration::from_millis(5) {
+            assert!(!stopped);
+            break (start, seen);
+        }
+    };
+    std::thread::sleep(Duration::from_millis(7));
+    assert!(passed(start + far));
+    // The next turn starts afresh, and the time between two turns is no freeze.
+    std::thread::sleep(Duration::from_millis(7));
+    let start = Instant::now();
+    assert_eq!(watch(start, None), seen + 1);
+    clock();
+    assert!(!passed(start + far));
 }
 
 // --- The loop ---

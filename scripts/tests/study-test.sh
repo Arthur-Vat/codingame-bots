@@ -55,6 +55,14 @@ echo 'runs=51714087674 --rate 3' >"$batches/rate.txt"
 echo 'runs=51714087674 --teach n16_2' >"$batches/teach.txt"
 echo 'runs=51714087674 --beside 3' >"$batches/beside.txt"
 echo 'runs=51714087674 --leaves 0.3' >"$batches/leaves.txt"
+echo 'runs=51714087674 --threats 51714087675' >"$batches/threats.txt"
+echo 'runs=51714087674,51714087676 --threats 51714087674,51714087675' >"$batches/threats-one.txt"
+echo 'runs=51714087674,51714087676 --threats 51714087674,' >"$batches/threats-comma.txt"
+echo 'runs=51714087674,51714087676 --threats 51714087676,51714087674' >"$batches/threats-two.txt"
+echo 'runs=51714087674 --parts 4 --at 5' >"$batches/parts-at.txt"
+echo 'runs=51714087674 --at 2' >"$batches/parts-none.txt"
+echo 'runs=51714087674 --parts 0' >"$batches/parts-zero.txt"
+echo 'runs=51714087674 --parts 4 --at 4' >"$batches/parts.txt"
 echo 'runs=51714087674 --teach 51714087674/0 --apart 4' >"$batches/apart.txt"
 echo 'runs=51714087674 --both true --init 51714087674/0' >"$batches/both-sides.txt"
 echo 'runs=51714087674 --out x.net' >"$batches/flag.txt"
@@ -180,6 +188,17 @@ bad "fit, results beside no teacher" "--beside needs --teach" "--batch $j/beside
 bad "fit, leaves beside no teacher" "--leaves needs --teach" "--batch $j/leaves.txt" STUDY=fit SHARDS=1
 bad "fit, leaves apart without leaves" "--apart needs --leaves" "--batch $j/apart.txt" STUDY=fit SHARDS=1
 bad "fit, both sides with a start" "--both comes from the network of --init" "--batch $j/both-sides.txt" STUDY=fit SHARDS=1
+for batch in threats threats-one threats-comma; do
+  bad "fit, $batch" "--threats must be runs of the line" "--batch $j/$batch.txt" STUDY=fit SHARDS=1
+done
+run "--batch $j/threats-two.txt" STUDY=fit SHARDS=1
+expect "fit, threats from two runs: status" "$status" 0
+for batch in parts-at parts-none; do
+  bad "fit, $batch" "--at must be at most --parts" "--batch $j/$batch.txt" STUDY=fit SHARDS=1
+done
+bad "fit, no part" "--parts must be" "--batch $j/parts-zero.txt" STUDY=fit SHARDS=1
+run "--batch $j/parts.txt" STUDY=fit SHARDS=1
+expect "fit, the last of four parts: status" "$status" 0
 bad "fit, another flag" "unknown flag '--out'" "--batch $j/flag.txt" STUDY=fit SHARDS=1
 bad "fit, a flag twice" "--seed is given twice" "--batch $j/twice.txt" STUDY=fit SHARDS=1
 bad "fit, units with a start" "--units comes from the network of --init" "--batch $j/both.txt" STUDY=fit SHARDS=1

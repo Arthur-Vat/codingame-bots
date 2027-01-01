@@ -17,9 +17,9 @@ How the released bot (`ice-and-fire-bot-plan`) is put together. What it does and
 
 | File | What it holds |
 | --- | --- |
-| `main.rs` | `main`, `limit`, the time budgets (`BUDGET_MS`, `FIRST_BUDGET_MS`, `SOFT_SHARE`, `THINK_SCALE`) |
+| `main.rs` | `main`, `limit`, the time budgets (`BUDGET_MS`, by the freezes seen in the game, `HURRY_MS`, `FIRST_BUDGET_MS`, `SOFT_SHARE`, `THINK_SCALE`) |
 | `session.rs` | `play`: the loop over turns |
-| `search.rs` | `think_from`, `think_in`, `lethal`; `Search` with `climb`, `beam`, `mended`, `pass`, `replies`, `answers`, `deepen`, `probed`, `final_score`, `near_tie`, `crossed`, `repaired`, `play_on`; `Limit`, `Thought`, `Plan`, `Reply`, `Start`, `Next`; `compared`, `remember`; the search's constants |
+| `search.rs` | `think_from`, `think_in`, `lethal`; `Search` with `climb`, `beam`, `mended`, `pass`, `replies`, `answers`, `deepen`, `probed`, `final_score`, `near_tie`, `crossed`, `repaired`, `play_on`; `Limit`, `Thought`, `Plan`, `Reply`, `Start`, `Next`; `compared`, `remember`; `watch`, which counts the machine's freezes (E228); the search's constants |
 | `search/judge.rs` | `Judged`, `set_played`, `take`, `observe`: how the search scores a plan it did not find (analysis builds only) |
 | `search/playouts.rs` | `run`: positions of the bot's own games, for the training ([guide](../../guides/training.md)); `see` and `offer` take them from the search (analysis builds only) |
 | `actions.rs` | `Action`, `generate`: the moves, trainings, buildings and macro actions |
@@ -51,7 +51,7 @@ The search uses `actions`, `cuts` and `net`; `net` uses the key, the cut count a
 | The root's candidate actions | `actions::generate`, and `ROOT_CUTS` and `blockers` in `search.rs` |
 | The opponent's reply search | `Search::replies`, `answers`, `deepen`, `probed`, `remember`; `MEMORY_CAP`, `REPLY_*` |
 | Which plan is played | `Search::final_score`, `near_tie` (`NEAR_TIE`), `play_on` (`PLAYED`, `PLAY_WEIGHTS`, `PLAY_BEHIND`, `MEND_*`), `likely`, `PREY_SHARE` |
-| Time limits | `main.rs`: `BUDGET_MS`, `SOFT_SHARE`, `limit`; `search.rs`: `PLAY_SHARE`, `PLAY_MARGIN_US`, `CLIMB_SHARE`, `MAX_CLIMBS` |
+| Time limits | `main.rs`: `BUDGET_MS`, `HURRY_MS`, `SOFT_SHARE`, `limit`; `search.rs`: `watch`, `PLAY_SHARE`, `PLAY_THEIRS`, `PLAY_MARGIN_US`, `CLIMB_SHARE`, `MAX_CLIMBS` |
 | Constants and switches | each next to its code, with a comment on the experiment that set it |
 | Analysis modes | `analysis.rs` (`main_if_asked`, the module docs) and `analysis/`; keep `#[cfg(feature = "analysis")]` as the root `CLAUDE.md` says |
 
