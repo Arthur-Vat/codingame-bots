@@ -6,7 +6,6 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Waiting for the owner
 
-- E229: the test `the_replies_left_out_seldom_change_the_worst` fails by chance with the land fix (96.2% for 97%, 18 positions; on 60 seeds both versions are alike, 98.4% and 98.3%). Proposed: same limit, 60 seeds. Not changed without their word.
 - Studio, asked twice, no clear answer: (1) drag new units, towers and mines from a tray; (2) while a unit is dragged, fade the enemy units its move would cut off and show the next income; (3) pick matching pieces and board in one press; (4) a key that shows the cells the enemy can take.
 - Studio, not to build for now (the owner, 2026-12-26): the installed app opening offline.
 - Proposed, no answer yet: `scripts/ci-scopes.sh` treats `codingame-submissions.txt` as docs.
@@ -16,7 +15,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 **Studio:** #550 (the second audit's fixes) and #551 (no analysis board, record 0082) merged 2026-12-27. Their branches wait for the next prune.
 
-**Ice and Fire bot campaign.** The owner, 2026-12-24: "Keep iterating on your own, the goal is to have +40 with judgement, SPRT and then submit indefinitely. Do not ask me for intermediate steps." and "When the SPRT is validated you can directly submit." Then: "Keep going autonomously and now the goal is +80 elo !" (over the current release, at the judgement). Merges are not covered. 4 to 5 tasks at once; at most 14 machines, in parts of about 20 minutes (ADR 0076).
+**Ice and Fire bot campaign.** The owner, 2026-12-24: "Keep iterating on your own, the goal is to have +40 with judgement, SPRT and then submit indefinitely. Do not ask me for intermediate steps." and "When the SPRT is validated you can directly submit." Then: "Keep going autonomously and now the goal is +80 elo !" (over the current release, at the judgement). Merges are not covered. 4 to 5 tasks at once; at most 16 machines (ADR 0078), in parts of about 20 minutes.
 
 - **ADR 0073 reports owed:** in E223's entry: v047 and v048 against v045; v050 and v051 against v049 (+76.4, +156.2). Left: v050 and v051 against v048, v049 and v050 against v047. Then archive `claude/ice-and-fire-e219-variants`.
 - **E226, v055** (#552, merged 2026-12-27; submission 42128525, 1st of 111): its released file was made again after the submission, so `submit-release.sh` works on it only from commit b9463ab. **Left:** archive `claude/ice-and-fire-e226*`.
@@ -25,8 +24,9 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 - **E229, in progress.** The owner, 2027-01-01: "could you do a deep review of the latest release to identify potential bugs? / Also check if there are still area for improvement regarding the specific hardware on codingame / And keep iterating on other topics and stacking improvements / The goal is +80 elo again" (over v057; a merge or a submission needs a new word).
   - *The review:* one real bug. Our own land cut off from its HQ comes back for free once a training touches it, and the chains' price did not know it: v057 misses some wins, and the networks read wrong reaches. Four small flaws in how replies are kept. The rest is sound; 300 games of a checked build without a panic.
   - *Measured* (run 53117442022, over v057, 4,000 pairs each): the fix everywhere -12.7 [-19.8, -5.6]; with cuts that go on from that land +7.2 [+0.3, +14.1]. Likely cause: networks trained on the wrong inputs.
-  - *Running:* study 53118840736 (seed 4483, branch `claude/ice-and-fire-e229-study`: each repair apart); trainings 53120032211 (branch `-e229-fit`: networks on the right inputs, `reknow` finds them again in the stored games). Clean fix: branch `-e229-chain`. Then the correction (`claude/ice-and-fire-e228-near`).
-  - *Hardware:* keeping row differences gains nothing (same answers, 1% more cycles with CodinGame's caches). AVX2 or popcnt: 3 to 7%, needs `unsafe`, the owner's decision.
+  - *The owner, then:* "Go on with the proposed fix / Keep iterating to find new ideas to improve the bot": the test of the replies left out now plays 60 seeds, same limits (33d11a08c; it skips 1 position of 180, which keeps no reply).
+  - *Running:* study 53118840736 (seed 4483, branch `claude/ice-and-fire-e229-study`: each repair apart); trainings 53120032211 (`-e229-fit`: networks on the right inputs, which `reknow` finds again in the stored games). *Ready:* ten trainings with what is cheap to take, or taken in two turns, as inputs (`-e229-cheap`, `e229-cheap.txt`); the correction's on the right inputs (`-e229-near`, `RUNS%3@1^10`). Clean fix: `-e229-chain`. Journal entry begun on `claude/ice-and-fire-e229`.
+  - *Hardware:* row differences and 16-bit unit ids gain nothing. AVX2 or popcnt: 3 to 7%, needs `unsafe`, the owner's decision.
 - **The new speed test:** merged (#556, 2026-12-31, `main` green after it), record 0083: `CG_SPEED` 23.2, from 20 games of one afternoon, worth measuring again on another day. E228's results before 21:00 UTC that day are at the old scale. **Left:** archive `claude/ice-and-fire-speed-source` and `-speed-test`.
   - A bot packed with too few of the second layer's pairs (`KEPT`) plays, but badly: only the test `the_weights_are_read_to_the_last_byte` tells.
 - **Use of GitHub's 20 machines** (the owner, 2026-12-25, after hearing of GitHub's terms): no cap, "reduce only if it is ineficcient", "make sure that everything is oriented towards iterating fast on the release". So: run all day what serves the next release, stop what no longer does. While machines train, look for gains apart from the network. `claude/background-studies` (games that fill idle machines) stays set aside.
