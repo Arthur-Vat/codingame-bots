@@ -266,6 +266,8 @@ On 24 whole games played again, `all` makes 4,999 tries a turn against 5,462 for
 
 **Muon in place of AdamW, small network** (run 53166510955): 0.4463 against 0.4466, entropy 0.4444, calibration error 0.43%, 77% of the gradient noise at the end. Too little to count as a gain.
 
+**The same for the large network** (run 53172718130): 0.4408, as with AdamW; entropy 0.4410, calibration error 0.40%, 93% of the gradient noise at the end, threatened positions 0.3404. **Dropped.**
+
 **The correction trained on beside these networks** (run 53168153430, an hour each): 0.4194 on the positions kept aside, from 0.4196 for the bot's present one and 0.4267 without any. To read also what half the gold can take: 0.4194 too. The present one stays.
 
 ## A network that writes its rows, and what rounding costs
@@ -377,6 +379,18 @@ A first reading was that the map decides. It does not: the starts of 118 other m
 | The same, turns 4 to 6 only | -0.02 |
 
 So a start's chances are those of the line that this bot always plays from there, and a few other moves undo them. **The first turns matter much, and the scores hardly see it.** It is what E226 found between the plans of a turn: two that end within 2 cells of each other differ by 23.5 points, and the scores tell a quarter of it.
+
+**The networks do learn from early positions, but of another kind.** In one file of v057's training games (1,028,641 positions), the chances said at turns 2 to 6 spread by 27 to 31 points; in its games against other releases, by 4 to 9. The training starts from positions that a search asked about, bad plans included. Half of its early positions are close ones (35 to 65%), and on these the loss is 0.684 at turns 4 to 6, hardly under the 0.693 of who says 50% each time. E224 trained networks on for the first turns: they told results better and played 15 Elo worse.
+
+**The new networks are better on positions that no training saw.** The 400 positions played out 32 times, scored without a search by v057 and by the new bot (999978d60, a small network with boards of its own):
+
+| Turns | Positions | Loss of v057's | New bot's, the difference |
+| --- | --- | --- | --- |
+| 1 to 6 | 124 | 0.687 | -0.0042 [-0.0079, -0.0009] |
+| 7 to 9 | 65 | 0.537 | -0.0061 [-0.0135, +0.0016] |
+| 10 to 12 | 76 | 0.357 | -0.0113 [-0.0192, -0.0034] |
+| 13 to 20 | 135 | 0.139 | -0.0083 [-0.0171, 0.0000] |
+| All | 400 | 0.415 | -0.0072 [-0.0108, -0.0037] |
 
 **Under way:** two trainings on the new games (run 53175770493), one of which gives each cell 14 facts of its map (walks to either HQ and to a mine spot, detours, widths) through a small layer. They never change in a game, so they would cost the bot no time. With 1,000 steps on one file in the session, they take 0.0002 off the loss, 0.0003 to 0.0004 in the first turns, with both seeds.
 
