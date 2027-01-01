@@ -281,6 +281,27 @@ Study 4477 (run 53045984887, commit b34dbeea, 69,657 games, stopped at 22 parts 
 - **The opponent's time at 135%** comes out ahead in three studies (+1.9, +2.4, +4.9): +3.0 ± 2.0 together, but picked among some 70 settings, so to be played before it is believed.
 - Two other values beside the bot's both ahead (cuts offered to a reply) is what chance looks like. A turn 12% longer: +14.6 ± 3.7.
 
+**Study 4478** (run 53053970237, commit ad5f9e17, 110,830 games, stopped at 33 parts of 55) asks again, on the networks of the second round (below), what came out ahead or looked useless; ± 2.9:
+
+| Setting | Bot's | Other tried |
+|---|---|---|
+| Pressure after turn 8 | 100% | half +1.6 |
+| **The opponent's time in the short games, of ours** | 100% | **135% +3.6** |
+| What taking the HQ now adds, points | 1,000 | 200 +0.5 |
+| Credit for removed units | 25% | 45% +0.2 |
+| Cuts offered after the first action | 4 | 7 +1.6 |
+| Plans that the beam keeps | 2 | 3 -1.1 |
+| Where the short games' climbs stop | 75% | 62% -2.6 |
+| Turn after which the first actions rarely chosen are tried last | 6 | 3 -0.1 |
+| Margin to leave a plan without replies, short games | 15 | 30 +0.2 |
+| Gold | 100% | nothing -6.5 |
+| What the other can take | 100% | nothing -4.9 |
+| Front | 100% | nothing +0.2 |
+
+- **The opponent's time at 135% is in the bot:** three studies had it ahead, and this one, asked after them, has it too. Some +3 Elo.
+- **Half the pressure stays out:** its gain does not hold beside the new networks.
+- Gold and what the other can take do count; only the front brings nothing.
+
 ## Networks that learn threatened positions
 
 Until now no network learned a position whose side to act has its HQ threatened, since the bot gave it half a loss. The trainer now learns them as the others (branch `claude/ice-and-fire-e228-train`).
@@ -323,7 +344,7 @@ Packed as before, they take 96,992 characters and cost no speed (commit f2c1cb89
 | **With the second round's** (commit 1aa5ec7d) | **+83.4 [+76.0, +90.9]** |
 | The same with half the pressure in every phase (commit 3bda0f75) | +75.3 [+67.8, +82.9] |
 
-The networks bring +14 ± 10. Half the pressure, which gained in two studies on the old networks, comes out 8 ± 11 lower beside the new ones: study 4478 (run 53053970237, commit ad5f9e17) tries it and 11 other settings again on them.
+The networks bring +14 ± 10. Half the pressure, which gained in two studies on the old networks, comes out 8 ± 11 lower beside the new ones, and study 4478 on them gives it +1.6 ± 2.9: it stays out.
 
 **A small network of 64 pairs, for 56:** 2.6 points off its full precision, for 5.0, but an answer takes 11% longer on this session's machine (63.0 ms for 56.5 at the same number of tries): some -13 Elo. Dropped without games.
 
@@ -346,3 +367,7 @@ Better where the HQ is threatened, no better elsewhere or a little worse. The bo
 | Threatened | -0.0029 ± 0.0052, **-0.0086 ± 0.0037** | **-0.0070 ± 0.0052, -0.0127 ± 0.0037** |
 
 Better than from nothing, and good beside the new networks too, which they never saw. Of their 16 second units, 4 still say nothing and are dropped, as in the bot's.
+
+**Corrections that begin from the bot's, beside the second round's networks** (run 53049660820, 60 minutes, three seeds that end alike; their mean is no better), their loss beside those networks against the bot's correction: threatened -0.0076 ± 0.0088 and **-0.0183 ± 0.0060**, others +0.0007 ± 0.0010 and **-0.0012 ± 0.0007**.
+
+**In games on this session's machine,** all with the second round's networks: one of the first pair (trained beside v056's) over the bot's correction, +9.3 [-5.9, +24.4] then -5.4 [-20.8, +10.0], 900 pairs each: **+1.9 [-8.9, +12.7]** together.
