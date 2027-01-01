@@ -569,7 +569,7 @@ The network may learn to take the formula back out, with what makes it useful. B
 | The formula's share within the short games | 100% | 50%: -3.8, 0: -11.0 |
 | The last of the five plans compared is the one that the networks alone prefer | no | **yes: +4.3** |
 
-The two that gain, together: +11.5 ± 4.5. As a bot (c2680328, 99,971 characters, two loops of the search written once to make room; with both settings off it answers as `seen` in 8 games): see below.
+The two that gain, together: +11.5 ± 4.5. As a bot (c2680328, 99,971 characters, two loops of the search written once to make room; with both settings off it answers as `seen` in 8 games), 4,000 pairs over v057 (run 53213686606): **+47.7 [+40.4, +55.1]**, for `seen`'s +37.1 ± 5.2. It is the new base, *bare*.
 
 ## Does the bot misjudge the games it plays itself?
 
