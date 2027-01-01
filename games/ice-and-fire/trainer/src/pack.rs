@@ -151,7 +151,7 @@ fn sizes(net: &Weights, records: &[Record]) -> Sizes {
             let pass = forward::<H>(&net.values, net.kind, record);
             for side in 0..2 {
                 let mut units = vec![0f32; pairs];
-                let own = net.values[shape.own..shape.len].chunks_exact(pairs);
+                let own = net.values[shape.own..shape.ways].chunks_exact(pairs);
                 let all = pass.sums(side).zip(net.values.chunks_exact(pairs));
                 for (x, row) in all.chain(pass.own_sums(side).zip(own)) {
                     for (unit, weight) in units.iter_mut().zip(row) {
@@ -377,7 +377,7 @@ fn prune(net: &mut Weights, records: &[Record], count: usize) -> Vec<usize> {
             weights[i] = [0.0; PAIRS];
         }
         let of_cells = shape.planes..shape.cells;
-        for rows in [of_cells, shape.own..shape.len] {
+        for rows in [of_cells, shape.own..shape.ways] {
             for at in rows.skip(k).step_by(pairs) {
                 net.values[at] = 0.0;
             }
@@ -566,7 +566,7 @@ pub fn plan_rounded(net: &Weights, records: &[Record]) -> Plan {
     Plan {
         halvings: halvings(&kept, &sizes(net, records)),
         planes: part(shape.planes, shape.numbers, pairs),
-        own: part(shape.own, shape.len, pairs),
+        own: part(shape.own, shape.ways, pairs),
         mix: part(shape.mix, shape.own, MIXED),
         ranks: (0..RANKS)
             .map(|rank| of(&mut cells.iter().skip(rank).step_by(RANKS).copied()))
@@ -662,7 +662,7 @@ impl Plan {
         let planes = shape.planes..shape.numbers;
         columns(&mut values[planes], pairs, kept, &self.planes, out)?;
         if net.kind.mixed {
-            let own = &mut values[shape.own..shape.len];
+            let own = &mut values[shape.own..shape.ways];
             columns(own, pairs, kept, &self.own, out)?;
             part(&mut values[shape.mix..shape.own], MIXED, &self.mix, out)?;
         }

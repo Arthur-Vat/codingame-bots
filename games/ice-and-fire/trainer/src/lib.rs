@@ -17,6 +17,7 @@ pub mod judge;
 pub mod net;
 pub mod pack;
 pub mod record;
+pub mod ways;
 
 #[cfg(test)]
 mod samples;

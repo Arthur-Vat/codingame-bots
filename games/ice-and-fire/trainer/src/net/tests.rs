@@ -7,21 +7,25 @@ const KINDS: [Kind; 4] = {
             squared: false,
             both: false,
             mixed: false,
+            ways: false,
         },
         Kind {
             squared: true,
             both: false,
             mixed: false,
+            ways: false,
         },
         Kind {
             squared: false,
             both: true,
             mixed: false,
+            ways: false,
         },
         Kind {
             squared: true,
             both: true,
             mixed: false,
+            ways: false,
         },
     ]
 };
@@ -65,7 +69,9 @@ fn check_gradient<const H: usize>(kind: Kind) {
         ("decided", shape.theirs),
         ("theirs", shape.mix),
         ("mix", shape.own),
-        ("own", shape.len),
+        ("own", shape.ways),
+        ("facts", shape.len.min(shape.ways + WAYS * TURNS)),
+        ("turns", shape.len),
     ];
     let mut from = 0;
     for (name, to) in ends {
@@ -80,7 +86,7 @@ fn check_gradient<const H: usize>(kind: Kind) {
             .sqrt();
         assert!(length > 0.0, "{name}");
         // Short: along a longer one, units pass the bends of their clip.
-        let size = if name == "planes" || name == "own" {
+        let size = if ["planes", "own", "turns"].contains(&name) {
             1e-4
         } else {
             3e-4
@@ -94,6 +100,7 @@ fn check_gradient<const H: usize>(kind: Kind) {
             sum(&values)
         };
         let slope = (moved(1.0) - moved(-1.0)) / (2.0 * size);
+        println!("{name}: {slope:.4} {length:.4}");
         assert!(
             (slope / length - 1.0).abs() < 0.02,
             "{name}: slope {slope}, gradient {length}"
@@ -120,12 +127,33 @@ fn the_gradient_of_the_boards_it_makes_is_their_slope() {
     });
 }
 
+/// The same for a network whose cells' factors depend on the map, with and without
+/// boards of its own.
+#[test]
+fn the_gradient_of_the_map_s_facts_is_their_slope() {
+    for mixed in [false, true] {
+        let both = true;
+        check_gradient::<32>(Kind {
+            both,
+            mixed,
+            ways: true,
+            ..Kind::default()
+        });
+    }
+}
+
 /// A network given boards of its own keeps its other weights, and one saved with
 /// them reads back the same.
 #[test]
 fn a_network_given_its_own_boards_keeps_its_weights() {
     let old = Weights::random(64, 9, KINDS[2]);
-    let new = old.clone().mixed(4);
+    let new = old.clone().grown(
+        Kind {
+            mixed: true,
+            ..KINDS[2]
+        },
+        4,
+    );
     assert!(new.kind.mixed && new.values.starts_with(&old.values));
     for record in &samples::records(BLOCK, 5) {
         let outs = [&old, &new].map(|net| forward::<32>(&net.values, net.kind, record).out);

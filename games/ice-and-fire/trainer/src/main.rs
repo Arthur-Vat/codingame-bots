@@ -89,6 +89,9 @@ struct Fit {
     /// The network makes boards of its own from what each cell holds (E229).
     #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
     mixed: bool,
+    /// The cells' factors also depend on what each is on its map (E229).
+    #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
+    ways: bool,
     /// Muon moves the matrices of weights, in place of Adam (E229).
     #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
     muon: bool,
@@ -250,10 +253,10 @@ fn fit(args: Fit) -> Result<(), String> {
         squared: args.squared,
         both: args.both,
         mixed: args.mixed,
+        ways: args.ways,
     };
     let start = match &args.init {
-        Some(path) if args.mixed => Weights::load(path)?.mixed(args.seed),
-        Some(path) => Weights::load(path)?,
+        Some(path) => Weights::load(path)?.grown(kind, args.seed),
         None if UNITS.contains(&args.units) => Weights::random(args.units, args.seed, kind),
         None => return Err(format!("--units {}: one of {UNITS:?}", args.units)),
     };

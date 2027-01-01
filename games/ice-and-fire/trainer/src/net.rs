@@ -19,6 +19,7 @@ use cg_core::rng::Rng;
 
 use crate::inputs::{self, GLOBALS, OLD, PLANES};
 use crate::record::{flag, Record};
+use crate::ways::{self, WAYS};
 use crate::Board;
 
 /// The units of the second layer, twins included.
@@ -38,6 +39,9 @@ const ROWS: usize = PLANES * RANKS;
 /// it, so that the network sees which of them go together. They then count as the
 /// bitboards do.
 pub const MIXED: usize = 16;
+/// The units that make a cell's factors from what it is on its map, for a network of
+/// kind [`Kind::ways`].
+pub const TURNS: usize = 16;
 /// The sizes of the first layer, in units, that `with_units` knows.
 pub const UNITS: [usize; 6] = [32, 64, 128, 256, 512, 1024];
 /// The areas of 3 by 3 cells whose land a training can also predict.
@@ -55,19 +59,25 @@ pub struct Kind {
     pub both: bool,
     /// The network makes [`MIXED`] boards of its own.
     pub mixed: bool,
+    /// A cell's factors also depend on what it is on its map ([`crate::ways`]).
+    pub ways: bool,
 }
 
 impl Kind {
     /// The digit that ends the first bytes of the network's file.
     fn digit(self) -> u8 {
-        b'2' + u8::from(self.squared) + 2 * u8::from(self.both) + 4 * u8::from(self.mixed)
+        b'2' + u8::from(self.squared)
+            + 2 * u8::from(self.both)
+            + 4 * u8::from(self.mixed)
+            + 8 * u8::from(self.ways)
     }
 
     fn of(digit: u8) -> Option<Kind> {
-        let all = (0..8).map(|i| Kind {
+        let all = (0..16).map(|i| Kind {
             squared: i & 1 != 0,
             both: i & 2 != 0,
             mixed: i & 4 != 0,
+            ways: i & 8 != 0,
         });
         all.into_iter().find(|kind| kind.digit() == digit)
     }
@@ -165,6 +175,9 @@ pub struct Shape {
     pub mix: usize,
     /// The first layer's factors of these boards, in the order of `planes`.
     pub own: usize,
+    /// The weights that make a cell's factors from what it is on its map: a row of
+    /// [`TURNS`] for each fact, then a row of [`RANKS`] for each of these units.
+    pub ways: usize,
     pub len: usize,
 }
 
@@ -174,10 +187,12 @@ impl Shape {
         let shape = Shape::new(h);
         let mix = shape.len + if kind.both { h * DENSE } else { 0 };
         let own = mix + if kind.mixed { (PLANES + 1) * MIXED } else { 0 };
-        let len = own + if kind.mixed { MIXED * RANKS * h } else { 0 };
+        let ways = own + if kind.mixed { MIXED * RANKS * h } else { 0 };
+        let len = ways + if kind.ways { (WAYS + RANKS) * TURNS } else { 0 };
         Shape {
             mix,
             own,
+            ways,
             len,
             ..shape
         }
@@ -191,7 +206,7 @@ impl Shape {
             (self.dense, self.given, DENSE),
             (self.theirs, self.mix, DENSE),
             (self.mix, self.own, MIXED),
-            (self.own, self.len, h),
+            (self.own, self.ways, h),
         ];
         let some = all.into_iter().filter(|(from, to, _)| to > from);
         some.map(|(from, to, width)| (from, (to - from) / width, width))
@@ -220,6 +235,7 @@ impl Shape {
             theirs: decided + 2,
             mix: decided + 2,
             own: decided + 2,
+            ways: decided + 2,
             len: decided + 2,
         }
     }
@@ -259,7 +275,11 @@ impl Weights {
         fill(shape.out, PAIRS, 0.1 / (DENSE as f64).sqrt());
         fill(shape.theirs, shape.mix - shape.theirs, 1.4 / width.sqrt());
         fill(shape.mix, shape.own - shape.mix, 0.3);
-        fill(shape.own, shape.len - shape.own, 0.01);
+        fill(shape.own, shape.ways - shape.own, 0.01);
+        if kind.ways {
+            fill(shape.ways, WAYS * TURNS, 0.3);
+            fill(shape.ways + WAYS * TURNS, TURNS * RANKS, 0.05);
+        }
         values[shape.base..shape.base + pairs].fill(0.5);
         // The first factor starts the same for all cells.
         for row in values[shape.cells..shape.dense].chunks_exact_mut(RANKS) {
@@ -274,19 +294,28 @@ impl Weights {
         }
     }
 
-    /// This network with boards of its own besides, drawn at random, which count for
-    /// nothing yet.
-    pub fn mixed(self, seed: u64) -> Weights {
-        if self.kind.mixed {
-            return self;
-        }
-        let kind = Kind {
-            mixed: true,
+    /// This network as one of `kind` besides, which has parts that it lacks: drawn at
+    /// random, they count for nothing yet.
+    pub fn grown(self, kind: Kind, seed: u64) -> Weights {
+        let to = Kind {
+            mixed: kind.mixed || self.kind.mixed,
+            ways: kind.ways || self.kind.ways,
             ..self.kind
         };
-        let mut new = Weights::random(self.units, seed, kind);
-        new.values[..self.values.len()].copy_from_slice(&self.values);
-        new.values[Shape::of(self.units / 2, kind).own..].fill(0.0);
+        let pairs = self.units / 2;
+        let (old, shape) = (Shape::of(pairs, self.kind), Shape::of(pairs, to));
+        let mut new = Weights::random(self.units, seed, to);
+        new.values[..old.mix].copy_from_slice(&self.values[..old.mix]);
+        if self.kind.mixed {
+            new.values[shape.mix..shape.ways].copy_from_slice(&self.values[old.mix..old.ways]);
+        } else {
+            new.values[shape.own..shape.ways].fill(0.0);
+        }
+        if self.kind.ways {
+            new.values[shape.ways..].copy_from_slice(&self.values[old.ways..]);
+        } else if to.ways {
+            new.values[shape.ways + WAYS * TURNS..].fill(0.0);
+        }
         new
     }
 
@@ -429,9 +458,78 @@ fn each_cell(board: Board, mut visit: impl FnMut(usize)) {
 /// where most of the time of a training goes.
 pub(crate) const BLOCK: usize = 32;
 
+/// The factors of the cells on the map of a position, for a network of kind
+/// [`Kind::ways`].
+pub(crate) struct Place {
+    facts: [[f32; WAYS]; CELLS],
+    /// The units that make them, not rectified.
+    units: [[f32; TURNS]; CELLS],
+    /// Each cell's factors, then those of its mirror image.
+    cells: [[[f32; RANKS]; CELLS]; 2],
+}
+
+impl Place {
+    fn new(values: &[f32], shape: &Shape, record: &Record) -> Place {
+        let [valid, spots, ..] = record.boards();
+        let facts = ways::ways(valid, spots);
+        let weights = rows::<TURNS>(values, shape.ways, WAYS);
+        let outs = rows::<RANKS>(values, shape.ways + WAYS * TURNS, TURNS);
+        let fixed = rows::<RANKS>(values, shape.cells, CELLS);
+        let mut units = [[0.0; TURNS]; CELLS];
+        let mut cells = [[[0.0; RANKS]; CELLS]; 2];
+        each_cell(valid, |cell| {
+            for (fact, row) in facts[cell].iter().zip(weights) {
+                add(&mut units[cell], *fact, row);
+            }
+            let mut more = [0.0; RANKS];
+            for (unit, row) in units[cell].iter().zip(outs) {
+                if *unit > 0.0 {
+                    add(&mut more, *unit, row);
+                }
+            }
+            for (cells, at) in cells.iter_mut().zip([cell, mirror(cell)]) {
+                cells[cell] = std::array::from_fn(|rank| fixed[at][rank] + more[rank]);
+            }
+        });
+        Place {
+            facts,
+            units,
+            cells,
+        }
+    }
+
+    /// Adds to `gradient` the part of the weights that make these factors, for these
+    /// slopes in what they add to each cell's.
+    fn back(
+        &self,
+        values: &[f32],
+        shape: &Shape,
+        slopes: &[[f32; RANKS]; CELLS],
+        gradient: &mut [f32],
+    ) {
+        let from = shape.ways + WAYS * TURNS;
+        let outs = rows::<RANKS>(values, from, TURNS);
+        for ((facts, units), slopes) in self.facts.iter().zip(&self.units).zip(slopes) {
+            if facts[0] == 0.0 {
+                continue;
+            }
+            let mut back = [0.0; TURNS];
+            for (unit, x) in units.iter().enumerate().filter(|(_, x)| **x > 0.0) {
+                back[unit] = dot_any(&outs[unit], slopes);
+                add::<RANKS>(row_mut(gradient, from + unit * RANKS), *x, slopes);
+            }
+            let rows = rows_mut::<TURNS>(gradient, shape.ways, WAYS);
+            for (fact, row) in facts.iter().zip(rows) {
+                add(row, *fact, &back);
+            }
+        }
+    }
+}
+
 /// What the output of a position leaves for its gradient.
 pub(crate) struct Pass<const H: usize> {
     planes: [Board; PLANES],
+    place: Option<Box<Place>>,
     /// The sum of the cells' factors of each bitboard, then of its mirror image.
     sums: [[[f32; RANKS]; 2]; PLANES],
     numbers: [f32; GLOBALS],
@@ -452,6 +550,7 @@ pub(crate) struct Pass<const H: usize> {
 impl<const H: usize> Pass<H> {
     /// The inputs, and the first layer without the bitboards.
     fn new(values: &[f32], shape: &Shape, squared: bool, record: &Record) -> Pass<H> {
+        let place = (shape.len > shape.ways).then(|| Box::new(Place::new(values, shape, record)));
         let numbers = inputs::numbers(record);
         let mut first = rows::<H>(values, shape.base, 1)[0];
         for (number, row) in numbers.iter().zip(rows(values, shape.numbers, GLOBALS)) {
@@ -460,6 +559,7 @@ impl<const H: usize> Pass<H> {
         let phase = ((f32::from(record.turn) - 4.0) / 2.0).clamp(0.0, 6.999);
         Pass {
             planes: inputs::planes(record),
+            place,
             sums: [[[0.0; RANKS]; 2]; PLANES],
             numbers,
             cells: Vec::new(),
@@ -478,14 +578,29 @@ impl<const H: usize> Pass<H> {
             return;
         }
         let mut sums = [[0.0; RANKS]; 2];
-        each_cell(self.planes[plane], |cell| {
-            add(&mut sums[0], 1.0, &cells[cell]);
-            add(&mut sums[1], 1.0, &cells[mirror(cell)]);
-        });
+        if let Some(place) = &self.place {
+            each_cell(self.planes[plane], |cell| {
+                add(&mut sums[0], 1.0, &place.cells[0][cell]);
+                add(&mut sums[1], 1.0, &place.cells[1][cell]);
+            });
+        } else {
+            each_cell(self.planes[plane], |cell| {
+                add(&mut sums[0], 1.0, &cells[cell]);
+                add(&mut sums[1], 1.0, &cells[mirror(cell)]);
+            });
+        }
         for (first, sums) in self.first.iter_mut().zip(&sums) {
             add_eight(first, sums, factors.each_ref());
         }
         self.sums[plane] = sums;
+    }
+
+    /// The factors of a cell of the position, then of its mirror image.
+    fn factors_at(&self, cells: &[[f32; RANKS]], cell: usize) -> [[f32; RANKS]; 2] {
+        match &self.place {
+            Some(place) => [place.cells[0][cell], place.cells[1][cell]],
+            None => [cells[cell], cells[mirror(cell)]],
+        }
     }
 
     /// Makes the network's own boards from the weights at `mix` and adds them to the
@@ -503,9 +618,10 @@ impl<const H: usize> Pass<H> {
                 rest &= rest - 1;
             }
             let counts = counts.map(|x| x.max(0.0));
+            let [here, twin] = self.factors_at(cells, cell);
             for (sums, count) in self.own.iter_mut().zip(counts) {
-                add(&mut sums[0], count, &cells[cell]);
-                add(&mut sums[1], count, &cells[mirror(cell)]);
+                add(&mut sums[0], count, &here);
+                add(&mut sums[1], count, &twin);
             }
             self.cells.push((cell as u8, held, counts));
         }
@@ -523,6 +639,7 @@ impl<const H: usize> Pass<H> {
         (shape, cells, factors): (&Shape, &[[f32; RANKS]], &[[f32; H]]),
         slopes: &[[f32; H]; 2],
         gradient: &mut [f32],
+        mut places: Option<&mut [[f32; RANKS]; CELLS]>,
     ) {
         let along: [[[f32; RANKS]; 2]; MIXED] = std::array::from_fn(|own| {
             let factors = factors_of(factors, own);
@@ -531,17 +648,22 @@ impl<const H: usize> Pass<H> {
         for (cell, held, counts) in &self.cells {
             let cell = usize::from(*cell);
             let twin = mirror(cell);
+            let [here, there] = self.factors_at(cells, cell);
             let mut slope = [0f32; MIXED];
             let (mut of_cell, mut of_twin) = ([0f32; RANKS], [0f32; RANKS]);
             for (own, [one, other]) in along.iter().enumerate() {
                 if counts[own] > 0.0 {
-                    slope[own] = dot_any(one, &cells[cell]) + dot_any(other, &cells[twin]);
+                    slope[own] = dot_any(one, &here) + dot_any(other, &there);
                     add(&mut of_cell, counts[own], one);
                     add(&mut of_twin, counts[own], other);
                 }
             }
             add::<RANKS>(row_mut(gradient, shape.cells + cell * RANKS), 1.0, &of_cell);
             add::<RANKS>(row_mut(gradient, shape.cells + twin * RANKS), 1.0, &of_twin);
+            if let Some(places) = &mut places {
+                add(&mut places[cell], 1.0, &of_cell);
+                add(&mut places[cell], 1.0, &of_twin);
+            }
             let rows = rows_mut::<MIXED>(gradient, shape.mix, PLANES + 1);
             add(&mut rows[PLANES], 1.0, &slope);
             let mut rest = *held;
@@ -794,10 +916,12 @@ pub(crate) fn accumulate<const H: usize>(
             }
         }
     }
+    // The slope in what each position's map adds to the factors of its cells.
+    let mut places = vec![[[0f32; RANKS]; CELLS]; if kind.ways { passes.len() } else { 0 }];
     for plane in 0..PLANES {
         let factors = factors_of(factors, plane);
         let mut of_cells = [[0f32; RANKS]; CELLS];
-        for (pass, slopes) in passes.iter().zip(&slopes) {
+        for (index, (pass, slopes)) in passes.iter().zip(&slopes).enumerate() {
             let board = pass.planes[plane];
             if !inputs::is_empty(board) {
                 let [one, other] = slopes
@@ -807,6 +931,10 @@ pub(crate) fn accumulate<const H: usize>(
                     add(&mut of_cells[cell], 1.0, &one);
                     add(&mut of_cells[mirror(cell)], 1.0, &other);
                 });
+                if let Some(places) = places.get_mut(index) {
+                    let both = std::array::from_fn(|rank| one[rank] + other[rank]);
+                    each_cell(board, |cell| add(&mut places[cell], 1.0, &both));
+                }
             }
         }
         let rows = rows_mut::<RANKS>(gradient, shape.cells, CELLS);
@@ -827,8 +955,14 @@ pub(crate) fn accumulate<const H: usize>(
     }
     if kind.mixed {
         let own = rows::<H>(values, shape.own, MIXED * RANKS);
-        for (pass, slopes) in passes.iter().zip(&slopes) {
-            pass.back_mix((&shape, cells, own), slopes, gradient);
+        for (index, (pass, slopes)) in passes.iter().zip(&slopes).enumerate() {
+            let places = places.get_mut(index);
+            pass.back_mix((&shape, cells, own), slopes, gradient, places);
+        }
+    }
+    for (pass, slopes) in passes.iter().zip(&places) {
+        if let Some(place) = &pass.place {
+            place.back(values, &shape, slopes, gradient);
         }
     }
     total
