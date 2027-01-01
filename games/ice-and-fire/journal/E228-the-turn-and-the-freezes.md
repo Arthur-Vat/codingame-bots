@@ -13,7 +13,7 @@ pairs: 160
 full_time: +114.7 [+75.1, +157.5]
 screening: "+86.0 [+80.7, +91.4] over 8,000 pairs, the judgement (ADR 0073, run 53096132136)"
 decision: promoted
-cg_rank: not reported
+cg_rank: "Legend, 1st of 114 (1st of 965 overall), score 43.22, ranking ended 2027-01-01: submitted through the API on the owner's approval (submission 42168724, SHA-256 72d2cab9ab09f90f475e01295e1a1b81652b445f82ba7a8efb702d59bfd1b864); 138 of its 160 ranking games won"
 ---
 
 ## In short
