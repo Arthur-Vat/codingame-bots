@@ -137,7 +137,9 @@ Each a pair of trainings that go on from v057's networks, on the same games and 
 | Nothing (`alone`) | 0.4435 | 0.4504 |
 | What half of the gold takes, 8 boards (run 53126649321) | **0.4425** | 0.4491 |
 | The same for 30 gold, in place of the whole reach | 0.4436 | 0.4502 |
-| What two turns of gold take (run 53127958517) | in progress | 0.4497 |
+| What two turns of gold take (run 53127958517) | stopped | 0.4497 |
 | What stands next to what, 16 boards (run 53131115659) | in progress | **0.4484** |
 
 The reach of half the gold comes from the same search as that of all of it, and the kind of a cell has room for it: about 1% slower. To see which boards count, the loss of a trained network with one of them emptied: the mines that can be taken, the strong units with nothing to take and the mine spots add 0.0001 to 0.0007, so they can go, which makes room for most of the new ones; the units of each level, the mines and what the towers guard add 0.03 to 0.06.
+
+**In games, half of the gold adds nothing:** the bot with these networks (2122bd06a) is at +21.0 [+13.7, +28.4] over v057 (run 53139627884, 4,000 pairs), where `alone` is at +30.6 [+23.4, +37.8], and it is as fast. A lower loss, by 0.001, does not show in games here, as with the third round of E228. Both with the new correction: run 53140934996.
