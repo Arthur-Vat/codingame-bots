@@ -385,6 +385,10 @@ Their scores of 96,000 positions of searches differ by 3.4 points rms, 20 at mos
 
 On other maps (run 53195304261, 4,000 pairs each), the gap stays: `seen` +35.8 [+28.4, +43.3], `arith` +22.6 [+15.4, +29.9], and `every` +27.5 [+20.2, +34.9]. Both runs together: `seen` +37.1 ± 5.2, `arith` +23.1 ± 5.1, so 14 ± 7 Elo are lost to the finer sums or to the large network's coarser steps. The code of before with both networks in steps of 0.003 (`old3`) plays to tell which; so does `oldq`, with the large network trained through steps of 0.006 on every game.
 
+**It is the code** (run 53200498115, 4,000 pairs each, over v057): `old3` +33.5 [+26.0, +40.9], `oldq` +24.4 [+17.0, +31.7]. The networks of `seen` and `old3` play alike in the code of before (+35.9 ± 4.3 over the three matches), and 13 ± 7 Elo worse with the finer sums, in two runs out of two. Why is not known: speed explains 2. The large network trained on through the rounding loses too, here and in `round`.
+
+**Dropped: the finer sums, and training through the rounding.** `seen` stays the base.
+
 ## Ideas from recent papers
 
 The owner's question (2027-01-01): are there similar optimizations, or recent papers, with new ideas? Read in their text or abstract, and compared with what is above and in E222 to E228.
@@ -511,13 +515,37 @@ The same holds by the gap between the two networks, the units on the board, the 
 
 **But a score is not worth the same all game long.** The points of a search's score that multiply the odds by e: 31 at turns 2 to 4, 44 to 50 at turns 6 to 9, 61 to 75 from turn 11 on. The short games turn scores into chances at 50 points, always. Study 4489 (branch `claude/ice-and-fire-e229-risk`) tries three things in games: that scale by the turn; near ties broken by hope (the mean of all replies) more widely when behind than when ahead, and the reverse; a share of the plan's chance taken from the mean of the replies rather than the worst, as if the opponent missed it once in ten or in four.
 
-First part of the study (seed 4489, run 53178273796, 32,147 games), against today's choice: no setting stands out. Seed 4490 goes on.
+**No setting gains** (seeds 4489 and 4490, runs 53178273796 and 53192265563, the second stopped at 16 parts of 36; 81,980 games):
 
 | Setting | Elo |
 |---|---|
-| Scale by the turn | -0.9 ± 5.4 |
-| Near ties by hope: as wide as the turn says; wider behind; wider ahead | -5.2, -4.1, -6.7, each ± 7.6 |
-| A tenth, a quarter from the mean of the replies | -3.2, +3.2, each ± 6.6 |
+| Scale by the turn | -1.1 ± 3.4 |
+| Near ties by hope: as wide as the turn says; wider behind; wider ahead | -2.9, -3.5, -1.7, each ± 4.8 |
+| A tenth, a quarter from the mean of the replies | +1.5, +1.9, each ± 4.1 |
+
+**Dropped.** The bot's chances already hold what a sharp position costs each side.
+
+## What the owner's game says in general: the formula counts twice
+
+The owner (2027-01-01): "Could you try to learn something more general from this example then?" In that game Red spent 50 of its 59 gold at turn 12 and lost to a threat two turns away. Two guesses, both measured on `seen`.
+
+**Does a purchase pay what the bot says?** In games of `seen` against itself (600 tries a turn), one training or building of the plan played is taken out at random and both versions are played on, 4 times each. 3,658 purchases: the chance of winning falls by 15.5 points without it, the bot says 15.0 (gap +0.5 ± 1.0). By turn: +3.8 ± 2.3 at turns 6 to 9, -2.9 ± 2.3 at turns 10 to 12; -3.9 ± 2.5 when over 20 gold behind. On average it does not overspend.
+
+**Does it misjudge threats two turns away?** On 255,937 positions of one part of the training games, by what it costs each side to reach the other's HQ: within 3 points everywhere, and knowing both costs takes 0.0007 off a loss of 0.4389. No.
+
+**But what each side holds is priced wrong.** With a scale and a constant for each turn fitted on half of the starts, on the other half: at turns 11 to 14, when the other side ended its turn with under 10 gold the side to act wins 1.4 ± 0.4 points more than said, with 70 or more 3.7 ± 1.6 less. What both sides hold (land, units, buildings, gold, income), fitted on top of the score, takes off this much of the loss:
+
+| Turns | The bot's score | The networks alone |
+|---|---|---|
+| 7 to 10 | 0.4452, -0.0027 | 0.4325, +0.0003 |
+| 11 to 14 | 0.4240, -0.0077 | 0.4123, -0.0005 |
+| From 15 | 0.4181, -0.0057 | 0.4077, +0.0001 |
+
+**The networks price it right; the hand-made formula does not.** It is added to networks that learnt alone, so that land and units count twice, and gold, mines and towers too little. On 41,575 positions set aside, adding it takes the large network's loss from 0.4314 to 0.4465. It still earns its place in games, since it tells apart the plans of one turn, and every try at other weights for it lost (E227, E228).
+
+**So the networks should learn with it beside them** (branch `claude/ice-and-fire-e229-formula`): during training the formula's points are added to the output before the loss, and the network learns what the formula leaves unsaid. What both know then counts once, and where the games say little the formula's order of the plans stays. Trial in this session, the small network, 1,500 steps on one part: with the formula its loss goes from 0.4527 to 0.4385 (0.4370 without the formula, before). Trainings on every game: both networks, with the formula at its usual share and at twice it.
+
+**The same networks in another place** (study 4491, branch `claude/ice-and-fire-e229-mix2`, commit a7665178c): the last choice between the plans also hears the networks without the formula, at the plan's end or at the end of its short game; the formula counts half or nothing within the short games; the last of the plans compared is the one that the networks alone prefer.
 
 ## Two tests that the new networks fail
 
