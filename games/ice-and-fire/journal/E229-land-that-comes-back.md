@@ -298,6 +298,20 @@ Better than the bot's networks in both, in 22,904 characters in place of 29,045.
 
 **What a row costs now.** A kind of cell's factors are made once a game (some 3,400 kinds), and a row from them (some 19,500). On 24 games played again, rows take 2.1 ms a turn in place of 1.3, and the tries fall by about 2%, within the noise of that measure (0.994 ± 0.050). What a network makes of a kind is then nearly free, so a small network with 48 boards of its own is in training.
 
+**In games, the bot with all of this is worse than the one before** (run 53188708803, 4,000 pairs each over v057, on the same maps):
+
+| Bot | Elo over v057 [95%] | Late answers, v057's |
+|---|---|---|
+| `seen` (26d9eeb99): `all`, its packing fault corrected | +38.4 [+31.0, +45.8] | 36, 39 |
+| `fine` (999978d60): the same, with the small network of its own boards, both trained through the rounding, the finer sums | +21.0 [+13.7, +28.4] | 16, 18 |
+
+It scores the 400 positions played out better all the same: -0.0035 [-0.0055, -0.0015] of loss against `seen`. Looked for on 13,641 positions that searches asked about:
+
+- *Sums that leave their 16 bits:* none. With steps four times larger, which would need sums four times further, no score moves by more than 13 points.
+- *The small network's guesses,* which stand for the score far from the bounds: as far from the whole score as `seen`'s (10.8 points rms in turns 7 to 12 for both, 19.3 against 18.6 in turns 13 to 20).
+
+Two causes are left, each with its bot in games (branch `claude/ice-and-fire-e229-split`): `arith`, the new code with `seen`'s networks, for the sums and the speed on GitHub's machines; `round`, both networks trained through the rounding, without boards of their own. Its steps are twice as coarse, and a loss over whole positions may not see what they do to two plans that differ by a few cells.
+
 ## Ideas from recent papers
 
 The owner's question (2027-01-01): are there similar optimizations, or recent papers, with new ideas? Read in their text or abstract, and compared with what is above and in E222 to E228.
@@ -414,6 +428,14 @@ The same holds by the gap between the two networks, the units on the board, the 
 **Nor does the search favour uncertain positions.** Play-outs begin at positions that a search asked the networks about, after a plan and a reply. There the side to act wins 2.2 ± 0.4 points more than they say: a reply picked for its harm looks a little worse than it is. The gap is 2.8 ± 0.7 where the two networks agree most and 1.7 ± 0.5 where they agree least, so a plan gains nothing by being doubtful. One thing does tell: where the search's own score is close to the networks' the log odds are 17% too large, where it is far from them 21% too small, since a search that sees more than they do is mostly right.
 
 **But a score is not worth the same all game long.** The points of a search's score that multiply the odds by e: 31 at turns 2 to 4, 44 to 50 at turns 6 to 9, 61 to 75 from turn 11 on. The short games turn scores into chances at 50 points, always. Study 4489 (branch `claude/ice-and-fire-e229-risk`) tries three things in games: that scale by the turn; near ties broken by hope (the mean of all replies) more widely when behind than when ahead, and the reverse; a share of the plan's chance taken from the mean of the replies rather than the worst, as if the opponent missed it once in ten or in four.
+
+First part of the study (seed 4489, run 53178273796, 32,147 games), against today's choice: no setting stands out. Seed 4490 goes on.
+
+| Setting | Elo |
+|---|---|
+| Scale by the turn | -0.9 ± 5.4 |
+| Near ties by hope: as wide as the turn says; wider behind; wider ahead | -5.2, -4.1, -6.7, each ± 7.6 |
+| A tenth, a quarter from the mean of the replies | -3.2, +3.2, each ± 6.6 |
 
 ## Two tests that the new networks fail
 
