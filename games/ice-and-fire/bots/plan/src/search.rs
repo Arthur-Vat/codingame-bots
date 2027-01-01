@@ -55,6 +55,7 @@ use crate::SOFT_SHARE;
 
 #[cfg(feature = "analysis")]
 pub mod judge;
+pub mod count;
 #[cfg(feature = "analysis")]
 pub mod playouts;
 
@@ -652,6 +653,7 @@ impl Search {
                 let turn = turn.get_or_insert_with(|| after_turn(end));
                 let after = then_reply(turn, &reply.commands);
                 let score = net::score_between(&after, self.me, bound, worst);
+                count::ASKED.with(|asked| asked.set(asked.get() + 1));
                 RATINGS.with(|ratings| ratings.borrow_mut().set(key, score));
                 score
             });
@@ -720,6 +722,7 @@ impl Search {
     ) -> (Option<Step>, bool) {
         let mut best = None;
         let mut best_score = cur_score;
+        let mut tries = count::Pass::new(self.opponent, lazy, order.len());
         for &(old, index) in order {
             if done[index] {
                 continue;
@@ -747,7 +750,9 @@ impl Search {
                 gains.insert(key(commands), i64::MIN / 4);
                 continue;
             }
+            let before = count::ASKED.get();
             let score = self.score(&next, memory, best_score, Some((cur, known)));
+            tries.add(old, count::ASKED.get() - before, score > best_score, score - cur_score);
             gains.insert(key(commands), score - cur_score);
             if score > best_score {
                 best_score = score;
@@ -917,7 +922,9 @@ impl Search {
                     }
                     let least = next.get(BEAM.1 - 1).map_or(best.score, |last| last.score);
                     let from = Some((&node.end, node.values.as_slice()));
+                    let before = count::ASKED.get();
                     let score = self.score(&end, memory, least, from);
+                    count::beam(self.opponent, count::ASKED.get() - before, score > least);
                     if score <= least {
                         continue;
                     }

@@ -37,11 +37,20 @@ pub fn time(position: &Position, tries: u64, reps: u32) -> Result<Timed, String>
     let mut best: Option<Timed> = None;
     for _ in 0..reps.max(1) {
         let state = position.state()?;
-        let limit = Limit {
+        let mut limit = Limit {
             soft: None,
             hard: None,
             max_evals: tries,
         };
+        if let Some(ms) = std::env::var("MS").ok().and_then(|ms| ms.parse::<f64>().ok()) {
+            let now = Instant::now();
+            let turn = std::time::Duration::from_secs_f64(ms / 1000.0);
+            limit = Limit {
+                soft: Some(now + turn.mul_f64(crate::SOFT_SHARE)),
+                hard: Some(now + turn),
+                max_evals: u64::MAX,
+            };
+        }
         let start = Instant::now();
         let thought = think(&state, limit);
         let micros = start.elapsed().as_secs_f64() * 1e6;
@@ -200,6 +209,7 @@ pub fn run(args: &[String]) -> Result<(String, bool), String> {
     }
     let differ = expected.map(|e| compare(&lines, &e));
     let same = differ.as_ref().is_none_or(Vec::is_empty);
+    print!("{}", crate::search::count::report());
     Ok((
         report(&timed, skipped, tries, reps, differ.as_deref()),
         same,
