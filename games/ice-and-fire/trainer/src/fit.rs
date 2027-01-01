@@ -12,6 +12,7 @@ use std::time::Instant;
 use cg_core::rng::Rng;
 
 use crate::net::{accumulate, forward, land_len, with_units, Kind, Shape, Weights, AREAS, BLOCK};
+use crate::pack::snap;
 use crate::record::{flag, Record, BYTES, GROUP, SEEN};
 
 /// The log odds of a win, from the network's output, by game turn from 6 to
@@ -67,6 +68,10 @@ pub struct Settings {
     pub ahead: u8,
     /// Muon moves the matrices, Adam the rest.
     pub muon: bool,
+    /// What each weight is rounded to a multiple of while the others learn to make up
+    /// for it ([`crate::pack::Plan::grid`]): the slopes are those at the rounded
+    /// weights, and move the weights before rounding. Empty for none.
+    pub grid: Vec<f32>,
     pub seed: u64,
     pub threads: usize,
 }
@@ -90,6 +95,7 @@ impl Default for Settings {
             land: 0.0,
             ahead: 3,
             muon: false,
+            grid: Vec::new(),
             seed: 1,
             threads: 1,
         }
@@ -521,6 +527,13 @@ pub fn train(
     let measured = |values: &[f32]| measure(values, (units, kind), records, aims, &aside, threads);
     let clock = Instant::now();
     let mut mean = weights.values.clone();
+    let grid = &settings.grid;
+    let rounds = !grid.is_empty();
+    // The weights before rounding.
+    let mut fine = if rounds { mean.clone() } else { Vec::new() };
+    if rounds {
+        snap(&fine, grid, &mut weights.values);
+    }
     let mut adam = Adam::new(count);
     let matrices = Shape::of(units / 2, kind).matrices(units / 2);
     let mut muon: Vec<Muon> = (matrices.into_iter().filter(|_| settings.muon))
@@ -619,16 +632,20 @@ pub fn train(
             let turn = std::f32::consts::PI * step as f32 / settings.steps as f32;
             let fall = 0.5 * (1.0 + turn.cos());
             let rate = settings.last_rate + (settings.rate - settings.last_rate) * fall;
+            let moved = if rounds { &mut fine } else { &mut *values };
             for part in &mut muon {
-                part.step(&mut values, &mut first.0, rate, settings.decay);
+                part.step(moved, &mut first.0, rate, settings.decay);
             }
-            adam.step(&mut values, &first.0, batch as f32, rate, settings.decay);
+            adam.step(moved, &first.0, batch as f32, rate, settings.decay);
             // Less at first, so that a short training forgets its random start.
             let keep = settings
                 .mean
                 .min((step as f32 + 1.0) / (step as f32 + 10.0));
-            for (mean, value) in mean.iter_mut().zip(values.iter()) {
+            for (mean, value) in mean.iter_mut().zip(moved.iter()) {
                 *mean = keep * *mean + (1.0 - keep) * value;
+            }
+            if rounds {
+                snap(&fine, grid, &mut values);
             }
             if (step + 1).is_multiple_of((settings.steps / 5).max(1)) {
                 say(&format!(
@@ -641,6 +658,9 @@ pub fn train(
             }
         }
     });
+    if rounds {
+        snap(&mean.clone(), grid, &mut mean);
+    }
     let measure = measured(&mean);
     mean.truncate(size);
     weights.values = mean;

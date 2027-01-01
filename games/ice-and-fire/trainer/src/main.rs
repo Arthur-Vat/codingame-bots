@@ -92,6 +92,14 @@ struct Fit {
     /// Muon moves the matrices of weights, in place of Adam (E229).
     #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
     muon: bool,
+    /// The network to start from is rounded for the bot at each step, as `pack` would
+    /// with this step, and learns to make up for it; `pack` then writes it as it is,
+    /// with `exact` for its step.
+    #[arg(long, requires = "init")]
+    round: Option<f32>,
+    /// The pairs of units that it keeps, all by default.
+    #[arg(long, requires = "round")]
+    pairs: Option<usize>,
     /// The network does not read the most each side can lose to one cut, which
     /// takes the bot long to find: a constant stands for both.
     #[arg(long, action = clap::ArgAction::Set, default_value_t = false)]
@@ -220,7 +228,7 @@ fn fit(args: Fit) -> Result<(), String> {
         clock.elapsed().as_secs_f32()
     );
     let threads = args.threads.unwrap_or_else(processors);
-    let settings = Settings {
+    let mut settings = Settings {
         steps: args.steps,
         batch: args.batch,
         rate: args.rate,
@@ -286,6 +294,14 @@ fn fit(args: Fit) -> Result<(), String> {
                 record.score = (100.0 * label).round() as i16;
             }
         }
+    }
+    let mut start = start;
+    if let Some(step) = args.round {
+        let every = (records.len() / SOME).max(1);
+        let some: Vec<Record> = records.iter().step_by(every).copied().collect();
+        let plan = pack::plan(&start, step, args.pairs.unwrap_or(start.units / 2), &some);
+        settings.grid = plan.grid();
+        start = plan.net;
     }
     let (net, measure) = fit::train(start, &records, aims.as_deref(), &settings, |line| {
         println!("{line}")
@@ -425,6 +441,9 @@ fn judge(args: &Judge) -> Result<(), String> {
     Ok(())
 }
 
+/// About how many positions say what the rows of a network multiply.
+const SOME: usize = 12_000;
+
 fn pack(args: Pack) -> Result<(), String> {
     let records = fit::read_as(&files(&args.data)?, 1.0, None, again)?;
     // A bitboard that is empty in all of them would seem to multiply nothing, and its
@@ -436,11 +455,13 @@ fn pack(args: Pack) -> Result<(), String> {
         }
     }
     if let Some(plane) = met.iter().position(|met| !met) {
-        return Err(format!("no position has the bitboard {plane}: is SEEN set?"));
+        return Err(format!(
+            "no position has the bitboard {plane}: is SEEN set?"
+        ));
     }
     let some: Vec<_> = records
         .iter()
-        .step_by((records.len() / 12_000).max(1))
+        .step_by((records.len() / SOME).max(1))
         .copied()
         .collect();
     let mut all = pack::Writer::default();
@@ -448,6 +469,7 @@ fn pack(args: Pack) -> Result<(), String> {
         let mut parts = name.split(':');
         let path = parts.next().unwrap_or_default();
         let step = match parts.next() {
+            Some("exact") => 0.0,
             Some(step) => step.parse().map_err(|_| format!("{name}: bad step"))?,
             None => args.step,
         };
@@ -466,8 +488,17 @@ fn pack(args: Pack) -> Result<(), String> {
             None => (),
             Some(_) => return Err(format!("{name}: only no-cuts follows the pairs")),
         }
-        let rounded = pack::write(&net, step, count, &some, &mut all)?;
+        let plan = if step == 0.0 {
+            pack::plan_rounded(&net, &some)
+        } else {
+            pack::plan(&net, step, count, &some)
+        };
+        let rounded = plan.write(&mut all)?;
         let blur = pack::blur(&net, &rounded, &some);
+        if let Ok(dir) = std::env::var("ROUNDED") {
+            let file = std::path::Path::new(path).file_name().unwrap_or_default();
+            rounded.save(&PathBuf::from(dir).join(file))?;
+        }
         if let Ok(check) = std::env::var("CHECK") {
             let of = |path: &std::path::Path| {
                 PathBuf::from(&check).join(path.file_name().unwrap_or_default())
@@ -477,7 +508,10 @@ fn pack(args: Pack) -> Result<(), String> {
             if parts_hidden {
                 hide_cuts(&mut seen);
             }
-            println!("on the positions of {check}: {:.2} points off", pack::blur(&net, &rounded, &seen));
+            println!(
+                "on the positions of {check}: {:.2} points off",
+                pack::blur(&net, &rounded, &seen)
+            );
             for plane in [1, 5, 16, 18, 45, 51, 52, 53, 54, 55, 57, 59, 65, 71, 75, 78] {
                 let width = net.units / 2;
                 let rows = plane * 8 * width..(plane + 1) * 8 * width;

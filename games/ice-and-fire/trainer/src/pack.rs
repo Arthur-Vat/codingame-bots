@@ -435,19 +435,38 @@ fn columns(
     Ok(())
 }
 
-/// Writes `net` for the bot, and returns the network that it will read. `step`
-/// is the blur wanted of each row (0.0025 in E222); `count` pairs of units are kept; `records` are some
-/// positions to measure what the rows multiply.
-pub fn write(
-    net: &Weights,
-    step: f32,
-    count: usize,
-    records: &[Record],
-    out: &mut Writer,
-) -> Result<Weights, String> {
-    if net.kind.squared {
-        return Err("the bot does not square its units".to_string());
-    }
+/// A network made ready for the bot, and how each row of each part is rounded: the
+/// binary digits that it keeps after the point.
+pub struct Plan {
+    /// The network before it is rounded, the pairs of units left out at 0.
+    pub net: Weights,
+    /// The pairs of units kept, and how often the steps of their sums are halved.
+    kept: Vec<usize>,
+    halvings: Vec<i32>,
+    planes: Vec<u8>,
+    own: Vec<u8>,
+    mix: Vec<u8>,
+    /// Those of the cells' factors, by rank.
+    ranks: Vec<u8>,
+    /// Those of the second layer, for each side that sees the position and pair kept.
+    dense: Vec<u8>,
+    given: Vec<u8>,
+    numbers: Vec<u8>,
+}
+
+/// How often the steps of each kept unit's sum are halved. A sum of 16 bits holds 128
+/// at 256 steps for 1, the bot's scale: a unit that could go past a third of it gets
+/// half the steps, or fewer.
+fn halvings(kept: &[usize], sizes: &Sizes) -> Vec<i32> {
+    kept.iter()
+        .map(|&k| (sizes.largest[k] / 40.0).max(1.0).log2().ceil() as i32)
+        .collect()
+}
+
+/// Plans how `net` is rounded: `step` is the blur wanted of each row (0.0025 in E222);
+/// `count` pairs of units are kept; `records` are some positions to measure what the
+/// rows multiply.
+pub fn plan(net: &Weights, step: f32, count: usize, records: &[Record]) -> Plan {
     let pairs = net.units / 2;
     let shape = Shape::of(pairs, net.kind);
     let mut net = net.clone();
@@ -482,68 +501,205 @@ pub fn write(
         even_boards(&mut net.values, &shape, &scale, kept.len());
     }
     let sizes = sizes(&net, records);
-    let mut cells = vec![0.0; CELLS * RANKS];
-    for (i, x) in net.values[shape.cells..shape.dense].iter().enumerate() {
-        cells[i % RANKS * CELLS + i / RANKS] = *x;
-    }
     let of = |sizes: &[f32]| -> Vec<u8> { sizes.iter().map(|&size| digits(size, step)).collect() };
-    let ranks = weight.map(|sum| digits((8.0 * sum).sqrt(), step));
-    // A sum of 16 bits holds 128 at 256 steps for 1, the bot's scale: a unit that
-    // could go past a third of it gets half the steps, or fewer.
-    let halvings: Vec<i32> = kept
-        .iter()
-        .map(|&k| (sizes.largest[k] / 40.0).max(1.0).log2().ceil() as i32)
-        .collect();
-    out.rows(&[0], &halvings, kept.len());
-    let values = &mut net.values;
-    let planes = shape.planes..shape.numbers;
     let (of_planes, of_own) = sizes.sums.split_at(PLANES * RANKS);
-    columns(&mut values[planes], pairs, &kept, &of(of_planes), out)?;
-    if net.kind.mixed {
-        let own = &mut values[shape.own..shape.len];
-        columns(own, pairs, &kept, &of(of_own), out)?;
-        // What a weight of a board is multiplied by, then that of the bias, which every
-        // cell has.
-        let rows = of_planes.as_chunks::<RANKS>().0.iter();
-        let mut mix: Vec<f32> = rows
-            .map(|row| OWN * row.iter().map(|x| x * x).sum::<f32>().sqrt())
-            .collect();
-        mix.push(mix.iter().fold(0.0, |most, x| most.max(*x)));
-        part(&mut values[shape.mix..shape.own], MIXED, &of(&mix), out)?;
+    // What a weight of one of its own boards is multiplied by, then that of the bias,
+    // which every cell has.
+    let rows = of_planes.as_chunks::<RANKS>().0.iter();
+    let mut mix: Vec<f32> = rows
+        .map(|row| OWN * row.iter().map(|x| x * x).sum::<f32>().sqrt())
+        .collect();
+    mix.push(mix.iter().fold(0.0, |most, x| most.max(*x)));
+    let of_kept: Vec<f32> = kept.iter().map(|&k| sizes.dense[k]).collect();
+    Plan {
+        halvings: halvings(&kept, &sizes),
+        planes: of(of_planes),
+        own: of(of_own),
+        mix: of(&mix),
+        ranks: weight.map(|sum| digits((8.0 * sum).sqrt(), step)).to_vec(),
+        dense: of(&of_kept).repeat(1 + usize::from(net.kind.both)),
+        given: of(&sizes.numbers),
+        numbers: of(&sizes.numbers),
+        kept,
+        net,
     }
-    part(&mut cells, CELLS, &ranks, out)?;
-    // The rows of the pairs kept, seen from each side.
-    let starts: &[usize] = if net.kind.both {
-        &[shape.dense, shape.theirs]
-    } else {
-        &[shape.dense]
+}
+
+/// The plan of a network that is rounded already, as a training that rounds leaves it
+/// ([`Plan::grid`]): each row keeps the digits it has.
+pub fn plan_rounded(net: &Weights, records: &[Record]) -> Plan {
+    let pairs = net.units / 2;
+    let shape = Shape::of(pairs, net.kind);
+    let of = |row: &mut dyn Iterator<Item = f32>| -> u8 {
+        let row: Vec<f32> = row.collect();
+        let whole = |digits: &u8| {
+            let one = f32::from(2u16).powi(i32::from(*digits));
+            row.iter().all(|x| (x * one).fract() == 0.0)
+        };
+        (0..20).find(whole).unwrap_or(20)
     };
-    let rows: Vec<(usize, usize)> = starts
+    let part = |from: usize, to: usize, width: usize| -> Vec<u8> {
+        let rows = net.values[from..to].chunks_exact(width);
+        rows.map(|row| of(&mut row.iter().copied())).collect()
+    };
+    let used = |k: &usize| {
+        let rows = net.values[shape.planes..shape.numbers].chunks_exact(pairs);
+        rows.map(|row| row[*k]).any(|x| x != 0.0)
+    };
+    let kept: Vec<usize> = (0..pairs).filter(used).collect();
+    let cells = &net.values[shape.cells..shape.dense];
+    let starts = &[shape.dense, shape.theirs][..1 + usize::from(net.kind.both)];
+    let rows = starts
         .iter()
-        .flat_map(|dense| kept.iter().map(move |&k| (dense + k * DENSE, k)))
-        .collect();
-    let mut dense: Vec<f32> = rows
-        .iter()
-        .flat_map(|&(at, _)| values[at..][..DENSE].to_vec())
-        .collect();
-    let sizes_kept: Vec<f32> = rows.iter().map(|&(_, k)| sizes.dense[k]).collect();
-    part(&mut dense, DENSE, &of(&sizes_kept), out)?;
-    for (&(at, _), row) in rows.iter().zip(dense.chunks_exact(DENSE)) {
-        values[at..][..DENSE].copy_from_slice(row);
+        .flat_map(|dense| kept.iter().map(move |k| dense + k * DENSE));
+    Plan {
+        halvings: halvings(&kept, &sizes(net, records)),
+        planes: part(shape.planes, shape.numbers, pairs),
+        own: part(shape.own, shape.len, pairs),
+        mix: part(shape.mix, shape.own, MIXED),
+        ranks: (0..RANKS)
+            .map(|rank| of(&mut cells.iter().skip(rank).step_by(RANKS).copied()))
+            .collect(),
+        dense: rows
+            .map(|at| of(&mut net.values[at..][..DENSE].iter().copied()))
+            .collect(),
+        given: part(shape.given, shape.out, PAIRS),
+        numbers: part(shape.numbers, shape.base, pairs),
+        kept,
+        net: net.clone(),
     }
-    let given = &mut values[shape.given..shape.out];
-    part(given, PAIRS, &of(&sizes.numbers), out)?;
-    let numbers = &mut values[shape.numbers..shape.base];
-    columns(numbers, pairs, &kept, &of(&sizes.numbers), out)?;
-    let base = &mut values[shape.base..shape.cells];
-    columns(base, pairs, &kept, &[FINE], out)?;
-    part(&mut values[shape.out..shape.bias], PAIRS, &[FINE], out)?;
-    let bias = &mut values[shape.bias..shape.decided];
-    part(bias, BIASES, &[FINE], out)?;
-    for (i, x) in net.values[shape.cells..shape.dense].iter_mut().enumerate() {
-        *x = cells[i % RANKS * CELLS + i / RANKS];
+}
+
+impl Plan {
+    /// What each value of the network is a multiple of once rounded: infinity for
+    /// those that stay at 0, 0 for those that the bot does not read.
+    pub fn grid(&self) -> Vec<f32> {
+        let pairs = self.net.units / 2;
+        let shape = Shape::of(pairs, self.net.kind);
+        let one = |digits: u8| f32::from(2u16).powi(-i32::from(digits));
+        let mut grid = vec![0.0; shape.len];
+        let mut columns = |from: usize, digits: &[u8]| {
+            let rows = grid[from..].chunks_exact_mut(pairs);
+            for (row, &digits) in rows.zip(digits) {
+                row.fill(f32::INFINITY);
+                self.kept.iter().for_each(|&k| row[k] = one(digits));
+            }
+        };
+        columns(shape.planes, &self.planes);
+        columns(shape.numbers, &self.numbers);
+        columns(shape.base, &[FINE]);
+        if self.net.kind.mixed {
+            columns(shape.own, &self.own);
+            let mix = grid[shape.mix..shape.own].chunks_exact_mut(MIXED);
+            for (row, &digits) in mix.zip(&self.mix) {
+                row.fill(one(digits));
+            }
+        }
+        for (i, x) in grid[shape.cells..shape.dense].iter_mut().enumerate() {
+            *x = one(self.ranks[i % RANKS]);
+        }
+        // The second layer's pairs that count for nothing in the output stay at 0.
+        let out = &self.net.values[shape.out..shape.bias];
+        let of = |i: usize, digits: u8| match out[i % PAIRS] {
+            0.0 => f32::INFINITY,
+            _ => one(digits),
+        };
+        grid[shape.dense..shape.given].fill(f32::INFINITY);
+        grid[shape.theirs..shape.mix].fill(f32::INFINITY);
+        for (at, digits) in self.rows().into_iter().zip(&self.dense) {
+            for (i, x) in grid[at..][..DENSE].iter_mut().enumerate() {
+                *x = of(i, *digits);
+            }
+        }
+        let given = grid[shape.given..shape.out].chunks_exact_mut(PAIRS);
+        for (row, &digits) in given.zip(&self.given) {
+            (row.iter_mut().enumerate()).for_each(|(i, x)| *x = of(i, digits));
+        }
+        for (i, x) in grid[shape.out..shape.bias].iter_mut().enumerate() {
+            *x = of(i, FINE);
+        }
+        grid[shape.bias..shape.decided].fill(one(FINE));
+        grid
     }
-    Ok(net)
+
+    /// Where the second layer's rows of the pairs kept start, seen from each side.
+    fn rows(&self) -> Vec<usize> {
+        let shape = Shape::of(self.net.units / 2, self.net.kind);
+        let starts = &[shape.dense, shape.theirs][..1 + usize::from(self.net.kind.both)];
+        let of = |dense: &usize| {
+            let dense = *dense;
+            self.kept.iter().map(move |k| dense + k * DENSE)
+        };
+        starts.iter().flat_map(of).collect()
+    }
+
+    /// Writes the network for the bot, and returns the one that it will read.
+    pub fn write(&self, out: &mut Writer) -> Result<Weights, String> {
+        if self.net.kind.squared {
+            return Err("the bot does not square its units".to_string());
+        }
+        let pairs = self.net.units / 2;
+        let shape = Shape::of(pairs, self.net.kind);
+        let kept = &self.kept;
+        let mut net = self.net.clone();
+        let mut cells = vec![0.0; CELLS * RANKS];
+        for (i, x) in net.values[shape.cells..shape.dense].iter().enumerate() {
+            cells[i % RANKS * CELLS + i / RANKS] = *x;
+        }
+        out.rows(&[0], &self.halvings, kept.len());
+        let values = &mut net.values;
+        let planes = shape.planes..shape.numbers;
+        columns(&mut values[planes], pairs, kept, &self.planes, out)?;
+        if net.kind.mixed {
+            let own = &mut values[shape.own..shape.len];
+            columns(own, pairs, kept, &self.own, out)?;
+            part(&mut values[shape.mix..shape.own], MIXED, &self.mix, out)?;
+        }
+        part(&mut cells, CELLS, &self.ranks, out)?;
+        let rows = self.rows();
+        let mut dense: Vec<f32> = rows
+            .iter()
+            .flat_map(|&at| values[at..][..DENSE].to_vec())
+            .collect();
+        part(&mut dense, DENSE, &self.dense, out)?;
+        for (&at, row) in rows.iter().zip(dense.chunks_exact(DENSE)) {
+            values[at..][..DENSE].copy_from_slice(row);
+        }
+        part(&mut values[shape.given..shape.out], PAIRS, &self.given, out)?;
+        let numbers = &mut values[shape.numbers..shape.base];
+        columns(numbers, pairs, kept, &self.numbers, out)?;
+        let base = &mut values[shape.base..shape.cells];
+        columns(base, pairs, kept, &[FINE], out)?;
+        part(&mut values[shape.out..shape.bias], PAIRS, &[FINE], out)?;
+        let bias = &mut values[shape.bias..shape.decided];
+        part(bias, BIASES, &[FINE], out)?;
+        for (i, x) in net.values[shape.cells..shape.dense].iter_mut().enumerate() {
+            *x = cells[i % RANKS * CELLS + i / RANKS];
+        }
+        Ok(net)
+    }
+}
+
+/// Writes `net` for the bot as [`plan`] says, and returns the network that it will read.
+pub fn write(
+    net: &Weights,
+    step: f32,
+    count: usize,
+    records: &[Record],
+    out: &mut Writer,
+) -> Result<Weights, String> {
+    plan(net, step, count, records).write(out)
+}
+
+/// `values` rounded to multiples of `grid` ([`Plan::grid`]).
+pub fn snap(values: &[f32], grid: &[f32], out: &mut [f32]) {
+    for ((out, &x), &step) in out.iter_mut().zip(values).zip(grid) {
+        *out = match step {
+            0.0 => x,
+            f32::INFINITY => 0.0,
+            _ => (x / step).round() * step,
+        };
+    }
 }
 
 /// The root mean square of the first layer's factors of each of the network's own
