@@ -31,6 +31,7 @@ pub fn records(count: usize, seed: u64) -> Vec<Record> {
             let mut number = |from: i64, count: u64| from + rng.below(count) as i64;
             let known = Known {
                 reaches,
+                cheap: [Bits::EMPTY; 2],
                 margins: [number(-250, 400), number(-250, 400)],
                 cuts: [number(0, 100), number(0, 100)],
                 wins: number(0, 20) == 0,

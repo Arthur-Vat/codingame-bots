@@ -69,7 +69,22 @@ pub fn reach_and_cost(
     target: usize,
     limit: i64,
 ) -> (Bits, i64) {
+    let (reached, _, cost) = reaches_and_cost(state, seat, movers, (budget, 0), target, limit);
+    (reached, cost)
+}
+
+/// [`reach_and_cost`] with, second, what `seat` can take for `less`, at most
+/// `budget` (E229).
+pub fn reaches_and_cost(
+    state: &State,
+    seat: usize,
+    movers: Bits,
+    (budget, less): (i64, i64),
+    target: usize,
+    limit: i64,
+) -> (Bits, Bits, i64) {
     let mut reached = Bits::EMPTY;
+    let mut near = Bits::EMPTY;
     let mut cost = UNREACHABLE;
     flood_from(state, seat, movers, |step, new| {
         let at = 10 * step as i64;
@@ -78,13 +93,17 @@ pub fn reach_and_cost(
         }
         if at <= budget {
             reached |= new;
+            if at <= less {
+                near = reached;
+            }
         }
         if at <= limit && cost == UNREACHABLE && new.test(target) {
             cost = at;
         }
         cost != UNREACHABLE && at + 10 > budget
     });
-    (reached.and_not(state.active(seat)), cost)
+    let own = state.active(seat);
+    (reached.and_not(own), near.and_not(own), cost)
 }
 
 /// [`cost_to`] when it is at most `limit`, else [`UNREACHABLE`], as

@@ -16,6 +16,9 @@ const DIGITS: usize = 16;
 #[derive(Clone, Copy)]
 #[repr(align(16))]
 pub struct Digits([[u64; DIGITS]; 3]);
+/// The cells that the side to act, then the other, can take for all that it has
+/// to spend, and for half of it.
+pub type Reaches = [[Bits; 2]; 2];
 /// The kind of a cell out of the map.
 const VOID: u16 = 7 << 3;
 
@@ -34,16 +37,18 @@ fn counts(set: Bits) -> [Bits; 4] {
 /// - Three: the occupant, a unit's level, 4 for a tower, 5 for a mine.
 /// - Three: the land, 0 for a free cell, 1 for x's, 2 where it is active, 3 and
 ///   4 for y's.
-/// - Two: whether x, then y, can take it.
+/// - Two: whether x, then y, can take it; of the active land of one of them,
+///   its own says whether the other can for half of what it has.
 /// - One: whether a tower guards it, for the side whose active land it is.
 /// - Two: whether one, then two of its neighbours or more are the other side's;
 ///   of a free cell, whether one is x's, then y's.
 /// - Two, of active land: 1 with less than two active neighbours of its side,
-///   2 with two, 0 with three, 3 with four.
-/// - One: whether it holds an active unit with nothing to take next to it.
+///   2 with two, 0 with three, 3 with four; of a free cell, whether x, then y,
+///   can take it for half of what it has.
+/// - One: whether it holds an active unit of level 1 with nothing to take next to it.
 /// - One: whether it holds an active unit of level 1 next to one of its side.
 /// - One: whether it is a mine spot.
-pub fn digits(state: &State, [rx, ry]: [Bits; 2]) -> Digits {
+pub fn digits(state: &State, [[rx, ry], [qx, qy]]: Reaches) -> Digits {
     let x = state.to_act();
     let valid = state.map().valid;
     let [one, two, three] = [1, 2, 3].map(|level| state.units_of_level(level));
@@ -65,7 +70,7 @@ pub fn digits(state: &State, [rx, ry]: [Bits; 2]) -> Digits {
             active & near[1],
             active.and_not(two) | (active & four),
             (active & two).and_not(three) | (active & four),
-            (units & active).and_not(open),
+            (units & active & one).and_not(open),
             units & active & one & units.neighbours(),
         ]
     };
@@ -79,8 +84,8 @@ pub fn digits(state: &State, [rx, ry]: [Bits; 2]) -> Digits {
         ox.and_not(ax) | cut,
         ax | cut,
         ay,
-        rx,
-        ry,
+        rx | (qy & ax),
+        ry | (qx & ay),
     ]);
     for (digit, (x, y)) in digits[8..].iter_mut().zip(x.into_iter().zip(y)) {
         *digit = x | y;
@@ -88,6 +93,8 @@ pub fn digits(state: &State, [rx, ry]: [Bits; 2]) -> Digits {
     digits[15] = state.map().spots;
     digits[9] |= free & ox.neighbours();
     digits[10] |= free & oy.neighbours();
+    digits[11] |= free & qx;
+    digits[12] |= free & qy;
     let words = digits.map(Bits::words);
     let word = |limb: usize, at: usize| words[at / 2 + at % 2 * 8][limb];
     Digits(std::array::from_fn(|limb| {
@@ -100,7 +107,8 @@ pub fn digits(state: &State, [rx, ry]: [Bits; 2]) -> Digits {
 /// buildings, the mine spots left, what each side can take and what is there,
 /// what the towers guard and at the front, the fronts and the free cells next to
 /// them, the tips of the land, its thin parts and its inside, the units with
-/// nothing to take next to them, and those side by side.
+/// nothing to take next to them, those side by side, and what each side can take
+/// for half of what it has.
 pub fn on(kind: u16) -> Vec<usize> {
     let bit = |at: usize| kind >> at & 1 != 0;
     let (occupant, land, thin) = (kind & 7, kind >> 3 & 7, kind >> 11 & 3);
@@ -109,6 +117,7 @@ pub fn on(kind: u16) -> Vec<usize> {
     let land = land - 2 * u16::from(theirs);
     let taken = bit(7 - usize::from(theirs));
     let (active, mine) = (land == 2, occupant == 5);
+    let cheap = active && bit(6 + usize::from(theirs));
     let unit = active && (1..4).contains(&occupant);
     let (small, tower) = (unit && occupant == 1, active && occupant == 4);
     let (guarded, near) = (bit(8), bit(9));
@@ -125,7 +134,6 @@ pub fn on(kind: u16) -> Vec<usize> {
         (unit && !small && taken, 20),
         (small && taken, 22),
         (tower && taken, 24),
-        (mine && taken, 26),
         (guarded, 28),
         (guarded && near, 30),
         (active && near, 32),
@@ -136,7 +144,11 @@ pub fn on(kind: u16) -> Vec<usize> {
         (active && thin > 0, 38 + usize::from(thin)),
         (small && bit(13), 45),
         (bit(14), 47),
-        (unit && !small && bit(13), 49),
+        (cheap, 51),
+        (land == 0 && bit(11), 53),
+        (land == 0 && bit(12), 54),
+        (cheap && unit, 55),
+        (cheap && tower, 57),
     ];
     let planes = planes.into_iter().filter(|plane| plane.0);
     let planes = planes.map(|(_, plane)| if theirs { EXCHANGED[plane] } else { plane });

@@ -95,8 +95,8 @@ fn on(kind: usize) -> Vec<usize> {
             _ => 5 + occupant + 3 * theirs,
         });
     }
-    planes.extend((reach & 1 != 0).then_some(16));
-    planes.extend((reach & 2 != 0).then_some(17));
+    planes.extend((reach & 1 != 0 && land != 2).then_some(16));
+    planes.extend((reach & 2 != 0 && land != 4).then_some(17));
     planes
 }
 

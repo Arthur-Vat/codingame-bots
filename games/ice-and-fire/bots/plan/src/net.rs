@@ -27,16 +27,16 @@ use std::cell::RefCell;
 
 use cg_pack::{in_alphabet, BASE};
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
-use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, margin_and_reach_for, WIN};
+use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reaches, WIN};
 
-use cells::{Cells, Change, Digits, Rows};
+use cells::{Cells, Change, Digits, Reaches, Rows};
 
 use crate::eval::{
     eval_beside, eval_words, exposed_cut, movers_from, KEY_WORDS, MARGIN_MOVER_LEVEL,
 };
 
 /// The bitboards read.
-const PLANES: usize = 51;
+const PLANES: usize = 59;
 /// The numbers read besides them.
 const GLOBALS: usize = 11;
 /// The pairs of units of the first layer: twins have the same weights, and one
@@ -57,6 +57,7 @@ const VIEWS: [usize; 2] = [2, 1];
 const EXCHANGED: [usize; PLANES] = [
     0, 3, 4, 1, 2, 8, 9, 10, 5, 6, 7, 12, 11, 14, 13, 15, 17, 16, 19, 18, 21, 20, 23, 22, 25, 24,
     27, 26, 29, 28, 31, 30, 34, 35, 32, 33, 36, 38, 37, 42, 43, 44, 39, 40, 41, 46, 45, 48, 47, 50, 49,
+    52, 51, 54, 53, 56, 55, 58, 57,
 ];
 /// The pairs of the second layer, whose twins have the same weights with the
 /// first layer's twins swapped.
@@ -684,15 +685,19 @@ fn takes_hq_now(state: &State, margin: i64) -> bool {
 }
 
 /// The margins and the reaches that the networks read, of the side to act and
-/// of the other ([`margin_and_reach`], with the movers of
+/// of the other ([`margin_and_reaches`], with the movers of
 /// [`MARGIN_MOVER_LEVEL`]). The side to act has its income of the turn in its gold
-/// already: what it can take is for its gold alone (E229).
-fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
+/// already: what it can take is for its gold alone. Then the reaches for half as
+/// much (E229).
+fn margins_and_reaches(state: &State) -> ([i64; 2], Reaches) {
     let me = state.to_act();
-    let [mine, other] = [me, 1 - me].map(|side| movers_from(state, side, MARGIN_MOVER_LEVEL));
-    let (ours, rx) = margin_and_reach_for(state, me, mine, state.gold(me));
-    let (theirs, ry) = margin_and_reach(state, 1 - me, other);
-    ([ours, theirs], [rx, ry])
+    let of = |side: usize, gold: i64| {
+        let movers = movers_from(state, side, MARGIN_MOVER_LEVEL);
+        margin_and_reaches(state, side, movers, (gold, gold / 2))
+    };
+    let (ours, rx, qx) = of(me, state.gold(me));
+    let (theirs, ry, qy) = of(1 - me, state.gold(1 - me) + state.income(1 - me));
+    ([ours, theirs], [[rx, ry], [qx, qy]])
 }
 
 /// The mean of the networks' scores, in points, of `state`, the start of the
@@ -700,7 +705,7 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 /// false, when `enough` says so of that.
 fn points(
     state: &State,
-    (margins, reaches): ([i64; 2], [Bits; 2]),
+    (margins, reaches): ([i64; 2], Reaches),
     enough: impl Fn(i64, i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
@@ -723,7 +728,7 @@ fn points(
         if enough(guess, sure) {
             return (guess, false);
         }
-        let numbers = globals(state, margins, reaches);
+        let numbers = globals(state, margins, reaches[0]);
         // The wide network reads the same cells.
         let [(last, (sums, _)), (known, (next, gap))] = rings.wide.step(from);
         let new = known.copy(Some(last), cells, changes);
@@ -820,7 +825,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
     let share = HAND[usize::from(state.game_turn() > 8)];
-    let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
+    let mut beside = eval_beside(state, me, margins, reaches[0]) * share / 100;
     if takes_hq_now(state, margins[0]) {
         beside += WIN_NOW;
     }

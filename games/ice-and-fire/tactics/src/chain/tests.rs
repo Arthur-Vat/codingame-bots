@@ -628,6 +628,17 @@ fn the_bounded_and_joint_searches_give_the_separate_answers() {
                                 (reach_within_moving(&state, seat, movers, budget), bounded),
                                 "seat {seat} target {target} budget {budget} limit {limit}"
                             );
+                            // E229: what less gold takes, from the same search.
+                            for less in [-10, 0, 20, budget / 2, budget] {
+                                if less <= budget {
+                                    let near = reach_within_moving(&state, seat, movers, less);
+                                    let budgets = (budget, less);
+                                    let all = reaches_and_cost(
+                                        &state, seat, movers, budgets, target, limit,
+                                    );
+                                    assert_eq!(all.1, near, "budget {budget}, {less} of it");
+                                }
+                            }
                         }
                         found += usize::from(bounded != UNREACHABLE);
                     }
