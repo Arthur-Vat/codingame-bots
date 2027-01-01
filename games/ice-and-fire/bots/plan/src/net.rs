@@ -673,7 +673,12 @@ fn takes_hq_now(state: &State, margin: i64) -> bool {
     } else {
         margin < income - 10
     };
-    let answer = if short && state.units(me).and_not(state.active(me)).is_empty() {
+    let quiet = if crate::knob!("k_wins") > crate::knob!("k_reach") {
+        state.owned(me) == state.active(me)
+    } else {
+        state.units(me).and_not(state.active(me)).is_empty()
+    };
+    let answer = if short && quiet {
         false
     } else {
         can_take_hq_now(state, me)

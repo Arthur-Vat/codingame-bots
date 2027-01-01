@@ -55,6 +55,7 @@ use crate::SOFT_SHARE;
 
 #[cfg(feature = "analysis")]
 pub mod judge;
+pub mod knobs;
 #[cfg(feature = "analysis")]
 pub mod playouts;
 
@@ -1123,6 +1124,7 @@ impl Search {
             plan.own = Some(own);
             let now = self.final_score(plan, memory);
             if now < score - DEEPER {
+                hold(plan, memory);
                 return true;
             }
         }
@@ -1170,7 +1172,11 @@ impl Search {
         own.push(self.reply(&turn, found));
         remember(&own[own.len() - 1..], memory);
         plan.own = Some(own);
-        self.final_score(plan, memory) < score - DEEPER
+        let lower = self.final_score(plan, memory) < score - DEEPER;
+        if lower {
+            hold(plan, memory);
+        }
+        lower
     }
 
     /// E220: the best of `plans` against `memory` without one of its commands,
@@ -1193,7 +1199,11 @@ impl Search {
                 best = Some((score, index));
             }
         }
-        let index = best?.1;
+        let index = if crate::knob!("k_mend") > 0 {
+            self.best(plans, memory)?.1
+        } else {
+            best?.1
+        };
         if place.0 != index + 1 {
             *place = (index + 1, 0);
         }
@@ -1303,9 +1313,13 @@ impl Search {
             }
             let credit = self.credit(&plan.end);
             let own = plan.own.as_deref().unwrap_or(&[]);
+            let once = crate::knob!("k_tie") > 0;
+            let new = |reply: &&Reply| {
+                !once || memory.iter().all(|known| known.commands != reply.commands)
+            };
             let mut values: Vec<i64> = memory
                 .iter()
-                .chain(own)
+                .chain(own.iter().filter(new))
                 .map(|reply| self.value(&after_reply(&plan.end, &reply.commands)))
                 .collect();
             if values.is_empty() {
@@ -1693,6 +1707,24 @@ fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize) -> Vec<usize> 
         .collect()
 }
 
+/// Scratch (E229): puts the reply that `plan` was just given last in the memory, to
+/// stay there this turn.
+fn hold(plan: &Plan, memory: &mut Vec<Reply>) {
+    let Some(reply) = plan.own.as_ref().and_then(|own| own.last()) else {
+        return;
+    };
+    if crate::knob!("k_hold") == 0 {
+        return;
+    }
+    memory.retain(|known| known.commands != reply.commands);
+    let mut reply = reply.clone();
+    reply.damage = memory
+        .first()
+        .map_or(reply.damage, |most| most.damage.min(reply.damage));
+    memory.insert(0, reply);
+    memory.truncate(MEMORY_CAP);
+}
+
 /// Adds the replies `found` that the memory does not hold, then keeps the
 /// [`MEMORY_CAP`] most damaging. Whether the memory changed.
 fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
@@ -1728,6 +1760,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let play = next.is_some();
     let me = state.to_act();
     let mut thought = Thought::default();
+    if play {
+        knobs::rejoin();
+    }
     if state.outcome().is_some() {
         return thought;
     }
@@ -1753,6 +1788,17 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     search.prey = prey(state, me);
     search.salt = salt();
     let mut memory = std::mem::take(&mut start.memory);
+    if play && crate::knob!("k_dead") > 0 && !memory.is_empty() {
+        let turn = after_turn(state);
+        memory.retain(|reply| {
+            let mut after = turn.clone();
+            reply.commands.iter().any(|&command| after.apply(command))
+        });
+        memory = (memory.into_iter())
+            .map(|reply| search.reply(&turn, reply.commands))
+            .collect();
+        memory.sort_by_key(|reply| reply.damage);
+    }
     let mut plans: Vec<Plan> = Vec::new();
     let mut banned = Vec::new();
     // Set when no first action left improves the plan (E029).
@@ -1834,6 +1880,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         }
         if !same {
             plans.push(plan);
+        }
+        if more && crate::knob!("k_best") > 0 {
+            incumbent = search.best(&plans, &memory).map(|(top, _)| top);
         }
         if stop {
             break;

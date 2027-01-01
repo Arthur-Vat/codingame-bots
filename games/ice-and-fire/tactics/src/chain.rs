@@ -71,7 +71,8 @@ pub fn reach_and_cost(
 ) -> (Bits, i64) {
     let mut reached = Bits::EMPTY;
     let mut cost = UNREACHABLE;
-    flood_from(state, seat, movers, |step, new| {
+    let rejoins = REJOIN.get()[usize::from(budget >= 0)];
+    flood_from(state, seat, movers, rejoins, |step, new| {
         let at = 10 * step as i64;
         if at > budget && (at > limit || cost != UNREACHABLE) {
             return true;
@@ -115,7 +116,7 @@ pub fn reach_within_moving(state: &State, seat: usize, movers: Bits, budget: i64
 /// no chain reaches costs [`UNREACHABLE`]; the active cells of `seat`, 0.
 pub fn costs_moving(state: &State, seat: usize, movers: Bits) -> [i64; CELLS] {
     let mut costs = [UNREACHABLE; CELLS];
-    flood_from(state, seat, movers, |step, new| {
+    flood_from(state, seat, movers, REJOIN.get()[0], |step, new| {
         for cell in new.iter() {
             costs[cell] = 10 * step as i64;
         }
@@ -134,7 +135,8 @@ pub fn costs_moving(state: &State, seat: usize, movers: Bits) -> [i64; CELLS] {
 fn first_step(state: &State, seat: usize, goal: usize, limit: i64) -> Option<usize> {
     let mut layers = Vec::new();
     let mut found = None;
-    flood_from(state, seat, Bits::EMPTY, |step, new| {
+    let rejoins = REJOIN.get()[0];
+    flood_from(state, seat, Bits::EMPTY, rejoins, |step, new| {
         if 10 * step as i64 > limit {
             return true;
         }
@@ -148,7 +150,7 @@ fn first_step(state: &State, seat: usize, goal: usize, limit: i64) -> Option<usi
     let mut cell = goal;
     let asleep = state.owned(seat).and_not(state.active(seat));
     while steps > 0 {
-        if asleep.test(cell) {
+        if rejoins && asleep.test(cell) {
             // Land that came back: the cell trained next to it is the one.
             let part = joined(Bits::cell(cell), asleep);
             cell = (part.neighbours() & layers[steps])
@@ -188,6 +190,12 @@ fn joined(mut cells: Bits, asleep: Bits) -> Bits {
     }
 }
 
+thread_local! {
+    /// Scratch (E229): whether land cut off comes back at no cost in the chains that
+    /// win, in the reaches, and for the cuts.
+    pub static REJOIN: std::cell::Cell<[bool; 3]> = const { std::cell::Cell::new([false; 3]) };
+}
+
 /// The bitboard search of [`cost_to`]: calls `visit(step, cells)` with the
 /// cells first reached at the cost of `step` steps of 10 gold, cheapest
 /// first, until `visit` returns true or no cell is left. The units of
@@ -198,6 +206,7 @@ fn flood_from(
     state: &State,
     seat: usize,
     movers: Bits,
+    rejoins: bool,
     mut visit: impl FnMut(usize, Bits) -> bool,
 ) {
     let enterable = state.trainable_by_level(seat);
@@ -220,7 +229,7 @@ fn flood_from(
     let mut done = Bits::EMPTY;
     for step in 0.. {
         let mut new = now.and_not(done);
-        if !asleep.is_empty() {
+        if rejoins && !asleep.is_empty() {
             new = joined(new, asleep.and_not(done));
         }
         if visit(step, new) {

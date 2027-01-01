@@ -168,7 +168,9 @@ impl Search<'_> {
             let mut next_to = Bits::around(cell);
             if !joined.is_empty() {
                 next.income += self.income_on(joined);
-                next_to |= joined.neighbours();
+                if crate::chain::REJOIN.get()[2] {
+                    next_to |= joined.neighbours();
+                }
             }
             if theirs.own.test(cell) {
                 next.lands[1].lose(cell, hq);
