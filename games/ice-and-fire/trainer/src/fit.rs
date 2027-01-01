@@ -134,20 +134,28 @@ pub fn read_as(
         let seen: Vec<Record> = if other == path.as_ref() {
             chunks.iter().map(Record::read).collect()
         } else {
-            seen.as_chunks::<SEEN>().0.iter().map(Record::read_seen).collect()
+            seen.as_chunks::<SEEN>()
+                .0
+                .iter()
+                .map(Record::read_seen)
+                .collect()
         };
         if seen.len() != chunks.len() {
             return Err(format!("{}: not the positions of {name}", other.display()));
         }
         let pairs = chunks.iter().map(Record::read).zip(seen);
-        records.extend(pairs.filter(|(record, _)| {
-            let leaf = record.flags & flag::LEAF != 0;
-            if !leaf || leaves % GROUP == 0 {
-                kept = share >= 1.0 || (rng.unit() as f32) < share;
-            }
-            leaves += usize::from(leaf);
-            kept && (every || record.flags & flag::THREATENED == 0)
-        }).map(|(_, seen)| seen));
+        records.extend(
+            pairs
+                .filter(|(record, _)| {
+                    let leaf = record.flags & flag::LEAF != 0;
+                    if !leaf || leaves % GROUP == 0 {
+                        kept = share >= 1.0 || (rng.unit() as f32) < share;
+                    }
+                    leaves += usize::from(leaf);
+                    kept && (every || record.flags & flag::THREATENED == 0)
+                })
+                .map(|(_, seen)| seen),
+        );
     }
     Ok(records)
 }

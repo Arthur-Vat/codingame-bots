@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use clap::{Args, Parser, Subcommand};
 use ice_and_fire_trainer::fit::{self, Settings};
+use ice_and_fire_trainer::inputs;
 use ice_and_fire_trainer::judge::{searched, Judged, Quality, PHASES};
 use ice_and_fire_trainer::net::{Kind, Weights, UNITS};
 use ice_and_fire_trainer::pack;
@@ -346,6 +347,14 @@ fn report(net: &Weights, records: &[Record], threads: usize) {
     println!("\n{UNIT_HEADS}\n{}\n", unit_row("this one", &judged));
 }
 
+/// Scratch: the file of the same name in the folder `SEEN`, if it is given.
+fn again(path: &std::path::Path) -> PathBuf {
+    match std::env::var_os("SEEN") {
+        Some(seen) => PathBuf::from(seen).join(path.file_name().unwrap_or_default()),
+        None => path.to_path_buf(),
+    }
+}
+
 fn judge(args: &Judge) -> Result<(), String> {
     let threads = args.threads.unwrap_or_else(processors);
     let nets = (args.networks.iter())
@@ -374,7 +383,7 @@ fn judge(args: &Judge) -> Result<(), String> {
     let mut judged = vec![vec![Judged::default(); 1 + nets.len()]; groups];
     // A file at a time: only a small part of it stays.
     for path in files(&args.data)? {
-        let all = fit::read(&[path], 1.0, None)?;
+        let all = fit::read_as(&[path], 1.0, None, again)?;
         let (mut aside, mut learnt): (Vec<Record>, Vec<Record>) = all
             .into_iter()
             .filter(|record| record.flags & flag::LEAF == 0)
@@ -417,7 +426,18 @@ fn judge(args: &Judge) -> Result<(), String> {
 }
 
 fn pack(args: Pack) -> Result<(), String> {
-    let records = fit::read(&files(&args.data)?, 1.0, None)?;
+    let records = fit::read_as(&files(&args.data)?, 1.0, None, again)?;
+    // A bitboard that is empty in all of them would seem to multiply nothing, and its
+    // weights would all be rounded to 0 (E229).
+    let mut met = [false; inputs::PLANES];
+    for record in &records {
+        for (met, board) in met.iter_mut().zip(inputs::planes(record)) {
+            *met |= !inputs::is_empty(board);
+        }
+    }
+    if let Some(plane) = met.iter().position(|met| !met) {
+        return Err(format!("no position has the bitboard {plane}: is SEEN set?"));
+    }
     let some: Vec<_> = records
         .iter()
         .step_by((records.len() / 12_000).max(1))
@@ -437,13 +457,38 @@ fn pack(args: Pack) -> Result<(), String> {
             None => net.units / 2,
         };
         let mut some = some.clone();
+        let mut parts_hidden = false;
         match parts.next() {
-            Some("no-cuts") => hide_cuts(&mut some),
+            Some("no-cuts") => {
+                parts_hidden = true;
+                hide_cuts(&mut some);
+            }
             None => (),
             Some(_) => return Err(format!("{name}: only no-cuts follows the pairs")),
         }
         let rounded = pack::write(&net, step, count, &some, &mut all)?;
         let blur = pack::blur(&net, &rounded, &some);
+        if let Ok(check) = std::env::var("CHECK") {
+            let of = |path: &std::path::Path| {
+                PathBuf::from(&check).join(path.file_name().unwrap_or_default())
+            };
+            let mut seen = fit::read_as(&files(&args.data)?, 1.0, None, of)?;
+            seen.truncate(20_000);
+            if parts_hidden {
+                hide_cuts(&mut seen);
+            }
+            println!("on the positions of {check}: {:.2} points off", pack::blur(&net, &rounded, &seen));
+            for plane in [1, 5, 16, 18, 45, 51, 52, 53, 54, 55, 57, 59, 65, 71, 75, 78] {
+                let width = net.units / 2;
+                let rows = plane * 8 * width..(plane + 1) * 8 * width;
+                let size = |net: &Weights| {
+                    let sum: f32 = net.values[rows.clone()].iter().map(|x| x * x).sum();
+                    sum.sqrt()
+                };
+                print!("{plane}: {:.2}/{:.2} ", size(&rounded), size(&net));
+            }
+            println!();
+        }
         println!(
             "{path}: {count} pairs of {}, {blur:.2} points off",
             net.units / 2

@@ -13,7 +13,7 @@
 use cg_pack::{in_alphabet, BASE};
 
 use crate::inputs::{GLOBALS, PLANES};
-use crate::net::{forward, with_units, Shape, Weights, BIASES, CELLS, DENSE, PAIRS, RANKS};
+use crate::net::{forward, with_units, Shape, Weights, BIASES, CELLS, DENSE, MIXED, PAIRS, RANKS};
 use crate::record::Record;
 
 /// Writes numbers for the bot's `Reader`, whose models these are: a binary range
@@ -120,6 +120,7 @@ const FINE: u8 = 9;
 /// What the rows of each part multiply, on some positions: root mean squares
 /// over both twins.
 struct Sizes {
+    /// By bitboard and rank, then by board of the network's own.
     sums: Vec<f32>,
     dense: Vec<f32>,
     numbers: Vec<f32>,
@@ -139,7 +140,8 @@ fn seen(net: &Weights, records: &[Record]) -> Vec<Vec<Record>> {
 
 fn sizes(net: &Weights, records: &[Record]) -> Sizes {
     let pairs = net.units / 2;
-    let mut sums = vec![0f64; PLANES * RANKS];
+    let shape = Shape::of(pairs, net.kind);
+    let mut sums = vec![0f64; (PLANES + MIXED) * RANKS];
     let mut dense = vec![0f64; pairs + GLOBALS];
     let mut largest = vec![0f32; pairs];
     let records = seen(net, records).concat();
@@ -148,7 +150,9 @@ fn sizes(net: &Weights, records: &[Record]) -> Sizes {
             let pass = forward::<H>(&net.values, net.kind, record);
             for side in 0..2 {
                 let mut units = vec![0f32; pairs];
-                for (x, row) in pass.sums(side).zip(net.values.chunks_exact(pairs)) {
+                let own = net.values[shape.own..shape.len].chunks_exact(pairs);
+                let all = pass.sums(side).zip(net.values.chunks_exact(pairs));
+                for (x, row) in all.chain(pass.own_sums(side).zip(own)) {
                     for (unit, weight) in units.iter_mut().zip(row) {
                         *unit += x * weight;
                     }
@@ -156,7 +160,8 @@ fn sizes(net: &Weights, records: &[Record]) -> Sizes {
                 for (largest, unit) in largest.iter_mut().zip(units) {
                     *largest = largest.max(unit.abs());
                 }
-                for (sum, x) in sums.iter_mut().zip(pass.sums(side)) {
+                let all = pass.sums(side).chain(pass.own_sums(side));
+                for (sum, x) in sums.iter_mut().zip(all) {
                     *sum += f64::from(x).powi(2) / 2.0;
                 }
                 for (sum, x) in dense.iter_mut().zip(pass.inputs(side)) {
@@ -362,8 +367,11 @@ fn prune(net: &mut Weights, records: &[Record], count: usize) -> Vec<usize> {
         for &i in &own {
             weights[i] = [0.0; PAIRS];
         }
-        for at in (shape.planes..shape.cells).skip(k).step_by(pairs) {
-            net.values[at] = 0.0;
+        let of_cells = shape.planes..shape.cells;
+        for rows in [of_cells, shape.own..shape.len] {
+            for at in rows.skip(k).step_by(pairs) {
+                net.values[at] = 0.0;
+            }
         }
     }
     for (input, weights) in weights.iter().enumerate() {
@@ -470,6 +478,9 @@ pub fn write(
             weight[i % RANKS] += *x * *x / (PLANES * kept.len()) as f32;
         }
     }
+    if net.kind.mixed {
+        even_boards(&mut net.values, &shape, &scale, kept.len());
+    }
     let sizes = sizes(&net, records);
     let mut cells = vec![0.0; CELLS * RANKS];
     for (i, x) in net.values[shape.cells..shape.dense].iter().enumerate() {
@@ -486,7 +497,20 @@ pub fn write(
     out.rows(&[0], &halvings, kept.len());
     let values = &mut net.values;
     let planes = shape.planes..shape.numbers;
-    columns(&mut values[planes], pairs, &kept, &of(&sizes.sums), out)?;
+    let (of_planes, of_own) = sizes.sums.split_at(PLANES * RANKS);
+    columns(&mut values[planes], pairs, &kept, &of(of_planes), out)?;
+    if net.kind.mixed {
+        let own = &mut values[shape.own..shape.len];
+        columns(own, pairs, &kept, &of(of_own), out)?;
+        // What a weight of a board is multiplied by, then that of the bias, which every
+        // cell has.
+        let rows = of_planes.as_chunks::<RANKS>().0.iter();
+        let mut mix: Vec<f32> = rows
+            .map(|row| OWN * row.iter().map(|x| x * x).sum::<f32>().sqrt())
+            .collect();
+        mix.push(mix.iter().fold(0.0, |most, x| most.max(*x)));
+        part(&mut values[shape.mix..shape.own], MIXED, &of(&mix), out)?;
+    }
     part(&mut cells, CELLS, &ranks, out)?;
     // The rows of the pairs kept, seen from each side.
     let starts: &[usize] = if net.kind.both {
@@ -520,6 +544,30 @@ pub fn write(
         *x = cells[i % RANKS * CELLS + i / RANKS];
     }
     Ok(net)
+}
+
+/// The root mean square of the first layer's factors of each of the network's own
+/// boards, once written.
+const OWN: f32 = 0.1;
+
+/// Moves the ranks' shares of a cell's weight to the factors of the network's own
+/// boards, then makes these of the same size for all boards, what a cell counts for in
+/// each taking the rest.
+fn even_boards(values: &mut [f32], shape: &Shape, scale: &[f32; RANKS], kept: usize) {
+    let width = (shape.len - shape.own) / (MIXED * RANKS);
+    let (mix, own) = values[shape.mix..shape.len].split_at_mut(shape.own - shape.mix);
+    for (own, rows) in own.chunks_exact_mut(RANKS * width).enumerate() {
+        for (row, scale) in rows.chunks_exact_mut(width).zip(scale) {
+            row.iter_mut().for_each(|x| *x *= scale);
+        }
+        let sum: f32 = rows.iter().map(|x| x * x).sum();
+        let size = (sum / (RANKS * kept) as f32).sqrt().max(1e-6) / OWN;
+        rows.iter_mut().for_each(|x| *x /= size);
+        mix[own..]
+            .iter_mut()
+            .step_by(MIXED)
+            .for_each(|x| *x *= size);
+    }
 }
 
 /// The root mean square of what the rounding changed of the outputs, in points.

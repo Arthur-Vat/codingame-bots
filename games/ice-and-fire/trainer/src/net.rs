@@ -609,6 +609,11 @@ impl<const H: usize> Pass<H> {
         self.sums.iter().flat_map(move |sums| sums[side])
     }
 
+    /// [`Pass::sums`], of the network's own boards.
+    pub(crate) fn own_sums(&self, side: usize) -> impl Iterator<Item = f32> + '_ {
+        self.own.iter().flat_map(move |sums| sums[side])
+    }
+
     /// The units of the first layer, then their twins.
     pub(crate) fn clipped(&self) -> impl Iterator<Item = f32> + '_ {
         let units = self.first.as_flattened().iter();

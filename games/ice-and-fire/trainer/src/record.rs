@@ -100,7 +100,11 @@ impl Record {
             }
             image
         });
-        Record { boards, cheap: [[0; BOARD]; 2], ..*self }
+        Record {
+            boards,
+            cheap: [[0; BOARD]; 2],
+            ..*self
+        }
     }
 
     /// The same position as the other side sees it, the map turned so that its
@@ -187,14 +191,19 @@ impl Record {
         }
         out.flags &= !(flag::WINS | flag::THREATENED);
         out.flags |= if known.wins { flag::WINS } else { 0 };
-        out.flags |= if known.threatened { flag::THREATENED } else { 0 };
+        out.flags |= if known.threatened {
+            flag::THREATENED
+        } else {
+            0
+        };
         out
     }
 
     /// The boards as the map lies, not turned for blue.
     pub fn laid(&self) -> [Board; BOARDS] {
         let blue = self.flags & flag::BLUE != 0;
-        self.boards().map(|board| if blue { turned(board) } else { board })
+        self.boards()
+            .map(|board| if blue { turned(board) } else { board })
     }
 
     /// The boards, in the order of the field.
