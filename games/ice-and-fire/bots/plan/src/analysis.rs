@@ -625,6 +625,10 @@ pub fn main_if_asked() {
             }
         }
     }
+    if args.first().map(String::as_str) == Some("kills") {
+        print!("{}", crate::search::kills::run(&args[1..]).expect("kills"));
+        std::process::exit(0);
+    }
     if args.first().map(String::as_str) == Some("playouts") {
         match crate::search::playouts::run(&args[1..]) {
             Ok(text) => {

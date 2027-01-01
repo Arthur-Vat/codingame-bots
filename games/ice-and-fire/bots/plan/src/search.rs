@@ -46,7 +46,7 @@ use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, Outcome, State, HQ, SIZE};
 use ice_and_fire_tactics::chain::chain_to;
 use ice_and_fire_tactics::cut::FxHasher;
-use ice_and_fire_tactics::eval::WIN;
+use ice_and_fire_tactics::eval::{can_take_hq_now, WIN};
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH, MACRO_CUTS, MACRO_LENGTH};
 use crate::eval::eval_words;
@@ -55,6 +55,8 @@ use crate::SOFT_SHARE;
 
 #[cfg(feature = "analysis")]
 pub mod judge;
+#[cfg(feature = "analysis")]
+pub mod kills;
 #[cfg(feature = "analysis")]
 pub mod playouts;
 
@@ -517,30 +519,36 @@ fn then_reply(turn: &State, reply: &[Command]) -> State {
     next
 }
 
-/// The plan, a lethal move or chain, that takes the enemy HQ now, if there is
-/// one.
+/// The plan that takes the enemy HQ now, if there is one: a chain of trainings, or
+/// one that begins where a unit has stepped first (E228), which may take the HQ
+/// alone.
 fn lethal(state: &State) -> Option<Vec<Command>> {
     let me = state.to_act();
-    let target = HQ[1 - me];
-    let wins = |trial: &State| trial.outcome() == Some(Outcome::Win(me));
-    // A unit next to the HQ steps in.
-    for cell in state.movable_units().iter() {
-        if state.map().distance(cell, target) != 1 {
-            continue;
+    let chain = |from: State, mut commands: Vec<Command>| {
+        let mut trial = from;
+        if trial.outcome().is_none() {
+            let chain = chain_to(&trial, HQ[1 - me], trial.gold(me))?.commands;
+            apply_all(&mut trial, &chain);
+            commands.extend(chain);
         }
-        let Some((id, _)) = state.unit_at(cell) else {
-            continue;
-        };
-        let (x, y) = xy(target);
-        let command = Command::Move { id, x, y };
-        let mut trial = state.clone();
-        if trial.apply(command) && wins(&trial) {
-            return Some(vec![command]);
-        }
+        (trial.outcome() == Some(Outcome::Win(me))).then_some(commands)
+    };
+    let plain = chain(state.clone(), Vec::new());
+    if plain.is_some() || !can_take_hq_now(state, me) {
+        return plain;
     }
-    let chain = chain_to(state, target, state.gold(me))?;
-    let mut trial = state.clone();
-    (apply_all(&mut trial, &chain.commands) && wins(&trial)).then_some(chain.commands)
+    let enter = state.enterable_by_level(me);
+    let steps = state.movable_units().iter().flat_map(|from| {
+        let (id, level) = state.unit_at(from).unwrap_or_default();
+        let onto = Bits::cell(from).neighbours() & enter[usize::from(level.max(1)) - 1];
+        let cells: Vec<_> = onto.iter().collect();
+        cells.into_iter().map(move |to| (id, xy(to)))
+    });
+    steps.into_iter().find_map(|(id, (x, y))| {
+        let step = Command::Move { id, x, y };
+        let mut after = state.clone();
+        after.apply(step).then(|| chain(after, vec![step]))?
+    })
 }
 
 impl Search {
@@ -664,6 +672,12 @@ impl Search {
         }
         #[cfg(feature = "analysis")]
         playouts::offer(end, memory, self.me, worst, bound);
+        // E228: the replies may not hold the one that takes our HQ at once.
+        if worst > bound
+            && can_take_hq_now(turn.get_or_insert_with(|| after_turn(end)), 1 - self.me)
+        {
+            worst = worst.saturating_sub(WIN / 2);
+        }
         worst.saturating_add(credit)
     }
 
@@ -971,10 +985,7 @@ impl Search {
             return out;
         }
         let opponent = next.to_act();
-        let gold = next.gold(opponent);
-        if let Some(chain) = chain_to(next, HQ[self.me], gold) {
-            out.push(chain.commands);
-        }
+        out.extend(lethal(next));
         for cut in cuts(next, CUT_LENGTH + REPLY_CUT_EXTRA, REPLY_CUTS) {
             out.push(cut.commands);
         }
