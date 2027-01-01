@@ -6,7 +6,7 @@ use crate::record::{flag, Record};
 use crate::Board;
 
 /// The bitboards read.
-pub const PLANES: usize = OLD + 24;
+pub const PLANES: usize = OLD + 32;
 /// Those of the networks made before E229.
 pub const OLD: usize = 51;
 /// Those that the networks of E229 do without: the mine spots, the mines that can
@@ -79,6 +79,10 @@ pub fn planes(record: &Record) -> [Board; PLANES] {
     let [y1, y2, y3] = [l1, l2, l3].map(|level| and(level, ay));
     let (sx, sy) = (or(x2, x3), or(y2, y3));
     let nears = |set: Board| counts(set)[0];
+    // The cells with at most 2 neighbours on this map, and with 3.
+    let sides = counts(valid);
+    let (narrow, edge) = (less(valid, sides[2]), less(sides[2], sides[3]));
+    let edge = and(valid, edge);
     let (tx, ty, mx, my) = (and(towers, ax), and(towers, ay), and(mines, ox), and(mines, oy));
     let (gx, gy) = (and(ax, or(tx, counts(tx)[0])), and(ay, or(ty, counts(ty)[0])));
     // Neighbours owned by each side, active ones, units; cells next to one
@@ -119,6 +123,9 @@ pub fn planes(record: &Record) -> [Board; PLANES] {
         and(tx, nears(y3)), and(ty, nears(x3)),
         // Beside a strong unit of its own side, then free cells beside one of x's, of y's.
         and(ax, nears(sx)), and(ay, nears(sy)), and(free, nears(sx)), and(free, nears(sy)),
+        // The map's shape under each side's land, the free cells and the units (E229).
+        and(narrow, ax), and(narrow, ay), and(narrow, free), and(edge, ax), and(edge, ay), and(edge, free),
+        and(narrow, and(units, ax)), and(narrow, and(units, ay)),
     ];
     if record.flags & flag::AGAIN != 0 {
         for plane in DROPPED {
