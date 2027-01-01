@@ -2,7 +2,7 @@
 //! state, found as the bot finds it ([`super::score`]).
 
 use ice_and_fire_engine::state::MAX_TURNS;
-use ice_and_fire_engine::{State, HQ};
+use ice_and_fire_engine::{Bits, State, HQ};
 use ice_and_fire_tactics::chain::{cost_to_within, UNREACHABLE};
 use ice_and_fire_tactics::eval::{margin_and_reach, margin_and_reach_for};
 use ice_and_fire_trainer::record::Known;
@@ -21,6 +21,7 @@ pub fn known(state: &State) -> Known {
     };
     let wins = takes_hq_now(state, ours);
     Known {
+        cheap: [Bits::EMPTY; 2],
         reaches: [rx, ry],
         margins: [ours, theirs],
         cuts: [cut(me, ry), cut(1 - me, rx)],
@@ -31,8 +32,20 @@ pub fn known(state: &State) -> Known {
 
 /// [`known`], the side to act having its gold alone to spend when `alone`: its income
 /// of this turn is in it already (E229).
-pub fn known_as(state: &State, alone: bool) -> Known {
+///
+/// `cheap` says what is cheap to take: 0 nothing (the networks up to E229), 1 for half of
+/// what the side has to spend, else for that much gold.
+pub fn known_as(state: &State, alone: bool, cheap: i64) -> Known {
     let mut known = known(state);
+    if cheap > 0 {
+        let sides = [state.to_act(), 1 - state.to_act()];
+        known.cheap = sides.map(|side| {
+            let movers = movers_from(state, side, MARGIN_MOVER_LEVEL);
+            let all = state.gold(side) + state.income(side);
+            let budget = if cheap == 1 { all / 2 } else { all.min(cheap) };
+            margin_and_reach_for(state, side, movers, budget).1
+        });
+    }
     if alone {
         let me = state.to_act();
         let movers = movers_from(state, me, MARGIN_MOVER_LEVEL);

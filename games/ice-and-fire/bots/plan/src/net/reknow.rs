@@ -70,13 +70,14 @@ fn files(from: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Runs `reknow DATA OUT JOIN ALONE THREADS`: the files of DATA with what is known found
+/// Runs `reknow DATA OUT JOIN ALONE CHEAP THREADS`: the files of DATA with what is known found
 /// again, at the same places under OUT; how many positions, and how many changed.
 pub fn run(args: &[String]) -> Result<String, String> {
-    let [data, out, join, alone, threads] = args else {
-        return Err("reknow DATA OUT JOIN ALONE THREADS".into());
+    let [data, out, join, alone, cheap, threads] = args else {
+        return Err("reknow DATA OUT JOIN ALONE CHEAP THREADS".into());
     };
     let (join, alone) = (join == "1", alone == "1");
+    let cheap: i64 = cheap.parse().map_err(|_| "bad CHEAP")?;
     let threads: usize = threads.parse().map_err(|_| "bad THREADS")?;
     let (data, out) = (Path::new(data), Path::new(out));
     let mut all = Vec::new();
@@ -97,8 +98,8 @@ pub fn run(args: &[String]) -> Result<String, String> {
             for chunk in chunks {
                 let old = Record::read(chunk);
                 let state = state(&old)?;
-                let new = old.with(&known_as(&state, alone));
-                new.write(&mut body);
+                let new = old.with(&known_as(&state, alone, cheap));
+                new.write_seen(&mut body);
                 let (a, b) = (old.boards(), new.boards());
                 let flags = |bit: u8| old.flags & bit != new.flags & bit;
                 let changed = [

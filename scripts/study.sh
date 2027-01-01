@@ -289,7 +289,7 @@ fit_line() {
       done
       ;;
     --seen)
-      [[ $value =~ ^[01]{2}$ ]] || die "$at: --seen must be JOIN and ALONE, 0 or 1 each"
+      [[ $value =~ ^[01]{2}[0-9]{1,2}$ ]] || die "$at: --seen must be JOIN and ALONE, 0 or 1 each, then CHEAP"
       FIT_SEEN="$value"
       continue
       ;;
@@ -453,7 +453,7 @@ run() {
     (cd "$src" && CARGO_TARGET_DIR="$native" RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-trainer)
     if [[ -n $FIT_SEEN ]]; then
       (cd "$src" && CARGO_TARGET_DIR="$native" RUSTFLAGS="-C target-cpu=native" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
-      "$native/release/ice-and-fire-bot-plan" reknow "$work/data" "$work/seen" "${FIT_SEEN:0:1}" "${FIT_SEEN:1:1}" "$(nproc)"
+      "$native/release/ice-and-fire-bot-plan" reknow "$work/data" "$work/seen" "${FIT_SEEN:0:1}" "${FIT_SEEN:1:1}" "${FIT_SEEN:2}" "$(nproc)"
       FIT_FLAGS+=(--seen "$work/seen")
     fi
     rm -f "$base.csv" "$base.net" "$base.done"

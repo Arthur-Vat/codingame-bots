@@ -12,7 +12,7 @@ use std::time::Instant;
 use cg_core::rng::Rng;
 
 use crate::net::{accumulate, forward, land_len, with_units, Kind, Shape, Weights, AREAS, BLOCK};
-use crate::record::{flag, Record, BYTES, GROUP};
+use crate::record::{flag, Record, BYTES, GROUP, SEEN};
 
 /// The log odds of a win, from the network's output, by game turn from 6 to
 /// 14 and after: the slope, the offset, and what blue adds and red loses.
@@ -128,13 +128,15 @@ pub fn read_as(
         };
         let other = of(path.as_ref());
         let seen = std::fs::read(&other).map_err(|err| format!("{}: {err}", other.display()))?;
-        let (seen, []) = seen.as_chunks::<BYTES>() else {
-            return Err(format!("{}: not whole records", other.display()));
+        let seen: Vec<Record> = if other == path.as_ref() {
+            chunks.iter().map(Record::read).collect()
+        } else {
+            seen.as_chunks::<SEEN>().0.iter().map(Record::read_seen).collect()
         };
         if seen.len() != chunks.len() {
             return Err(format!("{}: not the positions of {name}", other.display()));
         }
-        let pairs = chunks.iter().map(Record::read).zip(seen.iter().map(Record::read));
+        let pairs = chunks.iter().map(Record::read).zip(seen);
         records.extend(pairs.filter(|(record, _)| {
             let leaf = record.flags & flag::LEAF != 0;
             if !leaf || leaves % GROUP == 0 {
