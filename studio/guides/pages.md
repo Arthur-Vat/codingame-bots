@@ -7,7 +7,7 @@ On GitHub Pages: its deployment, licenses, offline play, and the isolation a pag
 Published at <https://arthur-vat.github.io/codingame-bots/>. Anyone with the link can use it. It has no accounts, sends nothing anywhere (it only downloads the site's own public files), stores nothing outside the visitor's browser, draws its own boards and copies nothing from CodinGame.
 
 - **First visit.** The page reloads once by itself (see [Isolation](#isolation)).
-- **Browsers.** Tested in Chromium (Chrome, Edge). Others should work with cross-origin isolation, module Web Workers and the vector instructions of WebAssembly, which the bots use (Chrome 91, Firefox 89, Safari 16.4 or later); Firefox and Safari have not been tested.
+- **Browsers.** Tested in Chromium (Chrome, Edge). Others should work with cross-origin isolation, module Web Workers and the vector instructions of WebAssembly, which the bots use: Chrome 91, Firefox 114, Safari 16.4 or later; Firefox and Safari have not been tested.
 - **Saved games** stay in that browser (see [Two engines](engines.md#two-engines)). To keep one, press Export file; "Load game files" in the History tab imports it again, here or with the local server.
 - **Deployment.** The [Pages workflow](../../.github/workflows/pages.yml) redeploys from `main` when something the site contains changes, and by hand from the Actions tab. Pull requests never deploy: CI builds the same site and runs `npm run notices`.
 - **The owner's one-time setting** (Claude's sessions cannot make it): **Settings → Pages → Build and deployment → Source: GitHub Actions**. Until then the deployment fails.

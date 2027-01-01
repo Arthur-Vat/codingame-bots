@@ -7,7 +7,7 @@
 #   compiled unchanged with rustc (edition 2021, opt-level 3, symbols
 #   stripped), with the vector instructions of WebAssembly: without them the
 #   bots' networks take one and a half times as long or more, where CodinGame's
-#   compiler uses the processor's own;
+#   compiler uses those that every x86-64 processor has;
 # - OUT/<game>/<game>-<folder>.wasm: every baseline bot of the game
 #   (ADR 0040), games/<game>/bots/<folder>, bundled from the current code by
 #   cg-bundler (no rustfmt, the readable bundle: no need for rustc 1.90.0 here)
