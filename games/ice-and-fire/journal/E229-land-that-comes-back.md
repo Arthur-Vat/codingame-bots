@@ -278,6 +278,24 @@ The owner's question (2027-01-01): can we learn from our weaker bots by playing 
 
 A loss has two causes that come from the map: the side it favours, which the other side gains, and a kind of map that our bots play badly, which both sides lose. Half the sum and half the difference of the first two rows tell them apart: **some 9% of the spread of results is the favoured side, 3% a kind of map, and the rest, 88%, happens in the game.** So no opening and no kind of map explains our losses to weaker bots.
 
+## Play hard positions when behind, easy ones when ahead
+
+The owner (2027-01-01), from how people play: "play positions that are harder to play for both players when losing, and easier to play for both when winning", and "maybe instead of just a score we could have a notion of uncertainty?" People judge a position by what they hold, and correct for how easily it turns. The bot's score is a chance of winning learnt from games that were played, with the players' mistakes in them: if it is right for calm and for sharp positions alike, the correction is already inside.
+
+**It is.** 1,028,641 positions of 38,000 play-outs (run 53062664103, part 34), the networks of `-stack-all`. A small model foresees how much the chance will swing by the same side's next turn (correlation with the real swing 0.49, on other games). By third of the swing foreseen, on the half of the games that it did not learn from:
+
+| Position | Calm: said, won | Middle | Sharp |
+|---|---|---|---|
+| Behind (chance under 27%) | 16.8%, 16.7% | 11.2%, 11.8% | 2.8%, 2.8% |
+| Level | 50.1%, 49.4% | 49.4%, 49.3% | 50.1%, 50.8% |
+| Ahead (over 73%) | 84.0%, 83.6% | 88.5%, 88.3% | 97.1%, 97.4% |
+
+The same holds by the gap between the two networks, the units on the board, the free land, the gold, the income and the land that both can take: in each third, the log odds are off by 4% at most.
+
+**Nor does the search favour uncertain positions.** Play-outs begin at positions that a search asked the networks about, after a plan and a reply. There the side to act wins 2.2 ± 0.4 points more than they say: a reply picked for its harm looks a little worse than it is. The gap is 2.8 ± 0.7 where the two networks agree most and 1.7 ± 0.5 where they agree least, so a plan gains nothing by being doubtful. One thing does tell: where the search's own score is close to the networks' the log odds are 17% too large, where it is far from them 21% too small, since a search that sees more than they do is mostly right.
+
+**But a score is not worth the same all game long.** The points of a search's score that multiply the odds by e: 31 at turns 2 to 4, 44 to 50 at turns 6 to 9, 61 to 75 from turn 11 on. The short games turn scores into chances at 50 points, always. Study 4489 (branch `claude/ice-and-fire-e229-risk`) tries three things in games: that scale by the turn; near ties broken by hope (the mean of all replies) more widely when behind than when ahead, and the reverse; a share of the plan's chance taken from the mean of the replies rather than the worst, as if the opponent missed it once in ten or in four.
+
 ## Two tests that the new networks fail
 
 Neither is changed here; what to do with them is the owner's choice.
