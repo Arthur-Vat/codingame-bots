@@ -87,3 +87,25 @@ The rounding and the unpacking seen in profiles happen once, in the first turn, 
 So they are mostly a matter of tries, not of a kind of reply that the search cannot make. More thorough replies were tried in games in E225 and cost as much as they gave.
 
 **Two cuts at once** (a path of the cut finder and a separate training): better than the best path in 2 positions of 200: dropped.
+
+## Which repairs gain: study 4483
+
+Run 53118840736, 164,230 games, every switch drawn at random for each side. Elo over the switch off, ± 2.4:
+
+| Switch | Elo |
+|---|---|
+| Cuts go on from the land they bring back | +17.6 |
+| Chains that win take land cut off as free | +3.9 |
+| The reply that lowers the best plan stays in the memory | +3.5 |
+| The same land in the reaches the networks read, as they were trained | -16.3 |
+| The best score follows the memory; its own replies choose the plan mended; kept replies measured again; a shared reply counts once | -0.1, -2.8, +1.4, +0.2 |
+
+Cuts and chains together: +21.5 ± 3.4 here, but +7.2 [+0.3, +14.1] in a direct match (run 53117442022). The gap is not explained; the direct match counts.
+
+## Ideas from other engines (2027-01-01)
+
+*Evolution over a turn* ([Justesen et al. 2017](https://researcher.itu.dk/ws/files/82456662/justesen_tciaig17.pdf)) makes a turn from two others; our search never did. Two plans joined (one's commands on one side of a line from HQ to HQ, the other's on the other side), at 1,000 tries on 880 positions of v057's ranking games: better than the plan chosen in 118 turns against 80 for the mends, at the same number of tries; +0.51 ± 0.36 points a turn over them. Climbing on pays only when the joined plan already beats the best one (9.5 points per 100 tries, else about 0.5).
+
+*Two known replies joined in the same way* hurt the chosen plan more than every reply found in 98 of 720 turns, by 50 points or more in 14, for about 100 scores. Both are switches of study 4484 (branch `claude/ice-and-fire-e229-halves`, commit 87d01362e).
+
+*Stockfish 19* ([announcement](https://stockfishchess.org/blog/2026/stockfish-19/)) adds pairs of pawns as inputs, and retires its small network. Here the large network alone was about 15 Elo below the two (E225). Weights trained already rounded were not tried.
