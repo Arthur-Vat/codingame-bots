@@ -25,6 +25,8 @@ pub struct Reach {
     pub cost: [i64; CELLS],
     /// `before[cell]`: the previous cell of the cheapest chain, `u8::MAX` (map::NONE) on sources and unreached cells.
     pub before: [u8; CELLS],
+    /// `by[cell]`: for the seat's land cut off from its HQ, the cell of the chain that joins it again; `u8::MAX` elsewhere.
+    by: [u8; CELLS],
 }
 
 /// The cost of [`Reach::new`]`(state, seat, moves).cost[target]`: the same
@@ -144,7 +146,13 @@ fn first_step(state: &State, seat: usize, goal: usize, limit: i64) -> Option<usi
     });
     let mut steps = found?;
     let mut cell = goal;
+    let asleep = state.owned(seat).and_not(state.active(seat));
     while steps > 0 {
+        if asleep.test(cell) {
+            // Land that came back: the cell trained next to it is the one.
+            let part = joined(Bits::cell(cell), asleep);
+            cell = (part.neighbours() & layers[steps]).and_not(asleep).iter().next()?;
+        }
         let price = usize::from(lowest_level(state, seat, cell)?);
         let before = steps.checked_sub(price)?;
         if before == 0 {
@@ -166,10 +174,23 @@ fn movers(state: &State, seat: usize, moves: bool) -> Bits {
     }
 }
 
+/// `cells`, and the parts of `asleep` that touch them or one another from there.
+fn joined(mut cells: Bits, asleep: Bits) -> Bits {
+    loop {
+        let more = (cells.neighbours() & asleep).and_not(cells);
+        if more.is_empty() {
+            return cells;
+        }
+        cells |= more;
+    }
+}
+
 /// The bitboard search of [`cost_to`]: calls `visit(step, cells)` with the
 /// cells first reached at the cost of `step` steps of 10 gold, cheapest
 /// first, until `visit` returns true or no cell is left. The units of
-/// `seat` on the cells `movers` step first, at no cost.
+/// `seat` on the cells `movers` step first, at no cost, and the land of `seat`
+/// that is cut off from its HQ comes back at no cost with the first cell next to
+/// it (E229).
 fn flood_from(
     state: &State,
     seat: usize,
@@ -192,9 +213,13 @@ fn flood_from(
         seen |= cells;
         new
     });
+    let asleep = state.owned(seat).and_not(state.active(seat));
     let mut done = Bits::EMPTY;
     for step in 0.. {
-        let new = now.and_not(done);
+        let mut new = now.and_not(done);
+        if !asleep.is_empty() {
+            new = joined(new, asleep.and_not(done));
+        }
         if visit(step, new) {
             return;
         }
@@ -256,12 +281,29 @@ impl Reach {
                 open[0] |= steps;
             }
         }
+        let asleep = state.owned(seat).and_not(active);
+        // The land cut off from the HQ costs nothing more than the first cell
+        // next to it, and leads on from that cell.
+        let mut by = [NONE; CELLS];
         let mut settled = Bits::EMPTY;
         let mut left = open[0].count();
         let mut step = 0;
         while left > 0 {
-            let here = open[step % 4];
+            let mut here = open[step % 4];
             open[step % 4] = Bits::EMPTY;
+            for cell in here.iter() {
+                let part = joined(Bits::cell(cell), asleep.and_not(settled | here));
+                for other in part.and_not(here).iter() {
+                    if cost[other] == UNREACHABLE {
+                        left += 1;
+                    } else {
+                        open[(cost[other] / 10) as usize % 4].clear(other);
+                    }
+                    cost[other] = 10 * step as i64;
+                    (before[other], by[other]) = (NONE, cell as u8);
+                }
+                here |= part;
+            }
             for cell in here.iter() {
                 left -= 1;
                 settled.set(cell);
@@ -285,23 +327,28 @@ impl Reach {
                         }
                         open[(through / 10) as usize % 4].set(next);
                         cost[next] = through;
-                        before[next] = cell as u8;
+                        let by = if asleep.test(cell) { by[cell] } else { cell as u8 };
+                        before[next] = by;
                     }
                 }
             }
             step += 1;
         }
-        Reach { cost, before }
+        Reach { cost, before, by }
     }
 
     /// The cells of the cheapest chain to `target`, first entered first,
-    /// `target` last; empty when `target` is a source or unreachable.
+    /// `target` last, or the cell that joins it again when it is the seat's own;
+    /// empty when `target` is a source or unreachable.
     pub fn path(&self, target: usize) -> Vec<usize> {
         let mut path = Vec::new();
         if target >= CELLS || self.cost[target] == UNREACHABLE {
             return path;
         }
-        let mut cell = target;
+        let mut cell = match self.by[target] {
+            NONE => target,
+            by => usize::from(by),
+        };
         while self.before[cell] != NONE {
             path.push(cell);
             cell = usize::from(self.before[cell]);
