@@ -254,6 +254,18 @@ The owner's question (2027-01-01): are there similar optimizations, or recent pa
 
 **Bitwise:** filling a whole row of connected land with one addition would shorten the floods that follow a cut. `carry_out`, which holds them beside other work, takes 4.8% of the instructions at the tries of a real turn (12 positions, 3,200 tries; a first profile, with 200 tries, said 1.5%). A third less of it would be worth about 1 Elo, so it is not tried. At that depth the bot with both kinds of new inputs runs 6% more instructions than the one before.
 
+## What our losses to older releases say
+
+The owner's question (2027-01-01): can we learn from our weaker bots by playing them? [A first study](../research/2026-12-03-losses-to-older-releases.md), of v038, found that it lost to replies its search did not model. Here are the 32,000 games that judged v057 (`final`) and v056 over v055 and v054 (runs 53097353715 and 53098527881), each map played from both sides.
+
+| Two losses compared | Correlation, over v055 | Over v054 |
+|---|---|---|
+| v057 and v056, same map, same side | +0.126 [+0.104, +0.148] | +0.116 [+0.094, +0.139] |
+| v057 and v056, same map, other side | -0.070 [-0.090, -0.047] | -0.049 [-0.070, -0.029] |
+| v057 with itself, the map's two sides | -0.072 [-0.101, -0.041] | -0.080 [-0.110, -0.052] |
+
+A loss has two causes that come from the map: the side it favours, which the other side gains, and a kind of map that our bots play badly, which both sides lose. Half the sum and half the difference of the first two rows tell them apart: **some 9% of the spread of results is the favoured side, 3% a kind of map, and the rest, 88%, happens in the game.** So no opening and no kind of map explains our losses to weaker bots.
+
 ## Two tests that the new networks fail
 
 Neither is changed here; what to do with them is the owner's choice.
