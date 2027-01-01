@@ -31,6 +31,9 @@ pub mod flag {
     /// search one after the other: it has no score and no result, only the
     /// teachers say what it is worth.
     pub const LEAF: u8 = 8;
+    /// What the bot knows of it was found again (E229): the boards of
+    /// [`crate::inputs::DROPPED`] are empty.
+    pub const AGAIN: u8 = 16;
 }
 
 /// A position, the score its search found, and the result of its game.
@@ -231,6 +234,7 @@ impl Record {
         let (record, cheap) = bytes.split_first_chunk::<BYTES>().expect("longer");
         Record {
             cheap: std::array::from_fn(|i| std::array::from_fn(|j| cheap[i * BOARD + j])),
+            flags: bytes[BYTES - 3] | flag::AGAIN,
             ..Record::read(record)
         }
     }

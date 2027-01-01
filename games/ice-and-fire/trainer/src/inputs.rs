@@ -6,9 +6,13 @@ use crate::record::{flag, Record};
 use crate::Board;
 
 /// The bitboards read.
-pub const PLANES: usize = OLD + 16;
+pub const PLANES: usize = OLD + 24;
 /// Those of the networks made before E229.
 pub const OLD: usize = 51;
+/// Those that the networks of E229 do without: the mine spots, the mines that can
+/// be taken, the units of level 1 side by side and the strong ones with nothing to
+/// take.
+pub const DROPPED: [usize; 7] = [15, 26, 27, 47, 48, 49, 50];
 /// The numbers read besides them.
 pub const GLOBALS: usize = 11;
 
@@ -65,6 +69,7 @@ fn counts(set: Board) -> [Board; 4] {
 #[rustfmt::skip]
 pub fn planes(record: &Record) -> [Board; PLANES] {
     let [valid, spots, ox, oy, active, b0, b1, b2, rx, ry] = record.boards();
+    let [qx, qy] = record.cheap();
     let (ax, ay) = (and(ox, active), and(oy, active));
     let units = less(or(b0, b1), b2);
     let (l1, l2, l3) = (less(units, b1), less(units, b0), and(units, and(b0, b1)));
@@ -81,7 +86,7 @@ pub fn planes(record: &Record) -> [Board; PLANES] {
     let (nx, ny, jx, jy) = (counts(ox), counts(oy), counts(ax), counts(ay));
     let (ux, uy) = (counts(and(units, ox))[0], counts(and(units, oy))[0]);
     let (wx, wy) = (counts(less(valid, ox))[0], counts(less(valid, oy))[0]);
-    [
+    let mut all = [
         // The land.
         free, ax, less(ox, ax), ay, less(oy, ay),
         // The units and the buildings.
@@ -101,6 +106,9 @@ pub fn planes(record: &Record) -> [Board; PLANES] {
         less(ay, jy[1]), less(and(ay, jy[1]), jy[2]), and(ay, jy[3]),
         // The units with nothing to take next to them, and side by side.
         less(x1, wx), less(y1, wy), and(x1, ux), and(y1, uy), less(sx, wx), less(sy, wy),
+        // What is cheap to take (E229).
+        and(qy, ax), and(qx, ay), and(qx, free), and(qy, free),
+        and(qy, and(units, ax)), and(qx, and(units, ay)), and(qy, tx), and(qx, ty),
         // What stands next to what (E229), for x then y. Of an active cell, the
         // strongest enemy unit beside it: of level 1, 2, then 3.
         and(ax, less(nears(y1), or(nears(y2), nears(y3)))), and(ay, less(nears(x1), or(nears(x2), nears(x3)))),
@@ -111,7 +119,13 @@ pub fn planes(record: &Record) -> [Board; PLANES] {
         and(tx, nears(y3)), and(ty, nears(x3)),
         // Beside a strong unit of its own side, then free cells beside one of x's, of y's.
         and(ax, nears(sx)), and(ay, nears(sy)), and(free, nears(sx)), and(free, nears(sy)),
-    ]
+    ];
+    if record.flags & flag::AGAIN != 0 {
+        for plane in DROPPED {
+            all[plane] = EMPTY;
+        }
+    }
+    all
 }
 
 /// The numbers: both sides' gold and income, the turn, the seat, 1, both

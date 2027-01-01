@@ -342,6 +342,17 @@ fn judge(args: &Judge) -> Result<(), String> {
             None => Ok((name.as_str(), Weights::load(name.as_ref())?, false)),
         })
         .collect::<Result<Vec<_>, String>>()?;
+    // Scratch: LESS="51,52;53,54" judges each network again without these boards.
+    let mut nets = nets;
+    for part in std::env::var("LESS").unwrap_or_default().split(';').filter(|p| !p.is_empty()) {
+        for (name, net, hidden) in nets.clone().into_iter().filter(|n| !n.0.contains('~')) {
+            let mut net = net;
+            for plane in part.split(',') {
+                net.without(plane.parse().expect("a board"));
+            }
+            nets.push((format!("{name}~{part}").leak(), net, hidden));
+        }
+    }
     let groups = 1 + usize::from(args.learnt);
     // By group, aside then learnt: the searches' own scores, then each network.
     let mut judged = vec![vec![Judged::default(); 1 + nets.len()]; groups];

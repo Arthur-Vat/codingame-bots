@@ -273,6 +273,13 @@ impl Weights {
         })
     }
 
+    /// Forgets a bitboard.
+    pub fn without(&mut self, plane: usize) {
+        let pairs = self.units / 2;
+        let from = Shape::of(pairs, self.kind).planes + plane * RANKS * pairs;
+        self.values[from..from + RANKS * pairs].fill(0.0);
+    }
+
     /// The network's output for `record`.
     pub fn output(&self, record: &Record) -> f32 {
         with_units!(self.units, H => forward::<H>(&self.values, self.kind, record).out)
