@@ -6,7 +6,6 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
 
 ## Waiting for the owner
 
-- **#561** (the studio's bots use WebAssembly's vector instructions, 1.7 to 2.4 times as much search; opened on "Open a PR", 2027-01-01): the merge, once reviewed.
 - Studio, asked twice, no clear answer: (1) drag new units, towers and mines from a tray; (2) while a unit is dragged, fade the enemy units its move would cut off and show the next income; (3) pick matching pieces and board in one press; (4) a key that shows the cells the enemy can take.
 - Proposed, no answer yet: `scripts/ci-scopes.sh` treats `codingame-submissions.txt` as docs.
 - Dropped or settled, not to be raised again: the project audit's open decisions, the merge settings on GitHub (2026-12-25).
@@ -28,7 +27,7 @@ Results are in the journal, not here. Longer versions: `git show cdea6ef28:HANDO
   - *Screened* (53171815613): both inputs, `-stack-all`, +29.9 [+22.6, +37.2], twice as many time losses (fixed, ef1a95570); it was packed without the weights of half the gold (fixed, 26d9eeb99). All 152 tests pass on `-stack-mix`.
   - *Dropped:* training through the rounding and the finer sums (`-stack-mix`, `-split`): 13 ± 7 Elo worse in two screenings (journal).
   - **Base: `seen`** (26d9eeb99, 29,000 characters of networks): +37.1 ± 5.2 over v057 in two screenings.
-  - *Found:* the hand-made formula is added to networks that learnt without it, so that land and units count twice (loss 0.4314 alone, 0.4465 with it). *Running (22:05 UTC):* networks trained with the formula beside them, at its usual share and at twice it (53204248381, `-formula`); the correction likewise (`-nearform`); study 4491 (53202902439, `-mix2`), the last choice without the formula; small network with 48 boards (53186176310).
+  - *Found:* the hand-made formula is added to networks that learnt without it, so that land and units count twice (loss 0.4314 alone, 0.4465 with it). *Running (22:05 UTC):* networks trained with the formula beside them, at its usual share and at twice it (53204248381, `-formula`); the correction likewise (`-nearform`); study 4491 (53202902439, `-mix2`), the last choice without the formula; does `seen` misjudge its own games (made here)? Studio's vector instructions: #561 merged.
   - *First turns* (the owner: "is there something to improve there?"): journal.
   - *Risk* (the owner: harder positions when behind, easier when ahead; a notion of uncertainty): win chances are right for calm and sharp positions alike; 81,980 games of studies 4489 and 4490 gain nothing. Dropped.
   - *Games lost to much weaker bots* (asked by the owner): done, in the journal.
