@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 53] = [
+pub const ALL: [(&str, &[i64]); 56] = [
     // The time of a turn, %.
     ("time", &[100]),
     // What a threat on the HQ of the side to act takes from it, points, and what the
@@ -86,6 +86,11 @@ pub const ALL: [(&str, &[i64]); 53] = [
     ("sure", &[100]),
     // The formula's terms moved to where the studies 4477 and 4478 put their best, % of the way.
     ("form", &[0, 50, 100]),
+    // The HQ taken by a step then a chain: our turns (2: at the turn's root, those that the
+    // quick test does not see too), the replies, and the plans that leave ours so.
+    ("k_own", &[0, 1, 2]),
+    ("k_reply", &[0, 1]),
+    ("k_open", &[0, 1]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {

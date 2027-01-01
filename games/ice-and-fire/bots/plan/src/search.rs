@@ -46,7 +46,7 @@ use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, Outcome, State, HQ, SIZE};
 use ice_and_fire_tactics::chain::chain_to;
 use ice_and_fire_tactics::cut::FxHasher;
-use ice_and_fire_tactics::eval::WIN;
+use ice_and_fire_tactics::eval::{can_take_hq_now, WIN};
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH, MACRO_CUTS, MACRO_LENGTH};
 use crate::eval::eval_words;
@@ -520,7 +520,7 @@ fn then_reply(turn: &State, reply: &[Command]) -> State {
 
 /// The plan, a lethal move or chain, that takes the enemy HQ now, if there is
 /// one.
-fn lethal(state: &State) -> Option<Vec<Command>> {
+fn plain_lethal(state: &State) -> Option<Vec<Command>> {
     let me = state.to_act();
     let target = HQ[1 - me];
     let wins = |trial: &State| trial.outcome() == Some(Outcome::Win(me));
@@ -542,6 +542,52 @@ fn lethal(state: &State) -> Option<Vec<Command>> {
     let chain = chain_to(state, target, state.gold(me))?;
     let mut trial = state.clone();
     (apply_all(&mut trial, &chain.commands) && wins(&trial)).then_some(chain.commands)
+}
+
+/// The plan that takes the enemy HQ now, if there is one: a chain of trainings, or
+/// one that begins where a unit has stepped first (E228), which may take the HQ
+/// alone.
+/// `how`: 0 as the bot, 1 with a step first when the quick test says so, 2 always.
+fn lethal(state: &State, how: i64) -> Option<Vec<Command>> {
+    if how == 0 {
+        return plain_lethal(state);
+    }
+    let me = state.to_act();
+    let chain = |from: State, mut commands: Vec<Command>| {
+        let mut trial = from;
+        if trial.outcome().is_none() {
+            let chain = chain_to(&trial, HQ[1 - me], trial.gold(me))?.commands;
+            apply_all(&mut trial, &chain);
+            commands.extend(chain);
+        }
+        (trial.outcome() == Some(Outcome::Win(me))).then_some(commands)
+    };
+    // Each cell of the chain costs 10 gold at least.
+    let far = |cells: Bits, free: i64| {
+        let mut all = cells
+            .iter()
+            .map(|cell| state.map().distance(cell, HQ[1 - me]));
+        all.all(|steps| steps as i64 > state.gold(me) / 10 + free)
+    };
+    if far(state.owned(me), 0) && far(state.movable_units(), 1) {
+        return None;
+    }
+    let plain = chain(state.clone(), Vec::new());
+    if plain.is_some() || how == 1 && !can_take_hq_now(state, me) {
+        return plain;
+    }
+    let enter = state.enterable_by_level(me);
+    let steps = state.movable_units().iter().flat_map(|from| {
+        let (id, level) = state.unit_at(from).unwrap_or_default();
+        let onto = Bits::cell(from).neighbours() & enter[usize::from(level.max(1)) - 1];
+        let cells: Vec<_> = onto.iter().collect();
+        cells.into_iter().map(move |to| (id, xy(to)))
+    });
+    steps.into_iter().find_map(|(id, (x, y))| {
+        let step = Command::Move { id, x, y };
+        let mut after = state.clone();
+        after.apply(step).then(|| chain(after, vec![step]))?
+    })
 }
 
 impl Search {
@@ -667,6 +713,12 @@ impl Search {
         }
         #[cfg(feature = "analysis")]
         playouts::offer(end, memory, self.me, worst, bound);
+        if crate::knob!("k_open") > 0
+            && worst > bound
+            && can_take_hq_now(turn.get_or_insert_with(|| after_turn(end)), 1 - self.me)
+        {
+            worst = worst.saturating_sub(WIN / 2);
+        }
         worst.saturating_add(credit)
     }
 
@@ -988,7 +1040,9 @@ impl Search {
         }
         let opponent = next.to_act();
         let gold = next.gold(opponent);
-        if let Some(chain) = chain_to(next, HQ[self.me], gold) {
+        if crate::knob!("k_reply") > 0 {
+            out.extend(lethal(next, 1));
+        } else if let Some(chain) = chain_to(next, HQ[self.me], gold) {
             out.push(chain.commands);
         }
         for cut in cuts(
@@ -1779,7 +1833,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     if state.outcome().is_some() {
         return thought;
     }
-    if let Some(commands) = lethal(state) {
+    let how = crate::knob!("k_own");
+    if let Some(commands) = lethal(state, if play { how } else { how.min(1) }) {
         thought.commands = commands;
         thought.score = Some(WIN);
         return thought;
