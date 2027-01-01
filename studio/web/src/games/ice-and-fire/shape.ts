@@ -108,7 +108,6 @@ export function isStep(v: unknown): v is Step {
     allOf(v['built'], isBuilding) &&
     isPair(v['gold']) &&
     isPair(v['income']) &&
-    isPair(v['military']) &&
-    isChance(v['chance'])
+    isPair(v['military'])
   );
 }

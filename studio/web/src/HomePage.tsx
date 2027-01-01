@@ -1,8 +1,9 @@
-import { createElement } from 'react';
+import { createElement, useSyncExternalStore } from 'react';
 import { thumbFor } from './games/registry';
 import type { GamesState } from './hooks';
 import { HOME_HEADING, SERVER_HINT, botSummary } from './home';
 import { runningGame } from './kept';
+import { offlineState, onOfflineState, type OfflineState } from './offline';
 import { routeHash } from './route';
 import { versus } from './RunningPanel';
 import { defaultRelease } from './setup';
@@ -17,6 +18,18 @@ export function ServerNotice({ message }: { message?: string }) {
       {message && <p className="hint">{message}</p>}
     </section>
   );
+}
+
+const OFFLINE_NOTE: Record<OfflineState, string> = {
+  none: '',
+  saving: 'Saving the games for offline play…',
+  ready: 'Ready to play offline',
+};
+
+/** At the foot of the page: whether the site is kept in this browser for offline play. */
+function OfflineNote() {
+  const offline = useSyncExternalStore(onOfflineState, offlineState);
+  return <span role="status">{OFFLINE_NOTE[offline]}</span>;
 }
 
 export function HomePage({ state }: { state: GamesState }) {
@@ -73,6 +86,7 @@ export function HomePage({ state }: { state: GamesState }) {
         <a href="THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener">
           Licenses
         </a>
+        <OfflineNote />
       </footer>
     </main>
   );

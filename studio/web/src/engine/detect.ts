@@ -76,13 +76,16 @@ function forced(): EngineKind | null {
   }
 }
 
+/** How long the studio server may take to answer: it is on this computer, and answers at once. */
+const PROBE_MS = 3000;
+
 /**
  * Whether `GET /api/games` is the studio server's: a 200 whose body is a JSON array. A 404, a page
  * of HTML (a static host's fallback), an error or no answer at all is not.
  */
 export async function serverIsThere(fetcher: typeof fetch = fetch): Promise<boolean> {
   try {
-    const response = await fetcher('/api/games');
+    const response = await fetcher('/api/games', { signal: AbortSignal.timeout(PROBE_MS) });
     if (response.status !== 200) return false;
     return Array.isArray(JSON.parse(await response.text()));
   } catch {

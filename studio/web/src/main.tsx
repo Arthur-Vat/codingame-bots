@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { startEngine } from './engine/start';
+import { startOffline } from './offline';
 import './theme.css';
 import './app.css';
 
@@ -15,7 +16,8 @@ if (!root) {
 // says it is starting rather than staying blank.
 const app = createRoot(root);
 app.render(<p className="starting">Starting…</p>);
-void startEngine().then(() => {
+void startEngine().then((engine) => {
+  if (engine === 'browser') startOffline();
   app.render(
     <StrictMode>
       <App />

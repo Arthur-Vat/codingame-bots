@@ -68,6 +68,27 @@ test('the bar follows the position, glides with the pieces, and can be turned of
   await expect(bar).toHaveCount(0);
 });
 
+test('the bar moves once a turn, when the turn is complete', async ({ page }) => {
+  await openRecord(page);
+  await expect(page.getByTestId('chance')).toBeVisible();
+  const caption = page.locator('.timeline-caption');
+  const next = page.getByRole('button', { name: 'Next action' });
+  let value = await page.evaluate<number>(share);
+  let [inside, moves] = [0, 0];
+  while (await next.isEnabled()) {
+    await next.click();
+    const [, at, of] = /· (\d+) of (\d+) ·/.exec(await caption.innerText()) ?? [];
+    const now = await page.evaluate<number>(share);
+    if (at !== undefined && at !== of) {
+      expect(now, await caption.innerText()).toBe(value);
+      inside++;
+    } else if (now !== value) moves++;
+    value = now;
+  }
+  expect(inside).toBeGreaterThan(5);
+  expect(moves).toBeGreaterThan(5);
+});
+
 test('on a phone the bar lies under the board, off the map and the strip', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openRecord(page);

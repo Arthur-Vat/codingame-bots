@@ -26,6 +26,7 @@ The front end calls one API (the routes in [server.md](server.md#api)) with two 
 
 - saved games in IndexedDB (database `studio`, store `games`; the record text exactly as saved);
 - measured speeds in `localStorage` (`studio.speed.v1`, by release name and SHA-256 of its `.wasm`);
+- the site itself, for offline play, in the cache `studio-offline` ([Offline play](pages.md#offline-play));
 - games in progress, their clocks and unfinished turns, and the setup menu's choices, in `localStorage` ([Reloading and leaving](app.md#reloading-and-leaving)).
 
 Clearing the site's data deletes the saved games, so export what matters. They are separate from the local server's until exported and loaded. Without IndexedDB, saving and the history answer 409 and playing still works.

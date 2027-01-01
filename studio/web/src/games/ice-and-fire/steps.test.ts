@@ -44,6 +44,17 @@ describe('turnPositions', () => {
     expect(ended.last).toEqual(third.last);
   });
 
+  it("keeps the chance of winning of the turn's start until the turn is complete", () => {
+    const chances = (before: number, after: number, from: IceAndFireFrame, to: IceAndFireFrame) =>
+      turnPositions({ ...from, chance: before }, { ...to, chance: after }).map(
+        (position) => position.frame.chance,
+      );
+    // With the last action when nothing follows it, else with the end of the turn.
+    expect(chances(0.5, 0.7, start, first)).toEqual([0.5, 0.7]);
+    expect(chances(0.7, 0.2, second, third)).toEqual([0.7, 0.2]);
+    expect(chances(0.2, 0.3, first, second)).toEqual([0.3]);
+  });
+
   it('gives a turn without steps as its frame alone', () => {
     expect(turnPositions(first, second)).toEqual([{ frame: second, label: 'No action' }]);
     const ended = { ...third, steps: [] };

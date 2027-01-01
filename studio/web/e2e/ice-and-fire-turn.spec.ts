@@ -537,7 +537,10 @@ test('a whole turn with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(actions(page)).toHaveCount(1);
   await expect(map(page)).toBeFocused();
-  await page.getByRole('button', { name: 'End turn' }).focus();
+  const end = page.getByRole('button', { name: 'End turn' });
+  // Disabled while the action's preview is computed: it cannot take the focus yet.
+  await expect(end).toBeEnabled();
+  await end.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.turn-panel h3', { hasText: 'Your turn as Blue' })).toBeAttached();
   await expect(map(page)).toBeFocused();

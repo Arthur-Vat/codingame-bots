@@ -23,6 +23,7 @@ Ultimate Tic-Tac-Toe and A Code of Ice and Fire are playable, in three modes: **
 - **Phones** (800 px wide or less, or held sideways): the Play tab is one screen that never scrolls. The page installs on the home screen as a full-screen app.
   - Upright: the board between the players' strips, then the turn, then one bar with Options, the steps, Take back and End turn. The turn's actions are one row that slides sideways; on a short screen a cell's choices take its place while they are open.
   - Sideways: the board takes the height at the left, and the rest is right of it.
+- **Without a network** the published site opens and plays all the same, every bot included, once the foot of the home page has said "Ready to play offline" ([Offline play](pages.md#offline-play)).
 - **Tablets held upright** (801 to 1180 px wide): the panel is under the board, which takes the width.
 
 ### Reloading and leaving
@@ -39,7 +40,7 @@ A game that is over is looked back at on the screen it was played on, whoever pl
 - **Positions.** Ultimate Tic-Tac-Toe has one per move. A Code of Ice and Fire has one per action that changed the board, then "End of turn" when the next side's start of turn changes it too (a cut-off unit dies).
 - **Marks.** All in the tint of their side, dark on a light board and light on a dark one: a streak behind a unit that moved, the cell filled and outlined for a unit trained or a building built, a faded piece over a ring where a unit was removed. The marks of the action shown are at full strength; those of the turn's earlier actions are faded, so the turn's last position shows it whole.
 - **Keys.** ← → step, Home End jump, Space plays or pauses, also with the slider focused. Taking hold of the slider pauses.
-- **Who is ahead.** A bar beside the board (under it on a phone) shows each side's chance of winning the position shown, in the two sides' colours, the side at the foot of the board at its foot. It never shows during a game, nor on a game saved before its end, which may still be going on. "Evaluation bar after a game" in Options turns it off, and is remembered in `localStorage` (`studio.board.chance`). Where the values come from depends on the game ([The evaluation bar](#the-evaluation-bar)).
+- **Who is ahead.** A bar beside the board (under it on a phone) shows each side's chance of winning the position shown, in the two sides' colours, the side at the foot of the board at its foot. It never shows during a game, nor on a game saved before its end, which may still be going on. "Evaluation bar after a game" in Options turns it off, and is remembered in `localStorage` (`studio.board.chance`). It moves once a turn: inside a turn of A Code of Ice and Fire it keeps the value of the turn's start, and takes the new one with the turn's last position. Where the values come from depends on the game ([The evaluation bar](#the-evaluation-bar)).
 - **Speed.** The whole game lasts 120 s at 1×, but a position never less than 400 ms, so a game of more than 300 actions lasts longer.
 
 ### The evaluation bar
