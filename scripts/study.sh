@@ -65,10 +65,8 @@
 #           what to train: `runs=ID[,ID...]`, the runs of `playouts` to learn
 #           from, then flags of `ice-and-fire-trainer fit`: --units, --steps,
 #           --batch, --rate, --last-rate, --mean, --decay, --seed, --both,
-#           --squared, --no-cuts, --land, --thin, --threats RUN[,RUN...], --init NET
-#           and --teach NET[,NET...], alone or with --beside, --leaves and --apart;
-#           --parts N --at K reads one part in N of each run, from the Kth.
-#           NET is RUN/SHARD, a network of an
+#           --squared, --no-cuts, --land, --thin, --init NET and --teach NET[,NET...], alone or
+#           with --beside, --leaves and --apart, where NET is RUN/SHARD, a network of an
 #           earlier `fit`, read from its branch claude/study/RUN, which exists
 #           once all of that run's shards have ended. Writes the
 #           network too, STUDY-SHARD.net. Needs GH_TOKEN (permission actions:
@@ -80,7 +78,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-readonly STUDIES="oracle playouts fit"
+readonly STUDIES="oracle playouts fit factors choices"
 # More shards than machines: they run in turn, in parts of about 20 minutes
 # (ADR 0076).
 readonly MAX_SHARDS=60
@@ -229,6 +227,18 @@ playouts_args() {
   CHECKED=("${words[@]}")
 }
 
+# As oracle_args, for the scratch study `factors`: --seed N --minutes M.
+factors_args() {
+  [[ $# -eq 5 && $2 == --seed && $4 == --minutes ]] || die "factors: --seed N --minutes M"
+  in_range "factors: --seed" "$3" 1000000
+  in_range "factors: --minutes" "$5" 60
+  shift
+  CHECKED=("$@")
+}
+
+# As oracle_args, for the scratch study `choices`: --seed N --minutes M.
+choices_args() { factors_args "$@"; }
+
 # As oracle_args, for the study `fit`: the batch and each of its lines.
 fit_args() {
   local sha="$1" line count=0
@@ -250,18 +260,17 @@ fit_args() {
 
 # Checks line $1 (from 1) of a batch, $2, and sets FIT_RUNS to its runs, FIT_FLAGS
 # to its flags without the networks, and FIT_INIT and FIT_TEACH to these.
-FIT_LINES=0 FIT_RUNS=() FIT_FLAGS=() FIT_INIT="" FIT_TEACH="" FIT_PARTS=1 FIT_AT=1
+FIT_LINES=0 FIT_RUNS=() FIT_FLAGS=() FIT_INIT="" FIT_TEACH=""
 fit_line() {
-  local at="fit: line $1 of the batch" words=() flag value i run seen=" "
+  local at="fit: line $1 of the batch" words=() flag value i seen=" "
   local net='[1-9][0-9]{5,14}/[0-9]{1,2}'
   read -r -a words <<<"$2" || true
   [[ ${words[0]:-} =~ ^runs=[1-9][0-9]{5,14}(,[1-9][0-9]{5,14}){0,9}$ ]] ||
     die "$at must begin with runs=ID[,ID...]"
-  local runs="${words[0]#runs=}"
-  read -r -a FIT_RUNS <<<"${runs//,/ }"
+  read -r -a FIT_RUNS <<<"$(tr ',' ' ' <<<"${words[0]#runs=}")"
   words=("${words[@]:1}")
   ((${#words[@]} % 2 == 0)) || die "$at: flags come as --flag value pairs"
-  FIT_FLAGS=() FIT_INIT="" FIT_TEACH="" FIT_PARTS=1 FIT_AT=1
+  FIT_FLAGS=() FIT_INIT="" FIT_TEACH=""
   for ((i = 0; i < ${#words[@]}; i += 2)); do
     flag="${words[i]}"
     value="${words[i + 1]}"
@@ -269,26 +278,10 @@ fit_line() {
     seen+="$flag "
     case "$flag" in
     --units) [[ $value =~ ^(32|64|128|256|512|1024)$ ]] || die "$at: --units must be 32, 64, 128, 256, 512 or 1024" ;;
-    --parts)
-      in_range "$at: $flag" "$value" 48
-      FIT_PARTS="$value"
-      continue
-      ;;
-    --at)
-      in_range "$at: $flag" "$value" 48
-      FIT_AT="$value"
-      continue
-      ;;
     --steps | --batch | --seed) in_range "$at: $flag" "$value" 10000000 ;;
     --squared | --both | --no-cuts) [[ $value =~ ^(true|false)$ ]] || die "$at: $flag must be true or false" ;;
     --beside | --decay | --land | --leaves | --apart | --thin) [[ $value =~ ^[0-9](\.[0-9]{1,6})?$ ]] || die "$at: $flag must be a number from 0 to 9" ;;
     --rate | --last-rate | --mean) [[ $value =~ ^0(\.[0-9]{1,7})?$ ]] || die "$at: $flag must be a number from 0 to 1" ;;
-    --threats)
-      [[ $value =~ ^[0-9]+(,[0-9]+)*$ ]] || die "$at: --threats must be runs of the line: RUN[,RUN...]"
-      for run in ${value//,/ }; do
-        [[ ",${runs}," == *",$run,"* ]] || die "$at: --threats must be runs of the line: RUN[,RUN...]"
-      done
-      ;;
     --init)
       [[ $value =~ ^$net$ ]] || die "$at: --init must be RUN/SHARD"
       FIT_INIT="$value"
@@ -303,7 +296,6 @@ fit_line() {
     esac
     FIT_FLAGS+=("$flag" "$value")
   done
-  ((FIT_AT <= FIT_PARTS)) || die "$at: --at must be at most --parts"
   [[ -n $FIT_TEACH || $seen != *" --beside "* ]] || die "$at: --beside needs --teach"
   [[ -n $FIT_TEACH || $seen != *" --leaves "* ]] || die "$at: --leaves needs --teach"
   [[ $seen == *" --leaves "* || $seen != *" --apart "* ]] || die "$at: --apart needs --leaves"
@@ -416,21 +408,31 @@ run() {
     # `N games, N playouts, N positions`
     { echo "shard,games,playouts,positions" && sed -E "s/^([0-9]+) games, ([0-9]+) playouts, ([0-9]+) positions$/$shard,\\1,\\2,\\3/" "$base.md"; } >"$base.csv"
     ;;
+  factors)
+    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
+    rm -f "$base.csv" "$base.done"
+    local scale
+    scale="$(scripts/calibrate.sh ice-and-fire "$(nproc)" | sed -n 's/^TIME_SCALE=//p')"
+    [[ $scale =~ ^[0-9.]+$ ]] || die "no time scale"
+    CG_TIME_SCALE="$scale" "$target_dir/release/ice-and-fire-bot-plan" factors --out "$work/games.csv" \
+      --seed "$((CHECKED[1] * 100 + shard))" --minutes "${CHECKED[3]}" --threads "$(nproc)" >"$base.md"
+    echo "time scale $scale" >>"$base.md"
+    { echo "shard,game,red,turn,ours,theirs,first,second" && sed "s/^/$shard,/" "$work/games.csv"; } >"$base.csv"
+    ;;
+  choices)
+    (cd "$src" && CARGO_TARGET_DIR="$target_dir" cargo build --release --locked -p ice-and-fire-bot-plan --features analysis)
+    rm -f "$base.csv" "$base.done"
+    KNOBS=played=5 "$target_dir/release/ice-and-fire-bot-plan" choices --out "$work/plans.csv" \
+      --seed "$((CHECKED[1] * 100 + shard))" --minutes "${CHECKED[3]}" --threads "$(nproc)" --tries 600 >"$base.md"
+    { echo "shard,position,turn,seat,played,commands,apart,replies,own,theirs,ours,theirs2,ours2,games,won,net,m_opp,m_us,xc_opp,xc_us,opp_cut_score,opp_cut_cells,opp_cut_units,opp_cut_buildings,opp_cut_cost,opp_cut_second,opp_cut15_score,opp_cut15_cells,opp_cut15_units,opp_cut15_buildings,opp_cut15_cost,opp_cut15_second,opp_gold,opp_income,opp_cells,opp_units,opp_l2,opp_l3,opp_towers,opp_mines,opp_joints,us_cut_score,us_cut_cells,us_cut_units,us_cut_buildings,us_cut_cost,us_cut_second,us_cut15_score,us_cut15_cells,us_cut15_units,us_cut15_buildings,us_cut15_cost,us_cut15_second,us_gold,us_income,us_cells,us_units,us_l2,us_l3,us_towers,us_mines,us_joints,won2,short,long" && sed "s/^/$shard,/" "$work/plans.csv"; } >"$base.csv"
+    ;;
   fit)
     fit_line "$((shard + 1))" "$(git show "$sha:${CHECKED[1]}" | sed -n "$((shard + 1))p")"
     local from net teach=()
     rm -rf "$work/data" "$work/nets"
     mkdir -p "$work/nets"
     for from in "${FIT_RUNS[@]}"; do
-      # One part in FIT_PARTS of each run: more runs in the same memory and disk.
-      local names=(--pattern 'data-*')
-      if ((FIT_PARTS > 1)); then
-        mapfile -t names < <(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$from/artifacts?per_page=100" \
-          --jq '.artifacts[].name' | sed -nE 's/^data-([0-9]+)$/\1/p' | sort -un |
-          awk -v n="$FIT_PARTS" -v at="$FIT_AT" 'NR % n == at % n { print "--name=data-" $1 }')
-        ((${#names[@]})) || die "fit: no such part of run $from"
-      fi
-      gh run download "$from" --repo "$GITHUB_REPOSITORY" "${names[@]}" --dir "$work/data/$from"
+      gh run download "$from" --repo "$GITHUB_REPOSITORY" --pattern 'data-*' --dir "$work/data/$from"
       [[ -n "$(find "$work/data/$from" -name '*.bin' -print -quit)" ]] || die "fit: no positions in run $from"
     done
     if [[ -n $FIT_INIT ]]; then
@@ -455,7 +457,7 @@ run() {
     fi
     # The last line: `score S result R[ from the teachers T points], in N s`
     { echo "shard,score,result,teachers,seconds" &&
-      tail -n 1 "$base.md" | sed -E "s/^score ([0-9.]+) result ([0-9.]+)( threatened [0-9.]+)?( from the teachers ([0-9.]+) points)?, in ([0-9]+) s$/$shard,\\1,\\2,\\5,\\6/"; } >"$base.csv"
+      tail -n 1 "$base.md" | sed -E "s/^score ([0-9.]+) result ([0-9.]+)( from the teachers ([0-9.]+) points)?, in ([0-9]+) s$/$shard,\\1,\\2,\\4,\\5/"; } >"$base.csv"
     ;;
   esac
   # The mark of a whole shard: `collect` reports a shard without it as
