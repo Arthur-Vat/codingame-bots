@@ -778,11 +778,11 @@ const BESIDE: f32 = 2.0;
 /// How much of what the correction ([`near`]) says is added to the mean, up to
 /// turn 6, up to turn 12 and after. At 1, as it was trained, it gains nothing in
 /// games (E226).
-const CORRECTS: [f32; 3] = [0.67, 0.4, 0.6];
+const CORRECTS: [f32; 3] = [0.84, 0.5, 0.75];
 
 /// The score for `seat` of `state`, which is not over, by the networks alone, without the
-/// formula ([`HAND`]): with it the search finds better plans, but without it finished ones are
-/// judged better (E229).
+/// formula ([`HAND`]): with it the search finds better plans, but without it the networks may
+/// like another of the finished ones (E229).
 pub fn alone(state: &State, seat: usize) -> i64 {
     let (margins, reaches) = margins_and_reaches(state);
     let mut value = points(state, (margins, reaches), |_, _| false).0;

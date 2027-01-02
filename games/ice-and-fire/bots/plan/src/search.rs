@@ -74,11 +74,8 @@ const PLAY_SHARE: f64 = 0.32;
 /// What the win chances ([`likely`]) weigh in a plan's value: that of the score its climbs
 /// gave it, then those of the scores of the opponent's search and of ours.
 const PLAY_WEIGHTS: [f64; 3] = [0.75, 0.7, 0.3];
-/// E229: the weight, beside them, of what the networks alone ([`net::alone`]) say of the
-/// plan before any reply.
-const PLAY_ALONE: f64 = 0.5;
-/// E229: the plan that they like best takes the last place among those compared, if it is at
-/// most this many points behind the best.
+/// E229: the plan that the networks alone ([`net::alone`]) like best before any reply takes
+/// the last place among those compared, if it is at most this many points behind the best.
 const ALONE_BEHIND: i64 = 40;
 /// E226: a plan whose win chance is this far below the best's once the opponent
 /// has answered is played no further.
@@ -265,14 +262,14 @@ struct Node {
     values: Vec<i64>,
 }
 
-/// The tenths of a plan's score that are its value before any reply, the rest being its
-/// value after the worst reply known: with the worst alone, an action that helps against
-/// all replies but that one seems to bring nothing (E229).
-const HOPE: i64 = 4;
-/// The most that the replies are thought to help a plan's score, in points: one that is
-/// further than this below the score to beat before any reply is not tried against them
-/// (E229).
-const HELP: i64 = 24;
+/// How much of a plan's score is its value before any reply, in percent, the rest being its
+/// value after the worst reply known: for the tries of the mends, then for finished plans.
+/// With the worst alone, an action that helps against all replies but that one seems to
+/// bring nothing (E229).
+const HOPE: [i64; 2] = [40, 33];
+/// The most that the replies are thought to help a plan, in points: one whose score would
+/// need more than this to beat the best is not tried against them (E229).
+const HELP: i64 = 40;
 
 struct Search {
     me: usize,
@@ -597,13 +594,25 @@ impl Search {
         from: Option<(&State, &[i64])>,
     ) -> i64 {
         self.evals += 1;
-        self.rate(end, memory, bound, from)
+        self.mixed(HOPE[0], end, memory, bound, from)
     }
 
-    /// [`Search::score`] of a plan that is not a new try: [`Search::worst`], of which a
-    /// share is the plan's value before any reply ([`HOPE`]).
+    /// [`Search::score`] of a plan that is not a new try.
     fn rate(
         &self,
+        end: &State,
+        memory: &[Reply],
+        bound: i64,
+        from: Option<(&State, &[i64])>,
+    ) -> i64 {
+        self.mixed(HOPE[1], end, memory, bound, from)
+    }
+
+    /// [`Search::worst`], of which `share` percent are the plan's value before any reply
+    /// ([`HOPE`]).
+    fn mixed(
+        &self,
+        share: i64,
         end: &State,
         memory: &[Reply],
         bound: i64,
@@ -613,18 +622,18 @@ impl Search {
             return self.worst(end, memory, bound, from);
         }
         let credit = self.credit(end);
-        let low = bound.saturating_sub(HELP);
+        let rest = 100 - share;
+        let low = bound.saturating_sub(HELP * rest / 100);
         let turn = after_turn(end);
         let (value, _) = net::score_between(&turn, self.me, low.saturating_sub(credit), i64::MAX);
         if value.saturating_add(credit) <= low {
             return bound;
         }
-        let hope = HOPE * (value + credit);
-        let rest = 10 - HOPE;
+        let hope = share * (value + credit);
         // No more than this is no more than `bound` once mixed.
-        let least = bound.saturating_mul(10).saturating_sub(hope);
+        let least = bound.saturating_mul(100).saturating_sub(hope);
         let worst = self.worst(end, memory, least.div_euclid(rest), from);
-        (worst * rest + hope).div_euclid(10)
+        (worst * rest + hope).div_euclid(100)
     }
 
     /// The plan's score after the worst of the replies, or up to `bound`.
@@ -1572,11 +1581,9 @@ impl Search {
         }
         let mut best = (f64::MIN, today);
         for (index, _, said) in games {
-            let own = net::alone(&after_turn(&plans[index].end), self.me);
             let value = (said.into_iter().zip(PLAY_WEIGHTS))
                 .map(|(score, weight)| weight * likely(score))
-                .sum::<f64>()
-                + PLAY_ALONE * likely(own);
+                .sum::<f64>();
             if value > best.0 {
                 best = (value, index);
             }
