@@ -4,6 +4,8 @@
 //! changed and takes off that of the old one; the rows are made once, from the
 //! weights of the bitboards that a cell of the kind is on ([`on`]).
 
+use std::mem::{replace, take};
+
 use ice_and_fire_engine::{Bits, State, CELLS};
 
 use super::{Nets, EXCHANGED, HIDDEN, VIEWS, WIDE};
@@ -16,6 +18,9 @@ const DIGITS: usize = 16;
 #[derive(Clone, Copy)]
 #[repr(align(16))]
 pub struct Digits([[u64; DIGITS]; 3]);
+/// The cells that the side to act, then the other, can take for all that it has
+/// to spend, and for half of it.
+pub type Reaches = [[Bits; 2]; 2];
 /// The kind of a cell out of the map.
 const VOID: u16 = 7 << 3;
 
@@ -31,31 +36,49 @@ fn counts(set: Bits) -> [Bits; 4] {
 /// The binary digits of the cells' kinds, lowest first, x being the side to act
 /// and y the other, from the cells each can take (x's first).
 ///
-/// - Three: the occupant, a unit's level, 4 for a tower, 5 for a mine.
+/// - Three: the occupant, a unit's level, 4 for a tower, 5 for a mine, 6 for an
+///   active unit of level 1 beside a stronger one of its side.
 /// - Three: the land, 0 for a free cell, 1 for x's, 2 where it is active, 3 and
 ///   4 for y's.
-/// - Two: whether x, then y, can take it.
+/// - Two: whether x, then y, can take it; of the active land of one of them,
+///   its own says whether the other can for half of what it has.
 /// - One: whether a tower guards it, for the side whose active land it is.
 /// - Two: whether one, then two of its neighbours or more are the other side's;
 ///   of a free cell, whether one is x's, then y's.
 /// - Two, of active land: 1 with less than two active neighbours of its side,
-///   2 with two, 0 with three, 3 with four.
-/// - One: whether it holds an active unit with nothing to take next to it.
-/// - One: whether it holds an active unit of level 1 next to one of its side.
-/// - One: whether it is a mine spot.
-pub fn digits(state: &State, [rx, ry]: [Bits; 2]) -> Digits {
+///   2 with two, 0 with three, 3 with four; of a free cell, whether x, then y,
+///   can take it for half of what it has.
+/// - One, of active land: where no neighbour is the other side's, whether it holds an
+///   active unit; else the lowest digit of the level of the strongest active enemy
+///   unit beside it. Of a free cell, whether a strong unit of x's is beside it.
+/// - One: of an active unit of level 1, whether one of its side is beside it; of other
+///   active land, whether a strong one of its side is. Of a free cell, whether a strong
+///   unit of y's is beside it.
+/// - One, of active land: the other digit of the strongest enemy unit's level.
+///
+/// What never changes in a game is not among them ([`fixed`]).
+pub fn digits(state: &State, [[rx, ry], [qx, qy]]: Reaches) -> Digits {
     let x = state.to_act();
     let valid = state.map().valid;
     let [one, two, three] = [1, 2, 3].map(|level| state.units_of_level(level));
     let (towers, mines) = (state.towers(), state.mines());
     let free = valid.and_not(state.owned(x) | state.owned(1 - x));
-    // Of each side: its land, its active land, then the last seven digits.
+    // What is beside an active unit of each level of either side.
+    let nexts = [0, 1].map(|side| {
+        let active = state.active(side);
+        [one, two, three].map(|level| (level & active).neighbours())
+    });
+    // Of each side: its land, its active land, then the last eight digits, its units of
+    // level 1 beside a strong one, and what is beside one.
     let of = |side: usize| {
         let (own, active) = (state.owned(side), state.active(side));
-        let units = state.units(side);
+        let units = active & (one | two | three);
         let towers = towers & active;
+        let (next, foes) = (nexts[side], nexts[1 - side]);
+        let beside = next[1] | next[2];
+        let small = active & one;
         let near = counts(state.owned(1 - side));
-        let [_, two, three, four] = counts(active);
+        let [_, pair, trio, four] = counts(active);
         let open = valid.and_not(own).neighbours();
         [
             own,
@@ -63,31 +86,38 @@ pub fn digits(state: &State, [rx, ry]: [Bits; 2]) -> Digits {
             active & (towers | towers.neighbours()),
             active & near[0],
             active & near[1],
-            active.and_not(two) | (active & four),
-            (active & two).and_not(three) | (active & four),
-            (units & active).and_not(open),
-            units & active & one & units.neighbours(),
+            active.and_not(pair) | (active & four),
+            (active & pair).and_not(trio) | (active & four),
+            units.and_not(open) | (active & (foes[0].and_not(foes[1]) | foes[2])),
+            (small & (next[0] | beside)) | (active & beside).and_not(small),
+            active & (foes[1] | foes[2]),
+            small & beside,
+            beside,
         ]
     };
     let ([ox, ax, x @ ..], [oy, ay, y @ ..]) = (of(x), of(1 - x));
     let cut = oy.and_not(ay);
+    let six = x[8] | y[8];
     let mut digits = [Bits::EMPTY; DIGITS];
     digits[..8].copy_from_slice(&[
-        one | three | mines,
-        two | three,
-        towers | mines,
+        one.and_not(six) | three | mines,
+        two | three | six,
+        towers | mines | six,
         ox.and_not(ax) | cut,
         ax | cut,
         ay,
-        rx,
-        ry,
+        rx | (qy & ax),
+        ry | (qx & ay),
     ]);
-    for (digit, (x, y)) in digits[8..].iter_mut().zip(x.into_iter().zip(y)) {
-        *digit = x | y;
+    for (digit, (x, y)) in digits[8..].iter_mut().zip(x.iter().zip(&y)) {
+        *digit = *x | *y;
     }
-    digits[15] = state.map().spots;
     digits[9] |= free & ox.neighbours();
     digits[10] |= free & oy.neighbours();
+    digits[11] |= free & qx;
+    digits[12] |= free & qy;
+    digits[13] |= free & x[9];
+    digits[14] |= free & y[9];
     let words = digits.map(Bits::words);
     let word = |limb: usize, at: usize| words[at / 2 + at % 2 * 8][limb];
     Digits(std::array::from_fn(|limb| {
@@ -100,18 +130,30 @@ pub fn digits(state: &State, [rx, ry]: [Bits; 2]) -> Digits {
 /// buildings, the mine spots left, what each side can take and what is there,
 /// what the towers guard and at the front, the fronts and the free cells next to
 /// them, the tips of the land, its thin parts and its inside, the units with
-/// nothing to take next to them, and those side by side.
-pub fn on(kind: u16) -> Vec<usize> {
+/// nothing to take next to them, those side by side, and what each side can take
+/// for half of what it has, what stands beside what, and the map's shape. `fixed` is
+/// what the map says of the cell ([`fixed`]).
+pub fn on(kind: u16, fixed: u8) -> Vec<usize> {
     let bit = |at: usize| kind >> at & 1 != 0;
     let (occupant, land, thin) = (kind & 7, kind >> 3 & 7, kind >> 11 & 3);
+    let backed = occupant == 6;
+    let occupant = if backed { 1 } else { occupant };
+    let [spot, narrow, edge] = [1, 2, 4].map(|one| fixed & one != 0);
     // The land of either side as x's.
     let theirs = (3..5).contains(&land);
     let land = land - 2 * u16::from(theirs);
     let taken = bit(7 - usize::from(theirs));
     let (active, mine) = (land == 2, occupant == 5);
+    let cheap = active && bit(6 + usize::from(theirs));
     let unit = active && (1..4).contains(&occupant);
     let (small, tower) = (unit && occupant == 1, active && occupant == 4);
     let (guarded, near) = (bit(8), bit(9));
+    // The level of the strongest enemy unit beside it.
+    let foe = if active && near {
+        usize::from(bit(13)) + 2 * usize::from(bit(15))
+    } else {
+        0
+    };
     let planes = [
         (land == 0, 0),
         (active, 1),
@@ -119,13 +161,13 @@ pub fn on(kind: u16) -> Vec<usize> {
         (unit, 4 + usize::from(occupant)),
         (tower, 11),
         (mine, 13),
+        (mine && taken, 26),
         (active && taken, 16),
         (land == 0 && bit(6), 18),
         (land == 0 && bit(7), 19),
         (unit && !small && taken, 20),
         (small && taken, 22),
         (tower && taken, 24),
-        (mine && taken, 26),
         (guarded, 28),
         (guarded && near, 30),
         (active && near, 32),
@@ -134,13 +176,44 @@ pub fn on(kind: u16) -> Vec<usize> {
         (land == 0 && near && !bit(10), 37),
         (land == 0 && !near && bit(10), 38),
         (active && thin > 0, 38 + usize::from(thin)),
-        (small && bit(13), 45),
-        (bit(14), 47),
-        (unit && !small && bit(13), 49),
+        (small && bit(13) && !near, 45),
+        (small && bit(14), 47),
+        (unit && !small && bit(13) && !near, 49),
+        (cheap, 51),
+        (land == 0 && bit(11), 53),
+        (land == 0 && bit(12), 54),
+        (cheap && unit, 55),
+        (cheap && tower, 57),
+        (foe > 0, 57 + 2 * foe),
+        (small && foe > 1, 65),
+        (unit && occupant == 2 && foe == 3, 67),
+        (tower && foe == 3, 69),
+        (active && if small { backed } else { bit(14) }, 71),
+        (land == 0 && bit(13), 73),
+        (land == 0 && bit(14), 74),
+        (active && narrow, 75),
+        (land == 0 && narrow, 77),
+        (active && edge, 78),
+        (land == 0 && edge, 80),
+        (unit && narrow, 81),
     ];
     let planes = planes.into_iter().filter(|plane| plane.0);
     let planes = planes.map(|(_, plane)| if theirs { EXCHANGED[plane] } else { plane });
-    planes.chain((bit(15) && !mine).then_some(15)).collect()
+    // A cell out of the map, which every cell is before its first kind, has none.
+    planes
+        .chain((spot && !mine && kind != VOID).then_some(15))
+        .collect()
+}
+
+/// What the map says of each cell: 1 for a mine spot, 2 when at most two of its
+/// neighbours are on the map, 4 when three are.
+pub(super) fn fixed(state: &State) -> [u8; CELLS] {
+    let map = state.map();
+    let [.., three, four] = counts(map.valid);
+    std::array::from_fn(|cell| {
+        let on = |set: Bits| u8::from(set.test(cell));
+        on(map.spots) + 2 * (1 - on(three)) + 4 * on(three.and_not(four))
+    })
 }
 
 /// The cells of a position seen before.
@@ -212,8 +285,8 @@ impl Cells {
                 left &= left - 1;
                 let (kind, place) = read(limb, bit);
                 let cell = limb * 48 + bit as usize;
-                let old = std::mem::replace(&mut kinds[cell], kind);
-                let from = std::mem::replace(&mut places[cell], place);
+                let old = replace(&mut kinds[cell], kind);
+                let from = replace(&mut places[cell], place);
                 changes.push((cell, [old, kind], [from, place]));
             }
         }
@@ -275,15 +348,18 @@ pub struct Rows {
     /// Kinds of each cell asked for before, by three bits of a mix of each, times
     /// 65536, with their rows' places: most are found here, next to the processor.
     recent: Vec<[u32; 8]>,
+    /// The map and the mine spots that they are made for, and what it says of each cell.
+    map: [Bits; 2],
+    fixed: [u8; CELLS],
     /// Those of the wide network. The first is that of a cell out of the map.
     pub wide: Vec<Row<WIDE, { VIEWS[0] }>>,
     pub small: Vec<Row<HIDDEN, { VIEWS[1] }>>,
 }
 
-/// Room for more rows than a game was seen to ask for (11,179, E227), since growing
-/// takes 8 ms or more, and the one of a cell out of the map.
+/// Room for as many rows as 16 bits can name, since growing takes 8 ms or more, and
+/// the one of a cell out of the map.
 fn first<const H: usize, const V: usize>() -> Vec<Row<H, V>> {
-    let mut rows = Vec::with_capacity(1 << 15);
+    let mut rows = Vec::with_capacity(1 << 16);
     rows.push(Row([[Half([0; H]); 2]; V]));
     rows
 }
@@ -293,9 +369,33 @@ impl Rows {
         Rows {
             places: vec![(0, 0); 1 << 14],
             recent: vec![[u32::from(VOID) << 16; 8]; CELLS],
+            map: [Bits::EMPTY; 2],
+            fixed: [0; CELLS],
             wide: first(),
             small: first(),
         }
+    }
+
+    /// Makes these the rows for the map of `state`; whether those so far were
+    /// forgotten, and with them every position whose cells name their places. They
+    /// are for another map, and when a place of 16 bits could soon name no more: a
+    /// game asks for some 1,000 a turn, so after 65 turns (E229).
+    pub fn on(&mut self, state: &State) -> bool {
+        let map = [state.map().valid, state.map().spots];
+        let other = self.map != map || self.wide.len() > 65_000;
+        if other {
+            let (mut wide, mut small) = (take(&mut self.wide), take(&mut self.small));
+            wide.truncate(1);
+            small.truncate(1);
+            *self = Rows {
+                map,
+                fixed: fixed(state),
+                wide,
+                small,
+                ..Rows::new()
+            };
+        }
+        other
     }
 
     /// The entry of `key`, or the free one where it goes.
@@ -330,21 +430,17 @@ impl Rows {
     fn add(&mut self, (wide, small): &Nets, key: u32) -> u32 {
         if 2 * self.wide.len() >= self.places.len() {
             let more = vec![(0, 0); 2 * self.places.len()];
-            for entry in std::mem::replace(&mut self.places, more) {
+            for entry in replace(&mut self.places, more) {
                 let at = self.entry(entry.0);
                 self.places[at] = entry;
             }
         }
-        // A place is of 16 bits: past them, which no game comes near, a kind counts
-        // for nothing rather than for another.
-        if self.wide.len() >> 16 != 0 {
-            return 0;
-        }
         let (at, place) = (self.entry(key), self.wide.len() as u32);
         self.places[at] = (key, place);
         let (cell, kind) = ((key >> 16) as usize - 1, key as u16);
-        self.wide.push(wide.row(cell, kind));
-        self.small.push(small.row(cell, kind));
+        let fixed = self.fixed[cell];
+        self.wide.push(wide.row(cell, kind, fixed));
+        self.small.push(small.row(cell, kind, fixed));
         place
     }
 }

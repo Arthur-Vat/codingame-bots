@@ -171,37 +171,73 @@ fn regions_that_do_not_touch_are_unreachable() {
     assert_eq!(chain_to(&state, HQ[1], 1000), None);
 }
 
-#[test]
-fn a_cell_no_level_may_enter_is_a_wall() {
-    // The only way to (4, 0) is through (3, 0), a cell of red's own that no
-    // chain reaches (it is not joined to the HQ) and that holds a unit: a
-    // unit cannot be trained on it, so it is a wall. A level 3 unit enters
-    // an enemy unit's cell, but not a cell of its own side.
-    let rows = [
-        "OO.o.#######",
-        "###########X",
-        "###########X",
-        "###########X",
-        "###########X",
-        "###########X",
-        "###########X",
-        "###########X",
-        "###########X",
-        "###########X",
-        "###########X",
-        "###########X",
-    ];
-    let state = Position {
-        rows,
+/// Red's way along the top row crosses (3, 0), its own but not joined to its
+/// HQ, which holds `units`.
+fn stranded(units: &[(u8, u32, u8, u8, u8)]) -> State {
+    Position {
+        rows: [
+            "OO.o.#######",
+            "###########X",
+            "###########X",
+            "###########X",
+            "###########X",
+            "###########X",
+            "###########X",
+            "###########X",
+            "###########X",
+            "###########X",
+            "###########X",
+            "###########X",
+        ],
         gold: [100, 100],
         buildings: &[],
-        units: &[(0, 1, 1, 3, 0)],
+        units,
+    }
+    .state()
+}
+
+/// E229: until v057 a cell of our own cut off from our HQ cost a training like
+/// any other, and one that holds a unit was a wall. The engine says what is so.
+#[test]
+fn land_cut_off_comes_back_with_the_cell_next_to_it() {
+    for units in [&[][..], &[(0, 1, 1, 3, 0)][..]] {
+        let state = stranded(units);
+        let reach = Reach::new(&state, 0, false);
+        let after = apply_all(&state, &[train(1, 2, 0)]);
+        assert!(after.active(0).test(cell(3, 0)));
+        assert_eq!(reach.cost[cell(2, 0)], 10);
+        assert_eq!(reach.cost[cell(3, 0)], 10);
+        assert_eq!(reach.cost[cell(4, 0)], 20);
+        let chain = chain_to(&state, cell(4, 0), 20).expect("20 gold take it");
+        assert_eq!(chain.commands, [train(1, 2, 0), train(1, 4, 0)]);
+        assert_eq!(chain_to(&state, cell(4, 0), 19), None);
+        assert_eq!(reach.path(cell(4, 0)), [cell(2, 0), cell(4, 0)]);
+        assert_eq!(reach.path(cell(3, 0)), [cell(2, 0)]);
+    }
+}
+
+/// As the chain that took v057's HQ on CodinGame (game 957997896, turn 15): two
+/// trainings join the land next to the HQ again, and a third takes it.
+#[test]
+fn a_chain_over_land_cut_off_takes_the_hq() {
+    let wall = "###########X";
+    let mut rows = ["############"; 12];
+    rows[0] = "O..ooooooooo";
+    rows[1..11].fill("###########o");
+    rows[11] = wall;
+    let state = Position {
+        rows,
+        gold: [30, 0],
+        buildings: &[],
+        units: &[],
     }
     .state();
-    let reach = Reach::new(&state, 0, false);
-    assert_eq!(reach.cost[cell(2, 0)], 10);
-    assert_eq!(reach.cost[cell(3, 0)], UNREACHABLE);
-    assert_eq!(reach.cost[cell(4, 0)], UNREACHABLE);
+    let chain = chain_to(&state, HQ[1], 30).expect("20 gold join the land, 10 take the HQ");
+    assert_eq!(chain.cost, 30);
+    let after = apply_all(&state, &chain.commands);
+    assert_eq!(after.outcome(), Some(Outcome::Win(0)));
+    assert!(crate::eval::can_take_hq_now(&state, 0));
+    assert_eq!(chain_to(&state, HQ[1], 29), None);
 }
 
 #[test]
@@ -592,6 +628,17 @@ fn the_bounded_and_joint_searches_give_the_separate_answers() {
                                 (reach_within_moving(&state, seat, movers, budget), bounded),
                                 "seat {seat} target {target} budget {budget} limit {limit}"
                             );
+                            // E229: what less gold takes, from the same search.
+                            for less in [-10, 0, 20, budget / 2, budget] {
+                                if less <= budget {
+                                    let near = reach_within_moving(&state, seat, movers, less);
+                                    let budgets = (budget, less);
+                                    let all = reaches_and_cost(
+                                        &state, seat, movers, budgets, target, limit,
+                                    );
+                                    assert_eq!(all.1, near, "budget {budget}, {less} of it");
+                                }
+                            }
                         }
                         found += usize::from(bounded != UNREACHABLE);
                     }

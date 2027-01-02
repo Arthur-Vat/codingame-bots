@@ -1,5 +1,5 @@
 //! A position of a playout, as the generator writes it and the training
-//! keeps it in memory: 208 bytes, seen from the side to act with its HQ on
+//! keeps it in memory: 242 bytes, seen from the side to act with its HQ on
 //! cell 0.
 
 use ice_and_fire_engine::{Bits, State};
@@ -7,11 +7,11 @@ use ice_and_fire_engine::{Bits, State};
 use crate::Board;
 
 /// The bytes of a record in a file.
-pub const BYTES: usize = 206;
+pub const BYTES: usize = 242;
 /// The bytes of a board.
 const BOARD: usize = 18;
 /// The boards kept.
-const BOARDS: usize = 10;
+const BOARDS: usize = 12;
 /// The numbers kept.
 const NUMBERS: usize = 8;
 /// The leaves of a search that are kept ([`flag::LEAF`]).
@@ -37,7 +37,8 @@ pub struct Record {
     /// The map's cells and its mine spots; the cells of the side to act and
     /// of the other; the active ones, of both; the occupant's number, bit by
     /// bit (1 to 3 a unit's level, 4 a tower, 5 a mine); what the side to act
-    /// can take at its next turn, then the other.
+    /// can take at its next turn, then the other, and the same with half of
+    /// their gold.
     pub(crate) boards: [[u8; BOARD]; BOARDS],
     /// Both sides' gold, income, margin and largest loss to one cut, the side
     /// to act first.
@@ -59,6 +60,8 @@ pub struct Record {
 pub struct Known {
     /// The cells each side can take at its next turn.
     pub reaches: [Bits; 2],
+    /// Those it could take with half of its gold (E229).
+    pub cheap: [Bits; 2],
     pub margins: [i64; 2],
     /// The most each side can lose to one cut.
     pub cuts: [i64; 2],
@@ -98,13 +101,14 @@ impl Record {
     /// own HQ is where the side to act has its own here. Its score, its result
     /// and what its HQ risks stay those of the side to act.
     pub fn exchanged(&self) -> Record {
-        let [valid, spots, ox, oy, active, b0, b1, b2, rx, ry] = self.boards.map(|mut board| {
+        let boards = self.boards.map(|mut board| {
             board.reverse();
             board.map(u8::reverse_bits)
         });
+        let [valid, spots, ox, oy, active, b0, b1, b2, rx, ry, qx, qy] = boards;
         let [gx, gy, ix, iy, mx, my, cx, cy] = self.numbers;
         Record {
-            boards: [valid, spots, oy, ox, active, b0, b1, b2, ry, rx],
+            boards: [valid, spots, oy, ox, active, b0, b1, b2, ry, rx, qy, qx],
             numbers: [gy, gx, iy, ix, my, mx, cy, cx],
             flags: self.flags ^ flag::BLUE,
             ..*self
@@ -128,6 +132,8 @@ impl Record {
             towers | mines,
             known.reaches[0],
             known.reaches[1],
+            known.cheap[0],
+            known.cheap[1],
         ];
         let short = |value: i64| value.clamp(-30_000, 30_000) as i16;
         let flag = |on: bool, bit: u8| if on { bit } else { 0 };
@@ -141,7 +147,8 @@ impl Record {
                 state.gold(you),
                 state.income(me),
                 state.income(you),
-                known.margins[0],
+                // It has its income of the turn in its gold already (E229).
+                known.margins[0].saturating_sub(state.income(me)),
                 known.margins[1],
                 known.cuts[0],
                 known.cuts[1],

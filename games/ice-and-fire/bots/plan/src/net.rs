@@ -27,16 +27,16 @@ use std::cell::RefCell;
 
 use cg_pack::{in_alphabet, BASE};
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
-use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reach, WIN};
+use ice_and_fire_tactics::eval::{can_take_hq_now, margin_and_reaches, WIN};
 
-use cells::{Cells, Change, Digits, Rows};
+use cells::{Cells, Change, Digits, Reaches, Rows};
 
 use crate::eval::{
     eval_beside, eval_words, exposed_cut, movers_from, KEY_WORDS, MARGIN_MOVER_LEVEL,
 };
 
 /// The bitboards read.
-const PLANES: usize = 51;
+const PLANES: usize = 83;
 /// The numbers read besides them.
 const GLOBALS: usize = 11;
 /// The pairs of units of the first layer: twins have the same weights, and one
@@ -57,6 +57,8 @@ const VIEWS: [usize; 2] = [2, 1];
 const EXCHANGED: [usize; PLANES] = [
     0, 3, 4, 1, 2, 8, 9, 10, 5, 6, 7, 12, 11, 14, 13, 15, 17, 16, 19, 18, 21, 20, 23, 22, 25, 24,
     27, 26, 29, 28, 31, 30, 34, 35, 32, 33, 36, 38, 37, 42, 43, 44, 39, 40, 41, 46, 45, 48, 47, 50, 49,
+    52, 51, 54, 53, 56, 55, 58, 57, 60, 59, 62, 61, 64, 63, 66, 65, 68, 67, 70, 69, 72, 71, 74, 73,
+    76, 75, 77, 79, 78, 80, 82, 81,
 ];
 /// The pairs of the second layer, whose twins have the same weights with the
 /// first layer's twins swapped.
@@ -515,7 +517,8 @@ fn first_globals(state: &State, margins: [i64; 2]) -> [i64; GLOBALS] {
         i64::from(state.game_turn().min(30)),
         x as i64,
         1,
-        margins[0].clamp(-200, 100),
+        // The side to act has its income in its gold already (E229).
+        margins[0].saturating_sub(state.income(x)).clamp(-200, 100),
         margins[1].clamp(-200, 100),
         NO_CUTS,
         NO_CUTS,
@@ -566,9 +569,9 @@ fn crossed<const H: usize, const V: usize>(
 impl<const H: usize, const V: usize, const D: usize> Net<H, V, D> {
     /// What a cell of this kind adds to the units, then to their twins, from each
     /// side.
-    fn row(&self, cell: usize, kind: u16) -> cells::Row<H, V> {
+    fn row(&self, cell: usize, kind: u16, fixed: u8) -> cells::Row<H, V> {
         let mut row = Last::<H, V>::NONE.sums;
-        for plane in cells::on(kind) {
+        for plane in cells::on(kind, fixed) {
             let weights = self.cells[plane * CELLS + cell].0.as_flattened();
             for (sums, weights) in row.0.as_flattened_mut().iter_mut().zip(weights) {
                 for (sum, weight) in sums.0.iter_mut().zip(&weights.0) {
@@ -683,13 +686,19 @@ fn takes_hq_now(state: &State, margin: i64) -> bool {
 }
 
 /// The margins and the reaches that the networks read, of the side to act and
-/// of the other ([`margin_and_reach`], with the movers of
-/// [`MARGIN_MOVER_LEVEL`]).
-fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
+/// of the other ([`margin_and_reaches`], with the movers of
+/// [`MARGIN_MOVER_LEVEL`]). The side to act has its income of the turn in its gold
+/// already: what it can take is for its gold alone. Then the reaches for half as
+/// much (E229).
+fn margins_and_reaches(state: &State) -> ([i64; 2], Reaches) {
     let me = state.to_act();
-    let [(ours, rx), (theirs, ry)] = [me, 1 - me]
-        .map(|side| margin_and_reach(state, side, movers_from(state, side, MARGIN_MOVER_LEVEL)));
-    ([ours, theirs], [rx, ry])
+    let of = |side: usize, gold: i64| {
+        let movers = movers_from(state, side, MARGIN_MOVER_LEVEL);
+        margin_and_reaches(state, side, movers, (gold, gold / 2))
+    };
+    let (ours, rx, qx) = of(me, state.gold(me));
+    let (theirs, ry, qy) = of(1 - me, state.gold(1 - me) + state.income(1 - me));
+    ([ours, theirs], [[rx, ry], [qx, qy]])
 }
 
 /// The mean of the networks' scores, in points, of `state`, the start of the
@@ -697,7 +706,7 @@ fn margins_and_reaches(state: &State) -> ([i64; 2], [Bits; 2]) {
 /// false, when `enough` says so of that.
 fn points(
     state: &State,
-    (margins, reaches): ([i64; 2], [Bits; 2]),
+    (margins, reaches): ([i64; 2], Reaches),
     enough: impl Fn(i64, i64) -> bool,
 ) -> (i64, bool) {
     let me = state.to_act();
@@ -720,7 +729,7 @@ fn points(
         if enough(guess, sure) {
             return (guess, false);
         }
-        let numbers = globals(state, margins, reaches);
+        let numbers = globals(state, margins, reaches[0]);
         // The wide network reads the same cells.
         let [(last, (sums, _)), (known, (next, gap))] = rings.wide.step(from);
         let new = known.copy(Some(last), cells, changes);
@@ -742,6 +751,9 @@ fn points(
         *gap = mean - first;
         (points(mean), true)
     };
+    if SHARED.with(|shared| shared.borrow_mut().0.on(state)) {
+        RINGS.with(|rings| *rings.borrow_mut() = [Rings::new(), Rings::new()]);
+    }
     RINGS.with(|rings| {
         let rings = &mut rings.borrow_mut()[me];
         SHARED.with(|shared| NET.with(|nets| ask(rings, &mut shared.borrow_mut(), nets)))
@@ -766,7 +778,23 @@ const BESIDE: f32 = 2.0;
 /// How much of what the correction ([`near`]) says is added to the mean, up to
 /// turn 6, up to turn 12 and after. At 1, as it was trained, it gains nothing in
 /// games (E226).
-const CORRECTS: [f32; 3] = [0.67, 0.4, 0.6];
+const CORRECTS: [f32; 3] = [0.84, 0.5, 0.75];
+
+/// The score for `seat` of `state`, which is not over, by the networks alone, without the
+/// formula ([`HAND`]): with it the search finds better plans, but without it the networks may
+/// like another of the finished ones (E229).
+pub fn alone(state: &State, seat: usize) -> i64 {
+    let (margins, reaches) = margins_and_reaches(state);
+    let mut value = points(state, (margins, reaches), |_, _| false).0;
+    if takes_hq_now(state, margins[0]) {
+        value += WIN_NOW;
+    }
+    if state.to_act() == seat {
+        value
+    } else {
+        -value
+    }
+}
 
 /// [`score_between`] without bounds.
 pub fn score(state: &State, seat: usize) -> i64 {
@@ -814,7 +842,7 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
     let share = HAND[usize::from(state.game_turn() > 8)];
-    let mut beside = eval_beside(state, me, margins, reaches) * share / 100;
+    let mut beside = eval_beside(state, me, margins, reaches[0]) * share / 100;
     if takes_hq_now(state, margins[0]) {
         beside += WIN_NOW;
     }

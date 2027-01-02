@@ -58,20 +58,22 @@ fn the_weights_are_read_to_the_last_byte() {
 
 /// The cells of `state` that are not as in `cells`, which become its cells, and
 /// whether the map is another one.
-pub(super) fn changes(cells: &mut Cells, state: &State, reaches: [Bits; 2]) -> (Vec<Change>, bool) {
+pub(super) fn changes(cells: &mut Cells, state: &State, reaches: Reaches) -> (Vec<Change>, bool) {
     let (digits, mut changes) = (cells::digits(state, reaches), Vec::new());
     // Made in another place than that of the last ones, which hold something else.
     let (last, mut rows) = (*cells, Rows::new());
+    rows.on(state);
     let other =
         NET.with(|nets| cells.follow(&last, (state, &digits), (nets, &mut rows), &mut changes));
     (changes, other)
 }
 
 /// The bitboards that the networks read, by what they read of each cell.
-fn planes(state: &State, reaches: [Bits; 2]) -> [Bits; PLANES] {
+fn planes(state: &State, reaches: Reaches) -> [Bits; PLANES] {
     let mut planes = [Bits::EMPTY; PLANES];
+    let fixed = cells::fixed(state);
     for (cell, [_, kind], _) in changes(&mut Cells::NONE.clone(), state, reaches).0 {
-        for plane in cells::on(kind) {
+        for plane in cells::on(kind, fixed[cell]) {
             assert!(!planes[plane].test(cell));
             planes[plane].set(cell);
         }
@@ -83,12 +85,12 @@ fn planes(state: &State, reaches: [Bits; 2]) -> [Bits; PLANES] {
 /// reaches, from what it kept of the one before or, when `fresh`, from nothing.
 fn outputs<const H: usize, const V: usize, const D: usize>(
     net: &Net<H, V, D>,
-    states: &[(State, [i64; 2], [Bits; 2])],
+    states: &[(State, [i64; 2], Reaches)],
     fresh: bool,
 ) -> Vec<f32> {
     // One for each side to act.
     let mut lasts = [(Cells::NONE, Last::NONE), (Cells::NONE, Last::NONE)];
-    let mut output = |(state, margins, reaches): &(State, [i64; 2], [Bits; 2])| {
+    let mut output = |(state, margins, reaches): &(State, [i64; 2], Reaches)| {
         let me = state.to_act();
         if fresh {
             lasts[me] = (Cells::NONE, Last::NONE);
@@ -99,15 +101,16 @@ fn outputs<const H: usize, const V: usize, const D: usize>(
             *last = Last::NONE;
         }
         // The rows of this network, made for each change.
+        let fixed = cells::fixed(state);
         let mut rows = Vec::new();
         for (cell, kinds, places) in &mut changes {
             let cell = if me == 1 { CELLS - 1 - *cell } else { *cell };
             for (kind, place) in kinds.iter().zip(places) {
                 *place = rows.len() as u16;
-                rows.push(net.row(cell, *kind));
+                rows.push(net.row(cell, *kind, fixed[cell]));
             }
         }
-        let numbers = globals(state, *margins, *reaches);
+        let numbers = globals(state, *margins, reaches[0]);
         let at = ((state.game_turn() as f32 - 4.0) / 2.0).clamp(0.0, 6.999);
         let from = *last;
         net.output((&from, last), (&rows, &changes), &numbers, at)
@@ -238,8 +241,7 @@ fn a_guess_is_trusted_by_what_changed() {
 #[test]
 fn the_planes_of_a_position() {
     let state = board();
-    let reach = [Bits::EMPTY; 2];
-    let planes = planes(&state, reach);
+    let planes = planes(&state, [[Bits::EMPTY; 2]; 2]);
     let count = |i: usize| planes[i].iter().count();
     // Free, ours active, ours inactive, theirs active, theirs inactive.
     assert_eq!([count(1), count(2), count(3), count(4)], [17, 0, 17, 3]);
@@ -297,7 +299,7 @@ fn the_mark_of_a_key_tells_every_bit_and_word_apart() {
 #[cfg(feature = "analysis")]
 #[test]
 fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms() {
-    use crate::eval::whole::{cut_threat, eval_with, kill_threat, killable_relief, over, stuck};
+    use crate::eval::whole::{cut_threat, eval_from, kill_threat, killable_relief, over, stuck};
     use crate::eval::{threat_points, PRESS_LATE, WEIGHTS};
     // E222: the terms that earned nothing beside the networks. The weighted
     // ones: the towers, the standing threat, the debt, the shape, the idle
@@ -314,7 +316,7 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms()
     let mut pressed = 0;
     for state in games() {
         let me = state.to_act();
-        let (margins, reaches) = margins_and_reaches(&state);
+        let (margins, [reaches, _]) = margins_and_reaches(&state);
         if state.outcome().is_some()
             || takes_hq_now(&state, margins[0])
             || known::threatens_hq(&state, margins[1])
@@ -337,15 +339,22 @@ fn the_hand_made_share_is_the_evaluation_without_its_threats_and_dropped_terms()
             + threats(threat_points(ours, theirs) + relief)
             - threats(threat_points(ours, theirs));
         let share = eval_beside(&state, me, margins, reaches);
+        // From the margins and the reaches that the bot reads.
+        let whole = |weights| {
+            eval_from(&state, me, weights, |_, side, _| {
+                let at = usize::from(side != me);
+                (margins[at], reaches[at])
+            })
+        };
         // E228: after game turn 8, a part of the pressure term only.
-        let pressure = eval_with(&state, me, &kept) - eval_with(&state, me, &without_pressure);
+        let pressure = whole(&kept) - whole(&without_pressure);
         let late = state.game_turn() > 8;
         let left = pressure * if late { PRESS_LATE } else { 100 } / 100;
-        let rest = eval_with(&state, me, &without_pressure) - dropped;
+        let rest = whole(&without_pressure) - dropped;
         assert_eq!(share, rest + left);
         compared += 1;
         pressed += usize::from(late && left != pressure);
-        differ += usize::from(share != eval_with(&state, me, &WEIGHTS));
+        differ += usize::from(share != whole(&WEIGHTS));
     }
     assert!(
         differ > 20,
@@ -369,7 +378,7 @@ fn the_training_reads_what_the_network_reads() {
     for state in games() {
         let known = known::known(&state);
         let record = Record::new(&state, &known, 0, 0);
-        let mut expected = planes(&state, known.reaches);
+        let mut expected = planes(&state, [known.reaches, known.cheap]);
         if state.to_act() == 1 {
             blue += 1;
             expected = expected.map(turned);
@@ -461,7 +470,10 @@ fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (
     let random = Weights::random(units, seed, kind);
     let rounded = pack::write(&random, 0.0025, H, &records, &mut writer).unwrap();
     let net: Net<H, V, DENSE> = Net::new(&mut Reader::new(&writer.finish()));
-    let told_of = |(state, known): (&State, &Known)| (state.clone(), known.margins, known.reaches);
+    let told_of = |(state, known): (&State, &Known)| {
+        let reaches = [known.reaches, known.cheap];
+        (state.clone(), known.margins, reaches)
+    };
     let seen: Vec<_> = states.iter().zip(&known).map(told_of).collect();
     let outputs = outputs(&net, &seen, false);
     let (mut told, mut off, mut spread) = (0, 0.0, 0.0);
@@ -482,15 +494,16 @@ fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (
 #[cfg(feature = "analysis")]
 #[test]
 fn a_packed_network_gives_the_training_s_output() {
-    // The first layer's weights are rounded once more here.
+    // The first layer's weights are rounded once more here, bitboard by bitboard: a cell
+    // holds more of them since E229.
     for (spread, off) in [
         off_once_packed::<64, 1>(128, 3),
         off_once_packed::<64, 2>(128, 3),
     ] {
-        assert!(off < 0.0001 * spread, "{off} {spread}");
+        assert!(off < 0.0005 * spread, "{off} {spread}");
     }
-    // So are those of networks that lose units on the way: by less than a tenth
-    // of a point, however small a random network's output is.
+    // So are those of networks that lose units on the way: by less than 0.15 points,
+    // however small a random network's output is.
     for seed in 3..6 {
         for (_, off) in [
             off_once_packed::<HIDDEN, 1>(256, seed),
@@ -498,7 +511,21 @@ fn a_packed_network_gives_the_training_s_output() {
             off_once_packed::<HIDDEN, 2>(256, seed),
             off_once_packed::<WIDE, 2>(256, seed),
         ] {
-            assert!(off.sqrt() * POINTS < 0.1, "seed {seed}: {off}");
+            assert!(off.sqrt() * POINTS < 0.15, "seed {seed}: {off}");
         }
     }
+}
+
+#[test]
+fn the_rows_are_forgotten_before_16_bits_can_name_no_more() {
+    let state = board();
+    let mut rows = Rows::new();
+    assert!(rows.on(&state));
+    assert!(!rows.on(&state));
+    let (wide, small) = (rows.wide[0], rows.small[0]);
+    rows.wide.resize(65_001, wide);
+    rows.small.resize(65_001, small);
+    assert!(rows.on(&state));
+    assert_eq!((rows.wide.len(), rows.small.len()), (1, 1));
+    assert!(!rows.on(&state));
 }

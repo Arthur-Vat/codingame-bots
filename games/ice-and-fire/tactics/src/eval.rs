@@ -5,7 +5,7 @@
 
 use ice_and_fire_engine::{Bits, Outcome, State, CELLS, HQ, SIZE};
 
-use crate::chain::{cost_to, cost_to_moving_within, cost_to_within, reach_and_cost, UNREACHABLE};
+use crate::chain::{cost_to, cost_to_moving_within, cost_to_within, reaches_and_cost, UNREACHABLE};
 
 /// Score of a won or lost game.
 pub const WIN: i64 = 1_000_000;
@@ -73,16 +73,22 @@ pub fn margin_moving(state: &State, seat: usize, movers: Bits) -> i64 {
 /// ([`crate::chain::reach_within_moving`] with that budget and `movers`),
 /// from one search (E124).
 pub fn margin_and_reach(state: &State, seat: usize, movers: Bits) -> (i64, Bits) {
-    let budget = state.gold(seat) + state.income(seat);
-    let (reach, cost) = reach_and_cost(
-        state,
-        seat,
-        movers,
-        budget,
-        HQ[1 - seat],
-        budget + MAX_PRESSURE,
-    );
-    (from_cost(state, seat, cost), reach)
+    let gold = state.gold(seat) + state.income(seat);
+    let (margin, reach, _) = margin_and_reaches(state, seat, movers, (gold, 0));
+    (margin, reach)
+}
+
+/// [`margin_and_reach`], the cells being those that `seat` can take for the first
+/// of `budgets`, then those for the second, at most as much (E229).
+pub fn margin_and_reaches(
+    state: &State,
+    seat: usize,
+    movers: Bits,
+    budgets: (i64, i64),
+) -> (i64, Bits, Bits) {
+    let limit = state.gold(seat) + state.income(seat) + MAX_PRESSURE;
+    let (reach, near, cost) = reaches_and_cost(state, seat, movers, budgets, HQ[1 - seat], limit);
+    (from_cost(state, seat, cost), reach, near)
 }
 
 /// The margin of `seat` whose chain to the enemy HQ costs `cost`.

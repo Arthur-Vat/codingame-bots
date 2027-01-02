@@ -300,6 +300,16 @@ fn the_cuts_of_late_positions_apply() {
     }
 }
 
+/// Where a chain may go on after the training on `cell`, which made `next` of
+/// `before`: next to it, and next to the land cut off that it brought back.
+fn goes_on(before: &State, next: &State, cell: usize) -> Bits {
+    let me = before.to_act();
+    let back = next
+        .active(me)
+        .and_not(before.active(me) | Bits::cell(cell));
+    Bits::around(cell) | back.neighbours()
+}
+
 /// The cuts the plain way, for [`cuts`] to be compared with: every chain,
 /// depth first, then one cut a set of cells (the cheapest, at the place of
 /// the first), sorted by score and cost.
@@ -310,17 +320,14 @@ fn plain_cuts(state: &State, max_len: usize, budget: i64, limit: usize) -> Vec<C
         budget: i64,
         path: &mut Vec<Command>,
         cells: &mut Vec<usize>,
-        cost: i64,
+        (cost, next_to): (i64, Bits),
         found: &mut Vec<(Vec<usize>, Cut)>,
     ) {
         let me = root.to_act();
         let opp = 1 - me;
         let now = apply_all(root, path);
         let zone = root.owned(opp) | root.owned(opp).neighbours();
-        let options = match cells.last() {
-            None => now.near_active(me),
-            Some(&cell) => Bits::around(cell),
-        } & zone;
+        let options = next_to & zone;
         for cell in options.and_not(now.owned(me)).iter() {
             let max = now.league().max_level();
             let Some(level) = (1..=max).find(|&level| now.enterable(me, level).test(cell)) else {
@@ -348,7 +355,8 @@ fn plain_cuts(state: &State, max_len: usize, budget: i64, limit: usize) -> Vec<C
                 }
             }
             if path.len() < max_len && next.outcome().is_none() {
-                extend(root, max_len, budget, path, cells, cost + price, found);
+                let on = (cost + price, goes_on(&now, &next, cell));
+                extend(root, max_len, budget, path, cells, on, found);
             }
             path.pop();
             cells.pop();
@@ -362,7 +370,7 @@ fn plain_cuts(state: &State, max_len: usize, budget: i64, limit: usize) -> Vec<C
             budget,
             &mut Vec::new(),
             &mut Vec::new(),
-            0,
+            (0, state.near_active(state.to_act())),
             &mut found,
         );
     }
@@ -478,15 +486,11 @@ fn with_cell(mut key: Key, cell: usize) -> Key {
 }
 
 impl Plain {
-    /// Extends the chain `self.path` (its last cell is `last`, the cells of
-    /// `taken` in all, `cost` gold) on `scratch`. False when the node limit
-    /// ends the search.
-    fn descend(&mut self, scratch: &State, last: Option<usize>, taken: Key, cost: i64) -> bool {
+    /// Extends the chain `self.path` (the cells of `taken` in all, `cost` gold) on
+    /// `scratch` by a cell of `next_to`. False when the node limit ends the search.
+    fn descend(&mut self, scratch: &State, next_to: Bits, taken: Key, cost: i64) -> bool {
         let me = self.me;
-        let options = match last {
-            None => scratch.near_active(me),
-            Some(cell) => Bits::around(cell),
-        } & self.zone;
+        let options = next_to & self.zone;
         let options = options.and_not(scratch.owned(me));
         let enter = scratch.trainable_by_level(me);
         for cell in options.iter() {
@@ -515,7 +519,8 @@ impl Plain {
             let set = with_cell(taken, cell);
             self.record(&next, set, cost + price);
             let deeper = self.path.len() < self.max_len && next.outcome().is_none();
-            let go_on = !deeper || self.descend(&next, Some(cell), set, cost + price);
+            let go_on =
+                !deeper || self.descend(&next, goes_on(scratch, &next, cell), set, cost + price);
             self.path.pop();
             if !go_on {
                 return false;
@@ -585,7 +590,7 @@ fn plain(state: &State, max_len: usize, budget: i64) -> (Vec<Cut>, usize) {
         chains: Vec::new(),
         index: HashMap::default(),
     };
-    run.descend(state, None, [0; 3], 0);
+    run.descend(state, state.near_active(me), [0; 3], 0);
     let mut found = run.found;
     found.sort_by(|a, b| b.score.cmp(&a.score).then(a.cost.cmp(&b.cost)));
     let cut = |cut: PlainFound| Cut {

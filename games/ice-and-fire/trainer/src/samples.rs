@@ -15,6 +15,8 @@ pub fn records(count: usize, seed: u64) -> Vec<Record> {
             League::Bronze,
         )
     };
+    // What half of the gold takes has draws of its own.
+    let mut other = Rng::new(!seed);
     let (mut state, mut commands) = (new(), Vec::new());
     (0..count)
         .map(|i| {
@@ -23,14 +25,19 @@ pub fn records(count: usize, seed: u64) -> Vec<Record> {
             if state.outcome().is_some() || rng.below(40) == 0 {
                 state = new();
             }
-            let mut some = || {
+            let some = |rng: &mut Rng| {
                 let cell = Bits::cell(rng.below(CELLS as u64) as usize);
                 cell | cell.neighbours() | cell.neighbours().neighbours()
             };
-            let reaches = [some() | some(), some() | some()];
+            let reaches = [
+                some(&mut rng) | some(&mut rng),
+                some(&mut rng) | some(&mut rng),
+            ];
+            let cheap = reaches.map(|reach| reach & some(&mut other));
             let mut number = |from: i64, count: u64| from + rng.below(count) as i64;
             let known = Known {
                 reaches,
+                cheap,
                 margins: [number(-250, 400), number(-250, 400)],
                 cuts: [number(0, 100), number(0, 100)],
                 wins: number(0, 20) == 0,

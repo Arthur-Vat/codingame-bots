@@ -35,7 +35,7 @@ fn a_board_turned_twice_is_the_same() {
 /// each side's counterpart on the turned map.
 #[test]
 fn an_exchanged_position_is_the_other_side_s_view() {
-    use crate::inputs::{numbers, planes};
+    use crate::inputs::{numbers, planes, PLANES};
     // The bitboards of x and of y that are each other's counterpart.
     let pairs = [
         (1, 3),
@@ -62,9 +62,13 @@ fn an_exchanged_position_is_the_other_side_s_view() {
         (45, 46),
         (47, 48),
         (49, 50),
+        (75, 76),
+        (78, 79),
+        (81, 82),
     ];
-    let mut to: [usize; 51] = std::array::from_fn(|i| i);
-    for (a, b) in pairs {
+    let more = (51..75).step_by(2).map(|i| (i, i + 1));
+    let mut to: [usize; PLANES] = std::array::from_fn(|i| i);
+    for (a, b) in pairs.into_iter().chain(more) {
         (to[a], to[b]) = (b, a);
     }
     let turned = |board: Board| {
@@ -79,7 +83,7 @@ fn an_exchanged_position_is_the_other_side_s_view() {
         let exchanged = record.exchanged();
         assert_eq!(exchanged.exchanged(), record);
         let (ours, theirs) = (planes(&record), planes(&exchanged));
-        for plane in 0..51 {
+        for plane in 0..PLANES {
             assert_eq!(theirs[plane], turned(ours[to[plane]]), "{plane}");
         }
         let (n, m) = (numbers(&record), numbers(&exchanged));

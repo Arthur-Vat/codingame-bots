@@ -11,7 +11,12 @@ fn the_sums_stay_far_from_the_ends_of_16_bits() {
         let (margins, reaches) = margins_and_reaches(&state);
         let (cells, seen) = &mut seen[state.to_act()];
         let (changes, _) = changes(cells, &state, reaches);
-        near.output(seen, &state, &changes, &globals(&state, margins, reaches));
+        near.output(
+            seen,
+            &state,
+            &changes,
+            &globals(&state, margins, reaches[0]),
+        );
         let rows = seen.units.iter().chain(&seen.sums);
         largest = largest.max(
             rows.flat_map(|row| row.0)

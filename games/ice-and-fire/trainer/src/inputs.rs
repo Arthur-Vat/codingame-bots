@@ -6,7 +6,7 @@ use crate::record::{flag, Record};
 use crate::Board;
 
 /// The bitboards read.
-pub const PLANES: usize = 51;
+pub const PLANES: usize = 83;
 /// The numbers read besides them.
 pub const GLOBALS: usize = 11;
 
@@ -62,7 +62,7 @@ fn counts(set: Board) -> [Board; 4] {
 /// The bitboards, x being the side to act and y the other.
 #[rustfmt::skip]
 pub fn planes(record: &Record) -> [Board; PLANES] {
-    let [valid, spots, ox, oy, active, b0, b1, b2, rx, ry] = record.boards();
+    let [valid, spots, ox, oy, active, b0, b1, b2, rx, ry, qx, qy] = record.boards();
     let (ax, ay) = (and(ox, active), and(oy, active));
     let units = less(or(b0, b1), b2);
     let (l1, l2, l3) = (less(units, b1), less(units, b0), and(units, and(b0, b1)));
@@ -71,6 +71,11 @@ pub fn planes(record: &Record) -> [Board; PLANES] {
     let [x1, x2, x3] = [l1, l2, l3].map(|level| and(level, ax));
     let [y1, y2, y3] = [l1, l2, l3].map(|level| and(level, ay));
     let (sx, sy) = (or(x2, x3), or(y2, y3));
+    let nears = |set: Board| counts(set)[0];
+    // The cells with at most 2 neighbours on this map, and with 3.
+    let sides = counts(valid);
+    let (narrow, edge) = (less(valid, sides[2]), less(sides[2], sides[3]));
+    let edge = and(valid, edge);
     let (tx, ty, mx, my) = (and(towers, ax), and(towers, ay), and(mines, ox), and(mines, oy));
     let (gx, gy) = (and(ax, or(tx, counts(tx)[0])), and(ay, or(ty, counts(ty)[0])));
     // Neighbours owned by each side, active ones, units; cells next to one
@@ -98,6 +103,22 @@ pub fn planes(record: &Record) -> [Board; PLANES] {
         less(ay, jy[1]), less(and(ay, jy[1]), jy[2]), and(ay, jy[3]),
         // The units with nothing to take next to them, and side by side.
         less(x1, wx), less(y1, wy), and(x1, ux), and(y1, uy), less(sx, wx), less(sy, wy),
+        // What is cheap to take (E229).
+        and(qy, ax), and(qx, ay), and(qx, free), and(qy, free),
+        and(qy, and(units, ax)), and(qx, and(units, ay)), and(qy, tx), and(qx, ty),
+        // What stands next to what (E229), for x then y. Of an active cell, the
+        // strongest enemy unit beside it: of level 1, 2, then 3.
+        and(ax, less(nears(y1), or(nears(y2), nears(y3)))), and(ay, less(nears(x1), or(nears(x2), nears(x3)))),
+        and(ax, less(nears(y2), nears(y3))), and(ay, less(nears(x2), nears(x3))),
+        and(ax, nears(y3)), and(ay, nears(x3)),
+        // A unit beside one that can take it, and a tower beside one of level 3.
+        and(x1, nears(sy)), and(y1, nears(sx)), and(x2, nears(y3)), and(y2, nears(x3)),
+        and(tx, nears(y3)), and(ty, nears(x3)),
+        // Beside a strong unit of its own side, then free cells beside one of x's, of y's.
+        and(ax, nears(sx)), and(ay, nears(sy)), and(free, nears(sx)), and(free, nears(sy)),
+        // The map's shape under each side's land, the free cells and the units (E229).
+        and(narrow, ax), and(narrow, ay), and(narrow, free), and(edge, ax), and(edge, ay), and(edge, free),
+        and(narrow, and(units, ax)), and(narrow, and(units, ay)),
     ]
 }
 

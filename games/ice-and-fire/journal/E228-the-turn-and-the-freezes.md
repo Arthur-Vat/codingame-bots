@@ -13,7 +13,7 @@ pairs: 160
 full_time: +114.7 [+75.1, +157.5]
 screening: "+86.0 [+80.7, +91.4] over 8,000 pairs, the judgement (ADR 0073, run 53096132136)"
 decision: promoted
-cg_rank: not reported
+cg_rank: "Legend, 1st of 114 (1st of 965 overall), score 43.22, ranking ended 2027-01-01: submitted through the API on the owner's approval (submission 42168724, SHA-256 72d2cab9ab09f90f475e01295e1a1b81652b445f82ba7a8efb702d59bfd1b864); 138 of its 160 ranking games won"
 ---
 
 ## In short
@@ -29,6 +29,7 @@ cg_rank: not reported
 - **In the arena, level with v056:** +2.0 [-2.7, +6.7] over 8,000 pairs at 57 ms (run 53009435463). It answered late in 76 of 16,000 games, v056 in 20.
 - **Networks that also learn threatened positions,** from the new bot's games: +78 ± 5 over v056 in two runs of 4,000 pairs, for +69.0 [+62.0, +76.1] with v056's (runs 53051431663 and 53058641148).
 - **56 ms for 57** since then: worth the same in the model, and further from the cut.
+- **On CodinGame, 2027-01-01:** 20 test games before the submission, none lost to time; then submission 42168724, 138 of its 160 ranking games won, 1st of 114.
 - **A third round of networks gains nothing in games,** though its loss is lower: -0.9 ± 2.4 Elo in 159,410 games. The bot keeps the second's.
 - **Settings found by studies of 130,000 to 160,000 games:** the formula's terms half way to their best values (+5.2 ± 3.2), its pressure term at 60% after turn 8 (+3.3 ± 2.4), 12 cuts at the start of a reply (+3.3 ± 3.0), more of the opponent's time in the short games (+3.2 ± 1.7). Each is small, and the best of many: their sum is likely less.
 
