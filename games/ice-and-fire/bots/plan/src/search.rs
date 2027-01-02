@@ -142,6 +142,7 @@ pub(crate) const MEND_EVERY: usize = 2;
 /// as after a climb that learns nothing; the plan played still has its
 /// replies searched (E027), the choice of the short games included.
 /// 30 points before E225.
+#[allow(dead_code)]
 pub(crate) const SKIP_WEAK: i64 = 15;
 /// E198: the cut finder's length and limit for the macro cuts of our own
 /// search's root, whose actions are generated once a turn: v045 uses
@@ -2422,7 +2423,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
                 let bound = top.saturating_sub(if play {
                     crate::knob!("weak")
                 } else {
-                    SKIP_WEAK
+                    crate::knob!("inner")
                 });
                 !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
             });

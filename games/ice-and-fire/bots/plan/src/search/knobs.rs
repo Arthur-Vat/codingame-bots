@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 54] = [
+pub const ALL: [(&str, &[i64]); 55] = [
     // The time of a turn, %.
     ("time", &[100]),
     // The settings of studies 4492 to 4495 that are not asked again.
@@ -108,6 +108,8 @@ pub const ALL: [(&str, &[i64]); 54] = [
     ("resume", &[0, 1]),
     // No second climb of the opponent against a plan already out of the running.
     ("refute", &[0, 1]),
+    // In the short games' searches, how far behind a plan is left without its own replies.
+    ("inner", &[15, 5, 0]),
     // The plans that the short games compare.
     ("played", &[5, 7]),
     // The most tries of each of the opponent's climbs against a plan.
