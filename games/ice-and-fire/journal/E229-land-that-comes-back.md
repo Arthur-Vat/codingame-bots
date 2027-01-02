@@ -751,16 +751,16 @@ Time is worth some 75 Elo a doubling upwards and 110 downwards, so a tenth more 
 
 **Where the tries go** (speed bank, 1,000 tries a turn): a climb ends with a check that tries again every action that did not gain last time. These checks take 52% of our climbs' tries and 49% of the opponent's. They find something in 32% and 39% of the cases, and then all starts over.
 
-**Sparing these checks gains nothing** (study 4511, run 53254215242, 30,063 games, half of them against the older search, branch `claude/ice-and-fire-e229-shared-gains`), over `towers`:
+**Sparing these checks gains nothing** (studies 4511 and 4512, runs 53254215242 and 53256090091, 61,096 games, half of them against the older search, branch `claude/ice-and-fire-e229-shared-gains`), over `towers`:
 
 | Setting | Climbs a millisecond | Result |
 |---|---|---|
-| One last check a climb, which takes each gain as it comes: in both sides' climbs, ours, the opponent's | +4%, -2%, +4% | **-12.9**, -5.7, -5.3 (± 9.1) |
-| The climb goes on after it | | +0.1 ± 6.5 |
-| The opponent's gains kept from one plan's replies to the next, which spares two thirds of its first step | +7% | -2.8 ± 6.4 |
-| The same between the short games' searches | | +1.7 ± 6.4 |
-| Last checks that leave out what lost 40, 20 points: ours | +1%, +3% | -5.7, -4.5 (± 7.9) |
-| What lost 20, 10 points, not 40: the opponent's | +2%, +4% | +2.5, -7.4 (± 7.9) |
+| One last check a climb, which takes each gain as it comes: in both sides' climbs, ours, the opponent's | +4%, -2%, +4% | **-7.2, -6.7**, -5.1 (± 6.4) |
+| The climb goes on after it | | +0.1 ± 4.5 |
+| The opponent's gains kept from one plan's replies to the next, which spares two thirds of its first step | +7% | -4.3 ± 4.5 |
+| The same between the short games' searches | | +1.2 ± 4.5 |
+| Last checks that leave out what lost 40, 20 points: ours | +1%, +3% | -3.9, -3.3 (± 5.5) |
+| What lost 20, 10 points, not 40: the opponent's | +2%, +4% | -1.2, -5.0 (± 5.5) |
 
 More climbs in the same time do not make up for climbs that end a little worse.
 
