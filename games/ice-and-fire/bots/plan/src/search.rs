@@ -1812,13 +1812,17 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             Some(search.beam(state, Vec::new(), None, &memory))
         } else if !attack
             && thought.climbs >= MEND_EVERY
-            && thought.climbs % MEND_EVERY == MEND_EVERY - 1
+            && (thought.climbs % MEND_EVERY == MEND_EVERY - 1
+                || play && exhausted && forced.is_empty())
         {
             search.mended(state, &plans, &memory, &mut place)
         } else {
             None
         };
         let mending = mend.is_some();
+        // The turn's own climbs disregard the replies: they propose plans, and the mends
+        // and the last choice, which count them, correct them (E229).
+        let seen: &[Reply] = if play { &[] } else { &memory };
         let plan = if attack {
             None
         } else if mending {
@@ -1826,11 +1830,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         } else if plans.is_empty() && !start.commands.is_empty() {
             let (after, kept) = without(state, &start.commands, usize::MAX);
             start.commands.clear();
-            Some(search.onward(&after, kept, &memory, &[]))
+            Some(search.onward(&after, kept, seen, &[]))
         } else if !exhausted {
-            Some(search.climb(state, &memory, &banned, true))
+            Some(search.climb(state, seen, &banned, true))
         } else if let Some(action) = forced.pop() {
-            let Some(plan) = search.forced(state, &action, &memory) else {
+            let Some(plan) = search.forced(state, &action, seen) else {
                 continue;
             };
             Some(plan)
@@ -1845,9 +1849,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             let steps = if attack { ATTACK.1 } else { usize::MAX };
             let worse = play && !attack && search.probed(&mut plans, &mut memory, limit);
             if worse || search.deepen(&mut plans, &mut memory, steps) {
-                // The climbs start over against the reply found.
-                exhausted = false;
-                banned.clear();
+                // The climbs start over against the reply found, if they see it.
+                if !play {
+                    exhausted = false;
+                    banned.clear();
+                }
                 incumbent = search.best(&plans, &memory).map(|(top, _)| top);
             } else if !attack {
                 break;
@@ -1884,7 +1890,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         // first action left improves it: the next climbs are forced to start
         // with each of the others, the best gain so far first (E029).
         // A mended plan says nothing of the first actions.
-        if !more && !exhausted && !mending {
+        if (play || !more) && !exhausted && !mending {
             match first {
                 Some(first) => banned.push(first),
                 None => {
