@@ -1,22 +1,33 @@
 ---
 id: E229
 date: 2027-01-01
-pull_request: none
+pull_request: "#562"
 parent: ice-and-fire-v057
 hypothesis: "Land cut off that a training touches again comes back for free, which v057's chains, cuts and networks' inputs do not know; a bot that knows it wins HQs and makes cuts that v057 misses, and networks that see what each side can really take judge better."
-short: "Land cut off that comes back at no cost, in the chains, the cuts and what the networks see, over `ice-and-fire-v057`"
-change: "In progress."
-release: none
+short: "Climbs that disregard the opponent's replies and mends that count them, networks that see what half the gold can take, what stands beside what and the map's shape, and land cut off that comes back at no cost, over `ice-and-fire-v057`"
+change: "The climbs that make plans no longer look at the opponent's replies; the mends of the best plan, the attacks on it and the last choice do, and a plan's value before any reply counts for 40% of a mend's score and 33% of a finished plan's. A try too weak before any reply is not tried against them. New networks see 83 bitboards of facts, not 51. Land cut off costs nothing once joined again, in the chains and the cuts. The networks alone name one of the plans that the short games compare. The correction counts 1.25 times as much. The beam, the tie break, the credit for removed units and the order of the tries after turn 6 are gone."
+release: ice-and-fire-v058
 sprt: not run
 elo: none
 pairs: none
 full_time: none
-screening: "in progress"
+screening: "+86.9 [+81.6, +92.3] over 8,000 pairs, the judgement (ADR 0073, run 53278983276)"
 decision: pending
 cg_rank: none
 ---
 
 The goal, the owner, 2027-01-01: "could you do a deep review of the latest release to identify potential bugs? Also check if there are still area for improvement regarding the specific hardware on codingame. And keep iterating on other topics and stacking improvements. The goal is +80 elo again", over `ice-and-fire-v057` at the judgement (8,000 pairs, [ADR 0073](../../../docs/adr/0073-campaigns-judged-by-a-fixed-size-run.md)).
+
+## In short
+
+- **The judgement: +86.9 [+81.6, +92.3] over v057,** in 8,000 pairs (run 53278983276), for a goal of +80. It answered late in 63 of 16,000 games, v057 in 53.
+- **The bot: b0757c091** (`tuned`), 97,580 characters.
+- **Climbs that disregard the replies, the largest gain.** A climb against the worst reply known defended an unfinished plan from replies that the rest of the plan would answer. Now climbs propose plans and mends correct them: +47.7 to +63.0 over v057, then +79.8 once tries too weak before any reply are dropped first (4,000 pairs each, ± 7.5).
+- **Networks that see more:** what half the gold can take, what stands beside what, the map's shape. With the corrected land rule, +37.1 ± 5.2 over v057 (8,000 pairs). Their own share is not measured apart.
+- **One real bug, found by the owner's request for a review:** land cut off comes back for free once joined again. In the chains and the cuts alone its repair gives +7.2 [+0.3, +14.1].
+- **Less code:** the beam, the tie break, the credit for removed units and a second order of the tries brought nothing that the games could show; without the beam and the last two the bot is 1,709 characters shorter.
+- **Settings found by studies of 69,000 to 252,000 games,** half of them against the older search since study 4508, so that a setting cannot gain only against its own copy.
+- **Dropped after a fair try:** training through the rounding and finer sums (-14 ± 7), networks trained beside the hand-made formula (some -40), play by risk, joined plans and replies, cheaper last checks, pairs of actions (+2.3 ± 3.5, not established).
 
 ## The review of v057
 
@@ -822,15 +833,25 @@ With them, `a_short_game_takes_the_better_answer_found_in_another` fails on both
 
 The pairs of actions are positive in every reading and established in none, so `tuned` goes to the judgement without them. The mends' 50% gave +1.4 ± 2.2 in studies 4516 and 4517 and -1.0 ± 3.9 against the older search: left as it is.
 
+**Study 4520, stopped early** (run 53278256898, branch `claude/ice-and-fire-e229-exchange`, 26,156 games): the owner, 2027-01-02, "once the bot is submitted we can look for its ranking and stop working on it". After one command is taken out, two in its place: -4.3; the opponent's worst reply given two actions more: +4.1; the second best plan given them too: +5.7; no pairs at all: -2.9 (± 6.9 each). Nothing is settled.
+
 **Without the ready-made cuts among the opponent's replies** (two a plan), `the_replies_left_out_seldom_change_the_worst` fails: it wants a quarter of the known replies left out, and the score within 10 points in 97% of the cases. The cuts are the replies left out most easily: 32.8% left out with them, 23.2% without. Fewer points of margin leave out more but miss the limit of 97%; a second margin, beyond which even a reply near the action is left out, misses one or both at each of seven settings. The cuts stay.
 
-## Two tests that the new networks fail
+## Three tests that the new networks fail
 
-Neither is changed here; what to do with them is the owner's choice.
+**Changed on the owner's word** (2027-01-02: "Ok for these tests"), as proposed to him, in the release's pull request. What they showed, and how they read now:
+
+| Test | Now |
+|---|---|
+| `a_short_game_takes_the_better_answer_found_in_another` | 24 maps in place of one, the same conditions |
+| `units_that_say_the_same_are_kept_once` | the pairs that never change on the positions are counted, and they and the copy alone are left out; the same limit of 0.01 points. On 1,600 positions, not 200: on 200, a pair that changes on a few of them costs less to leave out than the copy does, by the little that the least squares add to every input |
+| `a_packed_network_gives_the_training_s_output` | looser: 0.0005 of the output's mean square for 0.0001, and 0.15 points for 0.1 |
+
+The second holds for the test's own network. Of three others tried, one still leaves out such a pair before the copy (0.005 points off); every one stays under the limit.
 
 - `a_short_game_takes_the_better_answer_found_in_another` wants an answer changed and a score lowered among the 4 positions of one map. Over 24 maps (96 positions), the bot with the new networks changes 54 answers and lowers 22 scores, the bot before 61 and 19, and every other check of the test holds on all of them. One map shows both on 12 of the 24 (13 before), so the test passes or fails by the map's luck.
 - `a_packed_network_gives_the_training_s_output` compares a random network once packed with the trainer's: 0.03 to 0.11 points apart over 6 networks of each of 4 shapes, for a limit that one of them exceeds. It was rounding: with the finer steps above, it passes.
 
-On the bot of 999978d60, whose sums take the finer steps, all 152 tests pass unchanged; the first one still depends on its map. The trainer has one of its own that fails since the 83 bitboards, `units_that_say_the_same_are_kept_once`: a random network of 32 pairs, cut to 22, must lose less than 0.01 points. The pruning is sound: where the pairs dropped say nothing new, nothing is lost (0.0000 on 6 networks with 1 or 2 dropped). But the test drops 10 of 32 and expects 9 of them to be silent, which 51 bitboards gave by luck and 83 do not. To change it is the owner's choice.
+On the bot of 999978d60, whose sums take the finer steps, all 152 tests pass unchanged; the first one still depends on its map. The trainer has one of its own that fails since the 83 bitboards, `units_that_say_the_same_are_kept_once`: a random network of 32 pairs, cut to 22, must lose less than 0.01 points. The pruning is sound: where the pairs dropped say nothing new, nothing is lost (0.0000 on 6 networks with 1 or 2 dropped). But the test drops 10 of 32 and expects 9 of them to be silent, which 51 bitboards gave by luck and 83 do not.
 
 On `bare` (the sums of before, which play better), `a_packed_network_gives_the_training_s_output` fails again: the part of the output lost to rounding is 0.00028 for a limit of 0.0001 (0.00006 on v057, whose cells hold fewer bitboards), and one network in 12 is 0.118 points off for a limit of 0.1. A cell's weights are rounded bitboard by bitboard, then added. Rounding them once added halves the error, to 0.00013, and no more; the plain way of writing it, half always upwards, doubles it instead, since the same small drift is added for each of the 144 cells. Left as it is: a twentieth of a point changes no decision, and the code is at its size limit.
