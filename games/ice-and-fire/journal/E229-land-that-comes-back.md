@@ -690,7 +690,7 @@ What makes a mend cheaper gains, and the forced climbs, which seemed a waste, ar
 | One climb in 5, in 14 attacks the best plan, not in 8 | -0.2, +2.4 (± 6.8) |
 | No beam at the third climb | +1.1 ± 5.5 |
 
-**As bots** (run 53243745681, 4,000 pairs each over v057): `deep`, whose short games' climbs disregard the replies too (aa90776bf, 99,332 characters), **+72.5 [+65.0, +80.1]**; `deepplain`, the same without the beam (e0f8a9e13, 98,426 characters), **+67.8 [+60.4, +75.3]**. Neither is above `fast`, where the study promised some 10. The code is not the cause: with the same tries, the bot and the study's code give the same answer on 192 to 195 of the speed bank's 200 positions. What is left is the opponent: in the studies both sides search in the new way, and the inner searches, which play the opponent's turn, foresee it better than v057's. The like was seen in E209. The next study therefore gives one side, in half of the games, the older search (`rival`: the answers of `bare` on 195 to 198 positions of 200).
+**As bots** (run 53243745681, 4,000 pairs each over v057): `deep`, whose short games' climbs disregard the replies too (aa90776bf, 99,332 characters), **+72.5 [+65.0, +80.1]**; `deepplain`, the same without the beam (e0f8a9e13, 98,426 characters), **+67.8 [+60.4, +75.3]**. Neither is above `fast`, where the study promised some 10. Two causes were looked for. *The opponent:* in the studies both sides search in the new way, and the inner searches, which play the opponent's turn, could foresee it better than v057's (the like was seen in E209). Study 4508 below says no: the inner searches gain against the older search as well. *The code:* `deep` no longer offers its climbs the towers on the cells where known replies enter, which the study's inner climbs had: the comparison with the study's code had been made with them off on both sides.
 
 **More varied climbs** (study 4505, run 53243321196, 61,365 games, branch `claude/ice-and-fire-e229-rounds`):
 
@@ -704,6 +704,29 @@ What makes a mend cheaper gains, and the forced climbs, which seemed a waste, ar
 | The short games' searches: climbs without the replies and mends by them alone | +14.0 ± 3.9 (against itself: see above) |
 | One climb of the opponent against a plan, not two | **-53.4 ± 3.9** |
 | No beam at the third climb | -0.5 ± 3.9 |
+
+**Against itself and against the older search** (studies 4508 and 4509, runs 53246867090 and 53247923953, 84,099 games, those played here included, branch `claude/ice-and-fire-e229-rivals`). From here on, one side plays the older search in half of the games (`rival`: the answers of `bare` on 195 to 198 positions of 200; -36 ± 9 against `fast`). Over `fast`, in all the games, then in those against the older search:
+
+| Setting | All | Against the older search |
+|---|---|---|
+| The short games' searches: climbs without the replies and mends by them alone | **+7.9 ± 4.7** | +12.2 ± 8.2 |
+| The same for our own turn alone | +1.0 ± 4.7 | +3.7 ± 8.1 |
+| Towers offered to the turn's climbs where known replies enter | +1.9 ± 3.8 | +4.3 ± 6.6 |
+| Each gain weighed at random, by up to 30, 60% | -0.8, -2.4 (± 4.7) | -2.1, -2.4 (± 8.2) |
+| Such climbs once no first action is left | +1.8 ± 3.9 | -0.2 ± 6.6 |
+| Climbs near the best plan without the replies: one command out, from a middle step | +2.2, +0.4 (± 4.7) | +4.3, -0.6 (± 8.2) |
+| The mends take out first the command missed least, most | +0.6, -6.9 (± 4.7) | -0.5, -12.3 (± 8.1) |
+| The mends of a new best plan go on from the same place | +0.1 ± 3.9 | -2.8 ± 6.6 |
+| No second climb of the opponent against a plan out of the running | -0.0 ± 3.8 | -1.5 ± 6.6 |
+| Replies left unsearched 5 points behind, not 15 | **-8.7 ± 3.9** | -7.9 ± 6.6 |
+| The same in the short games, 5, 0 points | +3.4, -2.9 (± 4.7) | +4.6, -7.6 (± 8.1) |
+| A second round of climbs with the formula 2.5 times | -4.6 ± 3.8 | -13.3 ± 6.6 |
+| 50% in the mends; 40% of the turn for the short games | +0.3, -3.5 (± 3.8) | +4.4, -6.1 (± 6.6) |
+| Seven plans in the short games | -0.9 ± 3.9 | -3.1 ± 6.6 |
+| The opponent's time there, 1, 1.8 times ours | -3.4, +2.3 (± 4.7) | -8.8, +2.5 (± 8.2) |
+| The first search of a round 1.1 times the others; plans left 3, 12% behind; climbs to 45, 75% | +2.4; +0.2, +2.3; -2.0, -3.1 | -1.1; -2.0, +7.4; -4.5, -4.0 |
+
+Only the inner searches gain. The other ways to vary or direct the climbs and the mends change nothing: the search is at its best on them.
 
 ## Two tests that the new networks fail
 
