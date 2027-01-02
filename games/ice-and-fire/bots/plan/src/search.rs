@@ -434,14 +434,14 @@ fn key(commands: &[Command]) -> u64 {
 }
 
 /// The state after our plan `end` and the start of the opponent's turn:
-/// what every [`after_reply`] to `end` starts from.
+/// what every reply to `end` starts from ([`then_reply`]).
 fn after_turn(end: &State) -> State {
     let mut next = end.clone();
     next.end_turn();
     next
 }
 
-/// [`after_reply`]`(end, reply)` for `turn` = [`after_turn`]`(end)`.
+/// The state once `reply` answered a plan, from its `turn` ([`after_turn`]).
 fn then_reply(turn: &State, reply: &[Command]) -> State {
     let mut next = turn.clone();
     next.apply_and_end_turn(reply);
