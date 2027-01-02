@@ -862,7 +862,21 @@ impl Search {
         };
         let mut path = Vec::new();
         self.dropped = false;
+        // Scratch (study 4500): the more gold is left, the less the replies count.
+        let share = self.blend.0;
+        let fade = if cached && !self.opponent && share > 0 && share < 100 {
+            crate::knob!("fade")
+        } else {
+            0
+        };
+        let purse = root.gold(self.me).max(1);
         while cur.outcome().is_none() && !self.spent() {
+            if fade > 0 {
+                let more = (100 - share) * fade * cur.gold(self.me) / (100 * purse);
+                self.blend.0 = (share + more).clamp(0, 100);
+                cur_score = self.score(&cur, memory, i64::MIN, None);
+                known = self.values.borrow().clone();
+            }
             if commands.is_empty() && cached {
                 match &self.root_actions {
                     Some(root_actions) => actions.clone_from(root_actions),
@@ -946,6 +960,7 @@ impl Search {
                 }
             }
         }
+        self.blend.0 = share;
         if race > 0 && !self.dropped && path.last() > self.path.last() {
             self.path = path;
         }
@@ -2119,6 +2134,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut forks = (0, 0);
     // Scratch: the plans rebuilt, and the reply they were rebuilt against.
     let mut rebuilt: Vec<(usize, u64)> = Vec::new();
+    // Scratch (study 4500): climbs that disregard the replies find the same plan again
+    // whatever replies are found, so that their first actions stay banned.
+    let blind = play && blend == 100 && crate::knob!("again") == 0;
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         if crate::knob!("some") == 1 {
             search.blend.0 = if thought.climbs % 4 < 2 { 0 } else { blend };
@@ -2133,7 +2151,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             Some(search.beam(state, Vec::new(), None, &memory))
         } else if !attack
             && thought.climbs >= MEND_EVERY
-            && thought.climbs % MEND_EVERY == MEND_EVERY - 1
+            && (match if play { crate::knob!("often") } else { 0 } {
+                1 => thought.climbs % 3 != 1,
+                2 => thought.climbs % 3 == 2,
+                _ => thought.climbs % MEND_EVERY == MEND_EVERY - 1,
+            } || blind && exhausted && forced.is_empty())
         {
             let other = if play && thought.climbs % 8 == 5 && crate::knob!("zone") > 0 {
                 search.rebuilt(state, &plans, &memory, &mut rebuilt)
@@ -2169,7 +2191,37 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             if play && crate::knob!("exile") == 1 {
                 search.barred.extend(banned.last());
             }
-            let plan = search.climb(state, &memory, &banned, true);
+            // Scratch (study 4500): the share differs from one climb to the next.
+            let vary = if play { crate::knob!("vary") } else { 0 };
+            if vary > 0 {
+                let other = if thought.climbs % 4 == 0 { vary } else { -vary };
+                search.blend.0 = (blend + other).clamp(0, 100);
+            }
+            let share = search.blend.0;
+            let stage = if play { crate::knob!("stage") } else { 0 };
+            let staged = stage == 2 || stage == 1 && thought.climbs % 4 == 0;
+            // No regard for the replies until nothing gains, then the climb goes on with it.
+            let mut plan = None;
+            if staged {
+                search.blend.0 = 100;
+                let begun = search.climb(state, &memory, &banned, true);
+                search.blend.0 = share;
+                if begun.first.is_some() {
+                    let first = begun.first;
+                    let mut whole = search.onward(&begun.end, begun.commands, &memory, &[]);
+                    whole.first = first;
+                    plan = Some(whole);
+                }
+            }
+            let mut plan = plan.unwrap_or_else(|| search.climb(state, &memory, &banned, true));
+            // The climb goes on with the share of the last choice.
+            if play && crate::knob!("polish") == 1 && plan.first.is_some() {
+                search.blend.0 = crate::knob!("repair").max(0);
+                let first = plan.first;
+                plan = search.onward(&plan.end, plan.commands, &memory, &[]);
+                plan.first = first;
+            }
+            search.blend.0 = blend;
             search.barred.clear();
             net::STYLE.set(100);
             Some(plan)
@@ -2191,8 +2243,10 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             if worse || search.deepen(&mut plans, &mut memory, steps) {
                 // The climbs start over against the reply found.
                 search.path.clear();
-                exhausted = false;
-                banned.clear();
+                if !blind {
+                    exhausted = false;
+                    banned.clear();
+                }
                 incumbent = search.best(&plans, &memory).map(|(top, _)| top);
             } else if !attack {
                 break;
@@ -2238,7 +2292,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         // first action left improves it: the next climbs are forced to start
         // with each of the others, the best gain so far first (E029).
         // A mended plan says nothing of the first actions.
-        if !more && !exhausted && !mending {
+        if (!more || blind) && !exhausted && !mending {
             match first {
                 Some(first) => banned.push(first),
                 None => {

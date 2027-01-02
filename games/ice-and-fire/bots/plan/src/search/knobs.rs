@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 31] = [
+pub const ALL: [(&str, &[i64]); 37] = [
     // The time of a turn, %.
     ("time", &[100]),
     // The settings of studies 4492 to 4495 that are not asked again.
@@ -28,9 +28,9 @@ pub const ALL: [(&str, &[i64]); 31] = [
     ("zone", &[0]),
     ("style", &[100]),
     ("race", &[0]),
-    ("climb", &[55, 0, 40, 70, 85, 100]),
+    ("climb", &[100, 70]),
     ("some", &[0]),
-    ("choice", &[30, 0, 50, 70]),
+    ("choice", &[30, 0]),
     ("kind", &[0]),
     ("inside", &[0]),
     ("bare", &[50]),
@@ -54,14 +54,27 @@ pub const ALL: [(&str, &[i64]); 31] = [
     ("slope", &[100]),
     // The share of the value before any reply in the mends and in the beam: that of the
     // climbs (-1), or its own.
-    ("repair", &[-1, 0, 40]),
+    ("repair", &[40, 0, 20, 60]),
     // The share of the turn for the short games, %.
-    ("play", &[32, 24, 40]),
+    ("play", &[40, 32, 50]),
     // The most that a reply is thought to help a plan, in points: one that stays too low
     // even so is not tried against the replies. -1: all are.
-    ("gate", &[-1, 0, 15, 40]),
+    ("gate", &[-1, 40]),
     // The points behind the best plan from which a plan's replies are not searched.
     ("weak", &[15, 30]),
+    // Climbs that disregard the replies until nothing gains, then go on with them: none,
+    // every other, all.
+    ("stage", &[0]),
+    // The share's rest that the gold left adds to it, %.
+    ("fade", &[0]),
+    // How far from the share every other climb is above, the rest below.
+    ("vary", &[0]),
+    // Whether each climb goes on with the share of the mends.
+    ("polish", &[0, 1]),
+    // Whether climbs that disregard the replies start over when a reply is found.
+    ("again", &[0, 1]),
+    // Mends: every other climb, two in three, one in three.
+    ("often", &[0, 1, 2]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
