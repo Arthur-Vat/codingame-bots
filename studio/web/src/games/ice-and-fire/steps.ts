@@ -81,7 +81,10 @@ function patched<T>(grid: T[][], cells: readonly { x: number; y: number; value: 
   return next;
 }
 
-/** The position after a step; `last`, `turn` and the rest are the ones of the position before it. */
+/**
+ * The position after a step; `last`, `turn` and the rest are the ones of the position before it. So
+ * is the chance of winning: half a turn is not a position to judge, and the bar moves once a turn.
+ */
 function applied(before: IceAndFireFrame, step: Step): IceAndFireFrame {
   const dropped = new Set([...step.gone, ...step.units.map((unit) => unit.id)]);
   const razed = new Set(step.razed.map(([x, y]) => `${x},${y}`));
@@ -105,7 +108,6 @@ function applied(before: IceAndFireFrame, step: Step): IceAndFireFrame {
     gold: step.gold,
     income: step.income,
     military: step.military,
-    chance: step.chance ?? null,
   };
 }
 

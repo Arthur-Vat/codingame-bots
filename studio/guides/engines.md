@@ -26,13 +26,14 @@ The front end calls one API (the routes in [server.md](server.md#api)) with two 
 
 - saved games in IndexedDB (database `studio`, store `games`; the record text exactly as saved);
 - measured speeds in `localStorage` (`studio.speed.v1`, by release name and SHA-256 of its `.wasm`);
+- the site itself, for offline play, in the cache `studio-offline` ([Offline play](pages.md#offline-play));
 - games in progress, their clocks and unfinished turns, and the setup menu's choices, in `localStorage` ([Reloading and leaving](app.md#reloading-and-leaving)).
 
 Clearing the site's data deletes the saved games, so export what matters. They are separate from the local server's until exported and loaded. Without IndexedDB, saving and the history answer 409 and playing still works.
 
 **What differs from the server.**
 
-- Bots run about 1.3 to 1.45 times slower in WebAssembly, so they play a little weaker at real time limits; fixed-iteration play is unaffected.
+- Bots run slower in WebAssembly, so they play weaker at real time limits; fixed-iteration play is unaffected. The same work in Node took 1.45 times as long as natively for `uttt-v018`, 1.6 for `ice-and-fire-v054` and 2.3 for `ice-and-fire-v057` (2027-01-01), with the vector instructions of WebAssembly that the build script asks for; without them, 3.6, 2.8 and 4.1 times.
 - A release or baseline bot that does not compile to WebAssembly is not offered.
 - Speeds are measured in the browser, not read from the server's `speed.json`.
 

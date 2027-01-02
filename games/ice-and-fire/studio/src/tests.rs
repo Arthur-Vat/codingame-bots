@@ -848,7 +848,6 @@ fn a_step_has_the_fields_of_the_format() {
             "gold": [11, 20],
             "income": [1, 2],
             "military": [21, 20],
-            "chance": null,
         }])
     );
 }
@@ -867,21 +866,63 @@ fn the_chance_is_red_s_from_the_start_to_the_result() {
         wins[winner] += 1;
         assert_eq!(chance_of(last), if winner == 0 { 1.0 } else { 0.0 });
         // An even start; near the end the networks know who wins.
-        let first = chance_of(&frames[0]);
-        assert!((0.35..=0.65).contains(&first), "seed {seed}: {first}");
+        assert_eq!(chance_of(&frames[0]), 0.5, "seed {seed}");
         let before = chance_of(played.last().unwrap());
         let ahead = if winner == 0 { before } else { 1.0 - before };
         assert!(ahead > 0.9, "seed {seed}: {ahead}");
         for frame in &frames {
-            // In thousandths, and the last step's is the frame's.
+            // In thousandths, and one a turn: its actions have none.
             let thousandths = chance_of(frame) * 1000.0;
             assert!((thousandths - thousandths.round()).abs() < 1e-9);
-            if let Some(step) = frame["steps"].as_array().unwrap().last() {
-                assert_eq!(step["chance"], frame["chance"], "seed {seed}");
+            for step in frame["steps"].as_array().unwrap() {
+                assert!(step.get("chance").is_none(), "seed {seed}");
             }
         }
     }
     assert_eq!(wins, [3, 3]);
+}
+
+/// Both positions of a turn have the same winner, so the side to act has half of the
+/// chances on average. Else the bar goes back and forth at each player's turn. The
+/// policy's games show it in turns 1 to 3, the bots' up to turn 7. When new networks
+/// break this test, look at how long they favour one side: `LEVELLED` may need to change.
+#[test]
+fn the_chance_favours_neither_side_to_act_in_the_first_turns() {
+    const TURNS: usize = 7;
+    const GAMES: u64 = 40;
+    let (mut sums, mut moved) = ([0.0; TURNS], 0.0);
+    for seed in 1..=GAMES {
+        let turns = policy_game(seed, [true, true], 2 * TURNS);
+        let frames = IceAndFire.frames_once_over(&setup(seed), &turns).unwrap();
+        let red: Vec<f64> = frames
+            .iter()
+            .map(|frame| frame["chance"].as_f64().unwrap())
+            .collect();
+        for (sum, both) in sums.iter_mut().zip(red.chunks_exact(2)) {
+            *sum += (both[0] + 1.0 - both[1]) / 2.0;
+        }
+        let moves = red[..7].windows(2).map(|two| (two[0] - two[1]).abs());
+        moved += moves.sum::<f64>() / 6.0;
+    }
+    let means = sums.map(|sum| sum / GAMES as f64);
+    assert!(
+        means.iter().all(|mean| (mean - 0.5).abs() < 0.03),
+        "{means:?}"
+    );
+    let moved = moved / GAMES as f64;
+    assert!(moved < 0.04, "{moved} a turn in turns 1 to 3");
+}
+
+/// The frames from one on are those of the whole game.
+#[test]
+fn the_chances_do_not_depend_on_the_first_frame_asked() {
+    let turns = policy_game(3, [true, true], 20);
+    let of = |from| IceAndFire.frames_of(&setup(3), &turns, from, true).unwrap();
+    let all = of(0);
+    assert_eq!(all.len(), 21);
+    for from in [1, 2, 3, 13, 15, 16, 20] {
+        assert_eq!(of(from), all[from..], "from {from}");
+    }
 }
 
 #[test]
@@ -892,9 +933,6 @@ fn nobody_is_told_the_chances_while_playing() {
     assert!(over.len() > 1);
     for frame in &mut over {
         assert!(frame["chance"].take().is_f64());
-        for step in frame["steps"].as_array_mut().unwrap() {
-            assert!(step["chance"].take().is_f64());
-        }
     }
     assert_eq!(frames_of(1, &turns), over);
     let preview = IceAndFire

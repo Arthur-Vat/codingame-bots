@@ -16,7 +16,7 @@ It exists in two forms that behave the same:
 
 ## Try it
 
-**In the browser:** <https://arthur-vat.github.io/codingame-bots/>.
+**In the browser:** <https://arthur-vat.github.io/codingame-bots/>. After one visit it plays offline too.
 
 **On your machine,** with Rust and Node 22, from the repository's root ([on Windows](guides/server.md#running-the-studio-on-windows)):
 
@@ -39,7 +39,7 @@ A front end in TypeScript and React shows the games and knows no rule. It asks a
 | Running the local server, on Windows too, and its API | [guides/server.md](guides/server.md) |
 | The front end: commands, checks, dependencies | [guides/frontend.md](guides/frontend.md) |
 | The two engines, and the rules in WebAssembly | [guides/engines.md](guides/engines.md) |
-| The published site, its licenses and its isolation | [guides/pages.md](guides/pages.md) |
+| The published site, its licenses, offline play and isolation | [guides/pages.md](guides/pages.md) |
 | The analysis program's protocol | [guides/analysis.md](guides/analysis.md) |
 | Adding a game | [guides/games.md](guides/games.md) |
 | Saved games, and games from the arena and GitHub | [guides/records.md](guides/records.md) |
