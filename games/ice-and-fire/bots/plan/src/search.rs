@@ -149,6 +149,7 @@ pub(crate) const SKIP_WEAK: i64 = 15;
 /// we did.
 pub const ROOT_CUTS: (usize, usize) = (7, 14);
 /// Most plans scored by the opponent's climb in one reply search (E019).
+#[allow(dead_code)]
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// E207: the opponent's climbs in a reply search, each from a first action
 /// the ones before did not start with; 1 before E207, 2 in v046.
@@ -1089,7 +1090,7 @@ impl Search {
     /// The limit of a climb of the opponent's.
     fn reply_limit(&self) -> Limit {
         Limit {
-            max_evals: REPLY_EVALS,
+            max_evals: crate::knob!("effort") as u64,
             ..self.limit
         }
     }
@@ -2170,6 +2171,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut incumbent: Option<i64> = None;
     // E220: the plan mended last and its next command to take out.
     let mut place = (0, 0);
+    let mut around = (0, 0);
     // Scratch: the plan that actions were put before last, and how many were.
     let mut fronts = (0, 0);
     // Scratch: the plan forked last, and its next step.
@@ -2292,6 +2294,20 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             search.blend.0 = blend;
             search.barred.clear();
             net::STYLE.set(100);
+            Some(plan)
+        } else if let Some(plan) = if play && thought.climbs % 4 == 0 {
+            // Scratch (study 4506): near the best plan, by climbs without the replies.
+            search.blend.0 = 100;
+            let plan = match crate::knob!("near") {
+                1 => search.mended(state, &plans, &memory, &mut around),
+                2 => search.forked(state, &plans, &memory, &mut around),
+                _ => None,
+            };
+            search.blend.0 = blend;
+            plan
+        } else {
+            None
+        } {
             Some(plan)
         } else if let Some(action) = if play && crate::knob!("dull") == 2 {
             None
