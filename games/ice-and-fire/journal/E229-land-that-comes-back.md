@@ -692,18 +692,18 @@ What makes a mend cheaper gains, and the forced climbs, which seemed a waste, ar
 
 **As bots** (run 53243745681, 4,000 pairs each over v057): `deep`, whose short games' climbs disregard the replies too (aa90776bf, 99,332 characters), **+72.5 [+65.0, +80.1]**; `deepplain`, the same without the beam (e0f8a9e13, 98,426 characters), **+67.8 [+60.4, +75.3]**. Neither is above `fast`, where the study promised some 10. The code is not the cause: with the same tries, the bot and the study's code give the same answer on 192 to 195 of the speed bank's 200 positions. What is left is the opponent: in the studies both sides search in the new way, and the inner searches, which play the opponent's turn, foresee it better than v057's. The like was seen in E209. The next study therefore gives one side, in half of the games, the older search (`rival`: the answers of `bare` on 195 to 198 positions of 200).
 
-**More varied climbs** (study 4505, run 53243321196, first 30,623 games, branch `claude/ice-and-fire-e229-rounds`):
+**More varied climbs** (study 4505, run 53243321196, 61,365 games, branch `claude/ice-and-fire-e229-rounds`):
 
 | Setting | Result |
 |---|---|
-| A second round of climbs before the forced ones, with the formula 2.5 times, none | +8.9, +3.6 (± 6.8) |
-| One climb in four with the formula 2.5 times, none | +1.7, -3.0 (± 6.8) |
-| The last first action left out of the whole climb, not of its start alone | +0.2 ± 5.6 |
-| The mends start at the seventh climb, not the third | **-10.6 ± 5.5** |
-| Mends by beams of width 2, by plain climbs, over width 1 | +5.6, **-29.6** (± 6.8) |
-| The short games' searches: climbs without the replies and mends by them alone | +11.6 ± 5.6 (against itself: see above) |
-| One climb of the opponent against a plan, not two | -52.4 ± 5.6 |
-| No beam at the third climb | -0.4 ± 5.5 |
+| A second round of climbs before the forced ones, with the formula 2.5 times, none | +2.0, +2.9 (± 4.8) |
+| One climb in four with the formula 2.5 times, none | -1.3, -3.0 (± 4.8) |
+| The last first action left out of the whole climb, not of its start alone | +0.6 ± 3.9 |
+| The mends start at the seventh climb, not the third | **-11.0 ± 3.9** |
+| Mends by beams of width 2, by plain climbs, over width 1 | +6.1, **-26.9** (± 4.8) |
+| The short games' searches: climbs without the replies and mends by them alone | +14.0 ± 3.9 (against itself: see above) |
+| One climb of the opponent against a plan, not two | **-53.4 ± 3.9** |
+| No beam at the third climb | -0.5 ± 3.9 |
 
 ## Two tests that the new networks fail
 
