@@ -105,14 +105,6 @@ const MEND_SHARE: f64 = 0.1;
 /// With `CG_FIXED_ITERS`, the tries of each of these searches, in percent of
 /// the turn's.
 const PLAY_TRIES_PCT: u64 = 19;
-/// E152: the near ties of today's choice. A plan whose score (its worst
-/// reply) is within the first number, in points, of the best plan's, and
-/// whose own replies were searched, can be played instead: the one with the
-/// best mean of its worst replies, as many as the second number, among the
-/// memory's and its own; on a tie the best plan stays. 15 points before E220,
-/// 7 before E224.
-pub const NEAR_TIE: (i64, usize) = (12, 99);
-
 /// E224: how far above the worst reply so far, in points, one must have been
 /// before an action to be left out when the action is tried, unless it enters
 /// a cell near what the action changes. Three in four times the worst reply
@@ -508,12 +500,6 @@ fn key(commands: &[Command]) -> u64 {
         hash = (hash ^ word).wrapping_mul(0x0100_0000_01b3);
     }
     hash
-}
-
-/// The state after our plan `end`, the opponent's turn with `reply` and the
-/// start of ours.
-fn after_reply(end: &State, reply: &[Command]) -> State {
-    then_reply(&after_turn(end), reply)
 }
 
 /// The state after our plan `end` and the start of the opponent's turn:
@@ -1271,68 +1257,7 @@ impl Search {
     }
 }
 
-/// E152: among the plans scored within `near` of `top`, their replies
-/// searched, the one with the best `mean`, if it is not the best plan `index`
-/// itself; on a tie the best plan, then the earlier plan.
-pub(crate) fn near_choice(
-    scores: &[Option<i64>],
-    searched: &[bool],
-    (top, index): (i64, usize),
-    near: i64,
-    mut mean: impl FnMut(usize) -> i64,
-) -> Option<usize> {
-    // The best plan's own mean is asked only when another is close.
-    let mut chosen = None;
-    for (other, score) in scores.iter().enumerate() {
-        let close = score.is_some_and(|score| score >= top.saturating_sub(near));
-        if other == index || !close || !searched[other] {
-            continue;
-        }
-        let best = chosen.get_or_insert_with(|| (mean(index), index));
-        let value = mean(other);
-        if value > best.0 {
-            *best = (value, other);
-        }
-    }
-    chosen.map(|(_, at)| at).filter(|&at| at != index)
-}
-
 impl Search {
-    /// E152: among the plans scored within `near` points of the best's
-    /// `top`, its own replies searched, the one whose `worst` worst replies
-    /// (the memory's and its own, by the evaluation after each) have the best
-    /// mean, if it is not the best plan `index` itself.
-    fn near_tie(
-        &self,
-        plans: &[Plan],
-        scores: &[Option<i64>],
-        memory: &[Reply],
-        (top, index): (i64, usize),
-        (near, worst): (i64, usize),
-    ) -> Option<usize> {
-        let mean = |plan: &Plan| {
-            if plan.end.outcome() == Some(Outcome::Win(self.me)) {
-                return WIN;
-            }
-            let credit = self.credit(&plan.end);
-            let own = plan.own.as_deref().unwrap_or(&[]);
-            let mut values: Vec<i64> = memory
-                .iter()
-                .chain(own)
-                .map(|reply| self.value(&after_reply(&plan.end, &reply.commands)))
-                .collect();
-            if values.is_empty() {
-                return self.value(&plan.end).saturating_add(credit);
-            }
-            values.sort_unstable();
-            values.truncate(worst.max(1));
-            let sum: i64 = values.iter().fold(0i64, |a, &v| a.saturating_add(v));
-            (sum / values.len() as i64).saturating_add(credit)
-        };
-        let searched: Vec<bool> = plans.iter().map(|plan| plan.own.is_some()).collect();
-        near_choice(scores, &searched, (top, index), near, |i| mean(&plans[i]))
-    }
-
     /// E226: the best in `state`, the place of a short game, of `answer`, what its
     /// own search found, and of what those of the same turn `found` in the others,
     /// each scored against every reply that one of them knows, and `next`, the turns
@@ -1953,14 +1878,6 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));
         best = pick(&scores);
-    }
-    // E152: a near tie is broken by the mean of the plans' worst replies.
-    if let Some((top, index)) = best {
-        if !late() {
-            if let Some(other) = search.near_tie(&plans, &scores, &memory, (top, index), NEAR_TIE) {
-                best = Some((scores[other].unwrap_or(i64::MIN), other));
-            }
-        }
     }
     if let Some(next) = next {
         let today = best.map(|(_, index)| index);
