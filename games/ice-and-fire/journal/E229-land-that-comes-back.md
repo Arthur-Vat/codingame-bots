@@ -780,6 +780,21 @@ More climbs in the same time do not make up for climbs that end a little worse.
 
 An action chosen once in sixty is worth its tries. Nothing else here gains; single changes to the climbs now bring less than these games can show, so study 4516 varies 29 settings of the new search at once, each at its value in half of the games.
 
+**`lean`** (8ddfbadaf, branch `claude/ice-and-fire-e229-lean`): `towers` without the beam, the order of its own after turn 6 and the credit for removed units. **+81.1 [+73.5, +88.7]** over v057 (4,000 pairs, run 53261250886), level with `towers`, and 1,709 characters shorter.
+
+**29 settings at once** (studies 4516 and 4517, runs 53260916183 and 53262354337, branch `claude/ice-and-fire-e229-many`, 251,706 games, half of them against the older search), over `towers`. What may gain:
+
+| Setting | All games | Against the older search |
+|---|---|---|
+| A finished plan's value before any reply counts 33% of its score, not 40% | +4.5 ± 2.2 | +6.7 ± 3.9 |
+| No separate word of the networks alone in the last choice | +3.8 ± 2.2 | +4.3 ± 3.9 |
+| The correction counts 1.25 times as much, 0.8 times | +3.2, **-8.8** (± 2.7) | +4.2, -8.4 (± 4.7) |
+| No ready-made cuts among the opponent's replies to a plan | +4.3 ± 2.2 | +0.7 ± 3.9 |
+
+What loses: the formula at 100% until turn 8 (-9.6 ± 2.7), at 35% after it (-9.2 ± 2.7), climbs begun later in the short games' searches (-3.9 ± 2.2), plans kept there from twice as far behind (-3.0 ± 2.2). The others are within 3 points of no change: time of the short games, plans compared, replies kept, attacks, steps, weights of the two networks.
+
+With 35 values tried, the best ones are partly luck. The first three gain against both opponents and go together into **`tuned`** (b0757c091, branch `claude/ice-and-fire-e229-tuned`, over `lean`); the fourth does not gain against the older search and is left out.
+
 ## Two tests that the new networks fail
 
 Neither is changed here; what to do with them is the owner's choice.
