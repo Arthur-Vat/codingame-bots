@@ -248,8 +248,6 @@ struct Step {
     index: usize,
     end: State,
     score: i64,
-    /// What each reply of the memory makes of it.
-    values: Vec<i64>,
 }
 
 /// The gain an action had when last tried, by [`key`].
@@ -746,10 +744,8 @@ impl Search {
         actions: &[Action],
         order: &[(i64, usize)],
         done: &mut [bool],
-        memory: &[Reply],
         gains: &mut Gains,
         lazy: bool,
-        known: &[i64],
     ) -> (Option<Step>, bool) {
         let mut best = None;
         let mut best_score = cur_score;
@@ -780,7 +776,7 @@ impl Search {
                 gains.insert(key(commands), i64::MIN / 4);
                 continue;
             }
-            let score = self.score(&next, memory, best_score, Some((cur, known)));
+            let score = self.score(&next, &[], best_score, None);
             gains.insert(key(commands), score - cur_score);
             if score > best_score {
                 best_score = score;
@@ -788,22 +784,21 @@ impl Search {
                     index,
                     end: next,
                     score,
-                    values: self.values.borrow().clone(),
                 });
             }
         }
         (best, false)
     }
 
-    /// One climb from `root` against `memory`, never starting with an
-    /// action whose key is in `banned`. With `cached`, `root` is the
-    /// search's root, whose actions are generated once.
+    /// One climb from `root`: its scores disregard the replies of `memory`, but it
+    /// is offered towers where they enter (E229). It never starts with an action
+    /// whose key is in `banned`. With `cached`, `root` is the search's root, whose
+    /// actions are generated once.
     fn climb(&mut self, root: &State, memory: &[Reply], banned: &[u64], cached: bool) -> Plan {
         let mut first = None;
         let mut cur = root.clone();
         let mut commands = Vec::new();
-        let mut cur_score = self.score(&cur, memory, i64::MIN, None);
-        let mut known = self.values.borrow().clone();
+        let mut cur_score = self.score(&cur, &[], i64::MIN, None);
         let mut gains = Gains::default();
         let mut actions = Vec::new();
         let mut order = Vec::new();
@@ -857,7 +852,7 @@ impl Search {
             let mut best = None;
             for lazy in [true, false] {
                 let (found, skipped) = self.pass(
-                    &cur, cur_score, &actions, &order, &mut done, memory, &mut gains, lazy, &known,
+                    &cur, cur_score, &actions, &order, &mut done, &mut gains, lazy,
                 );
                 best = found;
                 if best.is_some() || !skipped {
@@ -874,7 +869,6 @@ impl Search {
             commands.extend_from_slice(action);
             cur = step.end;
             cur_score = step.score;
-            known = step.values;
         }
         for (k, gain) in gains {
             let hint = self.hints.entry(k).or_insert(gain);
@@ -1760,11 +1754,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         } else if plans.is_empty() && !start.commands.is_empty() {
             let (after, kept) = without(state, &start.commands, usize::MAX);
             start.commands.clear();
-            Some(search.onward(&after, kept, &[], &[]))
+            Some(search.onward(&after, kept, &memory, &[]))
         } else if !exhausted {
-            Some(search.climb(state, &[], &banned, true))
+            Some(search.climb(state, &memory, &banned, true))
         } else if let Some(action) = forced.pop() {
-            let Some(plan) = search.forced(state, &action, &[]) else {
+            let Some(plan) = search.forced(state, &action, &memory) else {
                 continue;
             };
             Some(plan)
