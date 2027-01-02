@@ -855,7 +855,9 @@ So the machines' stalls are the likely cause, as in the two first runs of v037 (
 
 ## Test games on CodinGame: the machines froze that morning
 
-2027-01-02, from 10:08 to 11:18 UTC, each bot against itself. **v058 lost 9 of 76 games to a late answer and v057 4 of 31,** the last 40 played in turn (2 of 20 and 3 of 20). The day before, v057 had lost none of 20; in the ranking games since 2026-12-24, our releases lost about 1 in 80. So the submission waited (the owner's rule: fewer than two freezes in about 20 games).
+2027-01-02, from 10:08 UTC, each bot against itself. Until 11:18, **v058 lost 9 of 76 games to a late answer and v057 4 of 31,** the last 40 played in turn (2 of 20 and 3 of 20). The sets of 11:47, 12:21 and 12:51 lost 2 of 9, 2 of 15 and 2 of 20. So the submission waited (the owner's rule: fewer than two freezes in about 20 games).
+
+Two of our bots play each of these games: 15 of v058's 120 lost means that one side in 16 was late. In the ranking games since 2026-12-24 our side was late about once in 80, and v057 in none of 40 sides the day before.
 
 **Not a fault of the bot:**
 - Both bots are late as often. The first three late turns of v058, rebuilt from the games' logs and played 25 times each here with the release's code: 33 to 57 ms, and at most 0.7 ms between two readings of the clock.
