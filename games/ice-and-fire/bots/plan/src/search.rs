@@ -1182,6 +1182,156 @@ impl Search {
         }
     }
 
+    /// Scratch (study 4515): a climb that keeps the `width` best partial plans at each step,
+    /// the same actions in another order counted once; every end is a plan, the best first.
+    fn swath(&mut self, root: &State, memory: &[Reply], banned: &[u64], width: usize) -> Vec<Plan> {
+        struct Way {
+            mark: u64,
+            commands: Vec<Command>,
+            end: State,
+            score: i64,
+            first: Option<u64>,
+            gains: Gains,
+        }
+        let score = self.score(root, &[], i64::MIN, None);
+        let mut level = vec![Way {
+            mark: 0,
+            commands: Vec::new(),
+            end: root.clone(),
+            score,
+            first: None,
+            gains: Gains::default(),
+        }];
+        let mut ends: Vec<Way> = Vec::new();
+        let mut actions = Vec::new();
+        let mut all = Gains::default();
+        while !level.is_empty() {
+            let mut next: Vec<Way> = Vec::new();
+            for mut way in std::mem::take(&mut level) {
+                let begun = way.commands.is_empty();
+                if way.end.outcome().is_some() || self.spent() {
+                    ends.push(way);
+                    continue;
+                }
+                match &self.root_actions {
+                    Some(root_actions) if begun => actions.clone_from(root_actions),
+                    _ => {
+                        let macro_cuts = if begun {
+                            (ROOT_CUTS.0, crate::knob!("root") as usize)
+                        } else {
+                            (MACRO_LENGTH, self.later)
+                        };
+                        generate(&way.end, &mut actions, macro_cuts);
+                        if begun {
+                            self.root_actions = Some(actions.clone());
+                        }
+                    }
+                }
+                let replies = memory.iter().map(|reply| reply.commands.as_slice());
+                blockers(&way.end, replies, &mut actions);
+                if begun && way.end.game_turn() > LATER_AFTER {
+                    for action in &actions {
+                        let k = key(action.commands());
+                        if later(&way.end, action.commands(), false) && !self.hints.contains_key(&k)
+                        {
+                            way.gains.insert(k, 0);
+                        }
+                    }
+                }
+                let mut order: Vec<(i64, usize)> = (actions.iter().enumerate())
+                    .filter(|(_, action)| !begun || !banned.contains(&key(action.commands())))
+                    .map(|(index, action)| {
+                        let k = key(action.commands());
+                        let old = way.gains.get(&k).or(self.hints.get(&k)).copied();
+                        (old.unwrap_or(i64::MAX), index)
+                    })
+                    .collect();
+                order.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+                let mut gained = false;
+                let mut rest = false;
+                for (old, index) in order {
+                    // The last check of a way: all of what is left, for the best.
+                    let least = if gained || !rest {
+                        next.get(width - 1).map_or(way.score, |way| way.score)
+                    } else {
+                        way.score
+                    };
+                    let least = least.max(way.score);
+                    if old != i64::MAX && old <= least - way.score {
+                        // Others go on better, or this one has nothing left that gained.
+                        if gained || old > 0 {
+                            gained = true;
+                            break;
+                        }
+                        rest = true;
+                    }
+                    if self.spent_soon() {
+                        break;
+                    }
+                    let commands = actions[index].commands();
+                    let mut end = way.end.clone();
+                    if !apply_all(&mut end, commands) {
+                        way.gains.insert(key(commands), i64::MIN / 4);
+                        continue;
+                    }
+                    let score = self.score(&end, &[], way.score, None);
+                    way.gains.insert(key(commands), score - way.score);
+                    if score <= way.score {
+                        continue;
+                    }
+                    gained = true;
+                    let mark = net::mark_of(&end, self.me);
+                    if score <= least && next.len() >= width
+                        || next.iter().any(|other| other.mark == mark)
+                    {
+                        continue;
+                    }
+                    let mut whole = way.commands.clone();
+                    whole.extend_from_slice(commands);
+                    let at = next.partition_point(|other| other.score >= score);
+                    let made = Way {
+                        mark,
+                        commands: whole,
+                        end,
+                        score,
+                        first: way.first.or(Some(key(commands))),
+                        gains: Gains::default(),
+                    };
+                    next.insert(at, made);
+                    next.truncate(width);
+                }
+                for (&k, &gain) in &way.gains {
+                    let known = all.entry(k).or_insert(gain);
+                    *known = (*known).max(gain);
+                }
+                for other in &mut next {
+                    if other.gains.is_empty() && other.commands.starts_with(&way.commands) {
+                        other.gains.clone_from(&way.gains);
+                    }
+                }
+                if !gained {
+                    ends.push(way);
+                }
+            }
+            level = next;
+        }
+        for (k, gain) in all {
+            let hint = self.hints.entry(k).or_insert(gain);
+            *hint = (*hint).max(gain);
+        }
+        ends.sort_by_key(|way| std::cmp::Reverse(way.score));
+        ends.into_iter()
+            .map(|way| Plan {
+                commands: way.commands,
+                end: way.end,
+                first: way.first,
+                own: None,
+                tried: (0, 0),
+                probed: false,
+            })
+            .collect()
+    }
+
     /// The limit of a climb of the opponent's.
     fn reply_limit(&self) -> Limit {
         Limit {
@@ -2380,6 +2530,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     // Scratch (study 4500): climbs that disregard the replies find the same plan again
     // whatever replies are found, so that their first actions stay banned.
     let blind = (play || inside > 0) && blend == 100 && crate::knob!("again") == 0;
+    // Scratch (study 4515): the other ends of the last climb.
+    let mut held: Vec<Plan> = Vec::new();
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         if crate::knob!("some") == 1 {
             search.blend.0 = if thought.climbs % 4 < 2 { 0 } else { blend };
@@ -2462,8 +2614,15 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             let mut kept = std::mem::take(&mut start.commands);
             kept.retain(|&command| after.apply(command));
             Some(search.onward(&after, kept, &memory, &[]))
+        } else if let Some(plan) = held.pop() {
+            Some(plan)
         } else if endless {
             Some(search.climb(state, &memory, &[], true))
+        } else if !exhausted && play && crate::knob!("wide") > 0 {
+            held = search.swath(state, &memory, &banned, crate::knob!("wide") as usize);
+            held.truncate(crate::knob!("wide") as usize);
+            held.reverse();
+            held.pop()
         } else if !exhausted {
             let styled = play && thought.climbs % 4 == 0 && thought.climbs > 0;
             net::STYLE.set(if second {

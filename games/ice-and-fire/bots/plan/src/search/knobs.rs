@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 82] = [
+pub const ALL: [(&str, &[i64]); 83] = [
     // The time of a turn, %.
     ("time", &[100]),
     // The settings of studies 4492 to 4495 that are not asked again.
@@ -166,6 +166,8 @@ pub const ALL: [(&str, &[i64]); 82] = [
     // trying it again: in our climbs, in the opponent's.
     ("slack", &[0, 5, 15]),
     ("slack2", &[0, 5, 15]),
+    // The partial plans kept at each step of a climb, whose ends are all plans.
+    ("wide", &[0, 2, 3]),
     // The plans that the short games compare.
     ("played", &[5]),
     // The most tries of each of the opponent's climbs against a plan.
