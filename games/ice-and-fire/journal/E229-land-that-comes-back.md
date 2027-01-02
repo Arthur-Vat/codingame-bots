@@ -638,6 +638,23 @@ Both shares at 40%: +13.6 ± 6.4. That 20% loses where 40% gains holds in both h
 | Two climbs in 8 that go on from a middle step of the best plan without its next command | -3.4 ± 3.9 |
 | The share in the short games' searches too | -6.6 ± 3.9 |
 
+**Climbs without the replies, mends with them** (study 4498, runs 53230684803 and 53231414669, 104,393 games, branch `claude/ice-and-fire-e229-high`), over 55% in the climbs and in the mends, 30% in the last choice:
+
+| Setting | Result |
+|---|---|
+| The share in the climbs: 0, 40, 70, 85, 100% | -16.7, -9.2, -2.2, -6.0, -1.9 (± 5.2) |
+| The share in the mends and the beam: 0, 40% | +2.7, +7.8 (± 3.7) |
+| The share in the last choice: 0, 50, 70% | +3.9, -8.2, -28.0 (± 4.2) |
+| The short games' share of the turn: 24, 40% | -3.2, +2.2 (± 3.7) |
+| A try dropped before the replies when they would have to help it by more than 0, 15, 40 points | -9.2, -3.9, +2.8 (± 4.2), for 20% more tries a millisecond |
+| Plans up to 30 points behind have their replies searched, not 15 | +1.4 ± 3.0 |
+
+**With 100% in the climbs, the replies count for nothing while a plan is made: -19.2 ± 7.3 when the mends disregard them too, +20.2 ± 10.0 when the mends give them 60%.** The climbs propose plans and the mends correct them. A climb against the worst reply known defends an unfinished plan, from a reply that the rest of the plan or of its gold would answer.
+
+**As bots**, 4,000 pairs over v057 (run 53235406830): `blind` (3511dcfa6, climbs without the replies, 40% in the mends and the last choice, large network in steps of 0.0028) **+64.8 [+57.5, +72.2]**; `blindplain` (055c3d3db, the same without the tie break of E152 among the finished plans, steps of 0.0026, 99,360 characters) **+63.0 [+55.5, +70.5]**. `bare` had +47.7 [+40.4, +55.1]. **The base is now `blindplain`**, which has less code.
+
+**The climbs are now out of ideas before the time ends.** They no longer depend on the replies, so that each first action gives one plan: on the speed bank, a climb takes 26 tries and a mend 45, and at a real turn's 2,000 tries most climbs are those forced to begin with an action that gains nothing; the best plan is a mend's in two turns of three, a forced climb's in one of eight. Study 4502 asks what to do with this time: mends of the next best plans, no forced climbs, actions put before the best plan.
+
 ## Two tests that the new networks fail
 
 Neither is changed here; what to do with them is the owner's choice.
