@@ -690,7 +690,7 @@ What makes a mend cheaper gains, and the forced climbs, which seemed a waste, ar
 | One climb in 5, in 14 attacks the best plan, not in 8 | -0.2, +2.4 (± 6.8) |
 | No beam at the third climb | +1.1 ± 5.5 |
 
-**As bots** (run 53243745681, 4,000 pairs each over v057): `deep`, whose short games' climbs disregard the replies too (aa90776bf, 99,332 characters), **+72.5 [+65.0, +80.1]**; `deepplain`, the same without the beam (e0f8a9e13, 98,426 characters), **+67.8 [+60.4, +75.3]**. Neither is above `fast`, where the study promised some 10. The code is not the cause: with the same tries, the bot and the study's code give the same answer on 192 to 195 of the speed bank's 200 positions. What is left is the opponent: in the studies both sides search in the new way, and the inner searches, which play the opponent's turn, foresee it better than v057's. The like was seen in E209. The next study therefore gives one side, in half of the games, the older search (`rival`: the answers of `bare` on 195 to 198 positions of 200).
+**As bots** (run 53243745681, 4,000 pairs each over v057): `deep`, whose short games' climbs disregard the replies too (aa90776bf, 99,332 characters), **+72.5 [+65.0, +80.1]**; `deepplain`, the same without the beam (e0f8a9e13, 98,426 characters), **+67.8 [+60.4, +75.3]**. Neither is above `fast`, where the study promised some 10. Two causes were looked for. *The opponent:* in the studies both sides search in the new way, and the inner searches, which play the opponent's turn, could foresee it better than v057's (the like was seen in E209). Study 4508 below says no: the inner searches gain against the older search as well. *The code:* `deep` no longer offers its climbs the towers on the cells where known replies enter, which the study's inner climbs had: the comparison with the study's code had been made with them off on both sides. With the towers back (`towers`, branch `claude/ice-and-fire-e229-deep-towers`, 9341c6332, 99,238 characters): **+83.8 [+76.3, +91.3] over v057** (run 53251677388, 4,000 pairs), against +72.5 [+65.0, +80.1] without them: today's base.
 
 **More varied climbs** (study 4505, run 53243321196, 61,365 games, branch `claude/ice-and-fire-e229-rounds`):
 
@@ -704,6 +704,125 @@ What makes a mend cheaper gains, and the forced climbs, which seemed a waste, ar
 | The short games' searches: climbs without the replies and mends by them alone | +14.0 ± 3.9 (against itself: see above) |
 | One climb of the opponent against a plan, not two | **-53.4 ± 3.9** |
 | No beam at the third climb | -0.5 ± 3.9 |
+
+**Against itself and against the older search** (studies 4508 and 4509, runs 53246867090 and 53247923953, 84,099 games, those played here included, branch `claude/ice-and-fire-e229-rivals`). From here on, one side plays the older search in half of the games (`rival`: the answers of `bare` on 195 to 198 positions of 200; -36 ± 9 against `fast`). Over `fast`, in all the games, then in those against the older search:
+
+| Setting | All | Against the older search |
+|---|---|---|
+| The short games' searches: climbs without the replies and mends by them alone | **+7.9 ± 4.7** | +12.2 ± 8.2 |
+| The same for our own turn alone | +1.0 ± 4.7 | +3.7 ± 8.1 |
+| Towers offered to the turn's climbs where known replies enter | +1.9 ± 3.8 | +4.3 ± 6.6 |
+| Each gain weighed at random, by up to 30, 60% | -0.8, -2.4 (± 4.7) | -2.1, -2.4 (± 8.2) |
+| Such climbs once no first action is left | +1.8 ± 3.9 | -0.2 ± 6.6 |
+| Climbs near the best plan without the replies: one command out, from a middle step | +2.2, +0.4 (± 4.7) | +4.3, -0.6 (± 8.2) |
+| The mends take out first the command missed least, most | +0.6, -6.9 (± 4.7) | -0.5, -12.3 (± 8.1) |
+| The mends of a new best plan go on from the same place | +0.1 ± 3.9 | -2.8 ± 6.6 |
+| No second climb of the opponent against a plan out of the running | -0.0 ± 3.8 | -1.5 ± 6.6 |
+| Replies left unsearched 5 points behind, not 15 | **-8.7 ± 3.9** | -7.9 ± 6.6 |
+| The same in the short games, 5, 0 points | +3.4, -2.9 (± 4.7) | +4.6, -7.6 (± 8.1) |
+| A second round of climbs with the formula 2.5 times | -4.6 ± 3.8 | -13.3 ± 6.6 |
+| 50% in the mends; 40% of the turn for the short games | +0.3, -3.5 (± 3.8) | +4.4, -6.1 (± 6.6) |
+| Seven plans in the short games | -0.9 ± 3.9 | -3.1 ± 6.6 |
+| The opponent's time there, 1, 1.8 times ours | -3.4, +2.3 (± 4.7) | -8.8, +2.5 (± 8.2) |
+| The first search of a round 1.1 times the others; plans left 3, 12% behind; climbs to 45, 75% | +2.4; +0.2, +2.3; -2.0, -3.1 | -1.1; -2.0, +7.4; -4.5, -4.0 |
+
+Only the inner searches gain. The other ways to vary or direct the climbs and the mends change nothing: the search is at its best on them.
+
+**Which older rules are still needed** (study 4510, run 53251529097, 69,202 games, half of them against the older search, branch `claude/ice-and-fire-e229-ablation`), over `fast`:
+
+| Setting | Result |
+|---|---|
+| 0.7, 1.41 times the time of a turn | **-54.9, +38.5** (± 5.2) |
+| No formula, in our own climbs, anywhere | -4.7, **-42.6** (± 5.2) |
+| 12, 32 replies in the memory, not 20 | **-11.9**, +2.7 (± 5.2) |
+| Share of the value before any reply in the last choice, 30, 55%, not 40 | -2.0, **-12.4** (± 5.2) |
+| The short games' searches without the replies | +4.3 ± 4.3 |
+| No credit for the enemy units removed | -1.5 ± 4.3 |
+| Moves inside our land and the like not put last after turn 6 | +3.3 ± 4.3 |
+| None, four of the opponent's cuts among the replies, not two | +2.9, -2.0 (± 5.2) |
+| Replies left out of a try from 15, 60 points above the worst, not 30 | -3.5, -2.1 (± 5.2) |
+| The best plan attacked until it loses more than 0, 8 points, not 3 | +1.8, +1.9 (± 5.2) |
+| Attacks of 1, 6 steps, not 3 | +4.9, +1.7 (± 5.2) |
+| Climbs that leave out the actions that lost 40 points | +0.8 ± 4.3 |
+| No whole search of the opponent's once out of ideas | -2.5 ± 4.3 |
+| No mend against the short games' answers | -4.6 ± 4.3 |
+
+Time is worth some 75 Elo a doubling upwards and 110 downwards, so a tenth more speed is worth 10 to 15. The credit for removed units, the order after turn 6 and the cuts among the replies are no longer needed.
+
+**Where the tries go** (speed bank, 1,000 tries a turn): a climb ends with a check that tries again every action that did not gain last time. These checks take 52% of our climbs' tries and 49% of the opponent's. They find something in 32% and 39% of the cases, and then all starts over.
+
+**Sparing these checks gains nothing** (studies 4511 and 4512, runs 53254215242 and 53256090091, 61,096 games, half of them against the older search, branch `claude/ice-and-fire-e229-shared-gains`), over `towers`:
+
+| Setting | Climbs a millisecond | Result |
+|---|---|---|
+| One last check a climb, which takes each gain as it comes: in both sides' climbs, ours, the opponent's | +4%, -2%, +4% | **-7.2, -6.7**, -5.1 (± 6.4) |
+| The climb goes on after it | | +0.1 ± 4.5 |
+| The opponent's gains kept from one plan's replies to the next, which spares two thirds of its first step | +7% | -4.3 ± 4.5 |
+| The same between the short games' searches | | +1.2 ± 4.5 |
+| Last checks that leave out what lost 40, 20 points: ours | +1%, +3% | -3.9, -3.3 (± 5.5) |
+| What lost 20, 10 points, not 40: the opponent's | +2%, +4% | -1.2, -5.0 (± 5.5) |
+
+More climbs in the same time do not make up for climbs that end a little worse.
+
+**What is tried and what is chosen** (speed bank, from turn 7 on): a level-1 training on free land two steps or more from the opponent's active land takes 20% of our tries and 21% of the opponent's, for 1.6% and 1.2% of the actions chosen; a tower three steps or more away, 5% and 2%, for 0.6% and 0.3%. Studies 4513 and 4515 leave them out.
+
+**Leaving them out of our climbs loses** (studies 4513 and 4515, runs 53256880951 and 53258423386, both stopped once answered, branches `claude/ice-and-fire-e229-spare` and `-harvest`, 60,520 games, 8,589 of them on the session's machine, half against the older search), over `towers`:
+
+| Setting | All games | Against the older search |
+|---|---|---|
+| The trainings left out: of the opponent's climbs | +0.8 ± 6.4 | +6.3 ± 11.2 |
+| of all climbs and mends | **-13.6 ± 6.4** | -9.5 ± 11.1 |
+| and the towers three steps or more away | **-16.8 ± 6.4** | -16.5 ± 11.2 |
+| Before one of our steps is settled, the actions that would win it by gaining 5, 15 points more than last time are tried again | +3.7, -0.0 (± 5.6) | +1.3, -3.8 (± 9.7) |
+| The same for the opponent's steps | +2.0, +0.0 (± 5.6) | +8.8, +6.9 (± 9.7) |
+| The opponent's last checks leave out what lost 80 points, nothing, not 40 | -1.4, -2.7 (± 5.6) | -8.7, -6.6 (± 9.7) |
+| Climbs that follow the 2, 3 best partial plans, each end a plan (4515 alone, half the games) | +0.7, -3.0 (± 6.9) | +5.1, +2.4 (± 11.2) |
+
+An action chosen once in sixty is worth its tries. Nothing else here gains; single changes to the climbs now bring less than these games can show, so study 4516 varies 29 settings of the new search at once, each at its value in half of the games.
+
+**`lean`** (8ddfbadaf, branch `claude/ice-and-fire-e229-lean`): `towers` without the beam, the order of its own after turn 6 and the credit for removed units. **+81.1 [+73.5, +88.7]** over v057 (4,000 pairs, run 53261250886), level with `towers`, and 1,709 characters shorter.
+
+**29 settings at once** (studies 4516 and 4517, runs 53260916183 and 53262354337, branch `claude/ice-and-fire-e229-many`, 251,706 games, half of them against the older search), over `towers`. What may gain:
+
+| Setting | All games | Against the older search |
+|---|---|---|
+| A finished plan's value before any reply counts 33% of its score, not 40% | +4.5 ± 2.2 | +6.7 ± 3.9 |
+| No separate word of the networks alone in the last choice | +3.8 ± 2.2 | +4.3 ± 3.9 |
+| The correction counts 1.25 times as much, 0.8 times | +3.2, **-8.8** (± 2.7) | +4.2, -8.4 (± 4.7) |
+| No ready-made cuts among the opponent's replies to a plan | +4.3 ± 2.2 | +0.7 ± 3.9 |
+
+What loses: the formula at 100% until turn 8 (-9.6 ± 2.7), at 35% after it (-9.2 ± 2.7), climbs begun later in the short games' searches (-3.9 ± 2.2), plans kept there from twice as far behind (-3.0 ± 2.2). The others are within 3 points of no change: time of the short games, plans compared, replies kept, attacks, steps, weights of the two networks.
+
+With 35 values tried, the best ones are partly luck. The first three gain against both opponents and go together into **`tuned`** (b0757c091, branch `claude/ice-and-fire-e229-tuned`, over `lean`); the fourth does not gain against the older search and is left out.
+
+What `lean` leaves out may be worth a little: the beam +1.2, the credit for removed units +1.7, the order after turn 6 +2.1 (± 2.2 each), +5.0 ± 3.8 together. So the three settings also go into **`full`** (4c8de3c72, branch `claude/ice-and-fire-e229-full`), which is `towers` with them, at 99,289 characters.
+
+| Bot, over v057 (4,000 pairs) | Elo | Timeouts, its own and v057's | Run |
+|---|---|---|---|
+| `tuned` | **+87.3 [+79.7, +94.9]** | 31, 30 | 53271343913 |
+| `full` | **+88.0 [+80.5, +95.5]** | 66, 31 | 53272445705 |
+
+They are level. One of `full`'s nine machines made 36 of the 97 timeouts (23 and 13); on the eight others it still has 43 for 18. The three settings do not change how a turn is timed, `towers` without them had 33 for 41, and `tuned` with them has as many as v057, so this may be chance; not settled.
+
+With them, `a_short_game_takes_the_better_answer_found_in_another` fails on both bots: its one map no longer shows a changed answer and a lowered score (below).
+
+**Two actions that gain only together** (branch `claude/ice-and-fire-e229-duo`). A climb adds one action at a time, so it stops where no single one gains. At the end of the best plan, the 12 actions that lose least (60 points at most) are each followed by a second one, near what the first changed or possible only after it. On the speed bank this improves the best plan in 61 of 361 cases, by 7 to 9 points at the median, for as many climbs as before. **`couple`** (branch `claude/ice-and-fire-e229-couple`) is `tuned` with it, at 98,749 characters.
+
+**Studies 4518 and 4519** (runs 53271824240 and 53273603176, both stopped once answered, 151,444 games, 14,381 of them on the session's machine, half against the older search), over `full`:
+
+| Setting | All games | Against the older search |
+|---|---|---|
+| Two actions more, scored without the replies, with them | +2.8, +2.3 (± 3.5) | +1.8, +3.7 (± 6.1) |
+| No ready-made cuts among the opponent's replies | +5.0 ± 2.9 | +5.7 ± 5.0 |
+| The mends' tries count the plan's own value for 50%, not 40% | +3.2 ± 2.9 | +4.6 ± 5.0 |
+| A finished plan's own value counts 27%, not 33% | +0.7 ± 2.9 | +1.8 ± 5.0 |
+| The correction counts 1.5 times as much, not 1.25 | -2.0 ± 2.9 | -3.4 ± 5.0 |
+| A plan leaves the short games 4 hundredths of a win behind, not 6 | -2.6 ± 2.9 | +1.2 ± 5.0 |
+| Climbs of the short games' searches begun until 50% of their time, not 60% | +1.3 ± 2.9 | +3.0 ± 5.0 |
+
+The pairs of actions are positive in every reading and established in none, so `tuned` goes to the judgement without them. The mends' 50% gave +1.4 ± 2.2 in studies 4516 and 4517 and -1.0 ± 3.9 against the older search: left as it is.
+
+**Without the ready-made cuts among the opponent's replies** (two a plan), `the_replies_left_out_seldom_change_the_worst` fails: it wants a quarter of the known replies left out, and the score within 10 points in 97% of the cases. The cuts are the replies left out most easily: 32.8% left out with them, 23.2% without. Fewer points of margin leave out more but miss the limit of 97%; a second margin, beyond which even a reply near the action is left out, misses one or both at each of seven settings. The cuts stay.
 
 ## Two tests that the new networks fail
 
