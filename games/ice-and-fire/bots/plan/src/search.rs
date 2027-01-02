@@ -429,6 +429,11 @@ fn later(state: &State, commands: &[Command], opponent: bool) -> bool {
     }
 }
 
+thread_local! {
+    /// Scratch (study 4508): whether the short games play our own turn.
+    static OURS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// A new search's `salt`.
 fn salt() -> u64 {
     SEARCHES.with(|searches| {
@@ -1338,6 +1343,7 @@ impl Search {
         if let Some(reply) = plan.worst() {
             start.commands.clone_from(&reply.commands);
         }
+        OURS.set(false);
         let found = think_in(&turn, limit, &mut start, None).commands;
         if found.is_empty() {
             return false;
@@ -1919,6 +1925,7 @@ impl Search {
             // The turns played.
             let mut turns: [Vec<Turn>; 2] = Default::default();
             for (turn, found) in found.iter_mut().enumerate() {
+                OURS.set(turn == 1);
                 if turn == 1 {
                     // A plan that the opponent's answers put far behind is out.
                     let worth = |said: &[i64; 3]| {
@@ -2245,7 +2252,13 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     search.salt = salt();
     // Scratch (study 4503): in the short games' searches too, climbs without the replies
     // (2: the mends and the choice by the replies alone; 1: as in the turn's own search).
-    let inside = if play { 0 } else { crate::knob!("inside") };
+    let inside = match crate::knob!("inside") {
+        _ if play => 0,
+        // Our own searches only, not the opponent's.
+        3 if OURS.get() => 2,
+        3 => 0,
+        inside => inside,
+    };
     if play || inside == 1 {
         search.blend = (crate::knob!("climb"), crate::knob!("choice"));
     } else if inside == 2 {

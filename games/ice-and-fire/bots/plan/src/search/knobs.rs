@@ -32,7 +32,7 @@ pub const ALL: [(&str, &[i64]); 63] = [
     ("some", &[0]),
     ("choice", &[40]),
     ("kind", &[0]),
-    ("inside", &[0]),
+    ("inside", &[0, 2, 3]),
     ("bare", &[50]),
     ("tempo", &[0]),
     ("dread", &[0]),
@@ -93,7 +93,7 @@ pub const ALL: [(&str, &[i64]); 63] = [
     ("beam", &[1]),
     // The formula's share in a second round of climbs before the forced ones, %: none at
     // 100.
-    ("round", &[100]),
+    ("round", &[100, 250]),
     // The climb from which plans are mended.
     ("late", &[2]),
     // Once the climbs are out of first actions, every other climb mends the best plan
