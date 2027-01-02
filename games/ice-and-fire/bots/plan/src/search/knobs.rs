@@ -15,12 +15,12 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 74] = [
+pub const ALL: [(&str, &[i64]); 79] = [
     // The time of a turn, %.
-    ("time", &[100, 70, 141]),
+    ("time", &[100]),
     // The settings of studies 4492 to 4495 that are not asked again.
     ("after", &[0]),
-    ("own", &[75, 50, 100]),
+    ("own", &[75]),
     ("fix", &[100]),
     ("pick", &[1]),
     ("far", &[40]),
@@ -30,10 +30,10 @@ pub const ALL: [(&str, &[i64]); 74] = [
     ("race", &[0]),
     ("climb", &[100]),
     ("some", &[0]),
-    ("choice", &[40, 30, 55]),
+    ("choice", &[40]),
     ("kind", &[0]),
-    ("inside", &[0, 2]),
-    ("bare", &[50, 0, 100]),
+    ("inside", &[2]),
+    ("bare", &[50]),
     ("tempo", &[0]),
     ("dread", &[0]),
     ("theirs", &[100]),
@@ -59,7 +59,7 @@ pub const ALL: [(&str, &[i64]); 74] = [
     ("play", &[32]),
     // The most that a reply is thought to help a plan, in points: one that stays too low
     // even so is not tried against the replies. -1: all are.
-    ("gate", &[40, 20]),
+    ("gate", &[40]),
     // The points behind the best plan from which a plan's replies are not searched.
     ("weak", &[15]),
     // Climbs that disregard the replies until nothing gains, then go on with them: none,
@@ -100,7 +100,7 @@ pub const ALL: [(&str, &[i64]); 74] = [
     // without the replies (1), or goes on from a middle step of it (2).
     ("near", &[0]),
     // Whether the climbs without the replies are offered towers where the replies enter.
-    ("block", &[0]),
+    ("block", &[1]),
     // The mends take out first the command that is missed least (1), or most (2), and not
     // the first of the plan.
     ("least", &[0]),
@@ -128,27 +128,37 @@ pub const ALL: [(&str, &[i64]); 74] = [
     // half of the games.
     ("rival", &[0, 1]),
     // The formula of our climbs (1: none), and of everything (2: none).
-    ("hand", &[0, 1, 2]),
+    ("hand", &[0]),
     // How far above the worst reply one must be to be left out when the action is far from it.
-    ("away", &[30, 15, 60]),
+    ("away", &[30]),
     // The credit for the enemy units removed, in percent of their cost.
-    ("prey", &[25, 0]),
+    ("prey", &[25]),
     // Whether the moves inside our land and the like are tried last in a climb after turn 6.
-    ("after6", &[1, 0]),
+    ("after6", &[1]),
     // The cuts of the opponent among its replies to a plan.
-    ("cuts", &[2, 0, 4]),
+    ("cuts", &[2]),
     // How many points a reply must take from the best plan for it to be attacked no further.
-    ("deeper", &[3, 0, 8]),
+    ("deeper", &[3]),
     // Whether our climbs leave out the actions that lost 40 points.
-    ("less", &[0, 1]),
+    ("less", &[0, 40, 20]),
     // The replies kept in the memory.
-    ("cap", &[20, 12, 32]),
+    ("cap", &[20]),
     // The steps of an attack on the best plan.
-    ("steps", &[3, 1, 6]),
+    ("steps", &[3]),
     // The opponent's whole search against the best plan, once out of ideas.
-    ("probe", &[1, 0]),
+    ("probe", &[1]),
     // The points that the short games' answers must take from the best plan for it to be mended.
-    ("hurt", &[1, 1000]),
+    ("hurt", &[1]),
+    // Whether the opponent's climbs know what each action gained against earlier plans.
+    ("told", &[0, 1]),
+    // The same for the whole searches of the short games.
+    ("heard", &[0, 1]),
+    // The last check of a climb once through, taking what gains: ours (1), theirs (2), both (3).
+    ("sweep", &[0, 3, 1, 2]),
+    // Whether a climb goes on after it.
+    ("again2", &[0, 1]),
+    // The loss, in points, from which the opponent's last checks leave an action out.
+    ("drop", &[40, 20, 10]),
     // The plans that the short games compare.
     ("played", &[5]),
     // The most tries of each of the opponent's climbs against a plan.
@@ -223,7 +233,8 @@ macro_rules! knob {
 }
 
 /// The older search: its climbs count the replies, and start over when one is found.
-const RIVAL: [(&str, i64); 8] = [
+const RIVAL: [(&str, i64); 9] = [
+    ("inside", 0),
     ("rival", 1),
     ("climb", 0),
     ("repair", 0),

@@ -432,6 +432,9 @@ fn later(state: &State, commands: &[Command], opponent: bool) -> bool {
 thread_local! {
     /// Scratch (study 4508): whether the short games play our own turn.
     static OURS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Scratch (study 4511): the best gain of each action in this turn's climbs of the
+    /// replies, then in the short games' searches, by seat.
+    static TOLD: RefCell<[[Gains; 2]; 2]> = RefCell::default();
 }
 
 /// A new search's `salt`.
@@ -608,6 +611,18 @@ impl Search {
     /// 8 of them (E227).
     fn spent_soon(&self) -> bool {
         self.evals >= self.limit.max_evals || self.evals.is_multiple_of(8) && self.spent()
+    }
+
+    /// The last gain under which the last check of a climb leaves an action out.
+    fn least(&self) -> i64 {
+        match if self.opponent {
+            crate::knob!("drop")
+        } else {
+            crate::knob!("less")
+        } {
+            0 => i64::MIN / 2,
+            least => -least,
+        }
     }
 
     /// Whether the climbs must stop.
@@ -843,18 +858,7 @@ impl Search {
             if lazy && old != i64::MAX && old.saturating_mul(100 + noise) <= best_gain {
                 return (best, true);
             }
-            if !lazy
-                && old
-                    < if self.opponent {
-                        HOPELESS.1
-                    } else {
-                        if crate::knob!("less") == 1 {
-                            -40
-                        } else {
-                            HOPELESS.0
-                        }
-                    }
-            {
+            if !lazy && old < self.least() {
                 break;
             }
             if self.spent_soon() {
@@ -912,7 +916,8 @@ impl Search {
             0
         };
         let purse = root.gold(self.me).max(1);
-        while cur.outcome().is_none() && !self.spent() {
+        let mut swept = false;
+        'steps: while cur.outcome().is_none() && !self.spent() {
             if fade > 0 {
                 let more = (100 - share) * fade * cur.gold(self.me) / (100 * purse);
                 self.blend.0 = (share + more).clamp(0, 100);
@@ -977,6 +982,46 @@ impl Search {
             // and found no gain.
             let mut best = None;
             for lazy in [true, false] {
+                // Scratch (study 4511): the last check goes once through the actions and takes
+                // each that gains at once.
+                let sweep = crate::knob!("sweep");
+                if !lazy && (sweep == 3 || sweep == 1 + i64::from(self.opponent) || swept) {
+                    if swept {
+                        break;
+                    }
+                    swept = true;
+                    let before = commands.len();
+                    for &(old, index) in &order {
+                        if done[index] {
+                            continue;
+                        }
+                        if old < self.least() || self.spent_soon() || cur.outcome().is_some() {
+                            break;
+                        }
+                        done[index] = true;
+                        let action = actions[index].commands();
+                        let mut next = cur.clone();
+                        if !apply_all(&mut next, action) {
+                            gains.insert(key(action), i64::MIN / 4);
+                            continue;
+                        }
+                        let score = self.score(&next, memory, cur_score, Some((&cur, &known)));
+                        gains.insert(key(action), score - cur_score);
+                        if score > cur_score {
+                            if commands.is_empty() {
+                                first = Some(key(action));
+                            }
+                            commands.extend_from_slice(action);
+                            cur = next;
+                            cur_score = score;
+                            known = self.values.borrow().clone();
+                        }
+                    }
+                    if commands.len() > before && crate::knob!("again2") == 1 {
+                        continue 'steps;
+                    }
+                    break;
+                }
                 let (found, skipped) = self.pass(
                     &cur, cur_score, &actions, &order, &mut done, memory, &mut gains, lazy, &known,
                 );
@@ -1152,6 +1197,10 @@ impl Search {
         // The opponent's own plan (E019): a climb from its seat, with moves,
         // trainings and cuts, scored by the evaluation from its side.
         let mut theirs = Search::new(opponent, true, self.reply_limit());
+        let told = crate::knob!("told") == 1;
+        if told {
+            theirs.hints = TOLD.with(|told| std::mem::take(&mut told.borrow_mut()[0][opponent]));
+        }
         let mut after = next.clone();
         let mut kept = known.unwrap_or_default().to_vec();
         kept.retain(|&command| after.apply(command));
@@ -1186,6 +1235,9 @@ impl Search {
                 let Some(first) = plan.first else { break };
                 banned.push(first);
             }
+        }
+        if told {
+            TOLD.with(|told| told.borrow_mut()[0][opponent] = theirs.hints);
         }
         out.retain(|commands| !commands.is_empty());
         out
@@ -1296,9 +1348,18 @@ impl Search {
                 plan.tried.1 += 1;
                 if let Some(gone) = gone.filter(|_| after.outcome().is_none()) {
                     let mut theirs = Search::new(turn.to_act(), true, self.reply_limit());
+                    let told = crate::knob!("told") == 1;
+                    let seat = turn.to_act();
+                    if told {
+                        theirs.hints =
+                            TOLD.with(|told| std::mem::take(&mut told.borrow_mut()[0][seat]));
+                    }
                     let style = net::STYLE.get();
                     net::STYLE.set(crate::knob!("attack"));
                     let found = theirs.onward(&after, kept, &[], &[key(&[gone])]);
+                    if told {
+                        TOLD.with(|told| told.borrow_mut()[0][seat] = theirs.hints);
+                    }
                     net::STYLE.set(style);
                     if !found.commands.is_empty() {
                         own.push(self.reply(&turn, found.commands));
@@ -2259,6 +2320,12 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut search = Search::new(me, false, limit_of_climbs);
     search.prey = prey(state, me);
     search.salt = salt();
+    // Scratch (study 4511): what each action gained in the earlier searches of this turn.
+    if play {
+        TOLD.with(|told| *told.borrow_mut() = Default::default());
+    } else if crate::knob!("heard") == 1 {
+        search.hints = TOLD.with(|told| std::mem::take(&mut told.borrow_mut()[1][me]));
+    }
     // Scratch (study 4503): in the short games' searches too, climbs without the replies
     // (2: the mends and the choice by the replies alone; 1: as in the turn's own search).
     let inside = match crate::knob!("inside") {
@@ -2635,6 +2702,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     }
     start.commands.clone_from(&thought.commands);
     start.memory = memory;
+    if !play && crate::knob!("heard") == 1 {
+        TOLD.with(|told| told.borrow_mut()[1][me] = std::mem::take(&mut search.hints));
+    }
     thought
 }
 
