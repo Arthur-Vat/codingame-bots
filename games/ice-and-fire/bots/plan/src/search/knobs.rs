@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 61] = [
+pub const ALL: [(&str, &[i64]); 63] = [
     // The time of a turn, %.
     ("time", &[100]),
     // The settings of studies 4492 to 4495 that are not asked again.
@@ -30,9 +30,9 @@ pub const ALL: [(&str, &[i64]); 61] = [
     ("race", &[0]),
     ("climb", &[100]),
     ("some", &[0]),
-    ("choice", &[30]),
+    ("choice", &[40]),
     ("kind", &[0]),
-    ("inside", &[2]),
+    ("inside", &[0]),
     ("bare", &[50]),
     ("tempo", &[0]),
     ("dread", &[0]),
@@ -54,14 +54,14 @@ pub const ALL: [(&str, &[i64]); 61] = [
     ("slope", &[100]),
     // The share of the value before any reply in the mends and in the beam: that of the
     // climbs (-1), or its own.
-    ("repair", &[40]),
+    ("repair", &[40, 50]),
     // The share of the turn for the short games, %.
-    ("play", &[32]),
+    ("play", &[32, 40]),
     // The most that a reply is thought to help a plan, in points: one that stays too low
     // even so is not tried against the replies. -1: all are.
     ("gate", &[40]),
     // The points behind the best plan from which a plan's replies are not searched.
-    ("weak", &[15]),
+    ("weak", &[15, 5]),
     // Climbs that disregard the replies until nothing gains, then go on with them: none,
     // every other, all.
     ("stage", &[0]),
@@ -81,7 +81,7 @@ pub const ALL: [(&str, &[i64]); 61] = [
     // after the mends (1), or never (2).
     ("dull", &[0]),
     // The width of the beams.
-    ("width", &[1]),
+    ("width", &[2]),
     // The cuts offered at the first step, and at the later ones.
     ("root", &[14]),
     ("later", &[4]),
@@ -90,7 +90,7 @@ pub const ALL: [(&str, &[i64]); 61] = [
     // One climb in so many attacks the best plan.
     ("every", &[8]),
     // Whether the third climb is a beam.
-    ("beam", &[0]),
+    ("beam", &[1]),
     // The formula's share in a second round of climbs before the forced ones, %: none at
     // 100.
     ("round", &[100]),
@@ -98,18 +98,18 @@ pub const ALL: [(&str, &[i64]); 61] = [
     ("late", &[2]),
     // Once the climbs are out of first actions, every other climb mends the best plan
     // without the replies (1), or goes on from a middle step of it (2).
-    ("near", &[0]),
+    ("near", &[0, 1, 2]),
     // Whether the climbs without the replies are offered towers where the replies enter.
-    ("block", &[1, 0]),
+    ("block", &[0, 1]),
     // The mends take out first the command that is missed least (1), or most (2), and not
     // the first of the plan.
-    ("least", &[0]),
+    ("least", &[0, 1, 2]),
     // The mends of a new best plan go on from the place reached in the last.
-    ("resume", &[0]),
+    ("resume", &[0, 1]),
     // No second climb of the opponent against a plan already out of the running.
-    ("refute", &[0]),
+    ("refute", &[0, 1]),
     // In the short games' searches, how far behind a plan is left without its own replies.
-    ("inner", &[15]),
+    ("inner", &[15, 5, 0]),
     // How far the weights of the gains vary from one climb to the next, in percent.
     ("noise", &[0, 30, 60]),
     // Once no first action is left, one climb in four is such a climb, all actions allowed.
@@ -122,8 +122,13 @@ pub const ALL: [(&str, &[i64]); 61] = [
     ("behind", &[6, 3, 12]),
     // The share of a short games' search after which no climb begins, in percent.
     ("soft", &[60, 75, 45]),
+    // Whether the old tie break chooses among close plans.
+    ("tie", &[0]),
+    // 1: this side plays the older search, whose climbs count the replies. One side, in
+    // half of the games.
+    ("rival", &[0, 1]),
     // The plans that the short games compare.
-    ("played", &[5]),
+    ("played", &[5, 7]),
     // The most tries of each of the opponent's climbs against a plan.
     ("effort", &[300]),
 ];
@@ -195,6 +200,18 @@ macro_rules! knob {
     };
 }
 
+/// The older search: its climbs count the replies, and start over when one is found.
+const RIVAL: [(&str, i64); 8] = [
+    ("rival", 1),
+    ("climb", 0),
+    ("repair", 0),
+    ("choice", 0),
+    ("gate", -1),
+    ("again", 1),
+    ("block", 1),
+    ("tie", 1),
+];
+
 /// The phases of a game, each with settings of its own: up to turn 6, 12, and after.
 const PHASES: usize = 1;
 
@@ -246,12 +263,32 @@ fn game(number: u64, seed: u64, defaults_only: bool) -> String {
     let map = referee::map::generate(rng.next_u64(), referee::League::Bronze);
     let mut state = State::new(&map.void, &map.mine_spots, League::Bronze);
     let mut levels = [String::new(), String::new()];
+    // The side that plays the older search, if any.
+    let rival = Some(rng.below(4) as usize).filter(|&side| side < 2 && !defaults_only);
     let knobs = [0, 1].map(|side: usize| {
         [(); PHASES].map(|()| {
             let mut knobs = defaults();
+            if rival == Some(side) {
+                for (name, value) in RIVAL {
+                    let at = ALL
+                        .iter()
+                        .position(|(known, _)| *known == name)
+                        .expect(name);
+                    knobs[at] = value;
+                }
+                levels[side] = (ALL.iter())
+                    .map(|(name, _)| if *name == "rival" { 'b' } else { 'a' })
+                    .collect();
+                return knobs;
+            }
             for (value, (name, tried)) in knobs.iter_mut().zip(ALL) {
                 // The bot's own value half the time.
-                let at = if tried.len() == 1 || defaults_only || !only(name) || rng.below(2) == 0 {
+                let at = if tried.len() == 1
+                    || name == "rival"
+                    || defaults_only
+                    || !only(name)
+                    || rng.below(2) == 0
+                {
                     0
                 } else {
                     1 + rng.below(tried.len() as u64 - 1) as usize

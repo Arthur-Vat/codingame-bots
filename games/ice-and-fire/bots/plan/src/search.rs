@@ -927,7 +927,7 @@ impl Search {
                 generate(&cur, &mut actions, (MACRO_LENGTH, self.later));
             }
             let replies = memory.iter().map(|reply| reply.commands.as_slice());
-            if crate::knob!("block") == 1 {
+            if self.blend.1 == 0 || crate::knob!("block") == 1 {
                 blockers(&cur, replies, &mut actions);
             }
             if commands.is_empty() && cur.game_turn() > LATER_AFTER {
@@ -2563,7 +2563,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     }
     // E152: a near tie is broken by the mean of the plans' worst replies.
     if let Some((top, index)) = best {
-        if !late() {
+        if !late() && crate::knob!("tie") == 1 {
             if let Some(other) = search.near_tie(&plans, &scores, &memory, (top, index), NEAR_TIE) {
                 best = Some((scores[other].unwrap_or(i64::MIN), other));
             }
