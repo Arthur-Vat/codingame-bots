@@ -248,7 +248,7 @@ fn a_mended_plan_goes_on_from_the_rest_of_the_best() {
                         .map(|reply| then_reply(&turn, &reply.commands));
                     after.map(|state| search.value(&state)).min().unwrap()
                 };
-                // The scores that the beam compares leave a few points out.
+                // The scores that a mend compares leave a few points out.
                 assert!(of(&plan.end) >= of(&rest) - 10, "seed {seed}");
                 mended += 1;
                 longer += usize::from(plan.commands.len() > kept.len());

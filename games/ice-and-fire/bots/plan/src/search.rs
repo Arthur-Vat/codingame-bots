@@ -1,5 +1,5 @@
-//! The plan search (see the crate's docs): lethal first, then hill climbing over actions against a memory
-//! of the opponent's replies.
+//! The plan search (see the crate's docs): lethal first, then hill climbing over actions, and repairs of
+//! its plans against a memory of the opponent's replies.
 //!
 //! A climb starts from the state at the start of the turn and adds, one at a
 //! time, the action that raises the score of the plan most. Trying every
@@ -12,26 +12,26 @@
 //! gains the actions had in the earlier ones, since its first steps resemble
 //! theirs.
 //!
-//! When a climb has nothing new to learn (it found a plan found before, or
-//! the opponent's replies to its plan are in the memory already), the next
-//! climb may not start with the first action of any plan found so far
-//! (E014), so the climbs keep finding other plans until the time is up.
+//! The climbs disregard the opponent's replies: they propose plans, which the
+//! mends and the last choice, which count the replies, correct (E229). The next
+//! climb may not start with the first action of any plan found so far (E014), so
+//! the climbs keep finding other plans until the time is up.
 //!
 //! When no first action left improves the plan, so that a climb ends on an
 //! empty plan, the time left goes to climbs forced to start with each of the
 //! root's other actions in turn, the best gain first (E029): an action that
 //! does not pay alone can open a plan that does.
 //!
-//! Early in the turn a beam takes the place of a climb (E225,
-//! [`Search::beam`]): it keeps the two best partial plans of each step,
-//! whichever action they come from, and so finds plans whose first actions are
-//! not the best alone. The best plan is mended by such beams too: one of its
-//! commands taken out, a beam goes on from the rest.
+//! Every second climb mends the best plan instead: one of its commands taken
+//! out, it goes on from the rest, against the replies ([`Search::mended`]). One
+//! in eight attacks it: the opponent's replies to it are mended in the same way
+//! ([`Search::deepen`]).
 //!
 //! Each plan keeps the opponent's replies found for it (E027): the shared
 //! memory holds only the most damaging replies over all plans, so a plan's
 //! own worst reply could leave it. A plan's final score is the worst over the
-//! memory and its own replies, and the plan played must have had its replies
+//! memory and its own replies, of which its value before any reply makes a share
+//! ([`HOPE`]), and the plan played must have had its replies
 //! searched: a plan found as the time ran out gets them in the time left
 //! before the hard limit, and if it then scores lower, the next best is
 //! checked in turn.
@@ -1044,9 +1044,9 @@ impl Search {
     }
 
     /// E220: the best of `plans` against `memory` without one of its commands,
-    /// and a beam from there, which may not add that command first. `place`
+    /// and what goes on from there, which may not add that command first. `place`
     /// is the plan mended last (its index plus 1) and its next command to take
-    /// out: each beam takes out the next one, from the first again when the
+    /// out: each mend takes out the next one, from the first again when the
     /// best plan changes. `None` once every command was, or when the rest
     /// wins or loses.
     fn mended(

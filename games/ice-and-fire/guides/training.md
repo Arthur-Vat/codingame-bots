@@ -1,6 +1,6 @@
 # Training the bot's networks
 
-How to make a network for the plan bot: play games, fit, pack, compare. What each network was fitted on, and what was learned, is in the [journal](../journal/README.md) (E218 to E228).
+How to make a network for the plan bot: play games, fit, pack, compare. What each network was fitted on, and what was learned, is in the [journal](../journal/README.md) (E218 to E229).
 
 ## The steps
 
