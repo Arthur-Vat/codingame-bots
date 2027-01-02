@@ -623,6 +623,21 @@ Both shares at 40%: +13.6 ± 6.4. That 20% loses where 40% gains holds in both h
 
 **As bots** (the climbs alone at 40%, then the finished plans too; the large network in steps of 0.0027 to make room; branches `claude/ice-and-fire-e229-hope-climb` and `claude/ice-and-fire-e229-hope`), 4,000 pairs over v057 (run 53227771886): +46.1 [+38.8, +53.5] and **+52.0 [+44.6, +59.4]**, for `bare`'s +47.7 [+40.4, +55.1].
 
+**A finer look** (study 4497, run 53226528995, 62,385 games, branch `claude/ice-and-fire-e229-curve`), over a share of 40% in the climbs and none in the last choice:
+
+| Setting | Result |
+|---|---|
+| The share in the climbs: 0, 20, 30, 55, 70% | -6.2, -15.1, -11.3, +3.2, +1.1 (± 6.7) |
+| The share in the last choice: 30% | +4.6 ± 3.8 |
+| An action before the best plan: the best of 20, of 40 | +1.5, +6.0 (± 4.7) |
+| 2, 4 hundredths less for the plan that the search put first | -10.6, -23.7 (± 4.7); 3 more: -23.5 ± 7.7 (15,666 games here) |
+| The networks alone had the opponent passed, on the worst reply: 30% in the last choice | -3.6, +2.0 (± 3.9) |
+| The opponent's second climb without the formula, with twice its share | -4.8, -3.2 (± 4.7) |
+| The attacks without the formula | -0.6 ± 3.9 |
+| A mend's command barred from all its steps | -6.9 ± 3.9 |
+| Two climbs in 8 that go on from a middle step of the best plan without its next command | -3.4 ± 3.9 |
+| The share in the short games' searches too | -6.6 ± 3.9 |
+
 ## Two tests that the new networks fail
 
 Neither is changed here; what to do with them is the owner's choice.
