@@ -50,7 +50,7 @@ The search uses `actions`, `cuts` and `net`; `net` uses the key, the cut count a
 | A term of the hand-made evaluation | `eval.rs`: its function and constants, its line in `terms`; then `analysis/terms.rs` (`raw`, `fixed`, `NAMES`) and `analysis/explain.rs` (`terms`, which does not list every term). The basic terms (gold, income, cells, units, towers, pressure) are computed in `ice_and_fire_tactics::eval` (`side_parts_with`, `pressure`) and only weighed in `eval.rs`. A new weighted term also changes `TERMS` and `WEIGHTS`. A term that reads something new adds it to `eval_words`, or the cache returns stale values. |
 | The root's candidate actions | `actions::generate`, and `ROOT_CUTS` and `blockers` in `search.rs` |
 | The opponent's reply search | `Search::replies`, `answers`, `deepen`, `probed`, `remember`; `MEMORY_CAP`, `REPLY_*` |
-| Which plan is played | `Search::final_score`, `near_tie` (`NEAR_TIE`), `play_on` (`PLAYED`, `PLAY_WEIGHTS`, `PLAY_BEHIND`, `MEND_*`), `likely`, `PREY_SHARE` |
+| Which plan is played | `Search::final_score`, `play_on` (`PLAYED`, `PLAY_WEIGHTS`, `PLAY_BEHIND`, `MEND_*`), `likely` |
 | Time limits | `main.rs`: `BUDGET_MS`, `HURRY_MS`, `SOFT_SHARE`, `limit`; `search.rs`: `watch`, `PLAY_SHARE`, `PLAY_THEIRS`, `PLAY_MARGIN_US`, `CLIMB_SHARE`, `MAX_CLIMBS` |
 | Constants and switches | each next to its code, with a comment on the experiment that set it |
 | Analysis modes | `analysis.rs` (`main_if_asked`, the module docs) and `analysis/`; keep `#[cfg(feature = "analysis")]` as the root `CLAUDE.md` says |

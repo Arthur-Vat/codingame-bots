@@ -65,8 +65,7 @@ pub fn take() -> Option<Judged> {
 }
 
 /// What the opponent may answer to a plan, each reply once, with the evaluation
-/// after it, and the plan's score: the worst of them, and the credit for the
-/// prey it removed.
+/// after it, and the plan's score, the worst of them.
 struct Replies {
     modeled: Vec<(Vec<Command>, i64)>,
     score: i64,
@@ -94,7 +93,7 @@ impl Replies {
         let score = if end.outcome() == Some(Outcome::Win(search.me)) {
             WIN
         } else {
-            (worst.unwrap_or(i64::MAX)).saturating_add(search.credit(end))
+            worst.unwrap_or(i64::MAX)
         };
         Replies { modeled, score }
     }
