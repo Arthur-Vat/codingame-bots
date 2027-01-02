@@ -2241,7 +2241,9 @@ impl Search {
                     continue;
                 }
                 let now = clock();
-                let until = hard.map(|hard| now + time_to(hard, now).mul_f64(MEND_SHARE));
+                let until = hard.map(|hard| {
+                    now + time_to(hard, now).mul_f64(crate::knob!("mendshare") as f64 / 100.0)
+                });
                 let limit = Limit {
                     soft: until,
                     hard: until,

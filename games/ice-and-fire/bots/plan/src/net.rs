@@ -734,7 +734,8 @@ fn points(
         let [(last, (sums, _)), (known, (next, gap))] = rings.wide.step(from);
         let new = known.copy(Some(last), cells, changes);
         let sums = (if new { &Last::NONE } else { sums }, next);
-        let sum = first + BESIDE * wide.output(sums, (&rows.wide, changes), &numbers, at);
+        let beside = crate::knob!("beside") as f32 / 100.0;
+        let sum = first + beside * wide.output(sums, (&rows.wide, changes), &numbers, at);
         // The correction keeps too much of a position to copy it: it goes on from
         // the nearest itself, unless that is so far that it can serve others.
         let near = &mut rings.near;
@@ -747,8 +748,8 @@ fn points(
         known.copy(None, cells, changes);
         let near = NEAR.with(|net| net.output(seen, state, changes, &numbers));
         let phase = [6, 12].iter().filter(|&&turn| state.game_turn() > turn);
-        let corrected = CORRECTS[phase.count()] * near;
-        let mean = sum / (1.0 + BESIDE) + corrected;
+        let corrected = CORRECTS[phase.count()] * near * crate::knob!("corr") as f32 / 100.0;
+        let mean = sum / (1.0 + beside) + corrected;
         *gap = mean - first;
         let mean = mean + corrected * (BOOST.get() - 100) as f32 / 100.0;
         (points(mean), true)
@@ -863,7 +864,12 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     let me = state.to_act();
     let (margins, reaches) = margins_and_reaches(state);
-    let share = HAND[usize::from(state.game_turn() > 8)] * style / 100;
+    let share = if state.game_turn() > 8 {
+        crate::knob!("handb")
+    } else {
+        crate::knob!("handa")
+    };
+    let share = share * style / 100;
     let mut beside = eval_beside(state, me, margins, reaches[0]) * share / 100;
     if takes_hq_now(state, margins[0]) {
         beside += WIN_NOW;
