@@ -655,6 +655,25 @@ Both shares at 40%: +13.6 ± 6.4. That 20% loses where 40% gains holds in both h
 
 **The climbs are now out of ideas before the time ends.** They no longer depend on the replies, so that each first action gives one plan: on the speed bank, a climb takes 26 tries and a mend 45, and at a real turn's 2,000 tries most climbs are those forced to begin with an action that gains nothing; the best plan is a mend's in two turns of three, a forced climb's in one of eight. Study 4502 asks what to do with this time: mends of the next best plans, no forced climbs, actions put before the best plan.
 
+**What to do with the time** (studies 4502 and 4503, runs 53236091685 and 53237637642, first parts: 27,647 and 36,134 games, those played here included), over climbs without the replies, 40% in the mends, 40% of the turn for the short games:
+
+| Setting | Result |
+|---|---|
+| A mend's try dropped before the replies when they would have to help by more than 24 points | **+14.0 ± 5.1** |
+| The short games' share of the turn: 32, 50% | +5.8 ± 5.1, -18.0 ± 5.8 |
+| No forced climb; those only after all mends | -23.3, -3.1 (± 7.2) |
+| The best three, eight plans mended in turn | +0.8, -5.4 (± 7.1) |
+| Mends by beams of width 1, 3 | +7.6, -9.5 (± 7.1) |
+| 20% in the mends | -10.4 ± 5.8 |
+| Two climbs in three are mends | -4.3 ± 5.8 |
+| One climb in 8 puts an action before the best plan | +1.2 ± 5.8 |
+| Four climbs of the opponent against a plan, not two | **-15.7 ± 5.1** |
+| 24 cuts offered at the first step, 8 at the later ones | +1.1, -1.2 (± 5.1) |
+| A climb goes on with the share of the mends | -2.4 ± 5.1 |
+| The short games' searches: climbs without the replies and mends by them; all as in the turn's own | +4.5, -2.3 (± 6.2) |
+
+Whatever makes a mend or a reply cheaper gains, and the forced climbs, which seemed a waste, are worth 23: other plans to begin from count more than more work on the best ones.
+
 ## Two tests that the new networks fail
 
 Neither is changed here; what to do with them is the owner's choice.
