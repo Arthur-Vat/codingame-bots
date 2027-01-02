@@ -1374,6 +1374,9 @@ impl Search {
         if after.outcome().is_some() {
             return None;
         }
+        if crate::knob!("width") == 0 {
+            return Some(self.onward(&after, commands, memory, &[key(&[gone])]));
+        }
         Some(self.beam(&after, commands, Some(key(&[gone])), memory))
     }
 
