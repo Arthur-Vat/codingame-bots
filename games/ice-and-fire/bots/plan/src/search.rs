@@ -275,10 +275,18 @@ struct Node {
     values: Vec<i64>,
 }
 
+/// The tenths of a plan's score that are its value before any reply, the rest being its
+/// value after the worst reply known: with the worst alone, an action that helps against
+/// all replies but that one seems to bring nothing (E229).
+const HOPE: i64 = 4;
+
 struct Search {
     me: usize,
     /// Whether this is the opponent's model.
     opponent: bool,
+    /// Whether a plan's score counts its value before any reply too ([`HOPE`]): in the
+    /// turn's own search, not in those of the short games.
+    hopes: bool,
     limit: Limit,
     evals: u64,
     /// The best gain each action ever had in an earlier climb: where a new
@@ -555,6 +563,7 @@ impl Search {
         Search {
             me,
             opponent,
+            hopes: false,
             limit,
             evals: 0,
             hints: Gains::default(),
@@ -603,7 +612,28 @@ impl Search {
         self.rate(end, memory, bound, from)
     }
 
+    /// [`Search::score`] of a plan that is not a new try: [`Search::worst`], of which a
+    /// share is the plan's value before any reply ([`HOPE`]).
     fn rate(
+        &self,
+        end: &State,
+        memory: &[Reply],
+        bound: i64,
+        from: Option<(&State, &[i64])>,
+    ) -> i64 {
+        if !self.hopes || memory.is_empty() || end.outcome().is_some() {
+            return self.worst(end, memory, bound, from);
+        }
+        let hope = HOPE * (self.value(&after_turn(end)) + self.credit(end));
+        let rest = 10 - HOPE;
+        // No more than this is no more than `bound` once mixed.
+        let least = bound.saturating_mul(10).saturating_sub(hope);
+        let worst = self.worst(end, memory, least.div_euclid(rest), from);
+        (worst * rest + hope).div_euclid(10)
+    }
+
+    /// The plan's score after the worst of the replies, or up to `bound`.
+    fn worst(
         &self,
         end: &State,
         memory: &[Reply],
@@ -1355,6 +1385,7 @@ impl Search {
         limit: Limit,
     ) -> Option<(Plan, i64)> {
         let mut search = Search::new(self.me, false, limit);
+        search.hopes = self.hopes;
         search.prey.clone_from(&self.prey);
         search.salt = self.salt;
         let after = after_turn(&old.end);
@@ -1760,6 +1791,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         ..limit
     };
     let mut search = Search::new(me, false, limit_of_climbs);
+    search.hopes = play;
     search.prey = prey(state, me);
     search.salt = salt();
     let mut memory = std::mem::take(&mut start.memory);
