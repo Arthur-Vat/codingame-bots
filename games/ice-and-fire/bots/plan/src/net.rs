@@ -849,7 +849,11 @@ pub fn score_between(state: &State, seat: usize, low: i64, high: i64) -> (i64, b
     }
     #[cfg(feature = "analysis")]
     crate::search::playouts::see(state);
-    let style = STYLE.get();
+    let style = if crate::knob!("hand") == 2 {
+        0
+    } else {
+        STYLE.get()
+    };
     let key = mark_of(state, seat) ^ styled(style);
     let known = SCORES.with(|scores| scores.borrow().get(key));
     if let Some(score) =

@@ -742,7 +742,7 @@ impl Search {
             let index = order[at];
             let reply = &memory[index];
             if let (Some((cur, known)), true) = (from, at > 0) {
-                if known[index] > worst.saturating_add(FAR) {
+                if known[index] > worst.saturating_add(crate::knob!("away")) {
                     let changed = *changed.get_or_insert_with(|| self.changed(cur, end));
                     if (changed & reply.near).is_empty() {
                         values[index] = known[index];
@@ -801,7 +801,7 @@ impl Search {
         if self.prey.is_empty() {
             return 0;
         }
-        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
+        removed_cost(&self.prey, end, self.me) * crate::knob!("prey") / 100
     }
 
     /// The evaluation of `state` for us.
@@ -848,7 +848,11 @@ impl Search {
                     < if self.opponent {
                         HOPELESS.1
                     } else {
-                        HOPELESS.0
+                        if crate::knob!("less") == 1 {
+                            -40
+                        } else {
+                            HOPELESS.0
+                        }
                     }
             {
                 break;
@@ -938,7 +942,8 @@ impl Search {
             if commands.is_empty() && cur.game_turn() > LATER_AFTER {
                 for action in &actions {
                     let k = key(action.commands());
-                    if later(&cur, action.commands(), self.opponent)
+                    if crate::knob!("after6") == 1
+                        && later(&cur, action.commands(), self.opponent)
                         && !gains.contains_key(&k)
                         && !self.hints.contains_key(&k)
                     {
@@ -1137,7 +1142,11 @@ impl Search {
         if let Some(chain) = chain_to(next, HQ[self.me], gold) {
             out.push(chain.commands);
         }
-        for cut in cuts(next, CUT_LENGTH + REPLY_CUT_EXTRA, REPLY_CUTS) {
+        for cut in cuts(
+            next,
+            CUT_LENGTH + REPLY_CUT_EXTRA,
+            crate::knob!("cuts") as usize,
+        ) {
             out.push(cut.commands);
         }
         // The opponent's own plan (E019): a climb from its seat, with moves,
@@ -1303,7 +1312,7 @@ impl Search {
             }
             plan.own = Some(own);
             let now = self.final_score(plan, memory);
-            if now < score - DEEPER {
+            if now < score - crate::knob!("deeper") {
                 return true;
             }
         }
@@ -1352,7 +1361,7 @@ impl Search {
         own.push(self.reply(&turn, found));
         remember(&own[own.len() - 1..], memory);
         plan.own = Some(own);
-        self.final_score(plan, memory) < score - DEEPER
+        self.final_score(plan, memory) < score - crate::knob!("deeper")
     }
 
     /// E220: the best of `plans` against `memory` without one of its commands,
@@ -2000,7 +2009,7 @@ impl Search {
                 let least = (0..games.len()).min_by_key(by_score)?;
                 let (top, _, said) = *(games.iter().rev()).max_by_key(|(_, _, said)| said[0])?;
                 let before = games.iter().filter_map(|game| scores[game.0]).max()?;
-                if before - said[0] < MEND_HURT {
+                if before - said[0] < crate::knob!("hurt") {
                     continue;
                 }
                 let now = clock();
@@ -2201,7 +2210,7 @@ fn remember(found: &[Reply], memory: &mut Vec<Reply>) -> bool {
     }
     // Stable: the older reply stays first on a tie.
     memory.sort_by_key(|reply| reply.damage);
-    memory.truncate(MEMORY_CAP);
+    memory.truncate(crate::knob!("cap") as usize);
     memory.iter().map(|r| &r.commands).ne(&before)
 }
 
@@ -2294,6 +2303,12 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         // E225: some climbs attack the best plan instead.
         let attacks = crate::knob!("every") as usize;
         let attack = play && thought.climbs % attacks == attacks - 1;
+        // Scratch (study 4510): our climbs without the formula.
+        let plain = if play && crate::knob!("hand") == 1 {
+            0
+        } else {
+            100
+        };
         let endless = play
             && exhausted
             && forced.is_empty()
@@ -2372,7 +2387,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             } else if styled {
                 crate::knob!("style")
             } else {
-                100
+                plain
             });
             match if play { crate::knob!("exile") } else { 0 } {
                 1 => search.barred.extend(banned.last()),
@@ -2432,7 +2447,10 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         } else {
             forced.pop()
         } {
-            let Some(plan) = search.forced(state, &action, &memory) else {
+            net::STYLE.set(plain);
+            let plan = search.forced(state, &action, &memory);
+            net::STYLE.set(100);
+            let Some(plan) = plan else {
                 continue;
             };
             Some(plan)
@@ -2445,8 +2463,15 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         thought.climbs += 1;
         let Some(mut plan) = plan else {
             // Without end once no first action is left (E224).
-            let steps = if attack { ATTACK.1 } else { usize::MAX };
-            let worse = play && !attack && search.probed(&mut plans, &mut memory, limit);
+            let steps = if attack {
+                crate::knob!("steps") as usize
+            } else {
+                usize::MAX
+            };
+            let worse = play
+                && !attack
+                && crate::knob!("probe") == 1
+                && search.probed(&mut plans, &mut memory, limit);
             if worse || search.deepen(&mut plans, &mut memory, steps) {
                 // The climbs start over against the reply found.
                 search.path.clear();
