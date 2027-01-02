@@ -114,8 +114,8 @@ pub(crate) const MEMORY_CAP: usize = 20 * CAP_SCALE;
 const REPLY_CUTS: usize = 2 * CAP_SCALE;
 /// Most climbs in one turn: 32 before E199, 56 before E224.
 pub(crate) const MAX_CLIMBS: usize = 120 * CAP_SCALE;
-/// E224: the climbs start over once a reply lowers the best plan by more points
-/// than this ([`Search::deepen`]).
+/// E224: the plans are ranked again once a reply lowers the best one by more
+/// points than this ([`Search::deepen`]); the climbs no longer start over (E229).
 const DEEPER: i64 = 3;
 /// E225: one climb in so many attacks the best plan instead ([`Search::deepen`]),
 /// in at most as many steps as the second number.
