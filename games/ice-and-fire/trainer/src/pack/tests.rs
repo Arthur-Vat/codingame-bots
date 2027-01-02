@@ -185,11 +185,29 @@ fn units_that_never_change_are_left_out() {
     assert!(blur(&net, &pruned, &records) > 0.001);
 }
 
+/// How many pairs of units of `net` say the same of all of `records`, from every side
+/// that sees them.
+fn silent(net: &Weights, records: &[Record]) -> usize {
+    let pairs = net.units / 2;
+    let mut told: Vec<Vec<f32>> = Vec::new();
+    for record in &seen(net, records).concat() {
+        with_units!(net.units, H => {
+            let pass = forward::<H>(&net.values, net.kind, record);
+            told.extend((0..2).map(|side| pass.inputs(side).take(pairs).collect()));
+        });
+    }
+    (0..pairs)
+        .filter(|&pair| told.iter().all(|row| row[pair] == told[0][pair]))
+        .count()
+}
+
 /// A unit that says what another says is left out, and the other takes its
 /// weights over.
 #[test]
 fn units_that_say_the_same_are_kept_once() {
-    let records = samples::records(200, 19);
+    // Enough positions that hardly any pair changes on a few of them alone: leaving such a
+    // pair out costs as little as leaving out the copy.
+    let records = samples::records(1600, 19);
     let mut net = Weights::random(64, 20, BOTH);
     let shape = Shape::of(PAIRS * 2, BOTH);
     let mut pruned = net.clone();
@@ -198,8 +216,10 @@ fn units_that_say_the_same_are_kept_once() {
     for row in net.values[shape.planes..shape.cells].chunks_exact_mut(PAIRS * 2) {
         row[gone] = row[one];
     }
+    // The pairs that say nothing new: the copy, and those that never change here.
+    let count = PAIRS * 2 - 1 - silent(&net, &records);
     let mut pruned = net.clone();
-    let kept = prune(&mut pruned, &records, 22);
+    let kept = prune(&mut pruned, &records, count);
     assert!(kept.contains(&one) != kept.contains(&gone));
     assert!(blur(&net, &pruned, &records) < 0.01);
 }

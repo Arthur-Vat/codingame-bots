@@ -260,7 +260,8 @@ fn a_mended_plan_goes_on_from_the_rest_of_the_best() {
 }
 
 /// Of two searches from the same position, the short one's answer gives way to
-/// the long one's when that one is better against the replies of both.
+/// the long one's when that one is better against the replies of both. On many maps:
+/// one in two alone shows neither an answer changed nor a score lowered (E229).
 #[test]
 fn a_short_game_takes_the_better_answer_found_in_another() {
     let limit = |max_evals| Limit {
@@ -270,7 +271,7 @@ fn a_short_game_takes_the_better_answer_found_in_another() {
     };
     let mut changed = 0;
     let mut answered = 0;
-    for root in positions(3, &[10, 16, 22]) {
+    for root in (0..24).flat_map(|seed| positions(seed, &[10, 16, 22])) {
         let found = [10, 400].map(|tries| {
             let mut start = Start::default();
             think_in(&root, limit(tries), &mut start, None);

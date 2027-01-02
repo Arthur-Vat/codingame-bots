@@ -494,15 +494,16 @@ fn off_once_packed<const H: usize, const V: usize>(units: usize, seed: u64) -> (
 #[cfg(feature = "analysis")]
 #[test]
 fn a_packed_network_gives_the_training_s_output() {
-    // The first layer's weights are rounded once more here.
+    // The first layer's weights are rounded once more here, bitboard by bitboard: a cell
+    // holds more of them since E229.
     for (spread, off) in [
         off_once_packed::<64, 1>(128, 3),
         off_once_packed::<64, 2>(128, 3),
     ] {
-        assert!(off < 0.0001 * spread, "{off} {spread}");
+        assert!(off < 0.0005 * spread, "{off} {spread}");
     }
-    // So are those of networks that lose units on the way: by less than a tenth
-    // of a point, however small a random network's output is.
+    // So are those of networks that lose units on the way: by less than 0.15 points,
+    // however small a random network's output is.
     for seed in 3..6 {
         for (_, off) in [
             off_once_packed::<HIDDEN, 1>(256, seed),
@@ -510,7 +511,7 @@ fn a_packed_network_gives_the_training_s_output() {
             off_once_packed::<HIDDEN, 2>(256, seed),
             off_once_packed::<WIDE, 2>(256, seed),
         ] {
-            assert!(off.sqrt() * POINTS < 0.1, "seed {seed}: {off}");
+            assert!(off.sqrt() * POINTS < 0.15, "seed {seed}: {off}");
         }
     }
 }
