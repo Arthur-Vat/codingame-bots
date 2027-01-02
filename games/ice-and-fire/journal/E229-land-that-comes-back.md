@@ -764,7 +764,21 @@ Time is worth some 75 Elo a doubling upwards and 110 downwards, so a tenth more 
 
 More climbs in the same time do not make up for climbs that end a little worse.
 
-**What is tried and what is chosen** (speed bank, from turn 7 on): a level-1 training on free land two steps or more from the opponent's active land takes 20% of our tries and 21% of the opponent's, for 1.6% and 1.2% of the actions chosen; a tower three steps or more away, 5% and 2%, for 0.6% and 0.3%. Study 4513 leaves them out; it also tries again, before a step is settled, the actions that would win it by gaining 5 or 15 points more than last time.
+**What is tried and what is chosen** (speed bank, from turn 7 on): a level-1 training on free land two steps or more from the opponent's active land takes 20% of our tries and 21% of the opponent's, for 1.6% and 1.2% of the actions chosen; a tower three steps or more away, 5% and 2%, for 0.6% and 0.3%. Studies 4513 and 4515 leave them out.
+
+**Leaving them out of our climbs loses** (studies 4513 and 4515, runs 53256880951 and 53258423386, both stopped once answered, branches `claude/ice-and-fire-e229-spare` and `-harvest`, 60,520 games, 8,589 of them on the session's machine, half against the older search), over `towers`:
+
+| Setting | All games | Against the older search |
+|---|---|---|
+| The trainings left out: of the opponent's climbs | +0.8 ± 6.4 | +6.3 ± 11.2 |
+| of all climbs and mends | **-13.6 ± 6.4** | -9.5 ± 11.1 |
+| and the towers three steps or more away | **-16.8 ± 6.4** | -16.5 ± 11.2 |
+| Before one of our steps is settled, the actions that would win it by gaining 5, 15 points more than last time are tried again | +3.7, -0.0 (± 5.6) | +1.3, -3.8 (± 9.7) |
+| The same for the opponent's steps | +2.0, +0.0 (± 5.6) | +8.8, +6.9 (± 9.7) |
+| The opponent's last checks leave out what lost 80 points, nothing, not 40 | -1.4, -2.7 (± 5.6) | -8.7, -6.6 (± 9.7) |
+| Climbs that follow the 2, 3 best partial plans, each end a plan (4515 alone, half the games) | +0.7, -3.0 (± 6.9) | +5.1, +2.4 (± 11.2) |
+
+An action chosen once in sixty is worth its tries. Nothing else here gains; single changes to the climbs now bring less than these games can show, so study 4516 varies 29 settings of the new search at once, each at its value in half of the games.
 
 ## Two tests that the new networks fail
 
