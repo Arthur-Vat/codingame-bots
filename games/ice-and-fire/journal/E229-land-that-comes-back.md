@@ -749,7 +749,22 @@ Only the inner searches gain. The other ways to vary or direct the climbs and th
 
 Time is worth some 75 Elo a doubling upwards and 110 downwards, so a tenth more speed is worth 10 to 15. The credit for removed units, the order after turn 6 and the cuts among the replies are no longer needed.
 
-**Where the tries go** (speed bank, 1,000 tries a turn): a climb ends with a check that tries again every action that did not gain last time. These checks take 52% of our climbs' tries and 49% of the opponent's. They find something in 32% and 39% of the cases, and then all starts over. Study 4511 tries one check a climb, which takes each gain as it comes; losses past which an action is left out of it; and the opponent's gains kept from one plan's replies to the next, which spares two thirds of its first step.
+**Where the tries go** (speed bank, 1,000 tries a turn): a climb ends with a check that tries again every action that did not gain last time. These checks take 52% of our climbs' tries and 49% of the opponent's. They find something in 32% and 39% of the cases, and then all starts over.
+
+**Sparing these checks gains nothing** (study 4511, run 53254215242, 30,063 games, half of them against the older search, branch `claude/ice-and-fire-e229-shared-gains`), over `towers`:
+
+| Setting | Climbs a millisecond | Result |
+|---|---|---|
+| One last check a climb, which takes each gain as it comes: in both sides' climbs, ours, the opponent's | +4%, -2%, +4% | **-12.9**, -5.7, -5.3 (± 9.1) |
+| The climb goes on after it | | +0.1 ± 6.5 |
+| The opponent's gains kept from one plan's replies to the next, which spares two thirds of its first step | +7% | -2.8 ± 6.4 |
+| The same between the short games' searches | | +1.7 ± 6.4 |
+| Last checks that leave out what lost 40, 20 points: ours | +1%, +3% | -5.7, -4.5 (± 7.9) |
+| What lost 20, 10 points, not 40: the opponent's | +2%, +4% | +2.5, -7.4 (± 7.9) |
+
+More climbs in the same time do not make up for climbs that end a little worse.
+
+**What is tried and what is chosen** (speed bank, from turn 7 on): a level-1 training on free land two steps or more from the opponent's active land takes 20% of our tries and 21% of the opponent's, for 1.6% and 1.2% of the actions chosen; a tower three steps or more away, 5% and 2%, for 0.6% and 0.3%. Study 4513 leaves them out; it also tries again, before a step is settled, the actions that would win it by gaining 5 or 15 points more than last time.
 
 ## Two tests that the new networks fail
 
