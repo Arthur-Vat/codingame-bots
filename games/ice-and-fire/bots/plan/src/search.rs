@@ -152,6 +152,7 @@ pub const ROOT_CUTS: (usize, usize) = (7, 14);
 const REPLY_EVALS: u64 = 300 * CAP_SCALE as u64;
 /// E207: the opponent's climbs in a reply search, each from a first action
 /// the ones before did not start with; 1 before E207, 2 in v046.
+#[allow(dead_code)]
 const REPLY_CLIMBS: usize = 2;
 /// E208: the longest cut and how many cuts the opponent's climb is offered
 /// at its first step; (`CUT_LENGTH`, `MACRO_CUTS`) before E211, which took
@@ -305,6 +306,8 @@ struct Search {
     blend: (i64, i64),
     /// Scratch: how many commands each plan had taken out.
     mends: Vec<usize>,
+    /// Scratch: the cuts offered after the first step.
+    later: usize,
     /// Scratch: the actions barred from every step of a climb.
     barred: Vec<u64>,
     /// Scratch: whether the last climb was given up.
@@ -574,6 +577,11 @@ impl Search {
             path: Vec::new(),
             blend: (0, 0),
             mends: Vec::new(),
+            later: if opponent {
+                MACRO_CUTS
+            } else {
+                crate::knob!("later") as usize
+            },
             barred: Vec::new(),
             dropped: false,
         }
@@ -887,14 +895,14 @@ impl Search {
                         let macro_cuts = if self.opponent {
                             REPLY_MACRO_CUTS
                         } else {
-                            ROOT_CUTS
+                            (ROOT_CUTS.0, crate::knob!("root") as usize)
                         };
                         generate(&cur, &mut actions, macro_cuts);
                         self.root_actions = Some(actions.clone());
                     }
                 }
             } else {
-                generate(&cur, &mut actions, (MACRO_LENGTH, MACRO_CUTS));
+                generate(&cur, &mut actions, (MACRO_LENGTH, self.later));
             }
             let replies = memory.iter().map(|reply| reply.commands.as_slice());
             blockers(&cur, replies, &mut actions);
@@ -1016,7 +1024,7 @@ impl Search {
                     Some(root_actions) if gone.is_none() && node.commands.is_empty() => {
                         actions.clone_from(root_actions);
                     }
-                    _ => generate(&node.end, &mut actions, (MACRO_LENGTH, MACRO_CUTS)),
+                    _ => generate(&node.end, &mut actions, (MACRO_LENGTH, self.later)),
                 }
                 let replies = memory.iter().map(|reply| reply.commands.as_slice());
                 blockers(&node.end, replies, &mut actions);
@@ -1112,7 +1120,7 @@ impl Search {
         // E207: more climbs of the opponent's, each barred from the first
         // actions of the ones before, for replies of other kinds.
         let mut banned = Vec::new();
-        for climb in 0..REPLY_CLIMBS {
+        for climb in 0..crate::knob!("replies") as usize {
             theirs.evals = 0;
             if climb == 0 && !kept.is_empty() && after.outcome().is_none() {
                 let kept = std::mem::take(&mut kept);
@@ -2139,8 +2147,13 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut search = Search::new(me, false, limit_of_climbs);
     search.prey = prey(state, me);
     search.salt = salt();
-    if play || crate::knob!("inside") == 1 {
+    // Scratch (study 4503): in the short games' searches too, climbs without the replies
+    // (2: the mends and the choice by the replies alone; 1: as in the turn's own search).
+    let inside = if play { 0 } else { crate::knob!("inside") };
+    if play || inside == 1 {
         search.blend = (crate::knob!("climb"), crate::knob!("choice"));
+    } else if inside == 2 {
+        search.blend = (100, 0);
     }
     let blend = search.blend.0;
     let mut memory = std::mem::take(&mut start.memory);
@@ -2161,7 +2174,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut rebuilt: Vec<(usize, u64)> = Vec::new();
     // Scratch (study 4500): climbs that disregard the replies find the same plan again
     // whatever replies are found, so that their first actions stay banned.
-    let blind = play && blend == 100 && crate::knob!("again") == 0;
+    let blind = (play || inside > 0) && blend == 100 && crate::knob!("again") == 0;
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         if crate::knob!("some") == 1 {
             search.blend.0 = if thought.climbs % 4 < 2 { 0 } else { blend };
@@ -2169,8 +2182,12 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         // E225: some climbs attack the best plan instead.
         let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
         let beam = play && thought.climbs == BEAM.0;
-        if play && crate::knob!("repair") >= 0 {
-            search.blend.0 = crate::knob!("repair");
+        if (play || inside > 0) && crate::knob!("repair") >= 0 {
+            search.blend.0 = if inside == 2 {
+                0
+            } else {
+                crate::knob!("repair")
+            };
         }
         // Scratch (study 4502): once the climbs are out of first actions.
         let free = play && exhausted && crate::knob!("dull") > 0;
