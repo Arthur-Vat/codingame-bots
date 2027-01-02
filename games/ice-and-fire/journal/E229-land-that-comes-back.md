@@ -728,6 +728,29 @@ What makes a mend cheaper gains, and the forced climbs, which seemed a waste, ar
 
 Only the inner searches gain. The other ways to vary or direct the climbs and the mends change nothing: the search is at its best on them.
 
+**Which older rules are still needed** (study 4510, run 53251529097, 69,202 games, half of them against the older search, branch `claude/ice-and-fire-e229-ablation`), over `fast`:
+
+| Setting | Result |
+|---|---|
+| 0.7, 1.41 times the time of a turn | **-54.9, +38.5** (± 5.2) |
+| No formula, in our own climbs, anywhere | -4.7, **-42.6** (± 5.2) |
+| 12, 32 replies in the memory, not 20 | **-11.9**, +2.7 (± 5.2) |
+| Share of the value before any reply in the last choice, 30, 55%, not 40 | -2.0, **-12.4** (± 5.2) |
+| The short games' searches without the replies | +4.3 ± 4.3 |
+| No credit for the enemy units removed | -1.5 ± 4.3 |
+| Moves inside our land and the like not put last after turn 6 | +3.3 ± 4.3 |
+| None, four of the opponent's cuts among the replies, not two | +2.9, -2.0 (± 5.2) |
+| Replies left out of a try from 15, 60 points above the worst, not 30 | -3.5, -2.1 (± 5.2) |
+| The best plan attacked until it loses more than 0, 8 points, not 3 | +1.8, +1.9 (± 5.2) |
+| Attacks of 1, 6 steps, not 3 | +4.9, +1.7 (± 5.2) |
+| Climbs that leave out the actions that lost 40 points | +0.8 ± 4.3 |
+| No whole search of the opponent's once out of ideas | -2.5 ± 4.3 |
+| No mend against the short games' answers | -4.6 ± 4.3 |
+
+Time is worth some 75 Elo a doubling upwards and 110 downwards, so a tenth more speed is worth 10 to 15. The credit for removed units, the order after turn 6 and the cuts among the replies are no longer needed.
+
+**Where the tries go** (speed bank, 1,000 tries a turn): a climb ends with a check that tries again every action that did not gain last time. These checks take 52% of our climbs' tries and 49% of the opponent's. They find something in a third of the cases, and then all starts over. Study 4511 tries one check a climb, which takes each gain as it comes; losses past which an action is left out of it; and the opponent's gains kept from one plan's replies to the next, which spares two thirds of its first step.
+
 ## Two tests that the new networks fail
 
 Neither is changed here; what to do with them is the owner's choice.
