@@ -24,34 +24,34 @@ pub const ALL: [(&str, &[i64]); 27] = [
     ("fix", &[100]),
     ("pick", &[1]),
     ("far", &[40]),
-    ("front", &[0]),
+    ("front", &[0, 20, 40]),
     ("zone", &[0]),
     ("style", &[100]),
     ("race", &[0]),
-    ("climb", &[0]),
+    ("climb", &[40, 0, 20, 30, 55, 70]),
     ("some", &[0]),
-    ("choice", &[0]),
+    ("choice", &[0, 30]),
     ("kind", &[0]),
-    ("inside", &[0]),
+    ("inside", &[0, 1]),
     ("bare", &[50]),
-    ("tempo", &[0]),
-    ("dread", &[0]),
-    ("theirs", &[100]),
-    ("attack", &[100]),
-    ("bar", &[0]),
+    ("tempo", &[0, 30]),
+    ("dread", &[0, 30]),
+    ("theirs", &[100, 0, 200]),
+    ("attack", &[100, 0]),
+    ("bar", &[0, 1]),
     // The climbs in 8 that go back to a middle step of the best plan, keep what comes
     // before it and climb on without it.
-    ("fork", &[0, 1, 2]),
+    ("fork", &[0, 2]),
     // Whether the last first action banned, and the command that a fork leaves, are
     // barred from every step of the climb and not from its first alone.
-    ("exile", &[0, 1]),
-    ("forbid", &[1, 0]),
+    ("exile", &[0]),
+    ("forbid", &[1]),
     // In the last choice: the weight, %, of the mean over the replies known, hundredths
     // of win chance for the plan that the search put first, and the networks' own
     // opinion stretched, %.
-    ("mean", &[0, 30]),
-    ("first", &[0, 3]),
-    ("slope", &[100, 60, 160]),
+    ("mean", &[0]),
+    ("first", &[0, -2, -4]),
+    ("slope", &[100]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {
