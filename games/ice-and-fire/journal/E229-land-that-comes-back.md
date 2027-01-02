@@ -28,6 +28,7 @@ The goal, the owner, 2027-01-01: "could you do a deep review of the latest relea
 - **Less code:** the beam, the tie break, the credit for removed units and a second order of the tries brought nothing that the games could show; without the beam and the last two the bot is 1,709 characters shorter.
 - **Settings found by studies of 69,000 to 252,000 games,** half of them against the older search since study 4508, so that a setting cannot gain only against its own copy.
 - **Dropped after a fair try:** training through the rounding and finer sums (-14 ± 7), networks trained beside the hand-made formula (some -40), play by risk, joined plans and replies, cheaper last checks, pairs of actions (+2.3 ± 3.5, not established).
+- **Over the older releases,** reported only, 4,000 pairs each: v056 +157.3 [+149.3, +165.5], where v057 has +80.6 [+73.2, +88.2] on the same maps (run 53280750283); v055 +230.3 [+221.2, +239.7], where v057 has +163.9 [+155.8, +172.1] (run 53282328576).
 
 ## The review of v057
 
@@ -851,6 +852,15 @@ What the blocks' files say:
 - **In the judgement,** the same file was late in 63 of 16,000 games (0.39%), v057 in 53. At that rate, 480 games hold 1.9, and 5 or more come 4 times in 100 if late answers are independent, which bursts are not.
 
 So the machines' stalls are the likely cause, as in the two first runs of v037 (ADR 0064); no trace of a stall was recorded, so it is not proven.
+
+## Test games on CodinGame: the machines froze that morning
+
+2027-01-02, from 10:08 UTC, v058 against itself. **3 of 16 games were lost to a late answer,** so the submission waited (the owner's rule: fewer than two in about 20). v057, played in turn with it, lost 1 of 10; on 2027-01-01 it had lost none of 20.
+
+**Not a fault of the bot:**
+- The three late turns, rebuilt from the games' logs and played 25 times each here with the release's code: 33 to 57 ms, and at most 0.7 ms between two readings of the clock.
+- In 1,772 turns of local games, 5.8 ms at most between two readings, and 6.0 for v057 in 1,754.
+- The one late turn that printed its line had done its usual work (2,616 tries), and ended at 84.6 ms for 57. The other two printed nothing.
 
 ## Three tests that the new networks fail
 
