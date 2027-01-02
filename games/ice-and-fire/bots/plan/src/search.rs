@@ -609,12 +609,12 @@ impl Search {
         from: Option<(&State, &[i64])>,
     ) -> i64 {
         self.evals += 1;
-        self.rate(end, memory, bound, from)
+        self.hoped(end, memory, bound, from)
     }
 
     /// [`Search::score`] of a plan that is not a new try: [`Search::worst`], of which a
     /// share is the plan's value before any reply ([`HOPE`]).
-    fn rate(
+    fn hoped(
         &self,
         end: &State,
         memory: &[Reply],
@@ -622,18 +622,18 @@ impl Search {
         from: Option<(&State, &[i64])>,
     ) -> i64 {
         if !self.hopes || memory.is_empty() || end.outcome().is_some() {
-            return self.worst(end, memory, bound, from);
+            return self.rate(end, memory, bound, from);
         }
         let hope = HOPE * (self.value(&after_turn(end)) + self.credit(end));
         let rest = 10 - HOPE;
         // No more than this is no more than `bound` once mixed.
         let least = bound.saturating_mul(10).saturating_sub(hope);
-        let worst = self.worst(end, memory, least.div_euclid(rest), from);
+        let worst = self.rate(end, memory, least.div_euclid(rest), from);
         (worst * rest + hope).div_euclid(10)
     }
 
     /// The plan's score after the worst of the replies, or up to `bound`.
-    fn worst(
+    fn rate(
         &self,
         end: &State,
         memory: &[Reply],
