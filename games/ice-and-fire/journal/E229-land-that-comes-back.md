@@ -13,7 +13,7 @@ pairs: 240
 full_time: +81.1 [+52.2, +111.1]
 screening: "+86.9 [+81.6, +92.3] over 8,000 pairs, the judgement (ADR 0073, run 53278983276)"
 decision: promoted
-cg_rank: none
+cg_rank: "Legend, 1st of 114 (1st of 965 overall), score 41.89, ranking ended 2027-01-02: submitted through the API on the owner's approval (submission 42177572, SHA-256 3b274de06f7ab82bf566f8968795b7f39e03702df7d3fa022185b599fb1f51f8); 131 of its 160 ranking games won"
 ---
 
 The goal, the owner, 2027-01-01: "could you do a deep review of the latest release to identify potential bugs? Also check if there are still area for improvement regarding the specific hardware on codingame. And keep iterating on other topics and stacking improvements. The goal is +80 elo again", over `ice-and-fire-v057` at the judgement (8,000 pairs, [ADR 0073](../../../docs/adr/0073-campaigns-judged-by-a-fixed-size-run.md)).
@@ -861,7 +861,11 @@ Two of our bots play each of these games, so about one side in 14 was late. In t
 
 **Submitted all the same** at 13:56 UTC (submission 42177572), on the owner's word: no set had passed their rule (fewer than two freezes in about 20 games), and nothing showed the machines calming down. At that rate a set passes by luck about once in eight, so waiting for one proved little.
 
-**Not a fault of the bot:**
+**The ranking: 1st of 114, with 8 of its 160 games lost to a late answer,** 5.0% [2.6, 9.6]. Our submissions since 2026-12-24 had lost 19 of 1,451 that way, 1.3% [0.8, 2.0], v057 1 of 160, and the worst before, v035, 7 of 160. In that morning's test games v057 had been late in 4 of 62 sides, 6.5% [2.5, 15.4], and v058 in 9 of 152 of its four full sets, 5.9% [3.1, 10.9]: the machines are the likely cause. A smaller weakness of v058's own is not excluded, since v057's sample is small and v058's opponents were late once in 160 games, as usual.
+
+Without the late games, v058 won 131 of 152 (86%) and v057 138 of 159 (87%): a ranking is too small to show the gain of the judgement, or to contradict it.
+
+**Not a fault of the bot, as far as the replays show:**
 - Both bots are late as often. The first three late turns of v058, rebuilt from the games' logs and played 25 times each here with the release's code: 33 to 57 ms, and at most 0.7 ms between two readings of the clock.
 - In 1,772 turns of local games, 5.8 ms at most between two readings, and 6.0 for v057 in 1,754.
 - The one late turn that printed its line had done its usual work (2,616 tries), and ended at 84.6 ms for 57. The other two printed nothing.
