@@ -806,6 +806,10 @@ They are level. One of `full`'s nine machines made 36 of the 97 timeouts (23 and
 
 With them, `a_short_game_takes_the_better_answer_found_in_another` fails on both bots: its one map no longer shows a changed answer and a lowered score (below).
 
+**Two actions that gain only together** (branch `claude/ice-and-fire-e229-duo`). A climb adds one action at a time, so it stops where no single one gains. At the end of the best plan, the 12 actions that lose least (60 points at most) are each followed by a second one, near what the first changed or possible only after it. On the speed bank this improves the best plan in 61 of 361 cases, by 7 to 9 points at the median, for as many climbs as before. **`couple`** (branch `claude/ice-and-fire-e229-couple`) is `tuned` with it, at 98,749 characters.
+
+**Without the ready-made cuts among the opponent's replies** (two a plan), `the_replies_left_out_seldom_change_the_worst` fails: it wants a quarter of the known replies left out, and the score within 10 points in 97% of the cases. The cuts are the replies left out most easily: 32.8% left out with them, 23.2% without. Fewer points of margin leave out more but miss the limit of 97%; a second margin, beyond which even a reply near the action is left out, misses one or both at each of seven settings. The cuts stay.
+
 ## Two tests that the new networks fail
 
 Neither is changed here; what to do with them is the owner's choice.
