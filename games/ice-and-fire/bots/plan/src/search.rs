@@ -303,6 +303,8 @@ struct Search {
     /// Scratch: what a plan's value before any reply weighs, %, in the climbs and in the
     /// choice among the plans.
     blend: (i64, i64),
+    /// Scratch: how many commands each plan had taken out.
+    mends: Vec<usize>,
     /// Scratch: the actions barred from every step of a climb.
     barred: Vec<u64>,
     /// Scratch: whether the last climb was given up.
@@ -571,6 +573,7 @@ impl Search {
             salt: 0,
             path: Vec::new(),
             blend: (0, 0),
+            mends: Vec::new(),
             barred: Vec::new(),
             dropped: false,
         }
@@ -992,6 +995,7 @@ impl Search {
         gone: Option<u64>,
         memory: &[Reply],
     ) -> Plan {
+        let width = crate::knob!("width") as usize;
         let score = self.score(root, memory, i64::MIN, None);
         let mut best = Node {
             mark: 0,
@@ -1036,7 +1040,7 @@ impl Search {
                     if next.iter().any(|other| other.mark == mark) {
                         continue;
                     }
-                    let least = next.get(BEAM.1 - 1).map_or(best.score, |last| last.score);
+                    let least = next.get(width - 1).map_or(best.score, |last| last.score);
                     let from = Some((&node.end, node.values.as_slice()));
                     let score = self.score(&end, memory, least, from);
                     if score <= least {
@@ -1054,7 +1058,7 @@ impl Search {
                         values,
                     };
                     next.insert(at, made);
-                    next.truncate(BEAM.1);
+                    next.truncate(width);
                 }
             }
             if let Some(top) = next.first() {
@@ -1322,14 +1326,35 @@ impl Search {
                 best = Some((score, index));
             }
         }
-        let index = best?.1;
-        if place.0 != index + 1 {
-            *place = (index + 1, 0);
+        let mut index = best?.1;
+        let at;
+        let runners = if self.opponent || self.blend.0 == 0 {
+            1
+        } else {
+            crate::knob!("runners")
+        };
+        if runners > 1 {
+            // Scratch (study 4502): the best plan that has a command left to take out,
+            // among the first few.
+            let mut order: Vec<(i64, usize)> = (plans.iter().enumerate())
+                .map(|(index, plan)| (-self.rate(&plan.end, memory, i64::MIN, None), index))
+                .collect();
+            order.sort_unstable();
+            self.mends.resize(plans.len(), 0);
+            let left = (order.iter().take(runners as usize))
+                .find(|&&(_, index)| self.mends[index] < plans[index].commands.len());
+            index = left?.1;
+            at = self.mends[index];
+            self.mends[index] += 1;
+        } else {
+            if place.0 != index + 1 {
+                *place = (index + 1, 0);
+            }
+            at = place.1;
+            place.1 += 1;
         }
         let old = &plans[index].commands;
-        let at = place.1;
         let &gone = old.get(at)?;
-        place.1 += 1;
         let mut after = root.clone();
         let mut commands = Vec::new();
         for (i, &command) in old.iter().enumerate() {
@@ -2147,6 +2172,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         if play && crate::knob!("repair") >= 0 {
             search.blend.0 = crate::knob!("repair");
         }
+        // Scratch (study 4502): once the climbs are out of first actions.
+        let free = play && exhausted && crate::knob!("dull") > 0;
         let mend = if beam {
             Some(search.beam(state, Vec::new(), None, &memory))
         } else if !attack
@@ -2155,14 +2182,20 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
                 1 => thought.climbs % 3 != 1,
                 2 => thought.climbs % 3 == 2,
                 _ => thought.climbs % MEND_EVERY == MEND_EVERY - 1,
-            } || blind && exhausted && forced.is_empty())
+            } || blind && exhausted && forced.is_empty()
+                || free)
         {
             let other = if play && thought.climbs % 8 == 5 && crate::knob!("zone") > 0 {
                 search.rebuilt(state, &plans, &memory, &mut rebuilt)
             } else {
                 None
             };
-            other.or_else(|| search.mended(state, &plans, &memory, &mut place))
+            let other = other.or_else(|| search.mended(state, &plans, &memory, &mut place));
+            if other.is_none() && free && crate::knob!("front") > 0 {
+                search.fronted(state, &plans, &memory, &mut fronts)
+            } else {
+                other
+            }
         } else if play && thought.climbs % 8 == 6 && crate::knob!("front") > 0 {
             search.fronted(state, &plans, &memory, &mut fronts)
         } else if play
@@ -2225,7 +2258,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             search.barred.clear();
             net::STYLE.set(100);
             Some(plan)
-        } else if let Some(action) = forced.pop() {
+        } else if let Some(action) = if play && crate::knob!("dull") == 2 {
+            None
+        } else {
+            forced.pop()
+        } {
             let Some(plan) = search.forced(state, &action, &memory) else {
                 continue;
             };
