@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 55] = [
+pub const ALL: [(&str, &[i64]); 61] = [
     // The time of a turn, %.
     ("time", &[100]),
     // The settings of studies 4492 to 4495 that are not asked again.
@@ -54,14 +54,14 @@ pub const ALL: [(&str, &[i64]); 55] = [
     ("slope", &[100]),
     // The share of the value before any reply in the mends and in the beam: that of the
     // climbs (-1), or its own.
-    ("repair", &[40, 50]),
+    ("repair", &[40]),
     // The share of the turn for the short games, %.
-    ("play", &[32, 40]),
+    ("play", &[32]),
     // The most that a reply is thought to help a plan, in points: one that stays too low
     // even so is not tried against the replies. -1: all are.
     ("gate", &[40]),
     // The points behind the best plan from which a plan's replies are not searched.
-    ("weak", &[15, 5]),
+    ("weak", &[15]),
     // Climbs that disregard the replies until nothing gains, then go on with them: none,
     // every other, all.
     ("stage", &[0]),
@@ -98,20 +98,32 @@ pub const ALL: [(&str, &[i64]); 55] = [
     ("late", &[2]),
     // Once the climbs are out of first actions, every other climb mends the best plan
     // without the replies (1), or goes on from a middle step of it (2).
-    ("near", &[0, 1, 2]),
+    ("near", &[0]),
     // Whether the climbs without the replies are offered towers where the replies enter.
     ("block", &[1, 0]),
     // The mends take out first the command that is missed least (1), or most (2), and not
     // the first of the plan.
-    ("least", &[0, 1, 2]),
+    ("least", &[0]),
     // The mends of a new best plan go on from the place reached in the last.
-    ("resume", &[0, 1]),
+    ("resume", &[0]),
     // No second climb of the opponent against a plan already out of the running.
-    ("refute", &[0, 1]),
+    ("refute", &[0]),
     // In the short games' searches, how far behind a plan is left without its own replies.
-    ("inner", &[15, 5, 0]),
+    ("inner", &[15]),
+    // How far the weights of the gains vary from one climb to the next, in percent.
+    ("noise", &[0, 30, 60]),
+    // Once no first action is left, one climb in four is such a climb, all actions allowed.
+    ("endless", &[0, 1]),
+    // The opponent's share of the short games' time for ours, in percent.
+    ("longer", &[135, 100, 180]),
+    // The first search of a round for the others, in percent.
+    ("opens", &[150, 110]),
+    // How far behind a plan leaves the short games, in hundredths of a win.
+    ("behind", &[6, 3, 12]),
+    // The share of a short games' search after which no climb begins, in percent.
+    ("soft", &[60, 75, 45]),
     // The plans that the short games compare.
-    ("played", &[5, 7]),
+    ("played", &[5]),
     // The most tries of each of the opponent's climbs against a plan.
     ("effort", &[300]),
 ];

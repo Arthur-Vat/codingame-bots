@@ -79,13 +79,16 @@ const PLAY_SHARE: f64 = 0.32;
 const PLAY_WEIGHTS: [f64; 3] = [0.75, 0.7, 0.3];
 /// E226: a plan whose win chance is this far below the best's once the opponent
 /// has answered is played no further.
+#[allow(dead_code)]
 const PLAY_BEHIND: f64 = 0.06;
 /// The least time, in microseconds at CodinGame's time scale, that each of
 /// their searches must have for these games to be played.
 const PLAY_LEAST_US: f64 = 500.0;
 /// How many even shares of the time the opponent's first answer gets (E227).
+#[allow(dead_code)]
 const PLAY_FIRST: f64 = 1.5;
 /// The time of each of the opponent's searches, for 1 of ours (E228).
+#[allow(dead_code)]
 const PLAY_THEIRS: f64 = 1.35;
 /// The rounds of both sides' turns that these games may last, and the least
 /// time for each search of a round after the first.
@@ -317,6 +320,8 @@ struct Search {
     dropped: bool,
     /// Scratch (study 4506): a plan at this score or less is out of the running.
     floor: Option<i64>,
+    /// Scratch (study 4507): how far the weights of the gains vary, and their draw.
+    noise: (i64, u64),
 }
 
 thread_local! {
@@ -590,6 +595,7 @@ impl Search {
             barred: Vec::new(),
             dropped: false,
             floor: None,
+            noise: (0, 0),
         }
     }
 
@@ -817,12 +823,19 @@ impl Search {
         known: &[i64],
     ) -> (Option<Step>, bool) {
         let mut best = None;
-        let mut best_score = cur_score;
+        // Scratch (study 4507): each action's gain counts by a weight drawn for the climb,
+        // in percent, and the best weighted gain is taken.
+        let (noise, draw) = self.noise;
+        let weight = |k: u64| {
+            let mixed = (k ^ draw).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 32;
+            100 - noise + (mixed % (2 * noise as u64 + 1)) as i64
+        };
+        let mut best_gain = 0;
         for &(old, index) in order {
             if done[index] {
                 continue;
             }
-            if lazy && old != i64::MAX && old <= best_score - cur_score {
+            if lazy && old != i64::MAX && old.saturating_mul(100 + noise) <= best_gain {
                 return (best, true);
             }
             if !lazy
@@ -845,10 +858,13 @@ impl Search {
                 gains.insert(key(commands), i64::MIN / 4);
                 continue;
             }
-            let score = self.score(&next, memory, best_score, Some((cur, known)));
+            let weight = weight(key(commands));
+            let bound = cur_score + best_gain.div_euclid(weight);
+            let score = self.score(&next, memory, bound, Some((cur, known)));
             gains.insert(key(commands), score - cur_score);
-            if score > best_score {
-                best_score = score;
+            let gain = (score - cur_score).saturating_mul(weight);
+            if score > bound && gain > best_gain {
+                best_gain = gain;
                 best = Some(Step {
                     index,
                     end: next,
@@ -1863,7 +1879,8 @@ impl Search {
                 let now = clock();
                 let share = hard.map(|hard| time_to(hard, now).div_f64(parts));
                 let limit = Limit {
-                    soft: share.map(|share| now + share.mul_f64(0.6)),
+                    soft: share
+                        .map(|share| now + share.mul_f64(crate::knob!("soft") as f64 / 100.0)),
                     hard: share.map(|share| now + share),
                     max_evals: match share {
                         Some(_) => u64::MAX,
@@ -1909,7 +1926,9 @@ impl Search {
                         (own * likely(said[0]) + theirs * likely(said[1])) / (own + theirs)
                     };
                     let top = (games.iter()).fold(0.0, |top, game| worth(&game.2).max(top));
-                    games.retain(|(_, _, said)| worth(said) >= top - PLAY_BEHIND);
+                    games.retain(|(_, _, said)| {
+                        worth(said) >= top - crate::knob!("behind") as f64 / 100.0
+                    });
                 }
                 // The games that are not over, whose searches share the time left.
                 let mut on: Vec<_> = games
@@ -1937,8 +1956,14 @@ impl Search {
                     // The first answer, from which the others start, takes longer.
                     let first = turn == 0 && answers.is_empty() && left > 2;
                     let ours = if turn == 0 { on.len() as f64 } else { 0.0 };
-                    let parts = f64::from(left) - ours + ours / PLAY_THEIRS;
-                    let parts = parts / if first { PLAY_FIRST } else { 1.0 };
+                    let parts =
+                        f64::from(left) - ours + ours * 100.0 / crate::knob!("longer") as f64;
+                    let parts = parts
+                        / if first {
+                            crate::knob!("opens") as f64 / 100.0
+                        } else {
+                            1.0
+                        };
                     answers.push(search(state, known, found, parts));
                     left -= 1;
                 }
@@ -2256,6 +2281,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         // E225: some climbs attack the best plan instead.
         let attacks = crate::knob!("every") as usize;
         let attack = play && thought.climbs % attacks == attacks - 1;
+        let endless = play
+            && exhausted
+            && forced.is_empty()
+            && crate::knob!("endless") == 1
+            && thought.climbs % 4 == 0;
         let beam = play && thought.climbs == BEAM.0 && crate::knob!("beam") == 1;
         if (play || inside > 0) && crate::knob!("repair") >= 0 {
             search.blend.0 = if inside == 2 {
@@ -2269,6 +2299,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         let mend = if beam {
             Some(search.beam(state, Vec::new(), None, &memory))
         } else if !attack
+            && !endless
             && thought.climbs
                 >= if play {
                     crate::knob!("late") as usize
@@ -2306,6 +2337,10 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         };
         let mending = mend.is_some();
         search.blend.0 = blend;
+        if play && thought.climbs > 2 {
+            let noise = crate::knob!("noise").max(if endless { 50 } else { 0 });
+            search.noise = (noise, salt());
+        }
         let plan = if attack {
             None
         } else if mending {
@@ -2315,6 +2350,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             let mut kept = std::mem::take(&mut start.commands);
             kept.retain(|&command| after.apply(command));
             Some(search.onward(&after, kept, &memory, &[]))
+        } else if endless {
+            Some(search.climb(state, &memory, &[], true))
         } else if !exhausted {
             let styled = play && thought.climbs % 4 == 0 && thought.climbs > 0;
             net::STYLE.set(if second {
@@ -2391,6 +2428,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         } else {
             break;
         };
+        search.noise = (0, 0);
         thought.climbs += 1;
         let Some(mut plan) = plan else {
             // Without end once no first action is left (E224).
