@@ -655,24 +655,40 @@ Both shares at 40%: +13.6 ± 6.4. That 20% loses where 40% gains holds in both h
 
 **The climbs are now out of ideas before the time ends.** They no longer depend on the replies, so that each first action gives one plan: on the speed bank, a climb takes 26 tries and a mend 45, and at a real turn's 2,000 tries most climbs are those forced to begin with an action that gains nothing; the best plan is a mend's in two turns of three, a forced climb's in one of eight. Study 4502 asks what to do with this time: mends of the next best plans, no forced climbs, actions put before the best plan.
 
-**What to do with the time** (studies 4502 and 4503, runs 53236091685 and 53237637642, first parts: 27,647 and 36,134 games, those played here included), over climbs without the replies, 40% in the mends, 40% of the turn for the short games:
+**What to do with the time** (studies 4502 and 4503, runs 53236091685 and 53237637642, 50,848 and 58,779 games, branches `claude/ice-and-fire-e229-mends` and `-inner`), over climbs without the replies, 40% in the mends, 40% of the turn for the short games:
 
 | Setting | Result |
 |---|---|
-| A mend's try dropped before the replies when they would have to help by more than 24 points | **+14.0 ± 5.1** |
-| The short games' share of the turn: 32, 50% | +5.8 ± 5.1, -18.0 ± 5.8 |
-| No forced climb; those only after all mends | -23.3, -3.1 (± 7.2) |
-| The best three, eight plans mended in turn | +0.8, -5.4 (± 7.1) |
-| Mends by beams of width 1, 3 | +7.6, -9.5 (± 7.1) |
-| 20% in the mends | -10.4 ± 5.8 |
-| Two climbs in three are mends | -4.3 ± 5.8 |
-| One climb in 8 puts an action before the best plan | +1.2 ± 5.8 |
-| Four climbs of the opponent against a plan, not two | **-15.7 ± 5.1** |
-| 24 cuts offered at the first step, 8 at the later ones | +1.1, -1.2 (± 5.1) |
-| A climb goes on with the share of the mends | -2.4 ± 5.1 |
-| The short games' searches: climbs without the replies and mends by them; all as in the turn's own | +4.5, -2.3 (± 6.2) |
+| A mend's try dropped before the replies when they would have to help by more than 24 points | **+15.5 ± 4.0** |
+| The short games' share of the turn: 32, 50% | +3.9 ± 4.0, -16.2 ± 4.3 |
+| No forced climb; those only after all mends | -23.3, -3.9 (± 5.3) |
+| The best three, eight plans mended in turn | -4.3, -6.9 (± 5.3) |
+| Mends by beams of width 1, 3 | +8.7, -10.2 (± 5.2) |
+| 20% in the mends | -8.3 ± 4.3 |
+| Two climbs in three are mends | -3.6 ± 4.3 |
+| One climb in 8 puts an action before the best plan | +0.8 ± 4.3 |
+| Four climbs of the opponent against a plan, not two | **-13.5 ± 4.0** |
+| 24 cuts offered at the first step, 8 at the later ones | +1.0, +1.1 (± 4.0) |
+| A climb goes on with the share of the mends | -0.9 ± 4.0 |
+| The short games' searches: climbs without the replies and mends by them alone; all as in the turn's own | +4.0, +1.8 (± 4.9) |
 
-Whatever makes a mend or a reply cheaper gains, and the forced climbs, which seemed a waste, are worth 23: other plans to begin from count more than more work on the best ones.
+What makes a mend cheaper gains, and the forced climbs, which seemed a waste, are worth 23: other plans to begin from count more than more work on the best ones.
+
+**As a bot**, `fast` (369090800, `blindplain` with the tries dropped before the replies, 99,491 characters): **+79.8 [+72.3, +87.4]** over v057, 4,000 pairs (run 53242333361).
+
+**Over that bot** (study 4504, run 53240800253, 30,667 games, those played here included, branch `claude/ice-and-fire-e229-cheap-mends`):
+
+| Setting | Result |
+|---|---|
+| The short games' searches: climbs without the replies and mends by them alone | **+14.9 ± 5.6** |
+| One climb of the opponent against a plan, not two | **-49.9 ± 5.6** |
+| 60% in the mends | +4.3 ± 5.5 |
+| The short games' share of the turn: 28% | +3.6 ± 5.5 |
+| Tries dropped from 12, 48 points | -1.9, +1.8 (± 6.8) |
+| One climb in three is a mend | +0.8 ± 5.5 |
+| Mends by beams of width 1 | -0.7 ± 5.5 |
+| One climb in 5, in 14 attacks the best plan, not in 8 | -0.2, +2.4 (± 6.8) |
+| No beam at the third climb | +1.1 ± 5.5 |
 
 ## Two tests that the new networks fail
 
