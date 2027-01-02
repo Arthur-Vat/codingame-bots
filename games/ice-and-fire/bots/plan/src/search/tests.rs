@@ -120,7 +120,7 @@ fn deeper_replies_lower_the_best_plan() {
                 max_evals: u64::MAX,
             };
             let mut search = Search::new(root.to_act(), false, limit);
-            let mut plans = vec![search.climb(&root, &[], &[], true), plan(&root, false)];
+            let mut plans = vec![search.climb(&root, &[], true), plan(&root, false)];
             let mut memory = search.answers(&plans[0].end, &[]);
             let before = search.best(&plans, &memory).unwrap().0;
             let yes = search.deepen(&mut plans, &mut memory, usize::MAX);
@@ -151,7 +151,7 @@ fn the_opponents_whole_search_answers_the_best_plan_once() {
                 max_evals: 2_000,
             };
             let mut search = Search::new(root.to_act(), false, limit);
-            let mut plans = vec![search.climb(&root, &[], &[], true), plan(&root, false)];
+            let mut plans = vec![search.climb(&root, &[], true), plan(&root, false)];
             let mut memory = answers_or_pass(&search, &plans[0].end);
             let (before, best) = search.best(&plans, &memory).unwrap();
             let yes = search.probed(&mut plans, &mut memory, limit);
@@ -176,11 +176,10 @@ fn the_opponents_whole_search_answers_the_best_plan_once() {
     );
 }
 
-/// The beam's plan plays by the rules to the end it gives, is no worse than
-/// doing nothing or any one action, and is at times better than the climb's.
+/// A plan refilled from nothing plays by the rules to the end it gives, and is no worse
+/// than doing nothing or any one action.
 #[test]
-fn a_beam_finds_plans_that_the_climb_misses() {
-    let (mut better, mut worse, mut seen) = (0, 0, 0);
+fn a_refilled_plan_is_better_than_any_one_action() {
     for seed in 0..6 {
         for root in positions(seed, &[12, 20, 28]) {
             let limit = Limit {
@@ -189,28 +188,24 @@ fn a_beam_finds_plans_that_the_climb_misses() {
                 max_evals: u64::MAX,
             };
             let mut search = Search::new(root.to_act(), false, limit);
-            let climbed = search.climb(&root, &[], &[], true);
-            let beam = search.beam(&root, Vec::new(), None, &[]);
+            let plan = search.refill(root.clone(), Vec::new(), 0, &[]);
             let mut end = root.clone();
-            assert!(apply_all(&mut end, &beam.commands), "seed {seed}");
+            assert!(apply_all(&mut end, &plan.commands), "seed {seed}");
             let words = |state: &State| eval_words(state, root.to_act());
-            assert_eq!(words(&end), words(&beam.end), "seed {seed}");
-            let score = search.score(&beam.end, &[], i64::MIN, None);
+            assert_eq!(words(&end), words(&plan.end), "seed {seed}");
+            let score = search.score(&plan.end, &[], i64::MIN, None);
             assert!(score >= search.score(&root, &[], i64::MIN, None));
-            for action in search.root_actions.clone().unwrap() {
+            let mut actions = Vec::new();
+            generate(&root, &mut actions, (MACRO_LENGTH, MACRO_CUTS));
+            for action in actions {
                 let mut next = root.clone();
                 if apply_all(&mut next, action.commands()) {
                     let alone = search.score(&next, &[], i64::MIN, None);
                     assert!(score >= alone, "seed {seed}: {score} under {alone}");
                 }
             }
-            let climb = search.score(&climbed.end, &[], i64::MIN, None);
-            better += usize::from(score > climb);
-            worse += usize::from(score < climb);
-            seen += 1;
         }
     }
-    assert!(better > worse, "{better} better, {worse} worse of {seen}");
 }
 
 /// A mended plan plays by the rules to the end it gives, begins with the rest
@@ -227,7 +222,7 @@ fn a_mended_plan_goes_on_from_the_rest_of_the_best() {
                 max_evals: u64::MAX,
             };
             let mut search = Search::new(root.to_act(), false, limit);
-            let plans = vec![search.climb(&root, &[], &[], true)];
+            let plans = vec![search.climb(&root, &[], true)];
             let memory = answers_or_pass(&search, &plans[0].end);
             let old = plans[0].commands.clone();
             let mut place = (0, 0);
@@ -325,7 +320,7 @@ fn a_plan_that_the_opponents_answer_hurts_is_mended_against_it() {
         let mut search = Search::new(me, false, limit(u64::MAX));
         search.prey = prey(&root, me);
         search.salt = salt();
-        let mut plan = search.climb(&root, &[], &[], false);
+        let mut plan = search.climb(&root, &[], false);
         plan.own = Some(search.answers(&plan.end, &[]));
         let after = after_turn(&plan.end);
         let mut start = Start::default();

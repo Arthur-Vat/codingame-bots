@@ -123,11 +123,6 @@ const DEEPER: i64 = 3;
 /// E225: one climb in so many attacks the best plan instead ([`Search::deepen`]),
 /// in at most as many steps as the second number.
 const ATTACK: (usize, usize) = (8, 3);
-/// E225: after so many climbs, once a turn, a beam ([`Search::beam`]) takes the
-/// place of one. The second number is how many partial plans a beam keeps at
-/// each step, this one and those that mend a plan.
-const BEAM: (usize, usize) = (2, 2);
-
 /// E220: from the third climb on, one climb in this many mends the best plan
 /// so far ([`Search::mended`]), in the short games' searches too since E227.
 pub(crate) const MEND_EVERY: usize = 2;
@@ -236,6 +231,17 @@ struct Plan {
 }
 
 impl Plan {
+    fn new(commands: Vec<Command>, end: State, first: Option<u64>) -> Plan {
+        Plan {
+            commands,
+            end,
+            first,
+            own: None,
+            tried: (0, 0),
+            probed: false,
+        }
+    }
+
     /// The reply found for it that hurts it most.
     fn worst(&self) -> Option<&Reply> {
         (self.own.iter().flatten()).min_by_key(|reply| reply.damage)
@@ -248,24 +254,10 @@ struct Step {
     index: usize,
     end: State,
     score: i64,
-    /// What each reply of the memory makes of it.
-    values: Vec<i64>,
 }
 
 /// The gain an action had when last tried, by [`key`].
 type Gains = HashMap<u64, i64, BuildHasherDefault<FxHasher>>;
-
-/// A partial plan of [`Search::beam`].
-#[derive(Clone)]
-struct Node {
-    /// Stands for the state it leads to ([`net::mark`]).
-    mark: u64,
-    commands: Vec<Command>,
-    end: State,
-    score: i64,
-    /// What each reply of the memory leaves of it ([`Search::score`]).
-    values: Vec<i64>,
-}
 
 /// The tenths of a plan's score that are its value before any reply, the rest being its
 /// value after the worst reply known: with the worst alone, an action that helps against
@@ -746,10 +738,8 @@ impl Search {
         actions: &[Action],
         order: &[(i64, usize)],
         done: &mut [bool],
-        memory: &[Reply],
         gains: &mut Gains,
         lazy: bool,
-        known: &[i64],
     ) -> (Option<Step>, bool) {
         let mut best = None;
         let mut best_score = cur_score;
@@ -780,7 +770,7 @@ impl Search {
                 gains.insert(key(commands), i64::MIN / 4);
                 continue;
             }
-            let score = self.score(&next, memory, best_score, Some((cur, known)));
+            let score = self.score(&next, &[], best_score, None);
             gains.insert(key(commands), score - cur_score);
             if score > best_score {
                 best_score = score;
@@ -788,22 +778,20 @@ impl Search {
                     index,
                     end: next,
                     score,
-                    values: self.values.borrow().clone(),
                 });
             }
         }
         (best, false)
     }
 
-    /// One climb from `root` against `memory`, never starting with an
+    /// One climb from `root`, the replies disregarded, never starting with an
     /// action whose key is in `banned`. With `cached`, `root` is the
     /// search's root, whose actions are generated once.
-    fn climb(&mut self, root: &State, memory: &[Reply], banned: &[u64], cached: bool) -> Plan {
+    fn climb(&mut self, root: &State, banned: &[u64], cached: bool) -> Plan {
         let mut first = None;
         let mut cur = root.clone();
         let mut commands = Vec::new();
-        let mut cur_score = self.score(&cur, memory, i64::MIN, None);
-        let mut known = self.values.borrow().clone();
+        let mut cur_score = self.score(&cur, &[], i64::MIN, None);
         let mut gains = Gains::default();
         let mut actions = Vec::new();
         let mut order = Vec::new();
@@ -824,8 +812,6 @@ impl Search {
             } else {
                 generate(&cur, &mut actions, (MACRO_LENGTH, MACRO_CUTS));
             }
-            let replies = memory.iter().map(|reply| reply.commands.as_slice());
-            blockers(&cur, replies, &mut actions);
             if commands.is_empty() && cur.game_turn() > LATER_AFTER {
                 for action in &actions {
                     let k = key(action.commands());
@@ -857,7 +843,7 @@ impl Search {
             let mut best = None;
             for lazy in [true, false] {
                 let (found, skipped) = self.pass(
-                    &cur, cur_score, &actions, &order, &mut done, memory, &mut gains, lazy, &known,
+                    &cur, cur_score, &actions, &order, &mut done, &mut gains, lazy,
                 );
                 best = found;
                 if best.is_some() || !skipped {
@@ -874,116 +860,60 @@ impl Search {
             commands.extend_from_slice(action);
             cur = step.end;
             cur_score = step.score;
-            known = step.values;
         }
         for (k, gain) in gains {
             let hint = self.hints.entry(k).or_insert(gain);
             *hint = (*hint).max(gain);
         }
-        Plan {
-            commands,
-            end: cur,
-            first,
-            own: None,
-            tried: (0, 0),
-            probed: false,
-        }
+        Plan::new(commands, cur, first)
     }
 
-    /// The best plan of a beam from `root` against `memory` (E225): each step
-    /// goes on from the best partial plans of the one before, as many as
-    /// [`BEAM`] says, by every action, and keeps the best of what they make,
-    /// all better than the best plan so far. It ends at a step that keeps none.
-    /// `root` is the search's (`gone` is none), or what the commands `kept` of a
-    /// plan led to once the one whose key is `gone` was taken out: the plan then
-    /// begins with `kept`, and `gone` may not come next.
-    fn beam(
+    /// The best action against `memory` added to `end` as long as one gains (E220): what
+    /// the commands `kept` of a plan led to once the one whose key is `gone`, which may not
+    /// come next, was taken out.
+    fn refill(
         &mut self,
-        root: &State,
-        kept: Vec<Command>,
-        gone: Option<u64>,
+        mut end: State,
+        mut kept: Vec<Command>,
+        gone: u64,
         memory: &[Reply],
     ) -> Plan {
-        let score = self.score(root, memory, i64::MIN, None);
-        let mut best = Node {
-            mark: 0,
-            commands: Vec::new(),
-            end: root.clone(),
-            score,
-            values: self.values.borrow().clone(),
-        };
-        let mut level = vec![best.clone()];
+        let mut top = self.score(&end, memory, i64::MIN, None);
+        let mut known = self.values.borrow().clone();
+        let mut gone = Some(gone);
         let mut actions = Vec::new();
-        while !level.is_empty() {
-            let mut next: Vec<Node> = Vec::new();
-            for node in &level {
-                if node.end.outcome().is_some() {
+        while end.outcome().is_none() {
+            generate(&end, &mut actions, (MACRO_LENGTH, MACRO_CUTS));
+            let replies = memory.iter().map(|reply| reply.commands.as_slice());
+            blockers(&end, replies, &mut actions);
+            actions.retain(|action| Some(key(action.commands())) != gone);
+            gone = None;
+            // The best gain in the climbs first, so that the scores to beat
+            // are high early.
+            let gain = |action: &Action| self.hints.get(&key(action.commands())).copied();
+            actions.sort_by_key(|action| std::cmp::Reverse(gain(action).unwrap_or(0)));
+            let mut best = None;
+            for action in &actions {
+                if self.spent_soon() {
+                    break;
+                }
+                let mut next = end.clone();
+                if !apply_all(&mut next, action.commands()) {
                     continue;
                 }
-                match &self.root_actions {
-                    Some(root_actions) if gone.is_none() && node.commands.is_empty() => {
-                        actions.clone_from(root_actions);
-                    }
-                    _ => generate(&node.end, &mut actions, (MACRO_LENGTH, MACRO_CUTS)),
-                }
-                let replies = memory.iter().map(|reply| reply.commands.as_slice());
-                blockers(&node.end, replies, &mut actions);
-                if node.commands.is_empty() {
-                    actions.retain(|action| Some(key(action.commands())) != gone);
-                }
-                // The best gain in the climbs first, so that the scores to beat
-                // are high early.
-                let gain = |action: &Action| self.hints.get(&key(action.commands())).copied();
-                actions.sort_by_key(|action| std::cmp::Reverse(gain(action).unwrap_or(0)));
-                for action in &actions {
-                    if self.spent_soon() {
-                        break;
-                    }
-                    let mut end = node.end.clone();
-                    if !apply_all(&mut end, action.commands()) {
-                        continue;
-                    }
-                    // The same actions in another order.
-                    let mark = net::mark_of(&end, self.me);
-                    if next.iter().any(|other| other.mark == mark) {
-                        continue;
-                    }
-                    let least = next.get(BEAM.1 - 1).map_or(best.score, |last| last.score);
-                    let from = Some((&node.end, node.values.as_slice()));
-                    let score = self.score(&end, memory, least, from);
-                    if score <= least {
-                        continue;
-                    }
-                    let mut commands = node.commands.clone();
-                    commands.extend_from_slice(action.commands());
-                    let values = self.values.borrow().clone();
-                    let at = next.partition_point(|other| other.score >= score);
-                    let made = Node {
-                        mark,
-                        commands,
-                        end,
-                        score,
-                        values,
-                    };
-                    next.insert(at, made);
-                    next.truncate(BEAM.1);
+                let score = self.score(&next, memory, top, Some((&end, &known)));
+                if score > top {
+                    top = score;
+                    best = Some((next, action, self.values.borrow().clone()));
                 }
             }
-            if let Some(top) = next.first() {
-                best = top.clone();
-            }
-            level = next;
+            let Some((next, action, values)) = best else {
+                break;
+            };
+            kept.extend_from_slice(action.commands());
+            (end, known) = (next, values);
         }
-        let mut commands = kept;
-        commands.extend(best.commands);
-        Plan {
-            commands,
-            end: best.end,
-            first: None,
-            own: None,
-            tried: (0, 0),
-            probed: false,
-        }
+        Plan::new(kept, end, None)
     }
 
     /// The limit of a climb of the opponent's.
@@ -1022,9 +952,9 @@ impl Search {
             theirs.evals = 0;
             if climb == 0 && !kept.is_empty() && after.outcome().is_none() {
                 let kept = std::mem::take(&mut kept);
-                out.push(theirs.onward(&after, kept, &[], &[]).commands);
+                out.push(theirs.onward(&after, kept, &[]).commands);
             } else {
-                let plan = theirs.climb(next, &[], &banned, true);
+                let plan = theirs.climb(next, &banned, true);
                 out.push(plan.commands);
                 // A climb that found nothing would bar nothing new.
                 let Some(first) = plan.first else { break };
@@ -1134,7 +1064,7 @@ impl Search {
                 plan.tried.1 += 1;
                 if let Some(gone) = gone.filter(|_| after.outcome().is_none()) {
                     let mut theirs = Search::new(turn.to_act(), true, self.reply_limit());
-                    let found = theirs.onward(&after, kept, &[], &[key(&[gone])]);
+                    let found = theirs.onward(&after, kept, &[key(&[gone])]);
                     if !found.commands.is_empty() {
                         own.push(self.reply(&turn, found.commands));
                         remember(&own[own.len() - 1..], memory);
@@ -1222,39 +1152,26 @@ impl Search {
         if after.outcome().is_some() {
             return None;
         }
-        Some(self.beam(&after, commands, Some(key(&[gone])), memory))
+        Some(self.refill(after, commands, key(&[gone]), memory))
     }
 
     /// The plan of `commands`, which led to `after`, climbed on from there; the
     /// climb may not start with an action whose key is in `banned`. Its first
     /// action is all of `commands`.
-    fn onward(
-        &mut self,
-        after: &State,
-        mut commands: Vec<Command>,
-        memory: &[Reply],
-        banned: &[u64],
-    ) -> Plan {
+    fn onward(&mut self, after: &State, mut commands: Vec<Command>, banned: &[u64]) -> Plan {
         self.evals += 1;
         let first = Some(key(&commands));
-        let rest = self.climb(after, memory, banned, false);
+        let rest = self.climb(after, banned, false);
         commands.extend(rest.commands);
-        Plan {
-            commands,
-            end: rest.end,
-            first,
-            own: None,
-            tried: (0, 0),
-            probed: false,
-        }
+        Plan::new(commands, rest.end, first)
     }
 
     /// A climb from `root` forced to start with `action` (E029), or `None`
     /// when the rules refuse it.
-    fn forced(&mut self, root: &State, action: &Action, memory: &[Reply]) -> Option<Plan> {
+    fn forced(&mut self, root: &State, action: &Action) -> Option<Plan> {
         let mut after = root.clone();
         let commands = action.commands();
-        apply_all(&mut after, commands).then(|| self.onward(&after, commands.to_vec(), memory, &[]))
+        apply_all(&mut after, commands).then(|| self.onward(&after, commands.to_vec(), &[]))
     }
 
     /// The score of `plan` for the final choice: the worst over `memory` and
@@ -1741,10 +1658,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         // E225: some climbs attack the best plan instead.
         let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
-        let beam = play && thought.climbs == BEAM.0;
-        let mend = if beam {
-            Some(search.beam(state, Vec::new(), None, &memory))
-        } else if !attack
+        let mend = if !attack
             && thought.climbs >= MEND_EVERY
             && (thought.climbs % MEND_EVERY == MEND_EVERY - 1 || exhausted && forced.is_empty())
         {
@@ -1760,11 +1674,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         } else if plans.is_empty() && !start.commands.is_empty() {
             let (after, kept) = without(state, &start.commands, usize::MAX);
             start.commands.clear();
-            Some(search.onward(&after, kept, &[], &[]))
+            Some(search.onward(&after, kept, &[]))
         } else if !exhausted {
-            Some(search.climb(state, &[], &banned, true))
+            Some(search.climb(state, &banned, true))
         } else if let Some(action) = forced.pop() {
-            let Some(plan) = search.forced(state, &action, &[]) else {
+            let Some(plan) = search.forced(state, &action) else {
                 continue;
             };
             Some(plan)
