@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 27] = [
+pub const ALL: [(&str, &[i64]); 31] = [
     // The time of a turn, %.
     ("time", &[100]),
     // The settings of studies 4492 to 4495 that are not asked again.
@@ -24,24 +24,24 @@ pub const ALL: [(&str, &[i64]); 27] = [
     ("fix", &[100]),
     ("pick", &[1]),
     ("far", &[40]),
-    ("front", &[0, 20, 40]),
+    ("front", &[0]),
     ("zone", &[0]),
     ("style", &[100]),
     ("race", &[0]),
-    ("climb", &[40, 0, 20, 30, 55, 70]),
+    ("climb", &[55, 0, 40, 70, 85, 100]),
     ("some", &[0]),
-    ("choice", &[0, 30]),
+    ("choice", &[30, 0, 50, 70]),
     ("kind", &[0]),
-    ("inside", &[0, 1]),
+    ("inside", &[0]),
     ("bare", &[50]),
-    ("tempo", &[0, 30]),
-    ("dread", &[0, 30]),
-    ("theirs", &[100, 0, 200]),
-    ("attack", &[100, 0]),
-    ("bar", &[0, 1]),
+    ("tempo", &[0]),
+    ("dread", &[0]),
+    ("theirs", &[100]),
+    ("attack", &[100]),
+    ("bar", &[0]),
     // The climbs in 8 that go back to a middle step of the best plan, keep what comes
     // before it and climb on without it.
-    ("fork", &[0, 2]),
+    ("fork", &[0]),
     // Whether the last first action banned, and the command that a fork leaves, are
     // barred from every step of the climb and not from its first alone.
     ("exile", &[0]),
@@ -50,8 +50,18 @@ pub const ALL: [(&str, &[i64]); 27] = [
     // of win chance for the plan that the search put first, and the networks' own
     // opinion stretched, %.
     ("mean", &[0]),
-    ("first", &[0, -2, -4]),
+    ("first", &[0]),
     ("slope", &[100]),
+    // The share of the value before any reply in the mends and in the beam: that of the
+    // climbs (-1), or its own.
+    ("repair", &[-1, 0, 40]),
+    // The share of the turn for the short games, %.
+    ("play", &[32, 24, 40]),
+    // The most that a reply is thought to help a plan, in points: one that stays too low
+    // even so is not tried against the replies. -1: all are.
+    ("gate", &[-1, 0, 15, 40]),
+    // The points behind the best plan from which a plan's replies are not searched.
+    ("weak", &[15, 30]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {

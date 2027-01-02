@@ -71,6 +71,7 @@ const REPLY_CUT_EXTRA: usize = 2;
 /// ([`Search::play_on`]): this many plans at most. 3 before E227.
 const PLAYED: usize = 5;
 /// The share of the turn's time kept for these games.
+#[allow(dead_code)]
 const PLAY_SHARE: f64 = 0.32;
 /// What the win chances ([`likely`]) weigh in a plan's value: that of the score its climbs
 /// gave it, then those of the scores of the opponent's search and of ours.
@@ -634,12 +635,34 @@ impl Search {
             return self.worst(end, memory, bound, from);
         }
         let turn = after_turn(end);
-        let first = if crate::knob!("kind") == 1 {
-            net::bare(&turn, self.me)
+        if part == 100 {
+            let mut values = self.values.borrow_mut();
+            values.clear();
+            values.resize(memory.len(), i64::MIN);
+            let credit = self.credit(end);
+            let bound = bound.saturating_sub(credit);
+            let (value, _) = net::score_between(&turn, self.me, bound, i64::MAX);
+            return value.saturating_add(credit);
+        }
+        // A plan already hopeless before any reply is not tried against them: no reply is
+        // thought to help it by more than `gate` points.
+        let gate = crate::knob!("gate");
+        let near = bound.unsigned_abs() < WIN as u64 / 4;
+        let (low, more) = if gate >= 0 && near {
+            let more = gate * (100 - part) / 100;
+            (bound - more, more)
         } else {
-            self.value(&turn)
+            (i64::MIN, 0)
         };
-        let first = first + self.credit(end);
+        let credit = self.credit(end);
+        let (first, _) = net::score_between(&turn, self.me, low.saturating_sub(credit), i64::MAX);
+        let first = first.saturating_add(credit);
+        if first <= low {
+            let mut values = self.values.borrow_mut();
+            values.clear();
+            values.resize(memory.len(), i64::MIN);
+            return (first + more).min(bound);
+        }
         if first.abs() >= WIN / 4 {
             return self.worst(end, memory, bound, from);
         }
@@ -2065,7 +2088,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut climbs_until = at(CLIMB_SHARE);
     if let (Some(soft), Some(hard), true) = (limit.soft, limit.hard, play) {
         let turn = (hard - soft).div_f64(1.0 - SOFT_SHARE);
-        climbs_until = hard.checked_sub(turn.mul_f64(PLAY_SHARE) + scaled(PLAY_MARGIN_US));
+        climbs_until = hard.checked_sub(
+            turn.mul_f64(crate::knob!("play") as f64 / 100.0) + scaled(PLAY_MARGIN_US),
+        );
     }
     let limit_of_climbs = Limit {
         soft: climbs_until,
@@ -2101,6 +2126,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         // E225: some climbs attack the best plan instead.
         let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
         let beam = play && thought.climbs == BEAM.0;
+        if play && crate::knob!("repair") >= 0 {
+            search.blend.0 = crate::knob!("repair");
+        }
         let mend = if beam {
             Some(search.beam(state, Vec::new(), None, &memory))
         } else if !attack
@@ -2125,6 +2153,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             None
         };
         let mending = mend.is_some();
+        search.blend.0 = blend;
         let plan = if attack {
             None
         } else if mending {
@@ -2181,7 +2210,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         let given_up = std::mem::take(&mut search.dropped);
         let weak = given_up
             || incumbent.is_some_and(|top: i64| {
-                let bound = top.saturating_sub(SKIP_WEAK);
+                let bound = top.saturating_sub(if play {
+                    crate::knob!("weak")
+                } else {
+                    SKIP_WEAK
+                });
                 !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
             });
         if !stop && !same && !weak {
