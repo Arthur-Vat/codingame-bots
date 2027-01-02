@@ -41,7 +41,6 @@ use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 use std::time::{Duration, Instant};
 
-use crate::cuts::cuts;
 use ice_and_fire_engine::state::BUILD_COST;
 use ice_and_fire_engine::{Bits, Command, Outcome, State, HQ, SIZE};
 use ice_and_fire_tactics::chain::chain_to;
@@ -49,6 +48,7 @@ use ice_and_fire_tactics::cut::FxHasher;
 use ice_and_fire_tactics::eval::WIN;
 
 use crate::actions::{generate, xy, Action, CUT_LENGTH, MACRO_CUTS, MACRO_LENGTH};
+use crate::cuts::cuts;
 use crate::eval::eval_words;
 use crate::net;
 use crate::SOFT_SHARE;
@@ -284,11 +284,6 @@ struct Search {
     /// The actions of the climbs' root, generated once: every climb of a
     /// search starts from the same state.
     root_actions: Option<Vec<Action>>,
-    /// The opponent's units at the start of this search, by cell and
-    /// training cost, that [`PREY_SHARE`] credits a plan for removing
-    /// (E145): in the turn's search and in those of the short games, each
-    /// from its own position; empty in the opponent's model and at a share of 0.
-    prey: Vec<(usize, i64)>,
     /// The memory's reply that refuted the plan rated last ([`Search::rate`]).
     killer: Cell<usize>,
     /// What each reply made of that plan, as far as it was asked.
@@ -377,33 +372,9 @@ pub(crate) fn passed(end: Instant) -> bool {
     time_to(end, clock()).is_zero()
 }
 
-/// E222: from the turn after this one, the actions that are nearly never a
-/// climb's first ([`later`]) are tried once no other gains, rather than before
-/// all others.
-const LATER_AFTER: u32 = 6;
 /// A climb's last pass leaves out the actions whose last gain is below this:
 /// ours, and the opponent's.
 const HOPELESS: (i64, i64) = (i64::MIN / 2, -40);
-
-/// Whether `commands` are of the kinds chosen first in less than 1% of climbs:
-/// a level-1 unit's move to a cell of ours, a level-1 training on a cell that
-/// is not the enemy's active land, and for the `opponent` a building.
-fn later(state: &State, commands: &[Command], opponent: bool) -> bool {
-    let me = state.to_act();
-    let cell = |x: u8, y: u8| usize::from(y) * SIZE + usize::from(x);
-    match *commands {
-        [Command::Move { id, x, y }] => {
-            state.active(me).test(cell(x, y))
-                && state
-                    .units_of_level(1)
-                    .iter()
-                    .any(|unit| state.unit_id(unit) == Some(id))
-        }
-        [Command::Train { level: 1, x, y }] => !state.active(1 - me).test(cell(x, y)),
-        [Command::BuildTower { .. } | Command::BuildMine { .. }] => opponent,
-        _ => false,
-    }
-}
 
 /// A new search's `salt`.
 fn salt() -> u64 {
@@ -411,39 +382,6 @@ fn salt() -> u64 {
         searches.set(searches.get() + 1);
         searches.get().wrapping_mul(0xd6e8_feb8_6659_fd93)
     })
-}
-
-/// E145: the share, in percent, of the training cost (10 a level) of the
-/// opponent's units that a plan of ours removes (their cell taken, or no
-/// longer active), added to the plan's score at the root, after the worst
-/// modeled reply. Our evaluation rates the cuts it misses lower even if the
-/// opponent does nothing, by the upkeep of the units they need and the gold
-/// they spend (`research/codingame/2026-12-05-our-cuts.md`). 0: none.
-pub const PREY_SHARE: i64 = 25;
-
-/// The opponent's units in `state`, by cell and training cost, that
-/// [`PREY_SHARE`] credits `me` for removing (E145).
-pub(crate) fn prey(state: &State, me: usize) -> Vec<(usize, i64)> {
-    state
-        .units(1 - me)
-        .iter()
-        .filter_map(|cell| {
-            state
-                .unit_at(cell)
-                .map(|(_, level)| (cell, 10 * i64::from(level)))
-        })
-        .collect()
-}
-
-/// The training cost of the units of `prey` (the opponent's, by cell and
-/// cost) that `end` no longer has: their cell is `me`'s, or no longer
-/// active for the opponent (E145).
-pub(crate) fn removed_cost(prey: &[(usize, i64)], end: &State, me: usize) -> i64 {
-    let (ours, theirs) = (end.owned(me), end.active(1 - me));
-    prey.iter()
-        .filter(|&&(cell, _)| ours.test(cell) || !theirs.test(cell))
-        .map(|&(_, cost)| cost)
-        .sum()
 }
 
 /// Adds to `out` the blockers of `replies` (E044): a tower on each free cell
@@ -550,7 +488,6 @@ impl Search {
             evals: 0,
             hints: Gains::default(),
             root_actions: None,
-            prey: Vec::new(),
             killer: Cell::new(0),
             values: RefCell::default(),
             order: RefCell::default(),
@@ -571,11 +508,10 @@ impl Search {
 
     /// The score of the plan whose state is `end` against `memory`: the worst
     /// evaluation after a reply, or with an empty memory the evaluation once
-    /// our turn has ended and before the opponent plays, plus the credit for
-    /// the prey it removed (E145). The replies are tried in the memory's
-    /// order, after the one that refuted the plan rated before, and the scoring stops once the score is no more
-    /// than `bound`, so a result that is no more than `bound` is an upper
-    /// bound. One above it is exact but for the replies that the first
+    /// our turn has ended and before the opponent plays. The replies are tried
+    /// in the memory's order, after the one that refuted the plan rated before,
+    /// and the scoring stops once the score is no more than `bound`, so a result
+    /// that is no more than `bound` is an upper bound. One above it is exact but for the replies that the first
     /// network alone puts far above the worst ([`net::settles`]), which are
     /// left out: of 15,066 final scores, 103 were above the exact worst, by 36
     /// points at most (E222).
@@ -606,14 +542,13 @@ impl Search {
         if !self.hopes || memory.is_empty() || end.outcome().is_some() {
             return self.worst(end, memory, bound, from);
         }
-        let credit = self.credit(end);
         let low = bound.saturating_sub(HELP);
         let turn = after_turn(end);
-        let (value, _) = net::score_between(&turn, self.me, low.saturating_sub(credit), i64::MAX);
-        if value.saturating_add(credit) <= low {
+        let (value, _) = net::score_between(&turn, self.me, low, i64::MAX);
+        if value <= low {
             return bound;
         }
-        let hope = HOPE * (value + credit);
+        let hope = HOPE * value;
         let rest = 10 - HOPE;
         // No more than this is no more than `bound` once mixed.
         let least = bound.saturating_mul(10).saturating_sub(hope);
@@ -632,13 +567,9 @@ impl Search {
         if end.outcome() == Some(Outcome::Win(self.me)) {
             return WIN;
         }
-        let credit = self.credit(end);
         if memory.is_empty() {
-            let bound = bound.saturating_sub(credit);
-            let (value, _) = net::score_between(&after_turn(end), self.me, bound, i64::MAX);
-            return value.saturating_add(credit);
+            return net::score_between(&after_turn(end), self.me, bound, i64::MAX).0;
         }
-        let bound = bound.saturating_sub(credit);
         let mut worst = i64::MAX;
         let mut turn = None;
         let plan = self.salt ^ net::mark_of(end, self.me);
@@ -689,7 +620,7 @@ impl Search {
         }
         #[cfg(feature = "analysis")]
         playouts::offer(end, memory, self.me, worst, bound);
-        worst.saturating_add(credit)
+        worst
     }
 
     /// The cells where the plan `next`, one action more than `cur`, changes our
@@ -709,15 +640,6 @@ impl Search {
             .into_iter()
             .zip(boards(next))
             .fold(Bits::EMPTY, |all, (a, b)| all | a.and_not(b) | b.and_not(a))
-    }
-
-    /// [`PREY_SHARE`]% of the training cost of the root's opponent units
-    /// that the plan ending in `end` removed (E145).
-    fn credit(&self, end: &State) -> i64 {
-        if self.prey.is_empty() {
-            return 0;
-        }
-        removed_cost(&self.prey, end, self.me) * PREY_SHARE / 100
     }
 
     /// The evaluation of `state` for us.
@@ -815,17 +737,6 @@ impl Search {
             }
             let replies = memory.iter().map(|reply| reply.commands.as_slice());
             blockers(&cur, replies, &mut actions);
-            if commands.is_empty() && cur.game_turn() > LATER_AFTER {
-                for action in &actions {
-                    let k = key(action.commands());
-                    if later(&cur, action.commands(), self.opponent)
-                        && !gains.contains_key(&k)
-                        && !self.hints.contains_key(&k)
-                    {
-                        gains.insert(k, 0);
-                    }
-                }
-            }
             order.clear();
             for (index, action) in actions.iter().enumerate() {
                 let k = key(action.commands());
@@ -1210,7 +1121,6 @@ impl Search {
     ) -> (i64, Vec<Command>) {
         let me = state.to_act();
         let mut search = Search::new(me, false, self.limit);
-        search.prey = prey(state, me);
         search.salt = salt();
         let mut memory = Vec::new();
         for (_, start) in found {
@@ -1248,7 +1158,6 @@ impl Search {
     ) -> Option<(Plan, i64)> {
         let mut search = Search::new(self.me, false, limit);
         search.hopes = self.hopes;
-        search.prey.clone_from(&self.prey);
         search.salt = self.salt;
         let after = after_turn(&old.end);
         let new = (found.iter()).map(|(_, start)| self.reply(&after, start.commands.clone()));
@@ -1282,7 +1191,6 @@ impl Search {
     fn best_known(state: &State, limit: Limit, start: &mut Start, found: &[(State, Start)]) {
         let me = state.to_act();
         let mut search = Search::new(me, false, limit);
-        search.prey = prey(state, me);
         search.salt = salt();
         let mut top = i64::MIN;
         let others = found.iter().map(|(_, start)| start.commands.clone());
@@ -1652,7 +1560,6 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     };
     let mut search = Search::new(me, false, limit_of_climbs);
     search.hopes = play;
-    search.prey = prey(state, me);
     search.salt = salt();
     let mut memory = std::mem::take(&mut start.memory);
     let mut plans: Vec<Plan> = Vec::new();

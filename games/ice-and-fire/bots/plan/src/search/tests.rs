@@ -74,10 +74,9 @@ fn the_replies_left_out_seldom_change_the_worst() {
                     continue;
                 }
                 let turn = after_turn(end);
-                let exact = memory.iter().map(|reply| {
-                    let value = search.value(&then_reply(&turn, &reply.commands));
-                    value + search.credit(end)
-                });
+                let exact = memory
+                    .iter()
+                    .map(|reply| search.value(&then_reply(&turn, &reply.commands)));
                 let exact = exact.min().unwrap();
                 let score = search.score(end, &memory, i64::MIN, Some((&root, &known)));
                 assert!(score >= exact, "seed {seed}: {score} for {exact}");
@@ -247,7 +246,7 @@ fn a_mended_plan_goes_on_from_the_rest_of_the_best() {
                     let after = memory
                         .iter()
                         .map(|reply| then_reply(&turn, &reply.commands));
-                    after.map(|state| search.value(&state)).min().unwrap() + search.credit(state)
+                    after.map(|state| search.value(&state)).min().unwrap()
                 };
                 // The scores that the beam compares leave a few points out.
                 assert!(of(&plan.end) >= of(&rest) - 10, "seed {seed}");
@@ -277,8 +276,7 @@ fn a_short_game_takes_the_better_answer_found_in_another() {
             think_in(&root, limit(tries), &mut start, None);
             (root.clone(), start)
         });
-        let mut search = Search::new(root.to_act(), false, limit(u64::MAX));
-        search.prey = prey(&root, root.to_act());
+        let search = Search::new(root.to_act(), false, limit(u64::MAX));
         let mut memory = Vec::new();
         for (_, start) in &found {
             remember(&start.memory, &mut memory);
@@ -318,7 +316,6 @@ fn a_plan_that_the_opponents_answer_hurts_is_mended_against_it() {
     for root in positions(3, &[10, 16, 22]) {
         let me = root.to_act();
         let mut search = Search::new(me, false, limit(u64::MAX));
-        search.prey = prey(&root, me);
         search.salt = salt();
         let mut plan = search.climb(&root, &[], &[], false);
         plan.own = Some(search.answers(&plan.end, &[]));
