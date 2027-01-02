@@ -749,7 +749,7 @@ Only the inner searches gain. The other ways to vary or direct the climbs and th
 
 Time is worth some 75 Elo a doubling upwards and 110 downwards, so a tenth more speed is worth 10 to 15. The credit for removed units, the order after turn 6 and the cuts among the replies are no longer needed.
 
-**Where the tries go** (speed bank, 1,000 tries a turn): a climb ends with a check that tries again every action that did not gain last time. These checks take 52% of our climbs' tries and 49% of the opponent's. They find something in a third of the cases, and then all starts over. Study 4511 tries one check a climb, which takes each gain as it comes; losses past which an action is left out of it; and the opponent's gains kept from one plan's replies to the next, which spares two thirds of its first step.
+**Where the tries go** (speed bank, 1,000 tries a turn): a climb ends with a check that tries again every action that did not gain last time. These checks take 52% of our climbs' tries and 49% of the opponent's. They find something in 32% and 39% of the cases, and then all starts over. Study 4511 tries one check a climb, which takes each gain as it comes; losses past which an action is left out of it; and the opponent's gains kept from one plan's replies to the next, which spares two thirds of its first step.
 
 ## Two tests that the new networks fail
 
