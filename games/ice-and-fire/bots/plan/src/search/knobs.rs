@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 45] = [
+pub const ALL: [(&str, &[i64]); 47] = [
     // The time of a turn, %.
     ("time", &[100]),
     // The settings of studies 4492 to 4495 that are not asked again.
@@ -26,7 +26,7 @@ pub const ALL: [(&str, &[i64]); 45] = [
     ("far", &[40]),
     ("front", &[0]),
     ("zone", &[0]),
-    ("style", &[100]),
+    ("style", &[100, 0, 250]),
     ("race", &[0]),
     ("climb", &[100]),
     ("some", &[0]),
@@ -44,7 +44,7 @@ pub const ALL: [(&str, &[i64]); 45] = [
     ("fork", &[0]),
     // Whether the last first action banned, and the command that a fork leaves, are
     // barred from every step of the climb and not from its first alone.
-    ("exile", &[0]),
+    ("exile", &[0, 1]),
     ("forbid", &[1]),
     // In the last choice: the weight, %, of the mean over the replies known, hundredths
     // of win chance for the plan that the search put first, and the networks' own
@@ -54,12 +54,12 @@ pub const ALL: [(&str, &[i64]); 45] = [
     ("slope", &[100]),
     // The share of the value before any reply in the mends and in the beam: that of the
     // climbs (-1), or its own.
-    ("repair", &[40, 60]),
+    ("repair", &[40]),
     // The share of the turn for the short games, %.
-    ("play", &[32, 28]),
+    ("play", &[32]),
     // The most that a reply is thought to help a plan, in points: one that stays too low
     // even so is not tried against the replies. -1: all are.
-    ("gate", &[40, 20, 80]),
+    ("gate", &[40]),
     // The points behind the best plan from which a plan's replies are not searched.
     ("weak", &[15]),
     // Climbs that disregard the replies until nothing gains, then go on with them: none,
@@ -74,7 +74,7 @@ pub const ALL: [(&str, &[i64]); 45] = [
     // Whether climbs that disregard the replies start over when a reply is found.
     ("again", &[0]),
     // Mends: every other climb, two in three, one in three.
-    ("often", &[0, 2]),
+    ("often", &[0]),
     // How many of the best plans are mended, each once the better ones are.
     ("runners", &[1]),
     // Once the climbs are out of first actions: those that gain nothing are forced (0),
@@ -88,9 +88,14 @@ pub const ALL: [(&str, &[i64]); 45] = [
     // The opponent's climbs against a plan.
     ("replies", &[2, 1]),
     // One climb in so many attacks the best plan.
-    ("every", &[8, 5, 14]),
+    ("every", &[8]),
     // Whether the third climb is a beam.
     ("beam", &[1, 0]),
+    // The formula's share in a second round of climbs before the forced ones, %: none at
+    // 100.
+    ("round", &[100, 0, 250]),
+    // The climb from which plans are mended.
+    ("late", &[2, 6]),
 ];
 
 const fn defaults() -> [i64; ALL.len()] {

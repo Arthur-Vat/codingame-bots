@@ -2161,6 +2161,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut banned = Vec::new();
     // Set when no first action left improves the plan (E029).
     let mut exhausted = false;
+    let mut second = false;
     let mut forced: Vec<Action> = Vec::new();
     // E200: the best final score of the plans whose replies were searched.
     let mut incumbent: Option<i64> = None;
@@ -2195,7 +2196,12 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         let mend = if beam {
             Some(search.beam(state, Vec::new(), None, &memory))
         } else if !attack
-            && thought.climbs >= MEND_EVERY
+            && thought.climbs
+                >= if play {
+                    crate::knob!("late") as usize
+                } else {
+                    MEND_EVERY
+                }
             && (match if play { crate::knob!("often") } else { 0 } {
                 1 => thought.climbs % 3 != 1,
                 2 => thought.climbs % 3 == 2,
@@ -2238,9 +2244,17 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             Some(search.onward(&after, kept, &memory, &[]))
         } else if !exhausted {
             let styled = play && thought.climbs % 4 == 0 && thought.climbs > 0;
-            net::STYLE.set(if styled { crate::knob!("style") } else { 100 });
-            if play && crate::knob!("exile") == 1 {
-                search.barred.extend(banned.last());
+            net::STYLE.set(if second {
+                crate::knob!("round")
+            } else if styled {
+                crate::knob!("style")
+            } else {
+                100
+            });
+            match if play { crate::knob!("exile") } else { 0 } {
+                1 => search.barred.extend(banned.last()),
+                2 => search.barred.extend(&banned),
+                _ => {}
             }
             // Scratch (study 4500): the share differs from one climb to the next.
             let vary = if play { crate::knob!("vary") } else { 0 };
@@ -2350,6 +2364,12 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         if (!more || blind) && !exhausted && !mending {
             match first {
                 Some(first) => banned.push(first),
+                // Scratch (study 4505): the climbs once more, with another share of the
+                // formula, before the forced ones.
+                None if play && !second && crate::knob!("round") != 100 => {
+                    second = true;
+                    banned.clear();
+                }
                 None => {
                     exhausted = true;
                     forced = search.root_actions.clone().unwrap_or_default();
