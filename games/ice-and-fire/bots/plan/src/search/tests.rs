@@ -259,6 +259,41 @@ fn a_mended_plan_goes_on_from_the_rest_of_the_best() {
     assert!(mended > 50 && longer > mended / 2, "{longer} of {mended}");
 }
 
+/// A plan given two actions more keeps its own, plays by the rules to the end it
+/// gives, and scores more than it did; each best plan is asked once.
+#[test]
+fn a_plan_given_two_actions_more_scores_more() {
+    let (mut asked, mut found) = (0, 0);
+    for seed in 0..8 {
+        for root in positions(seed, &[12, 20, 28]) {
+            let limit = Limit {
+                soft: None,
+                hard: None,
+                max_evals: u64::MAX,
+            };
+            let mut search = Search::new(root.to_act(), false, limit);
+            let plans = vec![search.climb(&root, &[], &[], true)];
+            let memory = answers_or_pass(&search, &plans[0].end);
+            let mut seen = Vec::new();
+            asked += 1;
+            if let Some(plan) = search.paired(&plans, &memory, &mut seen) {
+                found += 1;
+                let old = &plans[0].commands;
+                assert!(plan.commands.starts_with(old), "seed {seed}");
+                assert!(plan.commands.len() > old.len(), "seed {seed}");
+                let mut end = root.clone();
+                assert!(apply_all(&mut end, &plan.commands), "seed {seed}");
+                let words = |state: &State| eval_words(state, root.to_act());
+                assert_eq!(words(&end), words(&plan.end), "seed {seed}");
+                let mut of = |state: &State| search.score(state, &memory, i64::MIN, None);
+                assert!(of(&plan.end) > of(&plans[0].end), "seed {seed}");
+            }
+            assert!(search.paired(&plans, &memory, &mut seen).is_none());
+        }
+    }
+    assert!(found > 2, "{found} of {asked}");
+}
+
 /// Of two searches from the same position, the short one's answer gives way to
 /// the long one's when that one is better against the replies of both.
 #[test]

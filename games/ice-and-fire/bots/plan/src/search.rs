@@ -26,7 +26,8 @@
 //! [`Search::beam`]): it keeps the two best partial plans of each step,
 //! whichever action they come from, and so finds plans whose first actions are
 //! not the best alone. The best plan is mended by such beams too: one of its
-//! commands taken out, a beam goes on from the rest.
+//! commands taken out, a beam goes on from the rest. And it is given two actions
+//! more that gain only together (E229, [`Search::paired`]).
 //!
 //! Each plan keeps the opponent's replies found for it (E027): the shared
 //! memory holds only the most damaging replies over all plans, so a plan's
