@@ -81,7 +81,7 @@ pub const ALL: [(&str, &[i64]); 47] = [
     // after the mends (1), or never (2).
     ("dull", &[0]),
     // The width of the beams.
-    ("width", &[2, 1]),
+    ("width", &[1, 2, 0]),
     // The cuts offered at the first step, and at the later ones.
     ("root", &[14]),
     ("later", &[4]),

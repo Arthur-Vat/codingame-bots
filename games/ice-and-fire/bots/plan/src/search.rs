@@ -1003,7 +1003,7 @@ impl Search {
         gone: Option<u64>,
         memory: &[Reply],
     ) -> Plan {
-        let width = crate::knob!("width") as usize;
+        let width = crate::knob!("width").max(1) as usize;
         let score = self.score(root, memory, i64::MIN, None);
         let mut best = Node {
             mark: 0,
