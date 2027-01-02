@@ -795,6 +795,10 @@ What loses: the formula at 100% until turn 8 (-9.6 ± 2.7), at 35% after it (-9.
 
 With 35 values tried, the best ones are partly luck. The first three gain against both opponents and go together into **`tuned`** (b0757c091, branch `claude/ice-and-fire-e229-tuned`, over `lean`); the fourth does not gain against the older search and is left out.
 
+What `lean` leaves out may be worth a little: the beam +1.2, the credit for removed units +1.7, the order after turn 6 +2.1 (± 2.2 each), +5.0 ± 3.8 together. So the three settings also go into **`full`** (4c8de3c72, branch `claude/ice-and-fire-e229-full`), which is `towers` with them, at 99,289 characters.
+
+With them, `a_short_game_takes_the_better_answer_found_in_another` fails on both bots: its one map no longer shows a changed answer and a lowered score (below).
+
 ## Two tests that the new networks fail
 
 Neither is changed here; what to do with them is the owner's choice.
