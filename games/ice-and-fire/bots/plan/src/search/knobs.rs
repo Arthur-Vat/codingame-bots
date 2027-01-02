@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 89] = [
+pub const ALL: [(&str, &[i64]); 94] = [
     // The time of a turn, %.
     ("time", &[100]),
     // The settings of studies 4492 to 4495 that are not asked again.
@@ -30,7 +30,7 @@ pub const ALL: [(&str, &[i64]); 89] = [
     ("race", &[0]),
     ("climb", &[100]),
     ("some", &[0]),
-    ("choice", &[33, 27]),
+    ("choice", &[33]),
     ("kind", &[0]),
     ("inside", &[2]),
     ("bare", &[0]),
@@ -119,7 +119,7 @@ pub const ALL: [(&str, &[i64]); 89] = [
     // The first search of a round for the others, in percent.
     ("opens", &[150]),
     // How far behind a plan leaves the short games, in hundredths of a win.
-    ("behind", &[6, 4]),
+    ("behind", &[6]),
     // The share of a short games' search after which no climb begins, in percent.
     ("soft", &[60, 50]),
     // Whether the old tie break chooses among close plans.
@@ -136,7 +136,7 @@ pub const ALL: [(&str, &[i64]); 89] = [
     // Whether the moves inside our land and the like are tried last in a climb after turn 6.
     ("after6", &[1]),
     // The cuts of the opponent among its replies to a plan.
-    ("cuts", &[2, 0]),
+    ("cuts", &[2]),
     // How many points a reply must take from the best plan for it to be attacked no further.
     ("deeper", &[3]),
     // Whether our climbs leave out the actions that lost 40 points.
@@ -174,12 +174,22 @@ pub const ALL: [(&str, &[i64]); 89] = [
     // The large network's weight for the small one's, in percent.
     ("beside", &[200]),
     // The correction for what it is, in percent.
-    ("corr", &[125, 150]),
+    ("corr", &[125]),
     // The share of the short games' time left that mending the best plan takes, in percent.
     ("mendshare", &[10]),
     // The best plan with two actions more that gain only together: without the replies (1),
     // with them (2).
-    ("pairs", &[0, 1, 2]),
+    ("pairs", &[2, 0]),
+    // Of the actions that lose least, how many are tried with another after them, and the
+    // most they may lose.
+    ("firsts", &[12, 6, 24]),
+    ("loss", &[60, 30]),
+    // Whether an attack ends with the worst reply given two actions more.
+    ("duel", &[0, 1]),
+    // Whether, once every command of the best plan was taken out, each is exchanged for two.
+    ("swap", &[0, 1]),
+    // Whether the second best plan is given two actions more too.
+    ("next", &[0, 1]),
     // The plans that the short games compare.
     ("played", &[5]),
     // The most tries of each of the opponent's climbs against a plan.
@@ -254,7 +264,8 @@ macro_rules! knob {
 }
 
 /// The older search: its climbs count the replies, and start over when one is found.
-const RIVAL: [(&str, i64); 11] = [
+const RIVAL: [(&str, i64); 12] = [
+    ("pairs", 0),
     ("bare", 50),
     ("corr", 100),
     ("inside", 0),

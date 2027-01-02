@@ -1523,7 +1523,8 @@ impl Search {
                     }
                     let style = net::STYLE.get();
                     net::STYLE.set(crate::knob!("attack"));
-                    let found = theirs.onward(&after, kept, &[], &[key(&[gone])]);
+                    let found =
+                        theirs.onward(&after, std::mem::take(&mut kept), &[], &[key(&[gone])]);
                     if told {
                         TOLD.with(|told| told.borrow_mut()[0][seat] = theirs.hints);
                     }
@@ -1533,7 +1534,24 @@ impl Search {
                         remember(&own[own.len() - 1..], memory);
                     }
                 }
-                if gone.is_none() {
+                if gone.is_none() && crate::knob!("duel") == 1 && plan.tried.1 == commands.len() + 1
+                {
+                    // Scratch (study 4520): the worst reply with two actions more.
+                    let mut theirs = Search::new(turn.to_act(), true, self.reply_limit());
+                    theirs.limit.max_evals = 2 * theirs.limit.max_evals;
+                    let reply = Plan {
+                        commands: kept,
+                        end: after,
+                        first: None,
+                        own: None,
+                        tried: (0, 0),
+                        probed: false,
+                    };
+                    if let Some(found) = theirs.paired(&[reply], &[], &mut Vec::new()) {
+                        own.push(self.reply(&turn, found.commands));
+                        remember(&own[own.len() - 1..], memory);
+                    }
+                } else if gone.is_none() {
                     plan.own = Some(own);
                     return false;
                 }
@@ -1832,32 +1850,86 @@ impl Search {
     }
 
     /// Scratch (study 4518): the best plan with two actions more that gain only together,
-    /// climbed on: each of the `FIRSTS` actions that lose least at its end, then those near
-    /// what it changed or that it makes possible. Once for each best plan.
+    /// climbed on. Once for each best plan, then (study 4520) for the second best.
     fn paired(&mut self, plans: &[Plan], memory: &[Reply], seen: &mut Vec<u64>) -> Option<Plan> {
-        const FIRSTS: usize = 12;
-        const LOSS: i64 = 60;
-        let plan = &plans[self.best(plans, memory)?.1];
-        let mark = net::mark_of(&plan.end, self.me);
+        let best = self.best(plans, memory)?.1;
+        let mut plan = &plans[best];
+        let mut mark = net::mark_of(&plan.end, self.me);
+        if seen.contains(&mark) && !self.opponent && crate::knob!("next") == 1 {
+            let mut top = i64::MIN;
+            for (index, other) in plans.iter().enumerate() {
+                let other_mark = net::mark_of(&other.end, self.me);
+                if index != best && other.own.is_some() && other_mark != mark {
+                    let score = self.final_score(other, memory);
+                    if score > top {
+                        top = score;
+                        plan = other;
+                    }
+                }
+            }
+            mark = net::mark_of(&plan.end, self.me);
+        }
         if seen.contains(&mark) || plan.end.outcome().is_some() {
             return None;
         }
         seen.push(mark);
-        let base = self.score(&plan.end, memory, i64::MIN, None);
+        let (after, added) = self.double(&plan.end, memory, None, 0)?;
+        let commands = [plan.commands.as_slice(), &added].concat();
+        Some(self.onward(&after, commands, memory, &[]))
+    }
+
+    /// Scratch (study 4520): the best plan with one command taken out, never the one put back
+    /// first, and two actions in its place.
+    fn exchanged(
+        &mut self,
+        root: &State,
+        plans: &[Plan],
+        memory: &[Reply],
+        place: &mut (usize, usize),
+    ) -> Option<Plan> {
+        let index = self.best(plans, memory)?.1;
+        if place.0 != index + 1 {
+            *place = (index + 1, 0);
+        }
+        let plan = &plans[index];
+        let &gone = plan.commands.get(place.1)?;
+        let (after, kept) = without_one(root, &plan.commands, place.1);
+        place.1 += 1;
+        if after.outcome().is_some() {
+            return None;
+        }
+        let top = self.score(&plan.end, memory, i64::MIN, None);
+        let (after, added) = self.double(&after, memory, Some(top), key(&[gone]))?;
+        let commands = [kept.as_slice(), &added].concat();
+        Some(self.onward(&after, commands, memory, &[]))
+    }
+
+    /// Scratch: two actions from `from` that make more than `top` together, or than `from`
+    /// itself: each of the first ones that lose least, not that whose key is `gone`, then
+    /// those near what it changed or that it makes possible.
+    fn double(
+        &mut self,
+        from: &State,
+        memory: &[Reply],
+        top: Option<i64>,
+        gone: u64,
+    ) -> Option<(State, Vec<Command>)> {
+        let here = self.score(from, memory, i64::MIN, None);
         let known = self.values.borrow().clone();
+        let base = top.unwrap_or(here);
         let replies = || memory.iter().map(|reply| reply.commands.as_slice());
         let mut actions = Vec::new();
-        generate(&plan.end, &mut actions, (MACRO_LENGTH, self.later));
-        blockers(&plan.end, replies(), &mut actions);
+        generate(from, &mut actions, (MACRO_LENGTH, self.later));
+        blockers(from, replies(), &mut actions);
         let mut alone: Vec<(i64, usize)> = Vec::new();
+        let least = here - crate::knob!("loss");
         for (index, action) in actions.iter().enumerate() {
             if self.spent_soon() {
                 return None;
             }
-            let mut next = plan.end.clone();
-            if apply_all(&mut next, action.commands()) {
-                let least = base - LOSS;
-                let score = self.score(&next, memory, least, Some((&plan.end, &known)));
+            let mut next = from.clone();
+            if key(action.commands()) != gone && apply_all(&mut next, action.commands()) {
+                let score = self.score(&next, memory, least, Some((from, &known)));
                 if score > least {
                     alone.push((score, index));
                 }
@@ -1867,16 +1939,16 @@ impl Search {
         let old: Vec<u64> = actions.iter().map(|a| key(a.commands())).collect();
         let mut best: Option<(i64, State, Vec<Command>)> = None;
         let mut more = Vec::new();
-        for &(score, index) in alone.iter().take(FIRSTS) {
+        for &(score, index) in alone.iter().take(crate::knob!("firsts") as usize) {
             let first = actions[index].commands();
-            let mut after = plan.end.clone();
+            let mut after = from.clone();
             if !apply_all(&mut after, first) || after.outcome().is_some() {
                 continue;
             }
             if score > best.as_ref().map_or(base, |best| best.0) {
                 best = Some((score, after.clone(), first.to_vec()));
             }
-            let zone = self.changed(&plan.end, &after);
+            let zone = self.changed(from, &after);
             let zone = zone | zone.neighbours();
             let zone = zone | zone.neighbours();
             generate(&after, &mut more, (MACRO_LENGTH, self.later));
@@ -1913,16 +1985,19 @@ impl Search {
         #[cfg(feature = "analysis")]
         if std::env::var_os("PAIRS_SAY").is_some() {
             let (gain, long) = (best.as_ref()).map_or((0, 0), |best| (best.0 - base, best.2.len()));
+            let kind = if self.opponent {
+                2
+            } else {
+                i32::from(top.is_some())
+            };
             eprintln!(
-                "pairs {} {} {} {gain} {long}",
-                plan.end.game_turn(),
-                actions.len(),
+                "pairs {kind} {} {} {gain} {long}",
+                from.game_turn(),
                 self.evals
             );
         }
         let (_, after, added) = best?;
-        let commands = [plan.commands.as_slice(), &added].concat();
-        Some(self.onward(&after, commands, memory, &[]))
+        Some((after, added))
     }
 
     /// The plan of `commands`, which led to `after`, climbed on from there; the
@@ -2621,6 +2696,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut fronts = (0, 0);
     // Scratch (study 4518): the plans whose pairs of actions were tried.
     let mut pairs: Vec<u64> = Vec::new();
+    // Scratch (study 4520): the plan whose commands were exchanged last, and the next one.
+    let mut swaps = (0, 0);
     // Scratch: the plan forked last, and its next step.
     let mut forks = (0, 0);
     // Scratch: the plans rebuilt, and the reply they were rebuilt against.
@@ -2681,6 +2758,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
                 None
             };
             let other = other.or_else(|| search.mended(state, &plans, &memory, &mut place));
+            let other = if other.is_none() && play && crate::knob!("swap") == 1 {
+                search.exchanged(state, &plans, &memory, &mut swaps)
+            } else {
+                other
+            };
             if other.is_none() && free && crate::knob!("front") > 0 {
                 search.fronted(state, &plans, &memory, &mut fronts)
             } else {
