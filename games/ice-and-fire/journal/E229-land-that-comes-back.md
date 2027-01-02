@@ -7,7 +7,7 @@ hypothesis: "Land cut off that a training touches again comes back for free, whi
 short: "Climbs that disregard the opponent's replies and mends that count them, networks that see what half the gold can take, what stands beside what and the map's shape, and land cut off that comes back at no cost, over `ice-and-fire-v057`"
 change: "The climbs that make plans no longer look at the opponent's replies; the mends of the best plan, the attacks on it and the last choice do, and a plan's value before any reply counts for 40% of a mend's score and 33% of a finished plan's. A try too weak before any reply is not tried against them. New networks see 83 bitboards of facts, not 51. Land cut off costs nothing once joined again, in the chains and the cuts. The networks alone name one of the plans that the short games compare. The correction counts 1.25 times as much. The beam, the tie break, the credit for removed units and the order of the tries after turn 6 are gone."
 release: ice-and-fire-v058
-sprt: not run
+sprt: "rejected on late answers (8 of 480 games, 4 allowed; v057 5; run 53281176462), +78.0 [+46.8, +110.5] after 240 pairs"
 elo: none
 pairs: none
 full_time: none
@@ -836,6 +836,17 @@ The pairs of actions are positive in every reading and established in none, so `
 **Study 4520, stopped early** (run 53278256898, branch `claude/ice-and-fire-e229-exchange`, 26,156 games): the owner, 2027-01-02, "once the bot is submitted we can look for its ranking and stop working on it". After one command is taken out, two in its place: -4.3; the opponent's worst reply given two actions more: +4.1; the second best plan given them too: +5.7; no pairs at all: -2.9 (± 6.9 each). Nothing is settled.
 
 **Without the ready-made cuts among the opponent's replies** (two a plan), `the_replies_left_out_seldom_change_the_worst` fails: it wants a quarter of the known replies left out, and the score within 10 points in 97% of the cases. The cuts are the replies left out most easily: 32.8% left out with them, 23.2% without. Fewer points of margin leave out more but miss the limit of 97%; a second margin, beyond which even a reply near the action is left out, misses one or both at each of seven settings. The cuts stay.
+
+## The SPRT, first run: rejected on late answers
+
+Run 53281176462, on #562 at 231b1cb5, 4 runners: stronger, **+78.0 [+46.8, +110.5]** after 240 pairs (LLR 3.02 for a bound of 2.94), and **rejected**: v058 lost 8 of 480 games on time, where 4 are allowed (1%, ADR 0015). v057 lost 5 in the same games.
+
+What the blocks' files say:
+- **Both bots, in bursts.** 8 of the 13 late answers fall in 2 of the 12 blocks, on two machines: 2 of each bot in one, 3 of v058 and 1 of v057 in the other. There, both games of pair 64 ended one after the other, each on a late answer of another bot.
+- **Neither bot answers later than the other.** The longest answer of a game, first turn left out: a median of 35.6, 45.3 and 36.1 ms on the three machines for v058, 35.4, 45.3 and 36.0 for v057, for limits of 38.6, 49.1 and 39.2.
+- **In the judgement,** the same file was late in 63 of 16,000 games (0.39%), v057 in 53. At that rate, 480 games hold 1.9, and 5 or more come 4 times in 100 if late answers are independent, which bursts are not.
+
+So the machines' stalls are the likely cause, as in the two first runs of v037 (ADR 0064); no trace of a stall was recorded, so it is not proven.
 
 ## Three tests that the new networks fail
 
