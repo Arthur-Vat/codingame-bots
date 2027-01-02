@@ -105,14 +105,6 @@ const MEND_SHARE: f64 = 0.1;
 /// With `CG_FIXED_ITERS`, the tries of each of these searches, in percent of
 /// the turn's.
 const PLAY_TRIES_PCT: u64 = 19;
-/// E152: the near ties of today's choice. A plan whose score (its worst
-/// reply) is within the first number, in points, of the best plan's, and
-/// whose own replies were searched, can be played instead: the one with the
-/// best mean of its worst replies, as many as the second number, among the
-/// memory's and its own; on a tie the best plan stays. 15 points before E220,
-/// 7 before E224.
-pub const NEAR_TIE: (i64, usize) = (12, 99);
-
 /// E224: how far above the worst reply so far, in points, one must have been
 /// before an action to be left out when the action is tried, unless it enters
 /// a cell near what the action changes. Three in four times the worst reply
@@ -275,10 +267,22 @@ struct Node {
     values: Vec<i64>,
 }
 
+/// The tenths of a plan's score that are its value before any reply, the rest being its
+/// value after the worst reply known: with the worst alone, an action that helps against
+/// all replies but that one seems to bring nothing (E229).
+const HOPE: i64 = 4;
+/// The most that the replies are thought to help a plan's score, in points: one that is
+/// further than this below the score to beat before any reply is not tried against them
+/// (E229).
+const HELP: i64 = 24;
+
 struct Search {
     me: usize,
     /// Whether this is the opponent's model.
     opponent: bool,
+    /// Whether a plan's score counts its value before any reply too ([`HOPE`]): in the
+    /// turn's own search, not in those of the short games.
+    hopes: bool,
     limit: Limit,
     evals: u64,
     /// The best gain each action ever had in an earlier climb: where a new
@@ -502,12 +506,6 @@ fn key(commands: &[Command]) -> u64 {
     hash
 }
 
-/// The state after our plan `end`, the opponent's turn with `reply` and the
-/// start of ours.
-fn after_reply(end: &State, reply: &[Command]) -> State {
-    then_reply(&after_turn(end), reply)
-}
-
 /// The state after our plan `end` and the start of the opponent's turn:
 /// what every [`after_reply`] to `end` starts from.
 fn after_turn(end: &State) -> State {
@@ -555,6 +553,7 @@ impl Search {
         Search {
             me,
             opponent,
+            hopes: false,
             limit,
             evals: 0,
             hints: Gains::default(),
@@ -603,7 +602,35 @@ impl Search {
         self.rate(end, memory, bound, from)
     }
 
+    /// [`Search::score`] of a plan that is not a new try: [`Search::worst`], of which a
+    /// share is the plan's value before any reply ([`HOPE`]).
     fn rate(
+        &self,
+        end: &State,
+        memory: &[Reply],
+        bound: i64,
+        from: Option<(&State, &[i64])>,
+    ) -> i64 {
+        if !self.hopes || memory.is_empty() || end.outcome().is_some() {
+            return self.worst(end, memory, bound, from);
+        }
+        let credit = self.credit(end);
+        let low = bound.saturating_sub(HELP);
+        let turn = after_turn(end);
+        let (value, _) = net::score_between(&turn, self.me, low.saturating_sub(credit), i64::MAX);
+        if value.saturating_add(credit) <= low {
+            return bound;
+        }
+        let hope = HOPE * (value + credit);
+        let rest = 10 - HOPE;
+        // No more than this is no more than `bound` once mixed.
+        let least = bound.saturating_mul(10).saturating_sub(hope);
+        let worst = self.worst(end, memory, least.div_euclid(rest), from);
+        (worst * rest + hope).div_euclid(10)
+    }
+
+    /// The plan's score after the worst of the replies, or up to `bound`.
+    fn worst(
         &self,
         end: &State,
         memory: &[Reply],
@@ -1241,68 +1268,7 @@ impl Search {
     }
 }
 
-/// E152: among the plans scored within `near` of `top`, their replies
-/// searched, the one with the best `mean`, if it is not the best plan `index`
-/// itself; on a tie the best plan, then the earlier plan.
-pub(crate) fn near_choice(
-    scores: &[Option<i64>],
-    searched: &[bool],
-    (top, index): (i64, usize),
-    near: i64,
-    mut mean: impl FnMut(usize) -> i64,
-) -> Option<usize> {
-    // The best plan's own mean is asked only when another is close.
-    let mut chosen = None;
-    for (other, score) in scores.iter().enumerate() {
-        let close = score.is_some_and(|score| score >= top.saturating_sub(near));
-        if other == index || !close || !searched[other] {
-            continue;
-        }
-        let best = chosen.get_or_insert_with(|| (mean(index), index));
-        let value = mean(other);
-        if value > best.0 {
-            *best = (value, other);
-        }
-    }
-    chosen.map(|(_, at)| at).filter(|&at| at != index)
-}
-
 impl Search {
-    /// E152: among the plans scored within `near` points of the best's
-    /// `top`, its own replies searched, the one whose `worst` worst replies
-    /// (the memory's and its own, by the evaluation after each) have the best
-    /// mean, if it is not the best plan `index` itself.
-    fn near_tie(
-        &self,
-        plans: &[Plan],
-        scores: &[Option<i64>],
-        memory: &[Reply],
-        (top, index): (i64, usize),
-        (near, worst): (i64, usize),
-    ) -> Option<usize> {
-        let mean = |plan: &Plan| {
-            if plan.end.outcome() == Some(Outcome::Win(self.me)) {
-                return WIN;
-            }
-            let credit = self.credit(&plan.end);
-            let own = plan.own.as_deref().unwrap_or(&[]);
-            let mut values: Vec<i64> = memory
-                .iter()
-                .chain(own)
-                .map(|reply| self.value(&after_reply(&plan.end, &reply.commands)))
-                .collect();
-            if values.is_empty() {
-                return self.value(&plan.end).saturating_add(credit);
-            }
-            values.sort_unstable();
-            values.truncate(worst.max(1));
-            let sum: i64 = values.iter().fold(0i64, |a, &v| a.saturating_add(v));
-            (sum / values.len() as i64).saturating_add(credit)
-        };
-        let searched: Vec<bool> = plans.iter().map(|plan| plan.own.is_some()).collect();
-        near_choice(scores, &searched, (top, index), near, |i| mean(&plans[i]))
-    }
-
     /// E226: the best in `state`, the place of a short game, of `answer`, what its
     /// own search found, and of what those of the same turn `found` in the others,
     /// each scored against every reply that one of them knows, and `next`, the turns
@@ -1355,6 +1321,7 @@ impl Search {
         limit: Limit,
     ) -> Option<(Plan, i64)> {
         let mut search = Search::new(self.me, false, limit);
+        search.hopes = self.hopes;
         search.prey.clone_from(&self.prey);
         search.salt = self.salt;
         let after = after_turn(&old.end);
@@ -1760,6 +1727,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         ..limit
     };
     let mut search = Search::new(me, false, limit_of_climbs);
+    search.hopes = play;
     search.prey = prey(state, me);
     search.salt = salt();
     let mut memory = std::mem::take(&mut start.memory);
@@ -1780,13 +1748,17 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             Some(search.beam(state, Vec::new(), None, &memory))
         } else if !attack
             && thought.climbs >= MEND_EVERY
-            && thought.climbs % MEND_EVERY == MEND_EVERY - 1
+            && (thought.climbs % MEND_EVERY == MEND_EVERY - 1
+                || play && exhausted && forced.is_empty())
         {
             search.mended(state, &plans, &memory, &mut place)
         } else {
             None
         };
         let mending = mend.is_some();
+        // The turn's own climbs disregard the replies: they propose plans, and the mends
+        // and the last choice, which count them, correct them (E229).
+        let seen: &[Reply] = if play { &[] } else { &memory };
         let plan = if attack {
             None
         } else if mending {
@@ -1794,11 +1766,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         } else if plans.is_empty() && !start.commands.is_empty() {
             let (after, kept) = without(state, &start.commands, usize::MAX);
             start.commands.clear();
-            Some(search.onward(&after, kept, &memory, &[]))
+            Some(search.onward(&after, kept, seen, &[]))
         } else if !exhausted {
-            Some(search.climb(state, &memory, &banned, true))
+            Some(search.climb(state, seen, &banned, true))
         } else if let Some(action) = forced.pop() {
-            let Some(plan) = search.forced(state, &action, &memory) else {
+            let Some(plan) = search.forced(state, &action, seen) else {
                 continue;
             };
             Some(plan)
@@ -1813,9 +1785,11 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             let steps = if attack { ATTACK.1 } else { usize::MAX };
             let worse = play && !attack && search.probed(&mut plans, &mut memory, limit);
             if worse || search.deepen(&mut plans, &mut memory, steps) {
-                // The climbs start over against the reply found.
-                exhausted = false;
-                banned.clear();
+                // The climbs start over against the reply found, if they see it.
+                if !play {
+                    exhausted = false;
+                    banned.clear();
+                }
                 incumbent = search.best(&plans, &memory).map(|(top, _)| top);
             } else if !attack {
                 break;
@@ -1852,7 +1826,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         // first action left improves it: the next climbs are forced to start
         // with each of the others, the best gain so far first (E029).
         // A mended plan says nothing of the first actions.
-        if !more && !exhausted && !mending {
+        if (play || !more) && !exhausted && !mending {
             match first {
                 Some(first) => banned.push(first),
                 None => {
@@ -1915,14 +1889,6 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         thought.checks += 1;
         scores[index] = Some(search.final_score(&plans[index], &memory));
         best = pick(&scores);
-    }
-    // E152: a near tie is broken by the mean of the plans' worst replies.
-    if let Some((top, index)) = best {
-        if !late() {
-            if let Some(other) = search.near_tie(&plans, &scores, &memory, (top, index), NEAR_TIE) {
-                best = Some((scores[other].unwrap_or(i64::MIN), other));
-            }
-        }
     }
     if let Some(next) = next {
         let today = best.map(|(_, index)| index);
