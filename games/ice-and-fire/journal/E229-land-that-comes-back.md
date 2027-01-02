@@ -584,6 +584,43 @@ The networks of `seen` were taught on games of older bots. 32,337 games of `seen
 
 A stronger bot turns the same lead into a win more often, so the scores are too close to even, which changes no order between plans. Nothing else is learnt from these games: 1,500 steps of training on them leave the small network at 0.4286 on other such games, and the same steps on v057's at 0.4256. So no generation of games by `seen` for its own sake.
 
+## New ways to search: studies 4492 to 4497
+
+Each study plays the bot against itself with every setting drawn at random for each side; Elo over the first value, 95% intervals. Stopped once they had answered.
+
+**Who judges the finished plans** (study 4492, run 53217854832, 38,115 games, commit 42175c129). Nothing beats `bare`'s settings:
+
+| Setting | `bare` | Tried |
+|---|---|---|
+| Weight of the networks' own opinion in the last choice | 50% | 0: -10.0 ± 7.0, 25%: -6.1 ± 7.0, 100%: -5.1 ± 6.9 |
+| The same after the worst reply known | 0 | 40%: +1.0 ± 4.9 |
+| Weight of the search's own score there | 75% | 40%: +2.0 ± 4.9 |
+| Plans of the networks' choice among the five compared | 1 | 0: -6.1 ± 6.9, 2: -4.8 ± 7.0 |
+| How far behind such a plan may be | 40 points | 80: +3.1 ± 4.9 |
+
+**Other ways to find plans** (study 4493, run 53212558466, 75,594 games, commit 489c324c3):
+
+| Idea | Result |
+|---|---|
+| An action put before the best plan, what no longer fits leaving it: the best of 20, of 60 such plans climbed on, one climb in 8 | +6.0, +4.4 (± 4.3) |
+| One mend in three takes out all that the worst reply touches, all purchases, all moves | -0.2, +0.2, -6.7 (± 5.0) |
+| Every other climb without the formula, with twice its share | -0.8, -2.3 (± 4.3) |
+| A climb given up when 25, 60 points behind the best one at the same step | -0.6, -1.6 (± 4.3) |
+
+The first lost 6 to 8 in E225 (study 8), on another bot; it is asked once more in study 4497.
+
+**Climbs that see more than the worst reply** (study 4494, run 53215642158, 114,026 games, commit in `claude/ice-and-fire-e229-blend`). A plan's score is its value after the worst reply known. An action that helps against every other reply then brings nothing, and a climb leaves it. So a share of the score becomes the plan's value before any reply:
+
+| Setting | `bare` | Tried |
+|---|---|---|
+| That share, in the climbs | 0 | 20%: **-10.1 ± 3.5**, 40%: **+7.2 ± 3.5** |
+| The same in the scores that compare finished plans | 0 | 20%: +3.8, 40%: +4.6 (± 3.5) |
+| That value by the networks without the formula | no | yes: -6.5 ± 2.9 |
+| Only in every other pair of climbs | no | yes: +2.5 ± 2.9 |
+| In the short games' searches too | no | yes: +0.5 ± 2.8 |
+
+Both shares at 40%: +13.6 ± 6.4. That 20% loses where 40% gains is not understood: it holds in both halves of the games and in 5,700 others played here, the draws are independent, and the tries a turn are the same. Study 4497 asks 0 to 70%.
+
 ## Two tests that the new networks fail
 
 Neither is changed here; what to do with them is the owner's choice.
