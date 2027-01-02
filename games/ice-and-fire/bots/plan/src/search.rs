@@ -2180,8 +2180,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             search.blend.0 = if thought.climbs % 4 < 2 { 0 } else { blend };
         }
         // E225: some climbs attack the best plan instead.
-        let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
-        let beam = play && thought.climbs == BEAM.0;
+        let attacks = crate::knob!("every") as usize;
+        let attack = play && thought.climbs % attacks == attacks - 1;
+        let beam = play && thought.climbs == BEAM.0 && crate::knob!("beam") == 1;
         if (play || inside > 0) && crate::knob!("repair") >= 0 {
             search.blend.0 = if inside == 2 {
                 0
