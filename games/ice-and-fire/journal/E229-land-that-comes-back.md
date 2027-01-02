@@ -808,6 +808,20 @@ With them, `a_short_game_takes_the_better_answer_found_in_another` fails on both
 
 **Two actions that gain only together** (branch `claude/ice-and-fire-e229-duo`). A climb adds one action at a time, so it stops where no single one gains. At the end of the best plan, the 12 actions that lose least (60 points at most) are each followed by a second one, near what the first changed or possible only after it. On the speed bank this improves the best plan in 61 of 361 cases, by 7 to 9 points at the median, for as many climbs as before. **`couple`** (branch `claude/ice-and-fire-e229-couple`) is `tuned` with it, at 98,749 characters.
 
+**Studies 4518 and 4519** (runs 53271824240 and 53273603176, both stopped once answered, 151,444 games, 14,381 of them on the session's machine, half against the older search), over `full`:
+
+| Setting | All games | Against the older search |
+|---|---|---|
+| Two actions more, scored without the replies, with them | +2.8, +2.3 (± 3.5) | +1.8, +3.7 (± 6.1) |
+| No ready-made cuts among the opponent's replies | +5.0 ± 2.9 | +5.7 ± 5.0 |
+| The mends' tries count the plan's own value for 50%, not 40% | +3.2 ± 2.9 | +4.6 ± 5.0 |
+| A finished plan's own value counts 27%, not 33% | +0.7 ± 2.9 | +1.8 ± 5.0 |
+| The correction counts 1.5 times as much, not 1.25 | -2.0 ± 2.9 | -3.4 ± 5.0 |
+| A plan leaves the short games 4 hundredths of a win behind, not 6 | -2.6 ± 2.9 | +1.2 ± 5.0 |
+| Climbs of the short games' searches begun until 50% of their time, not 60% | +1.3 ± 2.9 | +3.0 ± 5.0 |
+
+The pairs of actions are positive in every reading and established in none, so `tuned` goes to the judgement without them. The mends' 50% gave +1.4 ± 2.2 in studies 4516 and 4517 and -1.0 ± 3.9 against the older search: left as it is.
+
 **Without the ready-made cuts among the opponent's replies** (two a plan), `the_replies_left_out_seldom_change_the_worst` fails: it wants a quarter of the known replies left out, and the score within 10 points in 97% of the cases. The cuts are the replies left out most easily: 32.8% left out with them, 23.2% without. Fewer points of margin leave out more but miss the limit of 97%; a second margin, beyond which even a reply near the action is left out, misses one or both at each of seven settings. The cuts stay.
 
 ## Two tests that the new networks fail
