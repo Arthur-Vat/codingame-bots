@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 49] = [
+pub const ALL: [(&str, &[i64]); 54] = [
     // The time of a turn, %.
     ("time", &[100]),
     // The settings of studies 4492 to 4495 that are not asked again.
@@ -32,7 +32,7 @@ pub const ALL: [(&str, &[i64]); 49] = [
     ("some", &[0]),
     ("choice", &[30]),
     ("kind", &[0]),
-    ("inside", &[0]),
+    ("inside", &[2]),
     ("bare", &[50]),
     ("tempo", &[0]),
     ("dread", &[0]),
@@ -56,7 +56,7 @@ pub const ALL: [(&str, &[i64]); 49] = [
     // climbs (-1), or its own.
     ("repair", &[40, 50]),
     // The share of the turn for the short games, %.
-    ("play", &[32]),
+    ("play", &[32, 40]),
     // The most that a reply is thought to help a plan, in points: one that stays too low
     // even so is not tried against the replies. -1: all are.
     ("gate", &[40]),
@@ -90,7 +90,7 @@ pub const ALL: [(&str, &[i64]); 49] = [
     // One climb in so many attacks the best plan.
     ("every", &[8]),
     // Whether the third climb is a beam.
-    ("beam", &[1]),
+    ("beam", &[0]),
     // The formula's share in a second round of climbs before the forced ones, %: none at
     // 100.
     ("round", &[100]),
@@ -99,6 +99,17 @@ pub const ALL: [(&str, &[i64]); 49] = [
     // Once the climbs are out of first actions, every other climb mends the best plan
     // without the replies (1), or goes on from a middle step of it (2).
     ("near", &[0, 1, 2]),
+    // Whether the climbs without the replies are offered towers where the replies enter.
+    ("block", &[1, 0]),
+    // The mends take out first the command that is missed least (1), or most (2), and not
+    // the first of the plan.
+    ("least", &[0, 1, 2]),
+    // The mends of a new best plan go on from the place reached in the last.
+    ("resume", &[0, 1]),
+    // No second climb of the opponent against a plan already out of the running.
+    ("refute", &[0, 1]),
+    // The plans that the short games compare.
+    ("played", &[5, 7]),
     // The most tries of each of the opponent's climbs against a plan.
     ("effort", &[300]),
 ];

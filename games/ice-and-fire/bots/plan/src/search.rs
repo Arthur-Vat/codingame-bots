@@ -69,6 +69,7 @@ const REPLY_CUT_EXTRA: usize = 2;
 /// E224: once the climbs are over, the best plans are compared by a short game
 /// from each, the opponent's turn then ours, both by turn searches of ours
 /// ([`Search::play_on`]): this many plans at most. 3 before E227.
+#[allow(dead_code)]
 const PLAYED: usize = 5;
 /// The share of the turn's time kept for these games.
 #[allow(dead_code)]
@@ -313,6 +314,8 @@ struct Search {
     barred: Vec<u64>,
     /// Scratch: whether the last climb was given up.
     dropped: bool,
+    /// Scratch (study 4506): a plan at this score or less is out of the running.
+    floor: Option<i64>,
 }
 
 thread_local! {
@@ -585,6 +588,7 @@ impl Search {
             },
             barred: Vec::new(),
             dropped: false,
+            floor: None,
         }
     }
 
@@ -906,7 +910,9 @@ impl Search {
                 generate(&cur, &mut actions, (MACRO_LENGTH, self.later));
             }
             let replies = memory.iter().map(|reply| reply.commands.as_slice());
-            blockers(&cur, replies, &mut actions);
+            if crate::knob!("block") == 1 {
+                blockers(&cur, replies, &mut actions);
+            }
             if commands.is_empty() && cur.game_turn() > LATER_AFTER {
                 for action in &actions {
                     let k = key(action.commands());
@@ -1099,7 +1105,7 @@ impl Search {
     /// our turn ends ([`after_turn`]): its lethal chain, its best cuts
     /// and its own plans ([`REPLY_CLIMBS`] climbs, E207), the first of which
     /// goes on from the reply `known` (E224).
-    fn replies(&self, next: &State, known: Option<&[Command]>) -> Vec<Vec<Command>> {
+    fn replies(&self, next: &State, known: Option<&[Command]>, end: &State) -> Vec<Vec<Command>> {
         let mut out = Vec::new();
         if next.outcome().is_some() {
             return out;
@@ -1123,6 +1129,17 @@ impl Search {
         let mut banned = Vec::new();
         for climb in 0..crate::knob!("replies") as usize {
             theirs.evals = 0;
+            // Scratch (study 4506): a plan that what is found already puts out of the
+            // running needs no second climb.
+            if let Some(floor) = self.floor.filter(|_| climb > 0) {
+                let found: Vec<Reply> = (out.iter())
+                    .filter(|commands| !commands.is_empty())
+                    .map(|commands| self.reply(next, commands.clone()))
+                    .collect();
+                if self.rate(end, &found, floor, None) <= floor {
+                    break;
+                }
+            }
             if climb == 0 && !kept.is_empty() && after.outcome().is_none() {
                 let kept = std::mem::take(&mut kept);
                 out.push(theirs.onward(&after, kept, &[], &[]).commands);
@@ -1148,7 +1165,7 @@ impl Search {
     fn answers(&self, end: &State, memory: &[Reply]) -> Vec<Reply> {
         let turn = after_turn(end);
         let known = self.worst_of(end, memory);
-        self.replies(&turn, known.map(|reply| reply.commands.as_slice()))
+        self.replies(&turn, known.map(|reply| reply.commands.as_slice()), end)
             .into_iter()
             .map(|commands| self.reply(&turn, commands))
             .collect()
@@ -1326,7 +1343,7 @@ impl Search {
         root: &State,
         plans: &[Plan],
         memory: &[Reply],
-        place: &mut (usize, usize),
+        place: &mut Place,
     ) -> Option<Plan> {
         let mut best: Option<(i64, usize)> = None;
         for (index, plan) in plans.iter().enumerate() {
@@ -1356,22 +1373,47 @@ impl Search {
             at = self.mends[index];
             self.mends[index] += 1;
         } else {
-            if place.0 != index + 1 {
-                *place = (index + 1, 0);
+            let mine = !self.opponent && self.blend.1 > 0;
+            if place.plan != index + 1 {
+                place.plan = index + 1;
+                place.since = 0;
+                place.order.clear();
+                let length = plans[index].commands.len();
+                if mine && crate::knob!("resume") == 1 && length > 0 {
+                    // Scratch (study 4506): goes on from the place reached.
+                    place.at %= length;
+                } else {
+                    place.at = 0;
+                }
+                if mine && crate::knob!("least") > 0 {
+                    // Scratch (study 4506): the command that is missed least first
+                    // (1), or last (2).
+                    let old = &plans[index].commands;
+                    let mut order: Vec<(i64, usize)> = (0..length)
+                        .map(|at| {
+                            let (after, _) = without_one(root, old, at);
+                            (-self.score(&after, memory, i64::MIN, None), at)
+                        })
+                        .collect();
+                    order.sort_unstable();
+                    place.order = order.into_iter().map(|(_, at)| at).collect();
+                    if crate::knob!("least") == 2 {
+                        place.order.reverse();
+                    }
+                }
             }
-            at = place.1;
-            place.1 += 1;
+            let length = plans[index].commands.len();
+            if place.since >= length {
+                return None;
+            }
+            let turn = place.at % length;
+            at = place.order.get(turn).copied().unwrap_or(turn);
+            place.at += 1;
+            place.since += 1;
         }
         let old = &plans[index].commands;
         let &gone = old.get(at)?;
-        let mut after = root.clone();
-        let mut commands = Vec::new();
-        for (i, &command) in old.iter().enumerate() {
-            // A command that needed the one taken out goes with it.
-            if i != at && after.apply(command) {
-                commands.push(command);
-            }
-        }
+        let (after, commands) = without_one(root, old, at);
         if after.outcome().is_some() {
             return None;
         }
@@ -1698,7 +1740,7 @@ impl Search {
                 memory.push(reply);
             }
         }
-        let (mut best, mut place) = (score, (0, 0));
+        let (mut best, mut place) = (score, Place::default());
         let mut plans = vec![old.clone()];
         while !search.spent() {
             let Some(plan) = search.mended(root, &plans, &memory, &mut place) else {
@@ -1759,7 +1801,7 @@ impl Search {
         }
         let mut candidates = compared(plans, scores, today);
         let picks = [0, 1, 1, 2][crate::knob!("pick") as usize];
-        if picks > 0 && candidates.len() == PLAYED {
+        if picks > 0 && candidates.len() == crate::knob!("played") as usize {
             // The last places go to the plans that the networks alone prefer.
             let mut by: Vec<(i64, usize)> = (0..plans.len())
                 .filter(|&index| scores[index].is_some() && plans[index].own.is_some())
@@ -1773,7 +1815,7 @@ impl Search {
                 by.truncate(1);
                 by.retain(|(_, index)| !candidates.contains(index));
             }
-            let kept = PLAYED - picks;
+            let kept = candidates.len() - picks;
             let mut ends: Vec<_> = (candidates[..kept].iter())
                 .map(|&index| eval_words(&plans[index].end, 0))
                 .collect();
@@ -2058,6 +2100,30 @@ fn apart(a: &State, b: &State) -> u32 {
 /// The replies already found for a plan that ends in the same position as
 /// `end` (E126): plans whose commands differ only in their order often do,
 /// and the replies depend on the position alone.
+/// Scratch: the plan being mended, and where in it.
+#[derive(Default)]
+struct Place {
+    /// The plan's place, plus one.
+    plan: usize,
+    at: usize,
+    /// How many commands were taken out since it became the best.
+    since: usize,
+    order: Vec<usize>,
+}
+
+/// What the commands `old` lead to without the one at `at`, and those that remain.
+fn without_one(root: &State, old: &[Command], at: usize) -> (State, Vec<Command>) {
+    let mut after = root.clone();
+    let mut commands = Vec::new();
+    for (i, &command) in old.iter().enumerate() {
+        // A command that needed the one taken out goes with it.
+        if i != at && after.apply(command) {
+            commands.push(command);
+        }
+    }
+    (after, commands)
+}
+
 fn known_answers(plans: &[Plan], end: &State) -> Option<Vec<Reply>> {
     plans
         .iter()
@@ -2086,7 +2152,7 @@ fn compared(plans: &[Plan], scores: &[Option<i64>], today: usize) -> Vec<usize> 
             ends.push(end);
             new
         })
-        .take(PLAYED)
+        .take(crate::knob!("played") as usize)
         .collect()
 }
 
@@ -2170,8 +2236,9 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     // E200: the best final score of the plans whose replies were searched.
     let mut incumbent: Option<i64> = None;
     // E220: the plan mended last and its next command to take out.
-    let mut place = (0, 0);
+    let mut place = Place::default();
     let mut around = (0, 0);
+    let mut beside = Place::default();
     // Scratch: the plan that actions were put before last, and how many were.
     let mut fronts = (0, 0);
     // Scratch: the plan forked last, and its next step.
@@ -2299,7 +2366,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             // Scratch (study 4506): near the best plan, by climbs without the replies.
             search.blend.0 = 100;
             let plan = match crate::knob!("near") {
-                1 => search.mended(state, &plans, &memory, &mut around),
+                1 => search.mended(state, &plans, &memory, &mut beside),
                 2 => search.forked(state, &plans, &memory, &mut around),
                 _ => None,
             };
@@ -2360,8 +2427,12 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
                 !stop && !same && search.rate(&plan.end, &memory, bound, None) <= bound
             });
         if !stop && !same && !weak {
+            search.floor = incumbent
+                .filter(|_| play && crate::knob!("refute") == 1)
+                .map(|top| top.saturating_sub(crate::knob!("weak")));
             let found = known_answers(&plans, &plan.end)
                 .unwrap_or_else(|| search.answers(&plan.end, &memory));
+            search.floor = None;
             more = remember(&found, &mut memory);
             if more {
                 search.path.clear();
@@ -2443,6 +2514,7 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
         if plans[index].own.is_some() || late() {
             break;
         }
+        search.floor = None;
         let found = known_answers(&plans, &plans[index].end)
             .unwrap_or_else(|| search.answers(&plans[index].end, &memory));
         plans[index].own = Some(found);
