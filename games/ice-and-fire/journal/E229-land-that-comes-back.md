@@ -619,7 +619,9 @@ The first lost 6 to 8 in E225 (study 8), on another bot; it is asked once more i
 | Only in every other pair of climbs | no | yes: +2.5 ± 2.9 |
 | In the short games' searches too | no | yes: +0.5 ± 2.8 |
 
-Both shares at 40%: +13.6 ± 6.4. That 20% loses where 40% gains is not understood: it holds in both halves of the games and in 5,700 others played here, the draws are independent, and the tries a turn are the same. Study 4497 asks 0 to 70%.
+Both shares at 40%: +13.6 ± 6.4. That 20% loses where 40% gains holds in both halves of the games and in 5,700 others played here, and the draws are independent. The likely reason: the value before any reply is one more position to judge at each try, a cost that is the same for every share, while the gain grows with it.
+
+**As bots** (the climbs alone at 40%, then the finished plans too; the large network in steps of 0.0027 to make room; branches `claude/ice-and-fire-e229-hope-climb` and `claude/ice-and-fire-e229-hope`), 4,000 pairs over v057 (run 53227771886): +46.1 [+38.8, +53.5] and **+52.0 [+44.6, +59.4]**, for `bare`'s +47.7 [+40.4, +55.1].
 
 ## Two tests that the new networks fail
 
