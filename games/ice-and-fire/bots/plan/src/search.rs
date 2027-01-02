@@ -271,6 +271,10 @@ struct Node {
 /// value after the worst reply known: with the worst alone, an action that helps against
 /// all replies but that one seems to bring nothing (E229).
 const HOPE: i64 = 4;
+/// The most that the replies are thought to help a plan's score, in points: one that is
+/// further than this below the score to beat before any reply is not tried against them
+/// (E229).
+const HELP: i64 = 24;
 
 struct Search {
     me: usize,
@@ -610,7 +614,14 @@ impl Search {
         if !self.hopes || memory.is_empty() || end.outcome().is_some() {
             return self.worst(end, memory, bound, from);
         }
-        let hope = HOPE * (self.value(&after_turn(end)) + self.credit(end));
+        let credit = self.credit(end);
+        let low = bound.saturating_sub(HELP);
+        let turn = after_turn(end);
+        let (value, _) = net::score_between(&turn, self.me, low.saturating_sub(credit), i64::MAX);
+        if value.saturating_add(credit) <= low {
+            return bound;
+        }
+        let hope = HOPE * (value + credit);
         let rest = 10 - HOPE;
         // No more than this is no more than `bound` once mixed.
         let least = bound.saturating_mul(10).saturating_sub(hope);
