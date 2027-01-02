@@ -851,11 +851,20 @@ impl Search {
             100 - noise + (mixed % (2 * noise as u64 + 1)) as i64
         };
         let mut best_gain = 0;
+        // Scratch (study 4513): how many points more than last time an action may gain.
+        let slack = if self.opponent {
+            crate::knob!("slack2")
+        } else {
+            crate::knob!("slack")
+        };
         for &(old, index) in order {
             if done[index] {
                 continue;
             }
-            if lazy && old != i64::MAX && old.saturating_mul(100 + noise) <= best_gain {
+            if lazy
+                && old != i64::MAX
+                && (old.saturating_add(slack)).saturating_mul(100 + noise) <= best_gain
+            {
                 return (best, true);
             }
             if !lazy && old < self.least() {
@@ -939,6 +948,10 @@ impl Search {
                 }
             } else {
                 generate(&cur, &mut actions, (MACRO_LENGTH, self.later));
+            }
+            let spare = crate::knob!("spare");
+            if spare > 1 || spare == 1 && self.opponent {
+                drop_spare(&cur, &mut actions, spare == 3);
             }
             let replies = memory.iter().map(|reply| reply.commands.as_slice());
             if self.blend.1 == 0 || crate::knob!("block") == 1 {
@@ -1107,6 +1120,10 @@ impl Search {
                 }
                 let replies = memory.iter().map(|reply| reply.commands.as_slice());
                 blockers(&node.end, replies, &mut actions);
+                let spare = crate::knob!("spare");
+                if spare > 1 {
+                    drop_spare(&node.end, &mut actions, spare == 3);
+                }
                 if node.commands.is_empty() || crate::knob!("bar") == 1 {
                     actions.retain(|action| Some(key(action.commands())) != gone);
                 }
@@ -2710,3 +2727,23 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
 
 #[cfg(test)]
 mod tests;
+
+/// Scratch (study 4513): takes out of `actions`, from turn 7 on, the level-1 trainings on
+/// free land two steps or more from the opponent's active land, and with `towers` the towers
+/// three steps or more from it: a fifth and a twentieth of the tries, seldom chosen.
+fn drop_spare(state: &State, actions: &mut Vec<Action>, towers: bool) {
+    if state.game_turn() <= LATER_AFTER {
+        return;
+    }
+    let me = state.to_act();
+    let theirs = state.active(1 - me);
+    let near = theirs | theirs.neighbours();
+    let next = near | near.neighbours();
+    let owned = state.owned(0) | state.owned(1);
+    let cell = |x: u8, y: u8| usize::from(y) * SIZE + usize::from(x);
+    actions.retain(|action| match *action.commands() {
+        [Command::Train { level: 1, x, y }] => near.test(cell(x, y)) || owned.test(cell(x, y)),
+        [Command::BuildTower { x, y }] => !towers || next.test(cell(x, y)),
+        _ => true,
+    });
+}

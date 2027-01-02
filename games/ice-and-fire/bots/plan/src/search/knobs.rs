@@ -15,7 +15,7 @@ use crate::knob;
 use crate::net;
 
 /// Every setting: its name, the bot's value, then the others tried.
-pub const ALL: [(&str, &[i64]); 79] = [
+pub const ALL: [(&str, &[i64]); 82] = [
     // The time of a turn, %.
     ("time", &[100]),
     // The settings of studies 4492 to 4495 that are not asked again.
@@ -140,7 +140,7 @@ pub const ALL: [(&str, &[i64]); 79] = [
     // How many points a reply must take from the best plan for it to be attacked no further.
     ("deeper", &[3]),
     // Whether our climbs leave out the actions that lost 40 points.
-    ("less", &[0, 40, 20]),
+    ("less", &[0]),
     // The replies kept in the memory.
     ("cap", &[20]),
     // The steps of an attack on the best plan.
@@ -150,15 +150,22 @@ pub const ALL: [(&str, &[i64]); 79] = [
     // The points that the short games' answers must take from the best plan for it to be mended.
     ("hurt", &[1]),
     // Whether the opponent's climbs know what each action gained against earlier plans.
-    ("told", &[0, 1]),
+    ("told", &[0]),
     // The same for the whole searches of the short games.
-    ("heard", &[0, 1]),
+    ("heard", &[0]),
     // The last check of a climb once through, taking what gains: ours (1), theirs (2), both (3).
-    ("sweep", &[0, 3, 1, 2]),
+    ("sweep", &[0]),
     // Whether a climb goes on after it.
-    ("again2", &[0, 1]),
+    ("again2", &[0]),
     // The loss, in points, from which the opponent's last checks leave an action out.
-    ("drop", &[40, 20, 10]),
+    ("drop", &[40, 0, 80]),
+    // From turn 7 on, no training on free land far from the opponent's: in its climbs (1), in
+    // all (2), nor towers still farther (3).
+    ("spare", &[0, 1, 2, 3]),
+    // How many points more than last time an action may gain, before a step is settled without
+    // trying it again: in our climbs, in the opponent's.
+    ("slack", &[0, 5, 15]),
+    ("slack2", &[0, 5, 15]),
     // The plans that the short games compare.
     ("played", &[5]),
     // The most tries of each of the opponent's climbs against a plan.
