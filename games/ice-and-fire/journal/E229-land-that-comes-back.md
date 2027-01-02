@@ -797,6 +797,13 @@ With 35 values tried, the best ones are partly luck. The first three gain agains
 
 What `lean` leaves out may be worth a little: the beam +1.2, the credit for removed units +1.7, the order after turn 6 +2.1 (± 2.2 each), +5.0 ± 3.8 together. So the three settings also go into **`full`** (4c8de3c72, branch `claude/ice-and-fire-e229-full`), which is `towers` with them, at 99,289 characters.
 
+| Bot, over v057 (4,000 pairs) | Elo | Timeouts, its own and v057's | Run |
+|---|---|---|---|
+| `tuned` | **+87.3 [+79.7, +94.9]** | 31, 30 | 53271343913 |
+| `full` | **+88.0 [+80.5, +95.5]** | 66, 31 | 53272445705 |
+
+They are level. One of `full`'s nine machines made 36 of the 97 timeouts (23 and 13); on the eight others it still has 43 for 18. The three settings do not change how a turn is timed, `towers` without them had 33 for 41, and `tuned` with them has as many as v057, so this may be chance; not settled.
+
 With them, `a_short_game_takes_the_better_answer_found_in_another` fails on both bots: its one map no longer shows a changed answer and a lowered score (below).
 
 ## Two tests that the new networks fail
