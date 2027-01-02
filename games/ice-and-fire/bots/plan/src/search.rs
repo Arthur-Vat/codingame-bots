@@ -264,6 +264,9 @@ const HOPE: [i64; 2] = [40, 33];
 /// The most that the replies are thought to help a plan, in points: one whose score would
 /// need more than this to beat the best is not tried against them (E229).
 const HELP: i64 = 40;
+/// Of the actions that gain nothing at the end of the best plan, how many are tried with
+/// another after them, and the most points that they may lose ([`Search::paired`]).
+const FIRSTS: (usize, i64) = (12, 60);
 
 struct Search {
     me: usize,
@@ -839,6 +842,78 @@ impl Search {
         Plan::new(kept, end, None)
     }
 
+    /// The actions offered in `state` that `keep` takes and whose score against `memory` is
+    /// above `least`, or with `best` above those before too: that score, where each leads and
+    /// its commands.
+    fn offers(
+        &mut self,
+        state: &State,
+        memory: &[Reply],
+        (mut least, best): (i64, bool),
+        keep: impl Fn(&[Command]) -> bool,
+    ) -> Vec<(i64, State, Vec<Command>)> {
+        let mut actions = Vec::new();
+        generate(state, &mut actions, (MACRO_LENGTH, MACRO_CUTS));
+        let replies = memory.iter().map(|reply| reply.commands.as_slice());
+        blockers(state, replies, &mut actions);
+        let mut out = Vec::new();
+        for action in &actions {
+            let commands = action.commands();
+            let mut next = state.clone();
+            if !keep(commands) || self.spent_soon() || !apply_all(&mut next, commands) {
+                continue;
+            }
+            let score = self.score(&next, memory, least, None);
+            if score > least {
+                out.push((score, next, commands.to_vec()));
+                if best {
+                    least = score;
+                }
+            }
+        }
+        out
+    }
+
+    /// E229: the best plan with two actions more that gain only together, gone on with. After
+    /// each of the [`FIRSTS`] that lose least at its end, those near what it changes, or that
+    /// were not offered without it, are tried. Each best plan is asked once: `seen`.
+    fn paired(&mut self, plans: &[Plan], memory: &[Reply], seen: &mut Vec<u64>) -> Option<Plan> {
+        let plan = &plans[self.best(plans, memory)?.1];
+        let mark = net::mark_of(&plan.end, self.me);
+        if seen.contains(&mark) || plan.end.outcome().is_some() {
+            return None;
+        }
+        seen.push(mark);
+        let top = self.score(&plan.end, memory, i64::MIN, None);
+        let offered = RefCell::new(Vec::new());
+        let mut firsts = self.offers(&plan.end, memory, (top - FIRSTS.1, false), |commands| {
+            offered.borrow_mut().push(key(commands));
+            true
+        });
+        firsts.sort_by_key(|first| std::cmp::Reverse(first.0));
+        firsts.truncate(FIRSTS.0);
+        let offered = offered.into_inner();
+        let mut best = (top, None);
+        for (score, after, first) in firsts {
+            let zone = self.changed(&plan.end, &after);
+            let zone = zone | zone.neighbours();
+            let zone = zone | zone.neighbours();
+            let least = best.0.max(score);
+            let found = self.offers(&after, memory, (least, true), |commands| {
+                !(targets(commands) & zone).is_empty() || !offered.contains(&key(commands))
+            });
+            if score > best.0 {
+                best = (score, Some((after, first.clone())));
+            }
+            if let Some((score, next, second)) = found.into_iter().last() {
+                best = (score, Some((next, [first, second].concat())));
+            }
+        }
+        let (after, added) = best.1?;
+        let commands = [plan.commands.as_slice(), &added].concat();
+        Some(self.refill(after, commands, 0, memory))
+    }
+
     /// The limit of a climb of the opponent's.
     fn reply_limit(&self) -> Limit {
         Limit {
@@ -916,16 +991,7 @@ impl Search {
         // weak plans do not fill the memory by their plan's weakness alone.
         let base = self.value(&then_reply(turn, &[]));
         let damage = self.value(&then_reply(turn, &commands)) - base;
-        let mut near = Bits::EMPTY;
-        for command in &commands {
-            if let Command::Train { x, y, .. }
-            | Command::Move { x, y, .. }
-            | Command::BuildMine { x, y }
-            | Command::BuildTower { x, y } = *command
-            {
-                near.set(usize::from(y) * SIZE + usize::from(x));
-            }
-        }
+        let near = targets(&commands);
         Reply {
             near: near | near.neighbours(),
             hash: key(&commands),
@@ -1432,6 +1498,21 @@ impl Search {
     }
 }
 
+/// The cells that `commands` aim at.
+fn targets(commands: &[Command]) -> Bits {
+    let mut cells = Bits::EMPTY;
+    for command in commands {
+        if let Command::Train { x, y, .. }
+        | Command::Move { x, y, .. }
+        | Command::BuildMine { x, y }
+        | Command::BuildTower { x, y } = *command
+        {
+            cells.set(usize::from(y) * SIZE + usize::from(x));
+        }
+    }
+    cells
+}
+
 /// `micros` microseconds at CodinGame's time scale.
 fn scaled(micros: f64) -> Duration {
     Duration::from_secs_f64(micros / 1e6 * cg_core::time::time_scale().min(100.0))
@@ -1578,6 +1659,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
     let mut incumbent: Option<i64> = None;
     // E220: the plan mended last and its next command to take out.
     let mut place = (0, 0);
+    // The best plans given two actions more so far.
+    let mut paired = Vec::new();
     while thought.climbs < MAX_CLIMBS && (plans.is_empty() || !search.spent()) {
         // E225: some climbs attack the best plan instead.
         let attack = play && thought.climbs % ATTACK.0 == ATTACK.0 - 1;
@@ -1586,6 +1669,8 @@ fn think_in(state: &State, limit: Limit, start: &mut Start, next: Option<&mut Ne
             && (thought.climbs % MEND_EVERY == MEND_EVERY - 1 || exhausted && forced.is_empty())
         {
             search.mended(state, &plans, &memory, &mut place)
+        } else if play && thought.climbs % 4 == 2 && thought.climbs > 2 {
+            search.paired(&plans, &memory, &mut paired)
         } else {
             None
         };
